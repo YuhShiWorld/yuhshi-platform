@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendEvent, apiError, bandPriceUsd, canMove, canonicalJson, compareOutbox, deviceMayEmit, eventCatalog,
-  idTime, isBalanced, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
+  idTime, isBalanced, planPrices, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
   type EventEnvelope, type OutboxOperation,
 } from '../src/index';
 
@@ -53,6 +53,9 @@ describe('event log', () => {
       expect(deviceMayEmit(t)).toBe(false);
     }
     expect(deviceMayEmit('made.up')).toBe(false);
+    for (const t of ['age.check_passed', 'age.signal_recorded', 'username.claimed', 'username.changed', 'exchange.media_expired']) {
+      expect(deviceMayEmit(t)).toBe(false);
+    }
     for (const spec of Object.values(eventCatalog)) if (spec.module === 'money') expect(spec.origin).toBe('server');
   });
 });
@@ -98,9 +101,19 @@ describe('money', () => {
   });
 });
 
+describe('plan prices', () => {
+  it('match the locked Band A prices', () => {
+    expect(planPrices.solo.plus).toEqual({ monthly: 599, yearly: 4799 });
+    expect(planPrices.solo.max.yearly).toBe(19999);
+    expect(planPrices.home.yearly).toBe(7999);
+    expect(planPrices.org.business.perSeatMonthly).toBe(3900);
+  });
+});
+
 describe('api', () => {
   it('builds plain errors with retry hints', () => {
     expect(apiError('rateLimited', 'Too many tries. Wait a minute.', { retryAfter: 60 })).toEqual({ ok: false, code: 'rateLimited', message: 'Too many tries. Wait a minute.', retryable: true, retryAfter: 60 });
     expect(apiError('invalid', 'Enter an email.', { field: 'email' }).retryable).toBe(false);
+    expect(apiError('unavailableByLaw', 'Not available in your country.').code).toBe('unavailableByLaw');
   });
 });
