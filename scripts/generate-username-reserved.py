@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Generates packages/contracts/src/usernames.v1.reserved.json (Yuhshi Username and Handle Framework, section 2).
+
+Country names come from CLDR (babel) in English and in each country's official languages, plus
+ISO 3166 alpha-2 and alpha-3 codes (pycountry). Only names that become a-z/0-9 words are kept:
+usernames use no other alphabet, so names in other scripts can never collide.
+
+Run from the repo root: python3 scripts/generate-username-reserved.py
+Requires: pip install babel pycountry
+"""
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+import pycountry
+from babel import Locale
+from babel.core import get_global
+
+ROOT = Path(__file__).resolve().parent.parent
+GEO = (ROOT / "packages/geo/src/countries.ts").read_text()
+CODES = re.findall(r"code: '([A-Z]{2})'", GEO)
+assert len(CODES) == 195, len(CODES)
+
+# Words that may not appear anywhere in a username (impersonation of the company and its products).
+BRAND_WORDS = ["yuhshi", "cruxomni", "lynkomni"]
+
+YUH_NAMES = [
+    "YuhWork", "YuhMarket", "YuhLearn", "YuhStudio", "YuhEvents", "YuhBusiness", "YuhExplore", "YuhAds",
+    "YuhCampaign", "YuhTools", "YuhInsights", "YuhID", "YuhChat", "YuhAssist", "YuhFlow", "YuhPay",
+    "YuhWallet", "YuhOpportunity", "YuhSafe", "YuhSearch", "YuhFiles", "YuhSupport", "YuhFAQ", "YuhDev",
+    "YuhAPI", "YuhPartners", "YuhSurvey", "YuhVote", "YuhLetter",
+    # Internal names (never shown, always reserved)
+    "YuhLedger", "YuhStat", "YuhControl", "YuhReach",
+]
+PLANS = ["solo", "home", "org", "addon", "lite", "free", "plus", "pro", "max", "team", "business", "enterprise",
+         "yuhshisolo", "yuhshihome", "yuhshiorg", "yuhshiaddon", "yuhshilite"]
+RETIRED = ["yuhshiboost", "yuhshioffice", "plusfamily", "yuhshiads"]
+CORE = ["yuh", "world", "discover", "phrasebook", "profile", "passport", "exchange", "exchanges", "stamps",
+        "passportfriends", "welcomecircle", "missions", "yuhshiday"]
+LYNK = ["lynk", "lynkchat", "lynkomnilite"]
+STAFF = ["admin", "administrator", "support", "security", "help", "official", "staff", "billing", "legal",
+         "privacy", "safety", "api", "pay", "explore", "moderator", "moderators", "verified", "team", "root",
+         "system", "owner", "ceo", "founder", "trustandsafety", "abuse", "postmaster", "hostmaster",
+         "webmaster", "noreply", "null", "undefined", "anonymous", "everyone", "here"]
+# Address words used by the platform (registers/addresses.v1.json is checked against this list in CI).
+ADDRESS_WORDS = ["about", "careers", "press", "brand", "contact", "status", "terms", "cookies", "guidelines",
+                 "transparency", "compliance", "licenses", "accessibility", "pricing", "plans", "facts",
+                 "new", "edit", "settings", "search", "signin", "signup", "login", "logout", "register",
+                 "account", "app", "apps", "download", "www", "mail", "email", "blog", "news", "developers",
+                 "partners", "countries", "country", "phrases", "learn", "market", "work", "studio", "events",
+                 "business", "ads", "campaigns", "tools", "insights", "wallet", "files", "faq", "dev",
+                 "letter", "newsletter", "pledge", "sitemap", "robots", "favicon", "static", "assets", "cdn"]
+
+# Web-address endings that are refused at the end of a username.
+GENERIC_ENDINGS = ["com", "net", "org", "app", "io", "co", "ai", "dev", "info", "biz", "xyz", "me", "tv", "cc",
+                   "online", "site", "shop", "store", "link", "live", "page", "web", "pro", "edu", "gov"]
+
+
+def word(text: str) -> str:
+    """Lower-case a-z/0-9 form, or '' if the text uses another script."""
+    t = unicodedata.normalize("NFKD", text)
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    letters = [c for c in t if c.isalpha()]
+    if any(not ("a" <= c.lower() <= "z") for c in letters):
+        return ""
+    return re.sub(r"[^a-z0-9]", "", t.lower())
+
+
+territory_languages = get_global("territory_languages")
+country_words: set[str] = set()
+for code in CODES:
+    c = pycountry.countries.get(alpha_2=code)
+    country_words.update({code.lower(), c.alpha_3.lower()})
+    for n in {c.name, getattr(c, "common_name", c.name), getattr(c, "official_name", c.name)}:
+        country_words.add(word(n))
+    names = {Locale("en").territories.get(code, "")}
+    for lang, info in territory_languages.get(code, {}).items():
+        if info.get("official_status") in ("official", "de_facto_official", "official_regional"):
+            try:
+                names.add(Locale.parse(lang).territories.get(code, ""))
+            except Exception:
+                pass
+    for n in names:
+        country_words.add(word(n))
+country_words.discard("")
+
+endings = sorted(set(GENERIC_ENDINGS) | {c.lower() for c in CODES} | {"uk", "eu"})
+reserved = sorted(
+    ({n.lower() for n in YUH_NAMES} | set(PLANS) | set(RETIRED) | set(CORE) | set(LYNK) | set(STAFF)
+     | set(ADDRESS_WORDS) | set(BRAND_WORDS)) - {""}
+)
+
+out = {
+    "version": 1,
+    "note": "Generated by scripts/generate-username-reserved.py. Do not edit by hand.",
+    "brandWords": BRAND_WORDS,
+    "reserved": reserved,
+    "addressWords": sorted(ADDRESS_WORDS),
+    "countryWords": sorted(country_words),
+    "endings": endings,
+}
+dest = ROOT / "packages/contracts/src/usernames.v1.reserved.json"
+dest.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+print(f"{len(reserved)} reserved, {len(country_words)} country words, {len(endings)} endings -> {dest}")

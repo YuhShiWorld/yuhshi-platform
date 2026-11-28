@@ -19,7 +19,12 @@ export const errorCodes = {
   notFound: { status: 404, retryable: false },
   conflict: { status: 409, retryable: false },
   rateLimited: { status: 429, retryable: true },
-  notOpenHere: { status: 451, retryable: false },
+  /** Yuhshi has not opened in this country yet: show the pledge, never a dead end. */
+  notOpenYet: { status: 403, retryable: false },
+  /** The law (for example sanctions, G4) does not allow this here; neutral wording only. */
+  unavailableByLaw: { status: 451, retryable: false },
+  /** Contact with other people needs a passed age check first (L4). */
+  ageCheckNeeded: { status: 403, retryable: false },
   unavailable: { status: 503, retryable: true },
   internal: { status: 500, retryable: true },
 } as const;
@@ -49,10 +54,17 @@ export interface Page<T> {
   next: string | null;
 }
 
-/** Countries that are not open yet answer `notOpenHere` and show the pledge, never a dead end. */
+/**
+ * Availability per country (G4, E1). All 195 countries stay equal in content (passport, country
+ * pages, learning); only accounts, sign-up and money depend on availability.
+ */
+export type CountryStatus = 'open' | 'notOpenYet' | 'unavailableByLaw';
+
 export interface CountryAvailability {
   country: string;
-  open: boolean;
+  status: CountryStatus;
+  /** Money in and out (payments, payouts) allowed; false where sanctions law requires. */
+  moneyAllowed: boolean;
   /** Features held back in this country by law, with the reason shown to people. */
   limits: Array<{ feature: string; reason: string }>;
 }

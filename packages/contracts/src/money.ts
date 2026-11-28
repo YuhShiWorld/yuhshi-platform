@@ -54,3 +54,28 @@ export function isBalanced(lines: readonly LedgerLine[]): boolean {
 export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: string, ownerId?: string): string {
   return ownerId ? `${owner}:${ownerId}:${purpose}` : `${owner}:${purpose}`;
 }
+
+/**
+ * Plan prices in Band A, US dollar cents (Master Blueprint L2, Revenue and Pricing Plan, locked).
+ * Other bands come from bandPriceUsd. Web prices; in-app store prices add the store fee (G2).
+ */
+export const planPrices = {
+  solo: {
+    free: { monthly: 0, yearly: 0 },
+    plus: { monthly: 599, yearly: 4799 },
+    pro: { monthly: 1299, yearly: 9999 },
+    max: { monthly: 2499, yearly: 19999 },
+  },
+  home: { yearly: 7999, adults: 6 },
+  org: {
+    team: { perSeatMonthly: 1500, perSeatYearly: 14400 },
+    business: { perSeatMonthly: 3900, perSeatYearly: 37400 },
+    enterprise: 'custom',
+  },
+  addon: {
+    assistantTopUp: 199,
+    languageCertificate: 499,
+    courseCertificate: 999,
+    eventExtras: 999,
+  },
+} as const;

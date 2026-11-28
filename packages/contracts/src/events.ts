@@ -21,7 +21,10 @@ export interface EventSpec {
 
 export const eventCatalog = {
   'user.registered': { version: 1, origin: 'server', module: 'identity', description: 'A new account was created.' },
-  'age.signal_recorded': { version: 1, origin: 'server', module: 'identity', description: 'An age band from an age signal or check was recorded (never a birth date).' },
+  'age.signal_recorded': { version: 1, origin: 'server', module: 'identity', description: "An age band from the phone's store signal was recorded; opens solo features only (never a birth date)." },
+  'age.check_passed': { version: 1, origin: 'server', module: 'identity', description: 'The account passed one highly effective age check (L4); only adult yes, method and date are kept. Required before any match, exchange or message.' },
+  'username.claimed': { version: 1, origin: 'server', module: 'identity', description: 'The server gave a free username or handle to its owner.' },
+  'username.changed': { version: 1, origin: 'server', module: 'identity', description: 'A username changed (at most once every 30 days); the old one stays reserved to the same owner and redirects.' },
   'profile.updated': { version: 1, origin: 'device', module: 'identity', description: 'The person changed their own profile.' },
   'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a Yuhshi (exchange).' },
   'exchange.accepted': { version: 1, origin: 'device', module: 'social', description: 'The other person said yes.' },
@@ -29,6 +32,7 @@ export const eventCatalog = {
   'exchange.completed': { version: 1, origin: 'server', module: 'social', description: 'The server confirmed a qualifying exchange.' },
   'consent.given': { version: 1, origin: 'device', module: 'social', description: 'A Mutual Yes step was agreed by one person.' },
   'consent.withdrawn': { version: 1, origin: 'device', module: 'social', description: 'A person withdrew a consent.' },
+  'exchange.media_expired': { version: 1, origin: 'server', module: 'social', description: 'Exchange media was deleted from servers after 90 days because it was not saved by both people (G9).' },
   'stamp.awarded': { version: 1, origin: 'server', module: 'social', description: 'A passport stamp was awarded after validation.' },
   'phrase.saved': { version: 1, origin: 'device', module: 'social', description: 'A phrase was saved to the phrasebook.' },
   'report.filed': { version: 1, origin: 'device', module: 'safety', description: 'A person reported a person, message, exchange, listing or ad.' },
@@ -45,6 +49,17 @@ export const eventCatalog = {
 } as const satisfies Record<string, EventSpec>;
 
 export type EventType = keyof typeof eventCatalog;
+
+/** Age check methods that count as highly effective (Master Blueprint L4). */
+export const ageCheckMethods = ['face-estimate-on-device', 'mobile-network', 'licensed-id'] as const;
+export type AgeCheckMethod = (typeof ageCheckMethods)[number];
+
+/** The whole payload of age.check_passed: nothing else about the check is ever stored. */
+export interface AgeCheckPassed {
+  adult: true;
+  method: AgeCheckMethod;
+  checkedAt: string;
+}
 
 export interface Actor {
   kind: 'user' | 'server' | 'provider';
