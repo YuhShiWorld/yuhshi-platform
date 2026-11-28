@@ -38,7 +38,7 @@ describe('site source', () => {
     for (const { p, text } of source.filter((f) => f.p.endsWith('.tsx'))) expect(text, p).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
   it('types no email address: every address comes from the contacts register (L14)', () => {
-    for (const { p, text } of source) expect(text, p).not.toMatch(/[a-z0-9._-]+@yuhshi\.com/i);
+    for (const { p, text } of source) expect(text, p).not.toMatch(/[a-z0-9._+-]+@([a-z]+\.)?(yuhshi|cruxomni)\.com/i);
   });
   it('loads no third-party scripts', () => {
     for (const { p, text } of source) expect(text, p).not.toMatch(/<script[^>]+src=["']https?:/);

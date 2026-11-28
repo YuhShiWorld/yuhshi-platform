@@ -1,346 +1,466 @@
 {
- "version": 1,
- "source": "Master Blueprint L14 (owner decision 2026-11-28). Every public email address, its owner team and where it lands. An address is shown only once active: the owner creates the mailbox in CruxOmni Group's email account, then sets active to true.",
+ "version": 2,
+ "source": "Yuhshi and CruxOmni Email Addresses (CruxOmni Group's email system, shared with LynkOmni); Master Blueprint L14 as replaced 2026-11-28. Every address, where people see it, where it lands and who answers. An address is shown publicly only when its status is in-use and its kind is mailbox.",
  "rules": {
-  "noReply": false,
-  "protection": "SPF, DKIM and DMARC set to reject"
+  "sendingDomains": [
+   "mail.yuhshi.com",
+   "news.yuhshi.com"
+  ],
+  "noReplyOnlyFor": "sign-in codes and security alerts",
+  "antiPhishingWord": true,
+  "openTracking": false,
+  "textMessages": "only for basic-phone features a member chose",
+  "dmarc": "report only, then quarantine, then reject"
  },
  "contacts": [
   {
-   "id": "hello",
+   "id": "owner",
+   "address": "marvin@cruxomni.com",
+   "kind": "owner",
+   "group": "owner",
+   "purpose": "The owner's own account",
+   "seenOn": "Not shown publicly",
+   "answeredBy": "The owner",
+   "status": "in-use",
+   "shared": true
+  },
+  {
+   "id": "admin",
+   "address": "admin@cruxomni.com",
+   "kind": "owner",
+   "group": "owner",
+   "purpose": "Second super admin, emergencies only",
+   "seenOn": "Not shown publicly",
+   "answeredBy": "The owner",
+   "status": "in-use",
+   "shared": true
+  },
+  {
+   "id": "hello-company",
+   "address": "hello@cruxomni.com",
+   "kind": "mailbox",
    "group": "company",
-   "address": "hello@yuhshi.com",
-   "purpose": "General questions about Yuhshi",
-   "ownerTeam": "Company team",
-   "landsIn": "Company inbox",
-   "active": false
+   "purpose": "General questions about the company",
+   "seenOn": "The About page",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
   },
   {
    "id": "press",
+   "address": "press@cruxomni.com",
+   "kind": "mailbox",
    "group": "company",
-   "address": "press@yuhshi.com",
-   "purpose": "Press and media",
-   "ownerTeam": "Company team",
-   "landsIn": "Company inbox",
-   "active": false
-  },
-  {
-   "id": "partners",
-   "group": "company",
-   "address": "partners@yuhshi.com",
-   "purpose": "Partnerships (YuhPartners)",
-   "ownerTeam": "Partnerships team",
-   "landsIn": "Company inbox",
-   "active": false
+   "purpose": "Journalists and media, for Yuhshi too",
+   "seenOn": "The Newsroom",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
   },
   {
    "id": "careers",
+   "address": "careers@cruxomni.com",
+   "kind": "mailbox",
    "group": "company",
-   "address": "careers@yuhshi.com",
-   "purpose": "Jobs at Yuhshi",
-   "ownerTeam": "Company team",
-   "landsIn": "Company inbox",
-   "active": false
+   "purpose": "Job applications, Yuhshi roles included",
+   "seenOn": "The Careers page",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
   },
   {
-   "id": "brand",
+   "id": "investors",
+   "address": "investors@cruxomni.com",
+   "kind": "mailbox",
    "group": "company",
-   "address": "brand@yuhshi.com",
-   "purpose": "Brand use and brand assets",
-   "ownerTeam": "Company team",
-   "landsIn": "Company inbox",
-   "active": false
-  },
-  {
-   "id": "accessibility",
-   "group": "company",
-   "address": "accessibility@yuhshi.com",
-   "purpose": "Accessibility feedback and requests",
-   "ownerTeam": "Product team",
-   "landsIn": "YuhSupport case",
-   "active": false,
-   "appearsIn": [
-    "Accessibility page"
-   ]
-  },
-  {
-   "id": "support",
-   "group": "help-safety",
-   "address": "support@yuhshi.com",
-   "purpose": "Help with an account or the app",
-   "ownerTeam": "Support team",
-   "landsIn": "YuhSupport case",
-   "active": false,
-   "appearsIn": [
-    "Community Guidelines",
-    "Help pages"
-   ]
-  },
-  {
-   "id": "safety",
-   "group": "help-safety",
-   "address": "safety@yuhshi.com",
-   "purpose": "Urgent safety reports from outside the app",
-   "ownerTeam": "Trust and safety team",
-   "landsIn": "YuhSafe case",
-   "active": false,
-   "appearsIn": [
-    "Community Guidelines",
-    "Help pages"
-   ]
-  },
-  {
-   "id": "appeals",
-   "group": "help-safety",
-   "address": "appeals@yuhshi.com",
-   "purpose": "Appeals of safety decisions",
-   "ownerTeam": "Trust and safety team",
-   "landsIn": "YuhSafe case",
-   "active": false,
-   "appearsIn": [
-    "Community Guidelines",
-    "Help pages"
-   ]
-  },
-  {
-   "id": "privacy",
-   "group": "help-safety",
-   "address": "privacy@yuhshi.com",
-   "purpose": "Data rights and privacy questions",
-   "ownerTeam": "Privacy team",
-   "landsIn": "Privacy inbox",
-   "active": false,
-   "appearsIn": [
-    "Privacy Policy"
-   ]
+   "purpose": "Investors and shareholders",
+   "seenOn": "The Investors page",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
   },
   {
    "id": "legal",
-   "group": "help-safety",
-   "address": "legal@yuhshi.com",
-   "purpose": "Legal notices",
-   "ownerTeam": "Legal team",
-   "landsIn": "Legal inbox",
-   "active": false,
-   "appearsIn": [
-    "Terms of Service"
-   ]
+   "address": "legal@cruxomni.com",
+   "kind": "mailbox",
+   "group": "company",
+   "purpose": "Legal notices, contracts and disputes, for Yuhshi too",
+   "seenOn": "The Terms",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
   },
   {
-   "id": "copyright",
-   "group": "help-safety",
-   "address": "copyright@yuhshi.com",
-   "purpose": "Copyright notices (designated agent)",
-   "ownerTeam": "Legal team",
-   "landsIn": "YuhSafe case",
-   "active": false,
-   "appearsIn": [
-    "Copyright policy",
-    "US copyright agent filing"
-   ]
+   "id": "compliance",
+   "address": "compliance@cruxomni.com",
+   "kind": "mailbox",
+   "group": "company",
+   "purpose": "Regulators, licences and audits",
+   "seenOn": "The Compliance page",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
   },
   {
-   "id": "trademark",
-   "group": "help-safety",
-   "address": "trademark@yuhshi.com",
-   "purpose": "Trademark claims",
-   "ownerTeam": "Legal team",
-   "landsIn": "YuhSafe case",
-   "active": false,
-   "appearsIn": [
-    "Username and Handle Framework"
-   ]
+   "id": "finance",
+   "address": "finance@cruxomni.com",
+   "kind": "mailbox",
+   "group": "company",
+   "purpose": "The company's own money matters",
+   "seenOn": "Not shown publicly",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
+  },
+  {
+   "id": "accounts",
+   "address": "accounts@cruxomni.com",
+   "kind": "mailbox",
+   "group": "company",
+   "purpose": "Contact email on every outside account",
+   "seenOn": "Not shown publicly",
+   "answeredBy": "A person",
+   "status": "in-use",
+   "shared": true
   },
   {
    "id": "lawenforcement",
-   "group": "help-safety",
-   "address": "lawenforcement@yuhshi.com",
-   "purpose": "Requests from law enforcement",
-   "ownerTeam": "Legal team",
-   "landsIn": "YuhSafe case",
-   "active": false,
-   "appearsIn": [
-    "Law-enforcement guidelines"
-   ]
+   "address": "lawenforcement@cruxomni.com",
+   "kind": "mailbox",
+   "group": "company",
+   "purpose": "Police, courts and government requests for user data",
+   "seenOn": "Law-enforcement guidelines",
+   "answeredBy": "A person, only with proper legal paperwork",
+   "status": "proposed",
+   "shared": true
   },
   {
-   "id": "security",
-   "group": "help-safety",
-   "address": "security@yuhshi.com",
-   "purpose": "Security reports",
-   "ownerTeam": "Security team",
-   "landsIn": "Security inbox",
-   "active": false,
-   "appearsIn": [
-    "security.txt"
-   ]
+   "id": "copyright",
+   "address": "copyright@cruxomni.com",
+   "kind": "mailbox",
+   "group": "company",
+   "purpose": "Copyright and trademark takedown notices; US copyright agent address",
+   "seenOn": "The copyright policy",
+   "answeredBy": "A person",
+   "status": "proposed",
+   "shared": true
   },
   {
-   "id": "abuse",
-   "group": "help-safety",
-   "address": "abuse@yuhshi.com",
-   "purpose": "Impersonation, phishing and brand abuse",
-   "ownerTeam": "Trust and safety team",
-   "landsIn": "YuhSafe case",
-   "active": false,
-   "appearsIn": [
-    "Brand protection (L13)"
-   ]
+   "id": "dpo",
+   "address": "dpo@cruxomni.com",
+   "kind": "mailbox",
+   "group": "company",
+   "purpose": "Data protection officer for both products",
+   "seenOn": "The Privacy Policy",
+   "answeredBy": "A person",
+   "status": "proposed",
+   "shared": true
+  },
+  {
+   "id": "hello",
+   "address": "hello@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "General questions about Yuhshi",
+   "seenOn": "The Contact page",
+   "landsIn": "General inbox, sorted into the right queue",
+   "answeredBy": "A person",
+   "status": "to-create",
+   "shared": false
+  },
+  {
+   "id": "support",
+   "address": "support@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Help with any Yuhshi service",
+   "seenOn": "YuhSupport (Help)",
+   "landsIn": "YuhSupport case",
+   "answeredBy": "Case number in the writer's language, then a person",
+   "status": "to-create",
+   "shared": false
   },
   {
    "id": "billing",
-   "group": "money",
    "address": "billing@yuhshi.com",
-   "purpose": "Plans, invoices and refunds",
-   "ownerTeam": "Support team",
-   "landsIn": "YuhSupport case",
-   "active": false
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Questions about Yuhshi's own plans and bills",
+   "seenOn": "Account, Billing",
+   "landsIn": "YuhSupport, billing queue",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "payments",
-   "group": "money",
-   "address": "payments@yuhshi.com",
-   "purpose": "Payments and payouts",
-   "ownerTeam": "Money team",
-   "landsIn": "YuhSupport case",
-   "active": false
+   "id": "security",
+   "address": "security@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Reporting a security weakness in Yuhshi",
+   "seenOn": "Responsible disclosure page and security.txt",
+   "landsIn": "Security queue",
+   "answeredBy": "Case number; a person within 2 working days",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "sellers",
-   "group": "money",
-   "address": "sellers@yuhshi.com",
-   "purpose": "Seller checks and tax reports",
-   "ownerTeam": "Money team",
-   "landsIn": "Money inbox",
-   "active": false
+   "id": "privacy",
+   "address": "privacy@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Privacy questions and personal data requests",
+   "seenOn": "The Privacy Policy",
+   "landsIn": "Privacy queue",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "business",
-   "group": "divisions",
-   "address": "business@yuhshi.com",
-   "purpose": "YuhBusiness and Yuhshi Org",
-   "ownerTeam": "Business team",
-   "landsIn": "Business inbox",
-   "active": false
+   "id": "safety",
+   "address": "safety@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Reporting harm, scams, danger, impostors or a name that copies a trademark",
+   "seenOn": "YuhSafe (Safety Centre)",
+   "landsIn": "YuhSafe case",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "ads",
-   "group": "divisions",
-   "address": "ads@yuhshi.com",
-   "purpose": "YuhAds and YuhCampaign",
-   "ownerTeam": "Business team",
-   "landsIn": "Business inbox",
-   "active": false
+   "id": "accessibility",
+   "address": "accessibility@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Something is hard to use with a disability",
+   "seenOn": "The Accessibility statement",
+   "landsIn": "YuhSupport, accessibility",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "creators",
-   "group": "divisions",
-   "address": "creators@yuhshi.com",
-   "purpose": "YuhStudio and YuhMarket creators",
-   "ownerTeam": "Creator team",
-   "landsIn": "Creator inbox",
-   "active": false
-  },
-  {
-   "id": "teachers",
-   "group": "divisions",
-   "address": "teachers@yuhshi.com",
-   "purpose": "YuhLearn teachers",
-   "ownerTeam": "Learning team",
-   "landsIn": "Learning inbox",
-   "active": false
-  },
-  {
-   "id": "events",
-   "group": "divisions",
-   "address": "events@yuhshi.com",
-   "purpose": "YuhEvents hosts",
-   "ownerTeam": "Events team",
-   "landsIn": "Events inbox",
-   "active": false
-  },
-  {
-   "id": "hosts",
-   "group": "divisions",
-   "address": "hosts@yuhshi.com",
-   "purpose": "YuhExplore hosts",
-   "ownerTeam": "Experiences team",
-   "landsIn": "Experiences inbox",
-   "active": false
+   "id": "partners",
+   "address": "partners@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Organisations that want to partner",
+   "seenOn": "YuhPartners",
+   "landsIn": "Partner programmes",
+   "answeredBy": "A person",
+   "status": "to-create",
+   "shared": false
   },
   {
    "id": "developers",
-   "group": "divisions",
    "address": "developers@yuhshi.com",
-   "purpose": "YuhDev and YuhAPI",
-   "ownerTeam": "Developer team",
-   "landsIn": "Developer inbox",
-   "active": false
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Developers building with YuhAPI",
+   "seenOn": "YuhDev",
+   "landsIn": "Developer support",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "research",
-   "group": "divisions",
-   "address": "research@yuhshi.com",
-   "purpose": "YuhInsights and YuhSurvey",
-   "ownerTeam": "Insights team",
-   "landsIn": "Insights inbox",
-   "active": false
+   "id": "enterprise",
+   "address": "enterprise@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Yuhshi Org Enterprise deals",
+   "seenOn": "The Enterprise page",
+   "landsIn": "Sales",
+   "answeredBy": "A person",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "letter",
-   "group": "sending",
-   "address": "letter@yuhshi.com",
-   "purpose": "Sends YuhLetter (Newsletter)",
-   "ownerTeam": "Company team",
-   "landsIn": "Sending only; replies go to support",
-   "active": false,
-   "repliesTo": "support"
-  },
-  {
-   "id": "notify",
-   "group": "sending",
-   "address": "notify@yuhshi.com",
-   "purpose": "Sends sign-in links, receipts and account notices",
-   "ownerTeam": "Platform team",
-   "landsIn": "Sending only; replies go to support",
-   "active": false,
-   "repliesTo": "support"
+   "id": "ads",
+   "address": "ads@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Advertisers and sponsors (YuhAds, YuhCampaign)",
+   "seenOn": "The Ads page",
+   "landsIn": "Ads review",
+   "answeredBy": "A person",
+   "status": "to-create",
+   "shared": false
   },
   {
    "id": "postmaster",
-   "group": "technical",
    "address": "postmaster@yuhshi.com",
-   "purpose": "Email delivery problems",
-   "ownerTeam": "Platform team",
-   "landsIn": "Platform inbox",
-   "active": false
+   "kind": "mailbox",
+   "group": "mail-system",
+   "purpose": "Undelivered-mail notices",
+   "seenOn": "Not shown publicly",
+   "landsIn": "Read automatically",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "hostmaster",
-   "group": "technical",
-   "address": "hostmaster@yuhshi.com",
-   "purpose": "Domain and DNS matters",
-   "ownerTeam": "Platform team",
-   "landsIn": "Platform inbox",
-   "active": false
+   "id": "postmaster-company",
+   "address": "postmaster@cruxomni.com",
+   "kind": "mailbox",
+   "group": "mail-system",
+   "purpose": "Undelivered-mail notices",
+   "seenOn": "Not shown publicly",
+   "landsIn": "Read automatically",
+   "status": "in-use",
+   "shared": true
   },
   {
-   "id": "webmaster",
-   "group": "technical",
-   "address": "webmaster@yuhshi.com",
-   "purpose": "Website problems",
-   "ownerTeam": "Platform team",
-   "landsIn": "Platform inbox",
-   "active": false
+   "id": "abuse",
+   "address": "abuse@yuhshi.com",
+   "kind": "mailbox",
+   "group": "mail-system",
+   "purpose": "Reports that our email was used for spam or abuse",
+   "seenOn": "Not shown publicly",
+   "landsIn": "Read automatically",
+   "status": "to-create",
+   "shared": false
   },
   {
-   "id": "dmarc",
-   "group": "technical",
-   "address": "dmarc@yuhshi.com",
-   "purpose": "DMARC reports",
-   "ownerTeam": "Platform team",
-   "landsIn": "DMARC report tool",
-   "active": false
+   "id": "abuse-company",
+   "address": "abuse@cruxomni.com",
+   "kind": "mailbox",
+   "group": "mail-system",
+   "purpose": "Reports that our email was used for spam or abuse",
+   "seenOn": "Not shown publicly",
+   "landsIn": "Read automatically",
+   "status": "in-use",
+   "shared": true
+  },
+  {
+   "id": "dmarc-reports",
+   "address": "dmarc-reports@yuhshi.com",
+   "kind": "mailbox",
+   "group": "mail-system",
+   "purpose": "Daily DMARC reports",
+   "seenOn": "Not shown publicly",
+   "landsIn": "Read automatically",
+   "status": "to-create",
+   "shared": false
+  },
+  {
+   "id": "dmarc-reports-company",
+   "address": "dmarc-reports@cruxomni.com",
+   "kind": "mailbox",
+   "group": "mail-system",
+   "purpose": "Daily DMARC reports",
+   "seenOn": "Not shown publicly",
+   "landsIn": "Read automatically",
+   "status": "in-use",
+   "shared": true
+  },
+  {
+   "id": "no-reply",
+   "address": "no-reply@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "Only sign-in codes and security alerts",
+   "repliesGo": "Automatic answer pointing to YuhSupport",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "notifications",
+   "address": "notifications@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "Account, plan, age-check, Notify me and partner messages",
+   "repliesGo": "support (partner messages to partners)",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "receipts",
+   "address": "receipts@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "Receipts for purchases from sellers, shown as \"Seller name via Yuhshi\"",
+   "repliesGo": "Into the order conversation; sellers' own contact details never shown",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "invoices",
+   "address": "invoices@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "Invoices sellers and Yuhshi Org businesses send their clients, shown as \"Name via Yuhshi\"",
+   "repliesGo": "Into the order conversation",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "billing-sender",
+   "address": "billing@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "Yuhshi's own bills, renewals and failed payments",
+   "repliesGo": "billing",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "bookings",
+   "address": "bookings@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "YuhEvents tickets, YuhExplore and YuhLearn bookings",
+   "repliesGo": "support",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "developers-sender",
+   "address": "developers@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "YuhAPI keys, webhooks and YuhDev notices",
+   "repliesGo": "developers",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "status",
+   "address": "status@mail.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "Incident updates to subscribers",
+   "repliesGo": "No reply; link to status.yuhshi.com",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "updates",
+   "address": "updates@news.yuhshi.com",
+   "kind": "sending",
+   "group": "sending",
+   "purpose": "YuhLetter (Newsletter), only to people who said yes",
+   "repliesGo": "One-click unsubscribe",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "reply-token",
+   "address": "reply+(token)@mail.yuhshi.com",
+   "kind": "pattern",
+   "group": "pattern",
+   "purpose": "Reply address on every email about a record; lands in that order conversation, YuhSupport case or YuhSafe case; never opens a new chat with a member",
+   "status": "to-set-up",
+   "shared": false
+  },
+  {
+   "id": "files-intake",
+   "address": "(username)+files@in.yuhshi.com",
+   "kind": "pattern",
+   "group": "pattern",
+   "purpose": "A member forwards a document; it is filed in YuhFiles; only the member's own verified addresses accepted",
+   "status": "to-set-up",
+   "shared": false
   }
  ]
 }

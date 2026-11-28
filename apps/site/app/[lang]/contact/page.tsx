@@ -6,11 +6,8 @@ import { Footer } from '../../../components/Footer';
 import { metadataFor, structuredData } from '../../../lib/seo';
 
 const groups: Record<string, string> = {
-  company: 'Company',
-  'help-safety': 'Help and safety',
-  money: 'Money',
-  divisions: 'Divisions',
-  technical: 'Technical',
+  yuhshi: 'Yuhshi',
+  company: 'CruxOmni Group',
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
@@ -20,12 +17,14 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 /**
  * The contact page (Master Blueprint L14). Every address is read from the contacts register;
- * only active addresses are shown, and the page exists only once it is set live.
+ * only mailboxes in use are shown, and the page exists only once it is set live.
  */
 export default async function Contact({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLive('contact')) notFound();
-  const shown = contacts.contacts.filter((c) => c.active && c.group in groups);
+  const shown = contacts.contacts.filter(
+    (c) => c.kind === 'mailbox' && c.status === 'in-use' && c.group in groups && c.seenOn !== 'Not shown publicly',
+  );
   return (
     <>
       <a className="skip" href="#main">
