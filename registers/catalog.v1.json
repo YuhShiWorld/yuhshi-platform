@@ -1,0 +1,438 @@
+{
+ "version": 1,
+ "source": "YuhReach: Yuhshi Search Visibility Framework, registers; Placeholder and Footer Framework",
+ "items": [
+  {
+   "id": "exchanges",
+   "label": "Exchanges",
+   "kind": "feature",
+   "page": "exchanges"
+  },
+  {
+   "id": "passport",
+   "label": "Global Passport",
+   "kind": "feature",
+   "page": "passport"
+  },
+  {
+   "id": "passport-friends",
+   "label": "Passport Friends",
+   "kind": "feature",
+   "page": "passport-friends"
+  },
+  {
+   "id": "yuhchat",
+   "name": "YuhChat",
+   "kind": "service",
+   "page": "yuhchat"
+  },
+  {
+   "id": "welcome-circle",
+   "label": "Welcome Circle",
+   "kind": "feature",
+   "page": "welcome-circle"
+  },
+  {
+   "id": "missions",
+   "label": "Missions",
+   "kind": "feature",
+   "page": "missions"
+  },
+  {
+   "id": "world",
+   "label": "World",
+   "kind": "feature",
+   "page": "world"
+  },
+  {
+   "id": "discover",
+   "label": "Discover",
+   "kind": "feature",
+   "page": "discover"
+  },
+  {
+   "id": "countries",
+   "label": "Country pages",
+   "kind": "feature",
+   "page": "countries"
+  },
+  {
+   "id": "phrasebook",
+   "label": "Phrasebook",
+   "kind": "feature",
+   "page": "phrasebook"
+  },
+  {
+   "id": "yuhsearch",
+   "name": "YuhSearch",
+   "kind": "service",
+   "page": "yuhsearch"
+  },
+  {
+   "id": "yuhshi-day",
+   "label": "Yuhshi Day",
+   "kind": "feature",
+   "page": "yuhshi-day"
+  },
+  {
+   "id": "yuhstudio",
+   "name": "YuhStudio",
+   "kind": "division",
+   "page": "yuhstudio"
+  },
+  {
+   "id": "yuhmarket",
+   "name": "YuhMarket",
+   "kind": "division",
+   "page": "yuhmarket"
+  },
+  {
+   "id": "portfolios",
+   "label": "Portfolios",
+   "kind": "feature",
+   "page": "portfolios"
+  },
+  {
+   "id": "licensing",
+   "label": "Licensing",
+   "kind": "feature",
+   "page": "licensing"
+  },
+  {
+   "id": "yuhwork",
+   "name": "YuhWork",
+   "kind": "division",
+   "page": "yuhwork"
+  },
+  {
+   "id": "projects",
+   "label": "Projects and contracts",
+   "kind": "feature",
+   "page": "projects"
+  },
+  {
+   "id": "yuhopportunity",
+   "name": "YuhOpportunity",
+   "kind": "service",
+   "page": "yuhopportunity"
+  },
+  {
+   "id": "yuhwallet",
+   "name": "YuhWallet",
+   "kind": "service",
+   "page": "yuhwallet"
+  },
+  {
+   "id": "yuhpay",
+   "name": "YuhPay",
+   "kind": "service",
+   "page": "yuhpay"
+  },
+  {
+   "id": "yuhlearn",
+   "name": "YuhLearn",
+   "kind": "division",
+   "page": "yuhlearn"
+  },
+  {
+   "id": "courses",
+   "label": "Courses",
+   "kind": "feature",
+   "page": "courses"
+  },
+  {
+   "id": "tutoring",
+   "label": "Tutoring",
+   "kind": "feature",
+   "page": "tutoring"
+  },
+  {
+   "id": "language-learning",
+   "label": "Language learning",
+   "kind": "feature",
+   "page": "language-learning"
+  },
+  {
+   "id": "certificates",
+   "label": "Certificates",
+   "kind": "feature",
+   "page": "certificates"
+  },
+  {
+   "id": "yuhbusiness",
+   "name": "YuhBusiness",
+   "kind": "division",
+   "page": "yuhbusiness"
+  },
+  {
+   "id": "yuhads",
+   "name": "YuhAds",
+   "kind": "division",
+   "page": "yuhads"
+  },
+  {
+   "id": "yuhcampaign",
+   "name": "YuhCampaign",
+   "kind": "division",
+   "page": "yuhcampaign"
+  },
+  {
+   "id": "yuhinsights",
+   "name": "YuhInsights",
+   "kind": "division",
+   "page": "yuhinsights"
+  },
+  {
+   "id": "talent-research",
+   "label": "Talent and research",
+   "kind": "feature",
+   "page": "talent-research"
+  },
+  {
+   "id": "yuhevents",
+   "name": "YuhEvents",
+   "kind": "division",
+   "page": "yuhevents"
+  },
+  {
+   "id": "yuhexplore",
+   "name": "YuhExplore",
+   "kind": "division",
+   "page": "yuhexplore"
+  },
+  {
+   "id": "exhibitions",
+   "label": "Virtual exhibitions",
+   "kind": "feature",
+   "page": "exhibitions"
+  },
+  {
+   "id": "yuhassist",
+   "name": "YuhAssist",
+   "kind": "service",
+   "page": "yuhassist"
+  },
+  {
+   "id": "yuhtools",
+   "name": "YuhTools",
+   "kind": "division",
+   "page": "yuhtools"
+  },
+  {
+   "id": "translation",
+   "label": "Translation",
+   "kind": "feature",
+   "page": "translation"
+  },
+  {
+   "id": "yuhfiles",
+   "name": "YuhFiles",
+   "kind": "service",
+   "page": "yuhfiles"
+  },
+  {
+   "id": "yuhshi-solo",
+   "name": "Yuhshi Solo",
+   "kind": "plan",
+   "page": "yuhshi-solo"
+  },
+  {
+   "id": "yuhshi-home",
+   "name": "Yuhshi Home",
+   "kind": "plan",
+   "page": "yuhshi-home"
+  },
+  {
+   "id": "yuhshi-org",
+   "name": "Yuhshi Org",
+   "kind": "plan",
+   "page": "yuhshi-org"
+  },
+  {
+   "id": "yuhshi-addon",
+   "name": "Yuhshi Addon",
+   "kind": "plan",
+   "page": "yuhshi-addon"
+  },
+  {
+   "id": "yuhshi-lite",
+   "name": "Yuhshi Lite",
+   "kind": "plan",
+   "page": "yuhshi-lite"
+  },
+  {
+   "id": "compare-plans",
+   "label": "Compare plans",
+   "kind": "page",
+   "page": "compare-plans"
+  },
+  {
+   "id": "yuhsafe",
+   "name": "YuhSafe",
+   "kind": "service",
+   "page": "yuhsafe"
+  },
+  {
+   "id": "guidelines",
+   "label": "Community Guidelines",
+   "kind": "page",
+   "page": "guidelines"
+  },
+  {
+   "id": "age-checks",
+   "label": "Age checks",
+   "kind": "page",
+   "page": "age-checks"
+  },
+  {
+   "id": "transparency",
+   "label": "Transparency reports",
+   "kind": "page",
+   "page": "transparency"
+  },
+  {
+   "id": "report",
+   "label": "Report a problem",
+   "kind": "page",
+   "page": "report"
+  },
+  {
+   "id": "yuhdev",
+   "name": "YuhDev",
+   "kind": "service",
+   "page": "yuhdev"
+  },
+  {
+   "id": "yuhapi",
+   "name": "YuhAPI",
+   "kind": "service",
+   "page": "yuhapi"
+  },
+  {
+   "id": "yuhpartners",
+   "name": "YuhPartners",
+   "kind": "service",
+   "page": "yuhpartners"
+  },
+  {
+   "id": "status",
+   "label": "Status",
+   "kind": "page",
+   "page": "status"
+  },
+  {
+   "id": "about",
+   "label": "About",
+   "kind": "page",
+   "page": "about"
+  },
+  {
+   "id": "facts",
+   "label": "Facts",
+   "kind": "page",
+   "page": "facts"
+  },
+  {
+   "id": "careers",
+   "label": "Careers",
+   "kind": "page",
+   "page": "careers"
+  },
+  {
+   "id": "press",
+   "label": "Press",
+   "kind": "page",
+   "page": "press"
+  },
+  {
+   "id": "brand",
+   "label": "Brand",
+   "kind": "page",
+   "page": "brand"
+  },
+  {
+   "id": "contact",
+   "label": "Contact",
+   "kind": "page",
+   "page": "contact"
+  },
+  {
+   "id": "yuhsupport",
+   "name": "YuhSupport",
+   "kind": "service",
+   "page": "yuhsupport"
+  },
+  {
+   "id": "yuhfaq",
+   "name": "YuhFAQ",
+   "kind": "service",
+   "page": "yuhfaq"
+  },
+  {
+   "id": "yuhletter",
+   "name": "YuhLetter",
+   "kind": "service",
+   "page": "yuhletter"
+  },
+  {
+   "id": "accessibility",
+   "label": "Accessibility",
+   "kind": "page",
+   "page": "accessibility"
+  },
+  {
+   "id": "terms",
+   "label": "Terms",
+   "kind": "page",
+   "page": "terms"
+  },
+  {
+   "id": "privacy",
+   "label": "Privacy",
+   "kind": "page",
+   "page": "privacy"
+  },
+  {
+   "id": "cookies",
+   "label": "Cookies",
+   "kind": "page",
+   "page": "cookies"
+  },
+  {
+   "id": "compliance",
+   "label": "Compliance and Licenses",
+   "kind": "page",
+   "page": "compliance"
+  },
+  {
+   "id": "yuhid",
+   "name": "YuhID",
+   "kind": "service",
+   "page": "yuhid"
+  },
+  {
+   "id": "yuhflow",
+   "name": "YuhFlow",
+   "kind": "service",
+   "page": "yuhflow"
+  },
+  {
+   "id": "yuhsurvey",
+   "name": "YuhSurvey",
+   "kind": "service",
+   "page": "yuhsurvey"
+  },
+  {
+   "id": "yuhvote",
+   "name": "YuhVote",
+   "kind": "service",
+   "page": "yuhvote"
+  },
+  {
+   "id": "a-yuhshi",
+   "name": "a Yuhshi",
+   "kind": "signature",
+   "page": "exchanges"
+  }
+ ]
+}

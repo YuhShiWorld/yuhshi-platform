@@ -73,7 +73,7 @@ export function PledgeForm({ countries }: Props) {
       </label>
       {err?.field === 'consent' && <p className="error">{err.message}</p>}
       <button type="submit" className="primary" disabled={status.kind === 'sending'} aria-busy={status.kind === 'sending'}>
-        {status.kind === 'sending' ? 'Sending…' : 'Bring Yuhshi to my country'}
+        {status.kind === 'sending' ? 'Working' : 'Bring Yuhshi to my country'}
       </button>
       <div id={`${id}-status`} aria-live="polite">
         {status.kind === 'notOpen' && <p className="notice">Sign-ups open soon. Nothing was saved yet; please come back shortly.</p>}

@@ -1,6 +1,8 @@
 # @yuhshi/site — pre-launch website
 
-Homepage, "Bring Yuhshi to my country" pledge and waitlist. `pnpm --filter @yuhshi/site dev`.
+Homepage, facts page, "Bring Yuhshi to my country" pledge and waitlist. Every title, description, address, breadcrumb, footer link and structured-data block is built from `@yuhshi/registers`; the tagline and copyright line come from `@yuhshi/contracts`.
+
+Addresses: every language sits in a fixed path prefix (`/en/...`); `/` is the x-default and sends people to their language (only English is live). `pnpm --filter @yuhshi/site dev`.
 
 ## Status
 - Pledges are stored only when `PLEDGE_STORE_URL` is set. Until then the form says plainly "Sign-ups open soon. Nothing was saved."
@@ -18,4 +20,6 @@ Homepage, "Bring Yuhshi to my country" pledge and waitlist. `pnpm --filter @yuhs
 | Emailing without consent | Consent box required server-side; only the opening-day email |
 | Personal data exposure | Only email + country collected; no tracking scripts; `/api/` not indexed |
 | Clickjacking, sniffing | `X-Frame-Options: DENY`, `nosniff`, strict referrer, camera/mic/location blocked |
+| Search engines indexing people | Only the home and facts pages exist; no member page is public (YuhReach never-indexed rule) |
+| Wrong facts in search and AI answers | Facts page and Organization data generated from the registers and contracts, tested |
 | Ranking countries | Country list is alphabetical in the reader's language (`@yuhshi/geo`) |

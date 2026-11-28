@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { View } from 'react-native';
 import { space, darkTheme, lightTheme } from '@yuhshi/tokens';
+import { TAGLINE } from '@yuhshi/contracts';
 import { Avatar, Button, Card, Icon, IconButton, SyncStatus, Text, TextField, ThemeProvider, useTheme } from '../src';
 
 const require = createRequire(import.meta.url);
@@ -20,7 +21,7 @@ function Panel() {
   return (
     <View style={{ backgroundColor: colors.background.secondary, padding: space.xxl, gap: space.xl, width: 420 }}>
       <Text variant="meta.footnote" tone="secondary">{scheme === 'dark' ? 'DARK' : 'LIGHT'}</Text>
-      <Text variant="heading.screen">Collect the world</Text>
+      <Text variant="heading.screen">{TAGLINE}</Text>
       <Text tone="secondary">Share one small thing from your world. Discover one from theirs.</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         <Button label="Start exchange" icon="exchange" onPress={() => {}} />
@@ -28,7 +29,7 @@ function Panel() {
         <Button label="Later" variant="secondary" onPress={() => {}} />
         <Button label="Skip" variant="ghost" size="sm" onPress={() => {}} />
         <Button label="Leave exchange" variant="destructive" icon="leave" size="sm" onPress={() => {}} />
-        <Button label="Sending" loading onPress={() => {}} />
+        <Button label="Working" loading onPress={() => {}} />
       </View>
       <Card>
         <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>

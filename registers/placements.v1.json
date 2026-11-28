@@ -1,0 +1,152 @@
+{
+ "version": 1,
+ "source": "Placeholder and Footer Framework, Part 2",
+ "footer": {
+  "columns": [
+   {
+    "id": "social",
+    "label": "Social",
+    "items": [
+     "exchanges",
+     "passport",
+     "passport-friends",
+     "yuhchat",
+     "welcome-circle",
+     "missions"
+    ]
+   },
+   {
+    "id": "discovery",
+    "label": "Discovery",
+    "items": [
+     "world",
+     "discover",
+     "countries",
+     "phrasebook",
+     "yuhsearch",
+     "yuhshi-day"
+    ]
+   },
+   {
+    "id": "creation",
+    "label": "Creation",
+    "items": [
+     "yuhstudio",
+     "yuhmarket",
+     "portfolios",
+     "licensing"
+    ]
+   },
+   {
+    "id": "economy",
+    "label": "Economy",
+    "items": [
+     "yuhwork",
+     "projects",
+     "yuhopportunity",
+     "yuhwallet",
+     "yuhpay"
+    ]
+   },
+   {
+    "id": "learning",
+    "label": "Learning",
+    "items": [
+     "yuhlearn",
+     "courses",
+     "tutoring",
+     "language-learning",
+     "certificates"
+    ]
+   },
+   {
+    "id": "business",
+    "label": "Business",
+    "items": [
+     "yuhbusiness",
+     "yuhads",
+     "yuhcampaign",
+     "yuhinsights",
+     "talent-research"
+    ]
+   },
+   {
+    "id": "experiences",
+    "label": "Experiences",
+    "items": [
+     "yuhevents",
+     "yuhexplore",
+     "exhibitions"
+    ]
+   },
+   {
+    "id": "tools",
+    "label": "Tools",
+    "items": [
+     "yuhassist",
+     "yuhtools",
+     "translation",
+     "yuhfiles"
+    ]
+   },
+   {
+    "id": "plans",
+    "label": "Plans",
+    "items": [
+     "yuhshi-solo",
+     "yuhshi-home",
+     "yuhshi-org",
+     "yuhshi-addon",
+     "yuhshi-lite",
+     "compare-plans"
+    ]
+   },
+   {
+    "id": "safety",
+    "label": "Safety and trust",
+    "items": [
+     "yuhsafe",
+     "guidelines",
+     "age-checks",
+     "transparency",
+     "report"
+    ]
+   },
+   {
+    "id": "developers",
+    "label": "Developers and partners",
+    "items": [
+     "yuhdev",
+     "yuhapi",
+     "yuhpartners",
+     "status"
+    ]
+   },
+   {
+    "id": "company",
+    "label": "Company and help",
+    "items": [
+     "about",
+     "facts",
+     "careers",
+     "press",
+     "brand",
+     "contact",
+     "yuhsupport",
+     "yuhfaq",
+     "yuhletter",
+     "accessibility"
+    ]
+   }
+  ],
+  "legal": [
+   "terms",
+   "privacy",
+   "cookies",
+   "guidelines",
+   "transparency",
+   "compliance",
+   "accessibility"
+  ]
+ }
+}

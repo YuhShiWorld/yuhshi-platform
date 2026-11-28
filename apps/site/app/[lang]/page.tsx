@@ -1,5 +1,14 @@
 import { countriesAlphabetical, countryFlag } from '@yuhshi/geo';
-import { PledgeForm } from './PledgeForm';
+import type { Metadata } from 'next';
+import { href } from '@yuhshi/registers';
+import { PledgeForm } from '../../components/PledgeForm';
+import { Footer } from '../../components/Footer';
+import { metadataFor, structuredData } from '../../lib/seo';
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return metadataFor('home', lang);
+}
 
 const steps = [
   { name: 'Discover', text: 'Find people, countries and cultures you have never met.' },
@@ -16,29 +25,21 @@ const promises = [
   { title: 'Free to start', text: 'Exchanges, your passport and your phrasebook are free. Always.' },
 ];
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: 'Yuhshi',
-  url: 'https://yuhshi.com',
-  logo: 'https://yuhshi.com/brand/yuhshi-logo-light.svg',
-  slogan: 'Don’t collect followers. Collect the world.',
-  parentOrganization: { '@type': 'Organization', name: 'CruxOmni Group' },
-};
-
-export default function Home() {
-  const countries = countriesAlphabetical('en').map((c) => ({ code: c.code, name: c.name, flag: countryFlag(c.code) }));
-  const year = new Date().getFullYear();
+export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  const countries = countriesAlphabetical(lang).map((c) => ({ code: c.code, name: c.name, flag: countryFlag(c.code) }));
   return (
     <>
       <a className="skip" href="#main">
         Skip to content
       </a>
       <header className="top">
-        <picture>
-          <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-          <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
-        </picture>
+        <a href={href('home', lang)}>
+          <picture>
+            <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
+            <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
+          </picture>
+        </a>
         <a className="secondary" href="#pledge">
           Get your free passport
         </a>
@@ -89,11 +90,8 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="foot">
-        <p className="tagline">Don&rsquo;t collect followers. Collect the world.</p>
-        <p className="legal">&copy; {year} CruxOmni Group. All rights reserved. Yuhshi is a product of CruxOmni Group.</p>
-      </footer>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <Footer lang={lang} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData('home', lang)) }} />
     </>
   );
 }

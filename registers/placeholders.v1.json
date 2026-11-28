@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "source": "Yuhshi Placeholder and Footer Framework, Part 1",
+  "waiting": {
+    "showAfterMs": 300,
+    "minimumShownMs": 300,
+    "takingLongerAfterMs": 8000,
+    "maxLayoutShift": 0.1,
+    "words": ["Loading", "Try again", "Taking longer than usual", "Updating", "Working", "That's everything", "First open"]
+  },
+  "skeletonShapes": ["list", "cards", "record", "form", "table", "chart", "chat", "media", "text", "passport-page", "stamp-grid", "exchange-card", "phrasebook-entry", "country-page"],
+  "emptyStates": ["first-use", "all-done", "no-results", "error", "offline", "permission", "not-found", "maintenance", "sync-pending", "coming-soon", "country-not-open-yet", "age-check-needed", "unavailable-by-law"],
+  "neverOnScreen": ["lorem ipsum", "TODO", "TBD", "xxx", "placeholder text", "people online"]
+}

@@ -1,8 +1,12 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo'],
+  transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo', '@yuhshi/contracts', '@yuhshi/registers'],
   poweredByHeader: false,
+  async redirects() {
+    // "/" is the x-default address: it sends people to their language (only English is live so far).
+    return [{ source: '/', destination: '/en', permanent: false }];
+  },
   async headers() {
     return [
       {
