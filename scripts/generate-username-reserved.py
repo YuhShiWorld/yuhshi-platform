@@ -61,7 +61,8 @@ ADDRESS_WORDS = ["about", "careers", "press", "brand", "contact", "status", "ter
 _addr = json.loads((ROOT / "registers/addresses.v1.json").read_text())
 ADDRESS_WORDS += [p["path"].split("/")[1].replace("-", "") for p in _addr["pages"] if p["path"] != "/"]
 _contacts = json.loads((ROOT / "registers/contacts.v1.json").read_text())
-ADDRESS_WORDS += [c["address"].split("@")[0] for c in _contacts["contacts"]]
+ADDRESS_WORDS += [c["address"].split("@")[0].split("+")[0].replace("-", "")
+                  for c in _contacts["contacts"] if c["kind"] in ("mailbox", "sending")]
 
 # Web-address endings that are refused at the end of a username.
 GENERIC_ENDINGS = ["com", "net", "org", "app", "io", "co", "ai", "dev", "info", "biz", "xyz", "me", "tv", "cc",

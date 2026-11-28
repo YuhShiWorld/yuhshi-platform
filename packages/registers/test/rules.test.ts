@@ -142,24 +142,32 @@ describe('company profile and contacts', () => {
     expect(company.foundingExchange).toEqual(['NG', 'ZA', 'IN', 'PH', 'US', 'BR']);
     expect(company.adultsOnly).toBe(true);
   });
-  it('holds the 33 locked addresses (L14), all reserved as usernames', () => {
-    expect(contacts.contacts).toHaveLength(33);
-    const ids = contacts.contacts.map((c) => c.id);
-    expect(new Set(ids).size).toBe(33);
-    for (const c of contacts.contacts) {
-      expect(c.address, c.id).toBe(`${c.id}@yuhshi.com`);
-      expect(checkUsername(c.id).ok, c.id).toBe(false);
-      expect(c.address.toLowerCase(), c.id).not.toMatch(/^yuh/);
+  it('follows the CruxOmni Group email system (L14): 11 Yuhshi groups, shared company addresses, sending subdomains', () => {
+    const c = contacts.contacts;
+    expect(c.filter((x) => x.group === 'yuhshi')).toHaveLength(11);
+    expect(c.filter((x) => x.kind === 'sending')).toHaveLength(9);
+    for (const x of c.filter((y) => y.kind === 'sending')) expect(x.address, x.id).toMatch(/@(mail|news)\.yuhshi\.com$/);
+    for (const x of c.filter((y) => y.shared)) expect(x.address, x.id).toMatch(/@cruxomni\.com$/);
+    expect(new Set(c.map((x) => x.id)).size).toBe(c.length);
+    expect(new Set(c.map((x) => x.address)).size).toBe(c.length);
+  });
+  it('reserves every mailbox and sending address word as a username', () => {
+    for (const x of contacts.contacts.filter((y) => y.kind === 'mailbox' || y.kind === 'sending')) {
+      const word = x.address.split('@')[0]!.replace(/-/g, '');
+      expect(isReservedUsername(word), x.address).toBe(true);
     }
   });
-  it('has no no-reply address: sending addresses send replies to support (L14)', () => {
-    expect(contacts.contacts.some((c) => /no.?reply/.test(c.id))).toBe(false);
-    for (const c of contacts.contacts.filter((x) => x.group === 'sending')) expect(c.repliesTo, c.id).toBe('support');
+  it('uses no-reply only for sign-in codes and security alerts; receipts and invoices reply into the order conversation', () => {
+    const by = (id: string) => contacts.contacts.find((x) => x.id === id)!;
+    expect(by('no-reply').purpose).toBe('Only sign-in codes and security alerts');
+    expect(by('receipts').repliesGo).toMatch(/order conversation/);
+    expect(by('invoices').repliesGo).toMatch(/order conversation/);
+    expect(contacts.rules.openTracking).toBe(false);
   });
-  it('routes safety and help mail into cases (L14)', () => {
-    const lands = (id: string) => contacts.contacts.find((c) => c.id === id)!.landsIn;
-    for (const id of ['safety', 'appeals', 'abuse', 'lawenforcement']) expect(lands(id), id).toBe('YuhSafe case');
-    for (const id of ['support', 'billing', 'payments']) expect(lands(id), id).toBe('YuhSupport case');
+  it('routes safety mail into YuhSafe and support mail into YuhSupport', () => {
+    const lands = (id: string) => contacts.contacts.find((x) => x.id === id)!.landsIn;
+    expect(lands('safety')).toBe('YuhSafe case');
+    expect(lands('support')).toBe('YuhSupport case');
   });
   it('every universal rule has an id and words', () => {
     for (const r of universal.rules) expect(r.rule.length).toBeGreaterThan(10);
