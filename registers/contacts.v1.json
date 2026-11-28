@@ -1,16 +1,346 @@
 {
-  "version": 1,
-  "source": "YuhReach registers (contacts). Every public email address and where it lands. Addresses stay inactive, and are never shown, until the owner has created the mailbox and its landing place.",
-  "contacts": [
-    { "id": "hello", "purpose": "General questions", "address": "hello@yuhshi.com", "landsIn": "YuhSupport", "active": false },
-    { "id": "support", "purpose": "Help with an account", "address": "support@yuhshi.com", "landsIn": "YuhSupport", "active": false },
-    { "id": "safety", "purpose": "Urgent safety reports from outside the app", "address": "safety@yuhshi.com", "landsIn": "YuhSafe", "active": false },
-    { "id": "privacy", "purpose": "Data rights and privacy questions", "address": "privacy@yuhshi.com", "landsIn": "Privacy team", "active": false },
-    { "id": "legal", "purpose": "Legal notices and law-enforcement requests", "address": "legal@yuhshi.com", "landsIn": "Legal team", "active": false },
-    { "id": "copyright", "purpose": "Copyright notices (G6, designated agent)", "address": "copyright@yuhshi.com", "landsIn": "YuhSafe", "active": false },
-    { "id": "security", "purpose": "Security reports", "address": "security@yuhshi.com", "landsIn": "Security team", "active": false },
-    { "id": "press", "purpose": "Press", "address": "press@yuhshi.com", "landsIn": "Company team", "active": false },
-    { "id": "partners", "purpose": "Partnerships", "address": "partners@yuhshi.com", "landsIn": "YuhPartners", "active": false },
-    { "id": "careers", "purpose": "Jobs", "address": "careers@yuhshi.com", "landsIn": "Company team", "active": false }
-  ]
+ "version": 1,
+ "source": "Master Blueprint L14 (owner decision 2026-11-28). Every public email address, its owner team and where it lands. An address is shown only once active: the owner creates the mailbox in CruxOmni Group's email account, then sets active to true.",
+ "rules": {
+  "noReply": false,
+  "protection": "SPF, DKIM and DMARC set to reject"
+ },
+ "contacts": [
+  {
+   "id": "hello",
+   "group": "company",
+   "address": "hello@yuhshi.com",
+   "purpose": "General questions about Yuhshi",
+   "ownerTeam": "Company team",
+   "landsIn": "Company inbox",
+   "active": false
+  },
+  {
+   "id": "press",
+   "group": "company",
+   "address": "press@yuhshi.com",
+   "purpose": "Press and media",
+   "ownerTeam": "Company team",
+   "landsIn": "Company inbox",
+   "active": false
+  },
+  {
+   "id": "partners",
+   "group": "company",
+   "address": "partners@yuhshi.com",
+   "purpose": "Partnerships (YuhPartners)",
+   "ownerTeam": "Partnerships team",
+   "landsIn": "Company inbox",
+   "active": false
+  },
+  {
+   "id": "careers",
+   "group": "company",
+   "address": "careers@yuhshi.com",
+   "purpose": "Jobs at Yuhshi",
+   "ownerTeam": "Company team",
+   "landsIn": "Company inbox",
+   "active": false
+  },
+  {
+   "id": "brand",
+   "group": "company",
+   "address": "brand@yuhshi.com",
+   "purpose": "Brand use and brand assets",
+   "ownerTeam": "Company team",
+   "landsIn": "Company inbox",
+   "active": false
+  },
+  {
+   "id": "accessibility",
+   "group": "company",
+   "address": "accessibility@yuhshi.com",
+   "purpose": "Accessibility feedback and requests",
+   "ownerTeam": "Product team",
+   "landsIn": "YuhSupport case",
+   "active": false,
+   "appearsIn": [
+    "Accessibility page"
+   ]
+  },
+  {
+   "id": "support",
+   "group": "help-safety",
+   "address": "support@yuhshi.com",
+   "purpose": "Help with an account or the app",
+   "ownerTeam": "Support team",
+   "landsIn": "YuhSupport case",
+   "active": false,
+   "appearsIn": [
+    "Community Guidelines",
+    "Help pages"
+   ]
+  },
+  {
+   "id": "safety",
+   "group": "help-safety",
+   "address": "safety@yuhshi.com",
+   "purpose": "Urgent safety reports from outside the app",
+   "ownerTeam": "Trust and safety team",
+   "landsIn": "YuhSafe case",
+   "active": false,
+   "appearsIn": [
+    "Community Guidelines",
+    "Help pages"
+   ]
+  },
+  {
+   "id": "appeals",
+   "group": "help-safety",
+   "address": "appeals@yuhshi.com",
+   "purpose": "Appeals of safety decisions",
+   "ownerTeam": "Trust and safety team",
+   "landsIn": "YuhSafe case",
+   "active": false,
+   "appearsIn": [
+    "Community Guidelines",
+    "Help pages"
+   ]
+  },
+  {
+   "id": "privacy",
+   "group": "help-safety",
+   "address": "privacy@yuhshi.com",
+   "purpose": "Data rights and privacy questions",
+   "ownerTeam": "Privacy team",
+   "landsIn": "Privacy inbox",
+   "active": false,
+   "appearsIn": [
+    "Privacy Policy"
+   ]
+  },
+  {
+   "id": "legal",
+   "group": "help-safety",
+   "address": "legal@yuhshi.com",
+   "purpose": "Legal notices",
+   "ownerTeam": "Legal team",
+   "landsIn": "Legal inbox",
+   "active": false,
+   "appearsIn": [
+    "Terms of Service"
+   ]
+  },
+  {
+   "id": "copyright",
+   "group": "help-safety",
+   "address": "copyright@yuhshi.com",
+   "purpose": "Copyright notices (designated agent)",
+   "ownerTeam": "Legal team",
+   "landsIn": "YuhSafe case",
+   "active": false,
+   "appearsIn": [
+    "Copyright policy",
+    "US copyright agent filing"
+   ]
+  },
+  {
+   "id": "trademark",
+   "group": "help-safety",
+   "address": "trademark@yuhshi.com",
+   "purpose": "Trademark claims",
+   "ownerTeam": "Legal team",
+   "landsIn": "YuhSafe case",
+   "active": false,
+   "appearsIn": [
+    "Username and Handle Framework"
+   ]
+  },
+  {
+   "id": "lawenforcement",
+   "group": "help-safety",
+   "address": "lawenforcement@yuhshi.com",
+   "purpose": "Requests from law enforcement",
+   "ownerTeam": "Legal team",
+   "landsIn": "YuhSafe case",
+   "active": false,
+   "appearsIn": [
+    "Law-enforcement guidelines"
+   ]
+  },
+  {
+   "id": "security",
+   "group": "help-safety",
+   "address": "security@yuhshi.com",
+   "purpose": "Security reports",
+   "ownerTeam": "Security team",
+   "landsIn": "Security inbox",
+   "active": false,
+   "appearsIn": [
+    "security.txt"
+   ]
+  },
+  {
+   "id": "abuse",
+   "group": "help-safety",
+   "address": "abuse@yuhshi.com",
+   "purpose": "Impersonation, phishing and brand abuse",
+   "ownerTeam": "Trust and safety team",
+   "landsIn": "YuhSafe case",
+   "active": false,
+   "appearsIn": [
+    "Brand protection (L13)"
+   ]
+  },
+  {
+   "id": "billing",
+   "group": "money",
+   "address": "billing@yuhshi.com",
+   "purpose": "Plans, invoices and refunds",
+   "ownerTeam": "Support team",
+   "landsIn": "YuhSupport case",
+   "active": false
+  },
+  {
+   "id": "payments",
+   "group": "money",
+   "address": "payments@yuhshi.com",
+   "purpose": "Payments and payouts",
+   "ownerTeam": "Money team",
+   "landsIn": "YuhSupport case",
+   "active": false
+  },
+  {
+   "id": "sellers",
+   "group": "money",
+   "address": "sellers@yuhshi.com",
+   "purpose": "Seller checks and tax reports",
+   "ownerTeam": "Money team",
+   "landsIn": "Money inbox",
+   "active": false
+  },
+  {
+   "id": "business",
+   "group": "divisions",
+   "address": "business@yuhshi.com",
+   "purpose": "YuhBusiness and Yuhshi Org",
+   "ownerTeam": "Business team",
+   "landsIn": "Business inbox",
+   "active": false
+  },
+  {
+   "id": "ads",
+   "group": "divisions",
+   "address": "ads@yuhshi.com",
+   "purpose": "YuhAds and YuhCampaign",
+   "ownerTeam": "Business team",
+   "landsIn": "Business inbox",
+   "active": false
+  },
+  {
+   "id": "creators",
+   "group": "divisions",
+   "address": "creators@yuhshi.com",
+   "purpose": "YuhStudio and YuhMarket creators",
+   "ownerTeam": "Creator team",
+   "landsIn": "Creator inbox",
+   "active": false
+  },
+  {
+   "id": "teachers",
+   "group": "divisions",
+   "address": "teachers@yuhshi.com",
+   "purpose": "YuhLearn teachers",
+   "ownerTeam": "Learning team",
+   "landsIn": "Learning inbox",
+   "active": false
+  },
+  {
+   "id": "events",
+   "group": "divisions",
+   "address": "events@yuhshi.com",
+   "purpose": "YuhEvents hosts",
+   "ownerTeam": "Events team",
+   "landsIn": "Events inbox",
+   "active": false
+  },
+  {
+   "id": "hosts",
+   "group": "divisions",
+   "address": "hosts@yuhshi.com",
+   "purpose": "YuhExplore hosts",
+   "ownerTeam": "Experiences team",
+   "landsIn": "Experiences inbox",
+   "active": false
+  },
+  {
+   "id": "developers",
+   "group": "divisions",
+   "address": "developers@yuhshi.com",
+   "purpose": "YuhDev and YuhAPI",
+   "ownerTeam": "Developer team",
+   "landsIn": "Developer inbox",
+   "active": false
+  },
+  {
+   "id": "research",
+   "group": "divisions",
+   "address": "research@yuhshi.com",
+   "purpose": "YuhInsights and YuhSurvey",
+   "ownerTeam": "Insights team",
+   "landsIn": "Insights inbox",
+   "active": false
+  },
+  {
+   "id": "letter",
+   "group": "sending",
+   "address": "letter@yuhshi.com",
+   "purpose": "Sends YuhLetter (Newsletter)",
+   "ownerTeam": "Company team",
+   "landsIn": "Sending only; replies go to support",
+   "active": false,
+   "repliesTo": "support"
+  },
+  {
+   "id": "notify",
+   "group": "sending",
+   "address": "notify@yuhshi.com",
+   "purpose": "Sends sign-in links, receipts and account notices",
+   "ownerTeam": "Platform team",
+   "landsIn": "Sending only; replies go to support",
+   "active": false,
+   "repliesTo": "support"
+  },
+  {
+   "id": "postmaster",
+   "group": "technical",
+   "address": "postmaster@yuhshi.com",
+   "purpose": "Email delivery problems",
+   "ownerTeam": "Platform team",
+   "landsIn": "Platform inbox",
+   "active": false
+  },
+  {
+   "id": "hostmaster",
+   "group": "technical",
+   "address": "hostmaster@yuhshi.com",
+   "purpose": "Domain and DNS matters",
+   "ownerTeam": "Platform team",
+   "landsIn": "Platform inbox",
+   "active": false
+  },
+  {
+   "id": "webmaster",
+   "group": "technical",
+   "address": "webmaster@yuhshi.com",
+   "purpose": "Website problems",
+   "ownerTeam": "Platform team",
+   "landsIn": "Platform inbox",
+   "active": false
+  },
+  {
+   "id": "dmarc",
+   "group": "technical",
+   "address": "dmarc@yuhshi.com",
+   "purpose": "DMARC reports",
+   "ownerTeam": "Platform team",
+   "landsIn": "DMARC report tool",
+   "active": false
+  }
+ ]
 }

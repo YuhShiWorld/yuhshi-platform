@@ -1,26 +1,45 @@
 {
-  "version": 1,
-  "source": "YuhReach section 2 (search pages). One entry per public page that is live; titles under about 60 characters with the name first, descriptions under about 155 characters, plain and true.",
-  "pages": {
-    "home": {
-      "index": true,
-      "structuredData": ["Organization", "WebSite"],
-      "words": {
-        "en": {
-          "title": "Yuhshi: The world, person to person.",
-          "description": "Meet real people from other countries through short cultural exchanges. Adults only, free to start, built for every phone. Opening country by country."
-        }
-      }
-    },
-    "facts": {
-      "index": true,
-      "structuredData": ["Organization", "BreadcrumbList"],
-      "words": {
-        "en": {
-          "title": "Facts about Yuhshi",
-          "description": "What Yuhshi is, who runs it, what it costs, who can join and where it opens first. The official facts, kept up to date."
-        }
-      }
+ "version": 1,
+ "source": "YuhReach section 2 (search pages). One entry per public page that is live; titles under about 60 characters with the name first, descriptions under about 155 characters, plain and true.",
+ "pages": {
+  "home": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "WebSite"
+   ],
+   "words": {
+    "en": {
+     "title": "Yuhshi: The world, person to person.",
+     "description": "Meet real people from other countries through short cultural exchanges. Adults only, free to start, built for every phone. Opening country by country."
     }
+   }
+  },
+  "facts": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Facts about Yuhshi",
+     "description": "What Yuhshi is, who runs it, what it costs, who can join and where it opens first. The official facts, kept up to date."
+    }
+   }
+  },
+  "contact": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Contact Yuhshi",
+     "description": "Email the right Yuhshi team: help, safety, privacy, press, partners and more. Every message gets a reply, in your language where possible."
+    }
+   }
   }
+ }
 }
