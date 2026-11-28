@@ -1,0 +1,27 @@
+{
+  "name": "@yuhshi/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "description": "Yuhshi API: modular monolith (identity, social, safety, economy, money, platform).",
+  "dependencies": {
+    "@yuhshi/contracts": "workspace:*",
+    "@yuhshi/db": "workspace:*",
+    "@yuhshi/geo": "workspace:*",
+    "@yuhshi/providers": "workspace:*",
+    "@yuhshi/registers": "workspace:*",
+    "fastify": "5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  }
+}

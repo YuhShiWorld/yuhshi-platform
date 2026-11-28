@@ -1,0 +1,102 @@
+import type { FastifyInstance } from 'fastify';
+import { deviceMayEmit, eventCatalog, isId, newId, verifyChain, type EventType, type SyncState } from '@yuhshi/contracts';
+import { appendToStream, readStream } from '@yuhshi/db';
+import { requireUser } from '../auth';
+import { fail, type AppContext } from '../server';
+
+interface IncomingOp {
+  opId?: unknown;
+  type?: unknown;
+  subject?: unknown;
+  occurredAt?: unknown;
+  payload?: unknown;
+}
+
+export interface OpResult {
+  opId: string;
+  state: Extract<SyncState, 'delivered' | 'failed' | 'needs-attention'>;
+  eventId?: string;
+  seq?: number;
+  code?: string;
+  message?: string;
+}
+
+const MAX_OPS = 100;
+const MAX_FUTURE_MS = 5 * 60 * 1000;
+
+/**
+ * Sync module: devices send their outbox; each operation is applied once only (the op ID is
+ * the idempotency key), so retries after a dropped connection never double anything.
+ * Devices may only send device-origin events; money, safety decisions and stamps are server-only.
+ */
+export function syncModule(ctx: AppContext) {
+  return async (app: FastifyInstance) => {
+    app.post<{ Body: { ops?: unknown } }>('/v1/ops', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const ops = req.body?.ops;
+      if (!Array.isArray(ops) || ops.length === 0) return fail(reply, 'invalid', 'Send at least one change.', { field: 'ops' });
+      if (ops.length > MAX_OPS) return fail(reply, 'invalid', `Send at most ${MAX_OPS} changes at a time.`, { field: 'ops' });
+      const results: OpResult[] = [];
+      for (const op of ops as IncomingOp[]) results.push(await applyOp(ctx, userId, op));
+      return reply.send({ ok: true, results });
+    });
+
+    app.get<{ Params: { stream: string } }>('/v1/streams/:stream', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const stream = req.params.stream;
+      const events = await readStream(ctx.db, stream);
+      // A person may read a stream they wrote to, or their own account stream. Others look like nothing.
+      if (stream !== userId && !events.some((e) => e.actor.kind === 'user' && e.actor.id === userId)) {
+        return fail(reply, 'notFound', 'There is nothing here.');
+      }
+      return reply.send({ ok: true, events, chainOk: verifyChain(events).length === 0 });
+    });
+  };
+}
+
+async function applyOp(ctx: AppContext, userId: string, op: IncomingOp): Promise<OpResult> {
+  const opId = typeof op.opId === 'string' ? op.opId : '';
+  if (!isId(opId, 'operation')) {
+    return { opId: String(op.opId ?? ''), state: 'failed', code: 'invalid', message: 'This change has no valid ID.' };
+  }
+  return ctx.db.transaction(async (tx) => {
+    const seen = await tx.query<{ user_id: string; result: OpResult }>('SELECT user_id, result FROM applied_ops WHERE op_id = $1', [opId]);
+    if (seen[0]) {
+      if (seen[0].user_id !== userId) return { opId, state: 'failed', code: 'conflict', message: 'This change ID is already used.' };
+      return seen[0].result;
+    }
+    const result = await decide(ctx, tx, userId, opId, op);
+    await tx.query('INSERT INTO applied_ops (op_id, user_id, kind, result) VALUES ($1, $2, $3, $4)', [
+      opId,
+      userId,
+      typeof op.type === 'string' ? op.type : 'unknown',
+      JSON.stringify(result),
+    ]);
+    return result;
+  });
+}
+
+async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0], userId: string, opId: string, op: IncomingOp): Promise<OpResult> {
+  const type = typeof op.type === 'string' ? op.type : '';
+  if (!(type in eventCatalog)) return { opId, state: 'failed', code: 'invalid', message: 'This kind of change is not known.' };
+  if (!deviceMayEmit(type)) return { opId, state: 'failed', code: 'forbidden', message: 'Only Yuhshi can make this change.' };
+  const subject = typeof op.subject === 'string' ? op.subject : '';
+  if (!/^[a-z]{2,4}_[0-9A-HJKMNP-TV-Z]{26}$/.test(subject)) return { opId, state: 'failed', code: 'invalid', message: 'This change is not linked to anything.' };
+  const occurredAt = typeof op.occurredAt === 'string' ? new Date(op.occurredAt) : new Date(NaN);
+  if (Number.isNaN(occurredAt.getTime()) || occurredAt.getTime() > ctx.now().getTime() + MAX_FUTURE_MS) {
+    return { opId, state: 'failed', code: 'invalid', message: "This change's time is not right. Check your phone's clock." };
+  }
+  const payload = op.payload !== null && typeof op.payload === 'object' && !Array.isArray(op.payload) ? op.payload : {};
+  const event = await appendToStream(tx, subject, {
+    id: newId('event', ctx.now().getTime()),
+    type: type as EventType,
+    occurredAt: occurredAt.toISOString(),
+    actor: { kind: 'user', id: userId },
+    subject,
+    opId,
+    payload,
+  });
+  return { opId, state: 'delivered', eventId: event.id, seq: event.seq };
+}
