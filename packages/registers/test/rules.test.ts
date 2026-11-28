@@ -142,12 +142,24 @@ describe('company profile and contacts', () => {
     expect(company.foundingExchange).toEqual(['NG', 'ZA', 'IN', 'PH', 'US', 'BR']);
     expect(company.adultsOnly).toBe(true);
   });
-  it('contact addresses are on the yuhshi.com domain and their local parts are reserved usernames', () => {
+  it('holds the 33 locked addresses (L14), all reserved as usernames', () => {
+    expect(contacts.contacts).toHaveLength(33);
+    const ids = contacts.contacts.map((c) => c.id);
+    expect(new Set(ids).size).toBe(33);
     for (const c of contacts.contacts) {
-      expect(c.address.endsWith('@yuhshi.com'), c.id).toBe(true);
-      const local = c.address.split('@')[0]!;
-      expect(checkUsername(local).ok, local).toBe(false);
+      expect(c.address, c.id).toBe(`${c.id}@yuhshi.com`);
+      expect(checkUsername(c.id).ok, c.id).toBe(false);
+      expect(c.address.toLowerCase(), c.id).not.toMatch(/^yuh/);
     }
+  });
+  it('has no no-reply address: sending addresses send replies to support (L14)', () => {
+    expect(contacts.contacts.some((c) => /no.?reply/.test(c.id))).toBe(false);
+    for (const c of contacts.contacts.filter((x) => x.group === 'sending')) expect(c.repliesTo, c.id).toBe('support');
+  });
+  it('routes safety and help mail into cases (L14)', () => {
+    const lands = (id: string) => contacts.contacts.find((c) => c.id === id)!.landsIn;
+    for (const id of ['safety', 'appeals', 'abuse', 'lawenforcement']) expect(lands(id), id).toBe('YuhSafe case');
+    for (const id of ['support', 'billing', 'payments']) expect(lands(id), id).toBe('YuhSupport case');
   });
   it('every universal rule has an id and words', () => {
     for (const r of universal.rules) expect(r.rule.length).toBeGreaterThan(10);
