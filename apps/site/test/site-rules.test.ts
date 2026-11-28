@@ -1,0 +1,48 @@
+/** Universal rules applied to the site's own source (registers/universal.v1.json). */
+import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { findInternalNames } from '@yuhshi/contracts';
+import { placeholders } from '@yuhshi/registers';
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) return f === 'node_modules' || f === '.next' || f === 'fonts' ? [] : files(p);
+    return /\.(tsx?|css)$/.test(f) ? [p] : [];
+  });
+}
+const root = join(__dirname, '..');
+const source = ['app', 'components', 'lib'].flatMap((d) => files(join(root, d))).map((p) => ({ p, text: readFileSync(p, 'utf8') }));
+
+describe('site source', () => {
+  it('never shows an internal name', () => {
+    for (const { p, text } of source) expect(findInternalNames(text), p).toEqual([]);
+  });
+  it('never links WhatsApp', () => {
+    for (const { p, text } of source) expect(text.toLowerCase(), p).not.toMatch(/whatsapp|wa\.me/);
+  });
+  it('never shows filler text or the retired tagline', () => {
+    for (const { p, text } of source.filter((f) => f.p.endsWith('.tsx'))) {
+      for (const bad of placeholders.neverOnScreen) expect(text.toLowerCase(), p).not.toMatch(new RegExp(`\\b${bad.toLowerCase()}\\b`));
+      expect(text, p).not.toMatch(/collect followers|Collect the world/);
+    }
+  });
+  it('types the tagline and copyright line nowhere: they come from @yuhshi/contracts', () => {
+    for (const { p, text } of source) {
+      expect(text, p).not.toContain('person to person');
+      expect(text, p).not.toContain('All rights reserved');
+    }
+  });
+  it('uses no raw colours in components (tokens only)', () => {
+    for (const { p, text } of source.filter((f) => f.p.endsWith('.tsx'))) expect(text, p).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+  it('loads no third-party scripts', () => {
+    for (const { p, text } of source) expect(text, p).not.toMatch(/<script[^>]+src=["']https?:/);
+  });
+  it('uses only the agreed waiting words', () => {
+    const form = readFileSync(join(root, 'components/PledgeForm.tsx'), 'utf8');
+    expect(form).toContain("'Working'");
+    expect(placeholders.waiting.words).toContain('Working');
+  });
+});

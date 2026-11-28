@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "source": "YuhReach registers (contacts). Every public email address and where it lands. Addresses stay inactive, and are never shown, until the owner has created the mailbox and its landing place.",
+  "contacts": [
+    { "id": "hello", "purpose": "General questions", "address": "hello@yuhshi.com", "landsIn": "YuhSupport", "active": false },
+    { "id": "support", "purpose": "Help with an account", "address": "support@yuhshi.com", "landsIn": "YuhSupport", "active": false },
+    { "id": "safety", "purpose": "Urgent safety reports from outside the app", "address": "safety@yuhshi.com", "landsIn": "YuhSafe", "active": false },
+    { "id": "privacy", "purpose": "Data rights and privacy questions", "address": "privacy@yuhshi.com", "landsIn": "Privacy team", "active": false },
+    { "id": "legal", "purpose": "Legal notices and law-enforcement requests", "address": "legal@yuhshi.com", "landsIn": "Legal team", "active": false },
+    { "id": "copyright", "purpose": "Copyright notices (G6, designated agent)", "address": "copyright@yuhshi.com", "landsIn": "YuhSafe", "active": false },
+    { "id": "security", "purpose": "Security reports", "address": "security@yuhshi.com", "landsIn": "Security team", "active": false },
+    { "id": "press", "purpose": "Press", "address": "press@yuhshi.com", "landsIn": "Company team", "active": false },
+    { "id": "partners", "purpose": "Partnerships", "address": "partners@yuhshi.com", "landsIn": "YuhPartners", "active": false },
+    { "id": "careers", "purpose": "Jobs", "address": "careers@yuhshi.com", "landsIn": "Company team", "active": false }
+  ]
+}

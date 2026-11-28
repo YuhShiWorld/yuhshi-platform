@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source": "YuhReach section 2 (breadcrumbs). Every page below the top level names its parent; siblings share a parent.",
+  "parents": {
+    "home": null,
+    "facts": "home"
+  },
+  "labels": {
+    "home": { "en": "Home" },
+    "facts": { "en": "Facts" }
+  }
+}

@@ -1,0 +1,444 @@
+{
+ "version": 1,
+ "source": "YuhReach section 2 (addresses); Framework V1 address map",
+ "host": "yuhshi.com",
+ "languagePrefix": "Every language sits in a fixed path prefix (/en/, /fr/ ...); / is x-default and sends people to their language.",
+ "siteLanguages": [
+  "en"
+ ],
+ "pages": [
+  {
+   "id": "home",
+   "path": "/",
+   "status": "live",
+   "indexable": true
+  },
+  {
+   "id": "exchanges",
+   "path": "/exchanges",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "passport",
+   "path": "/passport",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "passport-friends",
+   "path": "/passport-friends",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhchat",
+   "path": "/chat",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "welcome-circle",
+   "path": "/welcome-circle",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "missions",
+   "path": "/missions",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "world",
+   "path": "/world",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "discover",
+   "path": "/discover",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "countries",
+   "path": "/countries",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "phrasebook",
+   "path": "/phrasebook",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhsearch",
+   "path": "/search",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhshi-day",
+   "path": "/yuhshi-day",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhstudio",
+   "path": "/studio",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhmarket",
+   "path": "/market",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "portfolios",
+   "path": "/portfolios",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "licensing",
+   "path": "/licensing",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhwork",
+   "path": "/work",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "projects",
+   "path": "/projects",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhopportunity",
+   "path": "/opportunities",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhwallet",
+   "path": "/wallet",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhpay",
+   "path": "/pay",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhlearn",
+   "path": "/learn",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "courses",
+   "path": "/courses",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "tutoring",
+   "path": "/tutoring",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "language-learning",
+   "path": "/languages",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "certificates",
+   "path": "/certificates",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhbusiness",
+   "path": "/business",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhads",
+   "path": "/ads",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhcampaign",
+   "path": "/campaigns",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhinsights",
+   "path": "/insights",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "talent-research",
+   "path": "/talent",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhevents",
+   "path": "/events",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhexplore",
+   "path": "/explore",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "exhibitions",
+   "path": "/exhibitions",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhassist",
+   "path": "/assistant",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhtools",
+   "path": "/tools",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "translation",
+   "path": "/translate",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhfiles",
+   "path": "/files",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhshi-solo",
+   "path": "/plans/solo",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhshi-home",
+   "path": "/plans/home",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhshi-org",
+   "path": "/plans/org",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhshi-addon",
+   "path": "/plans/addon",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhshi-lite",
+   "path": "/lite",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "compare-plans",
+   "path": "/pricing",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhsafe",
+   "path": "/safety",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "guidelines",
+   "path": "/guidelines",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "age-checks",
+   "path": "/age-checks",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "transparency",
+   "path": "/transparency",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "report",
+   "path": "/report",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhdev",
+   "path": "/developers",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhapi",
+   "path": "/api",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhpartners",
+   "path": "/partners",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "status",
+   "path": "/status",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "about",
+   "path": "/about",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "facts",
+   "path": "/facts",
+   "status": "live",
+   "indexable": true
+  },
+  {
+   "id": "careers",
+   "path": "/careers",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "press",
+   "path": "/press",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "brand",
+   "path": "/brand",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "contact",
+   "path": "/contact",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhsupport",
+   "path": "/help",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhfaq",
+   "path": "/faq",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhletter",
+   "path": "/letter",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "accessibility",
+   "path": "/accessibility",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "terms",
+   "path": "/terms",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "privacy",
+   "path": "/privacy",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "cookies",
+   "path": "/cookies",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "compliance",
+   "path": "/compliance",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhid",
+   "path": "/account",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhflow",
+   "path": "/automations",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhsurvey",
+   "path": "/surveys",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhvote",
+   "path": "/voting",
+   "status": "planned",
+   "indexable": true
+  }
+ ],
+ "redirects": []
+}

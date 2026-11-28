@@ -60,6 +60,26 @@ select, input[type='email'] {
 .notice { padding: var(--yh-space-md) var(--yh-space-lg); border-radius: var(--yh-radius-md); background: var(--yh-background-secondary); border: 1px solid var(--yh-border-subtle); }
 .notice.success { color: var(--yh-state-success-text); font-weight: 600; }
 
-.foot { padding: var(--yh-space-xxxl) clamp(1rem, 5vw, 4rem); display: grid; gap: var(--yh-space-sm); border-top: 1px solid var(--yh-border-subtle); }
+.foot { padding: var(--yh-space-xxxl) clamp(1rem, 5vw, 4rem); display: grid; gap: var(--yh-space-lg); border-top: 1px solid var(--yh-border-subtle); }
+.foot-logo { justify-self: start; }
+.top img, .foot-logo img { height: 2.25rem; width: auto; }
+.foot-logo img { height: 2rem; }
 .tagline { font-weight: 600; }
-.legal { color: var(--yh-text-secondary); font-size: 0.875rem; }
+.foot-columns { display: grid; gap: var(--yh-space-xl); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.foot-columns h2 { font-size: var(--yh-type-label-control-size); }
+.foot-columns ul, .legal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--yh-space-xs) var(--yh-space-lg); }
+.foot-columns ul { flex-direction: column; }
+.foot a { color: var(--yh-text-secondary); }
+.foot a:hover { color: var(--yh-text-primary); }
+.legal { color: var(--yh-text-secondary); font-size: 0.875rem; display: grid; gap: var(--yh-space-sm); }
+
+.crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--yh-space-xs); font-size: 0.875rem; color: var(--yh-text-secondary); }
+.crumbs li + li::before { content: '/'; margin-inline-end: var(--yh-space-xs); }
+.crumbs a { color: var(--yh-brand-text); }
+.facts { max-width: 46rem; }
+.facts dl { display: grid; gap: var(--yh-space-xs) var(--yh-space-xl); grid-template-columns: minmax(8rem, max-content) 1fr; margin: 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; color: var(--yh-text-secondary); }
+@media (max-width: 36rem) { .facts dl { grid-template-columns: 1fr; } .facts dd { margin-block-end: var(--yh-space-md); } }
+.fact-list { display: grid; gap: var(--yh-space-sm); padding-inline-start: 1.25rem; margin: 0; color: var(--yh-text-secondary); }
+.fact-list strong { color: var(--yh-text-primary); }
