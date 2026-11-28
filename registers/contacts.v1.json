@@ -289,6 +289,78 @@
    "shared": false
   },
   {
+   "id": "creators",
+   "address": "creators@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Sellers and creators on YuhMarket, YuhWork and YuhStudio: seller checks, payouts, tax reports",
+   "seenOn": "Seller and creator pages",
+   "landsIn": "Creator support",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
+  },
+  {
+   "id": "teachers",
+   "address": "teachers@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Teachers on YuhLearn",
+   "seenOn": "YuhLearn (Learning) teacher pages",
+   "landsIn": "Teacher support",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
+  },
+  {
+   "id": "hosts",
+   "address": "hosts@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Hosts on YuhEvents and YuhExplore",
+   "seenOn": "Host pages",
+   "landsIn": "Host support",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
+  },
+  {
+   "id": "advisors",
+   "address": "advisors@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Cultural and language advisors and help volunteers",
+   "seenOn": "Advisor and volunteer pages",
+   "landsIn": "Advisor programme",
+   "answeredBy": "A person",
+   "status": "to-create",
+   "shared": false
+  },
+  {
+   "id": "research",
+   "address": "research@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Organisations using YuhInsights and YuhSurvey",
+   "seenOn": "YuhInsights (Insights) and YuhSurvey (Surveys)",
+   "landsIn": "Insights team",
+   "answeredBy": "A person",
+   "status": "to-create",
+   "shared": false
+  },
+  {
+   "id": "appeals",
+   "address": "appeals@yuhshi.com",
+   "kind": "mailbox",
+   "group": "yuhshi",
+   "purpose": "Appeals of safety decisions sent outside the app",
+   "seenOn": "Community Guidelines and help",
+   "landsIn": "YuhSafe case, reviewed by someone not involved",
+   "answeredBy": "Case number",
+   "status": "to-create",
+   "shared": false
+  },
+  {
    "id": "postmaster",
    "address": "postmaster@yuhshi.com",
    "kind": "mailbox",

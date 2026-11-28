@@ -142,9 +142,9 @@ describe('company profile and contacts', () => {
     expect(company.foundingExchange).toEqual(['NG', 'ZA', 'IN', 'PH', 'US', 'BR']);
     expect(company.adultsOnly).toBe(true);
   });
-  it('follows the CruxOmni Group email system (L14): 11 Yuhshi groups, shared company addresses, sending subdomains', () => {
+  it('follows the CruxOmni Group email system (L14): 17 Yuhshi groups, shared company addresses, sending subdomains', () => {
     const c = contacts.contacts;
-    expect(c.filter((x) => x.group === 'yuhshi')).toHaveLength(11);
+    expect(c.filter((x) => x.group === 'yuhshi')).toHaveLength(17);
     expect(c.filter((x) => x.kind === 'sending')).toHaveLength(9);
     for (const x of c.filter((y) => y.kind === 'sending')) expect(x.address, x.id).toMatch(/@(mail|news)\.yuhshi\.com$/);
     for (const x of c.filter((y) => y.shared)) expect(x.address, x.id).toMatch(/@cruxomni\.com$/);
@@ -168,6 +168,7 @@ describe('company profile and contacts', () => {
     const lands = (id: string) => contacts.contacts.find((x) => x.id === id)!.landsIn;
     expect(lands('safety')).toBe('YuhSafe case');
     expect(lands('support')).toBe('YuhSupport case');
+    expect(lands('appeals')).toMatch(/^YuhSafe case/);
   });
   it('every universal rule has an id and words', () => {
     for (const r of universal.rules) expect(r.rule.length).toBeGreaterThan(10);
