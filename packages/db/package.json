@@ -1,0 +1,25 @@
+{
+  "name": "@yuhshi/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "description": "Yuhshi database: migrations, append-only hash-chained event store, PostgreSQL and PGlite adapters.",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@yuhshi/contracts": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "8.23.1",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  }
+}

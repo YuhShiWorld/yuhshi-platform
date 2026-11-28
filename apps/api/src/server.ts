@@ -1,0 +1,51 @@
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import { API_VERSION, apiError, errorCodes, type ApiError, type ErrorCode } from '@yuhshi/contracts';
+import type { Db } from '@yuhshi/db';
+import type { Providers } from '@yuhshi/providers';
+import { identityModule } from './modules/identity';
+import { platformModule } from './modules/platform';
+import { syncModule } from './modules/sync';
+
+export interface AppOptions {
+  db: Db;
+  providers: Providers;
+  /** Where people open links from emails, e.g. https://yuhshi.com */
+  siteOrigin: string;
+  now?: () => Date;
+  logger?: boolean;
+}
+
+export interface AppContext extends Required<Omit<AppOptions, 'logger'>> {}
+
+/** Sends a plain-words error (contracts api.ts) with the right status code. */
+export function fail(reply: FastifyReply, code: ErrorCode, message: string, extra: { field?: string; retryAfter?: number } = {}) {
+  const body: ApiError = apiError(code, message, extra);
+  return reply.status(errorCodes[code].status).send(body);
+}
+
+/**
+ * The Yuhshi API: one modular monolith (Technical Architecture). Each module registers its
+ * own routes; modules talk through the event log, never through each other's tables.
+ */
+export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 256 * 1024 });
+  const ctx: AppContext = { db: opts.db, providers: opts.providers, siteOrigin: opts.siteOrigin, now: opts.now ?? (() => new Date()) };
+
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('Yuhshi-Api-Version', API_VERSION);
+    reply.header('Cache-Control', 'no-store');
+  });
+
+  app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown }, _req, reply) => {
+    if (err.validation || err.statusCode === 400) return fail(reply, 'invalid', 'Something in the request is not right. Check it and try again.');
+    if (err.statusCode === 413) return fail(reply, 'invalid', 'That is too large to send in one go.');
+    app.log.error(err);
+    return fail(reply, 'internal', 'Something went wrong on our side. Please try again.');
+  });
+  app.setNotFoundHandler((_req, reply) => fail(reply, 'notFound', 'There is nothing here.'));
+
+  await app.register(platformModule(ctx));
+  await app.register(identityModule(ctx));
+  await app.register(syncModule(ctx));
+  return app;
+}

@@ -1,0 +1,110 @@
+import type { Db } from './db';
+
+/**
+ * Migrations run in order, once each, recorded in schema_migrations.
+ * Never edit a migration that has been merged: add a new one.
+ */
+export const migrations: Array<{ id: string; sql: string }> = [
+  {
+    id: '001_event_log',
+    sql: `
+      CREATE TABLE events (
+        stream      text        NOT NULL,
+        seq         bigint      NOT NULL,
+        id          text        PRIMARY KEY,
+        type        text        NOT NULL,
+        version     integer     NOT NULL,
+        occurred_at timestamptz NOT NULL,
+        recorded_at timestamptz NOT NULL DEFAULT now(),
+        actor_kind  text        NOT NULL,
+        actor_id    text        NOT NULL,
+        subject     text        NOT NULL,
+        op_id       text,
+        payload     jsonb       NOT NULL,
+        prev_hash   char(64)    NOT NULL,
+        hash        char(64)    NOT NULL,
+        UNIQUE (stream, seq)
+      );
+      CREATE INDEX events_subject ON events (subject);
+      CREATE INDEX events_type ON events (type);
+
+      -- The event log is append-only: nothing changes quietly; corrections are new events.
+      CREATE FUNCTION events_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        RAISE EXCEPTION 'events are append-only';
+      END;
+      $$;
+      CREATE TRIGGER events_no_update BEFORE UPDATE OR DELETE ON events
+        FOR EACH ROW EXECUTE FUNCTION events_append_only();
+
+      -- Each outbox operation is applied once only; a retry returns the stored result.
+      CREATE TABLE applied_ops (
+        op_id      text        PRIMARY KEY,
+        user_id    text        NOT NULL,
+        kind       text        NOT NULL,
+        result     jsonb       NOT NULL,
+        applied_at timestamptz NOT NULL DEFAULT now()
+      );
+    `,
+  },
+  {
+    id: '002_identity',
+    sql: `
+      -- YuhID accounts. Email is kept only for sign-in; no birth date is ever stored (L4).
+      CREATE TABLE users (
+        id         text        PRIMARY KEY,
+        email      text        NOT NULL UNIQUE,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      -- One-time sign-in links: only a hash of the token is kept.
+      CREATE TABLE email_links (
+        token_hash char(64)    PRIMARY KEY,
+        email      text        NOT NULL,
+        expires_at timestamptz NOT NULL,
+        used_at    timestamptz
+      );
+      -- Sessions: only a hash of the token is kept.
+      CREATE TABLE sessions (
+        token_hash  char(64)    PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        expires_at  timestamptz NOT NULL,
+        revoked_at  timestamptz
+      );
+      CREATE INDEX sessions_user ON sessions (user_id);
+    `,
+  },
+];
+
+export async function migrate(db: Db): Promise<string[]> {
+  await db.query(`CREATE TABLE IF NOT EXISTS schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
+  const done = new Set((await db.query<{ id: string }>('SELECT id FROM schema_migrations')).map((r) => r.id));
+  const applied: string[] = [];
+  for (const m of migrations) {
+    if (done.has(m.id)) continue;
+    await db.transaction(async (tx) => {
+      for (const statement of splitSql(m.sql)) await tx.query(statement);
+      await tx.query('INSERT INTO schema_migrations (id) VALUES ($1)', [m.id]);
+    });
+    applied.push(m.id);
+  }
+  return applied;
+}
+
+/** Splits a migration into statements, keeping $$ function bodies whole. */
+function splitSql(sql: string): string[] {
+  const out: string[] = [];
+  let current = '';
+  let inBody = false;
+  for (const line of sql.split('\n')) {
+    if (line.trim().startsWith('--')) continue;
+    if ((line.match(/\$\$/g) ?? []).length % 2 === 1) inBody = !inBody;
+    current += line + '\n';
+    if (!inBody && line.trim().endsWith(';')) {
+      out.push(current.trim());
+      current = '';
+    }
+  }
+  if (current.trim()) out.push(current.trim());
+  return out;
+}
