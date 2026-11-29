@@ -40,6 +40,11 @@ describe('site source', () => {
   it('types no email address: every address comes from the contacts register (L14)', () => {
     for (const { p, text } of source) expect(text, p).not.toMatch(/[a-z0-9._+-]+@([a-z]+\.)?(yuhshi|cruxomni)\.com/i);
   });
+  it('sets no cookies and keeps nothing on the device: public pages are cookieless (L15)', () => {
+    for (const { p, text } of source) {
+      expect(text, p).not.toMatch(/document\.cookie|localStorage|sessionStorage|indexedDB|next\/headers|set-cookie/i);
+    }
+  });
   it('loads no third-party scripts', () => {
     for (const { p, text } of source) expect(text, p).not.toMatch(/<script[^>]+src=["']https?:/);
   });

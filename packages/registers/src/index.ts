@@ -13,8 +13,9 @@ import contacts from '../../../registers/contacts.v1.json';
 import placeholders from '../../../registers/placeholders.v1.json';
 import universal from '../../../registers/universal.v1.json';
 import company from '../../../registers/company.v1.json';
+import storage from '../../../registers/storage.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage };
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -128,4 +129,11 @@ export function trail(pageId: string, lang: Language = 'en'): Array<{ id: string
 /** Plain words and descriptions of the divisions, in register order (facts page, footer, search). */
 export function divisions(): NameEntry[] {
   return names.names.filter((n) => n.kind === 'division');
+}
+
+export type StorageItem = (typeof storage.items)[number];
+
+/** Is this device storage name in the register? Code that keeps anything on a device asks first (rule "storage"). */
+export function storageItem(name: string): StorageItem | undefined {
+  return storage.items.find((i) => i.name === name);
 }

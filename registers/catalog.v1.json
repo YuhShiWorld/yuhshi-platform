@@ -433,6 +433,12 @@
    "name": "a Yuhshi",
    "kind": "signature",
    "page": "exchanges"
+  },
+  {
+   "id": "privacy-choices",
+   "label": "Privacy choices",
+   "kind": "page",
+   "page": "privacy-choices"
   }
  ]
 }
