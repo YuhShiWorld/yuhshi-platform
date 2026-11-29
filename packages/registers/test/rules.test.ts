@@ -4,7 +4,7 @@ import { checkUsername, findInternalNames, isReservedUsername, TAGLINE } from '@
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, trail, universal,
+  search, siteLanguages, sitemapEntries, storage, trail, universal,
 } from '../src/index';
 
 const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company };
@@ -172,5 +172,52 @@ describe('company profile and contacts', () => {
   });
   it('every universal rule has an id and words', () => {
     for (const r of universal.rules) expect(r.rule.length).toBeGreaterThan(10);
+  });
+});
+
+describe('rule "storage" (Cookies Framework, L15)', () => {
+  const kinds = ['essential', 'your_choice', 'optional'];
+  const wheres = ['cookie', 'local-storage', 'secure-store', 'offline-database', 'cache', 'app-files'];
+  const platforms = ['web', 'android', 'ios', 'lite'];
+  it('gives every item its platforms, kind, purpose, lifetime, budgets, clearing rules and hosts', () => {
+    for (const i of storage.items) {
+      expect(wheres, i.name).toContain(i.where);
+      expect(kinds, i.name).toContain(i.kind);
+      expect(i.platforms.length, i.name).toBeGreaterThan(0);
+      for (const p of i.platforms) expect(platforms, i.name).toContain(p);
+      for (const lang of siteLanguages) expect((i.purpose as Record<string, string>)[lang], `${i.name} ${lang}`).toMatch(/\.$/);
+      expect(i.keepsFor.length, i.name).toBeGreaterThan(3);
+      expect(i.sizeBudget, i.name).toBeGreaterThan(0);
+      expect(i.sizeBudgetLite, i.name).toBeLessThanOrEqual(i.sizeBudget);
+      expect(i.clearedWhen.length, i.name).toBeGreaterThan(0);
+      expect(i.hosts.length, i.name).toBeGreaterThan(0);
+      expect(i.sharedDevice.length, i.name).toBeGreaterThan(3);
+    }
+    expect(new Set(storage.items.map((i) => i.name)).size).toBe(storage.items.length);
+  });
+  it('keeps nothing optional today, and totals within the budgets', () => {
+    expect(storage.items.filter((i) => i.kind === 'optional')).toEqual([]);
+    expect(storage.items.reduce((n, i) => n + i.sizeBudget, 0)).toBeLessThanOrEqual(storage.totals.budget);
+    expect(storage.items.reduce((n, i) => n + i.sizeBudgetLite, 0)).toBeLessThanOrEqual(storage.totals.budgetLite);
+  });
+  it('allows cookies only on app.yuhshi.com, and only the sign-in cookie with the agreed settings', () => {
+    const cookies = storage.items.filter((i) => i.where === 'cookie');
+    expect(cookies.map((c) => c.name)).toEqual(['__Host-yuh_session']);
+    for (const c of cookies) for (const h of c.hosts) expect(storage.cookieHosts).toContain(h);
+    const s = storage.sessionCookie;
+    expect(s.name.startsWith('__Host-')).toBe(true);
+    expect(s).toMatchObject({ secure: true, httpOnly: true, sameSite: 'Lax', domain: null, path: '/' });
+    expect(s.maxBytes).toBeLessThanOrEqual(200);
+    for (const h of storage.cookielessHosts) expect(storage.cookieHosts).not.toContain(h);
+  });
+  it('keeps exchange media to the 90-day rule and never clears waiting work to make room', () => {
+    expect(storage.items.find((i) => i.name === 'yuh_media')!.keepsFor).toMatch(/90 days/);
+    const outbox = storage.items.find((i) => i.name === 'yuhshi.db:outbox')!;
+    expect(outbox.clearedWhen).toEqual(['sent']);
+    expect(outbox.sharedDevice).toMatch(/person's choice/);
+  });
+  it('puts Cookies and Privacy choices side by side in the footer legal line', () => {
+    const legal = placements.footer.legal;
+    expect(legal.indexOf('privacy-choices')).toBe(legal.indexOf('cookies') + 1);
   });
 });

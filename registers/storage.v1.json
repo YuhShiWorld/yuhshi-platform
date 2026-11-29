@@ -1,0 +1,375 @@
+{
+ "version": 1,
+ "source": "Yuhshi Cookies Framework (https://claude.ai/artifact/F1SdZzkKvxJ5NFZLPuFFh6); Master Blueprint L15. Everything Yuhshi keeps on a device. Not listed means not allowed.",
+ "totals": {
+  "budget": 1258291200,
+  "budgetLite": 314572800
+ },
+ "cookieHosts": [
+  "app.yuhshi.com"
+ ],
+ "cookielessHosts": [
+  "yuhshi.com",
+  "static.yuhshi.com",
+  "mail.yuhshi.com",
+  "news.yuhshi.com",
+  "in.yuhshi.com"
+ ],
+ "sessionCookie": {
+  "name": "__Host-yuh_session",
+  "secure": true,
+  "httpOnly": true,
+  "sameSite": "Lax",
+  "sameSiteStaff": "Strict",
+  "domain": null,
+  "path": "/",
+  "maxBytes": 200,
+  "content": "random reference only"
+ },
+ "items": [
+  {
+   "name": "__Host-yuh_session",
+   "where": "cookie",
+   "platforms": [
+    "web"
+   ],
+   "owner": "sign-in",
+   "kind": "essential",
+   "purpose": {
+    "en": "Keeps you signed in on this device."
+   },
+   "keepsFor": "12 hours, renewed while used",
+   "sizeBudget": 200,
+   "sizeBudgetLite": 200,
+   "clearedWhen": [
+    "sign-out",
+    "sign-out-all-devices",
+    "expiry"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuh_session",
+   "where": "secure-store",
+   "platforms": [
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sign-in",
+   "kind": "essential",
+   "purpose": {
+    "en": "Keeps you signed in on this phone."
+   },
+   "keepsFor": "30 days, renewed while used",
+   "sizeBudget": 512,
+   "sizeBudgetLite": 512,
+   "clearedWhen": [
+    "sign-out",
+    "sign-out-all-devices",
+    "expiry"
+   ],
+   "synced": "device",
+   "hosts": [
+    "api"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuh_device_key",
+   "where": "secure-store",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sign-in",
+   "kind": "essential",
+   "purpose": {
+    "en": "Proves requests come from this device, so a copied sign-in does not work elsewhere."
+   },
+   "keepsFor": "until sign-out",
+   "sizeBudget": 1024,
+   "sizeBudgetLite": 1024,
+   "clearedWhen": [
+    "sign-out",
+    "sign-out-all-devices"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com",
+    "api"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuh_lang",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "words",
+   "kind": "essential",
+   "purpose": {
+    "en": "Your chosen language before you sign in."
+   },
+   "keepsFor": "until changed",
+   "sizeBudget": 64,
+   "sizeBudgetLite": 64,
+   "clearedWhen": [
+    "clear-my-settings"
+   ],
+   "synced": "device",
+   "hosts": [
+    "yuhshi.com",
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "kept: holds no personal data"
+  },
+  {
+   "name": "yuhshi.db:outbox",
+   "where": "offline-database",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sync",
+   "kind": "essential",
+   "purpose": {
+    "en": "Work done offline, waiting to be sent."
+   },
+   "keepsFor": "until Yuhshi accepts it",
+   "sizeBudget": 20971520,
+   "sizeBudgetLite": 10485760,
+   "clearedWhen": [
+    "sent"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "sent before sign-out, or kept locked or discarded by the person's choice"
+  },
+  {
+   "name": "yuhshi.db:data",
+   "where": "offline-database",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sync",
+   "kind": "essential",
+   "purpose": {
+    "en": "Your passport, phrasebook, chats and exchanges, so Yuhshi works without a connection."
+   },
+   "keepsFor": "while signed in",
+   "sizeBudget": 209715200,
+   "sizeBudgetLite": 52428800,
+   "clearedWhen": [
+    "sign-out",
+    "sign-out-all-devices",
+    "account-deletion"
+   ],
+   "synced": "account",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuh_app_cache",
+   "where": "cache",
+   "platforms": [
+    "web"
+   ],
+   "owner": "app",
+   "kind": "essential",
+   "purpose": {
+    "en": "Yuhshi's own screens, so it opens offline."
+   },
+   "keepsFor": "until the next app version",
+   "sizeBudget": 10485760,
+   "sizeBudgetLite": 3145728,
+   "clearedWhen": [
+    "new-version"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "kept: holds no personal data"
+  },
+  {
+   "name": "yuh_fonts",
+   "where": "cache",
+   "platforms": [
+    "web"
+   ],
+   "owner": "app",
+   "kind": "essential",
+   "purpose": {
+    "en": "Fonts for your languages only."
+   },
+   "keepsFor": "until the next app version",
+   "sizeBudget": 5242880,
+   "sizeBudgetLite": 2097152,
+   "clearedWhen": [
+    "new-version"
+   ],
+   "synced": "device",
+   "hosts": [
+    "static.yuhshi.com"
+   ],
+   "sharedDevice": "kept: holds no personal data"
+  },
+  {
+   "name": "yuh_media",
+   "where": "app-files",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sync",
+   "kind": "essential",
+   "purpose": {
+    "en": "Photos, voice and video from your exchanges and chats, kept small."
+   },
+   "keepsFor": "90 days unless both people save it",
+   "sizeBudget": 314572800,
+   "sizeBudgetLite": 62914560,
+   "clearedWhen": [
+    "expiry",
+    "clear-space",
+    "sign-out",
+    "account-deletion"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuh_prefs",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "app",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "Your theme, sounds, Lite mode, data saver and Plain words first."
+   },
+   "keepsFor": "until cleared",
+   "sizeBudget": 4096,
+   "sizeBudgetLite": 4096,
+   "clearedWhen": [
+    "clear-my-settings",
+    "sign-out"
+   ],
+   "synced": "account",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuhshi.db:drafts",
+   "where": "offline-database",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sync",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "Messages, listings and recordings you have not finished."
+   },
+   "keepsFor": "30 days, or until sent",
+   "sizeBudget": 20971520,
+   "sizeBudgetLite": 10485760,
+   "clearedWhen": [
+    "expiry",
+    "sent"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out after asking"
+  },
+  {
+   "name": "yuh_lang_packs",
+   "where": "app-files",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "translation",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "Offline translation, caption and voice packs for the languages you chose."
+   },
+   "keepsFor": "until removed or updated",
+   "sizeBudget": 419430400,
+   "sizeBudgetLite": 125829120,
+   "clearedWhen": [
+    "remove-packs",
+    "clear-space"
+   ],
+   "synced": "device",
+   "hosts": [
+    "static.yuhshi.com"
+   ],
+   "sharedDevice": "kept: holds no personal data"
+  },
+  {
+   "name": "yuhassist_pack",
+   "where": "app-files",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "YuhAssist",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "YuhAssist's offline answers, if you download them."
+   },
+   "keepsFor": "until removed or updated",
+   "sizeBudget": 157286400,
+   "sizeBudgetLite": 41943040,
+   "clearedWhen": [
+    "remove-packs",
+    "clear-space"
+   ],
+   "synced": "device",
+   "hosts": [
+    "static.yuhshi.com"
+   ],
+   "sharedDevice": "kept: holds no personal data"
+  }
+ ]
+}

@@ -438,6 +438,12 @@
    "path": "/voting",
    "status": "planned",
    "indexable": true
+  },
+  {
+   "id": "privacy-choices",
+   "path": "/privacy-choices",
+   "status": "planned",
+   "indexable": true
   }
  ],
  "redirects": []
