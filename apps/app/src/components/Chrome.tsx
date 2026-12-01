@@ -154,8 +154,11 @@ export function TopBar({
             {title}
           </Text>
         </View>
-        {onSync ? <SyncPill onPress={onSync} /> : null}
-        {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
+        {/* Status and Quick hide stay together at the end; when they wrap, they move as one group. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', columnGap: space.xs, marginStart: 'auto', flexShrink: 1, minWidth: 0 }}>
+          {onSync ? <SyncPill onPress={onSync} /> : null}
+          {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
+        </View>
       </View>
     </View>
   );

@@ -105,8 +105,8 @@ select, input[type='email'] {
 }
 
 .store-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-space-lg); }
-.store-item { border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-lg); padding: var(--yh-space-lg); display: grid; gap: var(--yh-space-sm); background: var(--yh-background-card); }
-.store-item h3 code { font-size: inherit; overflow-wrap: anywhere; }
+.store-item { border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-lg); padding: clamp(var(--yh-space-sm), 3vw, var(--yh-space-lg)); display: grid; gap: var(--yh-space-sm); background: var(--yh-background-card); }
+.store-item h3 code { font-size: inherit; overflow-wrap: normal; }
 .store-item p { color: var(--yh-text-secondary); }
 .store-item dl { display: grid; gap: var(--yh-space-xxs) var(--yh-space-lg); grid-template-columns: minmax(7rem, max-content) 1fr; margin: 0; font-size: var(--yh-type-body-secondary-size); }
 .store-item dt { font-weight: 600; }
@@ -116,3 +116,5 @@ select, input[type='email'] {
 @media (max-width: 30rem) { .store-item dl, .facts dl { grid-template-columns: 1fr; } .store-item dd, .facts dd { margin-block-end: var(--yh-space-xs); } }
 /* Term and value side by side only when there is room; stacked on narrow screens and at large text. */
 @media (max-width: 30rem) { .facts dl, .store-item dl { grid-template-columns: 1fr; } }
+/* Very narrow screens (a small phone at 200% text): sections give their width to the words. */
+@media (max-width: 22rem) { main > section { padding-inline: var(--yh-space-sm); } }

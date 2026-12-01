@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { href, storage, storageChanges, storageItemChanged, type StorageItem } from '@yuhshi/registers';
 import { PublicPage } from '../../../components/PublicPage';
 import { metadataFor } from '../../../lib/seo';
+import { Breakable } from '../../../components/Breakable';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -35,7 +36,7 @@ function Item({ item, lang }: { item: StorageItem; lang: string }) {
   return (
     <li className="store-item">
       <h3>
-        <code>{item.name}</code>
+        <code><Breakable text={item.name} /></code>
       </h3>
       <p>{(item.purpose as Record<string, string>)[lang] ?? item.purpose.en}</p>
       <dl>

@@ -99,3 +99,11 @@ export function onHue(hue: string): string {
 
 /** Text may grow with the user's setting up to 200% (Font Blueprint §15.7). */
 export const maxFontSizeMultiplier = maxFontScale;
+
+/**
+ * A username as shown on screen: a long handle may wrap only after a full stop or an underscore, never
+ * in the middle of a word (zero-width spaces, display only; never copied into data).
+ */
+export function wrappableHandle(username: string): string {
+  return username.replace(/([._])/g, '$1\u200B');
+}

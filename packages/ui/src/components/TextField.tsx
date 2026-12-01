@@ -22,7 +22,8 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
   const borderColor = error ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
   const describedBy = error ?? hint;
   return (
-    <View style={{ gap: space.xs }}>
+    // One spacing step (8) between label, box and hint, so the three read as one group (owner review, 2026-12-01).
+    <View style={{ gap: space.sm }}>
       <Text variant="label.control" tone="primary">{label}</Text>
       <TextInput
         accessibilityLabel={label}
@@ -50,10 +51,10 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
       {error ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" accessible>
           <Icon name="failed" size={16} color={colors.state.error.text} />
-          <Text variant="meta.footnote" color={colors.state.error.text}>{error}</Text>
+          <Text variant="body.secondary" color={colors.state.error.text}>{error}</Text>
         </View>
       ) : hint ? (
-        <Text variant="meta.footnote" tone="secondary">{hint}</Text>
+        <Text variant="body.secondary" tone="secondary">{hint}</Text>
       ) : null}
     </View>
   );

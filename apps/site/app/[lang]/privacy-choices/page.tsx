@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { href, storage, type StorageItem } from '@yuhshi/registers';
 import { PublicPage } from '../../../components/PublicPage';
 import { metadataFor } from '../../../lib/seo';
+import { Breakable } from '../../../components/Breakable';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -54,7 +55,7 @@ export default async function PrivacyChoices({ params }: { params: Promise<{ lan
         {choice.map((i) => (
           <li key={i.name}>
             <strong>
-              <code>{i.name}</code>
+              <code><Breakable text={i.name} /></code>
             </strong>
             : {purpose(i)}
           </li>

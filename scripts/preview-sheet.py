@@ -7,9 +7,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 out, kind, items = sys.argv[1], sys.argv[2], [a.split('=', 1) for a in sys.argv[3:]]
 FRAME = {'phone': (390, 844), 'desktop': (1280, 800)}[kind]
-SCALE = {'phone': 0.75, 'desktop': 0.5}[kind]
+import os
+SCALE = float(os.environ.get('SHEET_SCALE', {'phone': 0.75, 'desktop': 0.5}[kind]))
 cw, ch = int(FRAME[0] * SCALE), int(FRAME[1] * SCALE)
-pad, cap, cols = 24, 36, {'phone': 4, 'desktop': 2}[kind]
+pad, cap, cols = 24, 36, int(os.environ.get('SHEET_COLS', {'phone': 4, 'desktop': 2}[kind]))
 rows = (len(items) + cols - 1) // cols
 font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 15)
 sheet = Image.new('RGB', (pad + cols * (cw + pad), pad + rows * (ch + cap + pad)), (236, 238, 244))

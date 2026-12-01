@@ -13,7 +13,7 @@ jobs:
   check:
     name: Typecheck, test, build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,3 +30,16 @@ jobs:
           python3 scripts/giving/gifts.py
           git diff --exit-code -- packages/gifts/assets/art
           test -z "$(git status --porcelain -- packages/gifts/assets/art)"
+      - name: Screen checks on every size (L20, CLAUDE.md rules 11 to 13)
+        # Every app state, every console view and every site page at the most fragile sizes: 360 px, 200% text,
+        # Arabic right to left, tablet and desktop, light and dark. Fails on sideways scrolling, cut-off,
+        # squeezed or mid-word-broken text, anything covering the tab bar, or a console error.
+        run: |
+          pip install --quiet playwright==1.63.0
+          python3 -m playwright install --with-deps chromium
+          (cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear)
+          L20_CI=1 python3 apps/app/checks/l20.py /tmp/l20-app
+          (cd apps/console && npx next start -p 3199 &) && (cd apps/site && npx next start -p 3240 &)
+          sleep 8
+          L20_CI=1 CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/l20.py /tmp/l20-console
+          L20_CI=1 SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site

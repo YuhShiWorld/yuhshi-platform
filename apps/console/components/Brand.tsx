@@ -26,3 +26,13 @@ export function Brand({ area }: { area: string }) {
     </a>
   );
 }
+
+/** The full official logo on its own (sign-in and "nothing here" screens), light or dark by the screen's theme. */
+export function Logo({ label = 'Yuhshi' }: { label?: string }) {
+  return (
+    <span className="logo-solo" role="img" aria-label={label}>
+      <span className="logo logo-full logo-light" dangerouslySetInnerHTML={{ __html: plain(logoLight) }} />
+      <span className="logo logo-full logo-dark" dangerouslySetInnerHTML={{ __html: plain(logoDark) }} />
+    </span>
+  );
+}

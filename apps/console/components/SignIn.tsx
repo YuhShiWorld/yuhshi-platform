@@ -1,5 +1,6 @@
 'use client';
 
+import { Logo } from './Brand';
 import { useState } from 'react';
 import { call, type Gate } from '../lib/api';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../lib/webauthn';
@@ -47,7 +48,7 @@ export function SignIn({ gate, message, onSignedIn, onRetry }: { gate: Gate; mes
 
   return (
     <main className="gate">
-      <img src="/staff/yuhshi-favicon-light.svg" alt="" width={48} height={48} />
+      <Logo />
       <h1>{words.title}</h1>
       <p className="muted">{gate === 'error' && message ? message : words.body}</p>
       {canSignIn ? (

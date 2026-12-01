@@ -140,7 +140,7 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
         {item.person ? (
           <p>
             <strong>{item.person.displayName ?? 'No display name'}</strong>
-            {item.person.username ? <span className="muted" dir="ltr"> @{item.person.username}</span> : null}
+            {item.person.username ? <span className="muted" dir="ltr"> @{item.person.username.replace(/([._])/g, '$1\u200B')}</span> : null}
             <span className="muted small"> · {item.person.earlierDecisions ? `${item.person.earlierDecisions} earlier decision${item.person.earlierDecisions === 1 ? '' : 's'}` : 'no earlier decisions'}</span>
           </p>
         ) : null}

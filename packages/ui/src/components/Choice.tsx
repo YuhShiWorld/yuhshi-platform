@@ -18,10 +18,12 @@ export interface ChoiceProps<T extends string> {
   value: T | null;
   onChange: (value: T) => void;
   testID?: string;
+  /** Inside a padded form: the rows line up with the fields instead of adding their own side padding. */
+  flush?: boolean;
 }
 
 /** One choice from a short list (radio group): words and a tick, never colour alone. */
-export function Choice<T extends string>({ label, options, value, onChange, testID }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, options, value, onChange, testID, flush = false }: ChoiceProps<T>) {
   const { colors } = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID}>
@@ -43,7 +45,7 @@ export function Choice<T extends string>({ label, options, value, onChange, test
               alignItems: 'center',
               gap: space.md,
               paddingVertical: space.md,
-              paddingHorizontal: space.lg,
+              paddingHorizontal: flush ? 0 : space.lg,
               borderBottomWidth: borderWidth.hairline,
               borderBottomColor: colors.border.subtle,
               backgroundColor: pressed ? colors.background.secondary : 'transparent',
@@ -63,7 +65,7 @@ export function Choice<T extends string>({ label, options, value, onChange, test
             >
               {on ? <Icon name="check" size={iconSize.sm - space.xs} color={colors.brand.onFill} /> : null}
             </View>
-            <View style={{ flex: 1, gap: space.xxs }}>
+            <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
               <Text variant="body.primary">{o.label}</Text>
               {o.hint ? <Text variant="body.secondary" tone="secondary">{o.hint}</Text> : null}
             </View>

@@ -1,5 +1,5 @@
 """
-L20 screen checks for the staff console's Safety views (CLAUDE.md rule 11): 360, 390, 768 and 1280 px,
+L20 screen checks for every staff console view (sign-in gates, Partners, By country, Reports, Appeals) (CLAUDE.md rule 11): 360, 390, 768 and 1280 px,
 light and dark, right to left, 200% text, keyboard only; no console errors, sideways scrolling or cut-off
 text. Runs against `next start` (after `next build`) and answers the API from a fake.
 
@@ -25,13 +25,57 @@ QUEUE = [
 APPEALS = [{'id': 'apl_1', 'note': 'It was a joke between friends and we have talked since.', 'appealedAt': '2026-12-01T10:00:00.000Z', 'outcome': 'limit', 'rule': 'no-threats', 'reason': 'threat', 'by': 'person'}]
 
 
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'registers')
+CONNECTORS = json.load(open(os.path.join(ROOT, 'connectors.v1.json')))['connectors']
+COVERAGE = json.load(open(os.path.join(ROOT, 'coverage.v1.json')))
+
+
+def env(i, live):
+    if live or i % 3:
+        return {'fieldsFilled': [], 'ready': False, 'countriesOn': [], 'lastTest': None, 'contract': None, 'waitingApprovals': []}
+    return {'fieldsFilled': [f['id'] for f in CONNECTORS[i]['fields']], 'ready': True, 'countriesOn': ['NG', 'ZA', 'IN'],
+            'lastTest': {'at': '2026-12-01T10:00:00.000Z', 'ok': True, 'message': 'The test passed: the partner answered with your account.'},
+            'contract': None, 'waitingApprovals': [{'id': 'apr_1', 'countries': ['NG'], 'requestedBy': 'usr_other', 'requestedAt': '2026-12-01T10:00:00.000Z'}] if i == 0 else []}
+
+
+def connections():
+    out = []
+    for i, c in enumerate(CONNECTORS):
+        out.append({'id': c['id'], 'name': c['name'], 'roles': c['roles'], 'status': c['status'], 'countries': c['countries'], 'integration': c['integration'],
+                    'apply': c['apply'], 'docs': c['docs'], 'note': c.get('note'), 'howSure': None, 'fields': c['fields'], 'automaticTest': bool(c.get('test')),
+                    'requestMessage': f"Hello {c['name']} team, CruxOmni Group would like API keys for Yuhshi.", 'environments': {'test': env(i, False), 'live': env(i, True)}})
+    return out
+
+
+def coverage(country):
+    names = {c['id']: c['name'] for c in CONNECTORS}
+    slots = []
+    for slot, what in COVERAGE['slots'].items():
+        entry = COVERAGE['countries'].get(country, {}).get(slot, {'gap': 'No partner yet'})
+        if 'gap' in entry:
+            slots.append({'slot': slot, 'what': what, 'gap': entry['gap'], 'partners': []})
+        else:
+            slots.append({'slot': slot, 'what': what, 'partners': [{'id': p, 'name': names.get(p, p), 'next': 'request-keys'} for p in entry['partners']]})
+    return {'ok': True, 'country': country, 'excluded': None, 'slots': slots}
+
+
 def handler(state):
     def handle(route):
         url = route.request.url
         def send(status, body):
             route.fulfill(status=status, content_type='application/json', body=json.dumps(body))
         if '/internal/v1/whoami' in url:
-            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety']})
+            if state == 'signed-out':
+                return send(200, {'ok': True, 'signedIn': False, 'staff': False, 'passkey': False})
+            if state == 'not-staff':
+                return send(200, {'ok': True, 'signedIn': True, 'staff': False, 'passkey': False, 'roles': []})
+            if state == 'needs-passkey':
+                return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': False, 'roles': ['connections']})
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections']})
+        if url.endswith('/internal/v1/connections'):
+            return send(200, {'ok': True, 'me': 'usr_me', 'connectors': connections()})
+        if '/internal/v1/coverage/' in url:
+            return send(200, coverage(url.rsplit('/', 1)[-1].upper()))
         if '/internal/v1/safety/queue' in url:
             if state == 'error':
                 return send(500, {'ok': False, 'code': 'internal', 'message': 'Something went wrong on our side. Nothing was changed; try again.'})
@@ -44,13 +88,15 @@ def handler(state):
     return handle
 
 
-STATES = [('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = """')[1].split('"""')[0]
 
 report = []
 with sync_playwright() as p:
     browser = p.chromium.launch()
     combos = [(w, s, 'ltr', 1) for w in (360, 390, 768, 1280) for s in ('light', 'dark')] + [(360, 'light', 'rtl', 1), (1280, 'dark', 'rtl', 1)] + [(w, 'light', 'ltr', 2) for w in (360, 768)]
+    if os.environ.get('L20_CI'):
+        combos = [(360, 'light', 'ltr', 1), (360, 'light', 'ltr', 2), (390, 'dark', 'rtl', 1), (1280, 'dark', 'ltr', 1)]
     for width, scheme, d, zoom in combos:
         for name, state in STATES:
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
@@ -63,6 +109,15 @@ with sync_playwright() as p:
             page.wait_for_timeout(800)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
+            if state in (None, 'empty', 'error', 'choose', 'missing'):
+                page.get_by_role('tab', name='Reports').click()
+                page.wait_for_timeout(400)
+            if state in ('partners', 'partner-open', 'country'):
+                page.get_by_role('tab', name='By country' if state == 'country' else 'Partners').click()
+                page.wait_for_timeout(500)
+            if state == 'partner-open':
+                page.locator('.card button, .card summary, .card [aria-expanded]').first.click()
+                page.wait_for_timeout(400)
             if state == 'appeals':
                 page.get_by_role('tab', name='Appeals').click()
                 page.wait_for_timeout(400)
@@ -94,3 +149,6 @@ with sync_playwright() as p:
 with open(os.path.join(OUT, 'report.json'), 'w') as f:
     json.dump(report, f, indent=1)
 print(json.dumps(report, indent=1))
+failing = [r for r in report if 'state' in r]
+if os.environ.get('L20_CI') and failing:
+    sys.exit(1)
