@@ -18,7 +18,7 @@ export interface TextProps extends RNTextProps {
 const headingVariants: TypographyToken[] = ['display.hero', 'heading.screen', 'heading.section', 'heading.card'];
 
 export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', style, ...rest }: TextProps) {
-  const { colors } = useTheme();
+  const { colors, rtl } = useTheme();
   const t = typography[variant];
   const base: TextStyle = {
     fontFamily: fontFamilyFor(t.fontWeight),
@@ -27,14 +27,17 @@ export function Text({ variant = 'body.primary', tone = 'primary', color, align 
     lineHeight: Math.round(t.fontSize * t.lineHeight),
     color: color ?? colors.text[tone],
     textAlign: align,
-    // 'auto' alignment follows the script direction, so RTL text aligns right on its own.
-    writingDirection: 'auto',
+    // In a right-to-left language every line starts on the right, even one that opens with a Latin word
+    // ("Yuhshi …"); otherwise the script decides, so a phrase in Arabic still reads right to left.
+    writingDirection: rtl ? 'rtl' : 'auto',
     ...('tabularNums' in t && t.tabularNums ? { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] } : {}),
   };
   return (
     <RNText
       accessibilityRole={headingVariants.includes(variant) ? 'header' : undefined}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
+      // The web reads the base direction from dir, which react-native-web otherwise sets to "auto".
+      {...({ dir: rtl ? 'rtl' : 'auto' } as object)}
       style={[base, style]}
       {...rest}
     />

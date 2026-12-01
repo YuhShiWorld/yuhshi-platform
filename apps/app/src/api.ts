@@ -1,0 +1,49 @@
+/**
+ * Calls to the Yuhshi API. The web sends the sign-in cookie (same origin) with "Yuhshi-Request: 1";
+ * phones send their session as a Bearer token. Every failure becomes plain words, never a code.
+ */
+export type ApiResult<T> =
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; kind: 'offline' | 'signed-out' | 'refused' | 'server'; message: string | null; code?: string };
+
+export interface Api {
+  get<T>(path: string): Promise<ApiResult<T>>;
+  post<T>(path: string, body?: unknown): Promise<ApiResult<T>>;
+  del<T>(path: string): Promise<ApiResult<T>>;
+}
+
+export function createApi(opts: { base: string; fetch: typeof fetch; token: () => string | null }): Api {
+  async function call<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+    const headers: Record<string, string> = { accept: 'application/json', 'yuhshi-request': '1' };
+    const token = opts.token();
+    if (token) headers.authorization = `Bearer ${token}`;
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    let res: Response;
+    try {
+      res = await opts.fetch(`${opts.base}${path}`, {
+        method,
+        headers,
+        credentials: 'same-origin',
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch {
+      return { ok: false, status: 0, kind: 'offline', message: null };
+    }
+    let data: Record<string, unknown> = {};
+    try {
+      data = (await res.json()) as Record<string, unknown>;
+    } catch {
+      // Not JSON: an edge or proxy page. Handled by the status below.
+    }
+    if (res.ok) return { ok: true, status: res.status, data: data as T };
+    const message = typeof data.message === 'string' ? data.message : null;
+    const code = typeof data.code === 'string' ? data.code : undefined;
+    const kind = res.status === 401 ? 'signed-out' : res.status >= 500 || res.status === 0 ? 'server' : 'refused';
+    return { ok: false, status: res.status, kind, message, ...(code ? { code } : {}) };
+  }
+  return {
+    get: (path) => call('GET', path),
+    post: (path, body) => call('POST', path, body ?? {}),
+    del: (path) => call('DELETE', path),
+  };
+}

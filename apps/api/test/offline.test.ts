@@ -97,6 +97,29 @@ describe('offline outbox against the API (W2)', () => {
   });
 });
 
+describe('locked work on shared phones (W3)', () => {
+  it('sends sign-in links to the app, where the sign-in cookie lives', async () => {
+    await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: 'ama@example.com' } });
+    expect(mail.last()!.text).toMatch(/https:\/\/app\.yuhshi\.com\/signin#token=/);
+  });
+
+  it('gives each person one lock key, only to them, never cached, and the same key on every sign-in', async () => {
+    expect((await app.inject({ method: 'GET', url: '/v1/me/lock-key' })).statusCode).toBe(401);
+    const ama = await signIn('ama@example.com');
+    const first = await app.inject({ method: 'GET', url: '/v1/me/lock-key', headers: auth(ama.sessionToken) });
+    expect(first.headers['cache-control']).toBe('no-store');
+    const key = first.json().key as string;
+    expect(Buffer.from(key, 'base64url')).toHaveLength(32);
+    const again = await signIn('ama@example.com');
+    expect((await app.inject({ method: 'GET', url: '/v1/me/lock-key', headers: auth(again.sessionToken) })).json().key).toBe(key);
+    const kojo = await signIn('kojo@example.com');
+    expect((await app.inject({ method: 'GET', url: '/v1/me/lock-key', headers: auth(kojo.sessionToken) })).json().key).not.toBe(key);
+    const stored = await db.query<{ sealed_key: string }>('SELECT sealed_key FROM lock_keys');
+    expect(stored).toHaveLength(2);
+    expect(JSON.stringify(stored)).not.toContain(key);
+  });
+});
+
 describe('the 90-day media rule on the servers (G9)', () => {
   async function media(owner: string, other: string, opts: { daysAgo: number; savedBy?: string[] }) {
     const id = newId('media');

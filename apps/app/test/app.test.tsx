@@ -1,0 +1,186 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { navigation } from '@yuhshi/registers';
+import { App } from '../src/App';
+import { back, chainTo, initialNav, navForPath, open, screenForPath, switchTab, TABS, current } from '../src/nav';
+import { liteOn, readSettings, DEFAULT_PREFS } from '../src/settings';
+import { fakeApi, fakeDevice } from './fakes';
+
+afterEach(cleanup);
+
+describe('navigation (L16)', () => {
+  it('has the five tabs, and every app screen has an address that leads back to its tab home', () => {
+    expect(TABS).toEqual(['world', 'discover', 'yuhshi', 'phrasebook', 'profile']);
+    const paths = navigation.screens.filter((s) => 'path' in s).map((s) => (s as { path: string }).path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(chainTo('settings.security')).toEqual(['tab.profile', 'settings', 'settings.security']);
+  });
+
+  it('opens a deep link with its parent chain, so Back always has somewhere to go', () => {
+    const s = navForPath('/settings/storage')!;
+    expect(s.tab).toBe('profile');
+    expect(s.stacks.profile).toEqual(['tab.profile', 'settings', 'settings.storage']);
+    const up = back(s)!;
+    expect(current(up)).toBe('settings');
+    expect(back(back(up)!)).toBeNull();
+  });
+
+  it('keeps each tab where you left it, and the active tab again goes to its top', () => {
+    let s = open(initialNav(), 'settings.display');
+    s = switchTab(s, 'world');
+    expect(current(s)).toBe('tab.world');
+    s = switchTab(s, 'profile');
+    expect(current(s)).toBe('settings.display');
+    s = switchTab(s, 'profile');
+    expect(current(s)).toBe('tab.profile');
+  });
+
+  it('never shows a blank page for an unknown address', () => {
+    expect(screenForPath('/nope')).toBeNull();
+    expect(screenForPath('/')?.id).toBe('tab.world');
+    expect(screenForPath('/settings/')?.id).toBe('settings');
+  });
+});
+
+describe('device settings', () => {
+  it('reads language and country before the first screen; the currency follows the country, never the language', () => {
+    const d = fakeDevice(fakeApi(), { languages: ['ar-EG'], region: 'BR' });
+    const s = readSettings(d);
+    expect(s.lang).toBe('ar');
+    expect(s.country).toBe('BR');
+    const chosen = readSettings(fakeDevice(fakeApi(), { prefs: { yuh_lang: 'en', yuh_country: 'NG' }, languages: ['ar'] }));
+    expect(chosen).toMatchObject({ lang: 'en', country: 'NG' });
+  });
+
+  it('turns Lite on when chosen, or automatically on low-memory phones', () => {
+    expect(liteOn({ ...DEFAULT_PREFS, lite: 'auto' }, true)).toBe(true);
+    expect(liteOn({ ...DEFAULT_PREFS, lite: 'auto' }, false)).toBe(false);
+    expect(liteOn({ ...DEFAULT_PREFS, lite: 'off' }, true)).toBe(false);
+    expect(liteOn({ ...DEFAULT_PREFS, lite: 'on' }, false)).toBe(true);
+  });
+});
+
+async function signedInApp(path = '/world') {
+  const api = fakeApi();
+  api.signedIn = true;
+  const device = fakeDevice(api, { path, prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+  render(<App platform={device} />);
+  await screen.findByTestId('tab-bar');
+  return { api, device };
+}
+
+describe('the app (W3)', () => {
+  it('signs in with an email link and lands on the five tabs', async () => {
+    const api = fakeApi();
+    const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
+    render(<App platform={device} />);
+    const email = await screen.findByLabelText('Email');
+    expect(screen.getByText('The world, person to person.')).toBeTruthy();
+    fireEvent.change(email, { target: { value: 'not-an-email' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
+    expect(await screen.findByText('Enter an email address like name@example.com.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ama@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
+    expect(await screen.findByText(/We sent a sign-in link to ama@example.com/)).toBeTruthy();
+    await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email-link'));
+    cleanup();
+
+    // The link opens the app again with #token=…
+    device.hash = { token: 'good' };
+    device.pathNow = '/signin';
+    render(<App platform={device} />);
+    await screen.findByTestId('tab-bar');
+    for (const t of ['World', 'Discover', 'Yuhshi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    expect(device.pathNow).toBe('/world');
+    expect(api.calls.find((c) => c.path === '/v1/auth/email/finish')?.body).toMatchObject({ token: 'good', cookie: true, deviceName: 'Test browser' });
+  });
+
+  it('says plainly when a sign-in link has expired', async () => {
+    const device = fakeDevice(fakeApi(), { path: '/signin' });
+    device.hash = { token: 'old' };
+    render(<App platform={device} />);
+    expect(await screen.findByText('This sign-in link has expired or was already used. Ask for a new one.')).toBeTruthy();
+  });
+
+  it('shows outside sign-in results in plain words, and Google, Microsoft and Apple only where available', async () => {
+    const api = fakeApi();
+    api.outsideProviders = ['google'];
+    const device = fakeDevice(api, { path: '/signin' });
+    device.query = { outside: 'email-taken' };
+    render(<App platform={device} />);
+    expect(await screen.findByText(/This email already has a Yuhshi account/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
+    expect(screen.getByText('or')).toBeTruthy();
+  });
+
+  it('opens signed in with no connection and keeps work on the device', async () => {
+    const { device } = await signedInApp();
+    cleanup();
+    device.setConnection('offline');
+    render(<App platform={device} />);
+    await screen.findByTestId('tab-bar');
+    expect(screen.getByTestId('banner-offline')).toBeTruthy();
+  });
+
+  it('shows each tab honestly: what will appear, and that the country is not open yet', async () => {
+    await signedInApp();
+    expect(screen.getByText('Your passport to 195 countries')).toBeTruthy();
+    expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Phrasebook' }));
+    expect(await screen.findByText('Your phrasebook')).toBeTruthy();
+  });
+
+  it('goes to Settings and back, with Back saying where it goes and the address following', async () => {
+    const { device } = await signedInApp();
+    fireEvent.click(screen.getByRole('tab', { name: 'Profile' }));
+    fireEvent.click(await screen.findByRole('link', { name: /Settings/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /Storage/ }));
+    await screen.findByText('Storage on this device');
+    expect(device.pathNow).toBe('/settings/storage');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
+    await waitFor(() => expect(device.pathNow).toBe('/settings'));
+  });
+
+  it('lists devices in Security and signs another one out', async () => {
+    const { api } = await signedInApp('/settings/security');
+    expect(await screen.findByText('Pixel 8')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE' && c.path === '/v1/sessions/ses_2')).toBe(true));
+  });
+
+  it('switches to Arabic, reading right to left, and back', async () => {
+    const { device } = await signedInApp('/settings/language');
+    fireEvent.click(await screen.findByRole('radio', { name: /العربية/ }));
+    await waitFor(() => expect(device.langApplied.at(-1)).toEqual({ lang: 'ar', dir: 'rtl' }));
+    expect(await screen.findByRole('tab', { name: 'العالم' })).toBeTruthy();
+    expect(document.querySelector('[dir="rtl"]')).toBeTruthy();
+  });
+
+  it('never signs out over waiting work without a choice, and seals it when kept', async () => {
+    const { api, device } = await signedInApp();
+    await waitFor(() => expect(api.calls.some((c) => c.path === '/v1/me/lock-key')).toBe(true));
+    device.setConnection('offline');
+    const { Outbox } = await import('@yuhshi/sync');
+    const box = new Outbox(device.store, { ownerId: api.user.userId, lite: false });
+    await box.add({ type: 'phrase.saved', subject: 'phr_01JD3Z8K7Q2M4N5P6R7S8T9V0W', priority: 'essential', payload: { text: 'Akwaaba' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Profile' }));
+    fireEvent.click(await screen.findByRole('link', { name: /Settings/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /Sign out/ }));
+    const confirm = await screen.findByTestId('confirm-sign-out');
+    await screen.findByText('1 change waiting');
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: /Keep it locked/ }));
+    // On the web, signing out needs Yuhshi to remove the cookie: offline, nothing is touched.
+    await act(async () => fireEvent.click(screen.getByTestId('confirm-sign-out')));
+    expect(await screen.findByText(/Signing out needs a connection here/)).toBeTruthy();
+    expect(JSON.stringify(await device.store.all('outbox'))).toContain('Akwaaba');
+    // A phone signs out on the device itself, and seals the kept work with the key it already has.
+    device.kind = 'native';
+    await act(async () => fireEvent.click(screen.getByTestId('confirm-sign-out')));
+    await screen.findByLabelText('Email');
+    const raw = JSON.stringify(await device.store.all('outbox'));
+    expect(raw).not.toContain('Akwaaba');
+    expect(raw).toContain('"locked":true');
+  });
+});

@@ -1,0 +1,221 @@
+/**
+ * The signed-in person on this device and their offline engine (W2). Opens signed in even with no
+ * connection, sends waiting work whenever the connection allows, and brings back work they kept locked
+ * on a shared phone once Yuhshi hands over their lock key.
+ */
+import type { ConnectionMode } from '@yuhshi/contracts';
+import { aesGcmSealer, httpSender, MemoryMediaFiles, MemoryStore, sizeOf, SyncEngine, TABLES, type Table, type LocalStore, type QueuedOp, type Sealer, type WaitingChoice, type DraftChoice } from '@yuhshi/sync';
+import { createApi, type Api } from './api';
+import type { Platform } from './platform';
+
+export interface Me {
+  userId: string;
+  username: string | null;
+  displayName: string | null;
+  ageChecked: boolean;
+}
+
+export type SessionStatus = 'starting' | 'signed-out' | 'signed-in';
+
+export interface OutboxSummary {
+  waiting: number;
+  attention: number;
+  items: QueuedOp[];
+}
+
+export interface Snapshot {
+  status: SessionStatus;
+  me: Me | null;
+  connection: ConnectionMode;
+  outbox: OutboxSummary;
+  /** Last time a send was tried and what stopped it, in plain terms. */
+  stopped: 'offline' | 'network' | 'signed-out' | 'server' | null;
+  /** IndexedDB was not available (private browsing): work lasts for this visit only. */
+  storageTemporary: boolean;
+}
+
+/** The device's pointer to who is signed in, kept in yuhshi.db:data so the app opens offline. */
+const CURRENT = 'device:current';
+const SYNC_EVERY_MS = 30_000;
+
+export class AppSession {
+  readonly api: Api;
+  private token: string | null = null;
+  private store: LocalStore | null = null;
+  private engine: SyncEngine | null = null;
+  private sealer: Sealer | null = null;
+  private listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private flushing: Promise<void> | null = null;
+  private unsubscribe: (() => void) | null = null;
+  snapshot: Snapshot;
+
+  constructor(
+    private platform: Platform,
+    private opts: { lite: () => boolean; mediaOnWeak: () => boolean },
+  ) {
+    this.api = createApi({ base: platform.apiBase, fetch: platform.fetch, token: () => this.token });
+    this.snapshot = {
+      status: 'starting',
+      me: null,
+      connection: platform.connection(),
+      outbox: { waiting: 0, attention: 0, items: [] },
+      stopped: null,
+      storageTemporary: false,
+    };
+  }
+
+  subscribe = (cb: () => void) => {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  };
+  getSnapshot = () => this.snapshot;
+
+  private set(patch: Partial<Snapshot>) {
+    this.snapshot = { ...this.snapshot, ...patch };
+    for (const cb of this.listeners) cb();
+  }
+
+  /** Before the first signed-in screen: who is signed in on this device, from Yuhshi or, offline, from the device. */
+  async start(): Promise<void> {
+    this.store = await this.platform.openStore();
+    this.set({ storageTemporary: this.store instanceof MemoryStore });
+    this.token = await this.platform.session.get();
+    this.unsubscribe = this.platform.onConnectionChange(() => {
+      this.set({ connection: this.platform.connection() });
+      void this.sync();
+    });
+    if (this.platform.kind === 'native' && !this.token) return this.set({ status: 'signed-out' });
+    const res = await this.api.get<Me & { ok: true }>('/v1/me');
+    if (res.ok) return this.begin({ userId: res.data.userId, username: res.data.username, displayName: res.data.displayName, ageChecked: res.data.ageChecked });
+    if (res.kind === 'offline' || res.kind === 'server') {
+      const saved = await this.store.get<Me>('data', CURRENT);
+      if (saved) return this.begin(saved);
+    }
+    this.set({ status: 'signed-out' });
+  }
+
+  /** After any successful sign-in. Phones keep the token in the secure store; the web has the cookie. */
+  async signedIn(result: { userId: string; sessionToken?: string }): Promise<void> {
+    if (this.platform.kind === 'native' && result.sessionToken) {
+      this.token = result.sessionToken;
+      await this.platform.session.set(result.sessionToken);
+    }
+    const me = await this.api.get<Me & { ok: true }>('/v1/me');
+    await this.begin(me.ok ? { userId: me.data.userId, username: me.data.username, displayName: me.data.displayName, ageChecked: me.data.ageChecked } : { userId: result.userId, username: null, displayName: null, ageChecked: false });
+  }
+
+  private async begin(me: Me) {
+    await this.store!.put('data', CURRENT, me);
+    this.engine = new SyncEngine(this.store!, new MemoryMediaFiles(), { ownerId: me.userId, lite: this.opts.lite() });
+    this.set({ status: 'signed-in', me });
+    await this.unlock();
+    await this.refresh();
+    this.timer ??= setInterval(() => void this.sync(), SYNC_EVERY_MS);
+    void this.sync();
+  }
+
+  /** Locked work comes back only with the owner's key from Yuhshi; until then it stays sealed. */
+  private async unlock() {
+    if (!this.engine) return;
+    if (!this.sealer) {
+      const key = await this.api.get<{ key: string }>('/v1/me/lock-key');
+      if (key.ok) this.sealer = aesGcmSealer(key.data.key);
+    }
+    await this.engine.start(this.sealer ?? undefined);
+  }
+
+  /** Bytes kept on this device per table, for Storage in Settings. */
+  async usage(): Promise<Record<Table, number> | null> {
+    if (!this.store) return null;
+    const out = {} as Record<Table, number>;
+    for (const t of TABLES) out[t] = (await this.store.all(t)).reduce((n, r) => n + sizeOf(r.value), 0);
+    return out;
+  }
+
+  async refresh() {
+    if (!this.engine) return;
+    const items = await this.engine.outbox.list();
+    this.set({ outbox: { waiting: items.length, attention: items.filter((o) => o.state === 'needs-attention').length, items } });
+  }
+
+  /** Sends waiting work when the connection allows. One send at a time. */
+  sync(): Promise<void> {
+    if (!this.engine || this.snapshot.status !== 'signed-in') return Promise.resolve();
+    this.flushing ??= (async () => {
+      try {
+        if (!this.sealer) await this.unlock();
+        const send = httpSender({ base: this.platform.apiBase || this.origin(), fetch: this.platform.fetch, token: () => this.token });
+        const summary = await this.engine!.outbox.flush(send, this.platform.connection(), this.opts.mediaOnWeak());
+        this.set({ stopped: summary.stopped ?? null });
+        if (summary.stopped === 'signed-out') await this.ended();
+      } finally {
+        this.flushing = null;
+        await this.refresh();
+      }
+    })();
+    return this.flushing;
+  }
+
+  private origin() {
+    return typeof window !== 'undefined' && window.location ? window.location.origin : '';
+  }
+
+  async retry(opId: string) {
+    await this.engine?.outbox.retry(opId);
+    await this.refresh();
+    await this.sync();
+  }
+
+  async discard(opId: string) {
+    await this.engine?.outbox.discard(opId);
+    await this.refresh();
+  }
+
+  async checkSignOut() {
+    return this.engine ? this.engine.checkSignOut() : { waiting: 0, drafts: 0, message: null };
+  }
+
+  /**
+   * Signs out on this device. Waiting work and drafts follow the person's choices (shared phones, L15).
+   * On the web the sign-in cookie can only be removed by Yuhshi, so signing out there needs a connection;
+   * nothing on the device is touched until it can finish.
+   */
+  async signOut(choice: { waiting?: WaitingChoice; drafts?: DraftChoice }): Promise<{ ok: true } | { ok: false; reason: 'choose' | 'still-waiting' | 'offline' }> {
+    if (!this.engine) return { ok: true };
+    if (choice.waiting === 'send-first') {
+      await this.sync();
+      if ((await this.engine.outbox.list()).length) return { ok: false, reason: 'still-waiting' };
+    }
+    const check = await this.engine.checkSignOut();
+    if ((check.waiting && !choice.waiting) || (check.drafts && !choice.drafts)) return { ok: false, reason: 'choose' };
+    if (choice.waiting === 'keep-locked' && !this.sealer) {
+      const key = await this.api.get<{ key: string }>('/v1/me/lock-key');
+      if (key.ok) this.sealer = aesGcmSealer(key.data.key);
+    }
+    const res = await this.api.post('/v1/auth/signout');
+    if (!res.ok && res.kind !== 'signed-out' && this.platform.kind === 'web') return { ok: false, reason: 'offline' };
+    const done = await this.engine.signOut(choice, this.sealer ?? undefined);
+    if (!done.ok) return done;
+    await this.ended();
+    return { ok: true };
+  }
+
+  /** The session ended (signed out here or everywhere): forget it on this device. */
+  async ended() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.token = null;
+    this.sealer = null;
+    this.engine = null;
+    await this.platform.session.clear();
+    await this.store?.delete('data', CURRENT);
+    this.platform.location.replace('/signin');
+    this.set({ status: 'signed-out', me: null, outbox: { waiting: 0, attention: 0, items: [] }, stopped: null });
+  }
+
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.unsubscribe?.();
+  }
+}

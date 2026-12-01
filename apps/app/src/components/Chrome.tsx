@@ -1,0 +1,214 @@
+/**
+ * The frame around every signed-in screen: top bar with Back (48 px, says where it goes), the tab bar
+ * (bottom on phones, a side rail on wide screens), the honest sync status and the connection banner.
+ */
+import type { ReactNode } from 'react';
+import { PixelRatio, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { borderWidth, iconSize, radius, space, touchTarget } from '@yuhshi/tokens';
+import { navigation } from '@yuhshi/registers';
+import { Banner, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { useApp } from '../context';
+import type { Tab } from '../nav';
+
+/** Wide screens get a side rail and centred content (Navigation Framework: list and detail on big screens). */
+export const WIDE = 768;
+const CONTENT_MAX = 720;
+const BACK_MIN = navigation.targets.backControlMinPt;
+
+export function useWide() {
+  return useWindowDimensions().width >= WIDE;
+}
+
+export function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID="back"
+      style={({ pressed }) => ({
+        minWidth: BACK_MIN,
+        minHeight: BACK_MIN,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: radius.full,
+        backgroundColor: pressed ? colors.background.secondary : 'transparent',
+      })}
+    >
+      <Icon name="back" size={iconSize.md} color={colors.text.primary} />
+    </Pressable>
+  );
+}
+
+export function SyncPill({ onPress }: { onPress: () => void }) {
+  const { w, snap } = useApp();
+  const { colors } = useTheme();
+  const { waiting, attention } = snap.outbox;
+  const offline = snap.connection === 'offline';
+  let icon: IconName = 'synced';
+  let label = w.t('sync.allSent');
+  let color = colors.state.success.text;
+  if (attention) {
+    icon = 'failed';
+    label = w.tn('sync.attention', attention);
+    color = colors.state.warning.text;
+  } else if (waiting) {
+    icon = offline ? 'saved-locally' : 'on-its-way';
+    label = w.tn('sync.waiting', waiting);
+    color = colors.text.secondary;
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${w.t('storage.waiting')}`}
+      accessibilityLiveRegion="polite"
+      onPress={onPress}
+      testID="sync-pill"
+      style={({ pressed }) => ({
+        minHeight: touchTarget.min,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.xs,
+        paddingHorizontal: space.md,
+        borderRadius: radius.full,
+        flexShrink: 1,
+        backgroundColor: pressed ? colors.background.secondary : 'transparent',
+      })}
+    >
+      <Icon name={icon} size={iconSize.sm} color={color} />
+      <Text variant="meta.timestamp" color={color} style={{ flexShrink: 1 }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function ConnectionBanner() {
+  const { w, snap } = useApp();
+  if (snap.connection === 'offline') return <Banner tone="info" icon="offline" message={w.t('connection.offline')} testID="banner-offline" />;
+  if (snap.connection === 'weak') return <Banner tone="info" icon="weak-connection" message={w.t('connection.weak')} testID="banner-weak" />;
+  return null;
+}
+
+export function TopBar({ title, back, onSync }: { title: string; back?: { label: string; onPress: () => void } | undefined; onSync?: (() => void) | undefined }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        paddingTop: insets.top,
+        backgroundColor: colors.background.main,
+        borderBottomWidth: borderWidth.hairline,
+        borderBottomColor: colors.border.subtle,
+      }}
+    >
+      {/* On narrow screens or with large text the sync status moves under the title instead of squeezing it. */}
+      <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX + space.huge, alignSelf: 'center' }}>
+        {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, paddingVertical: space.sm }}>
+          <Text variant="heading.card" testID="screen-title">
+            {title}
+          </Text>
+        </View>
+        {onSync ? <SyncPill onPress={onSync} /> : null}
+      </View>
+    </View>
+  );
+}
+
+const TAB_ICONS: Record<Tab, IconName> = { world: 'world', discover: 'discover', yuhshi: 'yuhshi', phrasebook: 'phrasebook', profile: 'profile' };
+
+export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const wide = useWide();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
+  const compact = !wide && (width / tabs.length < space.giant || PixelRatio.getFontScale() > 1.6);
+  return (
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={w.t('tabs.label')}
+      testID="tab-bar"
+      style={
+        wide
+          ? { width: space.giant + space.huge, paddingTop: insets.top + space.lg, gap: space.xs, borderEndWidth: borderWidth.hairline, borderEndColor: colors.border.subtle, backgroundColor: colors.background.main }
+          : { flexDirection: 'row', paddingBottom: insets.bottom, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, backgroundColor: colors.background.main }
+      }
+    >
+      {tabs.map((t) => {
+        const on = t === active;
+        const label = w.t(`tabs.${t}`);
+        return (
+          <Pressable
+            key={t}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            aria-selected={on}
+            accessibilityLabel={label}
+            onPress={() => onChoose(t)}
+            testID={`tab-${t}`}
+            style={({ pressed }) => ({
+              flex: wide ? undefined : 1,
+              minHeight: touchTarget.comfortable + space.md,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: space.xxs,
+              paddingVertical: space.xs,
+              paddingHorizontal: space.xxs,
+              minWidth: 0,
+              backgroundColor: pressed ? colors.background.secondary : 'transparent',
+            })}
+          >
+            <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: radius.full, backgroundColor: on ? colors.background.secondary : 'transparent' }}>
+              <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} color={on ? colors.brand.text : colors.text.secondary} />
+            </View>
+            {compact ? null : (
+              <Text variant="label.navigation" color={on ? colors.brand.text : colors.text.secondary} align="center">
+                {label}
+              </Text>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Scrolling page body, centred and never wider than reading width. */
+export function Page({ children, testID }: { children: ReactNode; testID?: string }) {
+  const { colors } = useTheme();
+  return (
+    <ScrollView
+      testID={testID}
+      style={{ flex: 1, backgroundColor: colors.background.main }}
+      contentContainerStyle={{ flexGrow: 1, paddingVertical: space.lg }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: space.lg }}>{children}</View>
+    </ScrollView>
+  );
+}
+
+/** A titled group of rows. */
+export function Section({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ gap: space.xs }}>
+      {title ? (
+        <View style={{ paddingHorizontal: space.lg, gap: space.xxs }}>
+          <Text variant="heading.card">{title}</Text>
+          {hint ? <Text variant="body.secondary" tone="secondary">{hint}</Text> : null}
+        </View>
+      ) : null}
+      <View style={{ borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle }}>{children}</View>
+    </View>
+  );
+}
+
+export function Padded({ children }: { children: ReactNode }) {
+  return <View style={{ paddingHorizontal: space.lg, gap: space.md }}>{children}</View>;
+}

@@ -19,7 +19,8 @@
   "dependencies": {
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/icons": "workspace:*",
-    "@yuhshi/tokens": "workspace:*"
+    "@yuhshi/tokens": "workspace:*",
+    "@yuhshi/registers": "workspace:*"
   },
   "devDependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",

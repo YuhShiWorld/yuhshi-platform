@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { testConnection, vaultName } from '@yuhshi/providers';
-import { connectors, coverage as directory, coverageFor, type Connector, type CoverageSlot } from '@yuhshi/registers';
+import { connectors, coverage as directory, coverageFor, type Connector, type CoverageSlot } from '@yuhshi/registers/partners';
 import { hashToken, requestToken, requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 

@@ -1,0 +1,215 @@
+"""
+L20 screen checks for the web app (CLAUDE.md rule 11): every screen and state at 360, 390, 768 and
+1280 px, light and dark, right to left, 200% text, reduced motion and keyboard only, with no console
+errors, no sideways scrolling and no cut-off text. Serves `dist/` (an `expo export` preview build) and
+answers the API from a fake, so every state can be reached.
+
+    EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist
+    python3 checks/l20.py [out-dir]
+"""
+import http.server
+import json
+import os
+import socketserver
+import sys
+import threading
+from functools import partial
+
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DIST = os.path.join(HERE, '..', 'dist')
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20'
+os.makedirs(OUT, exist_ok=True)
+USER = 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W'
+
+
+class SpaHandler(http.server.SimpleHTTPRequestHandler):
+    """Static files, and index.html for every app address (as the edge does)."""
+
+    def log_message(self, *a):
+        pass
+
+    def send_head(self):
+        path = self.translate_path(self.path)
+        if not os.path.exists(path) or os.path.isdir(path):
+            self.path = '/index.html'
+        return super().send_head()
+
+
+def serve():
+    httpd = socketserver.ThreadingTCPServer(('127.0.0.1', 0), partial(SpaHandler, directory=DIST))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+class FakeApi:
+    def __init__(self, signed_in=True, security_fails=False):
+        self.signed_in = signed_in
+        self.security_fails = security_fails
+
+    def handle(self, route):
+        req = route.request
+        path = req.url.split('://', 1)[1].split('/', 1)[1]
+        path = '/' + path.split('?')[0]
+        body = lambda status, data: route.fulfill(status=status, content_type='application/json', body=json.dumps(data))
+        if path == '/v1/auth/outside':
+            return body(200, {'ok': True, 'providers': [{'id': 'google'}, {'id': 'microsoft'}, {'id': 'apple'}]})
+        if path == '/v1/auth/email/start':
+            return body(202, {'ok': True})
+        if path == '/v1/auth/passkey/options':
+            return body(503, {'ok': False, 'code': 'unavailable', 'message': 'x'})
+        if not self.signed_in:
+            return body(401, {'ok': False, 'code': 'unauthenticated', 'message': 'Please sign in to continue.'})
+        if path == '/v1/me':
+            return body(200, {'ok': True, 'userId': USER, 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': False})
+        if path == '/v1/me/lock-key':
+            return body(200, {'ok': True, 'key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA'})
+        if path == '/v1/ops':
+            return body(503, {'ok': False, 'code': 'unavailable', 'message': 'Busy', 'retryable': True})
+        if self.security_fails and path in ('/v1/sessions',):
+            return body(500, {'ok': False, 'code': 'internal', 'message': 'x'})
+        if path == '/v1/sessions':
+            return body(200, {'ok': True, 'sessions': [
+                {'id': 'ses_1', 'deviceName': 'Chrome on Android', 'method': 'email-link', 'signedInAt': '2026-12-01T10:00:00.000Z', 'current': True},
+                {'id': 'ses_2', 'deviceName': 'Safari on iOS with a very long device name that wraps', 'method': 'passkey', 'signedInAt': '2026-11-20T10:00:00.000Z', 'current': False},
+            ]})
+        if path == '/v1/me/outside':
+            return body(200, {'ok': True, 'connected': [{'provider': 'google', 'addedAt': '2026-11-30T10:00:00.000Z'}]})
+        if path == '/v1/passkeys':
+            return body(200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Pixel 8', 'addedAt': '2026-11-29T10:00:00.000Z'}]})
+        return body(404, {'ok': False, 'code': 'notFound', 'message': 'Not found'})
+
+
+SEED_OUTBOX = """
+async ([user]) => {
+  const db = await new Promise((res, rej) => { const r = indexedDB.open('yuhshi.db', 1); r.onupgradeneeded = () => { for (const t of ['outbox','drafts','data','media']) r.result.createObjectStore(t); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const put = (t, k, v) => new Promise((res) => { const tx = db.transaction(t, 'readwrite'); tx.objectStore(t).put(v, k); tx.oncomplete = res; });
+  const base = { ownerId: user, priority: 'essential', payload: { text: 'Akwaaba' }, createdAt: '2026-12-01T09:00:00.000Z', occurredAt: '2026-12-01T09:00:00.000Z', attempts: 1, bytes: 400, type: 'phrase.saved', kind: 'phrase.saved', subject: 'phr_1' };
+  await put('outbox', 'op_1', { ...base, opId: 'op_1', state: 'saved-locally' });
+  await put('outbox', 'op_2', { ...base, opId: 'op_2', state: 'needs-attention', message: 'Finish the age check before contacting people.' });
+  await put('drafts', 'd1', { id: 'd1', ownerId: user, kind: 'message', body: { text: 'half' }, savedAt: '2026-12-01T09:00:00.000Z', bytes: 200 });
+  db.close();
+}
+"""
+
+STATES = [
+    # name, path, signed in, setup
+    ('signin', '/signin', False, None),
+    ('signin-check', '/signin', False, 'email'),
+    ('signin-language', '/signin', False, 'language'),
+    ('world', '/world', True, None),
+    ('profile', '/profile', True, None),
+    ('settings', '/settings', True, None),
+    ('display', '/settings/display', True, None),
+    ('language', '/settings/language', True, None),
+    ('security', '/settings/security', True, None),
+    ('security-error', '/settings/security', 'fail', None),
+    ('storage', '/settings/storage', True, 'seed'),
+    ('sign-out', '/settings/sign-out', True, 'seed'),
+    ('offline', '/discover', True, 'offline'),
+    ('not-found', '/nowhere', True, None),
+]
+
+CHECK = """
+() => {
+  const problems = [];
+  const doc = document.scrollingElement;
+  if (doc.scrollWidth > doc.clientWidth + 1) {
+    let widest = null;
+    for (const el of document.querySelectorAll('#root *')) { const r = el.getBoundingClientRect(); if (r.right > doc.clientWidth + 1 && (!widest || r.width < widest.w)) widest = { w: r.width, t: (el.getAttribute('data-testid') || el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30) }; }
+    problems.push('page scrolls sideways' + (widest ? ' (at ' + widest.t + ')' : ''));
+  }
+  for (const el of document.querySelectorAll('#root *')) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || el.closest('[aria-hidden="true"]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (r.right > window.innerWidth + 1 || r.left < -1) {
+      if (el.children.length === 0 && el.textContent.trim()) problems.push('outside the screen: ' + el.textContent.trim().slice(0, 40));
+    }
+    if (el.children.length === 0 && el.textContent.trim() && (cs.overflow === 'hidden' || cs.textOverflow === 'ellipsis')) {
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
+    }
+  }
+  return [...new Set(problems)].slice(0, 10);
+}
+"""
+
+
+def run():
+    httpd = serve()
+    base = f'http://127.0.0.1:{httpd.server_address[1]}'
+    report = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        combos = []
+        for width in (360, 390, 768, 1280):
+            for scheme in ('light', 'dark'):
+                combos.append((width, scheme, 'en', 1))
+        for width in (360, 1280):
+            combos.append((width, 'light', 'ar', 1))
+            combos.append((width, 'dark', 'ar', 1))
+        for width in (360, 390, 768):
+            combos.append((width, 'light', 'en', 2))
+        combos.append((390, 'light', 'ar', 2))
+        only = os.environ.get('L20_ONLY')
+        if only:
+            combos = [c for c in combos if f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(only) >= 0]
+        for width, scheme, lang, zoom in combos:
+            for name, path, signed, setup in STATES:
+                # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
+                ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
+                page = ctx.new_page()
+                errors = []
+                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'))
+                page.route('**/v1/**', api.handle)
+                page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', 'NG');")
+                if setup == 'seed':
+                    page.goto(base + '/signin')
+                    page.evaluate(SEED_OUTBOX, [USER])
+                if setup == 'offline':
+                    ctx.set_offline(False)
+                page.goto(base + path)
+                page.wait_for_timeout(900)
+                if setup == 'offline':
+                    ctx.set_offline(True)
+                    page.evaluate("window.dispatchEvent(new Event('offline'))")
+                    page.wait_for_timeout(300)
+                if setup == 'email':
+                    page.get_by_test_id('email').fill('ama@example.com')
+                    page.get_by_test_id('continue-email').click()
+                    page.wait_for_timeout(500)
+                if setup == 'language':
+                    page.get_by_test_id('signin-language-row').click()
+                    page.wait_for_timeout(500)
+                problems = page.evaluate(CHECK)
+                tag = f'{name}-{width}-{scheme}-{lang}' + (f'-x{zoom}' if zoom != 1 else '')
+                page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=False)
+                errs = [e for e in errors if 'Failed to load resource' not in e]
+                if problems or errs:
+                    report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
+                ctx.close()
+
+        # Keyboard only: every control on the sign-in screen is reachable and shows focus.
+        ctx = browser.new_context(viewport={'width': 390, 'height': 800})
+        page = ctx.new_page()
+        page.route('**/v1/**', FakeApi(signed_in=False).handle)
+        page.goto(base + '/signin')
+        page.wait_for_timeout(900)
+        seen = []
+        for _ in range(14):
+            page.keyboard.press('Tab')
+            seen.append(page.evaluate("() => { const a = document.activeElement; const o = getComputedStyle(a); return (a.getAttribute('aria-label') || a.textContent || a.tagName).trim().slice(0, 30) + (o.outlineStyle !== 'none' || o.boxShadow !== 'none' ? '' : ' [no focus ring]'); }"))
+        report.append({'keyboard-signin': seen})
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    with open(os.path.join(OUT, 'report.json'), 'w') as f:
+        json.dump(report, f, indent=1, ensure_ascii=False)
+    print(json.dumps(report, indent=1, ensure_ascii=False))
+
+
+run()

@@ -1,4 +1,4 @@
-import { I18nManager, View } from 'react-native';
+import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { iconSize } from '@yuhshi/tokens';
 import { icons, iconSvg, type IconName } from '@yuhshi/icons';
@@ -26,8 +26,8 @@ function plainXml(xml: string): string {
 }
 
 export function Icon({ name, size = iconSize.md, color, selected = false, label }: IconProps) {
-  const { colors } = useTheme();
-  const mirror = icons[name].mirrorInRtl && I18nManager.isRTL;
+  const { colors, rtl } = useTheme();
+  const mirror = icons[name].mirrorInRtl && rtl;
   const decorative = !label;
   return (
     <View

@@ -73,6 +73,14 @@
   {
    "id": "offline",
    "rule": "Every action is saved on the device first (@yuhshi/sync outbox) and sent safety first, media last, with the six honest statuses. Waiting work is never removed to make room and never discarded without the person choosing to; on a shared phone it is sent, kept locked for its owner, or discarded by choice. Size budgets come from registers/storage.v1.json (lighter on Lite). Media is deleted from devices and servers after 90 days unless everyone in the exchange kept it (G9)."
+  },
+  {
+   "id": "words",
+   "rule": "Every screen word comes from @yuhshi/i18n: an English source pack and one pack per language with every key, the same {placeholders} and the language's own plural forms. No filler, internal names or popularity words. A pack is shown to people only after Yuhshi's paid language advisors review it; preview builds show drafts for checks. Right-to-left languages mirror the layout and the back and forward arrows."
+  },
+  {
+   "id": "app-shell",
+   "rule": "The app has exactly the five tabs from registers/navigation.v1.json, each with its own history; every app screen has an address and a parent chain to its tab home, so Back always goes somewhere and links work after reload. Settings are read before the first screen and written when idle. Signed-in screens are never indexed. Locked work on a shared phone is sealed with its owner's key from Yuhshi and opens only after that person signs in again."
   }
  ]
 }

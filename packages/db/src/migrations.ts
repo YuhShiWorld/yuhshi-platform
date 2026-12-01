@@ -250,6 +250,19 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX media_items_expiry ON media_items (stored_at) WHERE deleted_at IS NULL;
     `,
   },
+  {
+    id: '010_lock_keys',
+    sql: `
+      -- One key per person for work kept locked on a shared phone after sign-out (W3). The key is sealed
+      -- with the platform key and handed only to the signed-in owner, so locked work stays unreadable on
+      -- the phone until its owner signs in again.
+      CREATE TABLE lock_keys (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        sealed_key  text        NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

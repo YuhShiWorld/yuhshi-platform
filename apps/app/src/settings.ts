@@ -1,0 +1,74 @@
+/**
+ * Settings kept on the device: read before the first screen draws (no flash of the wrong language or
+ * theme) and written when the app is idle, so a tap never waits on storage. Names and limits come from
+ * the storage register (yuh_lang, yuh_country, yuh_prefs, yuh_last_signin).
+ */
+import { currencies, storageItem } from '@yuhshi/registers';
+import { chooseableLanguages, pickLanguage } from '@yuhshi/i18n';
+import type { Platform, PrefName } from './platform';
+
+export type ThemeChoice = 'system' | 'light' | 'dark';
+export type LiteChoice = 'auto' | 'on' | 'off';
+
+export interface Prefs {
+  theme: ThemeChoice;
+  lite: LiteChoice;
+  /** Send photos and video on slow connections (off saves data). */
+  mediaOnWeak: boolean;
+}
+
+export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false };
+
+export interface DeviceSettings {
+  lang: string;
+  country: string | null;
+  prefs: Prefs;
+  lastSignIn: string | null;
+}
+
+const COUNTRIES = new Set(Object.keys((currencies as { countries: Record<string, unknown> }).countries));
+
+export function isCountry(code: string | null | undefined): code is string {
+  return !!code && COUNTRIES.has(code.toUpperCase());
+}
+
+/** Preview builds (app previews and the L20 checks) also offer language packs still being reviewed. */
+export const PREVIEW = process.env.EXPO_PUBLIC_PREVIEW === '1';
+
+export function readSettings(p: Platform): DeviceSettings {
+  const ok = new Set(chooseableLanguages(PREVIEW).map((l) => l.code));
+  const savedLang = p.prefs.get('yuh_lang');
+  const lang = savedLang && ok.has(savedLang) ? savedLang : pickLanguage(p.preferredLanguages(), PREVIEW);
+  const savedCountry = p.prefs.get('yuh_country');
+  const region = p.region();
+  const country = isCountry(savedCountry) ? savedCountry.toUpperCase() : isCountry(region) ? region.toUpperCase() : null;
+  let prefs = DEFAULT_PREFS;
+  try {
+    const raw = p.prefs.get('yuh_prefs');
+    if (raw) prefs = { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<Prefs>) };
+  } catch {
+    // A damaged value falls back to the defaults.
+  }
+  return { lang, country, prefs, lastSignIn: p.prefs.get('yuh_last_signin') };
+}
+
+const idle = (fn: () => void) => {
+  const g = globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void };
+  if (g.requestIdleCallback) g.requestIdleCallback(fn, { timeout: 1000 });
+  else setTimeout(fn, 0);
+};
+
+/** Writes one setting when the app is idle, never beyond the register's size budget. */
+export function writeSetting(p: Platform, name: PrefName, value: string | null): void {
+  idle(() => {
+    if (value === null) return p.prefs.remove(name);
+    const budget = (storageItem(name) as { sizeBudget?: number } | undefined)?.sizeBudget ?? 0;
+    if (new TextEncoder().encode(value).length > budget) return;
+    p.prefs.set(name, value);
+  });
+}
+
+/** Lite mode is on when chosen, or automatically on low-memory phones and with data saver (L9). */
+export function liteOn(prefs: Prefs, lowMemory: boolean): boolean {
+  return prefs.lite === 'on' || (prefs.lite === 'auto' && lowMemory);
+}

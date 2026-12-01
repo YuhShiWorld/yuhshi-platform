@@ -1,0 +1,23 @@
+import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
+
+const mock = (f: string) => fileURLToPath(new URL(`./test/mocks/${f}`, import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: [
+      { find: /^react-native$/, replacement: 'react-native-web' },
+      { find: /^react-native-svg$/, replacement: mock('react-native-svg.tsx') },
+      { find: /^expo-status-bar$/, replacement: mock('expo.tsx') },
+      { find: /^react-native-safe-area-context$/, replacement: mock('safe-area.tsx') },
+      { find: /^expo-font$/, replacement: mock('expo.tsx') },
+      { find: /^@expo-google-fonts\/figtree\/.*$/, replacement: mock('expo.tsx') },
+    ],
+  },
+  define: { 'process.env.EXPO_PUBLIC_PREVIEW': JSON.stringify('1') },
+  test: {
+    environment: 'jsdom',
+    include: ['test/**/*.test.{ts,tsx}'],
+    testTimeout: 20000,
+  },
+});

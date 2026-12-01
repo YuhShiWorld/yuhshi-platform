@@ -43,6 +43,11 @@ export async function createSession(db: Db, input: { userId: string; method: Sig
   return { token, sessionId };
 }
 
+/** The app's address (app.yuhshi.com): sign-in links and provider returns land here, where the sign-in cookie lives. */
+export function appOrigin(siteOrigin: string): string {
+  return `https://app.${new URL(siteOrigin).hostname}`;
+}
+
 /** The cookie that carries a web session on app.yuhshi.com: __Host-, Secure, HttpOnly, SameSite Lax. */
 export function sessionCookie(token: string): string {
   const c = storage.sessionCookie;

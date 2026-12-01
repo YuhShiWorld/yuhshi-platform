@@ -2,6 +2,7 @@ import { Drafts } from './drafts';
 import { MediaCache, type MediaFiles } from './media';
 import { Outbox } from './outbox';
 import type { LocalStore } from './store';
+import type { Sealer } from './seal';
 
 export type WaitingChoice = 'send-first' | 'keep-locked' | 'discard';
 export type DraftChoice = 'keep' | 'clear';
@@ -35,8 +36,8 @@ export class SyncEngine {
   }
 
   /** On sign-in: bring back work this person kept locked, and tidy what has expired. */
-  async start(): Promise<{ resumed: number; draftsExpired: number; mediaExpired: number }> {
-    return { resumed: await this.outbox.unlockAll(), draftsExpired: await this.drafts.sweep(), mediaExpired: await this.media.sweep() };
+  async start(sealer?: Sealer): Promise<{ resumed: number; draftsExpired: number; mediaExpired: number }> {
+    return { resumed: await this.outbox.unlockAll(sealer), draftsExpired: await this.drafts.sweep(), mediaExpired: await this.media.sweep() };
   }
 
   async checkSignOut(): Promise<SignOutCheck> {
@@ -52,7 +53,7 @@ export class SyncEngine {
    * Clears this person's data from the phone. Waiting work and drafts follow the person's choices; with
    * nothing chosen, signing out stops rather than discarding anything.
    */
-  async signOut(choice: { waiting?: WaitingChoice; drafts?: DraftChoice }): Promise<{ ok: true } | { ok: false; reason: 'choose' | 'still-waiting'; message: string }> {
+  async signOut(choice: { waiting?: WaitingChoice; drafts?: DraftChoice }, sealer?: Sealer): Promise<{ ok: true } | { ok: false; reason: 'choose' | 'still-waiting'; message: string }> {
     const check = await this.checkSignOut();
     if ((check.waiting && !choice.waiting) || (check.drafts && !choice.drafts)) {
       return { ok: false, reason: 'choose', message: check.message ?? '' };
@@ -60,7 +61,7 @@ export class SyncEngine {
     if (check.waiting && choice.waiting === 'send-first') {
       return { ok: false, reason: 'still-waiting', message: 'Some changes have not been sent yet. Connect and wait, or choose to keep them locked for next time.' };
     }
-    if (choice.waiting === 'keep-locked') await this.outbox.lockAll();
+    if (choice.waiting === 'keep-locked') await this.outbox.lockAll(sealer);
     if (choice.waiting === 'discard') await this.outbox.discardAll();
     if (choice.drafts === 'clear') await this.drafts.clearMine();
     await this.media.clearMine(choice.waiting === 'keep-locked');

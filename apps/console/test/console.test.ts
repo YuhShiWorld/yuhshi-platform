@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { placeholders, connectors, coverage } from '@yuhshi/registers';
+import { placeholders } from '@yuhshi/registers';
+import { connectors, coverage } from '@yuhshi/registers/partners';
 import { call, gateFor } from '../lib/api';
 import { fromBase64Url, toBase64Url } from '../lib/webauthn';
 import { NEXT_WORDS, ROLE_WORDS, envSummary } from '../lib/model';

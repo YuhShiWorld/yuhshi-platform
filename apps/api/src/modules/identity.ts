@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { newId, normaliseUsername } from '@yuhshi/contracts';
 import { appendToStream } from '@yuhshi/db';
-import { cleanDeviceName, clearedSessionCookie, createSession, hashToken, randomToken, requestToken, requireSession, requireUser, sessionCookie } from '../auth';
+import { appOrigin, cleanDeviceName, clearedSessionCookie, createSession, hashToken, randomToken, requestToken, requireSession, requireUser, sessionCookie } from '../auth';
 import { fail, type AppContext } from '../server';
+import { seal, unseal } from '../seal';
+import { randomBytes } from 'node:crypto';
 
 /** Where to return after signing in: a path on Yuhshi only, never another site (gates that return, L16). */
 export function safeNext(input: unknown): string | null {
@@ -42,7 +44,7 @@ export function identityModule(ctx: AppContext) {
         from: 'no-reply',
         to: email,
         subject: 'Your Yuhshi sign-in link',
-        text: `Open this link within ${LINK_MINUTES} minutes to sign in to Yuhshi:\n\n${ctx.siteOrigin}/en/signin#token=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
+        text: `Open this link within ${LINK_MINUTES} minutes to sign in to Yuhshi:\n\n${appOrigin(ctx.siteOrigin)}/signin#token=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
       });
       return true;
     }
@@ -141,6 +143,25 @@ export function identityModule(ctx: AppContext) {
       ]);
       reply.header('set-cookie', clearedSessionCookie());
       return reply.send({ ok: true, signedOut: done.length, message: 'Signed out on every device, including this one.' });
+    });
+
+    // The key for work kept locked on a shared phone. Only the signed-in owner gets it, so locked work
+    // stays unreadable on the phone until that person signs in again. Never cached, never logged.
+    app.get('/v1/me/lock-key', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      reply.header('cache-control', 'no-store');
+      const row = (await ctx.db.query<{ sealed_key: string }>('SELECT sealed_key FROM lock_keys WHERE user_id = $1', [userId]))[0];
+      if (row) {
+        const key = await unseal(ctx.vault, row.sealed_key);
+        if (key) return reply.send({ ok: true, key });
+      }
+      const key = randomBytes(32).toString('base64url');
+      await ctx.db.query(
+        'INSERT INTO lock_keys (user_id, sealed_key, created_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET sealed_key = EXCLUDED.sealed_key',
+        [userId, await seal(ctx.vault, key), ctx.now().toISOString()],
+      );
+      return reply.send({ ok: true, key });
     });
 
     app.get('/v1/me', async (req, reply) => {

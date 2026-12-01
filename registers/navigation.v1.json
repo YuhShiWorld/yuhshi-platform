@@ -78,7 +78,8 @@
     "filters"
    ],
    "offline": "device",
-   "status": "planned"
+   "status": "live",
+   "path": "/world"
   },
   {
    "id": "tab.discover",
@@ -97,7 +98,8 @@
     "filters"
    ],
    "offline": "device",
-   "status": "planned"
+   "status": "live",
+   "path": "/discover"
   },
   {
    "id": "tab.yuhshi",
@@ -116,7 +118,8 @@
     "filters"
    ],
    "offline": "device",
-   "status": "planned"
+   "status": "live",
+   "path": "/yuhshi"
   },
   {
    "id": "tab.phrasebook",
@@ -135,7 +138,8 @@
     "filters"
    ],
    "offline": "device",
-   "status": "planned"
+   "status": "live",
+   "path": "/phrasebook"
   },
   {
    "id": "tab.profile",
@@ -154,7 +158,8 @@
     "filters"
    ],
    "offline": "device",
-   "status": "planned"
+   "status": "live",
+   "path": "/profile"
   },
   {
    "id": "home",
@@ -218,6 +223,154 @@
    "offline": "cache",
    "status": "live",
    "addressless": true
+  },
+  {
+   "id": "signin",
+   "kind": "flow-step",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Sign in"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/signin"
+  },
+  {
+   "id": "signin.check-email",
+   "kind": "flow-step",
+   "tab": null,
+   "parent": "signin",
+   "title": {
+    "en": "Check your email"
+   },
+   "back": "pop",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/signin/check"
+  },
+  {
+   "id": "settings",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Settings"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings"
+  },
+  {
+   "id": "settings.language",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Language and country"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/language"
+  },
+  {
+   "id": "settings.display",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Display"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/display"
+  },
+  {
+   "id": "settings.security",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Security"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/security"
+  },
+  {
+   "id": "settings.storage",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Storage"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/storage"
+  },
+  {
+   "id": "settings.sign-out",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Sign out"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/sign-out"
   }
  ],
  "performance": {

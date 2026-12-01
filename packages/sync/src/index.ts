@@ -5,3 +5,5 @@ export { Outbox, OUTBOX_WORDS, httpSender, type QueuedOp, type WireOp, type OpRe
 export * from './drafts';
 export * from './media';
 export * from './engine';
+export * from './seal';
+export * from './sqlite';

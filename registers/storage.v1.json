@@ -185,7 +185,7 @@
    "hosts": [
     "app.yuhshi.com"
    ],
-   "sharedDevice": "sent before sign-out, or kept locked or discarded by the person's choice"
+   "sharedDevice": "sent before sign-out, or kept locked (sealed with the owner's key, which only Yuhshi holds) or discarded by the person's choice"
   },
   {
    "name": "yuhshi.db:data",

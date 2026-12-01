@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { Weight } from '@yuhshi/tokens';
 
 /**
@@ -13,6 +14,9 @@ export const figtreeFamilies: Record<Weight, string> = {
   800: 'Figtree_800ExtraBold',
 };
 
+/** On the web the family is a CSS stack, so Arabic and other scripts Figtree lacks fall back to a sans-serif system font, never a serif. */
+const WEB_FALLBACK = 'system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Arabic", Roboto, sans-serif';
+
 export function fontFamilyFor(weight: Weight): string {
-  return figtreeFamilies[weight];
+  return Platform.OS === 'web' ? `${figtreeFamilies[weight]}, ${WEB_FALLBACK}` : figtreeFamilies[weight];
 }

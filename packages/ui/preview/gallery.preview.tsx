@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { View } from 'react-native';
 import { space, darkTheme, lightTheme } from '@yuhshi/tokens';
 import { TAGLINE } from '@yuhshi/contracts';
-import { Avatar, Button, Card, Icon, IconButton, SyncStatus, Text, TextField, ThemeProvider, useTheme } from '../src';
+import { Avatar, Banner, Button, Card, Choice, EmptyState, Icon, IconButton, Row, SyncStatus, Text, TextField, ThemeProvider, useTheme } from '../src';
 
 const require = createRequire(import.meta.url);
 const fontDir = dirname(require.resolve('@expo-google-fonts/figtree/package.json'));
@@ -56,6 +56,12 @@ function Panel() {
         <Icon name="phrasebook" />
         <Icon name="profile" />
       </View>
+      <Banner tone="info" icon="offline" message="You're offline. New work is saved on this phone and sent when you're back." />
+      <View style={{ backgroundColor: colors.background.card, borderRadius: 16, overflow: 'hidden' }}>
+        <Row icon="lock" title="Security" detail="Devices, ways in and passkeys" onPress={() => {}} />
+        <Choice label="Theme" value="system" onChange={() => {}} options={[{ value: 'system', label: 'Same as this device' }, { value: 'dark', label: 'Dark' }]} />
+      </View>
+      <EmptyState kind="first-use" icon="passport" title="Your passport to 195 countries" body="Stamps you collect through exchanges will appear here." />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Avatar name="Mei Tanaka" hue="#FF705E" size={32} />
         <Avatar name="Leïla Benali" hue="#F5B942" size={32} />

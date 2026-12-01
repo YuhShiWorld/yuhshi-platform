@@ -1,0 +1,89 @@
+/**
+ * The Yuhshi app (W3). Settings are read before the first screen, so the language, direction and theme
+ * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
+ */
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { directionOf } from '@yuhshi/i18n';
+import { ThemeProvider, Waiting, useTheme } from '@yuhshi/ui';
+import { platform as devicePlatform, type Platform } from './platform';
+import { readSettings } from './settings';
+import { AppSession } from './session';
+import { AppProvider, useApp } from './context';
+// Signed-out screens load only for people who are signed out.
+const SignIn = lazy(() => import('./screens/SignIn').then((m) => ({ default: m.SignIn })));
+import { Shell } from './screens/Shell';
+
+export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
+  const initial = useMemo(() => readSettings(platform), [platform]);
+  // Apply the language before anything draws.
+  useMemo(() => {
+    platform.applyLanguage(initial.lang, directionOf(initial.lang));
+    platform.noindex();
+  }, [platform, initial.lang]);
+  const prefsRef = useMemo(() => ({ current: initial.prefs }), [initial.prefs]);
+  const session = useMemo(
+    () => new AppSession(platform, { lite: () => prefsRef.current.lite === 'on' || (prefsRef.current.lite === 'auto' && platform.lowMemory()), mediaOnWeak: () => prefsRef.current.mediaOnWeak }),
+    [platform, prefsRef],
+  );
+  useEffect(() => {
+    void session.start();
+    return () => session.stop();
+  }, [session]);
+  // Fonts never block the app: after a short wait the system font is used until Figtree arrives.
+  const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
+  const [fontWaitOver, setFontWaitOver] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setFontWaitOver(true), 1000);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <SafeAreaProvider>
+      <AppProvider platform={platform} session={session} initial={initial}>
+        <Themed prefsRef={prefsRef} ready={fontsLoaded || !!fontError || fontWaitOver} />
+      </AppProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: boolean }) {
+  const app = useApp();
+  prefsRef.current = app.prefs;
+  return (
+    <ThemeProvider preference={app.prefs.theme} direction={app.w.dir}>
+      <Root ready={ready} />
+    </ThemeProvider>
+  );
+}
+
+function Root({ ready }: { ready: boolean }) {
+  const { snap, w } = useApp();
+  const { colors, scheme } = useTheme();
+  const body =
+    !ready || snap.status === 'starting' ? (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />
+      </View>
+    ) : snap.status === 'signed-out' ? (
+      <Suspense fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
+        <SignIn />
+      </Suspense>
+    ) : (
+      <Shell />
+    );
+  return (
+    // The whole app reads in the language's direction; on the web this is also set on <html dir>.
+    <View style={{ flex: 1, backgroundColor: colors.background.main }} {...{ dir: w.dir, lang: w.lang }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {body}
+    </View>
+  );
+}
