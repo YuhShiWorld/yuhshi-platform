@@ -21,6 +21,7 @@ import orders from '../../../registers/orders.v1.json';
 import currencies from '../../../registers/currencies.v1.json';
 import safety from '../../../registers/safety.v1.json';
 import crisis from '../../../registers/crisis.v1.json';
+import photos from '../../../registers/photos.v1.json';
 
 export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, currencies };
 // Partner registers (partners, connectors, coverage) are staff and server only: '@yuhshi/registers/partners'.
@@ -254,3 +255,6 @@ export function crisisCurrent(country: string, on: Date): boolean {
   const max = crisis.reviewEveryDays * 86_400_000;
   return e.lines.every((l) => on.getTime() - Date.parse(l.verifiedOn) <= max);
 }
+
+/** Profile and cover photos (L26): sizes, who sees them, what never happens to them and the checks before anyone else sees one. */
+export { photos };

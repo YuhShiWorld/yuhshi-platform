@@ -38,3 +38,13 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Fraud and money laundering (self-gifting, linked accounts, shared device or card, circles, spikes, stolen cards) | Everyone, and Yuhshi's partners | Signals hold the gift for 60 days and send it to a person (`gift_reviews`); never refused by a machine alone; new-account limits |
 | Asking for gifts | Members being pressured | Asking phrases flagged for a person to review (rule no-scams); never punished automatically |
 | Restricted accounts using Giving | Members a decision protects | Active limit, suspension or removal stops giving, receiving and buying |
+
+### Profile and cover photos (L26, W4)
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A photo gives away where someone lives | Members | Location and device data removed on the phone and again on the server (JPEG APP1–APP15 and comments; WebP EXIF and XMP) before storing |
+| Sexual, violent or hateful pictures, or contact and payment details to move people off Yuhshi | Everyone who sees profiles | Checked before anyone else sees it; refused pictures deleted at once with the reason and rule; children, violence and doubt held for a person; never shown unchecked when the partner is down |
+| Stalking and scraping | Members | Seen by connected people by default (or everyone, or only me); never across a block; signed-in only, so never signed-out visitors, search engines or YuhAPI; `noindex, noimageindex`, `private, no-store` |
+| Probing whether someone has a photo | Members | A photo you may not see answers exactly like a missing one |
+| Old photos lingering | Members | Replaced, refused and removed pictures are deleted, file and row; photos never enter the event log |
+| Photos used for face recognition, matching or age checks | Members | Never: the partner returns labels only, and nothing else reads photos (registers/photos.v1.json `never`) |
