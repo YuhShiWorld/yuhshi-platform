@@ -165,6 +165,8 @@ CHECK = """
     if (r.right > window.innerWidth + 1 || r.left < -1) {
       if (el.children.length === 0 && el.textContent.trim()) problems.push('outside the screen: ' + el.textContent.trim().slice(0, 40));
     }
+    // Squeezed: words broken into one or two letters per line because their box is too narrow.
+    if (el.children.length === 0 && el.textContent.trim().length > 3 && r.width < parseFloat(cs.fontSize) * 1.6 && r.height > parseFloat(cs.fontSize) * 2.5) problems.push('squeezed: ' + el.textContent.trim().slice(0, 30));
     if (el.children.length === 0 && el.textContent.trim() && (cs.overflow === 'hidden' || cs.textOverflow === 'ellipsis')) {
       if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
     }

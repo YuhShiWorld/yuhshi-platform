@@ -23,7 +23,8 @@ export function Row({ title, detail, icon, onPress, trailing, accessibilityHint,
   const body = (
     <>
       {icon ? <Icon name={icon} size={iconSize.md} color={colors.text.secondary} /> : null}
-      <View style={{ flex: 1, gap: space.xxs }}>
+      {/* The text keeps at least half the row; at large text a trailing button moves under it instead of squeezing it. */}
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, gap: space.xxs }}>
         <Text variant="body.primary">{title}</Text>
         {detail ? <Text variant="body.secondary" tone="secondary">{detail}</Text> : null}
       </View>
@@ -34,6 +35,7 @@ export function Row({ title, detail, icon, onPress, trailing, accessibilityHint,
   const style = {
     minHeight: touchTarget.comfortable,
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     alignItems: 'center' as const,
     gap: space.md,
     paddingVertical: space.md,

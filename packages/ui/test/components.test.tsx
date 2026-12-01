@@ -202,3 +202,17 @@ describe('names and handles (W3)', () => {
     expect(screen.getByTestId('skeleton-list').getAttribute('aria-hidden')).toBe('true');
   });
 });
+
+describe('Logo (Master Blueprint 16.15)', () => {
+  it('shows the full logo where it is at least 96 px wide, the emblem otherwise, and the right file for the theme', async () => {
+    const { Logo } = await import('../src');
+    const { logoAt } = await import('@yuhshi/brand');
+    render(<ThemeProvider preference="dark" direction="rtl"><Logo surface="splash" height={40} /></ThemeProvider>);
+    const logo = screen.getByTestId('yuhshi-logo');
+    expect(logo.getAttribute('aria-label')).toBe('Yuhshi');
+    expect(logo.style.transform).toBe('');
+    expect(logoAt('splash', 'dark', 40)).toMatchObject({ name: 'logo-dark' });
+    expect(logoAt('app-header', 'light', 22).kind).toBe('emblem-small');
+    expect(logoAt('app-header', 'light', 25).kind).toBe('emblem');
+  });
+});

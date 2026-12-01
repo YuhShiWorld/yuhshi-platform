@@ -26,8 +26,28 @@ img { display: block; }
 
 /* Bar and tabs */
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--yh-space-md); padding: var(--yh-space-md) clamp(1rem, 4vw, 2.5rem); border-block-end: 1px solid var(--yh-border-subtle); background: var(--yh-background-card); }
-.brand { display: flex; align-items: center; gap: var(--yh-space-sm); }
-.tabs { display: flex; flex-wrap: wrap; gap: var(--yh-space-xs); padding: var(--yh-space-sm) clamp(1rem, 4vw, 2.5rem) 0; border-block-end: 1px solid var(--yh-border-subtle); }
+/* Header lockup (Master Blueprint 16.15): official logo files only; full logo 28 px tall (106 px wide, above the
+   96 px minimum), the emblem alone on very narrow screens; light and dark files follow the screen's theme. */
+.bar { flex-wrap: wrap; row-gap: var(--yh-space-xs); }
+.bar > .button { margin-inline-start: auto; }
+.brand { display: flex; align-items: center; gap: var(--yh-space-md); flex: none; color: inherit; text-decoration: none; }
+.logo { display: block; flex: none; line-height: 0; }
+.logo svg { display: block; block-size: 100%; inline-size: auto; }
+.logo-full { block-size: 28px; }
+.logo-emblem { block-size: 28px; display: none; }
+.logo-dark { display: none; }
+@media (prefers-color-scheme: dark) { .logo-light { display: none; } .logo-full.logo-dark { display: block; } }
+@media (max-width: 22rem) {
+  .logo-full { display: none !important; }
+  .logo-emblem.logo-light { display: block; }
+  .logo-emblem.logo-dark { display: none; }
+}
+@media (max-width: 22rem) and (prefers-color-scheme: dark) { .logo-emblem.logo-light { display: none; } .logo-emblem.logo-dark { display: block; } }
+.brand-divider { inline-size: 1px; block-size: 28px; background: var(--yh-border-default); flex: none; }
+.brand-area { display: grid; line-height: 1.2; white-space: nowrap; }
+.brand-staff { font-size: var(--yh-type-label-control-size); color: var(--yh-text-secondary); }
+.brand-name { font-weight: 600; overflow-wrap: anywhere; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 var(--yh-space-xs); padding: var(--yh-space-xs) clamp(1rem, 4vw, 2.5rem) 0; border-block-end: 1px solid var(--yh-border-subtle); }
 .tabs [role='tab'] {
   min-block-size: 48px; padding: 0 var(--yh-space-lg); font: inherit; font-weight: 600; color: var(--yh-text-secondary);
   background: none; border: 0; border-block-end: 3px solid transparent; cursor: pointer; white-space: nowrap;

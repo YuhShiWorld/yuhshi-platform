@@ -7,7 +7,7 @@ import { PixelRatio, Pressable, ScrollView, View, useWindowDimensions } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, iconSize, radius, space, touchTarget } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, Icon, IconButton, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Icon, IconButton, Text, useTheme, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 
@@ -146,7 +146,7 @@ export function TopBar({
       }}
     >
       {/* On narrow screens or with large text the sync status moves under the title instead of squeezing it. */}
-      <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX + space.huge, alignSelf: 'center' }}>
+      <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
         {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, paddingVertical: space.sm }}>
           {wide && crumbs && crumbs.length > 1 ? <Crumbs crumbs={crumbs} /> : null}
@@ -182,6 +182,11 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
           : { flexDirection: 'row', paddingBottom: insets.bottom, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, backgroundColor: colors.background.main }
       }
     >
+      {wide ? (
+        <View style={{ alignItems: 'center', paddingBottom: space.lg }}>
+          <Logo surface="app-header" height={space.xxxl} emblemOnly />
+        </View>
+      ) : null}
       {tabs.map((t) => {
         const on = t === active;
         const label = w.t(`tabs.${t}`);

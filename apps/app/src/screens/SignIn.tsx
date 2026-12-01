@@ -8,7 +8,7 @@ import { View } from 'react-native';
 import { signInOptions } from '@yuhshi/registers';
 import { en, type WordKey } from '@yuhshi/i18n';
 import { borderWidth, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Row, Text, TextField, Waiting, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Row, Text, TextField, Waiting, useTheme, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Padded, TopBar } from '../components/Chrome';
 import { LanguageCountry, languageLabel } from './LanguageCountry';
@@ -20,6 +20,9 @@ type Notice = { tone: 'info' | 'warning' | 'error' | 'success'; text: string } |
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OUTSIDE_KEYS: Record<string, WordKey> = { google: 'signIn.withGoogle', microsoft: 'signIn.withMicrosoft', apple: 'signIn.withApple' };
+
+/** The sign-in column: comfortable on phones, never a stretched form on wide screens. */
+const SIGNIN_MAX = 440;
 
 export function SignIn() {
   const app = useApp();
@@ -179,12 +182,16 @@ export function SignIn() {
 
   const options = signInOptions('sign-in');
   const showPasskey = platform.kind === 'web' && passkeysSupported();
-  const last = (id: string) => (app.lastSignIn === id ? <Text variant="meta.timestamp" tone="secondary">{w.t('signIn.lastUsed')}</Text> : null);
+  const last = (id: string) => (app.lastSignIn === id ? <Text variant="meta.timestamp" tone="secondary" align="center">{w.t('signIn.lastUsed')}</Text> : null);
 
   return (
     <Page testID="signin">
       <Padded>
+        <View style={{ width: '100%', maxWidth: SIGNIN_MAX, alignSelf: 'center', gap: space.md }}>
         <View style={{ gap: space.xs, paddingTop: space.xl }}>
+          <View style={{ paddingBottom: space.lg }}>
+            <Logo surface="splash" height={space.xxxl} />
+          </View>
           <Text variant="heading.screen" accessibilityRole="header">{w.t('signIn.title')}</Text>
           <Text variant="body.primary" tone="secondary">{w.t('app.tagline')}</Text>
         </View>
@@ -206,39 +213,39 @@ export function SignIn() {
             return (
               <View key={o.id} style={{ gap: space.md }}>
                 <TextField label={w.t('signIn.email')} hint={w.t('signIn.emailHint')} error={fieldError} value={value} onChangeText={setValue} keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} inputMode="email" onSubmitEditing={() => void sendLink()} testID="email" />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }}>
-                  <Button label={w.t('signIn.withEmail')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline || (busy !== null && busy !== 'link')} testID="continue-email" />
+                <View style={{ gap: space.xs }}>
+                  <Button fullWidth label={w.t('signIn.withEmail')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline || (busy !== null && busy !== 'link')} testID="continue-email" />
                   {last('email-link')}
                 </View>
               </View>
             );
           }
           if (o.id === 'username') {
-            if (!useUsername) return <Button key={o.id} label={w.t('signIn.useUsername')} variant="ghost" onPress={() => { setUseUsername(true); setValue(''); setFieldError(undefined); }} />;
+            if (!useUsername) return <Button key={o.id} fullWidth label={w.t('signIn.useUsername')} variant="ghost" onPress={() => { setUseUsername(true); setValue(''); setFieldError(undefined); }} />;
             return (
               <View key={o.id} style={{ gap: space.md }}>
                 <TextField label={w.t('signIn.username')} hint={w.t('signIn.usernameHint')} error={fieldError} value={value} onChangeText={setValue} autoComplete="username" autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => void sendLink()} testID="username" />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }}>
-                  <Button label={w.t('signIn.withUsername')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline} testID="continue-username" />
+                <View style={{ gap: space.xs }}>
+                  <Button fullWidth label={w.t('signIn.withUsername')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline} testID="continue-username" />
                   {last('username')}
                 </View>
-                <Button label={w.t('signIn.useEmail')} variant="ghost" onPress={() => { setUseUsername(false); setValue(''); setFieldError(undefined); }} />
+                <Button fullWidth label={w.t('signIn.useEmail')} variant="ghost" onPress={() => { setUseUsername(false); setValue(''); setFieldError(undefined); }} />
               </View>
             );
           }
           if (o.id === 'passkey') {
             if (!showPasskey) return null;
             return (
-              <View key={o.id} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }}>
-                <Button label={w.t('signIn.withPasskey')} variant="secondary" icon="lock" loading={busy === 'passkey'} disabled={offline} onPress={() => void passkey()} testID="continue-passkey" />
+              <View key={o.id} style={{ gap: space.xs }}>
+                <Button fullWidth label={w.t('signIn.withPasskey')} variant="secondary" icon="lock" loading={busy === 'passkey'} disabled={offline} onPress={() => void passkey()} testID="continue-passkey" />
                 {last('passkey')}
               </View>
             );
           }
           if (o.outside && outside.includes(o.id)) {
             return (
-              <View key={o.id} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }}>
-                <Button label={w.t(OUTSIDE_KEYS[o.id]!)} variant="secondary" loading={busy === o.id} disabled={offline} onPress={() => void outsideStart(o.id)} testID={`continue-${o.id}`} />
+              <View key={o.id} style={{ gap: space.xs }}>
+                <Button fullWidth label={w.t(OUTSIDE_KEYS[o.id]!)} variant="secondary" loading={busy === o.id} disabled={offline} onPress={() => void outsideStart(o.id)} testID={`continue-${o.id}`} />
                 {last(o.id)}
               </View>
             );
@@ -247,8 +254,9 @@ export function SignIn() {
         })}
 
         <Text variant="body.secondary" tone="secondary">{w.t('signIn.adults')}</Text>
+        </View>
       </Padded>
-      <View style={{ borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, marginTop: space.md, borderRadius: radius.sm }}>
+      <View style={{ width: '100%', maxWidth: SIGNIN_MAX + space.lg * 2, alignSelf: 'center', borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, marginTop: space.md }}>
         <Row
           icon="translate"
           title={w.t('signIn.languageAndCountry')}

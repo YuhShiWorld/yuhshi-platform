@@ -20,7 +20,8 @@
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/icons": "workspace:*",
     "@yuhshi/tokens": "workspace:*",
-    "@yuhshi/registers": "workspace:*"
+    "@yuhshi/registers": "workspace:*",
+    "@yuhshi/brand": "workspace:*"
   },
   "devDependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
