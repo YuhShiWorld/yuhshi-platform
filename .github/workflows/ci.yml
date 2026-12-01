@@ -25,3 +25,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Gift art matches its generator (L25)
+        run: |
+          python3 scripts/giving/gifts.py
+          git diff --exit-code -- packages/gifts/assets/art
+          test -z "$(git status --porcelain -- packages/gifts/assets/art)"
