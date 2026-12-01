@@ -3,7 +3,7 @@ import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { testConnection, vaultName } from '@yuhshi/providers';
 import { connectors, coverage as directory, coverageFor, type Connector, type CoverageSlot } from '@yuhshi/registers';
-import { requireSession } from '../auth';
+import { hashToken, requestToken, requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 
 type Env = 'test' | 'live';
@@ -94,8 +94,29 @@ async function log(db: Db, now: Date, staffId: string, payload: Record<string, u
  */
 export function connectionsModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
+    /**
+     * Where the person stands before the private side opens, always answered with 200 so the staff console
+     * never shows an error just because someone is signed out. Says nothing beyond yes or no.
+     */
+    app.get('/internal/v1/whoami', async (req, reply) => {
+      const { token } = requestToken(req);
+      const session = token
+        ? (
+            await ctx.db.query<{ user_id: string; method: string }>('SELECT user_id, method FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2', [
+              hashToken(token),
+              ctx.now().toISOString(),
+            ])
+          )[0]
+        : undefined;
+      if (!session) return reply.send({ ok: true, signedIn: false, staff: false, passkey: false });
+      const staff = (await ctx.db.query<{ roles: string[] }>('SELECT roles FROM staff WHERE user_id = $1', [session.user_id]))[0];
+      const isStaff = ctx.ownerUserIds.includes(session.user_id) || !!staff?.roles.includes('connections') || !!staff?.roles.includes('owner');
+      return reply.send({ ok: true, signedIn: true, staff: isStaff, passkey: session.method === 'passkey' });
+    });
+
     app.get('/internal/v1/connections', async (req, reply) => {
-      if (!(await requireStaff(ctx, req, reply))) return reply;
+      const me = await requireStaff(ctx, req, reply);
+      if (!me) return reply;
       const rows = await ctx.db.query<Row>('SELECT * FROM connections');
       const approvals = await ctx.db.query<{ id: string; connector_id: string; environment: Env; countries: string[]; requested_by: string; requested_at: string }>(
         "SELECT id, connector_id, environment, countries, requested_by, requested_at FROM connection_approvals WHERE status = 'waiting'",
@@ -110,6 +131,7 @@ export function connectionsModule(ctx: AppContext) {
         apply: c.apply,
         docs: c.docs,
         note: 'note' in c ? c.note : undefined,
+        howSure: (directory.howSure as Record<string, { level: string; source: string; note: string } | undefined>)[c.id] ?? null,
         fields: c.fields.map((f) => ({ id: f.id, label: f.label, secret: f.secret, hint: 'hint' in f ? f.hint : undefined })),
         automaticTest: c.test !== 'manual' && c.test !== 'none',
         requestMessage: requestMessage(c),
@@ -131,7 +153,7 @@ export function connectionsModule(ctx: AppContext) {
           }),
         ),
       }));
-      return reply.send({ ok: true, connectors: list });
+      return reply.send({ ok: true, me, connectors: list });
     });
 
     /**

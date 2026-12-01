@@ -1,0 +1,158 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { call, gateFor, type Gate } from '../lib/api';
+import type { Connector } from '../lib/model';
+import { SignIn } from './SignIn';
+import { PartnersView } from './PartnersView';
+import { CountryView } from './CountryView';
+
+type Phase = 'loading' | Gate | 'ready';
+type Tab = 'partners' | 'country';
+
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'partners', label: 'Partners' },
+  { id: 'country', label: 'By country' },
+];
+
+/**
+ * The private side (L21): staff paste keys once, test, switch countries on and go live with a second
+ * staff member's approval. Everything comes from the API; nothing is kept on this device.
+ */
+export function Console() {
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [gateMessage, setGateMessage] = useState('');
+  const [showWaiting, setShowWaiting] = useState(false);
+  const [me, setMe] = useState('');
+  const [connectors, setConnectors] = useState<Connector[]>([]);
+  const [tab, setTab] = useState<Tab>('partners');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setPhase('loading');
+    // Ask where the person stands first: it always answers, so signed-out visits show no errors.
+    const who = await call<{ signedIn: boolean; staff: boolean; passkey: boolean }>('GET', '/internal/v1/whoami');
+    if (who.ok && (!who.signedIn || !who.staff || !who.passkey)) {
+      setGateMessage('');
+      setPhase(!who.signedIn ? 'signed-out' : !who.staff ? 'not-staff' : 'needs-passkey');
+      return false;
+    }
+    const res = await call<{ me: string; connectors: Connector[] }>('GET', '/internal/v1/connections');
+    if (res.ok) {
+      setMe(res.me);
+      setConnectors(res.connectors);
+      setPhase('ready');
+      return true;
+    }
+    if (quiet && res.code === 'offline') {
+      setAnnouncement(res.message);
+      return false;
+    }
+    setGateMessage(res.message);
+    setPhase(gateFor(res.status, res.code));
+    return false;
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const back = () => void load(true);
+    window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
+  }, [load]);
+
+  // "Loading" only appears after 300 ms, so quick answers never flash (Placeholder Framework).
+  useEffect(() => {
+    if (phase !== 'loading') return setShowWaiting(false);
+    const t = setTimeout(() => setShowWaiting(true), 300);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  const signOut = async () => {
+    const res = await call('POST', '/v1/auth/signout');
+    if (!res.ok && res.code === 'offline') return setAnnouncement(res.message);
+    setConnectors([]);
+    setGateMessage('');
+    setPhase('signed-out');
+  };
+
+  const openPartner = (id: string) => {
+    setOpenId(id);
+    setTab('partners');
+  };
+
+  const onTabKey = (e: React.KeyboardEvent, index: number) => {
+    const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
+    let next = index;
+    if (e.key === 'ArrowRight') next = (index + dir + TABS.length) % TABS.length;
+    else if (e.key === 'ArrowLeft') next = (index - dir + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    else return;
+    e.preventDefault();
+    setTab(TABS[next]!.id);
+    tabRefs.current[next]?.focus();
+  };
+
+  if (phase === 'loading') {
+    return (
+      <main className="gate" aria-busy="true">
+        <p role="status" className="muted">
+          {showWaiting ? 'Loading' : ''}
+        </p>
+      </main>
+    );
+  }
+  if (phase !== 'ready') return <SignIn gate={phase} message={gateMessage} onSignedIn={() => void load()} onRetry={() => void load()} />;
+
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header className="bar">
+        <div className="brand">
+          <img src="/staff/yuhshi-favicon-light.svg" alt="" width={28} height={28} />
+          <span>
+            <strong>Yuhshi staff</strong>
+            <span className="muted"> · Connections</span>
+          </span>
+        </div>
+        <button type="button" className="button quiet" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </header>
+      <nav className="tabs" role="tablist" aria-label="Connections views">
+        {TABS.map((t, i) => (
+          <button
+            key={t.id}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls="main"
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            onKeyDown={(e) => onTabKey(e, i)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+      <main id="main" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={-1}>
+        <p className="live" role="status" aria-live="polite">
+          {announcement}
+        </p>
+        {tab === 'partners' ? (
+          <PartnersView connectors={connectors} me={me} openId={openId} onOpened={() => setOpenId(null)} refresh={() => load(true)} announce={setAnnouncement} />
+        ) : (
+          <CountryView onOpenPartner={openPartner} />
+        )}
+      </main>
+    </>
+  );
+}

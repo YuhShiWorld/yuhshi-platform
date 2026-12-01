@@ -422,6 +422,18 @@ describe('connections, private side (owner request 2026-12-01)', () => {
     const log = JSON.stringify((await app.inject({ url: '/v1/streams/connections', headers: h })).json());
     for (const text of [after, log]) expect(text).not.toMatch(/sk_test_abc|sk_live_abc|whsec_abc|whsec_live/);
   });
+  it('tells the staff console where a visitor stands, always with 200', async () => {
+    expect((await app.inject({ url: '/internal/v1/whoami' })).json()).toEqual({ ok: true, signedIn: false, staff: false, passkey: false });
+    const ama = await signIn('visitor@example.com');
+    expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(ama.sessionToken) })).json()).toMatchObject({ signedIn: true, staff: false });
+    const boss = await passkeySignIn('boss2@example.com');
+    await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{connections}', now())", [boss.userId]);
+    expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(boss.sessionToken) })).json()).toMatchObject({ signedIn: true, staff: true, passkey: true });
+    expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(boss.emailToken) })).json()).toMatchObject({ staff: true, passkey: false });
+    const list = (await app.inject({ url: '/internal/v1/connections', headers: auth(boss.sessionToken) })).json();
+    expect(list.me).toBe(boss.userId);
+    expect(list.connectors.find((c: { id: string }) => c.id === 'dlocal').howSure.level).toBe('secondary');
+  });
   it('shows one country at a glance: partners per slot with the next step, or the reason there is none', async () => {
     const owner = await passkeySignIn('owner3@example.com');
     await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{owner}', now())", [owner.userId]);
