@@ -155,6 +155,36 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '007_passkeys_sessions',
+    sql: `
+      -- Passkeys (only the public half), one-use challenges, and sessions you can see and end per device.
+      CREATE TABLE passkeys (
+        id           text        PRIMARY KEY,
+        user_id      text        NOT NULL REFERENCES users (id),
+        public_key   text        NOT NULL,
+        counter      bigint      NOT NULL DEFAULT 0,
+        transports   text[]      NOT NULL DEFAULT '{}',
+        name         text        NOT NULL,
+        created_at   timestamptz NOT NULL,
+        last_used_at timestamptz
+      );
+      CREATE INDEX passkeys_user ON passkeys (user_id);
+      CREATE TABLE webauthn_challenges (
+        id         text        PRIMARY KEY,
+        user_id    text,
+        challenge  text        NOT NULL,
+        purpose    text        NOT NULL CHECK (purpose IN ('register', 'signin')),
+        expires_at timestamptz NOT NULL,
+        used_at    timestamptz
+      );
+      ALTER TABLE sessions ADD COLUMN id text;
+      ALTER TABLE sessions ADD COLUMN method text NOT NULL DEFAULT 'email-link';
+      ALTER TABLE sessions ADD COLUMN device_name text;
+      CREATE UNIQUE INDEX sessions_id ON sessions (id);
+      ALTER TABLE email_links ADD COLUMN next_path text;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

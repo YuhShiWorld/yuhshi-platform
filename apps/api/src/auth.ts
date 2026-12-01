@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
+import { storage } from '@yuhshi/registers';
 import { fail } from './server';
 
 export function randomToken(bytes = 32): string {
@@ -13,22 +15,84 @@ export function hashToken(token: string): string {
 }
 
 export const SESSION_DAYS = 30;
+/** The sign-in cookie on app.yuhshi.com (storage register, L15). */
+export const SESSION_COOKIE = storage.sessionCookie.name;
+export type SignInMethod = 'email-link' | 'username' | 'passkey' | 'google' | 'microsoft' | 'apple';
 
-/** The signed-in person, or a 401 with plain words. */
-export async function requireUser(db: Db, now: Date, req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
+export interface Session {
+  userId: string;
+  sessionId: string;
+  method: SignInMethod;
+}
+
+/** Device names are for the "Your devices" list only: short, plain text. */
+export function cleanDeviceName(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const name = input.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return name || null;
+}
+
+/** Starts a session for one device and returns the token (shown once) and the session's id. */
+export async function createSession(db: Db, input: { userId: string; method: SignInMethod; deviceName: string | null; now: Date }) {
+  const token = randomToken();
+  const sessionId = newId('session', input.now.getTime());
+  await db.query(
+    'INSERT INTO sessions (token_hash, id, user_id, method, device_name, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+    [hashToken(token), sessionId, input.userId, input.method, input.deviceName, input.now.toISOString(), new Date(input.now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString()],
+  );
+  return { token, sessionId };
+}
+
+/** The cookie that carries a web session on app.yuhshi.com: __Host-, Secure, HttpOnly, SameSite Lax. */
+export function sessionCookie(token: string): string {
+  const c = storage.sessionCookie;
+  return `${c.name}=${token}; Path=${c.path}; Max-Age=${SESSION_DAYS * 24 * 60 * 60}; Secure; HttpOnly; SameSite=${c.sameSite}`;
+}
+
+export function clearedSessionCookie(): string {
+  const c = storage.sessionCookie;
+  return `${c.name}=; Path=${c.path}; Max-Age=0; Secure; HttpOnly; SameSite=${c.sameSite}`;
+}
+
+function cookieToken(req: FastifyRequest): string {
+  const raw = req.headers.cookie ?? '';
+  for (const part of raw.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === SESSION_COOKIE) return v.join('=');
+  }
+  return '';
+}
+
+/** The token a request carries: the app's Bearer header, or the web cookie. */
+export function requestToken(req: FastifyRequest): { token: string; viaCookie: boolean } {
   const header = req.headers.authorization ?? '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (header.startsWith('Bearer ')) return { token: header.slice(7).trim(), viaCookie: false };
+  return { token: cookieToken(req), viaCookie: true };
+}
+
+/** The signed-in session, or a 401 with plain words. Cookie requests that change things must carry Yuhshi-Request: 1. */
+export async function requireSession(db: Db, now: Date, req: FastifyRequest, reply: FastifyReply): Promise<Session | null> {
+  const { token, viaCookie } = requestToken(req);
   if (!token) {
     await fail(reply, 'unauthenticated', 'Please sign in to continue.');
     return null;
   }
-  const rows = await db.query<{ user_id: string }>(
-    'SELECT user_id FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2',
+  if (viaCookie && req.method !== 'GET' && req.headers['yuhshi-request'] !== '1') {
+    await fail(reply, 'forbidden', 'This request did not come from the Yuhshi app.');
+    return null;
+  }
+  const rows = await db.query<{ user_id: string; id: string | null; method: SignInMethod }>(
+    'SELECT user_id, id, method FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2',
     [hashToken(token), now.toISOString()],
   );
   if (!rows[0]) {
     await fail(reply, 'unauthenticated', 'Your session has ended. Please sign in again.');
     return null;
   }
-  return rows[0].user_id;
+  return { userId: rows[0].user_id, sessionId: rows[0].id ?? '', method: rows[0].method };
+}
+
+/** The signed-in person, or a 401 with plain words. */
+export async function requireUser(db: Db, now: Date, req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
+  return (await requireSession(db, now, req, reply))?.userId ?? null;
 }

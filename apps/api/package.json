@@ -12,6 +12,7 @@
   },
   "description": "Yuhshi API: modular monolith (identity, social, safety, economy, money, platform).",
   "dependencies": {
+    "@simplewebauthn/server": "14.1.0",
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/db": "workspace:*",
     "@yuhshi/geo": "workspace:*",

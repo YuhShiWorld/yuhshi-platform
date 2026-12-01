@@ -4,6 +4,27 @@ import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { buildServer } from '../src/server';
+import type { WebAuthn } from '../src/webauthn';
+
+/** Stands in for a phone's passkey: the response proves it saw the challenge. */
+const fakeWebAuthn: WebAuthn = {
+  async registrationOptions() {
+    const challenge = `reg-${Math.random().toString(36).slice(2)}`;
+    return { challenge, options: { challenge } };
+  },
+  async verifyRegistration({ response, expectedChallenge }) {
+    const r = response as { id?: string; challenge?: string };
+    return r?.challenge === expectedChallenge && r.id ? { id: r.id, publicKey: 'pk', counter: 0, transports: ['internal'] } : null;
+  },
+  async authenticationOptions() {
+    const challenge = `auth-${Math.random().toString(36).slice(2)}`;
+    return { challenge, options: { challenge } };
+  },
+  async verifyAuthentication({ response, expectedChallenge, passkey }) {
+    const r = response as { id?: string; challenge?: string; counter?: number };
+    return r?.challenge === expectedChallenge && r.id === passkey.id ? { newCounter: r.counter ?? passkey.counter + 1 } : null;
+  },
+};
 
 let db: Db;
 let app: FastifyInstance;
@@ -28,6 +49,7 @@ beforeEach(async () => {
     now: () => clock,
     vault,
     fetch: async (url) => (calls.push({ url }), { ok: true, status: 200 }),
+    webauthn: fakeWebAuthn,
   });
 });
 afterEach(async () => {
@@ -57,6 +79,16 @@ async function adultSignIn(email = 'ama@example.com') {
   age.set(age.lastRef(), 'adult');
   await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(who.sessionToken) });
   return who;
+}
+
+/** Signs in by email, adds a passkey, then signs in again with it (staff need this, L21). */
+async function passkeySignIn(email: string, credentialId = `cred-${email}`) {
+  const first = await signIn(email);
+  const reg = (await app.inject({ method: 'POST', url: '/v1/passkeys/register/options', headers: auth(first.sessionToken) })).json();
+  await app.inject({ method: 'POST', url: '/v1/passkeys/register/verify', headers: auth(first.sessionToken), payload: { challengeId: reg.challengeId, response: { id: credentialId, challenge: reg.options.challenge }, name: 'My phone' } });
+  const opts = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/options' })).json();
+  const done = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/finish', payload: { challengeId: opts.challengeId, response: { id: credentialId, challenge: opts.options.challenge }, deviceName: 'Owner laptop' } })).json();
+  return { userId: first.userId as string, sessionToken: done.sessionToken as string, emailToken: first.sessionToken };
 }
 
 describe('platform', () => {
@@ -339,7 +371,7 @@ describe('connections, private side (owner request 2026-12-01)', () => {
     expect(res.statusCode).toBe(404);
   });
   it('lets the owner paste keys once, test, then switch countries on, test before live, without ever showing a key', async () => {
-    const owner = await signIn('owner@example.com');
+    const owner = await passkeySignIn('owner@example.com');
     await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{owner}', now())", [owner.userId]);
     const h = auth(owner.sessionToken);
     const list = (await app.inject({ url: '/internal/v1/connections', headers: h })).json();
@@ -371,7 +403,7 @@ describe('connections, private side (owner request 2026-12-01)', () => {
     const { approvalId } = asked.json();
     const self = await app.inject({ method: 'POST', url: `/internal/v1/connections/approvals/${approvalId}/approve`, headers: h });
     expect(self.statusCode).toBe(409);
-    const second = await signIn('second@example.com');
+    const second = await passkeySignIn('second@example.com');
     await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{connections}', now())", [second.userId]);
     const approved = await app.inject({ method: 'POST', url: `/internal/v1/connections/approvals/${approvalId}/approve`, headers: auth(second.sessionToken) });
     expect(approved.json()).toMatchObject({ countriesOn: ['US'] });
@@ -391,12 +423,72 @@ describe('connections, private side (owner request 2026-12-01)', () => {
     for (const text of [after, log]) expect(text).not.toMatch(/sk_test_abc|sk_live_abc|whsec_abc|whsec_live/);
   });
   it('needs a confirmation by hand for partners without an automatic test', async () => {
-    const owner = await signIn('owner2@example.com');
+    const owner = await passkeySignIn('owner2@example.com');
     await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{connections}', now())", [owner.userId]);
     const h = auth(owner.sessionToken);
     await app.inject({ method: 'PUT', url: '/internal/v1/connections/smile-id/test/keys', headers: h, payload: { fields: { partnerId: '123', apiKey: 'k' } } });
     expect((await app.inject({ method: 'POST', url: '/internal/v1/connections/smile-id/test/test', headers: h })).json()).toMatchObject({ passed: false });
     expect((await app.inject({ method: 'POST', url: '/internal/v1/connections/smile-id/test/test', headers: h, payload: { confirmedByHand: true } })).json()).toMatchObject({ passed: true });
+  });
+});
+
+describe('passkeys and devices (W1.3)', () => {
+  it('adds a passkey, signs in with it, and refuses old challenges, unknown passkeys and copied counters', async () => {
+    const ama = await passkeySignIn('ama@example.com', 'cred-ama');
+    expect(ama.sessionToken).toBeTruthy();
+    const list = (await app.inject({ url: '/v1/passkeys', headers: auth(ama.sessionToken) })).json();
+    expect(list.passkeys).toMatchObject([{ id: 'cred-ama', name: 'My phone' }]);
+    const opts = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/options' })).json();
+    const unknown = await app.inject({ method: 'POST', url: '/v1/auth/passkey/finish', payload: { challengeId: opts.challengeId, response: { id: 'nope', challenge: opts.options.challenge } } });
+    expect(unknown.statusCode).toBe(401);
+    const reused = await app.inject({ method: 'POST', url: '/v1/auth/passkey/finish', payload: { challengeId: opts.challengeId, response: { id: 'cred-ama', challenge: opts.options.challenge } } });
+    expect(reused.statusCode).toBe(401);
+    const o2 = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/options' })).json();
+    const copied = await app.inject({ method: 'POST', url: '/v1/auth/passkey/finish', payload: { challengeId: o2.challengeId, response: { id: 'cred-ama', challenge: o2.options.challenge, counter: 1 } } });
+    expect(copied.statusCode).toBe(401);
+    const log = JSON.stringify((await app.inject({ url: `/v1/streams/${ama.userId}`, headers: auth(ama.sessionToken) })).json());
+    expect(log).toContain('passkey.added');
+    expect(log).not.toContain('pk');
+  });
+  it('lists devices and signs out of one or all', async () => {
+    const a = await signIn('dev@example.com');
+    const b = await signIn('dev@example.com');
+    const devices = (await app.inject({ url: '/v1/sessions', headers: auth(a.sessionToken) })).json().sessions;
+    expect(devices).toHaveLength(2);
+    expect(devices.filter((d: { current: boolean }) => d.current)).toHaveLength(1);
+    const other = devices.find((d: { current: boolean }) => !d.current);
+    await app.inject({ method: 'DELETE', url: `/v1/sessions/${other.id}`, headers: auth(a.sessionToken) });
+    expect((await app.inject({ url: '/v1/me', headers: auth(b.sessionToken) })).statusCode).toBe(401);
+    const all = (await app.inject({ method: 'POST', url: '/v1/auth/signout-everywhere', headers: auth(a.sessionToken) })).json();
+    expect(all.signedOut).toBe(1);
+    expect((await app.inject({ url: '/v1/me', headers: auth(a.sessionToken) })).statusCode).toBe(401);
+  });
+  it('sets the __Host- cookie on request, and cookie requests that change things need Yuhshi-Request', async () => {
+    await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: 'web@example.com', next: '/en/discover' } });
+    const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
+    const res = await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token, cookie: true } });
+    expect(res.json().next).toBe('/en/discover');
+    const cookie = String(res.headers['set-cookie']);
+    expect(cookie).toMatch(/^__Host-yuh_session=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=\d+; Secure; HttpOnly; SameSite=Lax$/);
+    expect(cookie.length).toBeLessThan(200);
+    const jar = { cookie: cookie.split(';')[0]! };
+    expect((await app.inject({ url: '/v1/me', headers: jar })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/v1/auth/signout', headers: jar })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/v1/auth/signout', headers: { ...jar, 'yuhshi-request': '1' } })).statusCode).toBe(200);
+  });
+  it('only returns to paths on Yuhshi after sign-in', async () => {
+    for (const next of ['https://evil.example', '//evil.example', '/\\evil', 'javascript:alert(1)']) {
+      await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: 'next@example.com', next } });
+      const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
+      expect((await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token } })).json().next, next).toBeNull();
+    }
+  });
+  it('keeps the private side closed to staff signed in by email link only', async () => {
+    const owner = await passkeySignIn('boss@example.com');
+    await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{owner}', now())", [owner.userId]);
+    const viaEmail = await app.inject({ url: '/internal/v1/connections', headers: auth(owner.emailToken) });
+    expect(viaEmail.statusCode).toBe(403);
+    expect((await app.inject({ url: '/internal/v1/connections', headers: auth(owner.sessionToken) })).statusCode).toBe(200);
   });
 });
 
