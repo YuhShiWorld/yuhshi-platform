@@ -3,6 +3,7 @@ import { deviceMayEmit, eventCatalog, isId, newId, requiresAgeCheck, verifyChain
 import { appendToStream, readStream } from '@yuhshi/db';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { activeLimit, applySafetyOp, blockedEitherWay, isSafetyOp } from './safety';
 
 interface IncomingOp {
   opId?: unknown;
@@ -100,7 +101,24 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
   if (Number.isNaN(occurredAt.getTime()) || occurredAt.getTime() > ctx.now().getTime() + MAX_FUTURE_MS) {
     return { opId, state: 'failed', code: 'invalid', message: "This change's time is not right. Check your phone's clock." };
   }
-  const payload = op.payload !== null && typeof op.payload === 'object' && !Array.isArray(op.payload) ? op.payload : {};
+  const payload = (op.payload !== null && typeof op.payload === 'object' && !Array.isArray(op.payload) ? op.payload : {}) as Record<string, unknown>;
+  if (isSafetyOp(type)) {
+    // Safety changes always go through, even for a paused account: reporting, blocking and appealing are never taken away.
+    const refused = await applySafetyOp(ctx, tx, userId, opId, type, subject, payload);
+    if (refused) return refused;
+  } else {
+    const limit = await activeLimit(tx, userId, ctx.now());
+    if (limit && (limit.outcome !== 'limit' || requiresAgeCheck(type))) {
+      const when = limit.until ? `until ${limit.until.slice(0, 10)}` : 'now';
+      return { opId, state: 'failed', code: 'forbidden', message: `You can't do this ${when}. Safety in Settings shows why and how to appeal.` };
+    }
+    if (requiresAgeCheck(type)) {
+      const other = [payload.to, payload.userId].find((v): v is string => typeof v === 'string' && v.startsWith('usr_'));
+      if (other && (await blockedEitherWay(tx, userId, other))) {
+        return { opId, state: 'failed', code: 'notFound', message: "This person isn't available." };
+      }
+    }
+  }
   const event = await appendToStream(tx, subject, {
     id: newId('event', ctx.now().getTime()),
     type: type as EventType,

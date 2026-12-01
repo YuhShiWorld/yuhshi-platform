@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
+const allRegisters = { safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -577,5 +577,28 @@ describe('rule "giving" (L25): gifts register', () => {
         expect(isReservedUsername(g.id), g.id).toBe(true);
       }
     }
+  });
+});
+
+describe('rule "safety" (Part XVIII, Community Guidelines)', () => {
+  it('children, under-18, threats and self-harm go to the urgent queue; every reason has words and a hint', () => {
+    for (const id of ['child-safety', 'under-18', 'threat', 'self-harm']) expect(reportReason(id)?.queue, id).toBe('urgent');
+    for (const r of safety.reasons) {
+      expect(Object.keys(safety.queues), r.id).toContain(r.queue);
+      expect(r.words.en.length, r.id).toBeGreaterThan(3);
+      expect(r.hint.en.length, r.id).toBeGreaterThan(3);
+    }
+    expect(reportReason('self-harm')?.crisisHelp).toBe(true);
+    expect(safety.queues.urgent.firstLookHours).toBeLessThanOrEqual(1);
+  });
+
+  it('outcomes are the Community Guidelines levels, each told in plain words', () => {
+    expect(safety.outcomes.map((o) => o.level).filter(Boolean)).toEqual(['Reminder', 'Limit', 'Suspension', 'Removal']);
+    for (const o of safety.outcomes) {
+      expect(o.forReporter.en.length, o.id).toBeGreaterThan(5);
+      if (o.affects !== 'none') expect(o.forPerson?.en.length, o.id).toBeGreaterThan(5);
+    }
+    expect(safetyOutcome('removal')?.days).toBeNull();
+    expect(safety.appeals).toMatchObject({ days: 30, differentReviewer: true });
   });
 });

@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "source": "Master Blueprint Part XVIII, S1-S7, L4, L25, L26; Yuhshi Community Guidelines (reporting, enforcement and appeals). YuhSafe report reasons, queues, outcomes and appeals. Words are the English source; packs in @yuhshi/i18n carry the translations.",
+  "subjectKinds": [
+    "person",
+    "message",
+    "exchange",
+    "post",
+    "comment",
+    "live",
+    "listing",
+    "ad",
+    "photo",
+    "gift",
+    "game"
+  ],
+  "queues": {
+    "urgent": {
+      "firstLookHours": 1,
+      "words": {
+        "en": "Looked at first, day and night"
+      }
+    },
+    "standard": {
+      "firstLookHours": 24,
+      "words": {
+        "en": "Looked at within a day"
+      }
+    }
+  },
+  "reasons": [
+    {
+      "id": "child-safety",
+      "queue": "urgent",
+      "crisisHelp": false,
+      "words": {
+        "en": "A child is at risk"
+      },
+      "hint": {
+        "en": "Someone may be under 18, or a child is being harmed or put at risk."
+      }
+    },
+    {
+      "id": "under-18",
+      "queue": "urgent",
+      "crisisHelp": false,
+      "words": {
+        "en": "They seem to be under 18"
+      },
+      "hint": {
+        "en": "Yuhshi is for adults only."
+      }
+    },
+    {
+      "id": "threat",
+      "queue": "urgent",
+      "crisisHelp": true,
+      "words": {
+        "en": "Threats or violence"
+      },
+      "hint": {
+        "en": "Someone threatened to hurt a person, or shows violence."
+      }
+    },
+    {
+      "id": "self-harm",
+      "queue": "urgent",
+      "crisisHelp": true,
+      "words": {
+        "en": "Someone may hurt themselves"
+      },
+      "hint": {
+        "en": "We'll look at it first. Help is available now."
+      }
+    },
+    {
+      "id": "sexual",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Nudity or sexual content"
+      },
+      "hint": {
+        "en": "Sexual messages, photos or requests."
+      }
+    },
+    {
+      "id": "harassment",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Harassment or bullying"
+      },
+      "hint": {
+        "en": "Insults, pressure or unwanted contact."
+      }
+    },
+    {
+      "id": "hate",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Hate or stereotypes"
+      },
+      "hint": {
+        "en": "Attacks on people for who they are or where they come from."
+      }
+    },
+    {
+      "id": "scam",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Scam or asking for money"
+      },
+      "hint": {
+        "en": "Asking for money, payment details or gifts, or offering deals off Yuhshi."
+      }
+    },
+    {
+      "id": "impersonation",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Pretending to be someone"
+      },
+      "hint": {
+        "en": "A fake profile, or someone else's photo or name."
+      }
+    },
+    {
+      "id": "private-info",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Sharing private information"
+      },
+      "hint": {
+        "en": "Someone's address, phone number, photos or real name shared without their yes."
+      }
+    },
+    {
+      "id": "spam",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Spam"
+      },
+      "hint": {
+        "en": "Repeated or unwanted adverts and links."
+      }
+    },
+    {
+      "id": "something-else",
+      "queue": "standard",
+      "crisisHelp": false,
+      "words": {
+        "en": "Something else"
+      },
+      "hint": {
+        "en": "Tell us in a few words."
+      }
+    }
+  ],
+  "noteMaxChars": 1000,
+  "reportsPerHour": 20,
+  "outcomes": [
+    {
+      "id": "no-breach",
+      "level": null,
+      "affects": "none",
+      "days": 0,
+      "forReporter": {
+        "en": "We looked and it doesn't break the Community Guidelines. They stay hidden from you."
+      },
+      "forPerson": null
+    },
+    {
+      "id": "reminder",
+      "level": "Reminder",
+      "affects": "person",
+      "days": 0,
+      "forReporter": {
+        "en": "We looked and sent them a reminder of the rule."
+      },
+      "forPerson": {
+        "en": "Something you did goes against the Community Guidelines. Here is the rule, so it doesn't happen again."
+      }
+    },
+    {
+      "id": "content-removed",
+      "level": null,
+      "affects": "content",
+      "days": 0,
+      "forReporter": {
+        "en": "We removed it."
+      },
+      "forPerson": {
+        "en": "We removed something you shared because it goes against the Community Guidelines."
+      }
+    },
+    {
+      "id": "limit",
+      "level": "Limit",
+      "affects": "person",
+      "days": 7,
+      "forReporter": {
+        "en": "We limited what they can do."
+      },
+      "forPerson": {
+        "en": "For 7 days you can't start exchanges or message people."
+      }
+    },
+    {
+      "id": "suspension",
+      "level": "Suspension",
+      "affects": "person",
+      "days": 30,
+      "forReporter": {
+        "en": "We paused their account."
+      },
+      "forPerson": {
+        "en": "Your account is paused for 30 days and payouts are held. You can still read this and appeal."
+      }
+    },
+    {
+      "id": "removal",
+      "level": "Removal",
+      "affects": "person",
+      "days": null,
+      "forReporter": {
+        "en": "We removed their account."
+      },
+      "forPerson": {
+        "en": "Your account is closed because of a serious breach of the Community Guidelines. You can still read this and appeal."
+      }
+    }
+  ],
+  "appeals": {
+    "days": 30,
+    "differentReviewer": true,
+    "outcomes": [
+      {
+        "id": "upheld",
+        "words": {
+          "en": "A different reviewer looked again and kept the decision."
+        }
+      },
+      {
+        "id": "overturned",
+        "words": {
+          "en": "A different reviewer looked again and reversed the decision."
+        }
+      }
+    ],
+    "noteMaxChars": 1000
+  },
+  "rules": [
+    "A report hides the person or thing from the reporter at once, before anyone looks at it.",
+    "Reviewers never see who reported; the reported person never learns it.",
+    "Urgent reasons go first, day and night; the rest within a day.",
+    "Every decision is told to the reporter and to the person it affects, in plain words.",
+    "Every decision can be appealed within 30 days and is looked at again by a different reviewer.",
+    "Blocking is silent, instant and works offline; it stops contact both ways and hides each person from the other.",
+    "A paused or closed account can still sign in, read decisions about it and appeal.",
+    "Outcomes follow the Community Guidelines levels: Reminder, Limit, Suspension and Removal; a Removal has no end date and is lifted only by an appeal."
+  ]
+}

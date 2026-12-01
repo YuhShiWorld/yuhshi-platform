@@ -85,6 +85,10 @@
   {
    "id": "giving",
    "rule": "Gifts come only from registers/gifts.v1.json (Master Blueprint L25): recipient 85% and Yuhshi 15% of a fixed gift value in whole cents that converts to every price band; small gifts sold in packs worth at least $1; each payment method's minimum payment worked out from its partners' fees in the connectors register so the payment cost stays within 9%; at most $1,000 bought a day and $2,000 unused held; every gift has art in six versions (moment, still and Lite, light and dark) and its collection's sound in AAC and Opus; Lite stills under 3 KB, stills under 12 KB, moments under 40 KB; no SVG lighting filters and no gift moment that animates opacity; every gift name is a reserved username; country switches open only with the lawyer's confirmation date."
+  },
+  {
+   "id": "safety",
+   "rule": "Report reasons, queues, outcomes and appeals come only from registers/safety.v1.json (Master Blueprint Part XVIII, Community Guidelines). Reports about children, people under 18, threats and self-harm go to the urgent queue; a report hides the thing from the reporter at once; reviewers never see who reported and the reported person never learns it; outcomes are the Community Guidelines levels (Reminder, Limit, Suspension, Removal) plus content removal and no breach, each told in plain words; every decision can be appealed for 30 days and a different reviewer decides; blocking is silent, both-ways and works offline; reporting, blocking and appealing are never taken away, even from a paused account."
   }
  ]
 }
