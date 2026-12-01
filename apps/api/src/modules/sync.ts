@@ -83,8 +83,11 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
   if (!(type in eventCatalog)) return { opId, state: 'failed', code: 'invalid', message: 'This kind of change is not known.' };
   if (!deviceMayEmit(type)) return { opId, state: 'failed', code: 'forbidden', message: 'Only Yuhshi can make this change.' };
   if (requiresAgeCheck(type)) {
-    const me = (await tx.query<{ age_checked_at: string | null }>('SELECT age_checked_at FROM users WHERE id = $1', [userId]))[0];
-    if (!me?.age_checked_at) {
+    const me = (await tx.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
+    if (!me?.real_name || !me.display_name) {
+      return { opId, state: 'needs-attention', code: 'namesNeeded', message: 'Add your real name and the name people will see. Your real name stays private.' };
+    }
+    if (!me.age_checked_at) {
       return { opId, state: 'needs-attention', code: 'ageCheckNeeded', message: 'Finish the age check to meet and message people. It takes a minute.' };
     }
   }

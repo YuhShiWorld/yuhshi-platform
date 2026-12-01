@@ -103,6 +103,15 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX age_checks_user ON age_checks (user_id);
     `,
   },
+  {
+    id: '004_person_names',
+    sql: `
+      -- Real name (never shown to other members, never searchable) and the public display name (L19).
+      ALTER TABLE users ADD COLUMN real_name text;
+      ALTER TABLE users ADD COLUMN display_name text;
+      ALTER TABLE users ADD COLUMN real_name_changed_at timestamptz;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

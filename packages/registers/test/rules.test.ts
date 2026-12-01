@@ -1,6 +1,6 @@
 /** The universal rules (registers/universal.v1.json). Each one fails the build when broken. */
 import { describe, expect, it } from 'vitest';
-import { checkUsername, findInternalNames, isReservedUsername, TAGLINE } from '@yuhshi/contracts';
+import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
@@ -312,11 +312,15 @@ describe('rule "ways-in" (Outside Sign-In Framework, L17)', () => {
     expect(up.slice(sep + 1).map((o) => ('id' in o ? o.id : ''))).toEqual(['google', 'microsoft', 'apple']);
     expect(signInOptions('sign-in').map((o) => ('id' in o ? o.id : 'or'))).toEqual(['email-link', 'username', 'passkey', 'or', 'google', 'microsoft', 'apple']);
   });
-  it('keeps the same steps for every option, with no phone, text code or legal name (L4, L14)', () => {
-    expect(waysIn.steps).toEqual(['confirmed-email', 'username', 'age-check-before-contact']);
+  it('keeps the same steps for every option, with no phone or text code (L4, L14)', () => {
+    expect(waysIn.steps).toEqual(['confirmed-email', 'real-name-and-display-name', 'username', 'age-check-before-contact']);
     expect(waysIn.phoneRequired).toBe(false);
     expect(waysIn.textCodes).toBe(false);
-    expect(waysIn.legalName).toBe(false);
+  });
+  it('asks everyone for a real name kept private, and a public display name (L19)', () => {
+    expect(waysIn.realName).toMatchObject({ required: true, shownToOthers: false, searchable: false, indexed: false, inYuhApi: false, inEventLog: false, idDocumentStored: false });
+    expect(waysIn.realName.usedOnlyFor).toEqual([...realNameUses]);
+    expect(waysIn.displayName).toMatchObject({ required: true, public: true, nicknamesAllowed: true, contactDetailsRefused: true });
   });
   it('asks providers only for name and email, matches by permanent number and never joins by email', () => {
     expect(waysIn.scopes).toEqual(['openid', 'email', 'profile']);
@@ -362,5 +366,9 @@ describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
   it('takes the delivery framework parts that fit: late shown, conflicts to a person, proof kept, private feedback, no public page', () => {
     expect(orders.sideSteps).toContain('late');
     expect(orders.rules).toMatchObject({ repeatedStepChangesNothing: true, conflictingEndingsGoToAPerson: true, proofKeptWithOrder: true, sellerHeardBeforeBlame: true, feedbackPrivateOnly: true, assistantAnswersNeverChangesSteps: true, publicTrackingPage: false });
+  });
+  it('checks every seller before the first order, keeps only the result, and never refuses by the assistant alone', () => {
+    expect(orders.sellers).toMatchObject({ checkedBeforeFirstOrder: true, finalReview: 'two-staff', yuhshiKeeps: 'result-only', refusalByAssistantAlone: false, verifiedBadgeOnlyWhileCurrent: true, feeShownBeforeAccepting: true, declineWithoutPenalty: true });
+    expect(orders.sellers.checks).toContain('real-name-matches-identity');
   });
 });

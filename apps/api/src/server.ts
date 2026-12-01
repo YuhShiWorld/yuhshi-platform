@@ -7,6 +7,7 @@ import { platformModule } from './modules/platform';
 import { syncModule } from './modules/sync';
 import { usernamesModule } from './modules/usernames';
 import { ageModule } from './modules/age';
+import { namesModule } from './modules/names';
 
 export interface AppOptions {
   db: Db;
@@ -50,6 +51,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(identityModule(ctx));
   await app.register(usernamesModule(ctx));
   await app.register(ageModule(ctx));
+  await app.register(namesModule(ctx));
   await app.register(syncModule(ctx));
   return app;
 }

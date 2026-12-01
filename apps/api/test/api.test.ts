@@ -37,9 +37,16 @@ async function signIn(email = 'ama@example.com') {
 }
 const auth = (t: string) => ({ authorization: `Bearer ${t}` });
 
-/** A signed-in person who has passed the age check, so contact events are allowed (L4). */
-async function adultSignIn(email = 'ama@example.com') {
+/** Signs in and gives a real name and display name (L19). */
+async function namedSignIn(email = 'ama@example.com') {
   const who = await signIn(email);
+  await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(who.sessionToken), payload: { realName: 'Ama Mensah', displayName: 'Ama' } });
+  return who;
+}
+
+/** A signed-in person with names who has passed the age check, so contact events are allowed (L4, L19). */
+async function adultSignIn(email = 'ama@example.com') {
+  const who = await namedSignIn(email);
   const { checkId } = (await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(who.sessionToken), payload: { method: 'mobile-network' } })).json();
   age.set(age.lastRef(), 'adult');
   await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(who.sessionToken) });
@@ -244,7 +251,7 @@ describe('age check before first contact (L4)', () => {
   const contactOp = (opId: string) => ({ opId, type: 'exchange.requested', subject: newId('exchange'), occurredAt: clock.toISOString(), payload: {} });
 
   it('blocks contact until a check passes, keeps only adult yes, method and date', async () => {
-    const ama = await signIn();
+    const ama = await namedSignIn();
     const blocked = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [contactOp(newId('operation'))] } })).json();
     expect(blocked.results[0]).toMatchObject({ state: 'needs-attention', code: 'ageCheckNeeded' });
     const solo = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [{ opId: newId('operation'), type: 'phrase.saved', subject: newId('phrase'), occurredAt: clock.toISOString(), payload: {} }] } })).json();
@@ -284,6 +291,38 @@ describe('age check before first contact (L4)', () => {
     const kofi = await signIn('kofi@example.com');
     const other = await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(kofi.sessionToken) });
     expect(other.statusCode).toBe(404);
+  });
+});
+
+describe('real name and display name (L19)', () => {
+  const contactOp = () => ({ opId: newId('operation'), type: 'exchange.requested', subject: newId('exchange'), occurredAt: clock.toISOString(), payload: {} });
+
+  it('blocks contact until both names are given', async () => {
+    const ama = await signIn();
+    const res = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [contactOp()] } })).json();
+    expect(res.results[0]).toMatchObject({ state: 'needs-attention', code: 'namesNeeded' });
+    expect((await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json()).toMatchObject({ namesSet: false, displayName: null });
+  });
+  it('shows the real name only to its owner and never writes it to the event log', async () => {
+    const ama = await namedSignIn();
+    const me = (await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json();
+    expect(me).toMatchObject({ namesSet: true, displayName: 'Ama' });
+    expect(JSON.stringify(me)).not.toContain('Mensah');
+    expect((await app.inject({ url: '/v1/me/names', headers: auth(ama.sessionToken) })).json()).toMatchObject({ realName: 'Ama Mensah', displayName: 'Ama' });
+    const log = (await app.inject({ url: `/v1/streams/${ama.userId}`, headers: auth(ama.sessionToken) })).json();
+    expect(JSON.stringify(log)).not.toContain('Mensah');
+    expect(log.events.find((e: { type: string }) => e.type === 'names.set').payload).toEqual({ changed: ['realName', 'displayName'] });
+  });
+  it('refuses contact details and allows one real-name change every 30 days; display names change freely', async () => {
+    const ama = await namedSignIn();
+    const bad = await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(ama.sessionToken), payload: { displayName: 'ama@mail.com' } });
+    expect(bad.json()).toMatchObject({ ok: false, code: 'invalid' });
+    const first = await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(ama.sessionToken), payload: { realName: 'Ama Owusu' } });
+    expect(first.json()).toMatchObject({ ok: true, changed: ['realName'] });
+    const again = await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(ama.sessionToken), payload: { realName: 'Ama Boateng' } });
+    expect(again.statusCode).toBe(409);
+    const nick = await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(ama.sessionToken), payload: { displayName: 'Sunny' } });
+    expect(nick.json()).toMatchObject({ ok: true, changed: ['displayName'] });
   });
 });
 
