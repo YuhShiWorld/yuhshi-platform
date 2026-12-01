@@ -597,6 +597,25 @@
    "path": "/profile/picture"
   },
   {
+   "id": "profile.cover",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Cover"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/profile/cover"
+  },
+  {
    "id": "profile.avatar",
    "kind": "screen",
    "tab": "profile",

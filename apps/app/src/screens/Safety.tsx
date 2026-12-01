@@ -9,7 +9,7 @@ import { newId, type DecisionAboutMe, type MyReport } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { reportReason, safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, EmptyState, HandleField, Row, Skeleton, Text, TextField, Waiting, wrappableHandle } from '@yuhshi/ui';
+import { Banner, Button, Choice, EmptyState, HandleField, Row, Skeleton, Text, TextField, Waiting, handleText } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
@@ -198,7 +198,8 @@ export function BlockedPeople() {
       ) : (
         <Section>
           {list.map((b) => {
-            const name = b.displayName ?? (b.username ? `@${b.username}` : '');
+            const name = b.displayName ?? (b.username ? handleText(b.username) : '');
+            const spoken = b.displayName ?? (b.username ? `@${b.username}` : '');
             return confirm?.userId === b.userId ? (
               <Padded key={b.userId}>
                 <View style={{ gap: space.md }}>
@@ -213,8 +214,8 @@ export function BlockedPeople() {
               <Row
                 key={b.userId}
                 title={name}
-                detail={[b.username ? `@${wrappableHandle(b.username)}` : null, w.t('safety.blockedOn', { date: w.date(b.blockedAt) })].filter(Boolean).join(' · ')}
-                trailing={<Button size="sm" variant="ghost" label={w.t('safety.unblock')} accessibilityHint={name} onPress={() => setConfirm(b)} testID={`unblock-${b.userId}`} />}
+                detail={[b.username ? handleText(b.username) : null, w.t('safety.blockedOn', { date: w.date(b.blockedAt) })].filter(Boolean).join(' · ')}
+                trailing={<Button size="sm" variant="ghost" label={w.t('safety.unblock')} accessibilityHint={spoken} onPress={() => setConfirm(b)} testID={`unblock-${b.userId}`} />}
               />
             );
           })}

@@ -270,3 +270,11 @@ export function isAvatarSpec(v: unknown): v is AvatarParts {
   const keys = Object.keys(avatars.parts) as (keyof typeof avatars.parts)[];
   return Object.keys(o).length === keys.length && keys.every((k) => (avatars.parts[k].options as readonly string[]).includes(o[k] as string));
 }
+export type CoverParts = { [K in keyof typeof avatars.cover.parts]: (typeof avatars.cover.parts)[K]['options'][number] };
+/** True when every Yuhshi cover part is one of the register's options. */
+export function isCoverSpec(v: unknown): v is CoverParts {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const o = v as Record<string, unknown>;
+  const keys = Object.keys(avatars.cover.parts) as (keyof typeof avatars.cover.parts)[];
+  return Object.keys(o).length === keys.length && keys.every((k) => (avatars.cover.parts[k].options as readonly string[]).includes(o[k] as string));
+}

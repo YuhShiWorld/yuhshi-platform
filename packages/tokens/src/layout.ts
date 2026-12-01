@@ -92,7 +92,9 @@ export const parts = {
   /** Page edges and rhythm: phone edge, widest edge, space between sections and between items in a section. */
   page: { edge: space.lg, edgeTight: space.sm, edgeWide: space.xxxl, sectionGap: space.xxl, stackGap: space.lg, readingWidth: 640, maxWidth: 1280 },
   /** Option tiles (the avatar maker's parts and colours): round, at least a comfortable touch target. */
-  tile: { size: 56, radius: radius.full, gap: space.sm, selectedBorder: borderWidth.focus },
+  tile: { size: 56, wideWidth: 120, wideHeight: 56, wideRadius: radius.md, radius: radius.full, gap: space.sm, selectedBorder: borderWidth.focus },
+  /** The profile header: the picture sits over the cover's lower start corner, ringed in the page colour. */
+  profileHeader: { avatarSize: 72, overlap: 40, ring: 4 },
   /** Keyboard focus ring. */
   focus: { width: borderWidth.focus, offset: 2 },
 } as const;

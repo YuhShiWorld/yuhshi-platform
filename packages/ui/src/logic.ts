@@ -107,3 +107,11 @@ export const maxFontSizeMultiplier = maxFontScale;
 export function wrappableHandle(username: string): string {
   return username.replace(/([._])/g, '$1\u200B');
 }
+
+/**
+ * "@username" for use inside other text (rows, lists): kept left to right in Arabic so the @ stays in front
+ * (a left-to-right isolate), and wrappable only after a full stop or an underscore. Display only.
+ */
+export function handleText(username: string): string {
+  return `⁦@${wrappableHandle(username)}⁩`;
+}

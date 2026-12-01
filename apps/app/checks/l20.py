@@ -104,10 +104,15 @@ class FakeApi:
         if path.startswith('/v1/people/') and path.endswith('/picture'):
             spec = {'head': 'human', 'background': 'fusion', 'wings': 'leaf-pair', 'ring': 'orbit', 'sparks': 'many', 'pattern': 'dots'}
             if self.picture == 'initials':
-                return body(200, {'ok': True, 'chosen': 'initials', 'shows': 'initials', 'avatar': None})
-            return body(200, {'ok': True, 'chosen': 'photo' if self.picture == 'photo-held' else 'avatar', 'shows': 'avatar', 'avatar': spec})
+                return body(200, {'ok': True, 'chosen': 'initials', 'shows': 'initials', 'avatar': None, 'cover': {'chosen': 'none', 'shows': 'none', 'spec': None}})
+            cover = {'chosen': 'yuhshi', 'shows': 'yuhshi', 'spec': {'base': 'fusion', 'paths': 'double', 'sparks': 'many', 'pattern': 'rays'}}
+            if self.picture == 'cover-none':
+                cover = {'chosen': 'none', 'shows': 'none', 'spec': None}
+            return body(200, {'ok': True, 'chosen': 'photo' if self.picture == 'photo-held' else 'avatar', 'shows': 'avatar', 'avatar': spec, 'cover': cover})
         if path == '/v1/me/photos':
             photos = [{'id': 'pho_1', 'kind': 'profile', 'status': 'held', 'reason': None, 'rule': 'adults-only'}] if self.picture == 'photo-held' else []
+            if self.picture == 'cover-refused':
+                photos = [{'id': 'pho_2', 'kind': 'cover', 'status': 'refused', 'reason': 'contact-details', 'rule': 'stay-on-yuhshi'}]
             return body(200, {'ok': True, 'photos': photos, 'settings': {'profile': 'connected', 'cover': 'connected'}})
         if path == '/v1/age-check/methods':
             return body(200, {'ok': True, 'methods': ['face-estimate-on-device', 'mobile-network', 'licensed-id']})
@@ -180,6 +185,11 @@ STATES = [
     ('picture-offline', '/profile/picture', True, 'offline'),
     ('avatar-maker', '/profile/avatar', True, None),
     ('avatar-maker-end', '/profile/avatar', True, 'scroll-end'),
+    ('cover', '/profile/cover', True, None),
+    ('cover-none', '/profile/cover', True, 'cover-none'),
+    ('cover-refused', '/profile/cover', True, 'cover-refused'),
+    ('cover-end', '/profile/cover', True, 'scroll-end'),
+    ('profile-cover-none', '/profile', True, 'cover-none'),
 ]
 
 CHECK = """
@@ -268,7 +278,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused'}.get(setup or '', 'avatar'))
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup == 'seed':

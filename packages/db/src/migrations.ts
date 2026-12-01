@@ -394,6 +394,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '015_profile_covers',
+    sql: `
+      -- The cover each person shows (L26): photo, Yuhshi cover or none, and their Yuhshi cover parts.
+      ALTER TABLE profile_pictures ADD COLUMN cover_use text NOT NULL DEFAULT 'none';
+      ALTER TABLE profile_pictures ADD COLUMN cover text;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
