@@ -39,3 +39,14 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | An age check keeps sensitive data | Every member | Only adult yes, method and date are kept; no birth date, ID or face picture reaches Yuhshi; nothing at all is kept about a check that does not pass |
 | A device fakes a passed age check | Members, especially anyone under 18 | Only the server writes `age.check_passed` after the partner's answer; devices that send it are refused (`forbidden`) |
 | Returning from the partner lands on a missing page | Members finishing the check | The partner returns people to the app's Age check screen (app.yuhshi.com/settings/age-check), which finishes the check |
+
+## Safety risk assessment (S1): Picture and Yuhshi avatar (L26, W3)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A photo gives away where someone lives | Members | The phone crops, shrinks and re-encodes the photo (`expo-image-manipulator`), which drops location and device data; the server removes any left and checks it before anyone else sees it |
+| A photo reaches people the member didn't choose | Members | "Who can see your photo" on the same screen (connected by default, everyone, only me); others see the avatar or initials; blocked people see nothing |
+| Pressure to pay or show status through avatars | Everyone | Every part is free and from `registers/avatars.v1.json`; no ranks, badges, frames, counts, gift-earned or paid parts (test) |
+| Avatars that copy the Yuhshi logo or real people | Members, Yuhshi's brand | Only Yuhshi's own shapes: leaf-wings (never the logo's three wings or emblem), no faces, skin tones or bodies (register `never`) |
+| Losing work offline | Members on weak connections | The choice and avatar are saved on the phone and sent through the outbox; a photo needs a connection and says so honestly |
+| Heavy downloads on Lite | Members with little data | Avatars are under 2 KB vectors drawn on the phone (tested for all 5,184 combinations), flat on Lite; photos 256 px on Lite |

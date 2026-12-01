@@ -382,6 +382,18 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '014_profile_pictures',
+    sql: `
+      -- What each person shows as their picture (L26): photo, Yuhshi avatar or initials, and their avatar parts.
+      CREATE TABLE profile_pictures (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        use         text        NOT NULL DEFAULT 'initials',
+        avatar      text,
+        updated_at  timestamptz NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

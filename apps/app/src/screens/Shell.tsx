@@ -27,6 +27,8 @@ const MyReports = lazy(() => import('./Safety').then((m) => ({ default: m.MyRepo
 const DecisionsAboutMe = lazy(() => import('./Safety').then((m) => ({ default: m.DecisionsAboutMe })));
 const GetHelpNow = lazy(() => import('./Help').then((m) => ({ default: m.GetHelpNow })));
 const AgeCheck = lazy(() => import('./Help').then((m) => ({ default: m.AgeCheck })));
+const PictureScreen = lazy(() => import('./Picture').then((m) => ({ default: m.PictureScreen })));
+const AvatarMaker = lazy(() => import('./Picture').then((m) => ({ default: m.AvatarMaker })));
 const Storage = lazy(() => import('./Storage').then((m) => ({ default: m.Storage })));
 const SignOut = lazy(() => import('./SignOut').then((m) => ({ default: m.SignOut })));
 const LanguageCountry = lazy(() => import('./LanguageCountry').then((m) => ({ default: m.LanguageCountry })));
@@ -59,6 +61,8 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.sign-out': 'signOut.title',
   'profile.names': 'names.title',
   'profile.username': 'username.title',
+  'profile.picture': 'picture.title',
+  'profile.avatar': 'avatar.title',
 };
 
 function body(id: string, nav: Navigate): ReactNode {
@@ -104,6 +108,10 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Names nav={nav} />;
     case 'profile.username':
       return <Username nav={nav} />;
+    case 'profile.picture':
+      return <PictureScreen nav={nav} />;
+    case 'profile.avatar':
+      return <AvatarMaker nav={nav} />;
     default:
       return null;
   }

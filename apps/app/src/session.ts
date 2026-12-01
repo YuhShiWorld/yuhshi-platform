@@ -134,6 +134,17 @@ export class AppSession {
     this.set({ me });
   }
 
+  /** Small things this person's screens keep for offline starts (yuhshi.db data), keyed per person. */
+  async keep(key: string, value: unknown): Promise<void> {
+    const me = this.snapshot.me;
+    if (this.store && me) await this.store.put('data', `${me.userId}:${key}`, value);
+  }
+  async kept<T>(key: string): Promise<T | null> {
+    const me = this.snapshot.me;
+    if (!this.store || !me) return null;
+    return (await this.store.get<T>('data', `${me.userId}:${key}`)) ?? null;
+  }
+
   /** Clear space: media already sent is removed; anything waiting to be sent stays. Returns the bytes freed. */
   async clearSpace(): Promise<number> {
     return this.engine ? this.engine.media.clearSpace(Number.MAX_SAFE_INTEGER) : 0;

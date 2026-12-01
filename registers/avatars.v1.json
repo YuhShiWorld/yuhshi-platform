@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L26 (Yuhshi avatar): made from Yuhshi's own shapes, a round head in the person's hue, leaf-wings (never the locked logo's wings), an Orbit ring, sparks, Human Spectrum colours and the Fusion gradient, backgrounds and patterns. Every part is free for everyone; no ranks, badges, frames, counts, gift-earned or paid parts; no faces, skin tones or bodies. Drawn on the phone as a tiny vector, glossy, flat on Lite. Culture patterns for every country arrive with the advisors (W8).",
+  "maxSvgBytes": 2048,
+  "choices": ["photo", "avatar", "initials"],
+  "defaultChoice": "initials",
+  "colours": {
+    "spirit": "#5141D7",
+    "human": "#20C6B2",
+    "pulse": "#FF705E",
+    "horizon": "#F5B942",
+    "orbit": "#4389F5",
+    "universe": "#25283A"
+  },
+  "parts": {
+    "head": { "options": ["spirit", "human", "pulse", "horizon", "orbit", "universe"], "default": "spirit" },
+    "background": { "options": ["soft", "human", "pulse", "horizon", "orbit", "fusion"], "default": "soft" },
+    "wings": { "options": ["none", "leaf", "leaf-pair", "sprout"], "default": "leaf-pair" },
+    "ring": { "options": ["none", "orbit", "tilted"], "default": "none" },
+    "sparks": { "options": ["none", "few", "many"], "default": "few" },
+    "pattern": { "options": ["none", "dots", "waves", "rays"], "default": "none" }
+  },
+  "never": ["the locked logo's wings or emblem", "faces, skin tones or bodies", "ranks, badges, frames or counts", "paid, gift-earned or limited parts", "copyrighted characters or real people"]
+}

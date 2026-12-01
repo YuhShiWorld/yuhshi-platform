@@ -4,6 +4,7 @@ import { appendToStream, readStream } from '@yuhshi/db';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { activeLimit, applySafetyOp, blockedEitherWay, isSafetyOp } from './safety';
+import { applyPictureOp } from './pictures';
 
 interface IncomingOp {
   opId?: unknown;
@@ -111,6 +112,10 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
     if (limit && (limit.outcome !== 'limit' || requiresAgeCheck(type))) {
       const when = limit.until ? `until ${limit.until.slice(0, 10)}` : 'now';
       return { opId, state: 'failed', code: 'forbidden', message: `You can't do this ${when}. Safety in Settings shows why and how to appeal.` };
+    }
+    if (type === 'profile.picture_set') {
+      const refused = await applyPictureOp(tx, userId, opId, subject, payload, ctx.now());
+      if (refused) return refused;
     }
     if (requiresAgeCheck(type)) {
       const other = [payload.to, payload.userId].find((v): v is string => typeof v === 'string' && v.startsWith('usr_'));

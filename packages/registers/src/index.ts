@@ -22,6 +22,7 @@ import currencies from '../../../registers/currencies.v1.json';
 import safety from '../../../registers/safety.v1.json';
 import crisis from '../../../registers/crisis.v1.json';
 import photos from '../../../registers/photos.v1.json';
+import avatars from '../../../registers/avatars.v1.json';
 
 export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, currencies };
 // Partner registers (partners, connectors, coverage) are staff and server only: '@yuhshi/registers/partners'.
@@ -258,3 +259,14 @@ export function crisisCurrent(country: string, on: Date): boolean {
 
 /** Profile and cover photos (L26): sizes, who sees them, what never happens to them and the checks before anyone else sees one. */
 export { photos };
+
+/** Yuhshi avatar parts (L26): every part free, drawn on the phone. */
+export { avatars };
+export type AvatarParts = { [K in keyof typeof avatars.parts]: (typeof avatars.parts)[K]['options'][number] };
+/** True when every avatar part is one of the register's options; the app and the server use the same check. */
+export function isAvatarSpec(v: unknown): v is AvatarParts {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const o = v as Record<string, unknown>;
+  const keys = Object.keys(avatars.parts) as (keyof typeof avatars.parts)[];
+  return Object.keys(o).length === keys.length && keys.every((k) => (avatars.parts[k].options as readonly string[]).includes(o[k] as string));
+}
