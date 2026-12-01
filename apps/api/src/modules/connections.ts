@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { testConnection, vaultName } from '@yuhshi/providers';
-import { connectors, type Connector } from '@yuhshi/registers';
+import { connectors, coverage as directory, coverageFor, type Connector, type CoverageSlot } from '@yuhshi/registers';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 
@@ -25,7 +25,8 @@ interface Row {
 /** A ready message to send to the partner when asking for access (owner never writes it from scratch). */
 export function requestMessage(c: Connector): string {
   const fields = c.fields.map((f) => `- ${f.label}`).join('\n');
-  const covered = c.countries === 'global' ? 'all countries you serve' : (c.countries as string[]).join(', ');
+  const worldwide = c.countries === 'global' || ('coverage' in c && c.coverage === 'worldwide');
+  const covered = worldwide ? 'all countries you serve, except where sanctions rules exclude them' : (c.countries as string[]).join(', ');
   return [
     `Hello ${c.name} team,`,
     '',
@@ -131,6 +132,41 @@ export function connectionsModule(ctx: AppContext) {
         ),
       }));
       return reply.send({ ok: true, connectors: list });
+    });
+
+    /**
+     * One country at a glance (L21 phase 2): for every slot, which partners serve it and the one next step
+     * for each (request keys, test, switch on, go live), or the written reason it has no partner yet.
+     */
+    app.get<{ Params: { country: string } }>('/internal/v1/coverage/:country', async (req, reply) => {
+      if (!(await requireStaff(ctx, req, reply))) return reply;
+      const country = req.params.country.toUpperCase();
+      if (!/^[A-Z]{2}$/.test(country) || !(country in directory.countries)) return fail(reply, 'notFound', 'There is no such country.');
+      const rows = await ctx.db.query<Row>('SELECT * FROM connections');
+      const slots = Object.entries(coverageFor(country)).map(([slot, entry]) => {
+        const base = { slot, what: directory.slots[slot as CoverageSlot] };
+        if ('gap' in entry) return { ...base, gap: entry.gap, partners: [] };
+        return {
+          ...base,
+          partners: entry.partners.map((id) => {
+            const c = findConnector(id)!;
+            const test = rows.find((r) => r.connector_id === id && r.environment === 'test');
+            const live = rows.find((r) => r.connector_id === id && r.environment === 'live');
+            const ready = (r?: Row) => !!r && c.fields.every((f) => r.fields_set.includes(f.id));
+            const next = live?.countries.includes(country)
+              ? 'live'
+              : test?.countries.includes(country)
+                ? 'go-live'
+                : test?.last_test_ok
+                  ? 'switch-on-test'
+                  : ready(test)
+                    ? 'test'
+                    : 'request-keys';
+            return { id, name: c.name, next };
+          }),
+        };
+      });
+      return reply.send({ ok: true, country, excluded: (directory.excluded as Record<string, string>)[country] ?? null, slots });
     });
 
     app.put<{ Params: { id: string; env: string }; Body: { fields?: unknown } }>('/internal/v1/connections/:id/:env/keys', async (req, reply) => {

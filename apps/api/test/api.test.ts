@@ -389,7 +389,7 @@ describe('connections, private side (owner request 2026-12-01)', () => {
     const tested = (await app.inject({ method: 'POST', url: '/internal/v1/connections/stripe/test/test', headers: h })).json();
     expect(tested).toMatchObject({ passed: true });
     expect(calls[0]).toMatchObject({ url: 'https://api.stripe.com/v1/balance' });
-    const notCovered = await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/countries', headers: h, payload: { countries: ['NG'] } });
+    const notCovered = await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/countries', headers: h, payload: { countries: ['CU'] } });
     expect(notCovered.statusCode).toBe(422);
     expect((await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/countries', headers: h, payload: { countries: ['us'] } })).json()).toMatchObject({ countriesOn: ['US'] });
 
@@ -421,6 +421,21 @@ describe('connections, private side (owner request 2026-12-01)', () => {
     const after = JSON.stringify((await app.inject({ url: '/internal/v1/connections', headers: h })).json());
     const log = JSON.stringify((await app.inject({ url: '/v1/streams/connections', headers: h })).json());
     for (const text of [after, log]) expect(text).not.toMatch(/sk_test_abc|sk_live_abc|whsec_abc|whsec_live/);
+  });
+  it('shows one country at a glance: partners per slot with the next step, or the reason there is none', async () => {
+    const owner = await passkeySignIn('owner3@example.com');
+    await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{owner}', now())", [owner.userId]);
+    const h = auth(owner.sessionToken);
+    const cm = (await app.inject({ url: '/internal/v1/coverage/cm', headers: h })).json();
+    expect(cm.country).toBe('CM');
+    const local = cm.slots.find((s: { slot: string }) => s.slot === 'local-payment-methods');
+    expect(local.partners[0]).toEqual({ id: 'flutterwave', name: 'Flutterwave', next: 'request-keys' });
+    expect(cm.slots.find((s: { slot: string }) => s.slot === 'ussd').gap).toMatch(/text messages only/);
+    const cu = (await app.inject({ url: '/internal/v1/coverage/CU', headers: h })).json();
+    expect(cu.excluded).toMatch(/sanctions/);
+    expect((await app.inject({ url: '/internal/v1/coverage/XX', headers: h })).statusCode).toBe(404);
+    const ama = await signIn('someone@example.com');
+    expect((await app.inject({ url: '/internal/v1/coverage/CM', headers: auth(ama.sessionToken) })).statusCode).toBe(404);
   });
   it('needs a confirmation by hand for partners without an automatic test', async () => {
     const owner = await passkeySignIn('owner2@example.com');
