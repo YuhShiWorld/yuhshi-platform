@@ -43,3 +43,35 @@ describe('gift assets', () => {
     expect(() => giftArtPath('nope', 'dark', 'still')).toThrow();
   });
 });
+
+describe('rule "giving" (L25): the pictures', () => {
+  const files = readdirSync(join(root, 'assets/art'));
+  const svg = (f: string) => read(`assets/art/${f}`).toString();
+
+  it('stay within their size budgets', () => {
+    for (const f of files) {
+      const size = read(`assets/art/${f}`).length;
+      const limit = f.includes('-lite-') ? 3000 : f.includes('-still-') ? 12000 : 40000;
+      expect(size, f).toBeLessThan(limit);
+    }
+  });
+
+  it('never use lighting filters', () => {
+    for (const f of files) expect(svg(f), f).not.toMatch(/feSpecularLighting|feDiffuseLighting|fePointLight|feSpotLight|feDistantLight/);
+  });
+
+  it('gift moments only move and scale the gift, never fade it, and stop for reduced motion', () => {
+    for (const f of files.filter((x) => !x.includes('-still-') && !x.includes('-lite-'))) {
+      const s = svg(f);
+      const keyframes = [...s.matchAll(/@keyframes[^{]*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)].map((m) => m[1]);
+      expect(keyframes.length, f).toBeGreaterThan(0);
+      for (const k of keyframes) expect(k, f).not.toMatch(/opacity|visibility|display/);
+      expect(s, f).toMatch(/prefers-reduced-motion:reduce\)\{\.m\{animation:none\}/);
+    }
+    for (const f of files.filter((x) => x.includes('-still-') || x.includes('-lite-'))) expect(svg(f), f).not.toMatch(/@keyframes|<animate/);
+  });
+
+  it('every picture is labelled for screen readers', () => {
+    for (const f of files) expect(svg(f), f).toMatch(/role="img" aria-label="[^"]+"><title>[^<]+<\/title><desc>[^<]+<\/desc>/);
+  });
+});

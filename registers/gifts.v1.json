@@ -13,14 +13,36 @@
     "giftValue": "web price in the buyer's price band and currency, before tax",
     "inAppPrice": "gift value / (1 - store fee); recipient's 85% unchanged",
     "paymentCostCeiling": 0.09,
-    "minimumPaymentUsdByMethod": {
-      "card-us": 5,
-      "card-international": 10,
-      "ng-local": 1,
-      "in-local": 1,
-      "dlocal-local": 2,
-      "default": 5
+    "minimumPayment": "worked out from each method's fees in registers/connectors.v1.json (the dearest partner for the method): the smallest step in minimumPaymentStepsUsd where percent x amount + fixed fee stays within paymentCostCeiling, never below the first step",
+    "minimumPaymentStepsUsd": [
+      1,
+      2,
+      5,
+      10,
+      20,
+      50
+    ],
+    "paymentMethods": {
+      "card-us": {
+        "connector": "stripe"
+      },
+      "card-international": {
+        "connector": "stripe"
+      },
+      "ng-local": {
+        "connector": "flutterwave",
+        "alsoBy": [
+          "paystack"
+        ]
+      },
+      "in-local": {
+        "connector": "razorpay"
+      },
+      "dlocal-local": {
+        "connector": "dlocal"
+      }
     },
+    "defaultPaymentMethod": "card-us",
     "freePayoutUsdByCountry": {
       "US": 100,
       "NG": 10,

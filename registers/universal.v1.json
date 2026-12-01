@@ -81,6 +81,10 @@
   {
    "id": "app-shell",
    "rule": "The app has exactly the five tabs from registers/navigation.v1.json, each with its own history; every app screen has an address and a parent chain to its tab home, so Back always goes somewhere and links work after reload. Settings are read before the first screen and written when idle. Signed-in screens are never indexed. Locked work on a shared phone is sealed with its owner's key from Yuhshi and opens only after that person signs in again."
+  },
+  {
+   "id": "giving",
+   "rule": "Gifts come only from registers/gifts.v1.json (Master Blueprint L25): recipient 85% and Yuhshi 15% of a fixed gift value in whole cents that converts to every price band; small gifts sold in packs worth at least $1; each payment method's minimum payment worked out from its partners' fees in the connectors register so the payment cost stays within 9%; at most $1,000 bought a day and $2,000 unused held; every gift has art in six versions (moment, still and Lite, light and dark) and its collection's sound in AAC and Opus; Lite stills under 3 KB, stills under 12 KB, moments under 40 KB; no SVG lighting filters and no gift moment that animates opacity; every gift name is a reserved username; country switches open only with the lawyer's confirmation date."
   }
  ]
 }

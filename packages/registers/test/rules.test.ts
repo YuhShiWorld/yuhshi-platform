@@ -528,3 +528,54 @@ describe('rule "countries": Giving switches (L25)', () => {
     expect(countries.defaults.giving).toEqual({ buy: false, receive: false, convert: false, legalConfirmed: null });
   });
 });
+
+describe('rule "giving" (L25): gifts register', () => {
+  it('85/15 of whole-cent values that convert to every price band', async () => {
+    const { giving } = await import('../src/gifts');
+    const { bandPriceUsd, priceBands } = await import('@yuhshi/contracts');
+    expect(giving.split.recipient + giving.split.yuhshi).toBeCloseTo(1, 10);
+    expect(giving.split.recipient).toBe(0.85);
+    for (const g of giving.gifts) {
+      const cents = Math.round(g.giftValueUsd * 100);
+      expect(cents / 100, g.id).toBe(g.giftValueUsd);
+      if (g.id === 'thanks') {
+        expect([cents, g.convertible, g.recipientShare]).toEqual([0, false, 0]);
+        continue;
+      }
+      expect(g.convertible && g.recipientShare === giving.split.recipient, g.id).toBe(true);
+      for (const band of Object.keys(priceBands) as Array<keyof typeof priceBands>) expect(bandPriceUsd(cents, band).minor, `${g.id} ${band}`).toBeGreaterThanOrEqual(1);
+      if (cents < 100) expect((g.pack ?? 0) * cents, `${g.id} is sold in a pack worth at least $1`).toBeGreaterThanOrEqual(100);
+      else expect(g.pack, g.id).toBeNull();
+    }
+  });
+
+  it('minimum payments are worked out from the partners fees, within the 9% ceiling', async () => {
+    const { giving } = await import('../src/gifts');
+    const { giftMinimumPaymentUsd } = await import('../src/partners');
+    const r = giving.rules;
+    expect(r.paymentCostCeiling).toBe(0.09);
+    const mins = Object.fromEntries(Object.keys(r.paymentMethods).map((m) => [m, giftMinimumPaymentUsd(m, r)]));
+    expect(mins).toEqual({ 'card-us': 5, 'card-international': 10, 'ng-local': 1, 'in-local': 1, 'dlocal-local': 2 });
+    expect(r.paymentMethods).toHaveProperty(r.defaultPaymentMethod);
+    expect(JSON.stringify(giving)).not.toMatch(/minimumPaymentUsdByMethod/);
+  });
+
+  it('closed-loop limits are $1,000 bought a day and $2,000 unused', async () => {
+    const { giving } = await import('../src/gifts');
+    expect(giving.rules.maxBuyPerDayUsd).toBe(1000);
+    expect(giving.rules.maxUnusedGiftsUsd).toBe(2000);
+  });
+
+  it('every gift has six pictures, its collection sound in both formats, and a reserved name', async () => {
+    const { giving, giftsByCollection } = await import('../src/gifts');
+    for (const c of giftsByCollection()) {
+      const sound = (giving.sounds as Record<string, { files: string[] }>)[c.sound];
+      expect(sound?.files.map((f) => f.split('.').pop()).sort(), c.id).toEqual(['m4a', 'ogg']);
+      for (const g of c.gifts) {
+        expect(g.sound, g.id).toBe(c.sound);
+        expect(Object.keys(g.art).sort(), g.id).toEqual(['dark', 'light', 'liteDark', 'liteLight', 'stillDark', 'stillLight']);
+        expect(isReservedUsername(g.id), g.id).toBe(true);
+      }
+    }
+  });
+});
