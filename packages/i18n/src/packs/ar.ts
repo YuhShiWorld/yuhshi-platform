@@ -55,8 +55,6 @@ export const ar: Pack = {
 
   'signIn.title': 'مرحبًا بك في Yuhshi',
   'signIn.adults': 'Yuhshi مخصّص للبالغين (18 عامًا فأكثر).',
-  'signIn.emailPlaceholder': 'name@example.com',
-  'signIn.usernamePlaceholder': 'your.username',
   'signIn.email': 'البريد الإلكتروني',
   'signIn.emailHint': 'نرسل إليك رابطًا. لا حاجة إلى كلمة مرور.',
   'signIn.emailInvalid': 'أدخل عنوان بريد إلكتروني مثل name@example.com.',
