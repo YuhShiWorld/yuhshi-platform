@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, TAGLINE } from '@
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -331,5 +331,36 @@ describe('rule "ways-in" (Outside Sign-In Framework, L17)', () => {
   });
   it('lists "last used" in the storage register, never kept on a shared device', () => {
     expect(storage.items.find((i) => i.name === 'yuh_last_signin')?.sharedDevice).toMatch(/never/);
+  });
+});
+
+describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
+  it('stays digital-only: no physical goods, shipping, address or location', () => {
+    expect(orders.scope).toEqual({ digitalOnly: true, physicalGoods: false, shipping: false, addressAsked: false, preciseLocation: false });
+  });
+  it('delivers every kind inside Yuhshi, from a named division', () => {
+    const ways = new Set(orders.deliveryWays.filter((w) => w.insideYuhshi).map((w) => w.id));
+    expect(ways).toEqual(new Set(['instant', 'in-order', 'live']));
+    for (const k of orders.kinds) {
+      expect(ways.has(k.delivery), k.id).toBe(true);
+      expect(k.needs.length, k.id).toBeGreaterThan(1);
+      expect(k.reviewWindowDays, k.id).toBeGreaterThan(0);
+      for (const d of k.divisions) expect(nameEntry(d), `${k.id}: ${d}`).toBeDefined();
+    }
+    expect(orderKind('session').contact).toBe(true);
+    expect(() => orderKind('groceries')).toThrow();
+  });
+  it('counts an order as received only in Yuhshi, by the buyer or the review window', () => {
+    expect(orders.steps.indexOf('received')).toBeLessThan(orders.steps.indexOf('paid-out'));
+    expect(orders.receivedWhen).toEqual(['buyer-taps-received', 'review-window-ends-without-problem']);
+    expect(orders.rules).toMatchObject({ orderNumberIssuedBy: 'yuhshi', stepsOnlyInYuhshi: true, outsideDelivery: false, outsideLinksRefused: true, contactDetailsRefused: true, ageCheckBeforeContactOrders: true });
+  });
+  it('lets a licensed partner hold the money; Yuhshi never holds it, never refunds from its own money and adds no fee', () => {
+    expect(orders.rules).toMatchObject({ moneyHeldBy: 'licensed-payment-partner', yuhshiHoldsFunds: false, releaseOn: 'received', refundsFromYuhshi: false, cashOrOutsidePayments: false, newFees: false });
+    expect(orders.rules.refundsFrom).not.toContain('yuhshi');
+  });
+  it('takes the delivery framework parts that fit: late shown, conflicts to a person, proof kept, private feedback, no public page', () => {
+    expect(orders.sideSteps).toContain('late');
+    expect(orders.rules).toMatchObject({ repeatedStepChangesNothing: true, conflictingEndingsGoToAPerson: true, proofKeptWithOrder: true, sellerHeardBeforeBlame: true, feedbackPrivateOnly: true, assistantAnswersNeverChangesSteps: true, publicTrackingPage: false });
   });
 });

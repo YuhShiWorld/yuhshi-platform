@@ -1,0 +1,179 @@
+{
+ "version": 1,
+ "source": "Yuhshi Orders and Delivery Framework (https://claude.ai/artifact/W8u6Z58VHJtDGvDH2CuBhk); Master Blueprint L18, sections 23, 26 and 63. LynkMarket's orders concept fitted to Yuhshi's digital-only ecosystem. Also takes the applicable parts of the Yuhshi Delivery Framework (https://claude.ai/artifact/LiewufayiqD7FYRMhfTFvb), fitted in its section 8.",
+ "scope": {
+  "digitalOnly": true,
+  "physicalGoods": false,
+  "shipping": false,
+  "addressAsked": false,
+  "preciseLocation": false
+ },
+ "deliveryWays": [
+  {
+   "id": "instant",
+   "label": {
+    "en": "Instant in Yuhshi"
+   },
+   "insideYuhshi": true
+  },
+  {
+   "id": "in-order",
+   "label": {
+    "en": "Delivered in the order"
+   },
+   "insideYuhshi": true
+  },
+  {
+   "id": "live",
+   "label": {
+    "en": "Live in Yuhshi"
+   },
+   "insideYuhshi": true
+  }
+ ],
+ "kinds": [
+  {
+   "id": "file",
+   "divisions": [
+    "YuhMarket",
+    "YuhStudio"
+   ],
+   "delivery": "instant",
+   "needs": [
+    "preview",
+    "file-size-and-format",
+    "library",
+    "offline-download",
+    "free-new-versions"
+   ],
+   "contact": false,
+   "reviewWindowDays": 3
+  },
+  {
+   "id": "service",
+   "divisions": [
+    "YuhWork",
+    "YuhStudio",
+    "YuhBusiness"
+   ],
+   "delivery": "in-order",
+   "needs": [
+    "brief",
+    "delivery-date",
+    "revisions",
+    "stages"
+   ],
+   "contact": true,
+   "reviewWindowDays": 7
+  },
+  {
+   "id": "session",
+   "divisions": [
+    "YuhLearn",
+    "YuhExplore"
+   ],
+   "delivery": "live",
+   "needs": [
+    "booking-time",
+    "own-time-zone",
+    "reminders",
+    "reschedule",
+    "group-size"
+   ],
+   "contact": true,
+   "reviewWindowDays": 2
+  },
+  {
+   "id": "ticket",
+   "divisions": [
+    "YuhEvents"
+   ],
+   "delivery": "live",
+   "needs": [
+    "places",
+    "entry-code",
+    "recording-if-offered"
+   ],
+   "contact": true,
+   "reviewWindowDays": 2
+  },
+  {
+   "id": "licence",
+   "divisions": [
+    "YuhMarket",
+    "YuhStudio",
+    "YuhBusiness"
+   ],
+   "delivery": "instant",
+   "needs": [
+    "plain-terms-before-paying",
+    "terms-kept-with-order"
+   ],
+   "contact": false,
+   "reviewWindowDays": 3
+  },
+  {
+   "id": "subscription",
+   "divisions": [
+    "YuhTools",
+    "YuhLearn"
+   ],
+   "delivery": "instant",
+   "needs": [
+    "whats-included",
+    "renewal-date",
+    "two-tap-cancel"
+   ],
+   "contact": false,
+   "reviewWindowDays": 3
+  }
+ ],
+ "steps": [
+  "placed",
+  "paid",
+  "accepted",
+  "in-progress",
+  "delivered",
+  "received",
+  "paid-out"
+ ],
+ "sideSteps": [
+  "late",
+  "cancelled",
+  "refunded",
+  "in-dispute"
+ ],
+ "receivedWhen": [
+  "buyer-taps-received",
+  "review-window-ends-without-problem"
+ ],
+ "rules": {
+  "orderNumberIssuedBy": "yuhshi",
+  "stepsOnlyInYuhshi": true,
+  "outsideDelivery": false,
+  "outsideLinksRefused": true,
+  "contactDetailsRefused": true,
+  "orderConversationOnly": true,
+  "ageCheckBeforeContactOrders": true,
+  "moneyHeldBy": "licensed-payment-partner",
+  "yuhshiHoldsFunds": false,
+  "releaseOn": "received",
+  "refundsFrom": [
+   "held-payment",
+   "seller-future-earnings-where-lawful"
+  ],
+  "refundsFromYuhshi": false,
+  "cashOrOutsidePayments": false,
+  "newFees": false,
+  "stepRecordedByWhoDidIt": true,
+  "repeatedStepChangesNothing": true,
+  "conflictingEndingsGoToAPerson": true,
+  "lateShownWithNextStep": true,
+  "proofKeptWithOrder": true,
+  "sellerHeardBeforeBlame": true,
+  "feedbackPrivateOnly": true,
+  "stepMessagesInBuyersLanguageWithQuietHours": true,
+  "assistantAnswersNeverChangesSteps": true,
+  "publicTrackingPage": false
+ }
+}

@@ -17,8 +17,9 @@ import storage from '../../../registers/storage.v1.json';
 import navigation from '../../../registers/navigation.v1.json';
 import countries from '../../../registers/countries.v1.json';
 import waysIn from '../../../registers/ways-in.v1.json';
+import orders from '../../../registers/orders.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders };
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -173,4 +174,13 @@ export function signInOptions(mode: 'sign-up' | 'sign-in', lang: Language = 'en'
   const own = waysIn.own.filter((w) => mode === 'sign-in' || !('signInOnly' in w && w.signInOnly)).map((w) => ({ id: w.id, label: label(w.label), outside: false }));
   const outside = waysIn.outside.map((w) => ({ id: w.id, label: label(w.label), outside: true }));
   return [...own, { separator: label(waysIn.separator) }, ...outside];
+}
+
+export type OrderKind = (typeof orders.kinds)[number];
+
+/** An order kind with its delivery way, needs and review window (rule "orders", L18). */
+export function orderKind(id: string): OrderKind {
+  const k = orders.kinds.find((x) => x.id === id);
+  if (!k) throw new Error(`Unknown order kind: ${id}`);
+  return k;
 }

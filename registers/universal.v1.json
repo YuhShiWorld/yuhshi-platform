@@ -57,6 +57,10 @@
   {
    "id": "ways-in",
    "rule": "Every way in comes from registers/ways-in.v1.json: Yuhshi's own first, then or, then Google, Microsoft and Apple; the same steps for all (confirmed email, username, age check before contact); no phone or text code required; no legal name; matching by the provider's permanent number, never by email; nothing joined automatically; only name and email asked for."
+  },
+  {
+   "id": "orders",
+   "rule": "Every order comes from registers/orders.v1.json: digital only, no address or location ever asked; delivered only inside Yuhshi (instant, in the order, or live); the order number and steps exist only in Yuhshi; received only when the buyer taps Received or the review window ends; a licensed partner holds the money until then, Yuhshi never holds it and never pays refunds from its own money; orders with contact need the age check."
   }
  ]
 }
