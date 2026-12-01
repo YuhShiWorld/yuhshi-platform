@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Yuhshi Orders and Delivery Framework (https://claude.ai/artifact/W8u6Z58VHJtDGvDH2CuBhk); Master Blueprint L18, sections 23, 26 and 63. LynkMarket's orders concept fitted to Yuhshi's digital-only ecosystem.",
+  "source": "Yuhshi Orders and Delivery Framework (https://claude.ai/artifact/W8u6Z58VHJtDGvDH2CuBhk); Master Blueprint L18, sections 23, 26 and 63. LynkMarket's orders concept fitted to Yuhshi's digital-only ecosystem. Also takes the applicable parts of the Yuhshi Delivery Framework (https://claude.ai/artifact/LiewufayiqD7FYRMhfTFvb), fitted in its section 8.",
   "scope": {
     "digitalOnly": true,
     "physicalGoods": false,
@@ -11,15 +11,25 @@
   "deliveryWays": [
     {
       "id": "instant",
-      "label": { "en": "Instant in Yuhshi" },
+      "label": {
+        "en": "Instant in Yuhshi"
+      },
       "insideYuhshi": true
     },
     {
       "id": "in-order",
-      "label": { "en": "Delivered in the order" },
+      "label": {
+        "en": "Delivered in the order"
+      },
       "insideYuhshi": true
     },
-    { "id": "live", "label": { "en": "Live in Yuhshi" }, "insideYuhshi": true }
+    {
+      "id": "live",
+      "label": {
+        "en": "Live in Yuhshi"
+      },
+      "insideYuhshi": true
+    }
   ],
   "kinds": [
     {
@@ -92,7 +102,7 @@
     "received",
     "paid-out"
   ],
-  "sideSteps": ["cancelled", "refunded", "in-dispute"],
+  "sideSteps": ["late", "cancelled", "refunded", "in-dispute"],
   "receivedWhen": ["buyer-taps-received", "review-window-ends-without-problem"],
   "rules": {
     "orderNumberIssuedBy": "yuhshi",
@@ -108,6 +118,16 @@
     "refundsFrom": ["held-payment", "seller-future-earnings-where-lawful"],
     "refundsFromYuhshi": false,
     "cashOrOutsidePayments": false,
-    "newFees": false
+    "newFees": false,
+    "stepRecordedByWhoDidIt": true,
+    "repeatedStepChangesNothing": true,
+    "conflictingEndingsGoToAPerson": true,
+    "lateShownWithNextStep": true,
+    "proofKeptWithOrder": true,
+    "sellerHeardBeforeBlame": true,
+    "feedbackPrivateOnly": true,
+    "stepMessagesInBuyersLanguageWithQuietHours": true,
+    "assistantAnswersNeverChangesSteps": true,
+    "publicTrackingPage": false
   }
 }
