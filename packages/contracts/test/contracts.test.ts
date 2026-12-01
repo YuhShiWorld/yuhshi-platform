@@ -117,3 +117,30 @@ describe('api', () => {
     expect(apiError('unavailableByLaw', 'Not available in your country.').code).toBe('unavailableByLaw');
   });
 });
+
+describe('giving (L25)', () => {
+  it('gift and payout events are written by the server only', async () => {
+    const { eventCatalog } = await import('../src/events');
+    const names = Object.keys(eventCatalog).filter((n) => n.startsWith('gift.') || ['payout.requested', 'payout.paid', 'payout.failed'].includes(n));
+    expect(names.sort()).toEqual(['gift.converted', 'gift.given', 'gift.held', 'gift.purchased', 'gift.ready', 'gift.returned', 'gift.reversed', 'payout.failed', 'payout.paid', 'payout.requested']);
+    for (const n of names) expect(eventCatalog[n as keyof typeof eventCatalog].origin, n).toBe('server');
+  });
+
+  it('85/15 always adds up exactly, store fees never come out of either share', async () => {
+    const { splitGiftValue, inAppGiftPrice } = await import('../src/gifts');
+    const { money } = await import('../src/money');
+    for (const minor of [0, 1, 10, 25, 50, 99, 150, 10000, 12345]) {
+      const { recipient, yuhshi } = splitGiftValue(money(minor));
+      expect(recipient.minor + yuhshi.minor).toBe(minor);
+    }
+    expect(splitGiftValue(money(100)).recipient.minor).toBe(85);
+    expect(inAppGiftPrice(money(100), 0.3).minor).toBe(143);
+    expect(() => splitGiftValue(money(-1))).toThrow();
+  });
+
+  it('gifts are never allowed in exchanges, chats, messages or games', async () => {
+    const { giftPlaces, giftNeverIn, isGiftPlace } = await import('../src/gifts');
+    for (const p of giftNeverIn) expect(isGiftPlace(p)).toBe(false);
+    expect(giftPlaces).toContain('live');
+  });
+});
