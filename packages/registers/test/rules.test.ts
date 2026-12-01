@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, TAGLINE } from '@
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -301,5 +301,35 @@ describe('rule "countries" (country packs, G4, S4)', () => {
   });
   it('uses the defaults for every other country, so all 195 stay equal', () => {
     expect(countryPack('CM')).toMatchObject({ status: 'notOpenYet', moneyAllowed: false, sanctions: 'unreviewed' });
+  });
+});
+
+describe('rule "ways-in" (Outside Sign-In Framework, L17)', () => {
+  it("puts Yuhshi's own ways first, then or, then Google, Microsoft and Apple", () => {
+    const up = signInOptions('sign-up');
+    const sep = up.findIndex((o) => 'separator' in o);
+    expect(up.slice(0, sep).every((o) => 'outside' in o && !o.outside)).toBe(true);
+    expect(up.slice(sep + 1).map((o) => ('id' in o ? o.id : ''))).toEqual(['google', 'microsoft', 'apple']);
+    expect(signInOptions('sign-in').map((o) => ('id' in o ? o.id : 'or'))).toEqual(['email-link', 'username', 'passkey', 'or', 'google', 'microsoft', 'apple']);
+  });
+  it('keeps the same steps for every option, with no phone, text code or legal name (L4, L14)', () => {
+    expect(waysIn.steps).toEqual(['confirmed-email', 'username', 'age-check-before-contact']);
+    expect(waysIn.phoneRequired).toBe(false);
+    expect(waysIn.textCodes).toBe(false);
+    expect(waysIn.legalName).toBe(false);
+  });
+  it('asks providers only for name and email, matches by permanent number and never joins by email', () => {
+    expect(waysIn.scopes).toEqual(['openid', 'email', 'profile']);
+    for (const p of waysIn.outside) {
+      expect(p.protocol, p.id).toBe('oidc');
+      expect(p.match, p.id).not.toMatch(/email/);
+      expect(['practice', 'live'], p.id).toContain(p.status);
+    }
+    expect(waysIn.outside.find((p) => p.id === 'microsoft')!.emailVerifiedSkipsLink).toBe(false);
+    expect(waysIn.outside.filter((p) => p.keepToken).map((p) => p.id)).toEqual(['apple']);
+    expect(waysIn.rules).toMatchObject({ autoJoinByEmail: false, lastWayRemovable: false, noProviderLoadBeforeTap: true, hiddenOnSharedDevices: true });
+  });
+  it('lists "last used" in the storage register, never kept on a shared device', () => {
+    expect(storage.items.find((i) => i.name === 'yuh_last_signin')?.sharedDevice).toMatch(/never/);
   });
 });

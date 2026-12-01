@@ -16,8 +16,9 @@ import company from '../../../registers/company.v1.json';
 import storage from '../../../registers/storage.v1.json';
 import navigation from '../../../registers/navigation.v1.json';
 import countries from '../../../registers/countries.v1.json';
+import waysIn from '../../../registers/ways-in.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn };
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -164,4 +165,12 @@ export type CountryPack = typeof countries.defaults & { foundingExchange?: boole
 export function countryPack(code: string): CountryPack {
   const own = (countries.countries as Record<string, Partial<CountryPack>>)[code.toUpperCase()] ?? {};
   return { ...countries.defaults, ...own } as CountryPack;
+}
+
+/** Sign-in and sign-up buttons in display order: Yuhshi's own ways, then the separator, then outside providers (rule "ways-in"). */
+export function signInOptions(mode: 'sign-up' | 'sign-in', lang: Language = 'en'): Array<{ id: string; label: string; outside: boolean } | { separator: string }> {
+  const label = (l: Record<string, string>) => l[lang] ?? l.en!;
+  const own = waysIn.own.filter((w) => mode === 'sign-in' || !('signInOnly' in w && w.signInOnly)).map((w) => ({ id: w.id, label: label(w.label), outside: false }));
+  const outside = waysIn.outside.map((w) => ({ id: w.id, label: label(w.label), outside: true }));
+  return [...own, { separator: label(waysIn.separator) }, ...outside];
 }

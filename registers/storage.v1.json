@@ -370,6 +370,33 @@
     "static.yuhshi.com"
    ],
    "sharedDevice": "kept: holds no personal data"
+  },
+  {
+   "name": "yuh_last_signin",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sign-in",
+   "kind": "essential",
+   "purpose": {
+    "en": "Shows \"Last used\" beside the way you signed in last on this device."
+   },
+   "keepsFor": "until changed",
+   "sizeBudget": 32,
+   "sizeBudgetLite": 32,
+   "clearedWhen": [
+    "clear-my-settings",
+    "sign-out-all-devices"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "never kept on a shared device"
   }
  ]
 }

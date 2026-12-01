@@ -75,3 +75,11 @@ describe('site source', () => {
     expect(placeholders.waiting.words).toContain('Working');
   });
 });
+
+describe('outside sign-in (L17)', () => {
+  it('loads nothing from Google, Microsoft or Apple on any page', () => {
+    for (const { p, text } of source) {
+      expect(text, p).not.toMatch(/accounts\.google\.com|gstatic\.com|login\.microsoftonline\.com|appleid\.(apple|cdn-apple)\.com/);
+    }
+  });
+});

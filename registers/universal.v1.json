@@ -53,6 +53,10 @@
   {
    "id": "countries",
    "rule": "Every country pack comes from registers/countries.v1.json. A country opens only through the S4 launch gate with legal confirmation; unavailableByLaw only with legal confirmation; money only where open and sanctions are reviewed. Passport, country pages and learning stay equal for all 195."
+  },
+  {
+   "id": "ways-in",
+   "rule": "Every way in comes from registers/ways-in.v1.json: Yuhshi's own first, then or, then Google, Microsoft and Apple; the same steps for all (confirmed email, username, age check before contact); no phone or text code required; no legal name; matching by the provider's permanent number, never by email; nothing joined automatically; only name and email asked for."
   }
  ]
 }
