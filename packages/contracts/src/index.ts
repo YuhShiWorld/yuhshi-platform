@@ -6,3 +6,4 @@ export * from './api';
 export * from './usernames';
 export * from './names';
 export * from './person-names';
+export * from './gifts';

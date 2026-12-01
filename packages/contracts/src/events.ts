@@ -60,6 +60,16 @@ export const eventCatalog = {
   'payment.confirmed': { version: 1, origin: 'server', module: 'money', description: 'The payments provider confirmed a payment.' },
   'ledger.posted': { version: 1, origin: 'server', module: 'money', description: 'A balanced double-entry posting was recorded.' },
   'payout.sent': { version: 1, origin: 'server', module: 'money', description: 'A payout left through the payments provider.' },
+  'gift.purchased': { version: 1, origin: 'server', module: 'money', description: 'Gifts were bought after the payment partner confirmed payment (L25). Amounts worked out by the server from the gifts register and price bands; a purchase id is applied once.' },
+  'gift.given': { version: 1, origin: 'server', module: 'economy', description: 'A gift was given on a post, live, event, lesson, experience or culture contribution to a member who turned receiving on (never in exchanges, chats, messages or games). Given once only.' },
+  'gift.returned': { version: 1, origin: 'server', module: 'economy', description: 'A gift went back to the giver unused (declined, blocked or reported); the giver can give it again.' },
+  'gift.held': { version: 1, origin: 'server', module: 'money', description: "A received gift entered or extended its safety hold before it can be converted." },
+  'gift.ready': { version: 1, origin: 'server', module: 'money', description: "A received gift finished its safety hold; the recipient's 85% can be converted." },
+  'gift.converted': { version: 1, origin: 'server', module: 'money', description: "Ready gifts were converted into earnings held by the payout partner, after the identity check and the country's switch. Converted once only." },
+  'gift.reversed': { version: 1, origin: 'server', module: 'money', description: 'A purchase or an unconverted gift was undone (refund, payment dispute or fraud decision by a person).' },
+  'payout.requested': { version: 1, origin: 'server', module: 'money', description: "A recipient asked the payout partner to pay out earnings; the fee and whether it is the month's free payout were shown first." },
+  'payout.paid': { version: 1, origin: 'server', module: 'money', description: 'The payout partner confirmed the money arrived.' },
+  'payout.failed': { version: 1, origin: 'server', module: 'money', description: 'The payout partner could not pay; earnings stay held and the recipient is told what to fix.' },
   'pledge.received': { version: 1, origin: 'server', module: 'platform', description: 'A Bring Yuhshi to my country pledge was received.' },
 } as const satisfies Record<string, EventSpec>;
 
