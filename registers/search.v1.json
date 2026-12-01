@@ -40,6 +40,32 @@
      "description": "Email the right Yuhshi team: help, safety, privacy, press, partners and more. Every message gets a reply, in your language where possible."
     }
    }
+  },
+  "cookies": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Cookies and device storage at Yuhshi",
+     "description": "Everything Yuhshi keeps on your phone or browser, why, and for how long. No tracking, no ads cookies and no banner: public pages keep nothing."
+    }
+   }
+  },
+  "privacy-choices": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Your privacy choices at Yuhshi",
+     "description": "What you can choose about what Yuhshi keeps on your device: clear space, clear your settings, and switches for anything optional."
+    }
+   }
   }
  }
 }

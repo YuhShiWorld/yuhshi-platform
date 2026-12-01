@@ -76,6 +76,13 @@ class FakeApi:
             ]})
         if path == '/v1/me/outside':
             return body(200, {'ok': True, 'connected': [{'provider': 'google', 'addedAt': '2026-11-30T10:00:00.000Z'}]})
+        if path == '/v1/me/names':
+            return body(200, {'ok': True, 'realName': 'Ama Serwaa Mensah', 'displayName': 'Ama Mensah'})
+        if path == '/v1/usernames/check':
+            name = req.url.split('name=')[-1]
+            if name.startswith('ama'):
+                return body(200, {'ok': True, 'free': False, 'reason': 'taken', 'message': 'x', 'suggestions': ['ama_mensah', 'ama.serwaa', 'ama2026']})
+            return body(200, {'ok': True, 'free': True, 'username': name})
         if path == '/v1/passkeys':
             return body(200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Pixel 8', 'addedAt': '2026-11-29T10:00:00.000Z'}]})
         return body(404, {'ok': False, 'code': 'notFound', 'message': 'Not found'})
@@ -109,6 +116,10 @@ STATES = [
     ('sign-out', '/settings/sign-out', True, 'seed'),
     ('offline', '/discover', True, 'offline'),
     ('not-found', '/nowhere', True, None),
+    ('names', '/profile/names', True, None),
+    ('username-taken', '/profile/username', True, 'username'),
+    ('quick-hide', '/world', True, 'quick-hide'),
+    ('settings-footer', '/settings', True, 'scroll-end'),
 ]
 
 CHECK = """
@@ -182,6 +193,15 @@ def run():
                     page.get_by_test_id('email').fill('ama@example.com')
                     page.get_by_test_id('continue-email').click()
                     page.wait_for_timeout(500)
+                if setup == 'username':
+                    page.get_by_test_id('handle').fill('amamensah')
+                    page.wait_for_timeout(900)
+                if setup == 'quick-hide':
+                    page.get_by_test_id('quick-hide').click()
+                    page.wait_for_timeout(300)
+                if setup == 'scroll-end':
+                    page.evaluate("document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 10) d.scrollTop = d.scrollHeight; })")
+                    page.wait_for_timeout(300)
                 if setup == 'language':
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)

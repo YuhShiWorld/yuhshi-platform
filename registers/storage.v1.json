@@ -425,5 +425,55 @@
    ],
    "sharedDevice": "never kept on a shared device"
   }
+ ],
+ "changes": [
+  {
+   "date": "2026-11-29",
+   "items": [
+    "__Host-yuh_session",
+    "yuh_session",
+    "yuh_device_key",
+    "yuh_lang",
+    "yuhshi.db:outbox",
+    "yuhshi.db:data",
+    "yuh_app_cache",
+    "yuh_fonts",
+    "yuh_media",
+    "yuh_prefs",
+    "yuhshi.db:drafts",
+    "yuh_lang_packs",
+    "yuhassist_pack"
+   ],
+   "change": {
+    "en": "First list of everything Yuhshi keeps on a device."
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "items": [
+    "yuh_last_signin"
+   ],
+   "change": {
+    "en": "Added: \"Last used\" beside the way you signed in last on this device."
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "items": [
+    "yuh_country"
+   ],
+   "change": {
+    "en": "Added: your chosen country before you sign in, so prices stay in its currency when you change language."
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "items": [
+    "yuhshi.db:outbox"
+   ],
+   "change": {
+    "en": "On a shared device, work kept for your next sign-in is now sealed with a key only Yuhshi holds."
+   }
+  }
  ]
 }

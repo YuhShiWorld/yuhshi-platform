@@ -125,6 +125,20 @@ export class AppSession {
     await this.engine.start(this.sealer ?? undefined);
   }
 
+  /** After a change to names or username: the latest from Yuhshi, kept for offline starts. */
+  async refreshMe() {
+    const r = await this.api.get<Me & { ok: true }>('/v1/me');
+    if (!r.ok || !this.store) return;
+    const me: Me = { userId: r.data.userId, username: r.data.username, displayName: r.data.displayName, ageChecked: r.data.ageChecked };
+    await this.store.put('data', CURRENT, me);
+    this.set({ me });
+  }
+
+  /** Clear space: media already sent is removed; anything waiting to be sent stays. Returns the bytes freed. */
+  async clearSpace(): Promise<number> {
+    return this.engine ? this.engine.media.clearSpace(Number.MAX_SAFE_INTEGER) : 0;
+  }
+
   /** Bytes kept on this device per table, for Storage in Settings. */
   async usage(): Promise<Record<Table, number> | null> {
     if (!this.store) return null;

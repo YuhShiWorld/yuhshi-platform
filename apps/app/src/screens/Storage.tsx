@@ -3,11 +3,12 @@
  * on Lite), and every change still waiting, with its honest status and, when needed, why and what to do.
  */
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Platform as RNPlatform, View } from 'react-native';
+import { href, ORIGIN } from '@yuhshi/registers';
 import { borderWidth, radius, space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { budgetFor, type StorageName, type Table } from '@yuhshi/sync';
-import { Banner, Button, SyncStatus, Text, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Row, SyncStatus, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 
@@ -34,9 +35,11 @@ function Meter({ used, budget, label }: { used: number; budget: number; label: s
 }
 
 export function Storage() {
-  const { w, session, snap, lite } = useApp();
+  const { w, session, snap, lite, clearSettings } = useApp();
   const [used, setUsed] = useState<Record<string, number> | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const cookiesUrl = `${ORIGIN}${href('cookies')}`;
 
   useEffect(() => {
     let live = true;
@@ -118,6 +121,74 @@ export function Storage() {
         <Padded>
           <Text variant="meta.footnote" tone="secondary">{w.t('storage.mediaRule')}</Text>
         </Padded>
+      </Section>
+
+      {/* Privacy choices live here in the apps, so there is one place, not two (Cookies Framework section 6). */}
+      <Section title={w.t('storage.choicesTitle')}>
+        <Padded>
+          <View style={{ gap: space.lg, paddingTop: space.md }}>
+            {notice ? <Banner tone="success" icon="check" message={notice} testID="storage-notice" /> : null}
+            <View style={{ gap: space.xs }}>
+              <Text variant="body.secondary" tone="secondary">{w.t('storage.clearSpaceHint')}</Text>
+              <Button
+                variant="secondary"
+                label={w.t('storage.clearSpace')}
+                onPress={() =>
+                  void session.clearSpace().then((freed) => {
+                    setNotice(w.t('storage.clearSpaceDone', { size: w.size(freed) }));
+                    return session.refresh();
+                  })
+                }
+                testID="clear-space"
+              />
+            </View>
+            <View style={{ gap: space.xs }}>
+              <Text variant="body.secondary" tone="secondary">{w.t('storage.clearSettingsHint')}</Text>
+              {confirm === 'settings' ? (
+                <View style={{ gap: space.sm }}>
+                  <Text variant="body.secondary">{w.t('storage.clearSettingsConfirm')}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+                    <Button
+                      variant="destructive"
+                      label={w.t('storage.clearSettings')}
+                      onPress={() => {
+                        clearSettings();
+                        setConfirm(null);
+                        setNotice(w.t('storage.clearSettingsDone'));
+                      }}
+                      testID="confirm-clear-settings"
+                    />
+                    <Button variant="ghost" label={w.t('common.cancel')} onPress={() => setConfirm(null)} />
+                  </View>
+                </View>
+              ) : (
+                <Button variant="secondary" label={w.t('storage.clearSettings')} onPress={() => setConfirm('settings')} testID="clear-settings" />
+              )}
+            </View>
+          </View>
+        </Padded>
+      </Section>
+
+      <Section title={w.t('storage.packs')}>
+        <Padded>
+          <Text variant="body.secondary" tone="secondary">{w.t('storage.noPacks')}</Text>
+        </Padded>
+      </Section>
+
+      <Section title={w.t('storage.optional')}>
+        <Padded>
+          <Text variant="body.secondary" tone="secondary">{w.t('storage.noOptional')}</Text>
+        </Padded>
+        <Row
+          icon="storage"
+          title={w.t('storage.cookiesLink')}
+          {...(RNPlatform.OS === 'web' ? ({ href: cookiesUrl } as object) : {})}
+          onPress={() => {
+            if (RNPlatform.OS === 'web') window.open(cookiesUrl, '_blank', 'noopener');
+            else void Linking.openURL(cookiesUrl);
+          }}
+          testID="cookies-link"
+        />
       </Section>
     </Page>
   );

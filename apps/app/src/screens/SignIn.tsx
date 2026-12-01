@@ -12,6 +12,7 @@ import { Banner, Button, Row, Text, TextField, Waiting, useTheme } from '@yuhshi
 import { useApp } from '../context';
 import { Page, Padded, TopBar } from '../components/Chrome';
 import { LanguageCountry, languageLabel } from './LanguageCountry';
+import { Footer } from '../components/Footer';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
 
 type Step = { kind: 'choose' } | { kind: 'check'; via: 'email' | 'username'; value: string } | { kind: 'language' } | { kind: 'finishing' };
@@ -49,6 +50,10 @@ export function SignIn() {
     platform.location.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/world');
     await session.signedIn(data);
   }
+
+  useEffect(() => {
+    platform.setTitle(step.kind === 'check' ? `${w.t('signIn.checkTitle')} · Yuhshi` : step.kind === 'language' ? `${w.t('signIn.languageAndCountry')} · Yuhshi` : w.t('signIn.title'));
+  }, [platform, step.kind, w]);
 
   // Arriving from a sign-in link (#token=…), an email confirmation (#confirm=…) or an outside sign-in (?outside=…).
   useEffect(() => {
@@ -252,6 +257,7 @@ export function SignIn() {
           testID="signin-language-row"
         />
       </View>
+      <Footer />
     </Page>
   );
 }

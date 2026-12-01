@@ -7,7 +7,7 @@ import { PixelRatio, Pressable, ScrollView, View, useWindowDimensions } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, iconSize, radius, space, touchTarget } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Icon, IconButton, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 
@@ -92,9 +92,50 @@ export function ConnectionBanner() {
   return null;
 }
 
-export function TopBar({ title, back, onSync }: { title: string; back?: { label: string; onPress: () => void } | undefined; onSync?: (() => void) | undefined }) {
+export interface Crumb {
+  label: string;
+  onPress?: () => void;
+}
+
+/** Where you are, on wide screens: each step back up is one tap (Navigation Framework: breadcrumbs). */
+function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  return (
+    <View accessibilityRole="navigation" accessibilityLabel={w.t('breadcrumbs.label')} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }} testID="crumbs">
+      {crumbs.map((c, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+          {i > 0 ? <Icon name="forward" size={iconSize.sm - space.xs} color={colors.text.muted} /> : null}
+          {c.onPress ? (
+            <Pressable accessibilityRole="link" onPress={c.onPress} style={{ minHeight: touchTarget.min, justifyContent: 'center' }}>
+              <Text variant="meta.footnote" color={colors.brand.text}>{c.label}</Text>
+            </Pressable>
+          ) : (
+            <Text variant="meta.footnote" tone="secondary" aria-current="page">{c.label}</Text>
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function TopBar({
+  title,
+  back,
+  onSync,
+  onQuickHide,
+  crumbs,
+}: {
+  title: string;
+  back?: { label: string; onPress: () => void } | undefined;
+  onSync?: (() => void) | undefined;
+  onQuickHide?: (() => void) | undefined;
+  crumbs?: Crumb[] | undefined;
+}) {
+  const { w } = useApp();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   return (
     <View
       style={{
@@ -108,11 +149,13 @@ export function TopBar({ title, back, onSync }: { title: string; back?: { label:
       <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX + space.huge, alignSelf: 'center' }}>
         {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, paddingVertical: space.sm }}>
+          {wide && crumbs && crumbs.length > 1 ? <Crumbs crumbs={crumbs} /> : null}
           <Text variant="heading.card" testID="screen-title">
             {title}
           </Text>
         </View>
         {onSync ? <SyncPill onPress={onSync} /> : null}
+        {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
       </View>
     </View>
   );

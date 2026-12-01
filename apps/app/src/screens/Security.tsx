@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
-import { Banner, Button, Row, Text, Waiting } from '@yuhshi/ui';
+import { Banner, Button, Row, Skeleton, Text, Waiting } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { attestationToJSON, creationOptionsFromJSON, passkeysSupported } from '../webauthn';
@@ -92,6 +92,7 @@ export function Security() {
   if (!data) {
     return (
       <Page testID="security">
+        <Skeleton shape="list" rows={4} />
         <Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />
       </Page>
     );

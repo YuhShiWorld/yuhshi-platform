@@ -12,6 +12,7 @@ export interface FakeDevice extends Platform {
   opened: string[];
   setConnection(mode: ConnectionMode): void;
   langApplied: Array<{ lang: string; dir: string }>;
+  title: string;
 }
 
 export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<string, string>; languages?: string[]; region?: string } = {}): FakeDevice {
@@ -29,6 +30,7 @@ export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<s
     query: {},
     opened: [],
     langApplied: [],
+    title: '',
     prefs: {
       get: (n: PrefName) => prefsMap.get(n) ?? null,
       set: (n: PrefName, v: string) => void prefsMap.set(n, v),
@@ -81,6 +83,7 @@ export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<s
       open: (url) => void d.opened.push(url),
     },
     noindex: () => {},
+    setTitle: (t) => void (d.title = t),
   };
   return d;
 }
@@ -129,6 +132,20 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/sessions') return json(200, { ok: true, sessions: [{ id: 'ses_1', deviceName: 'Test browser', method: 'email-link', signedInAt: '2026-12-01T10:00:00.000Z', current: true }, { id: 'ses_2', deviceName: 'Pixel 8', method: 'passkey', signedInAt: '2026-11-30T10:00:00.000Z', current: false }] });
       if (p === '/v1/me/outside') return json(200, { ok: true, connected: [] });
+      if (p === '/v1/me/names' && method === 'GET') return json(200, { ok: true, realName: null, displayName: api.user.displayName });
+      if (p === '/v1/me/names') {
+        api.user.displayName = body.displayName;
+        return json(200, { ok: true });
+      }
+      if (p === '/v1/usernames/check') {
+        const name = u.searchParams.get('name');
+        if (name === 'taken') return json(200, { ok: true, free: false, reason: 'taken', message: 'x', suggestions: ['taken_ng', 'taken.1', 'taken26'] });
+        return json(200, { ok: true, free: true, username: name });
+      }
+      if (p === '/v1/usernames') {
+        api.user.username = body.username;
+        return json(200, { ok: true, username: body.username, changed: true });
+      }
       if (p === '/v1/passkeys') return json(200, { ok: true, passkeys: [] });
       if (p.startsWith('/v1/sessions/') && method === 'DELETE') return json(200, { ok: true });
       return json(404, { ok: false, code: 'notFound', message: 'Not found' });

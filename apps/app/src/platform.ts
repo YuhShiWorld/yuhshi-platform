@@ -47,6 +47,8 @@ export interface Platform {
   };
   /** Search engines must never index signed-in screens. */
   noindex(): void;
+  /** The browser tab's title (page head); nothing on phones. */
+  setTitle(title: string): void;
 }
 
 const ls = (): Storage | null => {
@@ -158,6 +160,9 @@ export const platform: Platform = {
       return v;
     },
     open: (url) => window.location.assign(url),
+  },
+  setTitle(title) {
+    if (typeof document !== 'undefined') document.title = title;
   },
   noindex() {
     if (typeof document === 'undefined' || document.querySelector('meta[name="robots"]')) return;

@@ -49,9 +49,14 @@ describe('site source', () => {
     const pages = source.filter(({ p }) => /app\/\[lang\]\/[^/[]+\/page\.tsx$/.test(p));
     expect(pages.length).toBeGreaterThan(0);
     for (const { p, text } of pages) {
+      // Either directly, or through the shared PublicPage frame, which carries both.
+      if (/<PublicPage pageId=/.test(text)) continue;
       expect(text, p).toMatch(/<BackLink pageId=/);
       expect(text, p).toMatch(/<Breadcrumbs pageId=/);
     }
+    const frame = source.find(({ p }) => p.endsWith(join('components', 'PublicPage.tsx')))!.text;
+    expect(frame).toMatch(/<BackLink pageId=/);
+    expect(frame).toMatch(/<Breadcrumbs pageId=/);
   });
   it('keeps pages fast to return to: no unload handlers, same-site prefetch only (L16)', () => {
     for (const { p, text } of source) expect(text, p).not.toMatch(/['"](?:before)?unload['"]|onunload|onbeforeunload/);

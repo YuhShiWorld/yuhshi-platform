@@ -153,3 +153,52 @@ describe('shared screen parts (W3)', () => {
     expect(screen.getByTestId('b').getAttribute('aria-live')).toBe('polite');
   });
 });
+
+describe('names and handles (W3)', () => {
+  it('HandleField keeps a fixed @, types small letters and offers up to three suggestions', async () => {
+    const { HandleField } = await import('../src');
+    const onChange = vi.fn();
+    wrap(
+      <HandleField
+        label="Username"
+        value="ama"
+        onChangeText={onChange}
+        status={{ state: 'problem', message: 'That username is taken. Try one of these.', suggestions: ['ama.k', 'ama_ng', 'ama2026', 'extra'] }}
+        suggestionsLabel="Try one of these"
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: '@Ama Mensah' } });
+    expect(onChange).toHaveBeenLastCalledWith('amamensah');
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['@ama.k', '@ama_ng', '@ama2026']);
+    fireEvent.click(screen.getByRole('button', { name: '@ama_ng' }));
+    expect(onChange).toHaveBeenLastCalledWith('ama_ng');
+    expect(screen.getByLabelText('Username').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('NameLabel shows the plain word on first mention and gives voices the spoken form', async () => {
+    const { NameLabel, spokenLabel } = await import('../src');
+    wrap(<NameLabel name="YuhWork" />);
+    const el = screen.getByText('YuhWork (Services)');
+    expect(el.getAttribute('aria-label')).toBe('You-work, Services');
+    expect(spokenLabel('YuhWork', 'Servicios')).toBe('You-work, Servicios');
+    expect(() => spokenLabel('YuhNothing')).toThrow(/not in the names register/);
+  });
+
+  it('PersonName shows the chosen name with @username, never a real name', async () => {
+    const { PersonName } = await import('../src');
+    wrap(<PersonName displayName="Ama" username="ama.mensah" fallback="Add a name" />);
+    expect(screen.getByRole('heading', { name: 'Ama' })).toBeTruthy();
+    expect(screen.getByText('@ama.mensah')).toBeTruthy();
+  });
+
+  it('Skeleton draws only shapes from the placeholders register', async () => {
+    const { placeholders } = await import('@yuhshi/registers');
+    for (const shape of ['list', 'record', 'form', 'text']) expect(placeholders.skeletonShapes).toContain(shape);
+  });
+
+  it('Skeleton is hidden from screen readers', async () => {
+    const { Skeleton } = await import('../src');
+    wrap(<Skeleton shape="list" />);
+    expect(screen.getByTestId('skeleton-list').getAttribute('aria-hidden')).toBe('true');
+  });
+});

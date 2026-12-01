@@ -340,7 +340,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Storage"
+    "en": "Storage and privacy choices"
    },
    "back": "pop",
    "needs": [
@@ -371,6 +371,76 @@
    "offline": "device",
    "status": "live",
    "path": "/settings/sign-out"
+  },
+  {
+   "id": "cookies",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Cookies"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "privacy-choices",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Privacy choices"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "profile.names",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Your names"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/names"
+  },
+  {
+   "id": "profile.username",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Username"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/username"
   }
  ],
  "performance": {
