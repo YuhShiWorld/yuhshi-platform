@@ -4,6 +4,7 @@ export * from './payments';
 export * from './messaging';
 export * from './vault';
 export * from './connection-tests';
+export * from './files';
 
 import type { EmailProvider } from './email';
 import type { AgeCheckProvider } from './age';

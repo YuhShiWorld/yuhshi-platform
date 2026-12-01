@@ -231,6 +231,25 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '009_exchange_media',
+    sql: `
+      -- Exchange and chat media on Yuhshi's servers (G9): deleted after 90 days unless every person in the
+      -- exchange saved it. Only the storage key is kept here; the file is in file storage.
+      CREATE TABLE media_items (
+        id            text        PRIMARY KEY,
+        exchange_id   text        NOT NULL,
+        owner_id      text        NOT NULL REFERENCES users (id),
+        participants  text[]      NOT NULL,
+        saved_by      text[]      NOT NULL DEFAULT '{}',
+        storage_key   text        NOT NULL,
+        bytes         bigint      NOT NULL,
+        stored_at     timestamptz NOT NULL,
+        deleted_at    timestamptz
+      );
+      CREATE INDEX media_items_expiry ON media_items (stored_at) WHERE deleted_at IS NULL;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

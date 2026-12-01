@@ -1,0 +1,23 @@
+{
+  "name": "@yuhshi/sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "description": "Yuhshi offline-first engine (W2): the on-device outbox with honest statuses, drafts, the media cache with the 90-day rule, storage budgets (lighter on Lite) and the shared-phone sign-out. Works the same on web, phones and Lite through one small storage interface.",
+  "dependencies": {
+    "@yuhshi/contracts": "workspace:*",
+    "@yuhshi/registers": "workspace:*"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.5",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  }
+}
