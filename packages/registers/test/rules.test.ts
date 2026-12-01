@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAG
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, partners, partnerFor,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -371,5 +371,21 @@ describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
     expect(orders.sellers).toMatchObject({ checkedBeforeFirstOrder: true, finalReview: 'two-staff', yuhshiKeeps: 'result-only', refusalByAssistantAlone: false, verifiedBadgeOnlyWhileCurrent: true, feeShownBeforeAccepting: true, declineWithoutPenalty: true });
     expect(orders.sellers.checks).toContain('real-name-matches-identity');
     expect(orders.sellers).toMatchObject({ checkFeePaidBy: 'yuhshi', sellerPaysForChecks: false });
+  });
+});
+
+describe('founding partners (D4)', () => {
+  const founding = ['NG', 'ZA', 'IN', 'PH', 'US', 'BR'];
+  it('has a primary partner in every founding country for every role that needs one', () => {
+    for (const role of ['age-check', 'payments', 'text-and-ussd', 'safety-support', 'insurance']) {
+      for (const c of founding) expect(partnerFor(role, c), `${role} ${c}`).toBeDefined();
+    }
+    expect(partnerFor('payments', 'NG')).toBe('Flutterwave');
+    expect(partnerFor('payments', 'IN')).toBe('Razorpay Route');
+  });
+  it('never lets Yuhshi hold money and never uses text codes for sign-in', () => {
+    const pay = partners.roles.find((r) => r.id === 'payments')!;
+    expect(pay).toMatchObject({ holdsMoney: 'partner', yuhshiHoldsFunds: false });
+    expect(partners.roles.find((r) => r.id === 'text-and-ussd')).toMatchObject({ signInCodes: false });
   });
 });
