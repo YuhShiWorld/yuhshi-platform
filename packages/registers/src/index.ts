@@ -3,57 +3,32 @@
  * The JSON lives in /registers at the repo root; this package types it, joins it and is where
  * the universal rules are tested.
  */
-import names from "../../../registers/names.v1.json";
-import catalog from "../../../registers/catalog.v1.json";
-import addresses from "../../../registers/addresses.v1.json";
-import placements from "../../../registers/placements.v1.json";
-import search from "../../../registers/search.v1.json";
-import breadcrumbs from "../../../registers/breadcrumbs.v1.json";
-import contacts from "../../../registers/contacts.v1.json";
-import placeholders from "../../../registers/placeholders.v1.json";
-import universal from "../../../registers/universal.v1.json";
-import company from "../../../registers/company.v1.json";
-import storage from "../../../registers/storage.v1.json";
-import navigation from "../../../registers/navigation.v1.json";
-import countries from "../../../registers/countries.v1.json";
-import waysIn from "../../../registers/ways-in.v1.json";
-import orders from "../../../registers/orders.v1.json";
+import names from '../../../registers/names.v1.json';
+import catalog from '../../../registers/catalog.v1.json';
+import addresses from '../../../registers/addresses.v1.json';
+import placements from '../../../registers/placements.v1.json';
+import search from '../../../registers/search.v1.json';
+import breadcrumbs from '../../../registers/breadcrumbs.v1.json';
+import contacts from '../../../registers/contacts.v1.json';
+import placeholders from '../../../registers/placeholders.v1.json';
+import universal from '../../../registers/universal.v1.json';
+import company from '../../../registers/company.v1.json';
+import storage from '../../../registers/storage.v1.json';
+import navigation from '../../../registers/navigation.v1.json';
+import countries from '../../../registers/countries.v1.json';
+import waysIn from '../../../registers/ways-in.v1.json';
+import orders from '../../../registers/orders.v1.json';
 
-export {
-  names,
-  catalog,
-  addresses,
-  placements,
-  search,
-  breadcrumbs,
-  contacts,
-  placeholders,
-  universal,
-  company,
-  storage,
-  navigation,
-  countries,
-  waysIn,
-  orders,
-};
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders };
 
 export type NameEntry = (typeof names.names)[number];
-export type CatalogItem = (typeof catalog.items)[number] & {
-  name?: string;
-  label?: string;
-};
+export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
 export type PageEntry = (typeof addresses.pages)[number];
 export type Language = string;
 
-const nameByName = new Map<string, NameEntry>(
-  names.names.map((n) => [n.name, n]),
-);
-const itemById = new Map<string, CatalogItem>(
-  catalog.items.map((i) => [i.id, i as CatalogItem]),
-);
-const pageById = new Map<string, PageEntry>(
-  addresses.pages.map((p) => [p.id, p]),
-);
+const nameByName = new Map<string, NameEntry>(names.names.map((n) => [n.name, n]));
+const itemById = new Map<string, CatalogItem>(catalog.items.map((i) => [i.id, i as CatalogItem]));
+const pageById = new Map<string, PageEntry>(addresses.pages.map((p) => [p.id, p]));
 
 export const siteLanguages: readonly string[] = addresses.siteLanguages;
 export const ORIGIN = `https://${addresses.host}`;
@@ -64,21 +39,18 @@ export function nameEntry(name: string): NameEntry | undefined {
 
 export function page(id: string): PageEntry {
   const p = pageById.get(id);
-  if (!p)
-    throw new Error(
-      `Unknown page "${id}": add it to registers/addresses.v1.json`,
-    );
+  if (!p) throw new Error(`Unknown page "${id}": add it to registers/addresses.v1.json`);
   return p;
 }
 
 export function isLive(pageId: string): boolean {
-  return page(pageId).status === "live";
+  return page(pageId).status === 'live';
 }
 
 /** The address of a page in a language: the language sits in a fixed path prefix. */
-export function href(pageId: string, lang: Language = "en"): string {
+export function href(pageId: string, lang: Language = 'en'): string {
   const path = page(pageId).path;
-  return path === "/" ? `/${lang}` : `/${lang}${path}`;
+  return path === '/' ? `/${lang}` : `/${lang}${path}`;
 }
 
 /** Text for an item: a Yuh name carries its plain word in brackets ("YuhWork (Services)"). */
@@ -86,7 +58,7 @@ export function itemLabel(item: CatalogItem): string {
   if (item.name) {
     const n = nameByName.get(item.name);
     if (!n) throw new Error(`"${item.name}" is not in the names register`);
-    return n.kind === "plan" ? n.name : `${n.name} (${n.plainWord})`;
+    return n.kind === 'plan' ? n.name : `${n.name} (${n.plainWord})`;
   }
   return item.label ?? item.id;
 }
@@ -106,81 +78,47 @@ export interface FooterColumn {
  * The footer model (Placeholder and Footer Framework, Part 2): exactly what the placements
  * register places there, limited to pages that are live. Empty columns are left out.
  */
-export function footerModel(lang: Language = "en"): {
-  columns: FooterColumn[];
-  legal: FooterLink[];
-} {
+export function footerModel(lang: Language = 'en'): { columns: FooterColumn[]; legal: FooterLink[] } {
   const link = (id: string): FooterLink | null => {
     const item = itemById.get(id);
     if (!item) throw new Error(`Footer item "${id}" is not in the catalog`);
-    return isLive(item.page)
-      ? { id, label: itemLabel(item), href: href(item.page, lang) }
-      : null;
+    return isLive(item.page) ? { id, label: itemLabel(item), href: href(item.page, lang) } : null;
   };
   const columns = placements.footer.columns
-    .map((c) => ({
-      id: c.id,
-      label: c.label,
-      links: c.items.map(link).filter((l): l is FooterLink => l !== null),
-    }))
+    .map((c) => ({ id: c.id, label: c.label, links: c.items.map(link).filter((l): l is FooterLink => l !== null) }))
     .filter((c) => c.links.length > 0);
-  const legal = placements.footer.legal
-    .map(link)
-    .filter((l): l is FooterLink => l !== null);
+  const legal = placements.footer.legal.map(link).filter((l): l is FooterLink => l !== null);
   return { columns, legal };
 }
 
-type SearchPage = {
-  index: boolean;
-  structuredData: string[];
-  words: Record<string, { title: string; description: string }>;
-};
+type SearchPage = { index: boolean; structuredData: string[]; words: Record<string, { title: string; description: string }> };
 const searchPages = search.pages as Record<string, SearchPage>;
 
 /** The head of a page: title, description, canonical and language versions. */
-export function pageHead(pageId: string, lang: Language = "en") {
+export function pageHead(pageId: string, lang: Language = 'en') {
   const entry = searchPages[pageId];
   if (!entry) throw new Error(`No search entry for "${pageId}" (rule "seo")`);
   const words = entry.words[lang];
   if (!words) throw new Error(`No ${lang} words for "${pageId}" (rule "seo")`);
-  const languages: Record<string, string> = Object.fromEntries(
-    siteLanguages.map((l) => [l, `${ORIGIN}${href(pageId, l)}`]),
-  );
-  if (pageId === "home") languages["x-default"] = `${ORIGIN}/`;
-  return {
-    ...words,
-    canonical: `${ORIGIN}${href(pageId, lang)}`,
-    languages,
-    index: entry.index,
-    structuredData: entry.structuredData,
-  };
+  const languages: Record<string, string> = Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${href(pageId, l)}`]));
+  if (pageId === 'home') languages['x-default'] = `${ORIGIN}/`;
+  return { ...words, canonical: `${ORIGIN}${href(pageId, lang)}`, languages, index: entry.index, structuredData: entry.structuredData };
 }
 
 /** Live, indexable pages in every site language, for the sitemap. */
-export function sitemapEntries(): Array<{
-  url: string;
-  languages: Record<string, string>;
-}> {
+export function sitemapEntries(): Array<{ url: string; languages: Record<string, string> }> {
   return addresses.pages
-    .filter((p) => p.status === "live" && p.indexable)
+    .filter((p) => p.status === 'live' && p.indexable)
     .map((p) => {
-      const languages: Record<string, string> = Object.fromEntries(
-        siteLanguages.map((l) => [l, `${ORIGIN}${href(p.id, l)}`]),
-      );
-      if (p.id === "home") languages["x-default"] = `${ORIGIN}/`;
-      return siteLanguages.map((l) => ({
-        url: `${ORIGIN}${href(p.id, l)}`,
-        languages,
-      }));
+      const languages: Record<string, string> = Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${href(p.id, l)}`]));
+      if (p.id === 'home') languages['x-default'] = `${ORIGIN}/`;
+      return siteLanguages.map((l) => ({ url: `${ORIGIN}${href(p.id, l)}`, languages }));
     })
     .flat();
 }
 
 /** The breadcrumb trail from home to the page. */
-export function trail(
-  pageId: string,
-  lang: Language = "en",
-): Array<{ id: string; label: string; href: string }> {
+export function trail(pageId: string, lang: Language = 'en'): Array<{ id: string; label: string; href: string }> {
   const parents = breadcrumbs.parents as Record<string, string | null>;
   const labels = breadcrumbs.labels as Record<string, Record<string, string>>;
   const out: Array<{ id: string; label: string; href: string }> = [];
@@ -194,7 +132,7 @@ export function trail(
 
 /** Plain words and descriptions of the divisions, in register order (facts page, footer, search). */
 export function divisions(): NameEntry[] {
-  return names.names.filter((n) => n.kind === "division");
+  return names.names.filter((n) => n.kind === 'division');
 }
 
 export type StorageItem = (typeof storage.items)[number];
@@ -207,60 +145,34 @@ export function storageItem(name: string): StorageItem | undefined {
 export type Screen = (typeof navigation.screens)[number];
 
 /** Where Back goes when there is no history: the register parent (Navigation Framework, rule "navigation"). */
-export function backTarget(
-  screenId: string,
-  lang: Language = "en",
-): { id: string; label: string; href: string } | null {
+export function backTarget(screenId: string, lang: Language = 'en'): { id: string; label: string; href: string } | null {
   const screen = navigation.screens.find((s) => s.id === screenId);
   if (!screen?.parent) return null;
   const parent = navigation.screens.find((s) => s.id === screen.parent)!;
-  const label =
-    (parent.title as Record<string, string>)[lang] ?? parent.title.en;
+  const label = (parent.title as Record<string, string>)[lang] ?? parent.title.en;
   return { id: parent.id, label, href: href(parent.id, lang) };
 }
 
 /** "Back" and "Back to {screen}" words in the given language. */
-export function backWords(lang: Language = "en"): {
-  back: string;
-  backTo: (screen: string) => string;
-} {
+export function backWords(lang: Language = 'en'): { back: string; backTo: (screen: string) => string } {
   const w = navigation.words as Record<string, Record<string, string>>;
   const backTo = w.backTo![lang] ?? w.backTo!.en!;
-  return {
-    back: w.back![lang] ?? w.back!.en!,
-    backTo: (screen) => backTo.replace("{screen}", screen),
-  };
+  return { back: w.back![lang] ?? w.back!.en!, backTo: (screen) => backTo.replace('{screen}', screen) };
 }
 
-export type CountryPack = typeof countries.defaults & {
-  foundingExchange?: boolean;
-};
+export type CountryPack = typeof countries.defaults & { foundingExchange?: boolean };
 
 /** The country pack for an ISO alpha-2 code: its own entry over the defaults (rule "countries"). */
 export function countryPack(code: string): CountryPack {
-  const own =
-    (countries.countries as Record<string, Partial<CountryPack>>)[
-      code.toUpperCase()
-    ] ?? {};
+  const own = (countries.countries as Record<string, Partial<CountryPack>>)[code.toUpperCase()] ?? {};
   return { ...countries.defaults, ...own } as CountryPack;
 }
 
 /** Sign-in and sign-up buttons in display order: Yuhshi's own ways, then the separator, then outside providers (rule "ways-in"). */
-export function signInOptions(
-  mode: "sign-up" | "sign-in",
-  lang: Language = "en",
-): Array<
-  { id: string; label: string; outside: boolean } | { separator: string }
-> {
+export function signInOptions(mode: 'sign-up' | 'sign-in', lang: Language = 'en'): Array<{ id: string; label: string; outside: boolean } | { separator: string }> {
   const label = (l: Record<string, string>) => l[lang] ?? l.en!;
-  const own = waysIn.own
-    .filter((w) => mode === "sign-in" || !("signInOnly" in w && w.signInOnly))
-    .map((w) => ({ id: w.id, label: label(w.label), outside: false }));
-  const outside = waysIn.outside.map((w) => ({
-    id: w.id,
-    label: label(w.label),
-    outside: true,
-  }));
+  const own = waysIn.own.filter((w) => mode === 'sign-in' || !('signInOnly' in w && w.signInOnly)).map((w) => ({ id: w.id, label: label(w.label), outside: false }));
+  const outside = waysIn.outside.map((w) => ({ id: w.id, label: label(w.label), outside: true }));
   return [...own, { separator: label(waysIn.separator) }, ...outside];
 }
 

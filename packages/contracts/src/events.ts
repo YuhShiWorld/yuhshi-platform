@@ -1,5 +1,5 @@
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 
 /**
  * The event log is Yuhshi's source of truth (Technical Architecture, Framework V1).
@@ -13,229 +13,53 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
  */
 export interface EventSpec {
   version: number;
-  origin: "device" | "server";
+  origin: 'device' | 'server';
   /** Area that owns the event (matches the backend module). */
-  module: "identity" | "social" | "safety" | "economy" | "money" | "platform";
+  module: 'identity' | 'social' | 'safety' | 'economy' | 'money' | 'platform';
   description: string;
 }
 
 export const eventCatalog = {
-  "user.registered": {
-    version: 1,
-    origin: "server",
-    module: "identity",
-    description: "A new account was created.",
-  },
-  "age.signal_recorded": {
-    version: 1,
-    origin: "server",
-    module: "identity",
-    description:
-      "An age band from the phone's store signal was recorded; opens solo features only (never a birth date).",
-  },
-  "age.check_passed": {
-    version: 1,
-    origin: "server",
-    module: "identity",
-    description:
-      "The account passed one highly effective age check (L4); only adult yes, method and date are kept. Required before any match, exchange or message.",
-  },
-  "username.claimed": {
-    version: 1,
-    origin: "server",
-    module: "identity",
-    description: "The server gave a free username or handle to its owner.",
-  },
-  "username.changed": {
-    version: 1,
-    origin: "server",
-    module: "identity",
-    description:
-      "A username changed (at most once every 30 days); the old one stays reserved to the same owner and redirects.",
-  },
-  "profile.updated": {
-    version: 1,
-    origin: "device",
-    module: "identity",
-    description: "The person changed their own profile.",
-  },
-  "exchange.requested": {
-    version: 1,
-    origin: "device",
-    module: "social",
-    description: "A person asked to start a Yuhshi (exchange).",
-  },
-  "exchange.accepted": {
-    version: 1,
-    origin: "device",
-    module: "social",
-    description: "The other person said yes.",
-  },
-  "exchange.left": {
-    version: 1,
-    origin: "device",
-    module: "social",
-    description: "A person left an exchange.",
-  },
-  "exchange.completed": {
-    version: 1,
-    origin: "server",
-    module: "social",
-    description: "The server confirmed a qualifying exchange.",
-  },
-  "consent.given": {
-    version: 1,
-    origin: "device",
-    module: "social",
-    description: "A Mutual Yes step was agreed by one person.",
-  },
-  "consent.withdrawn": {
-    version: 1,
-    origin: "device",
-    module: "social",
-    description: "A person withdrew a consent.",
-  },
-  "exchange.media_expired": {
-    version: 1,
-    origin: "server",
-    module: "social",
-    description:
-      "Exchange media was deleted from servers after 90 days because it was not saved by both people (G9).",
-  },
-  "stamp.awarded": {
-    version: 1,
-    origin: "server",
-    module: "social",
-    description: "A passport stamp was awarded after validation.",
-  },
-  "phrase.saved": {
-    version: 1,
-    origin: "device",
-    module: "social",
-    description: "A phrase was saved to the phrasebook.",
-  },
-  "report.filed": {
-    version: 1,
-    origin: "device",
-    module: "safety",
-    description:
-      "A person reported a person, message, exchange, listing or ad.",
-  },
-  "block.added": {
-    version: 1,
-    origin: "device",
-    module: "safety",
-    description: "A person blocked someone.",
-  },
-  "moderation.decided": {
-    version: 1,
-    origin: "server",
-    module: "safety",
-    description: "A moderation decision was made.",
-  },
-  "appeal.filed": {
-    version: 1,
-    origin: "device",
-    module: "safety",
-    description: "A person appealed a decision.",
-  },
-  "appeal.decided": {
-    version: 1,
-    origin: "server",
-    module: "safety",
-    description: "An appeal was decided by a different reviewer.",
-  },
-  "listing.published": {
-    version: 1,
-    origin: "server",
-    module: "economy",
-    description: "A listing passed review and went live.",
-  },
-  "order.placed": {
-    version: 1,
-    origin: "server",
-    module: "economy",
-    description: "An order was placed.",
-  },
-  "order.accepted": {
-    version: 1,
-    origin: "server",
-    module: "economy",
-    description: "The seller accepted an order.",
-  },
-  "order.delivered": {
-    version: 1,
-    origin: "server",
-    module: "economy",
-    description: "An order or one of its stages was delivered inside Yuhshi.",
-  },
-  "order.received": {
-    version: 1,
-    origin: "server",
-    module: "economy",
-    description:
-      "The buyer confirmed receipt, or the review window ended with no problem raised.",
-  },
-  "order.disputed": {
-    version: 1,
-    origin: "server",
-    module: "economy",
-    description: "The buyer reported a problem with an order.",
-  },
-  "order.cancelled": {
-    version: 1,
-    origin: "server",
-    module: "economy",
-    description: "An order was cancelled.",
-  },
-  "payment.released": {
-    version: 1,
-    origin: "server",
-    module: "money",
-    description:
-      "The payment partner released held money to the seller after receipt.",
-  },
-  "refund.sent": {
-    version: 1,
-    origin: "server",
-    module: "money",
-    description:
-      "A refund was paid from held money or the seller's earnings, never Yuhshi's own.",
-  },
-  "payment.confirmed": {
-    version: 1,
-    origin: "server",
-    module: "money",
-    description: "The payments provider confirmed a payment.",
-  },
-  "ledger.posted": {
-    version: 1,
-    origin: "server",
-    module: "money",
-    description: "A balanced double-entry posting was recorded.",
-  },
-  "payout.sent": {
-    version: 1,
-    origin: "server",
-    module: "money",
-    description: "A payout left through the payments provider.",
-  },
-  "pledge.received": {
-    version: 1,
-    origin: "server",
-    module: "platform",
-    description: "A Bring Yuhshi to my country pledge was received.",
-  },
+  'user.registered': { version: 1, origin: 'server', module: 'identity', description: 'A new account was created.' },
+  'age.signal_recorded': { version: 1, origin: 'server', module: 'identity', description: "An age band from the phone's store signal was recorded; opens solo features only (never a birth date)." },
+  'age.check_passed': { version: 1, origin: 'server', module: 'identity', description: 'The account passed one highly effective age check (L4); only adult yes, method and date are kept. Required before any match, exchange or message.' },
+  'username.claimed': { version: 1, origin: 'server', module: 'identity', description: 'The server gave a free username or handle to its owner.' },
+  'username.changed': { version: 1, origin: 'server', module: 'identity', description: 'A username changed (at most once every 30 days); the old one stays reserved to the same owner and redirects.' },
+  'profile.updated': { version: 1, origin: 'device', module: 'identity', description: 'The person changed their own profile.' },
+  'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a Yuhshi (exchange).' },
+  'exchange.accepted': { version: 1, origin: 'device', module: 'social', description: 'The other person said yes.' },
+  'exchange.left': { version: 1, origin: 'device', module: 'social', description: 'A person left an exchange.' },
+  'exchange.completed': { version: 1, origin: 'server', module: 'social', description: 'The server confirmed a qualifying exchange.' },
+  'consent.given': { version: 1, origin: 'device', module: 'social', description: 'A Mutual Yes step was agreed by one person.' },
+  'consent.withdrawn': { version: 1, origin: 'device', module: 'social', description: 'A person withdrew a consent.' },
+  'exchange.media_expired': { version: 1, origin: 'server', module: 'social', description: 'Exchange media was deleted from servers after 90 days because it was not saved by both people (G9).' },
+  'stamp.awarded': { version: 1, origin: 'server', module: 'social', description: 'A passport stamp was awarded after validation.' },
+  'phrase.saved': { version: 1, origin: 'device', module: 'social', description: 'A phrase was saved to the phrasebook.' },
+  'report.filed': { version: 1, origin: 'device', module: 'safety', description: 'A person reported a person, message, exchange, listing or ad.' },
+  'block.added': { version: 1, origin: 'device', module: 'safety', description: 'A person blocked someone.' },
+  'moderation.decided': { version: 1, origin: 'server', module: 'safety', description: 'A moderation decision was made.' },
+  'appeal.filed': { version: 1, origin: 'device', module: 'safety', description: 'A person appealed a decision.' },
+  'appeal.decided': { version: 1, origin: 'server', module: 'safety', description: 'An appeal was decided by a different reviewer.' },
+  'listing.published': { version: 1, origin: 'server', module: 'economy', description: 'A listing passed review and went live.' },
+  'order.placed': { version: 1, origin: 'server', module: 'economy', description: 'An order was placed.' },
+  'order.accepted': { version: 1, origin: 'server', module: 'economy', description: 'The seller accepted an order.' },
+  'order.delivered': { version: 1, origin: 'server', module: 'economy', description: 'An order or one of its stages was delivered inside Yuhshi.' },
+  'order.late': { version: 1, origin: 'server', module: 'economy', description: 'An order passed its promised time; both sides were told what happens next.' },
+  'order.received': { version: 1, origin: 'server', module: 'economy', description: 'The buyer confirmed receipt, or the review window ended with no problem raised.' },
+  'order.disputed': { version: 1, origin: 'server', module: 'economy', description: 'The buyer reported a problem with an order.' },
+  'order.cancelled': { version: 1, origin: 'server', module: 'economy', description: 'An order was cancelled.' },
+  'payment.released': { version: 1, origin: 'server', module: 'money', description: 'The payment partner released held money to the seller after receipt.' },
+  'refund.sent': { version: 1, origin: 'server', module: 'money', description: "A refund was paid from held money or the seller's earnings, never Yuhshi's own." },
+  'payment.confirmed': { version: 1, origin: 'server', module: 'money', description: 'The payments provider confirmed a payment.' },
+  'ledger.posted': { version: 1, origin: 'server', module: 'money', description: 'A balanced double-entry posting was recorded.' },
+  'payout.sent': { version: 1, origin: 'server', module: 'money', description: 'A payout left through the payments provider.' },
+  'pledge.received': { version: 1, origin: 'server', module: 'platform', description: 'A Bring Yuhshi to my country pledge was received.' },
 } as const satisfies Record<string, EventSpec>;
 
 export type EventType = keyof typeof eventCatalog;
 
 /** Age check methods that count as highly effective (Master Blueprint L4). */
-export const ageCheckMethods = [
-  "face-estimate-on-device",
-  "mobile-network",
-  "licensed-id",
-] as const;
+export const ageCheckMethods = ['face-estimate-on-device', 'mobile-network', 'licensed-id'] as const;
 export type AgeCheckMethod = (typeof ageCheckMethods)[number];
 
 /** The whole payload of age.check_passed: nothing else about the check is ever stored. */
@@ -246,7 +70,7 @@ export interface AgeCheckPassed {
 }
 
 export interface Actor {
-  kind: "user" | "server" | "provider";
+  kind: 'user' | 'server' | 'provider';
   id: string;
 }
 
@@ -270,37 +94,30 @@ export interface EventEnvelope<P = unknown> {
   hash: string;
 }
 
-export const GENESIS_HASH = "0".repeat(64);
+export const GENESIS_HASH = '0'.repeat(64);
 
 /** JSON with sorted keys and no spaces, so the same event always hashes the same. */
 export function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    if (typeof value === "number" && !Number.isFinite(value))
-      throw new TypeError("non-finite number");
-    if (typeof value === "bigint")
-      throw new TypeError(
-        "bigint is not allowed in events; use integer minor units",
-      );
+  if (value === null || typeof value !== 'object') {
+    if (typeof value === 'number' && !Number.isFinite(value)) throw new TypeError('non-finite number');
+    if (typeof value === 'bigint') throw new TypeError('bigint is not allowed in events; use integer minor units');
     return JSON.stringify(value);
   }
-  if (Array.isArray(value))
-    return `[${value.map((v) => canonicalJson(v === undefined ? null : v)).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v === undefined ? null : v)).join(',')}]`;
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
 }
 
-export function hashEvent(event: Omit<EventEnvelope, "hash">): string {
+export function hashEvent(event: Omit<EventEnvelope, 'hash'>): string {
   return bytesToHex(sha256(utf8ToBytes(canonicalJson(event))));
 }
 
 /** Seals an event onto the end of a stream. */
 export function appendEvent<P>(
   previous: EventEnvelope | undefined,
-  event: Omit<EventEnvelope<P>, "seq" | "prevHash" | "hash" | "version"> & {
-    version?: number;
-  },
+  event: Omit<EventEnvelope<P>, 'seq' | 'prevHash' | 'hash' | 'version'> & { version?: number },
 ): EventEnvelope<P> {
   const spec = eventCatalog[event.type];
   const draft = {
@@ -312,10 +129,7 @@ export function appendEvent<P>(
   return { ...draft, hash: hashEvent(draft) } as EventEnvelope<P>;
 }
 
-export type ChainProblem = {
-  seq: number;
-  problem: "hash-mismatch" | "broken-link" | "bad-sequence";
-};
+export type ChainProblem = { seq: number; problem: 'hash-mismatch' | 'broken-link' | 'bad-sequence' };
 
 /** Checks a stream: every hash matches its content and links to the one before. */
 export function verifyChain(events: readonly EventEnvelope[]): ChainProblem[] {
@@ -323,12 +137,9 @@ export function verifyChain(events: readonly EventEnvelope[]): ChainProblem[] {
   let prev: EventEnvelope | undefined;
   for (const e of events) {
     const { hash, ...rest } = e;
-    if (hashEvent(rest) !== hash)
-      problems.push({ seq: e.seq, problem: "hash-mismatch" });
-    if (e.prevHash !== (prev ? prev.hash : GENESIS_HASH))
-      problems.push({ seq: e.seq, problem: "broken-link" });
-    if (e.seq !== (prev ? prev.seq + 1 : 1))
-      problems.push({ seq: e.seq, problem: "bad-sequence" });
+    if (hashEvent(rest) !== hash) problems.push({ seq: e.seq, problem: 'hash-mismatch' });
+    if (e.prevHash !== (prev ? prev.hash : GENESIS_HASH)) problems.push({ seq: e.seq, problem: 'broken-link' });
+    if (e.seq !== (prev ? prev.seq + 1 : 1)) problems.push({ seq: e.seq, problem: 'bad-sequence' });
     prev = e;
   }
   return problems;
@@ -336,20 +147,14 @@ export function verifyChain(events: readonly EventEnvelope[]): ChainProblem[] {
 
 /** Devices may only send device-origin events; the server rejects anything else. */
 export function deviceMayEmit(type: string): boolean {
-  return (
-    type in eventCatalog && eventCatalog[type as EventType].origin === "device"
-  );
+  return type in eventCatalog && eventCatalog[type as EventType].origin === 'device';
 }
 
 /**
  * Device events that reach another person. None is accepted until the account has passed one
  * highly effective age check (Master Blueprint L4, S2): self-declaration never opens contact.
  */
-export const contactEvents = [
-  "exchange.requested",
-  "exchange.accepted",
-  "consent.given",
-] as const satisfies readonly EventType[];
+export const contactEvents = ['exchange.requested', 'exchange.accepted', 'consent.given'] as const satisfies readonly EventType[];
 
 export function requiresAgeCheck(type: string): boolean {
   return (contactEvents as readonly string[]).includes(type);

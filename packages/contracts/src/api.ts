@@ -2,14 +2,14 @@
  * API contract shared by apps, site and backend. Every error tells people where, why and
  * how to fix it (Framework V1, screen quality), in plain words a screen can show as is.
  */
-export const API_VERSION = "2026-11-27";
+export const API_VERSION = '2026-11-27';
 
 export const headers = {
   /** The outbox operation ID; the server applies an operation once only. */
-  idempotencyKey: "Idempotency-Key",
-  apiVersion: "Yuhshi-Api-Version",
+  idempotencyKey: 'Idempotency-Key',
+  apiVersion: 'Yuhshi-Api-Version',
   /** BCP 47 language for messages, e.g. fr-CM. */
-  language: "Accept-Language",
+  language: 'Accept-Language',
 } as const;
 
 export const errorCodes = {
@@ -44,18 +44,8 @@ export interface ApiError {
 
 export type ApiResult<T> = ({ ok: true } & T) | ApiError;
 
-export function apiError(
-  code: ErrorCode,
-  message: string,
-  extra: { field?: string; retryAfter?: number } = {},
-): ApiError {
-  return {
-    ok: false,
-    code,
-    message,
-    retryable: errorCodes[code].retryable,
-    ...extra,
-  };
+export function apiError(code: ErrorCode, message: string, extra: { field?: string; retryAfter?: number } = {}): ApiError {
+  return { ok: false, code, message, retryable: errorCodes[code].retryable, ...extra };
 }
 
 /** Lists are paged with an opaque cursor, never page numbers (stable while data changes). */
@@ -68,7 +58,7 @@ export interface Page<T> {
  * Availability per country (G4, E1). All 195 countries stay equal in content (passport, country
  * pages, learning); only accounts, sign-up and money depend on availability.
  */
-export type CountryStatus = "open" | "notOpenYet" | "unavailableByLaw";
+export type CountryStatus = 'open' | 'notOpenYet' | 'unavailableByLaw';
 
 export interface CountryAvailability {
   country: string;

@@ -1,66 +1,66 @@
 {
-  "version": 1,
-  "source": "Framework V1 rules; YuhReach section 6 (tests that keep it true). Every rule here fails the build when broken.",
-  "rules": [
-    {
-      "id": "seo",
-      "rule": "Every live public page has its title, description and structured data in every site language, from the search register; titles and descriptions are unique and within length."
-    },
-    {
-      "id": "addresses",
-      "rule": "Every address comes from the address register: lowercase English words joined by hyphens, one canonical path each, every word reserved as a username."
-    },
-    {
-      "id": "placements",
-      "rule": "The footer shows exactly what the placements register places there, and only live pages."
-    },
-    {
-      "id": "names",
-      "rule": "Every visible Yuh name is in the names register with a plain word in Initial Caps (40 characters at most), a description and a spoken form; each plain word belongs to one name."
-    },
-    {
-      "id": "internal-names",
-      "rule": "Internal names never appear in any public register, page or word file."
-    },
-    {
-      "id": "no-whatsapp",
-      "rule": "No WhatsApp link anywhere."
-    },
-    {
-      "id": "no-third-party-scripts",
-      "rule": "Public pages load no third-party scripts."
-    },
-    {
-      "id": "placeholders",
-      "rule": "Only the agreed waiting words; never filler text or fake activity."
-    },
-    {
-      "id": "fixed-words",
-      "rule": "The tagline and the copyright line come from @yuhshi/contracts only and are never reworded."
-    },
-    {
-      "id": "breadcrumbs",
-      "rule": "Every page below the top level has a parent in the breadcrumb register."
-    },
-    {
-      "id": "storage",
-      "rule": "Everything kept on a device is in the storage register with platforms, kind, purpose, lifetime, size budget (and Lite budget), clearing rules and hosts; public pages set no cookies and use no device storage; only app.yuhshi.com carries the sign-in cookie (__Host-, Secure, HttpOnly, SameSite, under 200 bytes); nothing optional is on before Yes."
-    },
-    {
-      "id": "navigation",
-      "rule": "Every screen is in the navigation register with kind, title and parent; every chain ends at a tab home or Home; exactly the five tabs; every non-home screen has a visible Back control and answers system back; Back never loses work, never repeats a money or safety action and never reveals screens after sign-out."
-    },
-    {
-      "id": "countries",
-      "rule": "Every country pack comes from registers/countries.v1.json. A country opens only through the S4 launch gate with legal confirmation; unavailableByLaw only with legal confirmation; money only where open and sanctions are reviewed. Passport, country pages and learning stay equal for all 195."
-    },
-    {
-      "id": "ways-in",
-      "rule": "Every way in comes from registers/ways-in.v1.json: Yuhshi's own first, then or, then Google, Microsoft and Apple; the same steps for all (confirmed email, username, age check before contact); no phone or text code required; no legal name; matching by the provider's permanent number, never by email; nothing joined automatically; only name and email asked for."
-    },
-    {
-      "id": "orders",
-      "rule": "Every order comes from registers/orders.v1.json: digital only, no address or location ever asked; delivered only inside Yuhshi (instant, in the order, or live); the order number and steps exist only in Yuhshi; received only when the buyer taps Received or the review window ends; a licensed partner holds the money until then, Yuhshi never holds it and never pays refunds from its own money; orders with contact need the age check."
-    }
-  ]
+ "version": 1,
+ "source": "Framework V1 rules; YuhReach section 6 (tests that keep it true). Every rule here fails the build when broken.",
+ "rules": [
+  {
+   "id": "seo",
+   "rule": "Every live public page has its title, description and structured data in every site language, from the search register; titles and descriptions are unique and within length."
+  },
+  {
+   "id": "addresses",
+   "rule": "Every address comes from the address register: lowercase English words joined by hyphens, one canonical path each, every word reserved as a username."
+  },
+  {
+   "id": "placements",
+   "rule": "The footer shows exactly what the placements register places there, and only live pages."
+  },
+  {
+   "id": "names",
+   "rule": "Every visible Yuh name is in the names register with a plain word in Initial Caps (40 characters at most), a description and a spoken form; each plain word belongs to one name."
+  },
+  {
+   "id": "internal-names",
+   "rule": "Internal names never appear in any public register, page or word file."
+  },
+  {
+   "id": "no-whatsapp",
+   "rule": "No WhatsApp link anywhere."
+  },
+  {
+   "id": "no-third-party-scripts",
+   "rule": "Public pages load no third-party scripts."
+  },
+  {
+   "id": "placeholders",
+   "rule": "Only the agreed waiting words; never filler text or fake activity."
+  },
+  {
+   "id": "fixed-words",
+   "rule": "The tagline and the copyright line come from @yuhshi/contracts only and are never reworded."
+  },
+  {
+   "id": "breadcrumbs",
+   "rule": "Every page below the top level has a parent in the breadcrumb register."
+  },
+  {
+   "id": "storage",
+   "rule": "Everything kept on a device is in the storage register with platforms, kind, purpose, lifetime, size budget (and Lite budget), clearing rules and hosts; public pages set no cookies and use no device storage; only app.yuhshi.com carries the sign-in cookie (__Host-, Secure, HttpOnly, SameSite, under 200 bytes); nothing optional is on before Yes."
+  },
+  {
+   "id": "navigation",
+   "rule": "Every screen is in the navigation register with kind, title and parent; every chain ends at a tab home or Home; exactly the five tabs; every non-home screen has a visible Back control and answers system back; Back never loses work, never repeats a money or safety action and never reveals screens after sign-out."
+  },
+  {
+   "id": "countries",
+   "rule": "Every country pack comes from registers/countries.v1.json. A country opens only through the S4 launch gate with legal confirmation; unavailableByLaw only with legal confirmation; money only where open and sanctions are reviewed. Passport, country pages and learning stay equal for all 195."
+  },
+  {
+   "id": "ways-in",
+   "rule": "Every way in comes from registers/ways-in.v1.json: Yuhshi's own first, then or, then Google, Microsoft and Apple; the same steps for all (confirmed email, username, age check before contact); no phone or text code required; no legal name; matching by the provider's permanent number, never by email; nothing joined automatically; only name and email asked for."
+  },
+  {
+   "id": "orders",
+   "rule": "Every order comes from registers/orders.v1.json: digital only, no address or location ever asked; delivered only inside Yuhshi (instant, in the order, or live); the order number and steps exist only in Yuhshi; received only when the buyer taps Received or the review window ends; a licensed partner holds the money until then, Yuhshi never holds it and never pays refunds from its own money; orders with contact need the age check."
+  }
+ ]
 }
