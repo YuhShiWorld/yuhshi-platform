@@ -206,7 +206,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
       CREATE TABLE outside_accounts (
         provider          text        NOT NULL CHECK (provider IN ('google', 'microsoft', 'apple')),
-        subject           text        NOT NULL,
+        subject           text        NOT NULL, -- scrambled lookup value, never the provider's raw id
         user_id           text        NOT NULL REFERENCES users (id),
         added_at          timestamptz NOT NULL,
         last_used_at      timestamptz,

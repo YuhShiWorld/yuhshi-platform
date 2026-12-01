@@ -18,7 +18,7 @@ export const OUTSIDE_RESULTS = {
   cancelled: 'You closed the sign-in window. Nothing was changed.',
   expired: 'That sign-in took too long or was already used. Try again.',
   failed: 'We could not confirm that sign-in. Try again, or continue with email.',
-  'email-taken': 'This email already has a Yuhshi account. Sign in with your email link, then connect this way in from Settings.',
+  'email-taken': 'This email already has a Yuhshi account. Sign in with your email link, then connect this way in from Security in Settings.',
   'no-email': 'We did not get an email address. Continue with email instead.',
   'confirm-email': 'Check your email: open the link we sent to finish signing up.',
   'already-linked': 'That account is already connected to a different Yuhshi account.',
@@ -27,6 +27,14 @@ export const OUTSIDE_RESULTS = {
   'not-available': 'That way in is not available here yet. Continue with email.',
 } as const;
 export type OutsideResult = keyof typeof OUTSIDE_RESULTS;
+
+/**
+ * The provider's permanent number is kept only as a scrambled lookup value (Community Guidelines privacy row):
+ * the same person always gives the same value, but it cannot be turned back into their Google, Microsoft or Apple id.
+ */
+export function subjectKey(p: OutsideProvider, subject: string): string {
+  return hashToken(`outside:${p}:${subject}`);
+}
 
 function isProvider(p: string): p is OutsideProvider {
   return (OUTSIDE_PROVIDERS as readonly string[]).includes(p);
@@ -89,10 +97,11 @@ export function outsideModule(ctx: AppContext) {
     });
   }
 
-  async function linked(db: Db, userId: string, p: OutsideProvider, subject: string, now: Date, refreshToken: string | null) {
+  /** `subject` is the provider's id, or its scrambled key when it was already scrambled (pending confirmation). */
+  async function linked(db: Db, userId: string, p: OutsideProvider, subject: string, now: Date, refreshToken: string | null, scrambled = false) {
     await db.query('INSERT INTO outside_accounts (provider, subject, user_id, added_at, last_used_at, revoke_token_seal) VALUES ($1, $2, $3, $4, $4, $5)', [
       p,
-      subject,
+      scrambled ? subject : subjectKey(p, subject),
       userId,
       now.toISOString(),
       refreshToken && p === 'apple' ? await seal(ctx.vault, refreshToken) : null,
@@ -153,7 +162,7 @@ export function outsideModule(ctx: AppContext) {
       if (!session) return reply;
       const p = req.params.provider;
       if (!isProvider(p) || !(await availableIn(p, null))) return fail(reply, 'notFound', OUTSIDE_RESULTS['not-available']);
-      const url = await startFlow(p, 'link', session.userId, safeNext(req.body?.next) ?? '/settings', null);
+      const url = await startFlow(p, 'link', session.userId, safeNext(req.body?.next) ?? '/settings/security', null);
       if (!url) return fail(reply, 'notFound', OUTSIDE_RESULTS['not-available']);
       return reply.send({ ok: true, url });
     });
@@ -170,7 +179,7 @@ export function outsideModule(ctx: AppContext) {
         )
       )[0];
       if (!flow) return go(reply, '/signin', 'expired');
-      const back = flow.intent === 'link' ? (flow.next_path ?? '/settings') : '/signin';
+      const back = flow.intent === 'link' ? (flow.next_path ?? '/settings/security') : '/signin';
       if (typeof params.error === 'string' || typeof params.code !== 'string') return go(reply, back, 'cancelled');
       const c = await creds(p);
       if (!c) return go(reply, back, 'not-available');
@@ -187,7 +196,7 @@ export function outsideModule(ctx: AppContext) {
           // A broken extra field changes nothing: the name is only a suggestion.
         }
       }
-      const existing = (await ctx.db.query<{ user_id: string }>('SELECT user_id FROM outside_accounts WHERE provider = $1 AND subject = $2', [p, who.subject]))[0];
+      const existing = (await ctx.db.query<{ user_id: string }>('SELECT user_id FROM outside_accounts WHERE provider = $1 AND subject = $2', [p, subjectKey(p, who.subject)]))[0];
 
       if (flow.intent === 'link') {
         if (existing) return go(reply, back, existing.user_id === flow.user_id ? 'connected' : 'already-linked');
@@ -203,7 +212,7 @@ export function outsideModule(ctx: AppContext) {
         userId = existing.user_id;
         await ctx.db.query('UPDATE outside_accounts SET last_used_at = $3, revoke_token_seal = COALESCE($4, revoke_token_seal) WHERE provider = $1 AND subject = $2', [
           p,
-          who.subject,
+          subjectKey(p, who.subject),
           now.toISOString(),
           tokens.refreshToken && p === 'apple' ? await seal(ctx.vault, tokens.refreshToken) : null,
         ]);
@@ -215,7 +224,7 @@ export function outsideModule(ctx: AppContext) {
           await ctx.db.query('INSERT INTO outside_pending (token_hash, provider, subject, email, next_path, expires_at) VALUES ($1, $2, $3, $4, $5, $6)', [
             hashToken(token),
             p,
-            who.subject,
+            subjectKey(p, who.subject),
             who.email,
             flow.next_path,
             new Date(now.getTime() + CONFIRM_MINUTES * 60 * 1000).toISOString(),
@@ -277,7 +286,7 @@ export function outsideModule(ctx: AppContext) {
         } else {
           userId = newId('user', now.getTime());
           await register(tx, userId, row.email, row.provider, now);
-          await linked(tx, userId, row.provider, row.subject, now, null);
+          await linked(tx, userId, row.provider, row.subject, now, null, true);
           connected = true;
         }
         const created = await createSession(tx, { userId, method: 'email-link', deviceName: cleanDeviceName(req.body?.deviceName), now });
@@ -285,7 +294,7 @@ export function outsideModule(ctx: AppContext) {
       });
       if (!result) return fail(reply, 'invalid', 'This link has expired or was already used. Start again.');
       if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken));
-      const message = result.alreadyHadAccount ? `You already had a Yuhshi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Settings if you want.` : undefined;
+      const message = result.alreadyHadAccount ? `You already had a Yuhshi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Security in Settings if you want.` : undefined;
       return reply.send({ ok: true, ...result, ...(message ? { message } : {}) });
     });
 

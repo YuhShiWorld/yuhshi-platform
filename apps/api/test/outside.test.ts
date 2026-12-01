@@ -6,6 +6,7 @@ import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider, vaultName } from '@yuhshi/providers';
 import { buildServer } from '../src/server';
 import { clearKeyCache, PROVIDERS, type OutsideProvider } from '../src/oidc';
+import { subjectKey } from '../src/modules/outside';
 
 let db: Db;
 let app: FastifyInstance;
@@ -205,7 +206,9 @@ describe('outside sign-in (L17)', () => {
     expect(mail.last()!.to).toBe('kofi@outlook.com');
     const done = (await app.inject({ method: 'POST', url: '/v1/auth/outside/confirm', payload: { token } })).json();
     expect(done).toMatchObject({ ok: true, connected: true, isNew: true });
-    expect((await db.query<{ subject: string }>('SELECT subject FROM outside_accounts'))[0]!.subject).toBe(`${TENANT}:oid-1`);
+    const stored = (await db.query<{ subject: string }>('SELECT subject FROM outside_accounts'))[0]!.subject;
+    expect(stored).toBe(subjectKey('microsoft', `${TENANT}:oid-1`));
+    expect(stored).not.toContain('oid-1');
     expect((await app.inject({ method: 'POST', url: '/v1/auth/outside/confirm', payload: { token } })).statusCode).toBe(422);
     const back = await startAndReturn('microsoft', { sub: 'pairwise', oid: 'oid-1', tid: TENANT, email: 'kofi@outlook.com' });
     expect(location(back.res).pathname).toBe('/');
@@ -221,7 +224,7 @@ describe('outside sign-in (L17)', () => {
     const token = mail.last()!.text.match(/#confirm=([A-Za-z0-9_-]+)/)![1]!;
     const done = (await app.inject({ method: 'POST', url: '/v1/auth/outside/confirm', payload: { token } })).json();
     expect(done).toMatchObject({ userId: first.userId, connected: false, alreadyHadAccount: true });
-    expect(done.message).toMatch(/Settings/);
+    expect(done.message).toMatch(/Security in Settings/);
     expect(await db.query('SELECT * FROM outside_accounts')).toHaveLength(0);
   });
 
@@ -256,7 +259,7 @@ describe('outside sign-in (L17)', () => {
     const url = new URL(start.url);
     nextClaims = { nonce: url.searchParams.get('nonce')!, sub: 'g-ama', email: 'other@gmail.com', email_verified: true };
     const res = await app.inject({ url: `/v1/auth/outside/google/callback?code=good-code&state=${url.searchParams.get('state')}` });
-    expect(location(res).toString()).toBe('https://app.yuhshi.com/settings?outside=connected');
+    expect(location(res).toString()).toBe('https://app.yuhshi.com/settings/security?outside=connected');
     expect(sessionFrom(res)).toBeUndefined();
     // Someone else trying to connect the same Google account is refused.
     await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: 'kojo@example.com' } });
