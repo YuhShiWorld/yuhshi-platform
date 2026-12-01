@@ -699,44 +699,6 @@
       "status": "approved"
     }
   },
-  "countries": {
-    "NG": {
-      "buy": false,
-      "receive": false,
-      "convert": false,
-      "legalConfirmed": null
-    },
-    "ZA": {
-      "buy": false,
-      "receive": false,
-      "convert": false,
-      "legalConfirmed": null
-    },
-    "IN": {
-      "buy": false,
-      "receive": false,
-      "convert": false,
-      "legalConfirmed": null
-    },
-    "PH": {
-      "buy": false,
-      "receive": false,
-      "convert": false,
-      "legalConfirmed": null
-    },
-    "US": {
-      "buy": false,
-      "receive": false,
-      "convert": false,
-      "legalConfirmed": null
-    },
-    "BR": {
-      "buy": false,
-      "receive": false,
-      "convert": false,
-      "legalConfirmed": null
-    }
-  },
-  "countriesNote": "Switches open only when the lawyer's confirmation is recorded (legalConfirmed date) and partners are live (L21). Free Thanks works everywhere.",
+  "countriesNote": "Country switches for buying, receiving and converting live in registers/countries.v1.json (giving) and open only when the lawyer's confirmation date is recorded and partners are live (L21). Free Thanks works everywhere.",
   "look": "Glossy 3D (owner, 2026-12-01): bright round gradients, a white glaze on every shape, gloss spots and a soft shadow; no lighting filters. Lite stills keep the gradients only."
 }
