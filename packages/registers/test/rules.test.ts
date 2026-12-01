@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, TAGLINE } from '@
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -275,5 +275,31 @@ describe('rule "navigation" (Navigation Framework, L16)', () => {
     expect(p.keepAliveScreensPerTab.lite).toBeLessThan(p.keepAliveScreensPerTab.full);
     expect(p.webRouteJsBudgetKb.lite).toBeLessThan(p.webRouteJsBudgetKb.full);
     expect(navigation.targets.motionMaxMs).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('rule "countries" (country packs, G4, S4)', () => {
+  it('lists the six Founding Exchange countries, none open before the launch gate', () => {
+    for (const code of company.foundingExchange) {
+      const pack = countryPack(code);
+      expect(pack.foundingExchange, code).toBe(true);
+      expect(pack.status, code).toBe('notOpenYet');
+    }
+  });
+  it('never marks a country unavailable by law, or allows money, without legal confirmation', () => {
+    for (const [code, raw] of Object.entries(countries.countries)) {
+      const pack = countryPack(code);
+      expect(countries.statuses, code).toContain(pack.status);
+      expect(countries.sanctionsValues, code).toContain(pack.sanctions);
+      if (pack.status === 'unavailableByLaw') expect(pack.legalConfirmed, code).toBe(true);
+      if (pack.moneyAllowed) {
+        expect(pack.status, code).toBe('open');
+        expect(['none', 'restricted'], code).toContain(pack.sanctions);
+      }
+      expect(raw).toBeTruthy();
+    }
+  });
+  it('uses the defaults for every other country, so all 195 stay equal', () => {
+    expect(countryPack('CM')).toMatchObject({ status: 'notOpenYet', moneyAllowed: false, sanctions: 'unreviewed' });
   });
 });

@@ -49,6 +49,10 @@
   {
    "id": "navigation",
    "rule": "Every screen is in the navigation register with kind, title and parent; every chain ends at a tab home or Home; exactly the five tabs; every non-home screen has a visible Back control and answers system back; Back never loses work, never repeats a money or safety action and never reveals screens after sign-out."
+  },
+  {
+   "id": "countries",
+   "rule": "Every country pack comes from registers/countries.v1.json. A country opens only through the S4 launch gate with legal confirmation; unavailableByLaw only with legal confirmation; money only where open and sanctions are reviewed. Passport, country pages and learning stay equal for all 195."
   }
  ]
 }

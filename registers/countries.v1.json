@@ -1,0 +1,87 @@
+{
+ "version": 1,
+ "source": "Master Blueprint E1, L3, G4 and S4. Country packs: status, money, sanctions and payment fields per country. Countries not listed use the defaults. All 195 countries stay equal in passport, country pages and learning; this register only decides accounts and money.",
+ "defaults": {
+  "status": "notOpenYet",
+  "moneyAllowed": false,
+  "sanctions": "unreviewed",
+  "legalConfirmed": false,
+  "paymentMethods": [],
+  "ussdCodes": [],
+  "limits": []
+ },
+ "statuses": [
+  "open",
+  "notOpenYet",
+  "unavailableByLaw"
+ ],
+ "sanctionsValues": [
+  "unreviewed",
+  "none",
+  "restricted",
+  "comprehensive"
+ ],
+ "rule": "A country is open only after the S4 launch gate and legal confirmation; unavailableByLaw only with legal confirmation of comprehensive sanctions; money only where open and the sanctions review says none or restricted with limits. The lawyer fills sanctions; nothing here is guessed.",
+ "countries": {
+  "NG": {
+   "foundingExchange": true,
+   "status": "notOpenYet",
+   "moneyAllowed": false,
+   "sanctions": "unreviewed",
+   "legalConfirmed": false,
+   "paymentMethods": [],
+   "ussdCodes": [],
+   "limits": []
+  },
+  "ZA": {
+   "foundingExchange": true,
+   "status": "notOpenYet",
+   "moneyAllowed": false,
+   "sanctions": "unreviewed",
+   "legalConfirmed": false,
+   "paymentMethods": [],
+   "ussdCodes": [],
+   "limits": []
+  },
+  "IN": {
+   "foundingExchange": true,
+   "status": "notOpenYet",
+   "moneyAllowed": false,
+   "sanctions": "unreviewed",
+   "legalConfirmed": false,
+   "paymentMethods": [],
+   "ussdCodes": [],
+   "limits": []
+  },
+  "PH": {
+   "foundingExchange": true,
+   "status": "notOpenYet",
+   "moneyAllowed": false,
+   "sanctions": "unreviewed",
+   "legalConfirmed": false,
+   "paymentMethods": [],
+   "ussdCodes": [],
+   "limits": []
+  },
+  "US": {
+   "foundingExchange": true,
+   "status": "notOpenYet",
+   "moneyAllowed": false,
+   "sanctions": "unreviewed",
+   "legalConfirmed": false,
+   "paymentMethods": [],
+   "ussdCodes": [],
+   "limits": []
+  },
+  "BR": {
+   "foundingExchange": true,
+   "status": "notOpenYet",
+   "moneyAllowed": false,
+   "sanctions": "unreviewed",
+   "legalConfirmed": false,
+   "paymentMethods": [],
+   "ussdCodes": [],
+   "limits": []
+  }
+ }
+}

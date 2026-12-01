@@ -141,3 +141,13 @@ export function verifyChain(events: readonly EventEnvelope[]): ChainProblem[] {
 export function deviceMayEmit(type: string): boolean {
   return type in eventCatalog && eventCatalog[type as EventType].origin === 'device';
 }
+
+/**
+ * Device events that reach another person. None is accepted until the account has passed one
+ * highly effective age check (Master Blueprint L4, S2): self-declaration never opens contact.
+ */
+export const contactEvents = ['exchange.requested', 'exchange.accepted', 'consent.given'] as const satisfies readonly EventType[];
+
+export function requiresAgeCheck(type: string): boolean {
+  return (contactEvents as readonly string[]).includes(type);
+}

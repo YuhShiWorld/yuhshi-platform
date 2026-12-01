@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
-import { TestEmailProvider } from '@yuhshi/providers';
+import { TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { buildServer } from '../src/server';
 
 let db: Db;
 let app: FastifyInstance;
 let mail: TestEmailProvider;
+let age: TestAgeCheckProvider;
 let clock = new Date('2026-11-28T12:00:00.000Z');
 
 beforeEach(async () => {
@@ -15,7 +16,13 @@ beforeEach(async () => {
   db = await pgliteDb();
   await migrate(db);
   mail = new TestEmailProvider();
-  app = await buildServer({ db, providers: { email: mail }, siteOrigin: 'https://yuhshi.com', now: () => clock });
+  age = new TestAgeCheckProvider();
+  app = await buildServer({
+    db,
+    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider() },
+    siteOrigin: 'https://yuhshi.com',
+    now: () => clock,
+  });
 });
 afterEach(async () => {
   await app.close();
@@ -29,6 +36,15 @@ async function signIn(email = 'ama@example.com') {
   return res.json() as { userId: string; sessionToken: string; isNew: boolean };
 }
 const auth = (t: string) => ({ authorization: `Bearer ${t}` });
+
+/** A signed-in person who has passed the age check, so contact events are allowed (L4). */
+async function adultSignIn(email = 'ama@example.com') {
+  const who = await signIn(email);
+  const { checkId } = (await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(who.sessionToken), payload: { method: 'mobile-network' } })).json();
+  age.set(age.lastRef(), 'adult');
+  await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(who.sessionToken) });
+  return who;
+}
 
 describe('platform', () => {
   it('reports health and every country as not open yet', async () => {
@@ -109,7 +125,7 @@ describe('outbox operations', () => {
     expect((await app.inject({ method: 'POST', url: '/v1/ops', payload: { ops: [op('exchange.requested')] } })).statusCode).toBe(401);
   });
   it('applies each operation once, even when retried', async () => {
-    const s = await signIn();
+    const s = await adultSignIn();
     const o = op('exchange.requested');
     const first = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(s.sessionToken), payload: { ops: [o] } })).json();
     const retry = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(s.sessionToken), payload: { ops: [o] } })).json();
@@ -120,12 +136,12 @@ describe('outbox operations', () => {
     expect(stream.chainOk).toBe(true);
   });
   it('refuses server-only events from devices', async () => {
-    const s = await signIn();
+    const s = await adultSignIn();
     const res = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(s.sessionToken), payload: { ops: [op('stamp.awarded'), op('payment.confirmed'), op('age.check_passed')] } })).json();
     expect(res.results.map((r: { code: string }) => r.code)).toEqual(['forbidden', 'forbidden', 'forbidden']);
   });
   it('refuses unknown events, bad IDs, missing subjects and future times', async () => {
-    const s = await signIn();
+    const s = await adultSignIn();
     const res = (await app.inject({
       method: 'POST',
       url: '/v1/ops',
@@ -135,8 +151,8 @@ describe('outbox operations', () => {
     expect(res.results.map((r: { state: string; code: string }) => `${r.state}:${r.code}`)).toEqual(['failed:invalid', 'failed:invalid', 'failed:invalid', 'failed:invalid']);
   });
   it("never lets one person reuse another person's operation ID or read their streams", async () => {
-    const a = await signIn('a@example.com');
-    const b = await signIn('b@example.com');
+    const a = await adultSignIn('a@example.com');
+    const b = await adultSignIn('b@example.com');
     const o = op('exchange.requested');
     await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(a.sessionToken), payload: { ops: [o] } });
     const res = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(b.sessionToken), payload: { ops: [o] } })).json();
@@ -145,8 +161,8 @@ describe('outbox operations', () => {
     expect((await app.inject({ url: `/v1/streams/${a.userId}`, headers: auth(b.sessionToken) })).statusCode).toBe(404);
   });
   it('keeps the chain across several people writing to one stream', async () => {
-    const a = await signIn('a@example.com');
-    const b = await signIn('b@example.com');
+    const a = await adultSignIn('a@example.com');
+    const b = await adultSignIn('b@example.com');
     await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(a.sessionToken), payload: { ops: [op('exchange.requested')] } });
     await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(b.sessionToken), payload: { ops: [op('exchange.accepted')] } });
     const stream = (await app.inject({ url: `/v1/streams/${exchange}`, headers: auth(a.sessionToken) })).json();
@@ -154,7 +170,7 @@ describe('outbox operations', () => {
     expect(stream.chainOk).toBe(true);
   });
   it('limits batch size', async () => {
-    const s = await signIn();
+    const s = await adultSignIn();
     const ops = Array.from({ length: 101 }, () => op('phrase.saved'));
     expect((await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(s.sessionToken), payload: { ops } })).statusCode).toBe(422);
   });
@@ -165,5 +181,117 @@ describe('errors', () => {
     expect((await app.inject('/nope')).json()).toMatchObject({ ok: false, code: 'notFound', message: 'There is nothing here.' });
     const broken = await app.inject({ method: 'POST', url: '/v1/auth/email/start', headers: { 'content-type': 'application/json' }, payload: '{bad' });
     expect(broken.json()).toMatchObject({ ok: false, code: 'invalid' });
+  });
+});
+
+describe('usernames (Username and Handle Framework)', () => {
+  it('checks, claims, refuses taken names and suggests free ones', async () => {
+    const ama = await signIn('ama@example.com');
+    const kofi = await signIn('kofi@example.com');
+    const check = (await app.inject({ url: '/v1/usernames/check?name=Ama.Travels', headers: auth(ama.sessionToken) })).json();
+    expect(check).toMatchObject({ ok: true, free: true, username: 'ama.travels' });
+    const claim = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.travels' } });
+    expect(claim.json()).toMatchObject({ ok: true, username: 'ama.travels', changed: true });
+    const taken = (await app.inject({ url: '/v1/usernames/check?name=ama.travels', headers: auth(kofi.sessionToken) })).json();
+    expect(taken.free).toBe(false);
+    expect(taken.suggestions.length).toBeGreaterThan(0);
+    expect(taken.suggestions).not.toContain('ama.travels');
+    const steal = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(kofi.sessionToken), payload: { username: 'ama.travels' } });
+    expect(steal.statusCode).toBe(409);
+    const reserved = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(kofi.sessionToken), payload: { username: 'yuhshi' } });
+    expect(reserved.statusCode).toBe(422);
+    const me = (await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json();
+    expect(me).toMatchObject({ username: 'ama.travels', ageChecked: false });
+  });
+
+  it('allows one change every 30 days, keeps the old name for its owner and redirects it', async () => {
+    const ama = await signIn();
+    await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.one' } });
+    const first = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.two' } });
+    expect(first.json()).toMatchObject({ username: 'ama.two', changed: true });
+    const tooSoon = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.three' } });
+    expect(tooSoon.statusCode).toBe(409);
+    expect(tooSoon.json().message).toMatch(/30 days/);
+    const old = (await app.inject({ url: '/v1/usernames/ama.one', headers: auth(ama.sessionToken) })).json();
+    expect(old).toEqual({ ok: true, username: 'ama.two', redirect: true });
+    const kofi = await signIn('kofi@example.com');
+    const reuse = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(kofi.sessionToken), payload: { username: 'ama.one' } });
+    expect(reuse.statusCode).toBe(409);
+    clock = new Date(clock.getTime() + 31 * 24 * 60 * 60 * 1000);
+    const again = await signIn();
+    const later = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(again.sessionToken), payload: { username: 'ama.three' } });
+    expect(later.json()).toMatchObject({ username: 'ama.three' });
+    const stream = (await app.inject({ url: `/v1/streams/${ama.userId}`, headers: auth(again.sessionToken) })).json();
+    expect(stream.events.map((e: { type: string }) => e.type)).toEqual(['user.registered', 'username.claimed', 'username.changed', 'username.changed']);
+    expect(stream.chainOk).toBe(true);
+  });
+
+  it('signs in with a username without revealing whether it exists', async () => {
+    const ama = await signIn();
+    await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.travels' } });
+    const before = mail.outbox.length;
+    const known = await app.inject({ method: 'POST', url: '/v1/auth/username/start', payload: { username: '@Ama.Travels' } });
+    const unknown = await app.inject({ method: 'POST', url: '/v1/auth/username/start', payload: { username: 'nobody.here' } });
+    expect(known.statusCode).toBe(202);
+    expect(unknown.statusCode).toBe(202);
+    expect(known.json()).toEqual(unknown.json());
+    expect(mail.outbox.length).toBe(before + 1);
+    expect(mail.last()!.to).toBe('ama@example.com');
+  });
+});
+
+describe('age check before first contact (L4)', () => {
+  const contactOp = (opId: string) => ({ opId, type: 'exchange.requested', subject: newId('exchange'), occurredAt: clock.toISOString(), payload: {} });
+
+  it('blocks contact until a check passes, keeps only adult yes, method and date', async () => {
+    const ama = await signIn();
+    const blocked = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [contactOp(newId('operation'))] } })).json();
+    expect(blocked.results[0]).toMatchObject({ state: 'needs-attention', code: 'ageCheckNeeded' });
+    const solo = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [{ opId: newId('operation'), type: 'phrase.saved', subject: newId('phrase'), occurredAt: clock.toISOString(), payload: {} }] } })).json();
+    expect(solo.results[0].state).toBe('delivered');
+
+    const start = await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(ama.sessionToken), payload: { method: 'mobile-network' } });
+    expect(start.statusCode).toBe(201);
+    const { checkId, next } = start.json();
+    expect(next.kind).toBe('redirect');
+    const pending = await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(ama.sessionToken) });
+    expect(pending.json()).toMatchObject({ passed: false, status: 'pending' });
+    age.set(age.lastRef(), 'adult');
+    const passed = await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(ama.sessionToken) });
+    expect(passed.json()).toMatchObject({ ok: true, passed: true });
+
+    const stream = (await app.inject({ url: `/v1/streams/${ama.userId}`, headers: auth(ama.sessionToken) })).json();
+    const ev = stream.events.find((e: { type: string }) => e.type === 'age.check_passed');
+    expect(ev.payload).toEqual({ adult: true, method: 'mobile-network', checkedAt: '2026-11-28' });
+    expect(ev.actor.kind).toBe('server');
+    const allowed = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [contactOp(newId('operation'))] } })).json();
+    expect(allowed.results[0].state).toBe('delivered');
+    expect((await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json().ageChecked).toBe(true);
+  });
+
+  it('keeps contact closed when the person is not an adult, and devices cannot fake a pass', async () => {
+    const ama = await signIn();
+    const { checkId } = (await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(ama.sessionToken), payload: { method: 'licensed-id' } })).json();
+    age.set(age.lastRef(), 'not-adult');
+    const res = (await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(ama.sessionToken) })).json();
+    expect(res).toMatchObject({ passed: false, status: 'not-passed' });
+    const kept = await db.query('SELECT * FROM age_checks WHERE user_id = $1', [ama.userId]);
+    expect(kept).toEqual([]);
+    const fake = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [{ opId: newId('operation'), type: 'age.check_passed', subject: ama.userId, occurredAt: clock.toISOString(), payload: { adult: true } }] } })).json();
+    expect(fake.results[0]).toMatchObject({ state: 'failed', code: 'forbidden' });
+    const bad = await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(ama.sessionToken), payload: { method: 'self-declared' } });
+    expect(bad.statusCode).toBe(422);
+    const kofi = await signIn('kofi@example.com');
+    const other = await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(kofi.sessionToken) });
+    expect(other.statusCode).toBe(404);
+  });
+});
+
+describe('country packs (G4, S4)', () => {
+  it('reads the register: founding countries planned but not open, no money anywhere yet', async () => {
+    for (const code of ['ng', 'za', 'in', 'ph', 'us', 'br', 'cm', 'fr']) {
+      const c = (await app.inject(`/v1/countries/${code}`)).json();
+      expect(c).toMatchObject({ status: 'notOpenYet', moneyAllowed: false, limits: [] });
+    }
   });
 });

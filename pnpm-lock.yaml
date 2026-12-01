@@ -140,6 +140,9 @@ importers:
 
   packages/providers:
     dependencies:
+      '@yuhshi/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@yuhshi/registers':
         specifier: workspace:*
         version: link:../registers

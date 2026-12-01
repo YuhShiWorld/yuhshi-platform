@@ -15,8 +15,9 @@ import universal from '../../../registers/universal.v1.json';
 import company from '../../../registers/company.v1.json';
 import storage from '../../../registers/storage.v1.json';
 import navigation from '../../../registers/navigation.v1.json';
+import countries from '../../../registers/countries.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries };
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -155,4 +156,12 @@ export function backWords(lang: Language = 'en'): { back: string; backTo: (scree
   const w = navigation.words as Record<string, Record<string, string>>;
   const backTo = w.backTo![lang] ?? w.backTo!.en!;
   return { back: w.back![lang] ?? w.back!.en!, backTo: (screen) => backTo.replace('{screen}', screen) };
+}
+
+export type CountryPack = typeof countries.defaults & { foundingExchange?: boolean };
+
+/** The country pack for an ISO alpha-2 code: its own entry over the defaults (rule "countries"). */
+export function countryPack(code: string): CountryPack {
+  const own = (countries.countries as Record<string, Partial<CountryPack>>)[code.toUpperCase()] ?? {};
+  return { ...countries.defaults, ...own } as CountryPack;
 }
