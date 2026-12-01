@@ -16,6 +16,14 @@ const figtree = localFont({
   variable: '--font-figtree',
 });
 
+/**
+ * Same-site pages the person is likely to open next are prepared ahead by the browser itself
+ * (Navigation Framework L16). Browsers skip this with data saver or low battery; nothing leaves Yuhshi.
+ */
+const speculationRules = JSON.stringify({
+  prefetch: [{ source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }] }, eagerness: 'moderate' }],
+});
+
 const rtl = new Set(['ar', 'fa', 'he', 'ur', 'ps', 'dv', 'yi', 'ckb', 'sd', 'ug']);
 
 export const dynamicParams = false;
@@ -39,7 +47,10 @@ export default async function LangLayout({ children, params }: { children: React
   if (!siteLanguages.includes(lang)) notFound();
   return (
     <html lang={lang} dir={rtl.has(lang.split('-')[0]!) ? 'rtl' : 'ltr'} className={figtree.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculationRules }} />
+      </body>
     </html>
   );
 }
