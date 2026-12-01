@@ -354,6 +354,103 @@
    "path": "/settings/storage"
   },
   {
+   "id": "settings.safety",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Safety"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/safety"
+  },
+  {
+   "id": "settings.safety.report",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Report someone"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/safety/report"
+  },
+  {
+   "id": "settings.safety.blocked",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Blocked people"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/blocked"
+  },
+  {
+   "id": "settings.safety.reports",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Your reports"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/reports"
+  },
+  {
+   "id": "settings.safety.decisions",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Decisions about you"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/decisions"
+  },
+  {
    "id": "settings.sign-out",
    "kind": "screen",
    "tab": "profile",

@@ -20,6 +20,11 @@ import { Waiting } from '@yuhshi/ui';
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })));
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));
+const SafetyHub = lazy(() => import('./Safety').then((m) => ({ default: m.Safety })));
+const ReportSomeone = lazy(() => import('./Safety').then((m) => ({ default: m.ReportSomeone })));
+const BlockedPeople = lazy(() => import('./Safety').then((m) => ({ default: m.BlockedPeople })));
+const MyReports = lazy(() => import('./Safety').then((m) => ({ default: m.MyReports })));
+const DecisionsAboutMe = lazy(() => import('./Safety').then((m) => ({ default: m.DecisionsAboutMe })));
 const Storage = lazy(() => import('./Storage').then((m) => ({ default: m.Storage })));
 const SignOut = lazy(() => import('./SignOut').then((m) => ({ default: m.SignOut })));
 const LanguageCountry = lazy(() => import('./LanguageCountry').then((m) => ({ default: m.LanguageCountry })));
@@ -42,6 +47,11 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.display': 'settings.display',
   'settings.security': 'settings.security',
   'settings.storage': 'settings.storage',
+  'settings.safety': 'safety.title',
+  'settings.safety.report': 'safety.report',
+  'settings.safety.blocked': 'safety.blocked',
+  'settings.safety.reports': 'safety.myReports',
+  'settings.safety.decisions': 'safety.decisions',
   'settings.sign-out': 'signOut.title',
   'profile.names': 'names.title',
   'profile.username': 'username.title',
@@ -70,6 +80,16 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Security />;
     case 'settings.storage':
       return <Storage />;
+    case 'settings.safety':
+      return <SafetyHub nav={nav} />;
+    case 'settings.safety.report':
+      return <ReportSomeone nav={nav} />;
+    case 'settings.safety.blocked':
+      return <BlockedPeople />;
+    case 'settings.safety.reports':
+      return <MyReports />;
+    case 'settings.safety.decisions':
+      return <DecisionsAboutMe />;
     case 'settings.sign-out':
       return <SignOut nav={nav} />;
     case 'profile.names':
