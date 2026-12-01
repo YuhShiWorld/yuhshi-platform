@@ -4,6 +4,7 @@ import type { Db } from '@yuhshi/db';
 import { MemoryFileStore, MemoryVault, type Fetch, type FileStore, type Providers, type SecretVault } from '@yuhshi/providers';
 import { identityModule } from './modules/identity';
 import { platformModule } from './modules/platform';
+import { safetyModule } from './modules/safety';
 import { syncModule } from './modules/sync';
 import { usernamesModule } from './modules/usernames';
 import { ageModule } from './modules/age';
@@ -109,6 +110,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(namesModule(ctx));
   await app.register(syncModule(ctx));
   await app.register(connectionsModule(ctx));
+  await app.register(safetyModule(ctx));
   app.decorate('jobs', { expireMedia: () => expireMedia(ctx) } satisfies YuhshiJobs);
   return app;
 }

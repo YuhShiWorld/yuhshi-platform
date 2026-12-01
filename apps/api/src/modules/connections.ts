@@ -5,6 +5,7 @@ import { testConnection, vaultName } from '@yuhshi/providers';
 import { connectors, coverage as directory, coverageFor, type Connector, type CoverageSlot } from '@yuhshi/registers/partners';
 import { hashToken, requestToken, requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
+import { requireStaffRole } from '../staff';
 
 type Env = 'test' | 'live';
 const ENVS: readonly Env[] = ['test', 'live'];
@@ -45,23 +46,9 @@ export function requestMessage(c: Connector): string {
     .join('\n');
 }
 
-/** Staff with the "connections" role (or the owner) only, signed in with a passkey; everyone else gets a plain "not here". */
-async function requireStaff(ctx: AppContext, req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
-  const session = await requireSession(ctx.db, ctx.now(), req, reply);
-  if (!session) return null;
-  const userId = session.userId;
-  const staff = (await ctx.db.query<{ roles: string[] }>('SELECT roles FROM staff WHERE user_id = $1', [userId]))[0];
-  const allowed = ctx.ownerUserIds.includes(userId) || staff?.roles.includes('connections') || staff?.roles.includes('owner');
-  if (!allowed) {
-    await fail(reply, 'notFound', 'There is nothing here.');
-    return null;
-  }
+function requireStaff(ctx: AppContext, req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
   // The private side holds partner keys: staff must have signed in with a passkey (L21, W1.3).
-  if (session.method !== 'passkey') {
-    await fail(reply, 'forbidden', 'Sign in with your passkey to open the private side.');
-    return null;
-  }
-  return userId;
+  return requireStaffRole(ctx, req, reply, 'connections');
 }
 
 function findConnector(id: string): Connector | undefined {

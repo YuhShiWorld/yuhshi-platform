@@ -14,6 +14,8 @@ export const idPrefixes = {
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',
+  decision: 'dcs',
+  appeal: 'apl',
   consent: 'cns',
   listing: 'lst',
   order: 'ord',

@@ -263,6 +263,67 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '011_safety',
+    sql: `
+      -- YuhSafe (W4): blocks, reports, decisions and appeals. Reviewers never see who reported, and the
+      -- reported person never learns it. A report hides the thing from the reporter at once.
+      CREATE TABLE blocks (
+        blocker_id  text        NOT NULL REFERENCES users (id),
+        blocked_id  text        NOT NULL REFERENCES users (id),
+        created_at  timestamptz NOT NULL,
+        PRIMARY KEY (blocker_id, blocked_id)
+      );
+      CREATE INDEX blocks_blocked ON blocks (blocked_id);
+      CREATE TABLE reports (
+        id            text        PRIMARY KEY,
+        reporter_id   text        NOT NULL REFERENCES users (id),
+        target_id     text        REFERENCES users (id),
+        subject_kind  text        NOT NULL,
+        subject_id    text,
+        reason        text        NOT NULL,
+        note          text,
+        queue         text        NOT NULL,
+        status        text        NOT NULL DEFAULT 'open',
+        created_at    timestamptz NOT NULL,
+        decision_id   text
+      );
+      CREATE INDEX reports_open ON reports (queue, created_at) WHERE status = 'open';
+      CREATE INDEX reports_reporter ON reports (reporter_id, created_at);
+      CREATE TABLE hidden_items (
+        user_id       text        NOT NULL REFERENCES users (id),
+        subject_kind  text        NOT NULL,
+        subject_id    text        NOT NULL,
+        created_at    timestamptz NOT NULL,
+        PRIMARY KEY (user_id, subject_kind, subject_id)
+      );
+      CREATE TABLE decisions (
+        id           text        PRIMARY KEY,
+        report_id    text        NOT NULL REFERENCES reports (id),
+        reviewer_id  text        NOT NULL REFERENCES users (id),
+        target_id    text        REFERENCES users (id),
+        outcome      text        NOT NULL,
+        rule         text        NOT NULL,
+        decided_at   timestamptz NOT NULL,
+        until        timestamptz,
+        reversed_at  timestamptz
+      );
+      CREATE INDEX decisions_target ON decisions (target_id, decided_at);
+      CREATE TABLE appeals (
+        id            text        PRIMARY KEY,
+        decision_id   text        NOT NULL REFERENCES decisions (id),
+        appellant_id  text        NOT NULL REFERENCES users (id),
+        note          text,
+        status        text        NOT NULL DEFAULT 'open',
+        outcome       text,
+        reviewer_id   text        REFERENCES users (id),
+        created_at    timestamptz NOT NULL,
+        decided_at    timestamptz,
+        UNIQUE (decision_id, appellant_id)
+      );
+      CREATE INDEX appeals_open ON appeals (created_at) WHERE status = 'open';
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
