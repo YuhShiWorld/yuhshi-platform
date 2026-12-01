@@ -28,6 +28,7 @@ const DecisionsAboutMe = lazy(() => import('./Safety').then((m) => ({ default: m
 const GetHelpNow = lazy(() => import('./Help').then((m) => ({ default: m.GetHelpNow })));
 const AgeCheck = lazy(() => import('./Help').then((m) => ({ default: m.AgeCheck })));
 const PictureScreen = lazy(() => import('./Picture').then((m) => ({ default: m.PictureScreen })));
+const CoverScreen = lazy(() => import('./Picture').then((m) => ({ default: m.CoverScreen })));
 const AvatarMaker = lazy(() => import('./Picture').then((m) => ({ default: m.AvatarMaker })));
 const Storage = lazy(() => import('./Storage').then((m) => ({ default: m.Storage })));
 const SignOut = lazy(() => import('./SignOut').then((m) => ({ default: m.SignOut })));
@@ -63,6 +64,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'profile.username': 'username.title',
   'profile.picture': 'picture.title',
   'profile.avatar': 'avatar.title',
+  'profile.cover': 'cover.title',
 };
 
 function body(id: string, nav: Navigate): ReactNode {
@@ -112,6 +114,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <PictureScreen nav={nav} />;
     case 'profile.avatar':
       return <AvatarMaker nav={nav} />;
+    case 'profile.cover':
+      return <CoverScreen />;
     default:
       return null;
   }

@@ -4,7 +4,7 @@
  * Orbit ring, sparks, Human Spectrum backgrounds, the Fusion gradient and patterns. Glossy with round
  * gradients only (no lighting filters), flat on Lite. Every part comes from registers/avatars.v1.json.
  */
-import { avatars, isAvatarSpec as registerCheck, type AvatarParts } from '@yuhshi/registers';
+import { avatars, isAvatarSpec as registerCheck, isCoverSpec as coverCheck, type AvatarParts, type CoverParts } from '@yuhshi/registers';
 
 export type AvatarSpec = AvatarParts;
 
@@ -71,4 +71,51 @@ export function avatarSvg(spec: AvatarSpec, opts: { lite?: boolean; id?: string 
   const sparks = spec.sparks === 'few' ? [[78, 24, 6], [22, 84, 4], [84, 80, 3.5]] : spec.sparks === 'many' ? [[78, 24, 6], [22, 84, 4], [84, 80, 3.5], [20, 20, 4], [66, 10, 3], [90, 50, 3]] : [];
   if (sparks.length) art.push(`<g fill="#fff">${sparks.map(([x, y, r]) => star(x!, y!, r!)).join('')}</g>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${defs.join('')}</defs><g clip-path="url(#${id}c)">${art.join('')}</g></svg>`;
+}
+
+// ---------- Yuhshi cover (L26) ----------
+
+
+export type CoverSpec = CoverParts;
+export const isCoverSpec = coverCheck;
+export const defaultCover: CoverSpec = Object.fromEntries(Object.entries(avatars.cover.parts).map(([k, v]) => [k, v.default])) as CoverSpec;
+export function surpriseCover(random: () => number = Math.random): CoverSpec {
+  return Object.fromEntries(Object.entries(avatars.cover.parts).map(([k, v]) => [k, v.options[Math.floor(random() * v.options.length)]])) as CoverSpec;
+}
+
+/**
+ * A Yuhshi cover (3:1), drawn on the phone: a base colour or the Fusion gradient, Orbit paths, sparks and a
+ * pattern. With no spec, the "none" cover: the person's colour with one soft Orbit line. Under 2 KB, flat on Lite.
+ */
+export function coverSvg(spec: CoverSpec | null, opts: { lite?: boolean; hue?: string; id?: string } = {}): string {
+  const id = opts.id ?? 'c';
+  const defs: string[] = [];
+  const art: string[] = [];
+  const base = spec ? spec.base : null;
+  if (base === 'fusion' || (!base && !opts.hue)) {
+    defs.push(`<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5141D7"/><stop offset=".5" stop-color="#7860E8"/><stop offset="1" stop-color="#20C6B2"/></linearGradient>`);
+    art.push(`<rect width="300" height="100" fill="url(#${id}f)"/>`);
+  } else {
+    const colour = base ? C[base]! : opts.hue!;
+    art.push(`<rect width="300" height="100" fill="${base ? tint(colour, 0.25) : tint(colour, 0.55)}"/>`);
+  }
+  if (!spec) {
+    art.push('<path d="M-10 78C70 40 170 30 310 52" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"${defs.length ? `><defs>${defs.join('')}</defs>` : '>'}${art.join('')}</svg>`;
+  }
+  if (spec.pattern === 'dots') art.push('<g fill="#fff" opacity=".3">' + Array.from({ length: 12 }, (_, i) => `<circle cx="${12 + i * 25}" cy="${i % 2 ? 22 : 12}" r="2.2"/>`).join('') + '</g>');
+  if (spec.pattern === 'waves') art.push('<path d="M0 18q19-10 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0M0 32q19-10 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0" fill="none" stroke="#fff" stroke-width="2.5" opacity=".35"/>');
+  if (spec.pattern === 'rays') art.push('<g stroke="#fff" stroke-width="4" opacity=".22">' + [-50, -25, 0, 25, 50].map((a) => `<path d="M220 110L220 -60" transform="rotate(${a} 220 110)"/>`).join('') + '</g>');
+  const path = (d: string, w: number, o: number) => `<path d="${d}" fill="none" stroke="${C.horizon}" stroke-width="${w}" opacity="${o}"/>`;
+  if (spec.paths === 'orbit' || spec.paths === 'double') art.push(path('M-10 80C70 36 190 26 310 50', 3.5, 0.9));
+  if (spec.paths === 'double') art.push(path('M-10 92C90 60 200 58 310 74', 2.5, 0.7));
+  if (spec.paths === 'wave') art.push(path('M-10 70q40-30 80 0t80 0 80 0 80 0', 3.5, 0.9));
+  if (!opts.lite) {
+    defs.push(`<radialGradient id="${id}g" cx=".3" cy=".1" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>`);
+    art.push(`<rect width="300" height="100" fill="url(#${id}g)"/>`);
+  }
+  const star = (x: number, y: number, r: number) => `<path d="M${x} ${y - r}L${x + r * 0.3} ${y - r * 0.3}L${x + r} ${y}L${x + r * 0.3} ${y + r * 0.3}L${x} ${y + r}L${x - r * 0.3} ${y + r * 0.3}L${x - r} ${y}L${x - r * 0.3} ${y - r * 0.3}Z"/>`;
+  const pts = spec.sparks === 'few' ? [[240, 22, 7], [180, 70, 4], [280, 80, 4]] : spec.sparks === 'many' ? [[240, 22, 7], [180, 70, 4], [280, 80, 4], [130, 18, 5], [90, 52, 3], [205, 44, 3], [150, 88, 3]] : [];
+  if (pts.length) art.push(`<g fill="#fff">${pts.map(([x, y, r]) => star(x!, y!, r!)).join('')}</g>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><defs>${defs.join('')}</defs>${art.join('')}</svg>`;
 }

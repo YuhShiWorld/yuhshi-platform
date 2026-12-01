@@ -50,3 +50,14 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Avatars that copy the Yuhshi logo or real people | Members, Yuhshi's brand | Only Yuhshi's own shapes: leaf-wings (never the logo's three wings or emblem), no faces, skin tones or bodies (register `never`) |
 | Losing work offline | Members on weak connections | The choice and avatar are saved on the phone and sent through the outbox; a photo needs a connection and says so honestly |
 | Heavy downloads on Lite | Members with little data | Avatars are under 2 KB vectors drawn on the phone (tested for all 5,184 combinations), flat on Lite; photos 256 px on Lite |
+
+## Safety risk assessment (S1): Cover photo and Yuhshi cover (L26, W3)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A cover photo shows a home, street sign, school or plate | Members, especially young members | Cropped to 3:1, shrunk and re-encoded on the phone (no location or device data); Yuhshi's own scan checks it before anyone else sees it, and refused photos say why (for example contact details) |
+| A cover photo reaches people the member didn't choose | Members | "Who can see your cover photo" on the Cover screen (connected by default, everyone, only me); everyone else sees the Yuhshi cover or the plain cover; blocked people see nothing |
+| Covers used for contact details, ads or links off Yuhshi | Members, Yuhshi | The same picture rules as profile photos (`registers/photos.v1.json`, kind `cover`): contact details and off-platform links are refused |
+| Pressure to pay or show status through covers | Everyone | Every cover part is free and from `registers/avatars.v1.json` `cover`; no paid, ranked or gift-earned covers (test) |
+| Losing work offline | Members on weak connections | The cover choice and Yuhshi cover save on the phone and go through the outbox (`profile.cover_set`); a cover photo needs a connection and says so honestly |
+| Heavy downloads on Lite | Members with little data | Yuhshi covers are under 2 KB vectors drawn on the phone (all 288 combinations tested), flat on Lite; cover photos 600 px wide on Lite and load only when a profile is opened |

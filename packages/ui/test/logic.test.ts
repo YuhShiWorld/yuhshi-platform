@@ -65,3 +65,10 @@ describe('theme preference', () => {
     expect(resolveScheme('dark', 'light')).toBe('dark');
   });
 });
+
+import { handleText } from '../src/logic';
+describe('handleText', () => {
+  it('keeps the @ in front in any direction and wraps only after . or _', () => {
+    expect(handleText('ama.mensah')).toBe('⁦@ama.​mensah⁩');
+  });
+});

@@ -121,4 +121,22 @@ describe('the picture a person shows', () => {
     expect(await op(ama.sessionToken, 'profile.picture_set', kofi.userId, { use: 'initials' })).toMatchObject({ state: 'failed' });
     expect((await picture(ama, kofi)).json().shows).toBe('initials');
   });
+
+  it('covers: none by default, a Yuhshi cover for everyone signed in, the cover photo only for allowed viewers', async () => {
+    const ama = await member('ama@example.com', 'ama.m');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    expect((await picture(kofi, ama)).json().cover).toMatchObject({ shows: 'none', spec: null });
+    const cover = { base: 'fusion', paths: 'double', sparks: 'many', pattern: 'rays' };
+    expect(await op(ama.sessionToken, 'profile.cover_set', ama.userId, { use: 'yuhshi', cover })).toMatchObject({ state: 'delivered' });
+    expect((await picture(kofi, ama)).json().cover).toMatchObject({ shows: 'yuhshi', spec: cover });
+    const wide = Uint8Array.from([0xff, 0xd8, ...seg(0xdb, new Array(65).fill(1)), ...seg(0xc0, [8, ...be16(300), ...be16(900), 1, 1, 0x11, 0]), 0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 0x3f, 0, 0x11, 0xff, 0xd9]);
+    expect((await app.inject({ method: 'POST', url: '/v1/me/photos', headers: auth(ama.sessionToken), payload: { kind: 'cover', data: Buffer.from(wide).toString('base64') } })).json().status).toBe('shown');
+    await op(ama.sessionToken, 'profile.cover_set', ama.userId, { use: 'photo' });
+    expect((await picture(ama, ama)).json().cover).toMatchObject({ chosen: 'photo', shows: 'photo' });
+    expect((await picture(kofi, ama)).json().cover).toMatchObject({ shows: 'yuhshi' });
+    await app.inject({ method: 'POST', url: '/v1/me/photos/settings', headers: auth(ama.sessionToken), payload: { cover: 'everyone' } });
+    expect((await picture(kofi, ama)).json().cover).toMatchObject({ shows: 'photo' });
+    expect(await op(ama.sessionToken, 'profile.cover_set', ama.userId, { use: 'yuhshi', cover: { ...cover, base: 'gold' } })).toMatchObject({ state: 'failed' });
+    expect(await op(ama.sessionToken, 'profile.cover_set', kofi.userId, { use: 'none' })).toMatchObject({ state: 'failed' });
+  });
 });

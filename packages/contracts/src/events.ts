@@ -42,6 +42,7 @@ export const eventCatalog = {
   'exchange.media_expired': { version: 1, origin: 'server', module: 'social', description: 'Exchange media was deleted from servers after 90 days because it was not saved by both people (G9).' },
   'stamp.awarded': { version: 1, origin: 'server', module: 'social', description: 'A passport stamp was awarded after validation.' },
   'phrase.saved': { version: 1, origin: 'device', module: 'social', description: 'A phrase was saved to the phrasebook.' },
+  'profile.cover_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose their cover (photo, Yuhshi cover or none) and their Yuhshi cover parts. Never the photo itself (L26).' },
   'profile.picture_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose what others see as their picture (photo, Yuhshi avatar or initials) and their avatar parts. Never the photo itself (L26).' },
   'report.filed': { version: 1, origin: 'device', module: 'safety', description: 'A person reported a person or something they shared; it is hidden from the reporter at once and goes to the urgent or standard queue by reason.' },
   'block.added': { version: 1, origin: 'device', module: 'safety', description: 'A person blocked someone. Silent: the blocked person is never told.' },

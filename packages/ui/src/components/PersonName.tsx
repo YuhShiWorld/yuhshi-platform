@@ -14,10 +14,11 @@ export interface PersonNameProps {
 /** A person as others see them: the name they chose, with @username under it. The real name never appears here (L19). */
 export function PersonName({ displayName, username, fallback, size = 'card' }: PersonNameProps) {
   return (
-    <View style={{ gap: space.xxs, flexShrink: 1 }}>
+    // Both lines hug the start side (right in Arabic); the handle keeps left-to-right letter order without drifting to the far edge.
+    <View style={{ gap: space.xxs, flexShrink: 1, alignItems: 'flex-start' }}>
       <Text variant={size === 'section' ? 'heading.section' : 'heading.card'}>{displayName ?? fallback}</Text>
       {username ? (
-        <Text variant="body.secondary" tone="secondary" accessibilityLabel={`@${username}`} {...({ dir: 'ltr' } as object)}>
+        <Text variant="body.secondary" tone="secondary" style={{ maxWidth: '100%' }} accessibilityLabel={`@${username}`} {...({ dir: 'ltr' } as object)}>
           @{wrappableHandle(username)}
         </Text>
       ) : null}
