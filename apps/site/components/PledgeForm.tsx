@@ -64,7 +64,7 @@ export function PledgeForm({ countries }: Props) {
       </div>
       <div className="field">
         <label htmlFor={`${id}-email`}>Email</label>
-        <input id={`${id}-email`} name="email" type="email" autoComplete="email" inputMode="email" placeholder="name@example.com" required aria-invalid={err?.field === 'email'} />
+        <input id={`${id}-email`} name="email" type="email" autoComplete="email" inputMode="email" required aria-invalid={err?.field === 'email'} />
         {err?.field === 'email' && <p className="error">{err.message}</p>}
       </div>
       <label className="check">

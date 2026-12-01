@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { PixelRatio, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { borderWidth, iconSize, radius, space, touchTarget } from '@yuhshi/tokens';
+import { borderWidth, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
 import { Banner, Icon, IconButton, Text, useTheme, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
@@ -70,9 +70,9 @@ export function SyncPill({ onPress }: { onPress: () => void }) {
         minHeight: touchTarget.min,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.xs,
-        paddingHorizontal: space.md,
-        borderRadius: radius.full,
+        gap: parts.chip.gap,
+        paddingHorizontal: parts.chip.paddingInline,
+        borderRadius: parts.chip.radius,
         flexShrink: 1,
         backgroundColor: pressed ? colors.background.secondary : 'transparent',
       })}
@@ -214,7 +214,7 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
               backgroundColor: pressed ? colors.background.secondary : 'transparent',
             })}
           >
-            <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: radius.full, backgroundColor: on ? colors.background.secondary : 'transparent' }}>
+            <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? colors.background.secondary : 'transparent' }}>
               <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} color={on ? colors.brand.text : colors.text.secondary} />
             </View>
             {compact ? null : (
@@ -236,10 +236,10 @@ export function Page({ children, testID }: { children: ReactNode; testID?: strin
     <ScrollView
       testID={testID}
       style={{ flex: 1, backgroundColor: colors.background.main }}
-      contentContainerStyle={{ flexGrow: 1, paddingVertical: space.lg }}
+      contentContainerStyle={{ flexGrow: 1, paddingVertical: parts.page.edge }}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: space.lg }}>{children}</View>
+      <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: parts.page.sectionGap }}>{children}</View>
     </ScrollView>
   );
 }
@@ -250,7 +250,7 @@ export function Section({ title, hint, children }: { title?: string; hint?: stri
   return (
     <View style={{ gap: space.xs }}>
       {title ? (
-        <View style={{ paddingHorizontal: space.lg, gap: space.xxs }}>
+        <View style={{ paddingHorizontal: parts.page.edge, gap: space.xxs }}>
           <Text variant="heading.card">{title}</Text>
           {hint ? <Text variant="body.secondary" tone="secondary">{hint}</Text> : null}
         </View>
@@ -261,5 +261,5 @@ export function Section({ title, hint, children }: { title?: string; hint?: stri
 }
 
 export function Padded({ children }: { children: ReactNode }) {
-  return <View style={{ paddingHorizontal: space.lg, gap: space.md }}>{children}</View>;
+  return <View style={{ paddingHorizontal: parts.page.edge, gap: parts.page.stackGap }}>{children}</View>;
 }

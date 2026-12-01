@@ -2,7 +2,7 @@
  * Pure styling and behaviour rules for components. Kept separate from rendering
  * so every rule (contrast, labels, sizes) is unit-tested.
  */
-import { bestTextOn, contrastRatio, maxFontScale, touchTarget, type ColorTheme } from '@yuhshi/tokens';
+import { bestTextOn, contrastRatio, control, maxFontScale, touchTarget, type ColorTheme } from '@yuhshi/tokens';
 import type { IconName } from '@yuhshi/icons';
 import type { SyncState } from '@yuhshi/contracts';
 
@@ -33,7 +33,7 @@ export function buttonColors(c: ColorTheme, variant: ButtonVariant): ButtonColor
 }
 
 /** Height per size; both meet the minimum touch target. */
-export const buttonHeight: Record<ButtonSize, number> = { md: touchTarget.comfortable, sm: touchTarget.min };
+export const buttonHeight: Record<ButtonSize, number> = { md: control.height, sm: touchTarget.min };
 
 /** Contrast of a button's text against what is actually behind it. */
 export function buttonContrast(c: ColorTheme, variant: ButtonVariant): number {

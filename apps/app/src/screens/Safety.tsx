@@ -9,7 +9,7 @@ import { newId, type DecisionAboutMe, type MyReport } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { reportReason, safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, EmptyState, Row, Skeleton, Text, TextField, Waiting, wrappableHandle } from '@yuhshi/ui';
+import { Banner, Button, Choice, EmptyState, HandleField, Row, Skeleton, Text, TextField, Waiting, wrappableHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
@@ -84,14 +84,11 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
     <Page testID="report">
       <Padded>
         <View style={{ gap: space.lg }}>
-          <TextField
+          <HandleField
             label={w.t('safety.who')}
             value={username}
             onChangeText={setUsername}
-            error={errors.who}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="@username"
+            status={errors.who ? { state: 'problem', message: errors.who } : { state: 'idle' }}
             testID="report-username"
           />
           <Choice

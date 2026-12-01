@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { radius, space } from '@yuhshi/tokens';
+import { radius, space, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -25,11 +25,12 @@ export function Banner({ tone, icon, message, action, testID }: BannerProps) {
       style={{
         flexDirection: 'row',
         alignItems: 'flex-start',
-        gap: space.sm,
-        padding: space.md,
-        borderRadius: radius.md,
+        gap: parts.notice.gap,
+        paddingVertical: parts.notice.paddingBlock,
+        paddingHorizontal: parts.notice.paddingInline,
+        borderRadius: parts.notice.radius,
         backgroundColor: colors.background.secondary,
-        borderStartWidth: space.xs,
+        borderStartWidth: parts.notice.accent,
         borderStartColor: c.fill,
       }}
     >

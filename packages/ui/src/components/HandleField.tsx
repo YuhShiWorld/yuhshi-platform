@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { borderWidth, radius, space, touchTarget, typography } from '@yuhshi/tokens';
+import { borderWidth, control, radius, space, touchTarget, typography } from '@yuhshi/tokens';
 import { USERNAME_MAX, normaliseUsername } from '@yuhshi/contracts';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
@@ -40,19 +40,19 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
   const message = status.state === 'idle' ? hint : status.message;
   const tone = status.state === 'free' ? colors.state.success.text : problem ? colors.state.error.text : colors.text.secondary;
   return (
-    <View style={{ gap: space.xs }}>
-      <Text variant="label.control">{label}</Text>
+    <View style={{ gap: control.fieldGap }}>
+      <Text variant={control.label} tone="primary">{label}</Text>
       <View
         // A username reads left to right in every language, so the "@" always sits on its left.
         style={{
           flexDirection: rtl ? 'row-reverse' : 'row',
           alignItems: 'center',
-          minHeight: touchTarget.comfortable,
-          borderRadius: radius.md,
-          borderWidth: focused || problem ? borderWidth.focus : borderWidth.control,
+          minHeight: control.height,
+          borderRadius: control.radius,
+          borderWidth: focused || problem ? borderWidth.focus : control.borderWidth,
           borderColor,
           backgroundColor: colors.background.card,
-          paddingHorizontal: space.md,
+          paddingHorizontal: control.paddingInline,
           gap: space.xxs,
         }}
       >
@@ -84,7 +84,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
       {message ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }} accessibilityLiveRegion="polite" accessible testID={`${testID}-status`}>
           {problem ? <Icon name="failed" size={16} color={tone} /> : null}
-          <Text variant="meta.footnote" color={tone} style={{ flexShrink: 1 }}>
+          <Text variant={control.hint} color={tone} style={{ flexShrink: 1 }}>
             {message}
           </Text>
         </View>
@@ -104,7 +104,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
                   minHeight: touchTarget.min,
                   justifyContent: 'center',
                   paddingHorizontal: space.md,
-                  borderRadius: radius.sm,
+                  borderRadius: control.radius,
                   borderWidth: borderWidth.control,
                   borderColor: colors.border.control,
                   backgroundColor: pressed ? colors.background.secondary : colors.background.card,
