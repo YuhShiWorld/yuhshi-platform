@@ -96,3 +96,14 @@ select, input[type='email'] {
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
+
+.store-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-space-lg); }
+.store-item { border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-lg); padding: var(--yh-space-lg); display: grid; gap: var(--yh-space-sm); background: var(--yh-background-card); }
+.store-item h3 code { font-size: inherit; overflow-wrap: anywhere; }
+.store-item p { color: var(--yh-text-secondary); }
+.store-item dl { display: grid; gap: var(--yh-space-xxs) var(--yh-space-lg); grid-template-columns: minmax(7rem, max-content) 1fr; margin: 0; font-size: var(--yh-type-body-secondary-size); }
+.store-item dt { font-weight: 600; }
+.store-item dd { margin: 0; color: var(--yh-text-secondary); }
+.fact-list code { overflow-wrap: anywhere; }
+.note { color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); }
+@media (max-width: 30rem) { .store-item dl, .facts dl { grid-template-columns: 1fr; } .store-item dd, .facts dd { margin-block-end: var(--yh-space-xs); } }

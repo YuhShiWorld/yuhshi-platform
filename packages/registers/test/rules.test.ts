@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 
 const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
@@ -119,6 +119,10 @@ describe('rule "breadcrumbs"', () => {
     const parents = breadcrumbs.parents as Record<string, string | null>;
     for (const p of addresses.pages.filter((x) => x.status === 'live' && x.id !== 'home')) expect(parents[p.id], p.id).toBeTruthy();
     expect(trail('facts').map((c) => c.id)).toEqual(['home', 'facts']);
+  });
+  it('every live page has a breadcrumb label in every site language (never its id)', () => {
+    const labels = breadcrumbs.labels as Record<string, Record<string, string>>;
+    for (const p of addresses.pages.filter((x) => x.status === 'live')) for (const l of siteLanguages) expect(labels[p.id]?.[l], `${p.id} ${l}`).toBeTruthy();
   });
 });
 
@@ -471,5 +475,20 @@ describe('rule "coverage": provider directory for all 195 countries (L21 phase 2
     for (const id of Object.keys(coverage.howSure)) expect(ids.has(id), id).toBe(true);
     for (const s of Object.values(coverage.howSure)) expect(['listed', 'listed-recheck', 'provider-claim', 'secondary']).toContain(s.level);
     for (const slot of Object.keys(coverage.slots)) expect(coverage.summary[slot as keyof typeof coverage.summary]).toBe(Object.values(coverage.countries).filter((x) => 'partners' in x[slot as keyof typeof x]).length);
+  });
+});
+
+describe('rule "storage" history (Cookies page)', () => {
+  it('records when every item was added or changed, for items that exist, newest first', () => {
+    const names = new Set(storage.items.map((i) => i.name));
+    const changes = storageChanges();
+    for (const c of changes) {
+      expect(c.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(c.change.en, c.date).toBeTruthy();
+      for (const i of c.items) expect(names.has(i), i).toBe(true);
+    }
+    for (const n of names) expect(storageItemChanged(n), n).toBeTruthy();
+    expect(changes.map((c) => c.date)).toEqual([...changes.map((c) => c.date)].sort().reverse());
+    expect(storageItemChanged('yuhshi.db:outbox')).toBe('2026-12-01');
   });
 });

@@ -89,4 +89,5 @@ export const platform: Platform = {
     open: () => {},
   },
   noindex: () => {},
+  setTitle: () => {},
 };

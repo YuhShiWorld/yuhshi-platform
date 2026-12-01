@@ -144,6 +144,22 @@ export function storageItem(name: string): StorageItem | undefined {
   return storage.items.find((i) => i.name === name);
 }
 
+export interface StorageChange {
+  date: string;
+  items: string[];
+  change: Record<string, string>;
+}
+
+/** The storage register's history, newest first (Cookies page: "the date it last changed and the history of changes"). */
+export function storageChanges(): StorageChange[] {
+  return [...((storage as { changes?: StorageChange[] }).changes ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** When an item last changed, from the history. */
+export function storageItemChanged(name: string): string | undefined {
+  return storageChanges().find((c) => c.items.includes(name))?.date;
+}
+
 export type Screen = (typeof navigation.screens)[number];
 
 /** Where Back goes when there is no history: the register parent (Navigation Framework, rule "navigation"). */

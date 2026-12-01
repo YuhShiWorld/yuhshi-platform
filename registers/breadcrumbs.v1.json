@@ -4,7 +4,9 @@
  "parents": {
   "home": null,
   "facts": "home",
-  "contact": "home"
+  "contact": "home",
+  "cookies": "home",
+  "privacy-choices": "home"
  },
  "labels": {
   "home": {
@@ -15,6 +17,12 @@
   },
   "contact": {
    "en": "Contact"
+  },
+  "cookies": {
+   "en": "Cookies"
+  },
+  "privacy-choices": {
+   "en": "Privacy choices"
   }
  }
 }

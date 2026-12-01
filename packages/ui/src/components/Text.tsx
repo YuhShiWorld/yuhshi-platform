@@ -20,6 +20,8 @@ const headingVariants: TypographyToken[] = ['display.hero', 'heading.screen', 'h
 export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', style, ...rest }: TextProps) {
   const { colors, rtl } = useTheme();
   const t = typography[variant];
+  // A caller can pin the direction (usernames and addresses always read left to right).
+  const pinned = (rest as { dir?: 'ltr' | 'rtl' }).dir;
   const base: TextStyle = {
     fontFamily: fontFamilyFor(t.fontWeight),
     fontWeight: String(t.fontWeight) as TextStyle['fontWeight'],
@@ -29,7 +31,7 @@ export function Text({ variant = 'body.primary', tone = 'primary', color, align 
     textAlign: align,
     // In a right-to-left language every line starts on the right, even one that opens with a Latin word
     // ("Yuhshi …"); otherwise the script decides, so a phrase in Arabic still reads right to left.
-    writingDirection: rtl ? 'rtl' : 'auto',
+    writingDirection: pinned ?? (rtl ? 'rtl' : 'auto'),
     ...('tabularNums' in t && t.tabularNums ? { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] } : {}),
   };
   return (

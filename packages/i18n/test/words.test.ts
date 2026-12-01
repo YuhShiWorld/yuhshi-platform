@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { placeholders } from '@yuhshi/registers';
-import { TAGLINE } from '@yuhshi/contracts';
+import { personNameMessages, TAGLINE, usernameMessages } from '@yuhshi/contracts';
 import { ar, chooseableLanguages, directionOf, en, LANGUAGES, pickLanguage, words, type WordKey } from '../src/index';
 
 const PACKS = { en, ar } as Record<string, Record<string, string>>;
@@ -55,5 +55,10 @@ describe('screen words (W3, L6)', () => {
     expect(e.size(20 * 1024 * 1024)).toBe('20 MB');
     expect(e.size(1536)).toBe('1.5 KB');
     expect(e.country('ng')).toBe('Nigeria');
+  });
+
+  it('has words for every reason a username or a name can be refused, matching the English source', () => {
+    for (const r of Object.keys(usernameMessages)) expect(en[`handle.reason.${r}` as WordKey], r).toBe(usernameMessages[r as keyof typeof usernameMessages]);
+    for (const r of Object.keys(personNameMessages)) expect(en[`names.reason.${r}` as WordKey], r).toBe(personNameMessages[r as keyof typeof personNameMessages]);
   });
 });

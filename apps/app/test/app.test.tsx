@@ -75,7 +75,7 @@ describe('the app (W3)', () => {
     const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
     const email = await screen.findByLabelText('Email');
-    expect(screen.getByText('The world, person to person.')).toBeTruthy();
+    expect(screen.getAllByText('The world, person to person.').length).toBeGreaterThan(0);
     fireEvent.change(email, { target: { value: 'not-an-email' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
     expect(await screen.findByText('Enter an email address like name@example.com.')).toBeTruthy();
@@ -183,4 +183,71 @@ describe('the app (W3)', () => {
     expect(raw).not.toContain('Akwaaba');
     expect(raw).toContain('"locked":true');
   });
+
+  it('Quick hide covers Yuhshi at once with a neutral screen and clears nothing', async () => {
+    const { device } = await signedInApp('/settings');
+    fireEvent.click(screen.getByRole('button', { name: 'Quick hide' }));
+    expect(screen.getByTestId('neutral-screen')).toBeTruthy();
+    expect(device.title).toBe('New tab');
+    expect(screen.queryByText('Yuhshi')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('link', { name: /Storage and privacy choices/ });
+    await waitFor(() => expect(device.title).toBe('Settings · Yuhshi'));
+    // Esc twice from a keyboard.
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByTestId('neutral-screen')).toBeTruthy();
+    expect(device.prefsMap.get('yuh_country')).toBe('NG');
+  });
+
+  it('sets the names people see, checked on the device first', async () => {
+    const { api } = await signedInApp('/profile/names');
+    const display = await screen.findByLabelText('Name people see');
+    fireEvent.change(display, { target: { value: 'call me +234 801 234 5678' } });
+    fireEvent.change(screen.getByLabelText('Your real name'), { target: { value: 'Ama Mensah' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save names' }));
+    expect(await screen.findByText('Names cannot hold email addresses, web addresses or phone numbers.')).toBeTruthy();
+    expect(api.calls.some((c) => c.method === 'POST' && c.path === '/v1/me/names')).toBe(false);
+    fireEvent.change(display, { target: { value: 'Ama' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save names' }));
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+  });
+
+  it('chooses a username in the one handle box, with suggestions when it is taken', async () => {
+    const { api } = await signedInApp('/profile/username');
+    const box = await screen.findByLabelText('Your username');
+    fireEvent.change(box, { target: { value: 'a' } });
+    expect(await screen.findByText('Use at least 3 characters.')).toBeTruthy();
+    fireEvent.change(box, { target: { value: 'taken' } });
+    expect(await screen.findByText('That username is taken. Try one of these.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '@taken_ng' }));
+    await waitFor(() => expect(screen.getByTestId('handle-status').textContent).toBe('@taken_ng is free.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use this username' }));
+    expect(await screen.findByText('Your username is @taken_ng.')).toBeTruthy();
+    expect(api.user.username).toBe('taken_ng');
+  });
+
+  it('clears my settings only, never waiting work or drafts, and links to what is kept', async () => {
+    const { device, api } = await signedInApp('/settings/storage');
+    const { Outbox } = await import('@yuhshi/sync');
+    device.setConnection('offline');
+    await new Outbox(device.store, { ownerId: api.user.userId, lite: false }).add({ type: 'phrase.saved', subject: 'phr_01JD3Z8K7Q2M4N5P6R7S8T9V0W', priority: 'essential' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear my settings' }));
+    fireEvent.click(screen.getByTestId('confirm-clear-settings'));
+    expect(await screen.findByText('Your settings on this device are cleared.')).toBeTruthy();
+    expect(device.prefsMap.has('yuh_country')).toBe(false);
+    expect(device.prefsMap.has('yuh_lang')).toBe(false);
+    expect(await device.store.all('outbox')).toHaveLength(1);
+    expect(screen.getByText('What Yuhshi keeps and why')).toBeTruthy();
+  });
+
+  it('shows the footer with the live legal pages and the company line', async () => {
+    await signedInApp('/settings');
+    const footer = await screen.findByTestId('footer');
+    expect(footer.textContent).toContain('Cookies');
+    expect(footer.textContent).toContain('Privacy choices');
+    expect(footer.textContent).toContain('CruxOmni Group');
+    expect(footer.textContent).toContain('The world, person to person.');
+  });
 });
+

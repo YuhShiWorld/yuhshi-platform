@@ -20,6 +20,7 @@ import { AppProvider, useApp } from './context';
 // Signed-out screens load only for people who are signed out.
 const SignIn = lazy(() => import('./screens/SignIn').then((m) => ({ default: m.SignIn })));
 import { Shell } from './screens/Shell';
+import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
   const initial = useMemo(() => readSettings(platform), [platform]);
@@ -65,7 +66,8 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
 }
 
 function Root({ ready }: { ready: boolean }) {
-  const { snap, w } = useApp();
+  const { snap, w, hidden } = useApp();
+  useQuickHideKeys();
   const { colors, scheme } = useTheme();
   const body =
     !ready || snap.status === 'starting' ? (
@@ -83,7 +85,11 @@ function Root({ ready }: { ready: boolean }) {
     // The whole app reads in the language's direction; on the web this is also set on <html dir>.
     <View style={{ flex: 1, backgroundColor: colors.background.main }} {...{ dir: w.dir, lang: w.lang }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      {body}
+      {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
+      <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>
+        {body}
+      </View>
+      {hidden ? <NeutralScreen /> : null}
     </View>
   );
 }

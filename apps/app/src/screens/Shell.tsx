@@ -23,6 +23,8 @@ const Security = lazy(() => import('./Security').then((m) => ({ default: m.Secur
 const Storage = lazy(() => import('./Storage').then((m) => ({ default: m.Storage })));
 const SignOut = lazy(() => import('./SignOut').then((m) => ({ default: m.SignOut })));
 const LanguageCountry = lazy(() => import('./LanguageCountry').then((m) => ({ default: m.LanguageCountry })));
+const Names = lazy(() => import('./Names').then((m) => ({ default: m.Names })));
+const Username = lazy(() => import('./Username').then((m) => ({ default: m.Username })));
 
 export interface Navigate {
   open(id: string): void;
@@ -41,6 +43,8 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.security': 'settings.security',
   'settings.storage': 'settings.storage',
   'settings.sign-out': 'signOut.title',
+  'profile.names': 'names.title',
+  'profile.username': 'username.title',
 };
 
 function body(id: string, nav: Navigate): ReactNode {
@@ -68,13 +72,17 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Storage />;
     case 'settings.sign-out':
       return <SignOut nav={nav} />;
+    case 'profile.names':
+      return <Names nav={nav} />;
+    case 'profile.username':
+      return <Username nav={nav} />;
     default:
       return null;
   }
 }
 
 export function Shell() {
-  const { w, platform } = useApp();
+  const { w, platform, setHidden, hidden } = useApp();
   const { colors } = useTheme();
   const wide = useWide();
   const [notFound, setNotFound] = useState(() => platform.kind === 'web' && !screenForPath(platform.location.path()));
@@ -86,6 +94,10 @@ export function Shell() {
 
   // Keep the address bar in step with the screen (web).
   const here = current(state);
+  // Page head: the browser tab says which screen this is (signed-in screens are never indexed).
+  useEffect(() => {
+    platform.setTitle(notFound ? `${w.t('notFound.title')} · Yuhshi` : `${w.t(TITLE_KEYS[here]!)} · Yuhshi`);
+  }, [here, notFound, platform, w, hidden]);
   useEffect(() => {
     if (notFound) return;
     const path = screen(here).path;
@@ -146,7 +158,23 @@ export function Shell() {
     return (
       // Each tab keeps its top screen alive, so switching back restores scroll and choices.
       <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
-        <TopBar title={title} back={backTo ? { label: backTo, onPress: nav.back } : undefined} onSync={() => nav.open('settings.storage')} />
+        <TopBar
+          title={title}
+          back={backTo ? { label: backTo, onPress: nav.back } : undefined}
+          onSync={() => nav.open('settings.storage')}
+          onQuickHide={() => setHidden(true)}
+          crumbs={stack.map((sid, i) => ({
+            label: w.t(TITLE_KEYS[sid]!),
+            ...(i < stack.length - 1
+              ? {
+                  onPress: () => {
+                    replaceNext.current = true;
+                    setState((old) => ({ ...old, stacks: { ...old.stacks, [tab]: stack.slice(0, i + 1) } }));
+                  },
+                }
+              : {}),
+          }))}
+        />
         <ConnectionBannerSlot />
         <View style={{ flex: 1 }}>
           <Suspense fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>

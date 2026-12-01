@@ -2,6 +2,7 @@ import { languageInfo } from '@yuhshi/i18n';
 import { Row } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
+import { Footer } from '../components/Footer';
 import type { Navigate } from './Shell';
 
 export function Settings({ nav }: { nav: Navigate }) {
@@ -17,6 +18,7 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="storage" title={w.t('settings.storage')} detail={snap.outbox.waiting ? w.tn('sync.waiting', snap.outbox.waiting) : w.t('sync.allSent')} onPress={() => nav.open('settings.storage')} testID="open-storage" />
         <Row icon="leave" title={w.t('settings.signOut')} onPress={() => nav.open('settings.sign-out')} testID="open-sign-out" />
       </Section>
+      <Footer />
     </Page>
   );
 }

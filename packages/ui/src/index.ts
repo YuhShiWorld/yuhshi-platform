@@ -18,3 +18,7 @@ export * from './components/Waiting';
 export * from './components/Row';
 export * from './components/Choice';
 export * from './components/Banner';
+export * from './components/HandleField';
+export * from './components/NameLabel';
+export * from './components/PersonName';
+export * from './components/Skeleton';

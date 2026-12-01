@@ -2,7 +2,8 @@ import { createContext, useContext, useMemo, useState, useSyncExternalStore, typ
 import { directionOf, words, type Words } from '@yuhshi/i18n';
 import { currencyFor } from '@yuhshi/registers';
 import type { Platform } from './platform';
-import { liteOn, writeSetting, type DeviceSettings, type Prefs } from './settings';
+import { liteOn, readSettings, writeSetting, type DeviceSettings, type Prefs } from './settings';
+import type { PrefName } from './platform';
 import type { AppSession, Snapshot } from './session';
 
 export interface AppContextValue {
@@ -22,6 +23,11 @@ export interface AppContextValue {
   rememberSignIn(way: string): void;
   /** Phones need a restart to switch reading direction. */
   restartNeeded: boolean;
+  /** Quick hide (YuhSafe): a neutral screen at once; nothing is cleared. */
+  hidden: boolean;
+  setHidden(on: boolean): void;
+  /** Clear my settings: language, country, display and "Last used" on this device. Never waiting work or drafts. */
+  clearSettings(): void;
 }
 
 const Ctx = createContext<AppContextValue | null>(null);
@@ -39,6 +45,7 @@ export function AppProvider({ platform, session, initial, children }: { platform
   const [prefs, setPrefsState] = useState(initial.prefs);
   const [lastSignIn, setLast] = useState(initial.lastSignIn);
   const [restartNeeded, setRestart] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const lowMemory = useMemo(() => platform.lowMemory(), [platform]);
 
   const value = useMemo<AppContextValue>(() => {
@@ -76,8 +83,19 @@ export function AppProvider({ platform, session, initial, children }: { platform
         writeSetting(platform, 'yuh_last_signin', way);
       },
       restartNeeded,
+      hidden,
+      setHidden,
+      clearSettings() {
+        for (const name of ['yuh_lang', 'yuh_country', 'yuh_prefs', 'yuh_last_signin'] as PrefName[]) platform.prefs.remove(name);
+        const fresh = readSettings(platform);
+        setLangState(fresh.lang);
+        setCountryState(fresh.country);
+        setPrefsState(fresh.prefs);
+        setLast(null);
+        if (platform.applyLanguage(fresh.lang, directionOf(fresh.lang))) setRestart(true);
+      },
     };
-  }, [platform, session, snap, lang, country, prefs, lowMemory, lastSignIn, restartNeeded]);
+  }, [platform, session, snap, lang, country, prefs, lowMemory, lastSignIn, restartNeeded, hidden]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
