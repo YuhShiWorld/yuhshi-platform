@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
-import { TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { buildServer } from '../src/server';
 
 let db: Db;
@@ -10,8 +10,12 @@ let app: FastifyInstance;
 let mail: TestEmailProvider;
 let age: TestAgeCheckProvider;
 let clock = new Date('2026-11-28T12:00:00.000Z');
+let vault: MemoryVault;
+let calls: Array<{ url: string }>;
 
 beforeEach(async () => {
+  vault = new MemoryVault();
+  calls = [];
   clock = new Date('2026-11-28T12:00:00.000Z');
   db = await pgliteDb();
   await migrate(db);
@@ -22,6 +26,8 @@ beforeEach(async () => {
     providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider() },
     siteOrigin: 'https://yuhshi.com',
     now: () => clock,
+    vault,
+    fetch: async (url) => (calls.push({ url }), { ok: true, status: 200 }),
   });
 });
 afterEach(async () => {
@@ -323,6 +329,53 @@ describe('real name and display name (L19)', () => {
     expect(again.statusCode).toBe(409);
     const nick = await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(ama.sessionToken), payload: { displayName: 'Sunny' } });
     expect(nick.json()).toMatchObject({ ok: true, changed: ['displayName'] });
+  });
+});
+
+describe('connections, private side (owner request 2026-12-01)', () => {
+  it('is invisible to people who are not staff', async () => {
+    const ama = await signIn();
+    const res = await app.inject({ url: '/internal/v1/connections', headers: auth(ama.sessionToken) });
+    expect(res.statusCode).toBe(404);
+  });
+  it('lets the owner paste keys once, test, then switch countries on, test before live, without ever showing a key', async () => {
+    const owner = await signIn('owner@example.com');
+    await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{owner}', now())", [owner.userId]);
+    const h = auth(owner.sessionToken);
+    const list = (await app.inject({ url: '/internal/v1/connections', headers: h })).json();
+    const stripe = list.connectors.find((c: { id: string }) => c.id === 'stripe');
+    expect(stripe.fields.map((f: { id: string }) => f.id)).toEqual(['secretKey', 'webhookSecret']);
+    expect(stripe.environments.test.ready).toBe(false);
+
+    const early = await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/countries', headers: h, payload: { countries: ['US'] } });
+    expect(early.statusCode).toBe(409);
+    const wrong = await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/keys', headers: h, payload: { fields: { password: 'x' } } });
+    expect(wrong.statusCode).toBe(422);
+    await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/keys', headers: h, payload: { fields: { secretKey: 'sk_test_abc', webhookSecret: 'whsec_abc' } } });
+    expect(await vault.get('connections/stripe/test/secretKey')).toBe('sk_test_abc');
+
+    const tested = (await app.inject({ method: 'POST', url: '/internal/v1/connections/stripe/test/test', headers: h })).json();
+    expect(tested).toMatchObject({ passed: true });
+    expect(calls[0]).toMatchObject({ url: 'https://api.stripe.com/v1/balance' });
+    const notCovered = await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/countries', headers: h, payload: { countries: ['NG'] } });
+    expect(notCovered.statusCode).toBe(422);
+    expect((await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/test/countries', headers: h, payload: { countries: ['us'] } })).json()).toMatchObject({ countriesOn: ['US'] });
+
+    await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/live/keys', headers: h, payload: { fields: { secretKey: 'sk_live_abc', webhookSecret: 'whsec_live' } } });
+    await app.inject({ method: 'POST', url: '/internal/v1/connections/stripe/live/test', headers: h });
+    expect((await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/live/countries', headers: h, payload: { countries: ['US'] } })).statusCode).toBe(200);
+
+    const after = JSON.stringify((await app.inject({ url: '/internal/v1/connections', headers: h })).json());
+    const log = JSON.stringify((await app.inject({ url: '/v1/streams/connections', headers: h })).json());
+    for (const text of [after, log]) expect(text).not.toMatch(/sk_test_abc|sk_live_abc|whsec_abc|whsec_live/);
+  });
+  it('needs a confirmation by hand for partners without an automatic test', async () => {
+    const owner = await signIn('owner2@example.com');
+    await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{connections}', now())", [owner.userId]);
+    const h = auth(owner.sessionToken);
+    await app.inject({ method: 'PUT', url: '/internal/v1/connections/smile-id/test/keys', headers: h, payload: { fields: { partnerId: '123', apiKey: 'k' } } });
+    expect((await app.inject({ method: 'POST', url: '/internal/v1/connections/smile-id/test/test', headers: h })).json()).toMatchObject({ passed: false });
+    expect((await app.inject({ method: 'POST', url: '/internal/v1/connections/smile-id/test/test', headers: h, payload: { confirmedByHand: true } })).json()).toMatchObject({ passed: true });
   });
 });
 

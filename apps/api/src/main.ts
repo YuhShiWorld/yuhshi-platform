@@ -6,7 +6,8 @@ import { buildServer } from './server';
 const url = process.env.DATABASE_URL;
 const production = process.env.NODE_ENV === 'production';
 if (!url && production) throw new Error('DATABASE_URL is required in production');
-// Real partners (email sending, age checks, payments, text messages) are connected through the
+// Partner keys live in Google Secret Manager (connections register); the owner adds them on the
+// private Connections page. Real partners (email sending, age checks, payments, text messages) are connected through the
 // provider layer when their contracts are signed; test providers never serve real people.
 if (production) throw new Error('Real providers are not connected yet: production start is blocked until they are (L4).');
 const db = url ? postgresDb(url) : await pgliteDb();
@@ -15,6 +16,7 @@ const app = await buildServer({
   db,
   providers: { email: new TestEmailProvider(), ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider() },
   siteOrigin: process.env.SITE_ORIGIN ?? 'https://yuhshi.com',
+  ownerUserIds: (process.env.YUHSHI_OWNER_USER_IDS ?? '').split(',').filter(Boolean),
   logger: true,
 });
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

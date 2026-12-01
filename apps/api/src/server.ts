@@ -1,13 +1,14 @@
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { API_VERSION, apiError, errorCodes, type ApiError, type ErrorCode } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import type { Providers } from '@yuhshi/providers';
+import { MemoryVault, type Fetch, type Providers, type SecretVault } from '@yuhshi/providers';
 import { identityModule } from './modules/identity';
 import { platformModule } from './modules/platform';
 import { syncModule } from './modules/sync';
 import { usernamesModule } from './modules/usernames';
 import { ageModule } from './modules/age';
 import { namesModule } from './modules/names';
+import { connectionsModule } from './modules/connections';
 
 export interface AppOptions {
   db: Db;
@@ -16,6 +17,12 @@ export interface AppOptions {
   siteOrigin: string;
   now?: () => Date;
   logger?: boolean;
+  /** Where partner keys are kept (Google Secret Manager in production). */
+  vault?: SecretVault;
+  /** Owner accounts that can open the private side before any staff exist. */
+  ownerUserIds?: string[];
+  /** For "Test connection" calls to partners. */
+  fetch?: Fetch;
 }
 
 export interface AppContext extends Required<Omit<AppOptions, 'logger'>> {}
@@ -32,7 +39,15 @@ export function fail(reply: FastifyReply, code: ErrorCode, message: string, extr
  */
 export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 256 * 1024 });
-  const ctx: AppContext = { db: opts.db, providers: opts.providers, siteOrigin: opts.siteOrigin, now: opts.now ?? (() => new Date()) };
+  const ctx: AppContext = {
+    db: opts.db,
+    providers: opts.providers,
+    siteOrigin: opts.siteOrigin,
+    now: opts.now ?? (() => new Date()),
+    vault: opts.vault ?? new MemoryVault(),
+    ownerUserIds: opts.ownerUserIds ?? [],
+    fetch: opts.fetch ?? ((url, init) => fetch(url, init)),
+  };
 
   app.addHook('onSend', async (_req, reply) => {
     reply.header('Yuhshi-Api-Version', API_VERSION);
@@ -53,5 +68,6 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(ageModule(ctx));
   await app.register(namesModule(ctx));
   await app.register(syncModule(ctx));
+  await app.register(connectionsModule(ctx));
   return app;
 }

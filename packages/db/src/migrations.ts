@@ -112,6 +112,30 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN real_name_changed_at timestamptz;
     `,
   },
+  {
+    id: '005_connections',
+    sql: `
+      -- Staff roles for Yuhshi's private side, and the state of every partner connection.
+      -- Keys never live here: only which fields are filled (the vault holds the values).
+      CREATE TABLE staff (
+        user_id  text        PRIMARY KEY REFERENCES users (id),
+        roles    text[]      NOT NULL,
+        added_at timestamptz NOT NULL
+      );
+      CREATE TABLE connections (
+        connector_id  text        NOT NULL,
+        environment   text        NOT NULL CHECK (environment IN ('test', 'live')),
+        fields_set    text[]      NOT NULL DEFAULT '{}',
+        countries     text[]      NOT NULL DEFAULT '{}',
+        last_test_at  timestamptz,
+        last_test_ok  boolean,
+        last_test_msg text,
+        updated_by    text        NOT NULL,
+        updated_at    timestamptz NOT NULL,
+        PRIMARY KEY (connector_id, environment)
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

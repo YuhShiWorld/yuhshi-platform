@@ -1,0 +1,416 @@
+{
+ "version": 1,
+ "source": "Owner request 2026-12-01: every outside service built in so the owner only requests keys. Chosen partners from registers/partners.v1.json (D4); decided infrastructure from L5 and L15. Further connectors and the 195-country coverage map are added in later steps.",
+ "vault": {
+  "where": "Google Secret Manager in production; memory in tests",
+  "rule": "Keys are written only to the vault, never to code, the database, logs or events; screens show only which fields are filled."
+ },
+ "environments": [
+  "test",
+  "live"
+ ],
+ "rules": {
+  "liveNeedsPassedTest": true,
+  "countriesMustBeCovered": true,
+  "staffOnly": true,
+  "everyChangeLogged": true,
+  "secretsNeverShownAgain": true
+ },
+ "connectors": [
+  {
+   "id": "incode",
+   "name": "Incode",
+   "roles": [
+    "age-check"
+   ],
+   "status": "chosen",
+   "countries": [
+    "NG",
+    "ZA",
+    "IN",
+    "PH",
+    "US",
+    "BR"
+   ],
+   "integration": "rest-api+sdk",
+   "fields": [
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true
+    },
+    {
+     "id": "clientId",
+     "label": "Client ID",
+     "secret": false
+    }
+   ],
+   "fieldsConfirmed": false,
+   "webhook": true,
+   "sandbox": true,
+   "apply": "https://www.incode.com",
+   "docs": "https://developer.incode.com",
+   "test": "manual"
+  },
+  {
+   "id": "smile-id",
+   "name": "Smile ID",
+   "roles": [
+    "age-check",
+    "seller-check"
+   ],
+   "status": "chosen",
+   "countries": [
+    "NG",
+    "ZA"
+   ],
+   "integration": "rest-api+sdk",
+   "fields": [
+    {
+     "id": "partnerId",
+     "label": "Partner ID",
+     "secret": false
+    },
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": true,
+   "apply": "https://usesmileid.com/pricing",
+   "docs": "https://docs.usesmileid.com",
+   "test": "manual"
+  },
+  {
+   "id": "dlocal",
+   "name": "dLocal",
+   "roles": [
+    "payments",
+    "payouts",
+    "seller-check",
+    "local-payment-methods"
+   ],
+   "status": "chosen",
+   "countries": [
+    "ZA",
+    "PH",
+    "BR"
+   ],
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "login",
+     "label": "X-Login",
+     "secret": false
+    },
+    {
+     "id": "transKey",
+     "label": "X-Trans-Key",
+     "secret": true
+    },
+    {
+     "id": "secretKey",
+     "label": "Secret key",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": true,
+   "apply": "https://dlocal.com",
+   "docs": "https://docs.dlocal.com",
+   "test": "manual"
+  },
+  {
+   "id": "flutterwave",
+   "name": "Flutterwave",
+   "roles": [
+    "payments",
+    "payouts",
+    "local-payment-methods"
+   ],
+   "status": "chosen",
+   "countries": [
+    "NG"
+   ],
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "secretKey",
+     "label": "Secret key",
+     "secret": true,
+     "hint": "Starts with FLWSECK"
+    },
+    {
+     "id": "webhookHash",
+     "label": "Webhook secret hash",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": true,
+   "apply": "https://app.flutterwave.com/register",
+   "docs": "https://developer.flutterwave.com",
+   "test": "flutterwave-balances"
+  },
+  {
+   "id": "razorpay",
+   "name": "Razorpay Route",
+   "roles": [
+    "payments",
+    "payouts",
+    "local-payment-methods"
+   ],
+   "status": "chosen",
+   "countries": [
+    "IN"
+   ],
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "keyId",
+     "label": "Key ID",
+     "secret": false,
+     "hint": "Starts with rzp_"
+    },
+    {
+     "id": "keySecret",
+     "label": "Key secret",
+     "secret": true
+    },
+    {
+     "id": "webhookSecret",
+     "label": "Webhook secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": true,
+   "apply": "https://dashboard.razorpay.com/signup",
+   "docs": "https://razorpay.com/docs/payments/route/",
+   "test": "razorpay-payments"
+  },
+  {
+   "id": "stripe",
+   "name": "Stripe Connect",
+   "roles": [
+    "payments",
+    "payouts",
+    "seller-check",
+    "local-payment-methods"
+   ],
+   "status": "chosen",
+   "countries": [
+    "US"
+   ],
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "secretKey",
+     "label": "Secret key",
+     "secret": true,
+     "hint": "Starts with sk_test_ or sk_live_"
+    },
+    {
+     "id": "webhookSecret",
+     "label": "Webhook signing secret",
+     "secret": true,
+     "hint": "Starts with whsec_"
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": true,
+   "apply": "https://dashboard.stripe.com/register",
+   "docs": "https://docs.stripe.com/connect",
+   "test": "stripe-balance"
+  },
+  {
+   "id": "infobip",
+   "name": "Infobip",
+   "roles": [
+    "text-and-ussd"
+   ],
+   "status": "chosen",
+   "countries": [
+    "NG",
+    "ZA",
+    "IN",
+    "PH",
+    "US",
+    "BR"
+   ],
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true
+    },
+    {
+     "id": "baseUrl",
+     "label": "Base URL",
+     "secret": false,
+     "hint": "Your account's own address, e.g. xxxxx.api.infobip.com"
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": false,
+   "apply": "https://www.infobip.com/signup",
+   "docs": "https://www.infobip.com/docs/api",
+   "test": "infobip-balance"
+  },
+  {
+   "id": "africas-talking",
+   "name": "Africa's Talking",
+   "roles": [
+    "text-and-ussd"
+   ],
+   "status": "chosen-backup",
+   "countries": [
+    "NG",
+    "ZA"
+   ],
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "username",
+     "label": "Username",
+     "secret": false
+    },
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": true,
+   "apply": "https://account.africastalking.com/auth/register",
+   "docs": "https://developers.africastalking.com",
+   "test": "africastalking-user"
+  },
+  {
+   "id": "taskus",
+   "name": "TaskUs",
+   "roles": [
+    "safety-support"
+   ],
+   "status": "chosen",
+   "countries": [
+    "NG",
+    "ZA",
+    "IN",
+    "PH",
+    "US",
+    "BR"
+   ],
+   "integration": "staff-access",
+   "fields": [],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://www.taskus.com",
+   "docs": "https://www.taskus.com",
+   "test": "none",
+   "note": "Their reviewers sign in to YuhSafe cases with staff accounts; no keys to paste."
+  },
+  {
+   "id": "coalition",
+   "name": "Coalition",
+   "roles": [
+    "insurance"
+   ],
+   "status": "chosen",
+   "countries": [
+    "NG",
+    "ZA",
+    "IN",
+    "PH",
+    "US",
+    "BR"
+   ],
+   "integration": "contract",
+   "fields": [],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://www.coalitioninc.com",
+   "docs": "https://www.coalitioninc.com",
+   "test": "none",
+   "note": "Bought through a broker; record the policy number in the vault."
+  },
+  {
+   "id": "google-cloud",
+   "name": "Google Cloud",
+   "roles": [
+    "hosting",
+    "translation",
+    "ai",
+    "secret-vault"
+   ],
+   "status": "decided",
+   "countries": "global",
+   "integration": "workload-identity",
+   "fields": [
+    {
+     "id": "projectId",
+     "label": "Project ID",
+     "secret": false
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://console.cloud.google.com",
+   "docs": "https://cloud.google.com/docs",
+   "test": "manual",
+   "note": "Signs in with the service's own identity, so no key file is pasted."
+  },
+  {
+   "id": "cloudflare-r2",
+   "name": "Cloudflare R2",
+   "roles": [
+    "file-storage"
+   ],
+   "status": "decided",
+   "countries": "global",
+   "integration": "s3-compatible",
+   "fields": [
+    {
+     "id": "accountId",
+     "label": "Account ID",
+     "secret": false
+    },
+    {
+     "id": "accessKeyId",
+     "label": "Access key ID",
+     "secret": false
+    },
+    {
+     "id": "secretAccessKey",
+     "label": "Secret access key",
+     "secret": true
+    },
+    {
+     "id": "bucket",
+     "label": "Bucket name",
+     "secret": false
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://dash.cloudflare.com",
+   "docs": "https://developers.cloudflare.com/r2/",
+   "test": "manual"
+  }
+ ]
+}
