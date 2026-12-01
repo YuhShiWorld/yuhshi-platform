@@ -28,6 +28,7 @@ export const idPrefixes = {
   approval: 'apr',
   challenge: 'chl',
   signInFlow: 'sif',
+  media: 'med',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

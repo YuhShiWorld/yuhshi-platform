@@ -1,7 +1,7 @@
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { API_VERSION, apiError, errorCodes, type ApiError, type ErrorCode } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { MemoryVault, type Fetch, type Providers, type SecretVault } from '@yuhshi/providers';
+import { MemoryFileStore, MemoryVault, type Fetch, type FileStore, type Providers, type SecretVault } from '@yuhshi/providers';
 import { identityModule } from './modules/identity';
 import { platformModule } from './modules/platform';
 import { syncModule } from './modules/sync';
@@ -11,6 +11,18 @@ import { namesModule } from './modules/names';
 import { connectionsModule } from './modules/connections';
 import { passkeysModule } from './modules/passkeys';
 import { outsideModule } from './modules/outside';
+import { expireMedia, mediaModule } from './modules/media';
+
+/** Scheduled work the API runs (hourly in production; tests call it directly). */
+export interface YuhshiJobs {
+  expireMedia(): Promise<{ removed: number; bytes: number }>;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    jobs: YuhshiJobs;
+  }
+}
 import type { HttpFetch } from './oidc';
 import { realWebAuthn, type WebAuthn } from './webauthn';
 
@@ -33,6 +45,8 @@ export interface AppOptions {
   environment?: 'test' | 'live';
   /** Full HTTP for sign-in partners (Google, Microsoft, Apple); tests pass a fake. */
   httpFetch?: HttpFetch;
+  /** Media file storage (Cloudflare R2 in production). */
+  files?: FileStore;
 }
 
 export interface AppContext extends Required<Omit<AppOptions, 'logger'>> {}
@@ -63,6 +77,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
     fetch: opts.fetch ?? ((url, init) => fetch(url, init)),
     environment: opts.environment ?? 'test',
     httpFetch: opts.httpFetch ?? ((url, init) => fetch(url, init)),
+    files: opts.files ?? new MemoryFileStore(),
     webauthn:
       opts.webauthn ??
       (() => {
@@ -88,10 +103,12 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(identityModule(ctx));
   await app.register(passkeysModule(ctx));
   await app.register(outsideModule(ctx));
+  await app.register(mediaModule(ctx));
   await app.register(usernamesModule(ctx));
   await app.register(ageModule(ctx));
   await app.register(namesModule(ctx));
   await app.register(syncModule(ctx));
   await app.register(connectionsModule(ctx));
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx) } satisfies YuhshiJobs);
   return app;
 }

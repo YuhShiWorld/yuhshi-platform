@@ -20,4 +20,6 @@ const app = await buildServer({
   ownerUserIds: (process.env.YUHSHI_OWNER_USER_IDS ?? '').split(',').filter(Boolean),
   logger: true,
 });
+// The 90-day media rule (G9) runs every hour; it is safe to run twice.
+setInterval(() => void app.jobs.expireMedia().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

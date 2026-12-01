@@ -68,6 +68,9 @@ async function applyOp(ctx: AppContext, userId: string, op: IncomingOp): Promise
       return seen[0].result;
     }
     const result = await decide(ctx, tx, userId, opId, op);
+    // "Needs attention" is not final: once the person has done what was asked (names, age check), the same
+    // change is sent again and must be able to go through. Delivered and refused changes are remembered for good.
+    if (result.state === 'needs-attention') return result;
     await tx.query('INSERT INTO applied_ops (op_id, user_id, kind, result) VALUES ($1, $2, $3, $4)', [
       opId,
       userId,
