@@ -8,6 +8,7 @@ import { safetyModule } from './modules/safety';
 import { syncModule } from './modules/sync';
 import { usernamesModule } from './modules/usernames';
 import { ageModule } from './modules/age';
+import { givingModule } from './modules/giving';
 import { namesModule } from './modules/names';
 import { connectionsModule } from './modules/connections';
 import { passkeysModule } from './modules/passkeys';
@@ -111,6 +112,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(syncModule(ctx));
   await app.register(connectionsModule(ctx));
   await app.register(safetyModule(ctx));
+  await app.register(givingModule(ctx));
   app.decorate('jobs', { expireMedia: () => expireMedia(ctx) } satisfies YuhshiJobs);
   return app;
 }

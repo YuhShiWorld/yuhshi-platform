@@ -27,3 +27,14 @@ Entry point: `src/main.ts` (`DATABASE_URL` for PostgreSQL; without it a temporar
 | Wrong clocks or replayed old actions | Data quality | Times more than 5 minutes in the future are refused |
 
 Still to come in W1: passkeys, age check before first contact (L4), usernames, country packs and sanctions status, provider layer for payments, age checks and messaging, email sending service, address service. Accessibility: the API returns plain-words messages for screens to show; it has no UI of its own.
+
+### Giving (L25, W4)
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Gifts used to pressure or groom in private | Members in exchanges, chats and messages | Gifts only on posts, lives, events, lessons, experiences and opted-in contributions; never in exchanges, chat, messages or games (`decideGive`) |
+| Gifts to or from someone under 18 | Children | Giver and recipient must both have passed the age check; receiving can only be turned on after it |
+| Unwanted gifts | Members who blocked someone or don't want gifts | Refused across a block either way; receiving is off until the member turns it on |
+| Overspending | Givers | Monthly limit (gentle $100 default for new accounts), raised limits wait 24 hours, cooling-off, self-pause of 1 to 12 months that can't be shortened, $1,000 a day and $2,000 unused, confirm from $20 |
+| Fraud and money laundering (self-gifting, linked accounts, shared device or card, circles, spikes, stolen cards) | Everyone, and Yuhshi's partners | Signals hold the gift for 60 days and send it to a person (`gift_reviews`); never refused by a machine alone; new-account limits |
+| Asking for gifts | Members being pressured | Asking phrases flagged for a person to review (rule no-scams); never punished automatically |
+| Restricted accounts using Giving | Members a decision protects | Active limit, suspension or removal stops giving, receiving and buying |
