@@ -60,3 +60,10 @@ describe('fixed words and internal names', () => {
     expect(copyrightLine(2026)).toBe('© 2026 CruxOmni Group. All rights reserved. Yuhshi is a product of CruxOmni Group.');
   });
 });
+
+describe('gift names are reserved (L25)', () => {
+  it('no one can take a gift name or a Giving word as a username', async () => {
+    const { isReservedUsername } = await import('../src/usernames');
+    for (const n of ['wingspark', 'wingalaxy', 'kinstellation', 'thanks', 'giftshop', 'giving']) expect(isReservedUsername(n), n).toBe(true);
+  });
+});
