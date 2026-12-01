@@ -1,15 +1,111 @@
 {
   "version": 1,
-  "source": "Master Blueprint L26 (profile pictures, avatars and cover photos; owner 2026-12-01: photos seen by connected people by default, every avatar part free). Checks before anyone else sees a photo; who sees it; what never happens to it.",
+  "source": "Master Blueprint L26 and the Yuhshi Image Upload Criteria Framework (https://claude.ai/artifact/U7jNHVoKmig72JmHmmAX23, adapted 2026-12-01 from LynkOmni's). Owner rule 2026-12-01: Yuhshi scans every picture itself, on the phone and on its own servers; no picture is ever sent to an outside scanning service.",
   "kinds": {
-    "profile": { "aspect": "1:1", "maxSidePx": 512, "maxSidePxLite": 256, "maxBytes": 153600, "types": ["image/jpeg", "image/webp"] },
-    "cover": { "aspect": "3:1", "maxSidePx": 1200, "maxSidePxLite": 600, "maxBytes": 409600, "types": ["image/jpeg", "image/webp"] }
+    "profile": {
+      "who": "member",
+      "shape": "circle",
+      "aspect": "1:1",
+      "minSidePx": 128,
+      "maxSidePx": 512,
+      "maxSidePxLite": 256,
+      "maxBytes": 153600,
+      "kept": [
+        64,
+        128,
+        256,
+        512
+      ],
+      "count": 1,
+      "placeholder": "Yuhshi avatar or initials on the person's hue",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
+    "cover": {
+      "who": "member or Yuhshi Org",
+      "shape": "wide",
+      "aspect": "3:1",
+      "minSidePx": 600,
+      "maxSidePx": 1200,
+      "maxSidePxLite": 600,
+      "maxBytes": 409600,
+      "kept": [
+        600,
+        1200
+      ],
+      "count": 1,
+      "placeholder": "Yuhshi cover, or the hue with an Orbit line",
+      "safeArea": {
+        "sides": 0.12,
+        "topBottom": 0.18
+      },
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
+    "logo": {
+      "who": "Yuhshi Org",
+      "shape": "rounded square",
+      "aspect": "1:1",
+      "maxWideAspect": 4,
+      "minSidePx": 64,
+      "maxSidePx": 512,
+      "maxSidePxLite": 512,
+      "maxBytes": 262144,
+      "kept": [
+        64,
+        128,
+        256,
+        512
+      ],
+      "count": 1,
+      "placeholder": "the Org's initials on its colour with its name beside it, never the Yuhshi emblem",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
+    "listing": {
+      "who": "seller, teacher, host or Yuhshi Org",
+      "shape": "square",
+      "aspect": "1:1",
+      "minSidePx": 320,
+      "maxSidePx": 1536,
+      "maxSidePxLite": 768,
+      "maxBytes": 409600,
+      "kept": [
+        256,
+        768,
+        1536
+      ],
+      "count": 10,
+      "placeholder": "a designed picture for its kind of listing",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
   },
   "visibility": {
-    "options": ["connected", "everyone", "only-me"],
+    "options": [
+      "connected",
+      "everyone",
+      "only-me"
+    ],
     "default": "connected",
     "connectedMeans": "a completed exchange or a Mutual Yes",
-    "neverShownTo": ["people either side of a block", "signed-out visitors and search engines", "YuhAPI and developers"],
+    "neverShownTo": [
+      "people either side of a block",
+      "signed-out visitors and search engines",
+      "YuhAPI and developers"
+    ],
     "ownerAlwaysSees": true
   },
   "never": [
@@ -17,23 +113,113 @@
     "used to recognise faces",
     "used for age checks",
     "kept after it is replaced or removed",
-    "written to the event log"
+    "written to the event log",
+    "sent to any outside service"
   ],
   "metadata": "Location and device data are removed on the phone; the server removes any that remain before storing.",
   "checks": {
-    "source": "Image-safety partner (to be chosen, L21) after the phone's own check; a held photo goes to a person; a refusal says why and can be appealed.",
+    "scannedBy": "Yuhshi: on the phone (early hint, never decides) and on Yuhshi's own servers (decides). Never an outside service.",
+    "models": "Open models and readers under MIT, Apache 2.0 or BSD licences (G10), run on Yuhshi's servers; versions recorded.",
+    "childSafetyHashes": "Known child-abuse material matched by Yuhshi against fingerprint lists from the child-protection bodies that issue them (for example NCMEC, IWF); pictures are never sent to them.",
+    "order": [
+      "file-type",
+      "hidden-content",
+      "size-and-shape",
+      "clean-rebuild",
+      "private-data",
+      "content",
+      "hidden-text",
+      "brand-and-impersonation",
+      "copy",
+      "quality"
+    ],
     "labels": {
-      "nudity": { "outcome": "refuse", "rule": "no-sexual-content" },
-      "sexual": { "outcome": "refuse", "rule": "no-sexual-content" },
-      "gore": { "outcome": "refuse", "rule": "no-threats" },
-      "hate-symbol": { "outcome": "refuse", "rule": "no-hate" },
-      "contact-details": { "outcome": "refuse", "rule": "stay-on-yuhshi" },
-      "payment-details": { "outcome": "refuse", "rule": "no-scams" },
-      "violence": { "outcome": "review", "rule": "no-threats" },
-      "child": { "outcome": "review", "rule": "adults-only" },
-      "possible-impersonation": { "outcome": "review", "rule": "be-yourself" },
-      "uncertain": { "outcome": "review", "rule": "be-yourself" }
+      "nudity": {
+        "outcome": "refuse",
+        "rule": "no-sexual-content"
+      },
+      "sexual": {
+        "outcome": "refuse",
+        "rule": "no-sexual-content"
+      },
+      "gore": {
+        "outcome": "refuse",
+        "rule": "no-threats"
+      },
+      "hate-symbol": {
+        "outcome": "refuse",
+        "rule": "no-hate"
+      },
+      "contact-details": {
+        "outcome": "refuse",
+        "rule": "stay-on-yuhshi"
+      },
+      "payment-details": {
+        "outcome": "refuse",
+        "rule": "no-scams"
+      },
+      "violence": {
+        "outcome": "review",
+        "rule": "no-threats"
+      },
+      "child": {
+        "outcome": "review",
+        "rule": "adults-only"
+      },
+      "possible-impersonation": {
+        "outcome": "review",
+        "rule": "be-yourself"
+      },
+      "uncertain": {
+        "outcome": "review",
+        "rule": "be-yourself"
+      },
+      "weapons": {
+        "outcome": "review",
+        "rule": "no-threats"
+      },
+      "drugs": {
+        "outcome": "review",
+        "rule": "never-allowed"
+      },
+      "sensitive-numbers": {
+        "outcome": "refuse",
+        "rule": "privacy"
+      },
+      "brand": {
+        "outcome": "review",
+        "rule": "be-yourself"
+      },
+      "copy": {
+        "outcome": "review",
+        "rule": "intellectual-property"
+      },
+      "child-sexual": {
+        "outcome": "refuse",
+        "rule": "never-allowed",
+        "serious": true
+      }
     },
-    "partnerDown": "the photo waits as Checking and is never shown unchecked"
-  }
+    "partnerDown": "the picture waits as Checking and is never shown unchecked"
+  },
+  "accepted": {
+    "types": [
+      "image/png",
+      "image/jpeg",
+      "image/webp"
+    ],
+    "detectedBy": "bytes",
+    "refused": [
+      "SVG",
+      "GIF",
+      "moving pictures (animated WebP or PNG)",
+      "markup, scripts, programs, archives",
+      "data after the end of the picture"
+    ],
+    "maxMegapixels": 36,
+    "pickedMaxBytes": 8388608,
+    "pickedMaxSidePx": 6000,
+    "keptAs": "image/webp"
+  },
+  "events": "Nothing about a picture goes into the event log: no picture, reference or words from it. Holds, decisions and appeals stay in YuhSafe's records."
 }

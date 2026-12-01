@@ -1,26 +1,33 @@
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { TestImageSafetyProvider, type ImageLabel, type ImageSafetyProvider } from '@yuhshi/providers';
+import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { photos } from '@yuhshi/registers';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { blockedEitherWay } from './safety';
+import { inspect, sizeProblem, stripMetadata } from '../pictures';
 
 /**
- * Profile and cover photos (Master Blueprint L26, W4). The phone crops, compresses and removes location and
- * device data; the server removes any metadata left, checks the picture before anyone else sees it, deletes
- * replaced and refused pictures, and decides who may see each one. Photos never reach signed-out visitors,
+ * Profile and cover photos (Master Blueprint L26, W4; Yuhshi Image Upload Criteria Framework). The phone crops,
+ * shrinks and removes location and device data; the server reads the type from the bytes, refuses hidden or
+ * moving content and wrong sizes, removes any private data left, and has Yuhshi's own scan service check the
+ * picture before anyone else sees it (never an outside service). It deletes replaced and refused pictures, and
+ * decides who may see each one. Photos never reach signed-out visitors,
  * search engines or YuhAPI, are never used to match, rank, recognise faces or check age, and never enter
  * the event log.
  */
 type Kind = keyof typeof photos.kinds;
 type Visibility = (typeof photos.visibility.options)[number];
-const KINDS = Object.keys(photos.kinds) as Kind[];
+/** Members upload these two; Org logos, Org covers and listing pictures arrive with Yuhshi Org and listings (W8). */
+type MemberKind = 'profile' | 'cover';
+const KINDS: MemberKind[] = ['profile', 'cover'];
 const LABELS = photos.checks.labels as Record<ImageLabel, { outcome: 'refuse' | 'review'; rule: string }>;
 
 /** The decision for a checked picture: refused (first refusing label), held for a person, or shown. */
-export function decidePhoto(labels: readonly ImageLabel[]): { status: 'shown' } | { status: 'held'; rule: string } | { status: 'refused'; reason: ImageLabel; rule: string } {
+export function decidePhoto(labels: readonly ImageLabel[]): { status: 'shown' } | { status: 'held'; rule: string } | { status: 'refused'; reason: ImageLabel; rule: string } | { status: 'escalated'; rule: string } {
+  // Anything sexual involving a child: removed from view at once, kept only as the law requires, urgent queue.
+  if (labels.includes('child-sexual')) return { status: 'escalated', rule: LABELS['child-sexual'].rule };
   const refuse = labels.find((l) => LABELS[l]?.outcome === 'refuse');
   if (refuse) return { status: 'refused', reason: refuse, rule: LABELS[refuse].rule };
   const review = labels.find((l) => LABELS[l]?.outcome === 'review');
@@ -45,65 +52,7 @@ export async function areConnected(_db: Db, _a: string, _b: string): Promise<boo
   return false;
 }
 
-const isJpeg = (b: Uint8Array) => b.length > 4 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-const isWebp = (b: Uint8Array) => b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP';
-
-/**
- * Removes every metadata block the phone may have missed: in JPEG the APP1 to APP15 and comment segments
- * (Exif with GPS, XMP, maker notes), in WebP the EXIF and XMP chunks. Returns null for a broken file.
- */
-export function stripMetadata(b: Uint8Array, type: string): Uint8Array | null {
-  if (type === 'image/jpeg') {
-    if (!isJpeg(b)) return null;
-    const out: number[] = [0xff, 0xd8];
-    let i = 2;
-    while (i + 4 <= b.length) {
-      if (b[i] !== 0xff) return null;
-      const marker = b[i + 1]!;
-      if (marker === 0xda) {
-        // Start of scan: the picture itself, copied as it is to the end.
-        for (let j = i; j < b.length; j++) out.push(b[j]!);
-        return Uint8Array.from(out);
-      }
-      const len = (b[i + 2]! << 8) | b[i + 3]!;
-      if (len < 2 || i + 2 + len > b.length) return null;
-      const drop = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
-      if (!drop) for (let j = i; j < i + 2 + len; j++) out.push(b[j]!);
-      i += 2 + len;
-    }
-    return null;
-  }
-  if (type === 'image/webp') {
-    if (!isWebp(b)) return null;
-    const chunks: Uint8Array[] = [];
-    let i = 12;
-    while (i + 8 <= b.length) {
-      const id = String.fromCharCode(...b.slice(i, i + 4));
-      const size = b[i + 4]! | (b[i + 5]! << 8) | (b[i + 6]! << 16) | (b[i + 7]! << 24);
-      const end = i + 8 + size + (size % 2);
-      if (size < 0 || end > b.length + 1) return null;
-      if (id !== 'EXIF' && id !== 'XMP ') {
-        const chunk = b.slice(i, Math.min(end, b.length));
-        // VP8X flags: clear the "has EXIF" (0x08) and "has XMP" (0x04) bits.
-        if (id === 'VP8X' && chunk.length > 8) chunk[8] = chunk[8]! & ~0x0c;
-        chunks.push(chunk);
-      }
-      i = end;
-    }
-    const body = chunks.reduce((n, c) => n + c.length, 0) + 4;
-    const out = new Uint8Array(8 + body);
-    out.set([0x52, 0x49, 0x46, 0x46, body & 0xff, (body >> 8) & 0xff, (body >> 16) & 0xff, (body >> 24) & 0xff, 0x57, 0x45, 0x42, 0x50]);
-    let o = 12;
-    for (const c of chunks) {
-      out.set(c, o);
-      o += c.length;
-    }
-    return out;
-  }
-  return null;
-}
-
-async function settingsOf(db: Db, userId: string): Promise<Record<Kind, Visibility>> {
+async function settingsOf(db: Db, userId: string): Promise<Record<MemberKind, Visibility>> {
   const r = (await db.query<{ profile: Visibility; cover: Visibility }>('SELECT profile, cover FROM photo_settings WHERE user_id = $1', [userId]))[0];
   return { profile: r?.profile ?? (photos.visibility.default as Visibility), cover: r?.cover ?? (photos.visibility.default as Visibility) };
 }
@@ -115,20 +64,38 @@ async function removePhoto(ctx: AppContext, row: { id: string; file_key: string 
 }
 
 export function photosModule(ctx: AppContext) {
-  const safety: ImageSafetyProvider = ctx.providers.imageSafety ?? new TestImageSafetyProvider();
+  const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
   return async (app: FastifyInstance) => {
-    app.post<{ Body: { kind?: unknown; contentType?: unknown; data?: unknown } }>('/v1/me/photos', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+    app.post<{ Body: { kind?: unknown; data?: unknown } }>('/v1/me/photos', { bodyLimit: 640 * 1024 }, async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const { kind, contentType, data } = req.body ?? {};
+      const { kind, data } = req.body ?? {};
       if (typeof kind !== 'string' || !(KINDS as string[]).includes(kind)) return fail(reply, 'invalid', 'Choose a profile photo or a cover photo.', { field: 'kind' });
-      const spec = photos.kinds[kind as Kind];
-      if (typeof contentType !== 'string' || !(spec.types as string[]).includes(contentType)) return fail(reply, 'invalid', 'Use a JPEG or WebP picture.', { field: 'contentType' });
       if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
+      const escalated = await ctx.db.query("SELECT 1 FROM profile_photos WHERE user_id = $1 AND status = 'escalated' LIMIT 1", [userId]);
+      if (escalated.length) return fail(reply, 'forbidden', 'Adding pictures is paused while a person reviews your account.');
       const raw = Uint8Array.from(Buffer.from(data, 'base64'));
-      if (raw.length === 0 || raw.length > spec.maxBytes) return fail(reply, 'invalid', 'This picture is too large. The app makes it smaller for you; try again from the app.', { field: 'data' });
+      // Checks 1 and 2: the type from the bytes (the name or stated type is ignored), nothing hidden or moving.
+      const seen = inspect(raw);
+      if (!seen.ok) {
+        const words = { 'not-a-picture': 'This file is not a picture we can use. Choose a PNG, JPEG or WebP picture.', moving: 'Moving pictures can’t be used. Choose a still picture.', 'hidden-data': 'This file has something hidden inside it, so it can’t be used. Choose another picture.', broken: "This picture couldn't be read. Try another one." } as const;
+        return fail(reply, 'invalid', words[seen.reason], { field: 'data' });
+      }
+      // Check 3: size and shape, with the exact limit.
+      const size = sizeProblem(kind as Kind, seen.width, seen.height, raw.length);
+      if (size) {
+        const words = {
+          'file-too-large': 'This picture is too large. The app makes it smaller for you; try again from the app.',
+          'too-many-pixels': `This picture is too large. Choose one under ${size.limit} megapixels.`,
+          'too-small': `This picture is too small. Choose one at least ${size.limit} pixels wide.`,
+          'too-large': `This picture is too large. The app makes it at most ${size.limit} pixels; try again from the app.`,
+          'wrong-shape': `This picture is the wrong shape. Crop it to ${size.limit}.`,
+        } as const;
+        return fail(reply, 'invalid', words[size.reason], { field: 'data' });
+      }
+      const contentType = seen.type;
+      // Check 5: private data removed again after the phone.
       const clean = stripMetadata(raw, contentType);
-      if (!clean) return fail(reply, 'invalid', "This picture couldn't be read. Try another one.", { field: 'data' });
 
       const now = ctx.now();
       const id = newId('photo', now.getTime());
@@ -142,12 +109,20 @@ export function photosModule(ctx: AppContext) {
 
       let labels: ImageLabel[];
       try {
-        labels = await safety.check(clean, contentType);
+        labels = await scanner.scan(clean, contentType);
       } catch {
-        // Never shown unchecked: it waits as Checking until the partner answers.
+        // Never shown unchecked: it waits as Checking until Yuhshi's scan service answers.
         return reply.status(202).send({ ok: true, id, status: 'checking' });
       }
       const d = decidePhoto(labels);
+      if (d.status === 'escalated') {
+        // Kept out of view under a restricted key only as the law requires; the urgent queue acts at once.
+        const evidence = `evidence/${userId}/${id}`;
+        await ctx.files.put(evidence, clean, contentType);
+        await ctx.files.remove(key);
+        await ctx.db.query("UPDATE profile_photos SET status = 'escalated', file_key = $2, rule = $3, checked_at = $4 WHERE id = $1", [id, evidence, d.rule, now.toISOString()]);
+        return reply.status(202).send({ ok: true, id, status: 'held' });
+      }
       if (d.status === 'refused') {
         await ctx.files.remove(key);
         await ctx.db.query("UPDATE profile_photos SET status = 'refused', file_key = NULL, reason = $2, rule = $3, checked_at = $4 WHERE id = $1", [id, d.reason, d.rule, now.toISOString()]);
@@ -168,7 +143,7 @@ export function photosModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const rows = await ctx.db.query<{ id: string; kind: string; status: string; reason: string | null; rule: string | null }>(
-        'SELECT id, kind, status, reason, rule FROM profile_photos WHERE user_id = $1 ORDER BY created_at', [userId],
+        "SELECT id, kind, CASE WHEN status = 'escalated' THEN 'held' ELSE status END AS status, reason, rule FROM profile_photos WHERE user_id = $1 ORDER BY created_at", [userId],
       );
       return reply.send({ ok: true, photos: rows, settings: await settingsOf(ctx.db, userId) });
     });
@@ -194,7 +169,7 @@ export function photosModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       if (!(KINDS as string[]).includes(req.params.kind)) return fail(reply, 'notFound', 'There is nothing here.');
-      for (const row of await ctx.db.query<{ id: string; file_key: string | null }>('SELECT id, file_key FROM profile_photos WHERE user_id = $1 AND kind = $2', [userId, req.params.kind])) {
+      for (const row of await ctx.db.query<{ id: string; file_key: string | null }>("SELECT id, file_key FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status <> 'escalated'", [userId, req.params.kind])) {
         await removePhoto(ctx, row);
       }
       return reply.send({ ok: true });
@@ -210,7 +185,7 @@ export function photosModule(ctx: AppContext) {
       if (!(KINDS as string[]).includes(kind)) return missing();
       const row = (await ctx.db.query<{ file_key: string }>("SELECT file_key FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown'", [ownerId, kind]))[0];
       if (!row) return missing();
-      const setting = (await settingsOf(ctx.db, ownerId))[kind as Kind];
+      const setting = (await settingsOf(ctx.db, ownerId))[kind as MemberKind];
       const visible = photoVisibleTo({
         viewerId,
         ownerId,

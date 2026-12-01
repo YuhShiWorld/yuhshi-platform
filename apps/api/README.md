@@ -43,8 +43,10 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
 | A photo gives away where someone lives | Members | Location and device data removed on the phone and again on the server (JPEG APP1–APP15 and comments; WebP EXIF and XMP) before storing |
-| Sexual, violent or hateful pictures, or contact and payment details to move people off Yuhshi | Everyone who sees profiles | Checked before anyone else sees it; refused pictures deleted at once with the reason and rule; children, violence and doubt held for a person; never shown unchecked when the partner is down |
+| Sexual, violent or hateful pictures, or contact and payment details to move people off Yuhshi | Everyone who sees profiles | Scanned by Yuhshi itself before anyone else sees it (never an outside service); refused pictures deleted at once with the reason and rule; children, violence, weapons, drugs, brands, copies and doubt held for a person; never shown unchecked when the scan service is down |
+| Hidden or harmful files (SVG scripts, files with data after the picture, moving pictures, oversized decodes) | Everyone, and Yuhshi's servers | Type read from the bytes, never the name; data after the picture, animation and over 36 megapixels refused; size and shape checked per kind |
+| Child sexual abuse material | Children | Kept out of view at once, stored under a restricted key only as the law requires, sent to the urgent queue; the account can't add pictures while a person reviews; matched by Yuhshi against fingerprint lists, never by sending pictures out |
 | Stalking and scraping | Members | Seen by connected people by default (or everyone, or only me); never across a block; signed-in only, so never signed-out visitors, search engines or YuhAPI; `noindex, noimageindex`, `private, no-store` |
 | Probing whether someone has a photo | Members | A photo you may not see answers exactly like a missing one |
 | Old photos lingering | Members | Replaced, refused and removed pictures are deleted, file and row; photos never enter the event log |
-| Photos used for face recognition, matching or age checks | Members | Never: the partner returns labels only, and nothing else reads photos (registers/photos.v1.json `never`) |
+| Photos used for face recognition, matching or age checks | Members | Never: the scan returns labels only, and nothing else reads photos (registers/photos.v1.json `never`) |

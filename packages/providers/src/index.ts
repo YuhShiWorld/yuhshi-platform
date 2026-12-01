@@ -5,13 +5,13 @@ export * from './messaging';
 export * from './vault';
 export * from './connection-tests';
 export * from './files';
-export * from './images';
+export * from './image-scan';
 
 import type { EmailProvider } from './email';
 import type { AgeCheckProvider } from './age';
 import type { PaymentsProvider } from './payments';
 import type { TextMessageProvider } from './messaging';
-import type { ImageSafetyProvider } from './images';
+import type { ImageScanner } from './image-scan';
 
 /** Every outside service Yuhshi uses sits behind one of these interfaces, swappable per country (Master Blueprint L4). */
 export interface Providers {
@@ -19,6 +19,6 @@ export interface Providers {
   ageCheck: AgeCheckProvider;
   payments: PaymentsProvider;
   textMessages: TextMessageProvider;
-  /** Profile and cover photo checks (L26). Tests and local runs use the test partner when none is given. */
-  imageSafety?: ImageSafetyProvider;
+  /** Yuhshi's own image scan (L26): never an outside service. Tests and local runs use the test scanner. */
+  imageScan?: ImageScanner;
 }
