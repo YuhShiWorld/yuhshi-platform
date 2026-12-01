@@ -188,7 +188,9 @@ describe('names and handles (W3)', () => {
     const { PersonName } = await import('../src');
     wrap(<PersonName displayName="Ama" username="ama.mensah" fallback="Add a name" />);
     expect(screen.getByRole('heading', { name: 'Ama' })).toBeTruthy();
-    expect(screen.getByText('@ama.mensah')).toBeTruthy();
+    // Shown with break chances after full stops (never mid-word), read and copied as the plain handle.
+    const handle = screen.getByText((t) => t.replace(/\u200B/g, '') === '@ama.mensah');
+    expect(handle.textContent).toBe('@ama.\u200Bmensah');
   });
 
   it('Skeleton draws only shapes from the placeholders register', async () => {

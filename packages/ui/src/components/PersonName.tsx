@@ -1,3 +1,4 @@
+import { wrappableHandle } from '../logic';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Text } from './Text';
@@ -16,8 +17,8 @@ export function PersonName({ displayName, username, fallback, size = 'card' }: P
     <View style={{ gap: space.xxs, flexShrink: 1 }}>
       <Text variant={size === 'section' ? 'heading.section' : 'heading.card'}>{displayName ?? fallback}</Text>
       {username ? (
-        <Text variant="body.secondary" tone="secondary" {...({ dir: 'ltr' } as object)}>
-          @{username}
+        <Text variant="body.secondary" tone="secondary" accessibilityLabel={`@${username}`} {...({ dir: 'ltr' } as object)}>
+          @{wrappableHandle(username)}
         </Text>
       ) : null}
     </View>

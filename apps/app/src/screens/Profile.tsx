@@ -11,9 +11,12 @@ export function Profile({ nav }: { nav: Navigate }) {
   return (
     <Page testID="profile">
       <Padded>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg }}>
           <Avatar name={me?.displayName ?? me?.username ?? '?'} size={72} />
+          {/* At large text the name moves under the picture instead of breaking mid-word. */}
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, minWidth: 0 }}>
           <PersonName displayName={me?.displayName ?? null} username={me?.username ?? null} fallback={w.t('profile.noName')} size="section" />
+          </View>
         </View>
       </Padded>
       <Section>

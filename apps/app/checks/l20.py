@@ -162,14 +162,41 @@ CHECK = """
     if (cs.display === 'none' || el.closest('[aria-hidden="true"]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
-    if (r.right > window.innerWidth + 1 || r.left < -1) {
+    // Fully off screen on purpose (a skip link until it gets focus) is fine; partly off screen is not.
+    const parked = r.right <= 0 || r.left >= window.innerWidth;
+    if (!parked && (r.right > window.innerWidth + 1 || r.left < -1)) {
       if (el.children.length === 0 && el.textContent.trim()) problems.push('outside the screen: ' + el.textContent.trim().slice(0, 40));
     }
     // Squeezed: words broken into one or two letters per line because their box is too narrow.
     if (el.children.length === 0 && el.textContent.trim().length > 3 && r.width < parseFloat(cs.fontSize) * 1.6 && r.height > parseFloat(cs.fontSize) * 2.5) problems.push('squeezed: ' + el.textContent.trim().slice(0, 30));
-    if (el.children.length === 0 && el.textContent.trim() && (cs.overflow === 'hidden' || cs.textOverflow === 'ellipsis')) {
-      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
+    // Screen-reader-only text (clipped to 1 px on purpose) is not a layout problem.
+    const srOnly = r.width <= 1 || r.height <= 1 || cs.clip.startsWith('rect') || cs.clipPath === 'inset(50%)';
+    if (!srOnly && el.children.length === 0 && el.textContent.trim() && (cs.overflow === 'hidden' || cs.textOverflow === 'ellipsis')) {
+      // Real clipping hides at least part of a letter: more than 4 px, not a line-height rounding.
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 4) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
     }
+  }
+  // Words broken mid-word: a word longer than three letters drawn on two lines.
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const el = node.parentElement;
+    if (!el || el.closest('[aria-hidden="true"]') || el.getClientRects().length === 0 || el.closest('details:not([open]) > :not(summary)') || getComputedStyle(el).visibility === 'hidden') continue;
+    const re = /[^\s·/@.,()\-]{4,}/g;
+    let m;
+    while ((m = re.exec(node.textContent))) {
+      const range = document.createRange();
+      range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+      const tops = new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)));
+      if (tops.size > 1) problems.push('word broken: ' + m[0].slice(0, 30));
+    }
+  }
+  // Nothing may cover the tab bar: the middle of every tab must belong to the tab bar.
+  // Quick hide covers everything on purpose, the tab bar included.
+  for (const tab of document.querySelector('[data-testid="neutral-screen"]') ? [] : document.querySelectorAll('[data-testid="tab-bar"] [role="tab"]')) {
+    const q = tab.getBoundingClientRect();
+    const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+    if (hit && !hit.closest('[data-testid="tab-bar"]')) problems.push('covers the tab bar: ' + (hit.textContent || hit.tagName).trim().slice(0, 30));
   }
   return [...new Set(problems)].slice(0, 10);
 }
@@ -192,6 +219,9 @@ def run():
         for width in (360, 390, 768):
             combos.append((width, 'light', 'en', 2))
         combos.append((390, 'light', 'ar', 2))
+        if os.environ.get('L20_CI'):
+            # CI: the most fragile sizes of every state; the full matrix runs before each screen PR.
+            combos = [(360, 'light', 'en', 1), (360, 'light', 'en', 2), (390, 'dark', 'ar', 1), (768, 'light', 'en', 1), (1280, 'dark', 'en', 1)]
         only = os.environ.get('L20_ONLY')
         if only:
             combos = [c for c in combos if f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(only) >= 0]
@@ -278,3 +308,9 @@ def run():
 
 
 run()
+
+if __name__ == '__main__' and os.environ.get('L20_CI'):
+    failing = [r for r in json.load(open(os.path.join(OUT, 'report.json'))) if 'state' in r]
+    for f in failing:
+        print('L20 problem:', f)
+    sys.exit(1 if failing else 0)

@@ -188,7 +188,7 @@ export function SignIn() {
     <Page testID="signin">
       <Padded>
         <View style={{ width: '100%', maxWidth: SIGNIN_MAX, alignSelf: 'center', gap: space.md }}>
-        <View style={{ gap: space.xs, paddingTop: space.xl }}>
+        <View style={{ gap: space.xs, paddingTop: space.xl, paddingBottom: space.lg }}>
           <View style={{ paddingBottom: space.lg }}>
             <Logo surface="splash" height={space.xxxl} />
           </View>
@@ -211,8 +211,8 @@ export function SignIn() {
           }
           if (o.id === 'email-link' && !useUsername) {
             return (
-              <View key={o.id} style={{ gap: space.md }}>
-                <TextField label={w.t('signIn.email')} hint={w.t('signIn.emailHint')} error={fieldError} value={value} onChangeText={setValue} keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} inputMode="email" onSubmitEditing={() => void sendLink()} testID="email" />
+              <View key={o.id} style={{ gap: space.lg }}>
+                <TextField label={w.t('signIn.email')} hint={w.t('signIn.emailHint')} error={fieldError} value={value} onChangeText={setValue} keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} inputMode="email" placeholder={w.t('signIn.emailPlaceholder')} onSubmitEditing={() => void sendLink()} testID="email" />
                 <View style={{ gap: space.xs }}>
                   <Button fullWidth label={w.t('signIn.withEmail')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline || (busy !== null && busy !== 'link')} testID="continue-email" />
                   {last('email-link')}
@@ -224,7 +224,7 @@ export function SignIn() {
             if (!useUsername) return <Button key={o.id} fullWidth label={w.t('signIn.useUsername')} variant="ghost" onPress={() => { setUseUsername(true); setValue(''); setFieldError(undefined); }} />;
             return (
               <View key={o.id} style={{ gap: space.md }}>
-                <TextField label={w.t('signIn.username')} hint={w.t('signIn.usernameHint')} error={fieldError} value={value} onChangeText={setValue} autoComplete="username" autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => void sendLink()} testID="username" />
+                <TextField label={w.t('signIn.username')} hint={w.t('signIn.usernameHint')} error={fieldError} value={value} onChangeText={setValue} autoComplete="username" autoCapitalize="none" autoCorrect={false} placeholder={w.t('signIn.usernamePlaceholder')} onSubmitEditing={() => void sendLink()} testID="username" />
                 <View style={{ gap: space.xs }}>
                   <Button fullWidth label={w.t('signIn.withUsername')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline} testID="continue-username" />
                   {last('username')}

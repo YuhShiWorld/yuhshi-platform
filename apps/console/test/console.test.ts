@@ -112,3 +112,13 @@ describe('safety review (W4.3)', () => {
     expect(src).not.toMatch(/<textarea|type="text"/);
   });
 });
+
+describe('brand (CLAUDE.md rule 12)', () => {
+  it('shows the logo only from @yuhshi/brand: no favicon or image file used as a logo on screen', () => {
+    const dir = new URL('../components/', import.meta.url);
+    for (const f of readdirSync(dir)) {
+      const src = readFileSync(new URL(f, dir), 'utf8');
+      expect(src, f).not.toMatch(/favicon|<img[^>]+yuhshi/i);
+    }
+  });
+});

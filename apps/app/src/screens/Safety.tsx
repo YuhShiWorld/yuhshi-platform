@@ -9,7 +9,7 @@ import { newId, type DecisionAboutMe, type MyReport } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { reportReason, safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, EmptyState, Row, Skeleton, Text, TextField, Waiting } from '@yuhshi/ui';
+import { Banner, Button, Choice, EmptyState, Row, Skeleton, Text, TextField, Waiting, wrappableHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
@@ -100,6 +100,7 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
             onChange={setReason}
             options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey), hint: w.t(`safety.hint.${r.id}` as WordKey) }))}
             testID="report-reason"
+            flush
           />
           {errors.why ? <Banner tone="warning" icon="failed" message={errors.why} testID="report-why-error" /> : null}
           {chosen?.queue === 'urgent' ? <Banner tone="info" icon="safety" message={w.t('safety.urgentNote')} testID="report-urgent" /> : null}
@@ -113,6 +114,7 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
               { value: 'no', label: w.t('common.off') },
             ]}
             testID="report-block"
+            flush
           />
           {full ? <Banner tone="warning" icon="storage" message={w.t('safety.phoneFull')} /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
@@ -209,7 +211,7 @@ export function BlockedPeople() {
               <Row
                 key={b.userId}
                 title={name}
-                detail={[b.username ? `@${b.username}` : null, w.t('safety.blockedOn', { date: w.date(b.blockedAt) })].filter(Boolean).join(' · ')}
+                detail={[b.username ? `@${wrappableHandle(b.username)}` : null, w.t('safety.blockedOn', { date: w.date(b.blockedAt) })].filter(Boolean).join(' · ')}
                 trailing={<Button size="sm" variant="ghost" label={w.t('safety.unblock')} accessibilityHint={name} onPress={() => setConfirm(b)} testID={`unblock-${b.userId}`} />}
               />
             );

@@ -53,7 +53,7 @@ img { display: block; }
   background: none; border: 0; border-block-end: 3px solid transparent; cursor: pointer; white-space: nowrap;
 }
 .tabs [role='tab'][aria-selected='true'] { color: var(--yh-brand-text); border-block-end-color: var(--yh-brand-fill); }
-main { padding: clamp(1rem, 4vw, 2.5rem); max-inline-size: 80rem; margin-inline: auto; }
+main { padding: clamp(0.75rem, 4vw, 2.5rem); max-inline-size: 80rem; margin-inline: auto; }
 main:focus { outline: none; }
 
 /* Layout helpers */
@@ -112,19 +112,19 @@ textarea { font-size: var(--yh-type-body-secondary-size); line-height: 1.5; resi
 .cards { display: grid; gap: var(--yh-space-md); }
 .card { background: var(--yh-background-card); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-lg); }
 .card > summary {
-  display: grid; gap: var(--yh-space-xs); padding: var(--yh-space-lg) var(--yh-space-xl); padding-inline-end: 3rem;
+  display: grid; gap: var(--yh-space-xs); padding: clamp(var(--yh-space-md), 4vw, var(--yh-space-xl)); padding-inline-end: calc(clamp(var(--yh-space-md), 4vw, var(--yh-space-xl)) + 1.75rem);
   cursor: pointer; list-style: none; position: relative; min-block-size: 48px; border-radius: var(--yh-radius-lg);
 }
 .card > summary::-webkit-details-marker { display: none; }
 /* Down when closed, up when open: the forward icon turned a quarter, so it reads the same in right-to-left. */
-.chev { position: absolute; inset-inline-end: var(--yh-space-lg); inset-block-start: var(--yh-space-lg); color: var(--yh-text-secondary); transform: rotate(90deg); line-height: 0; }
+.chev { position: absolute; inset-inline-end: clamp(var(--yh-space-sm), 3vw, var(--yh-space-lg)); inset-block-start: clamp(var(--yh-space-md), 4vw, var(--yh-space-lg)); color: var(--yh-text-secondary); transform: rotate(90deg); line-height: 0; }
 .card[open] > summary .chev { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: no-preference) { .chev { transition: transform var(--yh-motion-standard); } }
 .title { display: flex; flex-wrap: wrap; gap: var(--yh-space-sm); align-items: center; }
 .name { font-size: var(--yh-type-heading-card-size); font-weight: 600; }
 .roles { font-size: var(--yh-type-body-secondary-size); }
 .envs { display: flex; flex-wrap: wrap; gap: var(--yh-space-xs); }
-.body { display: grid; gap: var(--yh-space-xl); padding: 0 var(--yh-space-xl) var(--yh-space-xl); border-block-start: 1px solid var(--yh-border-subtle); padding-block-start: var(--yh-space-xl); }
+.body { display: grid; gap: var(--yh-space-xl); padding: 0 clamp(var(--yh-space-md), 4vw, var(--yh-space-xl)) var(--yh-space-xl); border-block-start: 1px solid var(--yh-border-subtle); padding-block-start: var(--yh-space-xl); }
 .about, .request { display: grid; gap: var(--yh-space-sm); max-inline-size: 60rem; }
 .links { display: flex; flex-wrap: wrap; gap: var(--yh-space-lg); }
 a { color: var(--yh-text-link); text-underline-offset: 0.15em; }
@@ -135,23 +135,43 @@ a { color: var(--yh-text-link); text-underline-offset: 0.15em; }
 .danger-zone { border-block-start: 1px solid var(--yh-border-subtle); padding-block-start: var(--yh-space-md); }
 
 /* Country picker */
-.picker { border: 1px solid var(--yh-border-default); border-radius: var(--yh-radius-md); padding: var(--yh-space-md); margin: 0; display: grid; gap: var(--yh-space-sm); min-inline-size: 0; }
+.picker { border: 1px solid var(--yh-border-default); border-radius: var(--yh-radius-md); padding: clamp(var(--yh-space-xs), 2vw, var(--yh-space-md)); margin: 0; display: grid; gap: var(--yh-space-sm); min-inline-size: 0; }
 .picker legend { font-weight: 600; padding-inline: var(--yh-space-xs); }
 .country-list { max-block-size: 18rem; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: 0 var(--yh-space-md); padding: var(--yh-space-xs); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-sm); }
 
 /* By country */
 .slots { display: grid; gap: var(--yh-space-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
-.slot { display: grid; gap: var(--yh-space-sm); align-content: start; padding: var(--yh-space-lg); background: var(--yh-background-card); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-lg); }
+.slot { display: grid; gap: var(--yh-space-sm); align-content: start; padding: clamp(var(--yh-space-md), 4vw, var(--yh-space-lg)); background: var(--yh-background-card); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-lg); }
 .slot h2 { font-size: var(--yh-type-body-primary-size); }
 .partners { display: grid; gap: var(--yh-space-xs); }
-.partners li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--yh-space-xs) var(--yh-space-sm); padding-block: var(--yh-space-sm) var(--yh-space-xs); border-block-start: 1px solid var(--yh-border-subtle); }
+.partners li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--yh-space-xs) var(--yh-space-sm); padding-block: var(--yh-space-sm) var(--yh-space-xs); border-block-start: 1px solid var(--yh-border-subtle); }
 .partners .state { justify-self: start; }
-.pname { grid-column: 1 / -1; display: inline-flex; flex-wrap: wrap; gap: var(--yh-space-sm); align-items: center; font-weight: 600; }
+.pname { flex-basis: 100%; display: inline-flex; flex-wrap: wrap; gap: var(--yh-space-sm); align-items: center; font-weight: 600; }
 
 /* Gates and empty states */
 .gate { min-block-size: 80vh; display: grid; place-content: center; justify-items: center; text-align: center; gap: var(--yh-space-lg); padding: var(--yh-space-xl); max-inline-size: 34rem; margin-inline: auto; }
 .gate .button { justify-self: center; }
 .empty { display: grid; gap: var(--yh-space-md); justify-items: start; padding: var(--yh-space-xl); background: var(--yh-background-secondary); border-radius: var(--yh-radius-lg); }
-.review { display: grid; gap: var(--yh-space-lg); padding: var(--yh-space-xl); }
-.quote { margin: 0; padding: var(--yh-space-md) var(--yh-space-lg); border-inline-start: 4px solid var(--yh-border-default); background: var(--yh-background-secondary); border-radius: var(--yh-radius-sm); overflow-wrap: anywhere; }
+.review { display: grid; gap: var(--yh-space-lg); padding: clamp(var(--yh-space-md), 4vw, var(--yh-space-xl)); }
+.quote { margin: 0; padding: var(--yh-space-sm) var(--yh-space-md); border-inline-start: 4px solid var(--yh-border-default); background: var(--yh-background-secondary); border-radius: var(--yh-radius-sm); overflow-wrap: break-word; }
 .block { display: block; }
+/* Nothing inside a card may be wider than the screen: grid and flex children can shrink, and fields fill
+   their column instead of keeping the browser's default width (found at 200% text on a 360 px phone). */
+.body > *, .env > *, .env-grid > *, .field, .review > *, .stack > *, .stack-sm > * { min-inline-size: 0; }
+input:not([type='checkbox']):not([type='radio']), select, textarea { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; box-sizing: border-box; }
+.env { padding: clamp(var(--yh-space-sm), 3vw, var(--yh-space-lg)); }
+.state, .chip { overflow-wrap: normal; }
+/* Very narrow screens (a small phone at 200% text): nested cards give their width to the words. */
+@media (max-width: 22rem) {
+  main { padding-inline: var(--yh-space-sm); }
+  .card > summary { padding-inline: var(--yh-space-md); padding-block-end: calc(var(--yh-space-md) + 1.75rem); }
+  .chev { inset-block-start: auto; inset-block-end: var(--yh-space-sm); }
+  .body { padding-inline: var(--yh-space-sm); }
+  .env, .approval, .slot, .review, .picker { padding: var(--yh-space-sm); }
+}
+/* The logo alone above a sign-in or notice: 36 px tall (136 px wide), never squeezed. */
+.logo-solo { display: inline-flex; line-height: 0; }
+.logo-solo .logo-full { block-size: 36px; }
+@media (max-width: 22rem) { .logo-solo .logo-full.logo-light { display: block !important; } .logo-solo .logo-full { block-size: 28px; } }
+@media (max-width: 22rem) and (prefers-color-scheme: dark) { .logo-solo .logo-full.logo-light { display: none !important; } .logo-solo .logo-full.logo-dark { display: block !important; } }
+@media (max-width: 22rem) { .tabs [role='tab'] { min-block-size: 44px; padding-inline: var(--yh-space-md); } }

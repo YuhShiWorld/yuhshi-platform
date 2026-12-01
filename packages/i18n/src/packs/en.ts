@@ -53,6 +53,8 @@ export const en = {
 
   'signIn.title': 'Welcome to Yuhshi',
   'signIn.adults': 'Yuhshi is for adults (18 and over).',
+  'signIn.emailPlaceholder': 'name@example.com',
+  'signIn.usernamePlaceholder': 'your.username',
   'signIn.email': 'Email',
   'signIn.emailHint': 'We send you a link. No password needed.',
   'signIn.emailInvalid': 'Enter an email address like name@example.com.',
