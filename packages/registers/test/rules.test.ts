@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAG
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, partners, partnerFor, connectors,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, partners, partnerFor, connectors, currencies, currencyFor, formatMoney,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -405,5 +405,30 @@ describe('connections register (owner request 2026-12-01)', () => {
   });
   it('keeps keys in the vault only, staff only, live only after a passing test', () => {
     expect(connectors.rules).toEqual({ liveNeedsPassedTest: true, countriesMustBeCovered: true, staffOnly: true, everyChangeLogged: true, secretsNeverShownAgain: true, requestMessageReady: true, contractBeforeLive: true, liveNeedsTwoStaff: true, unplugRemovesKeys: true });
+  });
+});
+
+describe('rule "currency" (owner rule 2026-12-01)', () => {
+  it('gives all 195 countries a currency', () => {
+    expect(Object.keys(currencies.countries)).toHaveLength(195);
+    for (const [c, e] of Object.entries(currencies.countries)) expect(e.currency, c).toMatch(/^[A-Z]{3}$/);
+    expect(currencyFor('ng')).toBe('NGN');
+    expect(currencyFor('BR')).toBe('BRL');
+    expect(currencyFor('CM')).toBe('XAF');
+  });
+  it('changes currency with the country, never with the language', () => {
+    // Same country, different languages: same currency, different writing.
+    const fr = formatMoney(150000, currencyFor('CM'), 'fr');
+    const en = formatMoney(150000, currencyFor('CM'), 'en');
+    expect(fr).toMatch(/FCFA|XAF/);
+    expect(en).toMatch(/FCFA|XAF/);
+    // Same language, different countries: different currencies.
+    expect(formatMoney(1000, currencyFor('US'), 'en')).toMatch(/\$/);
+    expect(formatMoney(1000, currencyFor('NG'), 'en')).toMatch(/NGN|₦/);
+    // Portuguese in Nigeria still shows naira, not reais.
+    expect(formatMoney(1000, currencyFor('NG'), 'pt')).toMatch(/NGN|₦/);
+  });
+  it('keeps the chosen country on the device beside the language', () => {
+    expect(storage.items.find((i) => i.name === 'yuh_country')?.purpose.en).toMatch(/currency/);
   });
 });

@@ -61,6 +61,10 @@
   {
    "id": "orders",
    "rule": "Every order comes from registers/orders.v1.json: digital only, no address or location ever asked; delivered only inside Yuhshi (instant, in the order, or live); the order number and steps exist only in Yuhshi; received only when the buyer taps Received or the review window ends; a licensed partner holds the money until then, Yuhshi never holds it and never pays refunds from its own money; orders with contact need the age check."
+  },
+  {
+   "id": "currency",
+   "rule": "The currency shown comes only from the country chosen (country chooser or account country), from registers/currencies.v1.json; the language never changes the currency, only the words and number format. All 195 countries have a currency; USD stays the base for prices."
   }
  ]
 }
