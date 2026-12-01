@@ -363,7 +363,28 @@ describe('connections, private side (owner request 2026-12-01)', () => {
 
     await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/live/keys', headers: h, payload: { fields: { secretKey: 'sk_live_abc', webhookSecret: 'whsec_live' } } });
     await app.inject({ method: 'POST', url: '/internal/v1/connections/stripe/live/test', headers: h });
-    expect((await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/live/countries', headers: h, payload: { countries: ['US'] } })).statusCode).toBe(200);
+    const noContract = await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/live/countries', headers: h, payload: { countries: ['US'] } });
+    expect(noContract.statusCode).toBe(409);
+    await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/contract', headers: h, payload: { reference: 'Stripe Services Agreement, CruxOmni Group', signedOn: '2026-11-20' } });
+    const asked = await app.inject({ method: 'PUT', url: '/internal/v1/connections/stripe/live/countries', headers: h, payload: { countries: ['US'] } });
+    expect(asked.statusCode).toBe(202);
+    const { approvalId } = asked.json();
+    const self = await app.inject({ method: 'POST', url: `/internal/v1/connections/approvals/${approvalId}/approve`, headers: h });
+    expect(self.statusCode).toBe(409);
+    const second = await signIn('second@example.com');
+    await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{connections}', now())", [second.userId]);
+    const approved = await app.inject({ method: 'POST', url: `/internal/v1/connections/approvals/${approvalId}/approve`, headers: auth(second.sessionToken) });
+    expect(approved.json()).toMatchObject({ countriesOn: ['US'] });
+    const listed = (await app.inject({ url: '/internal/v1/connections', headers: h })).json().connectors.find((c: { id: string }) => c.id === 'stripe');
+    expect(listed.requestMessage).toMatch(/Hello Stripe Connect team/);
+    expect(listed.requestMessage).toMatch(/webhooks\/stripe/);
+    expect(listed.environments.live).toMatchObject({ countriesOn: ['US'], contract: { signedOn: '2026-11-20' } });
+
+    const unplug = (await app.inject({ method: 'DELETE', url: '/internal/v1/connections/stripe/live', headers: h })).json();
+    expect(unplug.message).toMatch(/revoke them in the Stripe Connect dashboard/);
+    expect(await vault.has('connections/stripe/live/secretKey')).toBe(false);
+    const afterUnplug = (await app.inject({ url: '/internal/v1/connections', headers: h })).json().connectors.find((c: { id: string }) => c.id === 'stripe');
+    expect(afterUnplug.environments.live).toMatchObject({ countriesOn: [], fieldsFilled: [], ready: false });
 
     const after = JSON.stringify((await app.inject({ url: '/internal/v1/connections', headers: h })).json());
     const log = JSON.stringify((await app.inject({ url: '/v1/streams/connections', headers: h })).json());
