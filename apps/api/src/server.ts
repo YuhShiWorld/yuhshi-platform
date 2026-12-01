@@ -9,6 +9,8 @@ import { usernamesModule } from './modules/usernames';
 import { ageModule } from './modules/age';
 import { namesModule } from './modules/names';
 import { connectionsModule } from './modules/connections';
+import { passkeysModule } from './modules/passkeys';
+import { realWebAuthn, type WebAuthn } from './webauthn';
 
 export interface AppOptions {
   db: Db;
@@ -23,6 +25,8 @@ export interface AppOptions {
   ownerUserIds?: string[];
   /** For "Test connection" calls to partners. */
   fetch?: Fetch;
+  /** Passkeys; production uses @simplewebauthn/server for yuhshi.com. */
+  webauthn?: WebAuthn;
 }
 
 export interface AppContext extends Required<Omit<AppOptions, 'logger'>> {}
@@ -47,6 +51,12 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
     vault: opts.vault ?? new MemoryVault(),
     ownerUserIds: opts.ownerUserIds ?? [],
     fetch: opts.fetch ?? ((url, init) => fetch(url, init)),
+    webauthn:
+      opts.webauthn ??
+      (() => {
+        const host = new URL(opts.siteOrigin).hostname;
+        return realWebAuthn({ rpId: host, rpName: 'Yuhshi', origins: [opts.siteOrigin, `https://app.${host}`] });
+      })(),
   };
 
   app.addHook('onSend', async (_req, reply) => {
@@ -64,6 +74,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
 
   await app.register(platformModule(ctx));
   await app.register(identityModule(ctx));
+  await app.register(passkeysModule(ctx));
   await app.register(usernamesModule(ctx));
   await app.register(ageModule(ctx));
   await app.register(namesModule(ctx));

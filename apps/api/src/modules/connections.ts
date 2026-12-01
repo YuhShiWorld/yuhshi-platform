@@ -3,7 +3,7 @@ import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { testConnection, vaultName } from '@yuhshi/providers';
 import { connectors, type Connector } from '@yuhshi/registers';
-import { requireUser } from '../auth';
+import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 
 type Env = 'test' | 'live';
@@ -44,15 +44,23 @@ export function requestMessage(c: Connector): string {
     .join('\n');
 }
 
-/** Staff with the "connections" role (or the owner) only; everyone else gets a plain "not here". */
+/** Staff with the "connections" role (or the owner) only, signed in with a passkey; everyone else gets a plain "not here". */
 async function requireStaff(ctx: AppContext, req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
-  const userId = await requireUser(ctx.db, ctx.now(), req, reply);
-  if (!userId) return null;
-  if (ctx.ownerUserIds.includes(userId)) return userId;
+  const session = await requireSession(ctx.db, ctx.now(), req, reply);
+  if (!session) return null;
+  const userId = session.userId;
   const staff = (await ctx.db.query<{ roles: string[] }>('SELECT roles FROM staff WHERE user_id = $1', [userId]))[0];
-  if (staff?.roles.includes('connections') || staff?.roles.includes('owner')) return userId;
-  await fail(reply, 'notFound', 'There is nothing here.');
-  return null;
+  const allowed = ctx.ownerUserIds.includes(userId) || staff?.roles.includes('connections') || staff?.roles.includes('owner');
+  if (!allowed) {
+    await fail(reply, 'notFound', 'There is nothing here.');
+    return null;
+  }
+  // The private side holds partner keys: staff must have signed in with a passkey (L21, W1.3).
+  if (session.method !== 'passkey') {
+    await fail(reply, 'forbidden', 'Sign in with your passkey to open the private side.');
+    return null;
+  }
+  return userId;
 }
 
 function findConnector(id: string): Connector | undefined {
