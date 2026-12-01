@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 
-const allRegisters = { safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
+const allRegisters = { crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -600,5 +600,50 @@ describe('rule "safety" (Part XVIII, Community Guidelines)', () => {
     }
     expect(safetyOutcome('removal')?.days).toBeNull();
     expect(safety.appeals).toMatchObject({ days: 30, differentReviewer: true });
+  });
+});
+
+describe('rule "crisis"', () => {
+  const entries = Object.entries(crisis.countries);
+  it('every entry has emergency numbers first and at least one checked line with its source and date', () => {
+    for (const [code, e] of entries) {
+      expect(e.emergency.length, code).toBeGreaterThan(0);
+      expect(e.lines.length, code).toBeGreaterThan(0);
+      for (const n of e.emergency) {
+        expect(n.dial, code).toMatch(/^\d{3,6}$/);
+        expect(n.source, code).toMatch(/^https:\/\//);
+      }
+      for (const l of e.lines) {
+        expect(l.source, l.id).toMatch(/^https:\/\//);
+        expect(l.verifiedOn, l.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(['government', 'service', 'network'], l.id).toContain(l.sourceKind);
+        expect(l.call.length, l.id).toBeGreaterThan(0);
+        for (const c of l.call) {
+          expect(c.dial, l.id).toMatch(/^\d{3,15}$/);
+          expect(typeof c.free, l.id).toBe('boolean');
+        }
+        if ('chat' in l && l.chat) expect(l.chat, l.id).toMatch(/^https:\/\//);
+      }
+    }
+  });
+  it('covers every Founding Exchange country', () => {
+    const founding = Object.entries(countries.countries).filter(([, c]) => (c as { foundingExchange?: boolean }).foundingExchange).map(([k]) => k);
+    expect(founding.length).toBe(6);
+    for (const code of founding) expect(crisisFor(code), code).toBeDefined();
+  });
+  it('no country opens without a current crisis entry (launch gate, G12)', () => {
+    for (const [code, c] of Object.entries(countries.countries)) {
+      if ((c as { status: string }).status === 'open') expect(crisisCurrent(code, new Date()), code).toBe(true);
+    }
+  });
+  it('treats an entry older than the review window as not current', () => {
+    const verified = Date.parse(crisisFor('US')!.lines[0]!.verifiedOn);
+    expect(crisisCurrent('US', new Date(verified + 10 * 86_400_000))).toBe(true);
+    expect(crisisCurrent('US', new Date(verified + (crisis.reviewEveryDays + 1) * 86_400_000))).toBe(false);
+    expect(crisisCurrent('XX', new Date())).toBe(false);
+  });
+  it('points to the directory where Yuhshi has no checked entry yet', () => {
+    expect(crisis.directory.url).toMatch(/^https:\/\//);
+    expect(crisisFor('FR')).toBeUndefined();
   });
 });

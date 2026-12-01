@@ -25,6 +25,8 @@ const ReportSomeone = lazy(() => import('./Safety').then((m) => ({ default: m.Re
 const BlockedPeople = lazy(() => import('./Safety').then((m) => ({ default: m.BlockedPeople })));
 const MyReports = lazy(() => import('./Safety').then((m) => ({ default: m.MyReports })));
 const DecisionsAboutMe = lazy(() => import('./Safety').then((m) => ({ default: m.DecisionsAboutMe })));
+const GetHelpNow = lazy(() => import('./Help').then((m) => ({ default: m.GetHelpNow })));
+const AgeCheck = lazy(() => import('./Help').then((m) => ({ default: m.AgeCheck })));
 const Storage = lazy(() => import('./Storage').then((m) => ({ default: m.Storage })));
 const SignOut = lazy(() => import('./SignOut').then((m) => ({ default: m.SignOut })));
 const LanguageCountry = lazy(() => import('./LanguageCountry').then((m) => ({ default: m.LanguageCountry })));
@@ -52,6 +54,8 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.safety.blocked': 'safety.blocked',
   'settings.safety.reports': 'safety.myReports',
   'settings.safety.decisions': 'safety.decisions',
+  'settings.safety.help': 'help.title',
+  'settings.age-check': 'age.title',
   'settings.sign-out': 'signOut.title',
   'profile.names': 'names.title',
   'profile.username': 'username.title',
@@ -90,6 +94,10 @@ function body(id: string, nav: Navigate): ReactNode {
       return <MyReports />;
     case 'settings.safety.decisions':
       return <DecisionsAboutMe />;
+    case 'settings.safety.help':
+      return <GetHelpNow nav={nav} />;
+    case 'settings.age-check':
+      return <AgeCheck />;
     case 'settings.sign-out':
       return <SignOut nav={nav} />;
     case 'profile.names':

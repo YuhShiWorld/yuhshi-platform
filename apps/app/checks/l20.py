@@ -44,9 +44,10 @@ def serve():
 
 
 class FakeApi:
-    def __init__(self, signed_in=True, security_fails=False):
+    def __init__(self, signed_in=True, security_fails=False, age='needed'):
         self.signed_in = signed_in
         self.security_fails = security_fails
+        self.age = age
 
     def handle(self, route):
         req = route.request
@@ -62,7 +63,7 @@ class FakeApi:
         if not self.signed_in:
             return body(401, {'ok': False, 'code': 'unauthenticated', 'message': 'Please sign in to continue.'})
         if path == '/v1/me':
-            return body(200, {'ok': True, 'userId': USER, 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': False})
+            return body(200, {'ok': True, 'userId': USER, 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': self.age == 'done'})
         if path == '/v1/me/lock-key':
             return body(200, {'ok': True, 'key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA'})
         if path == '/v1/ops':
@@ -99,6 +100,14 @@ class FakeApi:
                 {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'stay-on-yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
                 {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'no-harassment', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
             ], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
+        if path == '/v1/age-check/methods':
+            return body(200, {'ok': True, 'methods': ['face-estimate-on-device', 'mobile-network', 'licensed-id']})
+        if path == '/v1/age-check':
+            return body(201, {'ok': True, 'checkId': 'agc_1', 'next': {'kind': 'on-device'}})
+        if path.startswith('/v1/age-check/') and path.endswith('/finish'):
+            if self.age == 'not-passed':
+                return body(200, {'ok': True, 'passed': False, 'status': 'not-passed', 'message': 'x'})
+            return body(202, {'ok': True, 'passed': False, 'status': 'pending', 'message': 'x'})
         if path == '/v1/passkeys':
             return body(200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Pixel 8', 'addedAt': '2026-11-29T10:00:00.000Z'}]})
         return body(404, {'ok': False, 'code': 'notFound', 'message': 'Not found'})
@@ -146,6 +155,16 @@ STATES = [
     ('decisions', '/settings/safety/decisions', True, None),
     ('appeal-open', '/settings/safety/decisions', True, 'appeal'),
     ('blocked-offline', '/settings/safety/blocked', True, 'offline'),
+    ('help', '/settings/safety/help', True, None),
+    ('help-offline', '/settings/safety/help', True, 'offline'),
+    ('help-no-entry', '/settings/safety/help', True, 'country-FR'),
+    ('signin-help', '/signin', False, 'help'),
+    ('age-choose', '/settings/age-check', True, None),
+    ('age-choose-first', '/settings/age-check', True, 'age-start'),
+    ('age-waiting', '/settings/age-check', True, 'age-on-device'),
+    ('age-not-passed', '/settings/age-check#check=agc_1', True, 'age-not-passed'),
+    ('age-done', '/settings/age-check', True, 'age-done'),
+    ('age-offline', '/settings/age-check', True, 'offline'),
 ]
 
 CHECK = """
@@ -234,9 +253,9 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'))
                 page.route('**/v1/**', api.handle)
-                page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', 'NG');")
+                page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup == 'seed':
                     page.goto(base + '/signin')
                     page.evaluate(SEED_OUTBOX, [USER])
@@ -277,6 +296,16 @@ def run():
                 if setup == 'appeal':
                     page.get_by_test_id('appeal-dcs_2').click()
                     page.wait_for_timeout(200)
+                if setup == 'help':
+                    page.get_by_test_id('signin-help-row').click()
+                    page.wait_for_timeout(500)
+                if setup == 'age-start':
+                    page.get_by_test_id('age-start').click()
+                    page.wait_for_timeout(300)
+                if setup == 'age-on-device':
+                    page.get_by_role('radio').first.click()
+                    page.get_by_test_id('age-start').click()
+                    page.wait_for_timeout(500)
                 if setup == 'language':
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)

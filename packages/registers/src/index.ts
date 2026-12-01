@@ -20,6 +20,7 @@ import waysIn from '../../../registers/ways-in.v1.json';
 import orders from '../../../registers/orders.v1.json';
 import currencies from '../../../registers/currencies.v1.json';
 import safety from '../../../registers/safety.v1.json';
+import crisis from '../../../registers/crisis.v1.json';
 
 export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, currencies };
 // Partner registers (partners, connectors, coverage) are staff and server only: '@yuhshi/registers/partners'.
@@ -231,4 +232,25 @@ export function reportReason(id: string): ReportReason | undefined {
 
 export function safetyOutcome(id: string): SafetyOutcome | undefined {
   return safety.outcomes.find((o) => o.id === id);
+}
+
+/** Crisis resources per country (G12, W4.4): emergency numbers first, then checked crisis lines. Ships in the app, so it works offline. */
+export { crisis };
+export type CrisisEntry = {
+  emergency: { dial: string; for: 'all' | 'police' | 'ambulance'; note?: string; source: string; sourceKind: string }[];
+  lines: {
+    id: string; name: string; call: { dial: string; display?: string; free: boolean; note?: string }[];
+    text?: string; chat?: string; hours: string; languages: string[]; source: string; sourceKind: string; verifiedOn: string;
+  }[];
+};
+export function crisisFor(country: string | null | undefined): CrisisEntry | undefined {
+  if (!country) return undefined;
+  return (crisis.countries as Record<string, CrisisEntry>)[country.toUpperCase()];
+}
+/** True when every line of the country's entry was checked within the review window, measured at `on`. */
+export function crisisCurrent(country: string, on: Date): boolean {
+  const e = crisisFor(country);
+  if (!e || !e.emergency.length || !e.lines.length) return false;
+  const max = crisis.reviewEveryDays * 86_400_000;
+  return e.lines.every((l) => on.getTime() - Date.parse(l.verifiedOn) <= max);
 }

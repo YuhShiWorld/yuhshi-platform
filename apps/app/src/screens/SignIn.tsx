@@ -12,10 +12,11 @@ import { Banner, Button, Row, Text, TextField, Waiting, useTheme, Logo, HandleFi
 import { useApp } from '../context';
 import { Page, Padded, TopBar } from '../components/Chrome';
 import { LanguageCountry, languageLabel } from './LanguageCountry';
+import { GetHelpContent } from './Help';
 import { Footer } from '../components/Footer';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
 
-type Step = { kind: 'choose' } | { kind: 'check'; via: 'email' | 'username'; value: string } | { kind: 'language' } | { kind: 'finishing' };
+type Step = { kind: 'choose' } | { kind: 'check'; via: 'email' | 'username'; value: string } | { kind: 'language' } | { kind: 'help' } | { kind: 'finishing' };
 type Notice = { tone: 'info' | 'warning' | 'error' | 'success'; text: string } | null;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,7 +56,7 @@ export function SignIn() {
   }
 
   useEffect(() => {
-    platform.setTitle(step.kind === 'check' ? `${w.t('signIn.checkTitle')} · Yuhshi` : step.kind === 'language' ? `${w.t('signIn.languageAndCountry')} · Yuhshi` : w.t('signIn.title'));
+    platform.setTitle(step.kind === 'check' ? `${w.t('signIn.checkTitle')} · Yuhshi` : step.kind === 'language' ? `${w.t('signIn.languageAndCountry')} · Yuhshi` : step.kind === 'help' ? `${w.t('help.title')} · Yuhshi` : w.t('signIn.title'));
   }, [platform, step.kind, w]);
 
   // Arriving from a sign-in link (#token=…), an email confirmation (#confirm=…) or an outside sign-in (?outside=…).
@@ -153,6 +154,17 @@ export function SignIn() {
     );
   }
 
+  // Crisis help needs no account: it is one tap from the sign-in page and works offline.
+  if (step.kind === 'help') {
+    return (
+      <View style={{ flex: 1 }}>
+        <TopBar title={w.t('help.title')} back={{ label: w.t('common.backTo', { screen: w.t('signIn.title') }), onPress: () => setStep({ kind: 'choose' }) }} />
+        <Page testID="signin-help">
+          <GetHelpContent onChooseCountry={() => setStep({ kind: 'language' })} />
+        </Page>
+      </View>
+    );
+  }
   if (step.kind === 'language') {
     return (
       <View style={{ flex: 1 }}>
@@ -264,6 +276,7 @@ export function SignIn() {
           onPress={() => setStep({ kind: 'language' })}
           testID="signin-language-row"
         />
+        <Row icon="safety" title={w.t('help.needHelp')} detail={w.t('help.forYouOrSomeone')} onPress={() => setStep({ kind: 'help' })} testID="signin-help-row" />
       </View>
       <Footer />
     </Page>

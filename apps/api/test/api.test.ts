@@ -299,6 +299,8 @@ describe('age check before first contact (L4)', () => {
     expect(start.statusCode).toBe(201);
     const { checkId, next } = start.json();
     expect(next.kind).toBe('redirect');
+    // The partner sends the person back to the app's Age check screen, never to the public site.
+    expect(decodeURIComponent(next.url)).toContain(`https://app.yuhshi.com/settings/age-check#check=${checkId}`);
     const pending = await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(ama.sessionToken) });
     expect(pending.json()).toMatchObject({ passed: false, status: 'pending' });
     age.set(age.lastRef(), 'adult');
@@ -312,6 +314,13 @@ describe('age check before first contact (L4)', () => {
     const allowed = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [contactOp(newId('operation'))] } })).json();
     expect(allowed.results[0].state).toBe('delivered');
     expect((await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json().ageChecked).toBe(true);
+  });
+
+  it('lists the partner\'s ways to check, only for signed-in people', async () => {
+    const ama = await signIn();
+    const res = (await app.inject({ url: '/v1/age-check/methods', headers: auth(ama.sessionToken) })).json();
+    expect(res.methods).toEqual(['face-estimate-on-device', 'mobile-network', 'licensed-id']);
+    expect((await app.inject({ url: '/v1/age-check/methods' })).statusCode).toBe(401);
   });
 
   it('keeps contact closed when the person is not an adult, and devices cannot fake a pass', async () => {

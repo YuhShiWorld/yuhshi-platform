@@ -18,17 +18,19 @@ type ReasonId = (typeof safety.reasons)[number]['id'];
 
 /** The hub: every safety tool one tap away. */
 export function Safety({ nav }: { nav: Navigate }) {
-  const { w } = useApp();
+  const { w, snap } = useApp();
   return (
     <Page testID="safety">
       <Padded>
         <Text variant="body.secondary" tone="secondary">{w.t('safety.intro')}</Text>
       </Padded>
       <Section>
+        <Row icon="safety" title={w.t('help.title')} detail={w.t('help.hint')} onPress={() => nav.open('settings.safety.help')} testID="open-help" />
         <Row icon="report" title={w.t('safety.report')} detail={w.t('safety.reportHint')} onPress={() => nav.open('settings.safety.report')} testID="open-report" />
         <Row icon="block" title={w.t('safety.blocked')} onPress={() => nav.open('settings.safety.blocked')} testID="open-blocked" />
         <Row icon="safety" title={w.t('safety.myReports')} onPress={() => nav.open('settings.safety.reports')} testID="open-my-reports" />
         <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
+        <Row icon={snap.me?.ageChecked ? 'check' : 'lock'} title={w.t('age.title')} detail={w.t(snap.me?.ageChecked ? 'age.doneRow' : 'age.neededRow')} onPress={() => nav.open('settings.age-check')} testID="open-age-check" />
       </Section>
     </Page>
   );
@@ -101,6 +103,9 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
           />
           {errors.why ? <Banner tone="warning" icon="failed" message={errors.why} testID="report-why-error" /> : null}
           {chosen?.queue === 'urgent' ? <Banner tone="info" icon="safety" message={w.t('safety.urgentNote')} testID="report-urgent" /> : null}
+          {reason === 'self-harm' || reason === 'threat' ? (
+            <Banner tone="error" icon="safety" message={w.t('safety.helpBanner')} action={{ label: w.t('help.title'), onPress: () => nav.open('settings.safety.help') }} testID="report-help" />
+          ) : null}
           <TextField label={w.t('safety.note')} hint={w.t('safety.noteHint')} error={errors.note} value={note} onChangeText={setNote} multiline maxLength={safety.noteMaxChars} testID="report-note" />
           <Choice
             label={w.t('safety.alsoBlock')}

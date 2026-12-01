@@ -89,6 +89,10 @@
   {
    "id": "safety",
    "rule": "Report reasons, queues, outcomes and appeals come only from registers/safety.v1.json (Master Blueprint Part XVIII, Community Guidelines). Reports about children, people under 18, threats and self-harm go to the urgent queue; a report hides the thing from the reporter at once; reviewers never see who reported and the reported person never learns it; outcomes are the Community Guidelines levels (Reminder, Limit, Suspension, Removal) plus content removal and no breach, each told in plain words; every decision can be appealed for 30 days and a different reviewer decides; blocking is silent, both-ways and works offline; reporting, blocking and appealing are never taken away, even from a paused account."
+  },
+  {
+   "id": "crisis",
+   "rule": "Every country has emergency numbers and at least one checked crisis line, with the page it was checked against and the date, before it opens; entries older than the review window block opening; Get help now works offline and is never logged."
   }
  ]
 }

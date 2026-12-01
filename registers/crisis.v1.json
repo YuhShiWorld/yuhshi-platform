@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L10 (G12 crisis resources per country pack) and W4.4. Every number below was checked against the government, the service itself or its international network on the date shown; nothing is typed from memory. Re-check every entry at least every reviewEveryDays days and before a country opens.",
+  "reviewEveryDays": 180,
+  "directory": {
+    "name": "Find A Helpline",
+    "url": "https://findahelpline.com",
+    "note": "Independent directory of free, confidential helplines in many countries, shown where Yuhshi has no checked entry yet."
+  },
+  "rules": [
+    "Emergency numbers come first: if someone is in danger now, call the emergency number.",
+    "Only services that are free or toll-free to call where they say so; cost is shown honestly for every number.",
+    "Every entry has the page it was checked against and the date; a country cannot open while its entry is missing or older than reviewEveryDays.",
+    "The screen works offline: this register ships inside the app.",
+    "Yuhshi never tells anyone that a person opened this screen, and opening it is never logged or counted."
+  ],
+  "countries": {
+    "US": {
+      "emergency": [
+        {
+          "dial": "911",
+          "for": "all",
+          "source": "https://health.wyo.gov/?p=48112",
+          "sourceKind": "government"
+        }
+      ],
+      "lines": [
+        {
+          "id": "us-988",
+          "name": "988 Suicide & Crisis Lifeline",
+          "call": [
+            {
+              "dial": "988",
+              "free": true
+            }
+          ],
+          "text": "988",
+          "chat": "https://988lifeline.org/chat",
+          "hours": "24/7",
+          "languages": [
+            "en",
+            "es"
+          ],
+          "source": "https://www.samhsa.gov/mental-health/988/faqs",
+          "sourceKind": "government",
+          "verifiedOn": "2026-12-01"
+        }
+      ]
+    },
+    "ZA": {
+      "emergency": [
+        {
+          "dial": "112",
+          "for": "all",
+          "note": "from a mobile",
+          "source": "https://www.westerncape.gov.za/local-government/know-who-you-can-call-emergency",
+          "sourceKind": "government"
+        },
+        {
+          "dial": "10111",
+          "for": "police",
+          "source": "https://www.westerncape.gov.za/local-government/know-who-you-can-call-emergency",
+          "sourceKind": "government"
+        },
+        {
+          "dial": "10177",
+          "for": "ambulance",
+          "source": "https://www.westerncape.gov.za/local-government/know-who-you-can-call-emergency",
+          "sourceKind": "government"
+        }
+      ],
+      "lines": [
+        {
+          "id": "za-sadag-suicide",
+          "name": "SADAG Suicide Crisis Helpline",
+          "call": [
+            {
+              "dial": "0800567567",
+              "display": "0800 567 567",
+              "free": true
+            }
+          ],
+          "hours": "24/7",
+          "languages": [
+            "en"
+          ],
+          "source": "https://www.sadag.org/",
+          "sourceKind": "service",
+          "verifiedOn": "2026-12-01"
+        }
+      ]
+    },
+    "IN": {
+      "emergency": [
+        {
+          "dial": "112",
+          "for": "all",
+          "source": "https://112.gov.in/about",
+          "sourceKind": "government"
+        }
+      ],
+      "lines": [
+        {
+          "id": "in-tele-manas",
+          "name": "Tele MANAS",
+          "call": [
+            {
+              "dial": "14416",
+              "free": true
+            },
+            {
+              "dial": "18008914416",
+              "display": "1800-89-14416",
+              "free": true
+            }
+          ],
+          "hours": "24/7",
+          "languages": [
+            "as",
+            "bn",
+            "en",
+            "gu",
+            "hi",
+            "kn",
+            "ml",
+            "mr",
+            "or",
+            "pa",
+            "ta",
+            "te",
+            "ur"
+          ],
+          "languagesNote": "Available in 20 Indian languages; the caller chooses on the call.",
+          "source": "https://dghs.mohfw.gov.in/national-mental-health-programme.php",
+          "sourceKind": "government",
+          "verifiedOn": "2026-12-01"
+        }
+      ]
+    },
+    "PH": {
+      "emergency": [
+        {
+          "dial": "911",
+          "for": "all",
+          "source": "https://calabarzon.dilg.gov.ph/one-number-for-all-emergencies-unified-911-to-launch-nationwide/",
+          "sourceKind": "government"
+        }
+      ],
+      "lines": [
+        {
+          "id": "ph-ncmh",
+          "name": "NCMH Crisis Hotline",
+          "call": [
+            {
+              "dial": "1553",
+              "free": true,
+              "note": "landline"
+            },
+            {
+              "dial": "09178998727",
+              "display": "0917 899 8727",
+              "free": false,
+              "note": "Globe and TM"
+            }
+          ],
+          "hours": "24/7",
+          "languages": [
+            "fil",
+            "en"
+          ],
+          "source": "https://lusog-isip.deped.gov.ph",
+          "sourceKind": "government",
+          "sourceNote": "Also in the Department of Health's January 2026 statement and WHO Philippines (https://www.who.int/philippines/news/detail/10-09-2020-doh-and-who-promote-holistic-mental-health-wellness-in-light-of-world-suicide-prevention-day). Smart and TNT numbers differ between official sources, so none is shown until confirmed.",
+          "verifiedOn": "2026-12-01"
+        }
+      ]
+    },
+    "BR": {
+      "emergency": [
+        {
+          "dial": "192",
+          "for": "ambulance",
+          "source": "https://www.gov.br/saude/pt-br/composicao/saes/samu-192",
+          "sourceKind": "government"
+        },
+        {
+          "dial": "190",
+          "for": "police",
+          "source": "https://www.gov.br/pt-br/servicos-estaduais/servico_estadual?id=21560",
+          "sourceKind": "government"
+        }
+      ],
+      "lines": [
+        {
+          "id": "br-cvv",
+          "name": "CVV – Centro de Valorização da Vida",
+          "call": [
+            {
+              "dial": "188",
+              "free": true
+            }
+          ],
+          "chat": "https://cvv.org.br/chat",
+          "hours": "24/7",
+          "languages": [
+            "pt"
+          ],
+          "source": "https://cvv.org.br/wp-content/uploads/2026/08/RelatorioCVV_2Tri_2026.pdf",
+          "sourceKind": "service",
+          "sourceNote": "Free nationally under the Ministry of Health agreement (CONASS, https://www.conass.org.br/prevencao-ao-suicidio-conta-com-ligacao-gratuita-em-todo-pais/).",
+          "verifiedOn": "2026-12-01"
+        }
+      ]
+    },
+    "NG": {
+      "emergency": [
+        {
+          "dial": "112",
+          "for": "all",
+          "source": "https://ncc.gov.ng/node/3132",
+          "sourceKind": "government"
+        }
+      ],
+      "lines": [
+        {
+          "id": "ng-surpin",
+          "name": "SURPIN Helpline",
+          "call": [
+            {
+              "dial": "08000787746",
+              "display": "0800 078 7746",
+              "free": true
+            }
+          ],
+          "hours": "24/7",
+          "languages": [
+            "en",
+            "ha"
+          ],
+          "languagesNote": "Hausa on a separate line run with Jos University Teaching Hospital: 0814 224 1007.",
+          "source": "https://lifeline-international.com/member/nigeria-surpin/",
+          "sourceKind": "network",
+          "sourceNote": "Nigeria's government runs no national crisis line; SURPIN is the LifeLine International member for Nigeria.",
+          "verifiedOn": "2026-12-01"
+        }
+      ]
+    }
+  }
+}
