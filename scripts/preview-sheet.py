@@ -18,13 +18,19 @@ d = ImageDraw.Draw(sheet)
 for i, (label, path) in enumerate(items):
     im = Image.open(path).convert('RGB')
     # Same CSS width for every shot: scale to the frame width, then show the top of the screen.
-    im = im.resize((cw, int(im.height * cw / im.width)))
-    im = im.crop((0, 0, cw, min(ch, im.height)))
+    # A screenshot of one screen is shown whole (never cut at the bottom, where tab bars live); only full-page
+    # captures much taller than the frame are cut to the top of the page.
+    if im.height / im.width <= ch / cw * 1.15:
+        k = min(cw / im.width, ch / im.height)
+        im = im.resize((round(im.width * k), round(im.height * k)))
+    else:
+        im = im.resize((cw, int(im.height * cw / im.width)))
+        im = im.crop((0, 0, cw, min(ch, im.height)))
     x = pad + (i % cols) * (cw + pad)
     y = pad + (i // cols) * (ch + cap + pad)
     d.text((x, y), label, fill=(37, 40, 58), font=font)
-    frame = Image.new('RGB', (cw, ch), (255, 255, 255))
-    frame.paste(im, (0, 0))
+    frame = Image.new('RGB', (cw, ch), im.convert('RGB').getpixel((0, 0)))  # the screen's own background
+    frame.paste(im, ((cw - im.width) // 2, 0))
     sheet.paste(frame, (x, y + cap))
     d.rectangle([x - 1, y + cap - 1, x + cw, y + cap + ch], outline=(213, 217, 229))
 sheet.save(out)
