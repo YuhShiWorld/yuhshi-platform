@@ -44,7 +44,8 @@ def serve():
 
 
 class FakeApi:
-    def __init__(self, signed_in=True, security_fails=False, age='needed'):
+    def __init__(self, signed_in=True, security_fails=False, age='needed', picture='avatar'):
+        self.picture = picture
         self.signed_in = signed_in
         self.security_fails = security_fails
         self.age = age
@@ -100,6 +101,14 @@ class FakeApi:
                 {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'stay-on-yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
                 {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'no-harassment', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
             ], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
+        if path.startswith('/v1/people/') and path.endswith('/picture'):
+            spec = {'head': 'human', 'background': 'fusion', 'wings': 'leaf-pair', 'ring': 'orbit', 'sparks': 'many', 'pattern': 'dots'}
+            if self.picture == 'initials':
+                return body(200, {'ok': True, 'chosen': 'initials', 'shows': 'initials', 'avatar': None})
+            return body(200, {'ok': True, 'chosen': 'photo' if self.picture == 'photo-held' else 'avatar', 'shows': 'avatar', 'avatar': spec})
+        if path == '/v1/me/photos':
+            photos = [{'id': 'pho_1', 'kind': 'profile', 'status': 'held', 'reason': None, 'rule': 'adults-only'}] if self.picture == 'photo-held' else []
+            return body(200, {'ok': True, 'photos': photos, 'settings': {'profile': 'connected', 'cover': 'connected'}})
         if path == '/v1/age-check/methods':
             return body(200, {'ok': True, 'methods': ['face-estimate-on-device', 'mobile-network', 'licensed-id']})
         if path == '/v1/age-check':
@@ -165,6 +174,12 @@ STATES = [
     ('age-not-passed', '/settings/age-check#check=agc_1', True, 'age-not-passed'),
     ('age-done', '/settings/age-check', True, 'age-done'),
     ('age-offline', '/settings/age-check', True, 'offline'),
+    ('picture', '/profile/picture', True, None),
+    ('picture-photo-held', '/profile/picture', True, 'photo-held'),
+    ('picture-initials', '/profile/picture', True, 'initials'),
+    ('picture-offline', '/profile/picture', True, 'offline'),
+    ('avatar-maker', '/profile/avatar', True, None),
+    ('avatar-maker-end', '/profile/avatar', True, 'scroll-end'),
 ]
 
 CHECK = """
@@ -253,7 +268,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials'}.get(setup or '', 'avatar'))
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup == 'seed':

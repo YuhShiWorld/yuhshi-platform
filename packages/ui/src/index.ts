@@ -13,6 +13,7 @@ export * from './components/Card';
 export * from './components/TextField';
 export * from './components/SyncStatus';
 export * from './components/Avatar';
+export * from './avatar-art';
 export * from './components/EmptyState';
 export * from './components/Waiting';
 export * from './components/Row';
