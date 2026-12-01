@@ -504,3 +504,27 @@ describe('gifts register (L25)', () => {
     expect(giving.gifts).toHaveLength(19);
   });
 });
+
+describe('rule "countries": Giving switches (L25)', () => {
+  it('every country has Giving switches, all off until the lawyer signs', () => {
+    const codes = [...Object.keys(countries.countries), 'CM', 'FR', 'JP'];
+    for (const code of codes) {
+      const pack = countryPack(code) as ReturnType<typeof countryPack> & { giving: { buy: boolean; receive: boolean; convert: boolean; legalConfirmed: string | null } };
+      expect(pack.giving, code).toBeDefined();
+      const on = pack.giving.buy || pack.giving.receive || pack.giving.convert;
+      if (on) {
+        expect(pack.giving.legalConfirmed, `${code}: a Giving switch is on without the lawyer's confirmation date`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(pack.status, code).toBe('open');
+        expect(pack.moneyAllowed, code).toBe(true);
+      }
+    }
+  });
+
+  it('no Giving switch is on today', () => {
+    for (const [code, raw] of Object.entries(countries.countries)) {
+      const g = (raw as { giving: { buy: boolean; receive: boolean; convert: boolean } }).giving;
+      expect([g.buy, g.receive, g.convert], code).toEqual([false, false, false]);
+    }
+    expect(countries.defaults.giving).toEqual({ buy: false, receive: false, convert: false, legalConfirmed: null });
+  });
+});

@@ -8,7 +8,13 @@
   "legalConfirmed": false,
   "paymentMethods": [],
   "ussdCodes": [],
-  "limits": []
+  "limits": [],
+  "giving": {
+   "buy": false,
+   "receive": false,
+   "convert": false,
+   "legalConfirmed": null
+  }
  },
  "statuses": [
   "open",
@@ -21,7 +27,7 @@
   "restricted",
   "comprehensive"
  ],
- "rule": "A country is open only after the S4 launch gate and legal confirmation; unavailableByLaw only with legal confirmation of comprehensive sanctions; money only where open and the sanctions review says none or restricted with limits. The lawyer fills sanctions; nothing here is guessed.",
+ "rule": "A country is open only after the S4 launch gate and legal confirmation; unavailableByLaw only with legal confirmation of comprehensive sanctions; money only where open and the sanctions review says none or restricted with limits. The lawyer fills sanctions; nothing here is guessed. Giving (L25): buying, receiving and converting gifts are switched per country in giving; a switch may be on only when legalConfirmed holds the date the lawyer signed that country's row of the Giving legal pack, the country is open and money is allowed. Free Thanks works everywhere.",
  "countries": {
   "NG": {
    "foundingExchange": true,
@@ -31,7 +37,13 @@
    "legalConfirmed": false,
    "paymentMethods": [],
    "ussdCodes": [],
-   "limits": []
+   "limits": [],
+   "giving": {
+    "buy": false,
+    "receive": false,
+    "convert": false,
+    "legalConfirmed": null
+   }
   },
   "ZA": {
    "foundingExchange": true,
@@ -41,7 +53,13 @@
    "legalConfirmed": false,
    "paymentMethods": [],
    "ussdCodes": [],
-   "limits": []
+   "limits": [],
+   "giving": {
+    "buy": false,
+    "receive": false,
+    "convert": false,
+    "legalConfirmed": null
+   }
   },
   "IN": {
    "foundingExchange": true,
@@ -51,7 +69,13 @@
    "legalConfirmed": false,
    "paymentMethods": [],
    "ussdCodes": [],
-   "limits": []
+   "limits": [],
+   "giving": {
+    "buy": false,
+    "receive": false,
+    "convert": false,
+    "legalConfirmed": null
+   }
   },
   "PH": {
    "foundingExchange": true,
@@ -61,7 +85,13 @@
    "legalConfirmed": false,
    "paymentMethods": [],
    "ussdCodes": [],
-   "limits": []
+   "limits": [],
+   "giving": {
+    "buy": false,
+    "receive": false,
+    "convert": false,
+    "legalConfirmed": null
+   }
   },
   "US": {
    "foundingExchange": true,
@@ -71,7 +101,13 @@
    "legalConfirmed": false,
    "paymentMethods": [],
    "ussdCodes": [],
-   "limits": []
+   "limits": [],
+   "giving": {
+    "buy": false,
+    "receive": false,
+    "convert": false,
+    "legalConfirmed": null
+   }
   },
   "BR": {
    "foundingExchange": true,
@@ -81,7 +117,13 @@
    "legalConfirmed": false,
    "paymentMethods": [],
    "ussdCodes": [],
-   "limits": []
+   "limits": [],
+   "giving": {
+    "buy": false,
+    "receive": false,
+    "convert": false,
+    "legalConfirmed": null
+   }
   }
  }
 }
