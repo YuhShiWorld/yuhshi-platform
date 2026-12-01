@@ -274,7 +274,7 @@ export function DecisionsAboutMe() {
             <View key={d.id}>
               <Row
                 title={w.t(`safety.outcome.${d.outcome}.person` as WordKey)}
-                detail={[w.t('safety.rule', { rule: d.rule }), w.date(d.decidedAt), d.until ? w.t('safety.until', { date: w.date(d.until) }) : null, d.appeal ? appealWords(w, d.appeal) : null].filter(Boolean).join(' · ')}
+                detail={[w.t('safety.rule', { rule: w.t(`safety.guideline.${d.rule}` as WordKey) }), w.date(d.decidedAt), d.until ? w.t('safety.until', { date: w.date(d.until) }) : null, d.appeal ? appealWords(w, d.appeal) : null].filter(Boolean).join(' · ')}
               />
               {!d.appeal && new Date(d.appealUntil) > new Date() ? <AppealBox decisionId={d.id} until={d.appealUntil} /> : null}
             </View>

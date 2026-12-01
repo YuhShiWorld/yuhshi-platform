@@ -70,6 +70,7 @@ describe('safety words (W4.2)', () => {
       expect(en[`safety.reason.${r.id}` as WordKey], r.id).toBe(r.words.en);
       expect(en[`safety.hint.${r.id}` as WordKey], r.id).toBe(r.hint.en);
     }
+    for (const g of safety.guidelines) expect(en[`safety.guideline.${g.id}` as WordKey], g.id).toBe(g.words.en);
     for (const o of safety.outcomes) {
       expect(en[`safety.outcome.${o.id}.reporter` as WordKey], o.id).toBe(o.forReporter.en);
       if (o.forPerson) expect(en[`safety.outcome.${o.id}.person` as WordKey], o.id).toBe(o.forPerson.en);

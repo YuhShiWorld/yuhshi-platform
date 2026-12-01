@@ -97,8 +97,10 @@ export function connectionsModule(ctx: AppContext) {
         : undefined;
       if (!session) return reply.send({ ok: true, signedIn: false, staff: false, passkey: false });
       const staff = (await ctx.db.query<{ roles: string[] }>('SELECT roles FROM staff WHERE user_id = $1', [session.user_id]))[0];
-      const isStaff = ctx.ownerUserIds.includes(session.user_id) || !!staff?.roles.includes('connections') || !!staff?.roles.includes('owner');
-      return reply.send({ ok: true, signedIn: true, staff: isStaff, passkey: session.method === 'passkey' });
+      const owner = ctx.ownerUserIds.includes(session.user_id) || !!staff?.roles.includes('owner');
+      // Which parts of the private side this person may open (connections, safety); the owner sees all.
+      const roles = owner ? ['connections', 'safety'] : (staff?.roles ?? []).filter((r) => r === 'connections' || r === 'safety');
+      return reply.send({ ok: true, signedIn: true, staff: roles.length > 0, passkey: session.method === 'passkey', roles });
     });
 
     app.get('/internal/v1/connections', async (req, reply) => {

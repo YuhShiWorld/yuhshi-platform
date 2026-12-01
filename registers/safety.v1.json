@@ -263,6 +263,99 @@
     "Every decision can be appealed within 30 days and is looked at again by a different reviewer.",
     "Blocking is silent, instant and works offline; it stops contact both ways and hides each person from the other.",
     "A paused or closed account can still sign in, read decisions about it and appeal.",
-    "Outcomes follow the Community Guidelines levels: Reminder, Limit, Suspension and Removal; a Removal has no end date and is lifted only by an appeal."
+    "Outcomes follow the Community Guidelines levels: Reminder, Limit, Suspension and Removal; a Removal has no end date and is lifted only by an appeal.",
+    "Reviewers choose the rule from guidelines, never type it, so every person reads it in their own language."
+  ],
+  "guidelines": [
+    {
+      "id": "never-allowed",
+      "words": {
+        "en": "Never allowed (child safety, exploitation, terrorism)"
+      }
+    },
+    {
+      "id": "adults-only",
+      "words": {
+        "en": "Yuhshi is for adults only"
+      }
+    },
+    {
+      "id": "no-threats",
+      "words": {
+        "en": "No threats or violence"
+      }
+    },
+    {
+      "id": "self-harm",
+      "words": {
+        "en": "Care around self-harm"
+      }
+    },
+    {
+      "id": "no-harassment",
+      "words": {
+        "en": "No harassment or bullying"
+      }
+    },
+    {
+      "id": "no-hate",
+      "words": {
+        "en": "No hate or stereotypes"
+      }
+    },
+    {
+      "id": "no-sexual-content",
+      "words": {
+        "en": "No nudity or sexual content"
+      }
+    },
+    {
+      "id": "no-scams",
+      "words": {
+        "en": "No scams or asking for money or gifts"
+      }
+    },
+    {
+      "id": "stay-on-yuhshi",
+      "words": {
+        "en": "No pressure to move off Yuhshi"
+      }
+    },
+    {
+      "id": "be-yourself",
+      "words": {
+        "en": "Be yourself: no fake profiles or impersonation"
+      }
+    },
+    {
+      "id": "privacy",
+      "words": {
+        "en": "Respect privacy: no sharing others' private information"
+      }
+    },
+    {
+      "id": "mutual-yes",
+      "words": {
+        "en": "Mutual Yes before sharing anything with another person"
+      }
+    },
+    {
+      "id": "no-spam",
+      "words": {
+        "en": "No spam"
+      }
+    },
+    {
+      "id": "fair-work",
+      "words": {
+        "en": "Fair work and honest listings"
+      }
+    },
+    {
+      "id": "intellectual-property",
+      "words": {
+        "en": "Respect creators' work and copyright"
+      }
+    }
   ]
 }

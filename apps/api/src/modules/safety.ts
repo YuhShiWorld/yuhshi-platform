@@ -236,7 +236,7 @@ export function safetyModule(ctx: AppContext) {
             person: r.target_id ? { userId: r.target_id, displayName: r.display_name, username: r.username, earlierDecisions: Number(r.earlier) } : null,
           };
         });
-      return reply.send({ ok: true, items, outcomes: safety.outcomes.map((o) => o.id) });
+      return reply.send({ ok: true, me, items });
     });
 
     // Staff: decide a report. The reporter and the person affected are told in plain words; both may appeal.
@@ -245,8 +245,9 @@ export function safetyModule(ctx: AppContext) {
       if (!me) return reply;
       const outcome = safetyOutcome(String(req.body?.outcome ?? ''));
       if (!outcome) return fail(reply, 'invalid', 'Choose an outcome.', { field: 'outcome' });
-      const rule = typeof req.body?.rule === 'string' ? req.body.rule.trim() : '';
-      if (rule.length < 3 || rule.length > 200) return fail(reply, 'invalid', 'Name the Community Guidelines rule in a few words.', { field: 'rule' });
+      // The rule is chosen from the register, never typed, so every person reads it in their own language.
+      const rule = String(req.body?.rule ?? '');
+      if (!safety.guidelines.some((g) => g.id === rule)) return fail(reply, 'invalid', 'Choose the Community Guidelines rule.', { field: 'rule' });
       return ctx.db.transaction(async (tx) => {
         const r = (await tx.query<{ id: string; status: string; reporter_id: string; target_id: string | null }>('SELECT id, status, reporter_id, target_id FROM reports WHERE id = $1 FOR UPDATE', [req.params.id]))[0];
         if (!r) return fail(reply, 'notFound', 'There is no such report.');

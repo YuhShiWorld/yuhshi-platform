@@ -428,7 +428,7 @@ describe('connections, private side (owner request 2026-12-01)', () => {
     expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(ama.sessionToken) })).json()).toMatchObject({ signedIn: true, staff: false });
     const boss = await passkeySignIn('boss2@example.com');
     await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{connections}', now())", [boss.userId]);
-    expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(boss.sessionToken) })).json()).toMatchObject({ signedIn: true, staff: true, passkey: true });
+    expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(boss.sessionToken) })).json()).toMatchObject({ signedIn: true, staff: true, passkey: true, roles: ['connections'] });
     expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(boss.emailToken) })).json()).toMatchObject({ staff: true, passkey: false });
     const list = (await app.inject({ url: '/internal/v1/connections', headers: auth(boss.sessionToken) })).json();
     expect(list.me).toBe(boss.userId);

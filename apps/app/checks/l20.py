@@ -96,8 +96,8 @@ class FakeApi:
             ]})
         if path == '/v1/me/decisions':
             return body(200, {'ok': True, 'decisions': [
-                {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'No pressure to move off Yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
-                {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'Be kind', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
+                {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'stay-on-yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
+                {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'no-harassment', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
             ], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
         if path == '/v1/passkeys':
             return body(200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Pixel 8', 'addedAt': '2026-11-29T10:00:00.000Z'}]})

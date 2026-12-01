@@ -102,19 +102,20 @@ describe('report and block (W4.1)', () => {
     expect(JSON.stringify((await readStream(db, rpt))[0]!.payload)).not.toContain('kofi.b');
 
     const ana = await reviewer('ana@yuhshi.com');
+    expect((await app.inject({ url: '/internal/v1/whoami', headers: auth(ana.sessionToken) })).json()).toMatchObject({ staff: true, passkey: true, roles: ['safety'] });
     const queue = (await app.inject({ url: '/internal/v1/safety/queue', headers: auth(ana.sessionToken) })).json();
     expect(queue.items).toHaveLength(1);
     expect(queue.items[0]).toMatchObject({ id: rpt, queue: 'urgent', reason: 'threat', person: { username: 'kofi.b', earlierDecisions: 0 } });
     expect(JSON.stringify(queue)).not.toContain(ama.userId);
     expect(JSON.stringify(queue)).not.toContain('Real');
 
-    const decided = await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'limit', rule: 'No threats' } });
+    const decided = await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'limit', rule: 'no-threats' } });
     expect(decided.statusCode).toBe(200);
     expect((await readStream(db, rpt)).map((e) => e.type)).toEqual(['report.filed', 'moderation.decided']);
 
     expect((await app.inject({ url: '/v1/reports', headers: auth(ama.sessionToken) })).json().reports[0]).toMatchObject({ status: 'decided', outcome: 'limit', words: 'We limited what they can do.' });
     const mine = (await app.inject({ url: '/v1/me/decisions', headers: auth(kofi.sessionToken) })).json();
-    expect(mine.decisions[0]).toMatchObject({ outcome: 'limit', rule: 'No threats', words: expect.stringMatching(/7 days/) });
+    expect(mine.decisions[0]).toMatchObject({ outcome: 'limit', rule: 'no-threats', words: expect.stringMatching(/7 days/) });
     expect(mine.limit).toMatchObject({ outcome: 'limit' });
     expect(JSON.stringify(mine)).not.toContain(ama.userId);
 
@@ -168,7 +169,7 @@ describe('report and block (W4.1)', () => {
     const rpt = newId('report');
     await op(ama.sessionToken, 'report.filed', rpt, { subjectKind: 'person', username: 'kofi.b', reason: 'scam' });
     const ana = await reviewer('ana@yuhshi.com');
-    const d = (await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'suspension', rule: 'No scams' } })).json();
+    const d = (await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'suspension', rule: 'no-scams' } })).json();
     expect(await op(kofi.sessionToken, 'phrase.saved', newId('phrase'), { text: 'Akwaaba' })).toMatchObject({ state: 'failed', code: 'forbidden' });
     expect(await op(kofi.sessionToken, 'block.added', newId('block'), { username: 'ama.mensah' })).toMatchObject({ state: 'delivered' });
     expect(await op(kofi.sessionToken, 'appeal.filed', newId('appeal'), { decisionId: d.decisionId })).toMatchObject({ state: 'delivered' });
@@ -188,11 +189,12 @@ describe('report and block (W4.1)', () => {
     const rpt = newId('report');
     await op(ama.sessionToken, 'report.filed', rpt, { subjectKind: 'person', userId: ana.userId, reason: 'harassment' });
     expect((await app.inject({ url: '/internal/v1/safety/queue', headers: auth(ana.sessionToken) })).json().items).toEqual([]);
-    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'no-breach', rule: 'Not a breach' } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'no-breach', rule: 'no-harassment' } })).statusCode).toBe(403);
     const ben = await reviewer('ben@yuhshi.com');
-    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ben.sessionToken), payload: { outcome: 'banned', rule: 'x' } })).statusCode).toBe(422);
-    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ben.sessionToken), payload: { outcome: 'no-breach', rule: 'Not a breach' } })).statusCode).toBe(200);
-    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ben.sessionToken), payload: { outcome: 'reminder', rule: 'Again' } })).statusCode).toBe(409);
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ben.sessionToken), payload: { outcome: 'banned', rule: 'no-harassment' } })).statusCode).toBe(422);
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ben.sessionToken), payload: { outcome: 'reminder', rule: 'Be nicer please' } })).statusCode).toBe(422);
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ben.sessionToken), payload: { outcome: 'no-breach', rule: 'no-harassment' } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ben.sessionToken), payload: { outcome: 'reminder', rule: 'no-harassment' } })).statusCode).toBe(409);
     // "No breach" is not shown as a decision about the person; the reporter is told and may appeal.
     expect((await app.inject({ url: '/v1/me/decisions', headers: auth(ana.sessionToken) })).json().decisions).toEqual([]);
     expect((await app.inject({ url: '/v1/reports', headers: auth(ama.sessionToken) })).json().reports[0]).toMatchObject({ outcome: 'no-breach', words: expect.stringMatching(/stay hidden/) });
@@ -204,7 +206,7 @@ describe('report and block (W4.1)', () => {
     const rpt = newId('report');
     await op(ama.sessionToken, 'report.filed', rpt, { subjectKind: 'person', username: 'kofi.b', reason: 'child-safety' });
     const ana = await reviewer('ana@yuhshi.com');
-    const d = (await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'removal', rule: 'Never allowed' } })).json();
+    const d = (await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'removal', rule: 'never-allowed' } })).json();
     expect(d.until).toBeNull();
     clock = new Date(clock.getTime() + 20 * 24 * 60 * 60 * 1000);
     expect(await op(kofi.sessionToken, 'phrase.saved', newId('phrase'), { text: 'Akwaaba' })).toMatchObject({ state: 'failed', message: expect.stringMatching(/can't do this now/) });

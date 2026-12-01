@@ -149,7 +149,7 @@ export function fakeApi(): FakeApi {
       if (p === '/v1/passkeys') return json(200, { ok: true, passkeys: [] });
       if (p === '/v1/blocks') return json(200, { ok: true, blocked: [{ userId: 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0X', displayName: 'Kofi', username: 'kofi.b', blockedAt: '2026-11-30T10:00:00.000Z' }] });
       if (p === '/v1/reports') return json(200, { ok: true, reports: [{ id: 'rpt_1', reason: 'scam', subjectKind: 'person', status: 'decided', outcome: 'limit', createdAt: '2026-11-30T10:00:00.000Z', decidedAt: '2026-11-30T12:00:00.000Z', decisionId: 'dcs_1', appealUntil: '2099-01-01T00:00:00.000Z' }] });
-      if (p === '/v1/me/decisions') return json(200, { ok: true, decisions: [{ id: 'dcs_2', outcome: 'reminder', words: '', rule: 'Be kind', decidedAt: '2026-11-30T12:00:00.000Z', appealUntil: '2099-01-01T00:00:00.000Z' }], limit: null });
+      if (p === '/v1/me/decisions') return json(200, { ok: true, decisions: [{ id: 'dcs_2', outcome: 'reminder', words: '', rule: 'no-harassment', decidedAt: '2026-11-30T12:00:00.000Z', appealUntil: '2099-01-01T00:00:00.000Z' }], limit: null });
       if (p.startsWith('/v1/sessions/') && method === 'DELETE') return json(200, { ok: true });
       return json(404, { ok: false, code: 'notFound', message: 'Not found' });
     },
