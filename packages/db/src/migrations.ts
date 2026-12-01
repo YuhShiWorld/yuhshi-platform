@@ -74,6 +74,35 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX sessions_user ON sessions (user_id);
     `,
   },
+  {
+    id: '003_usernames_age',
+    sql: `
+      -- Usernames (Username and Handle Framework): one current name per owner; old names stay
+      -- the owner's forever and redirect, and are never reissued to anyone else.
+      CREATE TABLE usernames (
+        name       text        PRIMARY KEY,
+        owner_id   text        NOT NULL REFERENCES users (id),
+        status     text        NOT NULL CHECK (status IN ('current', 'previous')),
+        claimed_at timestamptz NOT NULL
+      );
+      CREATE UNIQUE INDEX usernames_one_current ON usernames (owner_id) WHERE status = 'current';
+      ALTER TABLE users ADD COLUMN username_changed_at timestamptz;
+      -- Age check (L4): only adult yes, method and date are kept, never a birth date or document.
+      ALTER TABLE users ADD COLUMN age_checked_at timestamptz;
+      ALTER TABLE users ADD COLUMN age_method text;
+      CREATE TABLE age_checks (
+        id           text        PRIMARY KEY,
+        user_id      text        NOT NULL REFERENCES users (id),
+        method       text        NOT NULL,
+        provider     text        NOT NULL,
+        provider_ref text        NOT NULL,
+        status       text        NOT NULL CHECK (status IN ('pending', 'passed')),
+        created_at   timestamptz NOT NULL,
+        finished_at  timestamptz
+      );
+      CREATE INDEX age_checks_user ON age_checks (user_id);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

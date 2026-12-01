@@ -24,6 +24,7 @@ export const idPrefixes = {
   operation: 'op',
   file: 'fil',
   pledge: 'plg',
+  ageCheck: 'agc',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

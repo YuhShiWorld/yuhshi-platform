@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { deviceMayEmit, eventCatalog, isId, newId, verifyChain, type EventType, type SyncState } from '@yuhshi/contracts';
+import { deviceMayEmit, eventCatalog, isId, newId, requiresAgeCheck, verifyChain, type EventType, type SyncState } from '@yuhshi/contracts';
 import { appendToStream, readStream } from '@yuhshi/db';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -82,6 +82,12 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
   const type = typeof op.type === 'string' ? op.type : '';
   if (!(type in eventCatalog)) return { opId, state: 'failed', code: 'invalid', message: 'This kind of change is not known.' };
   if (!deviceMayEmit(type)) return { opId, state: 'failed', code: 'forbidden', message: 'Only Yuhshi can make this change.' };
+  if (requiresAgeCheck(type)) {
+    const me = (await tx.query<{ age_checked_at: string | null }>('SELECT age_checked_at FROM users WHERE id = $1', [userId]))[0];
+    if (!me?.age_checked_at) {
+      return { opId, state: 'needs-attention', code: 'ageCheckNeeded', message: 'Finish the age check to meet and message people. It takes a minute.' };
+    }
+  }
   const subject = typeof op.subject === 'string' ? op.subject : '';
   if (!/^[a-z]{2,4}_[0-9A-HJKMNP-TV-Z]{26}$/.test(subject)) return { opId, state: 'failed', code: 'invalid', message: 'This change is not linked to anything.' };
   const occurredAt = typeof op.occurredAt === 'string' ? new Date(op.occurredAt) : new Date(NaN);

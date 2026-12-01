@@ -5,6 +5,8 @@ import type { Providers } from '@yuhshi/providers';
 import { identityModule } from './modules/identity';
 import { platformModule } from './modules/platform';
 import { syncModule } from './modules/sync';
+import { usernamesModule } from './modules/usernames';
+import { ageModule } from './modules/age';
 
 export interface AppOptions {
   db: Db;
@@ -46,6 +48,8 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
 
   await app.register(platformModule(ctx));
   await app.register(identityModule(ctx));
+  await app.register(usernamesModule(ctx));
+  await app.register(ageModule(ctx));
   await app.register(syncModule(ctx));
   return app;
 }
