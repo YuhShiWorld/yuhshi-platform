@@ -1,0 +1,192 @@
+{
+ "version": 1,
+ "source": "Yuhshi Founding Partner Shortlist (https://claude.ai/artifact/2AbJZG7Hf6SQSwGzbFtiaM), owner approval D4 of 2026-12-01 (all recommended). Every partner sits behind the provider layer in @yuhshi/providers and can be swapped. Contracts in CruxOmni Group's name after G1.",
+ "status": "chosen-not-contracted",
+ "roles": [
+  {
+   "id": "age-check",
+   "rule": "L4",
+   "partners": [
+    {
+     "name": "Incode",
+     "countries": [
+      "NG",
+      "ZA",
+      "IN",
+      "PH",
+      "US",
+      "BR"
+     ],
+     "methods": [
+      "face-estimate-on-device",
+      "licensed-id"
+     ],
+     "primary": true
+    },
+    {
+     "name": "Smile ID",
+     "countries": [
+      "NG",
+      "ZA"
+     ],
+     "methods": [
+      "licensed-id"
+     ],
+     "primary": false,
+     "note": "National ID records (e.g. NIN); also seller checks under L18"
+    }
+   ],
+   "mobileNetworkCheck": {
+    "liveIn": [
+     "US"
+    ],
+    "note": "CAMARA KYC Age Verification commercially live only in JP, UK and US (GSMA, 1Q26); kept ready in the provider layer for later"
+   }
+  },
+  {
+   "id": "payments",
+   "rule": "L18, G2, G3, G4",
+   "partners": [
+    {
+     "name": "dLocal",
+     "countries": [
+      "ZA",
+      "PH",
+      "BR"
+     ],
+     "primary": true,
+     "note": "dLocal for Platforms: seller checks, balances, split payments"
+    },
+    {
+     "name": "Flutterwave",
+     "countries": [
+      "NG"
+     ],
+     "primary": true,
+     "note": "Subaccount splits"
+    },
+    {
+     "name": "Razorpay Route",
+     "countries": [
+      "IN"
+     ],
+     "primary": true,
+     "note": "Linked accounts; RBI eligibility checked first"
+    },
+    {
+     "name": "Stripe Connect",
+     "countries": [
+      "US"
+     ],
+     "primary": true
+    }
+   ],
+   "holdsMoney": "partner",
+   "yuhshiHoldsFunds": false
+  },
+  {
+   "id": "local-payment-methods",
+   "rule": "country packs",
+   "viaPayments": true,
+   "methods": {
+    "NG": [
+     "bank transfer",
+     "cards",
+     "OPay",
+     "Paga"
+    ],
+    "ZA": [
+     "cards",
+     "instant bank payment"
+    ],
+    "IN": [
+     "UPI"
+    ],
+    "PH": [
+     "GCash",
+     "Maya",
+     "InstaPay"
+    ],
+    "US": [
+     "cards",
+     "Apple Pay",
+     "Google Pay"
+    ],
+    "BR": [
+     "Pix"
+    ]
+   }
+  },
+  {
+   "id": "text-and-ussd",
+   "rule": "L9, L14",
+   "partners": [
+    {
+     "name": "Infobip",
+     "countries": [
+      "NG",
+      "ZA",
+      "IN",
+      "PH",
+      "US",
+      "BR"
+     ],
+     "primary": true
+    },
+    {
+     "name": "Africa's Talking",
+     "countries": [
+      "NG",
+      "ZA"
+     ],
+     "primary": false,
+     "note": "Backup route"
+    }
+   ],
+   "signInCodes": false
+  },
+  {
+   "id": "safety-support",
+   "rule": "G7, G12",
+   "partners": [
+    {
+     "name": "TaskUs",
+     "countries": [
+      "NG",
+      "ZA",
+      "IN",
+      "PH",
+      "US",
+      "BR"
+     ],
+     "primary": true
+    }
+   ],
+   "launchGate": true
+  },
+  {
+   "id": "insurance",
+   "rule": "G13",
+   "partners": [
+    {
+     "name": "Coalition",
+     "countries": [
+      "NG",
+      "ZA",
+      "IN",
+      "PH",
+      "US",
+      "BR"
+     ],
+     "primary": true,
+     "cover": [
+      "cyber",
+      "technology errors and omissions",
+      "directors and officers"
+     ]
+    }
+   ],
+   "launchGate": true
+  }
+ ]
+}

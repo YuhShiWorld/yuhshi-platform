@@ -18,8 +18,9 @@ import navigation from '../../../registers/navigation.v1.json';
 import countries from '../../../registers/countries.v1.json';
 import waysIn from '../../../registers/ways-in.v1.json';
 import orders from '../../../registers/orders.v1.json';
+import partners from '../../../registers/partners.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners };
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -183,4 +184,12 @@ export function orderKind(id: string): OrderKind {
   const k = orders.kinds.find((x) => x.id === id);
   if (!k) throw new Error(`Unknown order kind: ${id}`);
   return k;
+}
+
+/** The chosen partner for a role in a country, primary first (owner approval D4, 2026-12-01). */
+export function partnerFor(role: string, country: string): string | undefined {
+  const r = partners.roles.find((x) => x.id === role);
+  const list = (r && 'partners' in r ? r.partners : []) as Array<{ name: string; countries: string[]; primary: boolean }>;
+  const c = country.toUpperCase();
+  return (list.find((p) => p.primary && p.countries.includes(c)) ?? list.find((p) => p.countries.includes(c)))?.name;
 }
