@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import { borderWidth, radius, space } from '@yuhshi/tokens';
+import { control, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { buttonColors, buttonHeight, type ButtonSize, type ButtonVariant } from '../logic';
 import { Text } from './Text';
@@ -41,10 +41,10 @@ export function Button({
       hitSlop={size === 'sm' ? 4 : 0}
       style={({ pressed }) => ({
         minHeight: buttonHeight[size],
-        paddingHorizontal: size === 'md' ? space.xl : space.lg,
-        // xl is half the 48 px height: a pill on one line that stays a rounded box when large text wraps.
-        borderRadius: radius.xl,
-        borderWidth: variant === 'secondary' ? borderWidth.control : 0,
+        paddingHorizontal: size === 'md' ? control.buttonPaddingInline : space.lg,
+        // The one control shape: same corners and edge as every text box beside it.
+        borderRadius: control.radius,
+        borderWidth: variant === 'secondary' ? control.borderWidth : 0,
         borderColor: c.border,
         backgroundColor: c.background,
         alignSelf: fullWidth ? 'stretch' : 'flex-start',

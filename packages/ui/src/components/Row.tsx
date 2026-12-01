@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { borderWidth, iconSize, space, touchTarget } from '@yuhshi/tokens';
+import { borderWidth, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -33,13 +33,13 @@ export function Row({ title, detail, icon, onPress, trailing, accessibilityHint,
     </>
   );
   const style = {
-    minHeight: touchTarget.comfortable,
+    minHeight: parts.row.minHeight,
     flexDirection: 'row' as const,
     flexWrap: 'wrap' as const,
     alignItems: 'center' as const,
-    gap: space.md,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
+    gap: parts.row.gap,
+    paddingVertical: parts.row.paddingBlock,
+    paddingHorizontal: parts.row.paddingInline,
     borderBottomWidth: borderWidth.hairline,
     borderBottomColor: colors.border.subtle,
   };

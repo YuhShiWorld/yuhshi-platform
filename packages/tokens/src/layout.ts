@@ -50,3 +50,47 @@ export const motion = {
   celebration: 900,
   reduced: 0,
 } as const;
+
+/**
+ * One control shape for the whole ecosystem (owner, 2026-12-01: "the same through the entire Yuhshi ecosystem").
+ * Every button, text box, username box and select in the app, staff console and public site uses these values,
+ * so a box and the buttons beside it always share height, corners and edge. A field is its label (label.control),
+ * the box, then its hint or error (meta.footnote), one fieldGap apart; fields and buttons in a form are groupGap apart.
+ */
+export const control = {
+  height: touchTarget.comfortable,
+  /** Half the height: a pill on one line that stays a rounded box when large text wraps. */
+  radius: radius.xl,
+  borderWidth: borderWidth.control,
+  paddingInline: space.lg,
+  /** Side padding of a button's label. */
+  buttonPaddingInline: space.xl,
+  fieldGap: space.sm,
+  groupGap: space.lg,
+  label: 'label.control',
+  hint: 'meta.footnote',
+} as const;
+
+/**
+ * The one rule for every shared part of Yuhshi (owner, 2026-12-01: "Everything in the entire Yuhshi ecosystem should
+ * be styled from one rule so everything is the same where applicable"). The app (@yuhshi/ui), the staff console and
+ * the public site draw each part only from these values (CSS variables --yh-<part>-<value> on the web). A part that
+ * appears in more than one place never gets its own corners, padding or spacing; tests refuse it.
+ */
+export const parts = {
+  control,
+  /** Cards and grouped panels. */
+  card: { radius: radius.lg, padding: space.lg, gap: space.sm, border: borderWidth.hairline },
+  /** Notices, banners and status messages. */
+  notice: { radius: radius.md, paddingBlock: space.md, paddingInline: space.lg, gap: space.sm, accent: 4 },
+  /** Status chips and pills ("All sent", "Live", "Needs a second approval"). */
+  chip: { radius: radius.full, paddingBlock: space.xxs, paddingInline: space.sm, gap: space.xs, label: 'label.control' },
+  /** List rows and choices. */
+  row: { minHeight: touchTarget.comfortable, paddingBlock: space.md, paddingInline: space.lg, gap: space.md },
+  /** Tabs and navigation items. */
+  tab: { minHeight: touchTarget.comfortable, paddingInline: space.lg, indicator: 3, label: 'label.navigation' },
+  /** Page edges and rhythm: phone edge, widest edge, space between sections and between items in a section. */
+  page: { edge: space.lg, edgeTight: space.sm, edgeWide: space.xxxl, sectionGap: space.xxl, stackGap: space.lg, readingWidth: 640, maxWidth: 1280 },
+  /** Keyboard focus ring. */
+  focus: { width: borderWidth.focus, offset: 2 },
+} as const;

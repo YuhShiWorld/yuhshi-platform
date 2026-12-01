@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { signInOptions } from '@yuhshi/registers';
 import { en, type WordKey } from '@yuhshi/i18n';
-import { borderWidth, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Row, Text, TextField, Waiting, useTheme, Logo } from '@yuhshi/ui';
+import { borderWidth, radius, space, control } from '@yuhshi/tokens';
+import { Banner, Button, Row, Text, TextField, Waiting, useTheme, Logo, HandleField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Padded, TopBar } from '../components/Chrome';
 import { LanguageCountry, languageLabel } from './LanguageCountry';
@@ -211,7 +211,7 @@ export function SignIn() {
           }
           if (o.id === 'email-link' && !useUsername) {
             return (
-              <View key={o.id} style={{ gap: space.lg }}>
+              <View key={o.id} style={{ gap: control.groupGap }}>
                 <TextField label={w.t('signIn.email')} hint={w.t('signIn.emailHint')} error={fieldError} value={value} onChangeText={setValue} keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} inputMode="email" onSubmitEditing={() => void sendLink()} testID="email" />
                 <View style={{ gap: space.xs }}>
                   <Button fullWidth label={w.t('signIn.withEmail')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline || (busy !== null && busy !== 'link')} testID="continue-email" />
@@ -223,8 +223,8 @@ export function SignIn() {
           if (o.id === 'username') {
             if (!useUsername) return <Button key={o.id} fullWidth label={w.t('signIn.useUsername')} variant="ghost" onPress={() => { setUseUsername(true); setValue(''); setFieldError(undefined); }} />;
             return (
-              <View key={o.id} style={{ gap: space.md }}>
-                <TextField label={w.t('signIn.username')} hint={w.t('signIn.usernameHint')} error={fieldError} value={value} onChangeText={setValue} autoComplete="username" autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => void sendLink()} testID="username" />
+              <View key={o.id} style={{ gap: control.groupGap }}>
+                <HandleField label={w.t('signIn.username')} hint={w.t('signIn.usernameHint')} status={fieldError ? { state: 'problem', message: fieldError } : { state: 'idle' }} value={value} onChangeText={setValue} onSubmitEditing={() => void sendLink()} testID="username" />
                 <View style={{ gap: space.xs }}>
                   <Button fullWidth label={w.t('signIn.withUsername')} onPress={() => void sendLink()} loading={busy === 'link'} disabled={offline} testID="continue-username" />
                   {last('username')}

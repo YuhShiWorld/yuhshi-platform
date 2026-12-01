@@ -1,5 +1,5 @@
 import { View, type ViewProps } from 'react-native';
-import { borderWidth, radius, space } from '@yuhshi/tokens';
+import { borderWidth, radius, space, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 
 export interface CardProps extends ViewProps {
@@ -16,8 +16,8 @@ export function Card({ padding = 'lg', style, ...rest }: CardProps) {
         {
           backgroundColor: colors.background.card,
           borderColor: colors.border.subtle,
-          borderWidth: borderWidth.hairline,
-          borderRadius: radius.lg,
+          borderWidth: parts.card.border,
+          borderRadius: parts.card.radius,
           padding: space[padding],
         },
         style,

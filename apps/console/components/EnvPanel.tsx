@@ -146,12 +146,11 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
                   value={keys[f.id] ?? ''}
                   onChange={(e) => setKeys((k) => ({ ...k, [f.id]: e.target.value }))}
                   aria-invalid={err ? true : undefined}
-                  aria-describedby={err ? `${id}-err` : f.hint ? `${id}-hint` : undefined}
-                  placeholder={saved ? 'Paste a new key to replace it' : undefined}
+                  aria-describedby={err ? `${id}-err` : f.hint || saved ? `${id}-hint` : undefined}
                 />
-                {f.hint ? (
-                  <p id={`${id}-hint`} className="muted small">
-                    {f.hint}
+                {f.hint || saved ? (
+                  <p id={`${id}-hint`} className="hint">
+                    {[f.hint, saved ? 'A key is saved. Paste a new key to replace it.' : null].filter(Boolean).join(' ')}
                   </p>
                 ) : null}
                 {err ? (

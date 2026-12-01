@@ -1,5 +1,5 @@
 import { Pressable, View } from 'react-native';
-import { borderWidth, iconSize, space, touchTarget } from '@yuhshi/tokens';
+import { borderWidth, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon } from './Icon';
@@ -40,12 +40,12 @@ export function Choice<T extends string>({ label, options, value, onChange, test
             onPress={() => onChange(o.value)}
             testID={testID ? `${testID}-${o.value}` : undefined}
             style={({ pressed }) => ({
-              minHeight: touchTarget.comfortable,
+              minHeight: parts.row.minHeight,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: space.md,
-              paddingVertical: space.md,
-              paddingHorizontal: flush ? 0 : space.lg,
+              gap: parts.row.gap,
+              paddingVertical: parts.row.paddingBlock,
+              paddingHorizontal: flush ? 0 : parts.row.paddingInline,
               borderBottomWidth: borderWidth.hairline,
               borderBottomColor: colors.border.subtle,
               backgroundColor: pressed ? colors.background.secondary : 'transparent',
