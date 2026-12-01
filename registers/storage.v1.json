@@ -135,6 +135,33 @@
    "sharedDevice": "kept: holds no personal data"
   },
   {
+   "name": "yuh_country",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "countries",
+   "kind": "essential",
+   "purpose": {
+    "en": "Your chosen country before you sign in. It sets the currency prices are shown in; your language does not."
+   },
+   "keepsFor": "until changed",
+   "sizeBudget": 64,
+   "sizeBudgetLite": 64,
+   "clearedWhen": [
+    "clear-my-settings"
+   ],
+   "synced": "device",
+   "hosts": [
+    "yuhshi.com",
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "kept: holds no personal data"
+  },
+  {
    "name": "yuhshi.db:outbox",
    "where": "offline-database",
    "platforms": [
