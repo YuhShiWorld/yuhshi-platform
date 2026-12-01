@@ -179,6 +179,7 @@ coverage = {
 (ROOT / "registers/coverage.v1.json").write_text(json.dumps(coverage, indent=1, ensure_ascii=False) + "\n")
 
 # Widen each connector to the countries its partner serves, and add the new ready connectors.
+# Sign in with Google, Microsoft and Apple (L17) are company-wide connectors added by hand; they are kept as they are.
 reg_path = ROOT / "registers/connectors.v1.json"
 reg = json.loads(reg_path.read_text())
 ids = {c["id"] for c in reg["connectors"]}

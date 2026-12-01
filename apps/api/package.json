@@ -18,7 +18,8 @@
     "@yuhshi/geo": "workspace:*",
     "@yuhshi/providers": "workspace:*",
     "@yuhshi/registers": "workspace:*",
-    "fastify": "5.12.8"
+    "fastify": "5.12.8",
+    "jose": "^6.2.19"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

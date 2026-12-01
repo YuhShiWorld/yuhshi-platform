@@ -58,6 +58,7 @@ export const ROLE_WORDS: Record<string, string> = {
   ai: 'AI',
   'secret-vault': 'Key vault',
   'file-storage': 'File storage',
+  'sign-in': 'Sign-in'
 };
 
 export const STATUS_WORDS: Record<string, string> = {

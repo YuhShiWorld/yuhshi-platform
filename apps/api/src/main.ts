@@ -16,6 +16,7 @@ const app = await buildServer({
   db,
   providers: { email: new TestEmailProvider(), ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider() },
   siteOrigin: process.env.SITE_ORIGIN ?? 'https://yuhshi.com',
+  environment: process.env.YUHSHI_PARTNER_ENV === 'live' ? 'live' : 'test',
   ownerUserIds: (process.env.YUHSHI_OWNER_USER_IDS ?? '').split(',').filter(Boolean),
   logger: true,
 });

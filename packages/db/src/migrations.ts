@@ -185,6 +185,52 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE email_links ADD COLUMN next_path text;
     `,
   },
+  {
+    id: '008_outside_sign_in',
+    sql: `
+      -- Outside sign-in (L17): matched by the provider's permanent number, never by email.
+      -- One-use flows keep only hashes of the state; any name from the provider is sealed and read once.
+      CREATE TABLE sign_in_flows (
+        id             text        PRIMARY KEY,
+        provider       text        NOT NULL CHECK (provider IN ('google', 'microsoft', 'apple')),
+        intent         text        NOT NULL CHECK (intent IN ('signin', 'link')),
+        user_id        text        REFERENCES users (id),
+        state_hash     text        NOT NULL UNIQUE,
+        nonce          text        NOT NULL,
+        code_verifier  text        NOT NULL,
+        next_path      text,
+        device_name    text,
+        created_at     timestamptz NOT NULL,
+        expires_at     timestamptz NOT NULL,
+        used_at        timestamptz
+      );
+      CREATE TABLE outside_accounts (
+        provider          text        NOT NULL CHECK (provider IN ('google', 'microsoft', 'apple')),
+        subject           text        NOT NULL,
+        user_id           text        NOT NULL REFERENCES users (id),
+        added_at          timestamptz NOT NULL,
+        last_used_at      timestamptz,
+        revoke_token_seal text,
+        PRIMARY KEY (provider, subject)
+      );
+      CREATE INDEX outside_accounts_user ON outside_accounts (user_id);
+      CREATE UNIQUE INDEX outside_accounts_one_per_provider ON outside_accounts (user_id, provider);
+      CREATE TABLE outside_pending (
+        token_hash  text        PRIMARY KEY,
+        provider    text        NOT NULL,
+        subject     text        NOT NULL,
+        email       text        NOT NULL,
+        next_path   text,
+        expires_at  timestamptz NOT NULL,
+        used_at     timestamptz
+      );
+      CREATE TABLE name_prefills (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        name_seal   text        NOT NULL,
+        expires_at  timestamptz NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
