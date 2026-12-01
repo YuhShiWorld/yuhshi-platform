@@ -370,5 +370,6 @@ describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
   it('checks every seller before the first order, keeps only the result, and never refuses by the assistant alone', () => {
     expect(orders.sellers).toMatchObject({ checkedBeforeFirstOrder: true, finalReview: 'two-staff', yuhshiKeeps: 'result-only', refusalByAssistantAlone: false, verifiedBadgeOnlyWhileCurrent: true, feeShownBeforeAccepting: true, declineWithoutPenalty: true });
     expect(orders.sellers.checks).toContain('real-name-matches-identity');
+    expect(orders.sellers).toMatchObject({ checkFeePaidBy: 'yuhshi', sellerPaysForChecks: false });
   });
 });

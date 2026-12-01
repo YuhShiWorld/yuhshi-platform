@@ -131,7 +131,7 @@
    "purpose": "Police, courts and government requests for user data",
    "seenOn": "Law-enforcement guidelines",
    "answeredBy": "A person, only with proper legal paperwork",
-   "status": "proposed",
+   "status": "to-create",
    "shared": true
   },
   {
@@ -142,7 +142,7 @@
    "purpose": "Copyright and trademark takedown notices; US copyright agent address",
    "seenOn": "The copyright policy",
    "answeredBy": "A person",
-   "status": "proposed",
+   "status": "to-create",
    "shared": true
   },
   {
@@ -153,7 +153,7 @@
    "purpose": "Data protection officer for both products",
    "seenOn": "The Privacy Policy",
    "answeredBy": "A person",
-   "status": "proposed",
+   "status": "to-create",
    "shared": true
   },
   {
