@@ -64,6 +64,10 @@ _contacts = json.loads((ROOT / "registers/contacts.v1.json").read_text())
 ADDRESS_WORDS += [c["address"].split("@")[0].split("+")[0].replace("-", "")
                   for c in _contacts["contacts"] if c["kind"] in ("mailbox", "sending")]
 
+# Giving (L25): every gift name, plus the words of the Giving feature, so no account can pose as a gift or the Gift Shop.
+_gifts = json.loads((ROOT / "registers/gifts.v1.json").read_text())
+GIFT_WORDS = [g["id"] for g in _gifts["gifts"]] + ["gift", "gifts", "giving", "giftshop", "giftcircle", "giftcircles"]
+
 # Web-address endings that are refused at the end of a username.
 GENERIC_ENDINGS = ["com", "net", "org", "app", "io", "co", "ai", "dev", "info", "biz", "xyz", "me", "tv", "cc",
                    "online", "site", "shop", "store", "link", "live", "page", "web", "pro", "edu", "gov"]
@@ -100,7 +104,7 @@ country_words.discard("")
 endings = sorted(set(GENERIC_ENDINGS) | {c.lower() for c in CODES} | {"uk", "eu"})
 reserved = sorted(
     ({n.lower() for n in YUH_NAMES} | set(PLANS) | set(RETIRED) | set(CORE) | set(LYNK) | set(STAFF)
-     | set(ADDRESS_WORDS) | set(BRAND_WORDS)) - {""}
+     | set(ADDRESS_WORDS) | set(BRAND_WORDS) | set(GIFT_WORDS)) - {""}
 )
 
 out = {
@@ -109,6 +113,7 @@ out = {
     "brandWords": BRAND_WORDS,
     "reserved": reserved,
     "addressWords": sorted(set(ADDRESS_WORDS)),
+    "giftWords": sorted(set(GIFT_WORDS)),
     "countryWords": sorted(country_words),
     "endings": endings,
 }
