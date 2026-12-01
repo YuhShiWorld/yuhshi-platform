@@ -31,6 +31,7 @@ export const idPrefixes = {
   challenge: 'chl',
   signInFlow: 'sif',
   media: 'med',
+  photo: 'pho',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L26 (profile pictures, avatars and cover photos; owner 2026-12-01: photos seen by connected people by default, every avatar part free). Checks before anyone else sees a photo; who sees it; what never happens to it.",
+  "kinds": {
+    "profile": { "aspect": "1:1", "maxSidePx": 512, "maxSidePxLite": 256, "maxBytes": 153600, "types": ["image/jpeg", "image/webp"] },
+    "cover": { "aspect": "3:1", "maxSidePx": 1200, "maxSidePxLite": 600, "maxBytes": 409600, "types": ["image/jpeg", "image/webp"] }
+  },
+  "visibility": {
+    "options": ["connected", "everyone", "only-me"],
+    "default": "connected",
+    "connectedMeans": "a completed exchange or a Mutual Yes",
+    "neverShownTo": ["people either side of a block", "signed-out visitors and search engines", "YuhAPI and developers"],
+    "ownerAlwaysSees": true
+  },
+  "never": [
+    "used to match, rank or suggest people",
+    "used to recognise faces",
+    "used for age checks",
+    "kept after it is replaced or removed",
+    "written to the event log"
+  ],
+  "metadata": "Location and device data are removed on the phone; the server removes any that remain before storing.",
+  "checks": {
+    "source": "Image-safety partner (to be chosen, L21) after the phone's own check; a held photo goes to a person; a refusal says why and can be appealed.",
+    "labels": {
+      "nudity": { "outcome": "refuse", "rule": "no-sexual-content" },
+      "sexual": { "outcome": "refuse", "rule": "no-sexual-content" },
+      "gore": { "outcome": "refuse", "rule": "no-threats" },
+      "hate-symbol": { "outcome": "refuse", "rule": "no-hate" },
+      "contact-details": { "outcome": "refuse", "rule": "stay-on-yuhshi" },
+      "payment-details": { "outcome": "refuse", "rule": "no-scams" },
+      "violence": { "outcome": "review", "rule": "no-threats" },
+      "child": { "outcome": "review", "rule": "adults-only" },
+      "possible-impersonation": { "outcome": "review", "rule": "be-yourself" },
+      "uncertain": { "outcome": "review", "rule": "be-yourself" }
+    },
+    "partnerDown": "the photo waits as Checking and is never shown unchecked"
+  }
+}

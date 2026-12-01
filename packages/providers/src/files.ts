@@ -6,6 +6,7 @@ export interface FileStore {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   remove(key: string): Promise<void>;
   has(key: string): Promise<boolean>;
+  get(key: string): Promise<{ bytes: Uint8Array; contentType: string } | null>;
 }
 
 export class MemoryFileStore implements FileStore {
@@ -18,5 +19,8 @@ export class MemoryFileStore implements FileStore {
   }
   async has(key: string) {
     return this.files.has(key);
+  }
+  async get(key: string) {
+    return this.files.get(key) ?? null;
   }
 }

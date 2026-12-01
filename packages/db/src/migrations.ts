@@ -355,6 +355,33 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX gift_reviews_open ON gift_reviews (created_at) WHERE status = 'open';
     `,
   },
+  {
+    id: '013_profile_photos',
+    sql: `
+      -- Profile and cover photos (L26). Status: checking, shown, held (a person reviews) or refused (the
+      -- picture is deleted at once; only the reason stays). A replaced or removed photo is deleted, row and
+      -- file. Photos are never written to the event log.
+      CREATE TABLE profile_photos (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        kind        text        NOT NULL,
+        status      text        NOT NULL,
+        file_key    text,
+        bytes       integer     NOT NULL,
+        reason      text,
+        rule        text,
+        created_at  timestamptz NOT NULL,
+        checked_at  timestamptz
+      );
+      CREATE INDEX profile_photos_user ON profile_photos (user_id, kind, status);
+      CREATE INDEX profile_photos_held ON profile_photos (created_at) WHERE status = 'held';
+      CREATE TABLE photo_settings (
+        user_id   text  PRIMARY KEY REFERENCES users (id),
+        profile   text  NOT NULL DEFAULT 'connected',
+        cover     text  NOT NULL DEFAULT 'connected'
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

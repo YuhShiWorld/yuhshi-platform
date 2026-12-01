@@ -93,6 +93,10 @@
   {
    "id": "crisis",
    "rule": "Every country has emergency numbers and at least one checked crisis line, with the page it was checked against and the date, before it opens; entries older than the review window block opening; Get help now works offline and is never logged."
+  },
+  {
+   "id": "photos",
+   "rule": "Profile and cover photos are checked before anyone else sees them, seen by connected people unless the owner chooses otherwise, never by blocked people, signed-out visitors, search engines or YuhAPI, never used to match, rank, recognise faces or check age, stripped of location and device data, and deleted when replaced or removed."
   }
  ]
 }

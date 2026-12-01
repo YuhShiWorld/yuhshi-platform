@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 
-const allRegisters = { crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
+const allRegisters = { photos, crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -658,5 +658,33 @@ describe('rule "crisis"', () => {
   it('points to the directory where Yuhshi has no checked entry yet', () => {
     expect(crisis.directory.url).toMatch(/^https:\/\//);
     expect(crisisFor('FR')).toBeUndefined();
+  });
+});
+
+describe('rule "photos"', () => {
+  it('defaults to connected people, keeps the three choices and never shows photos to blocked people, search engines or YuhAPI', () => {
+    expect(photos.visibility.default).toBe('connected');
+    expect(photos.visibility.options).toEqual(['connected', 'everyone', 'only-me']);
+    expect(photos.visibility.neverShownTo.join(' ')).toMatch(/block/);
+    expect(photos.visibility.neverShownTo.join(' ')).toMatch(/search engines/);
+    expect(photos.visibility.neverShownTo.join(' ')).toMatch(/YuhAPI/);
+  });
+  it('never uses photos to match, recognise faces or check age, and never keeps replaced ones', () => {
+    const never = photos.never.join(' ');
+    for (const w of ['match', 'recognise faces', 'age checks', 'replaced', 'event log']) expect(never).toContain(w);
+  });
+  it('sizes follow L26: profile 1:1 at 512 px (Lite 256), cover 3:1 at 1200 px (Lite 600), JPEG or WebP', () => {
+    expect(photos.kinds.profile).toMatchObject({ aspect: '1:1', maxSidePx: 512, maxSidePxLite: 256 });
+    expect(photos.kinds.cover).toMatchObject({ aspect: '3:1', maxSidePx: 1200, maxSidePxLite: 600 });
+    for (const k of Object.values(photos.kinds)) expect(k.types).toEqual(['image/jpeg', 'image/webp']);
+  });
+  it('every check names a Community Guidelines rule and refuses or sends to a person', () => {
+    const rules = new Set(safety.guidelines.map((g: { id: string }) => g.id));
+    for (const [label, c] of Object.entries(photos.checks.labels)) {
+      expect(['refuse', 'review'], label).toContain(c.outcome);
+      expect(rules.has(c.rule), `${label}: ${c.rule}`).toBe(true);
+    }
+    expect(photos.checks.labels.nudity.outcome).toBe('refuse');
+    expect(photos.checks.labels.child.outcome).toBe('review');
   });
 });
