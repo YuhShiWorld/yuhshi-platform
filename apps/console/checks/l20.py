@@ -1,0 +1,96 @@
+"""
+L20 screen checks for the staff console's Safety views (CLAUDE.md rule 11): 360, 390, 768 and 1280 px,
+light and dark, right to left, 200% text, keyboard only; no console errors, sideways scrolling or cut-off
+text. Runs against `next start` (after `next build`) and answers the API from a fake.
+
+    pnpm --filter @yuhshi/console build && npx next start -p 3199   (in apps/console)
+    python3 checks/l20.py [out-dir]
+"""
+import json
+import os
+import sys
+
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console'
+os.makedirs(OUT, exist_ok=True)
+
+QUEUE = [
+    {'id': 'rpt_1', 'queue': 'urgent', 'reason': 'self-harm', 'subjectKind': 'person', 'subjectId': 'usr_1', 'note': 'She wrote that she would not be here tomorrow. Please look quickly.', 'reportedAt': '2026-12-01T09:00:00.000Z', 'overdue': True,
+     'person': {'userId': 'usr_1', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'earlierDecisions': 0}},
+    {'id': 'rpt_2', 'queue': 'standard', 'reason': 'scam', 'subjectKind': 'message', 'subjectId': 'msg_1', 'note': None, 'reportedAt': '2026-12-01T08:00:00.000Z', 'overdue': False,
+     'person': {'userId': 'usr_2', 'displayName': 'Kofi', 'username': 'kofi.b', 'earlierDecisions': 2}},
+]
+APPEALS = [{'id': 'apl_1', 'note': 'It was a joke between friends and we have talked since.', 'appealedAt': '2026-12-01T10:00:00.000Z', 'outcome': 'limit', 'rule': 'no-threats', 'reason': 'threat', 'by': 'person'}]
+
+
+def handler(state):
+    def handle(route):
+        url = route.request.url
+        def send(status, body):
+            route.fulfill(status=status, content_type='application/json', body=json.dumps(body))
+        if '/internal/v1/whoami' in url:
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety']})
+        if '/internal/v1/safety/queue' in url:
+            if state == 'error':
+                return send(500, {'ok': False, 'code': 'internal', 'message': 'Something went wrong on our side. Nothing was changed; try again.'})
+            return send(200, {'ok': True, 'items': [] if state == 'empty' else QUEUE})
+        if '/internal/v1/safety/appeals' in url and route.request.method == 'GET':
+            return send(200, {'ok': True, 'items': APPEALS})
+        if '/decide' in url:
+            return send(200, {'ok': True})
+        return send(404, {'ok': False, 'code': 'notFound', 'message': 'There is nothing here.'})
+    return handle
+
+
+STATES = [('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals')]
+CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = """')[1].split('"""')[0]
+
+report = []
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    combos = [(w, s, 'ltr', 1) for w in (360, 390, 768, 1280) for s in ('light', 'dark')] + [(360, 'light', 'rtl', 1), (1280, 'dark', 'rtl', 1)] + [(w, 'light', 'ltr', 2) for w in (360, 768)]
+    for width, scheme, d, zoom in combos:
+        for name, state in STATES:
+            ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
+            page = ctx.new_page()
+            errors = []
+            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.route('**/internal/v1/**', handler(state))
+            page.goto(BASE)
+            page.wait_for_timeout(800)
+            if d == 'rtl':
+                page.evaluate("document.documentElement.dir = 'rtl'")
+            if state == 'appeals':
+                page.get_by_role('tab', name='Appeals').click()
+                page.wait_for_timeout(400)
+            if state == 'choose':
+                page.get_by_label('Limit for 7 days').first.check()
+                page.get_by_label('Community Guidelines rule').first.select_option('no-threats')
+            if state == 'missing':
+                page.get_by_role('button', name='Decide').first.click()
+                page.wait_for_timeout(200)
+            problems = page.evaluate(CHECK.replace("#root *", "body *"))
+            tag = f'{name}-{width}-{scheme}-{d}' + (f'-x{zoom}' if zoom != 1 else '')
+            page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
+            errs = [e for e in errors if 'Failed to load resource' not in e]
+            if problems or errs:
+                report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
+            ctx.close()
+    # Keyboard only: tabs, outcomes, rule and Decide are reachable and show focus.
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900})
+    page = ctx.new_page()
+    page.route('**/internal/v1/**', handler(None))
+    page.goto(BASE)
+    page.wait_for_timeout(800)
+    seen = []
+    for _ in range(12):
+        page.keyboard.press('Tab')
+        seen.append(page.evaluate("() => { const a = document.activeElement; const o = getComputedStyle(a); return (a.getAttribute('aria-label') || a.value || a.textContent || a.tagName).trim().slice(0, 30) + (o.outlineStyle !== 'none' || o.boxShadow !== 'none' ? '' : ' [no focus ring]'); }"))
+    report.append({'keyboard': seen})
+    browser.close()
+with open(os.path.join(OUT, 'report.json'), 'w') as f:
+    json.dump(report, f, indent=1)
+print(json.dumps(report, indent=1))

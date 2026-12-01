@@ -6,13 +6,17 @@ import type { Connector } from '../lib/model';
 import { SignIn } from './SignIn';
 import { PartnersView } from './PartnersView';
 import { CountryView } from './CountryView';
+import { SafetyView } from './SafetyView';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals';
+type Role = 'connections' | 'safety';
 
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'partners', label: 'Partners' },
-  { id: 'country', label: 'By country' },
+const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
+  { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
+  { id: 'appeals', label: 'Appeals', role: 'safety', area: 'Safety' },
+  { id: 'partners', label: 'Partners', role: 'connections', area: 'Connections' },
+  { id: 'country', label: 'By country', role: 'connections', area: 'Connections' },
 ];
 
 /**
@@ -25,7 +29,9 @@ export function Console() {
   const [showWaiting, setShowWaiting] = useState(false);
   const [me, setMe] = useState('');
   const [connectors, setConnectors] = useState<Connector[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
   const [tab, setTab] = useState<Tab>('partners');
+  const TABS = ALL_TABS.filter((t) => roles.includes(t.role));
   const [openId, setOpenId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -33,11 +39,19 @@ export function Console() {
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setPhase('loading');
     // Ask where the person stands first: it always answers, so signed-out visits show no errors.
-    const who = await call<{ signedIn: boolean; staff: boolean; passkey: boolean }>('GET', '/internal/v1/whoami');
+    const who = await call<{ signedIn: boolean; staff: boolean; passkey: boolean; roles?: Role[] }>('GET', '/internal/v1/whoami');
     if (who.ok && (!who.signedIn || !who.staff || !who.passkey)) {
       setGateMessage('');
       setPhase(!who.signedIn ? 'signed-out' : !who.staff ? 'not-staff' : 'needs-passkey');
       return false;
+    }
+    const mine = who.ok ? (who.roles ?? ['connections']) : ['connections'];
+    setRoles(mine as Role[]);
+    // Safety-only reviewers never load partner data they may not see.
+    if (!mine.includes('connections')) {
+      setTab((t) => (t === 'partners' || t === 'country' ? 'reports' : t));
+      setPhase('ready');
+      return true;
     }
     const res = await call<{ me: string; connectors: Connector[] }>('GET', '/internal/v1/connections');
     if (res.ok) {
@@ -116,14 +130,14 @@ export function Console() {
           <img src="/staff/yuhshi-favicon-light.svg" alt="" width={28} height={28} />
           <span>
             <strong>Yuhshi staff</strong>
-            <span className="muted"> · Connections</span>
+            <span className="muted"> · {ALL_TABS.find((t) => t.id === tab)?.area}</span>
           </span>
         </div>
         <button type="button" className="button quiet" onClick={() => void signOut()}>
           Sign out
         </button>
       </header>
-      <nav className="tabs" role="tablist" aria-label="Connections views">
+      <nav className="tabs" role="tablist" aria-label="Staff views">
         {TABS.map((t, i) => (
           <button
             key={t.id}
@@ -149,8 +163,10 @@ export function Console() {
         </p>
         {tab === 'partners' ? (
           <PartnersView connectors={connectors} me={me} openId={openId} onOpened={() => setOpenId(null)} refresh={() => load(true)} announce={setAnnouncement} />
-        ) : (
+        ) : tab === 'country' ? (
           <CountryView onOpenPartner={openPartner} />
+        ) : (
+          <SafetyView key={tab} view={tab} announce={setAnnouncement} />
         )}
       </main>
     </>

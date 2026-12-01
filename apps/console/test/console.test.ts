@@ -101,3 +101,14 @@ describe('console logic', () => {
     for (const x of Object.keys(coverage.excluded)) expect(worldwide).not.toContain(x);
   });
 });
+
+describe('safety review (W4.3)', () => {
+  it('has a plain label for every outcome in the safety register, and rules only from the register', async () => {
+    const { OUTCOME_LABEL } = await import('../lib/safety');
+    const { safety } = await import('@yuhshi/registers');
+    expect(Object.keys(OUTCOME_LABEL).sort()).toEqual(safety.outcomes.map((o) => o.id).sort());
+    const src = (await import('node:fs')).readFileSync(new URL('../components/SafetyView.tsx', import.meta.url), 'utf8');
+    expect(src).toMatch(/safety\.guidelines\.map/);
+    expect(src).not.toMatch(/<textarea|type="text"/);
+  });
+});
