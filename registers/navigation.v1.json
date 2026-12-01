@@ -451,6 +451,44 @@
    "path": "/settings/safety/decisions"
   },
   {
+   "id": "settings.safety.help",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Get help now"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/safety/help"
+  },
+  {
+   "id": "settings.age-check",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Age check"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/age-check"
+  },
+  {
    "id": "settings.sign-out",
    "kind": "screen",
    "tab": "profile",

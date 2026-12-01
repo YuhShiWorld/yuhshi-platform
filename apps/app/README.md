@@ -25,3 +25,17 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 
 - `EXPO_PUBLIC_API_ORIGIN`: API address for phone builds (default `https://app.yuhshi.com`).
 - `EXPO_PUBLIC_PREVIEW=1`: preview builds also offer language packs still being reviewed.
+
+## Safety risk assessment (S1): Get help now and Age check (W4.4)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A wrong or dead crisis number in a crisis | Anyone reaching out, or worried about someone | Numbers only from `registers/crisis.v1.json`, each checked against the government, the service or its network with the page and date; the register test fails if a source or date is missing; a country cannot open while its entry is missing or older than 180 days |
+| Help is out of reach when it matters | People without a connection, or not signed in | The register ships in the app (works offline); Get help now is one tap from Settings > Safety, from the sign-in page and from Report someone when self-harm or threats are chosen |
+| Emergency services are delayed by a helpline | People in immediate danger | The emergency number is always shown first, with a Call button, before any helpline |
+| Call costs stop someone calling | People with little credit | Each number says Free or Normal call rates, as its source states; free numbers listed first |
+| Opening help is seen or used against someone | People in crisis, and people on shared or watched phones | Opening the screen is never logged, counted or sent; calls and messages go straight from the phone; Quick hide works on this screen |
+| Numbers shown for a country Yuhshi hasn't checked | People in countries without an entry | No guessed numbers: the screen says so, tells them to call their local emergency number and links an independent helpline directory |
+| An age check keeps sensitive data | Every member | Only adult yes, method and date are kept; no birth date, ID or face picture reaches Yuhshi; nothing at all is kept about a check that does not pass |
+| A device fakes a passed age check | Members, especially anyone under 18 | Only the server writes `age.check_passed` after the partner's answer; devices that send it are refused (`forbidden`) |
+| Returning from the partner lands on a missing page | Members finishing the check | The partner returns people to the app's Age check screen (app.yuhshi.com/settings/age-check), which finishes the check |

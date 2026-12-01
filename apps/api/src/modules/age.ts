@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { ageCheckMethods, newId, type AgeCheckMethod, type AgeCheckPassed } from '@yuhshi/contracts';
 import { appendToStream } from '@yuhshi/db';
-import { requireUser } from '../auth';
+import { appOrigin, requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 
 /**
@@ -11,6 +11,13 @@ import { fail, type AppContext } from '../server';
  */
 export function ageModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
+    // The ways this partner can check, in the order the app shows them. Nothing about the person is read.
+    app.get('/v1/age-check/methods', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      return reply.send({ ok: true, methods: ageCheckMethods.filter((m) => ctx.providers.ageCheck.methods.includes(m)) });
+    });
+
     app.post<{ Body: { method?: unknown } }>('/v1/age-check', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
@@ -22,7 +29,8 @@ export function ageModule(ctx: AppContext) {
       if (done?.age_checked_at) return reply.send({ ok: true, passed: true });
       const now = ctx.now();
       const checkId = newId('ageCheck', now.getTime());
-      const started = await ctx.providers.ageCheck.start({ checkId, method, returnUrl: `${ctx.siteOrigin}/en/age-check#check=${checkId}` });
+      const started = await ctx.providers.ageCheck.start({ checkId, method, // Back to the app's Age check screen (app.yuhshi.com), never the public site, which has no such page.
+        returnUrl: `${appOrigin(ctx.siteOrigin)}/settings/age-check#check=${checkId}` });
       await ctx.db.query(
         "INSERT INTO age_checks (id, user_id, method, provider, provider_ref, status, created_at) VALUES ($1, $2, $3, $4, $5, 'pending', $6)",
         [checkId, userId, method, ctx.providers.ageCheck.name, started.ref, now.toISOString()],
