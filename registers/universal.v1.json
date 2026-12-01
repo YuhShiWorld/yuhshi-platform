@@ -45,6 +45,10 @@
   {
    "id": "storage",
    "rule": "Everything kept on a device is in the storage register with platforms, kind, purpose, lifetime, size budget (and Lite budget), clearing rules and hosts; public pages set no cookies and use no device storage; only app.yuhshi.com carries the sign-in cookie (__Host-, Secure, HttpOnly, SameSite, under 200 bytes); nothing optional is on before Yes."
+  },
+  {
+   "id": "navigation",
+   "rule": "Every screen is in the navigation register with kind, title and parent; every chain ends at a tab home or Home; exactly the five tabs; every non-home screen has a visible Back control and answers system back; Back never loses work, never repeats a money or safety action and never reveals screens after sign-out."
   }
  ]
 }

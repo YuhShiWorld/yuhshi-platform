@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, TAGLINE } from '@
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -219,5 +219,53 @@ describe('rule "storage" (Cookies Framework, L15)', () => {
   it('puts Cookies and Privacy choices side by side in the footer legal line', () => {
     const legal = placements.footer.legal;
     expect(legal.indexOf('privacy-choices')).toBe(legal.indexOf('cookies') + 1);
+  });
+});
+
+describe('rule "navigation" (Navigation Framework, L16)', () => {
+  const byId = new Map(navigation.screens.map((s) => [s.id, s]));
+  it('has exactly the five tabs in blueprint order, each with a tab home', () => {
+    expect(navigation.tabs).toEqual(['world', 'discover', 'yuhshi', 'phrasebook', 'profile']);
+    for (const t of navigation.tabs) expect(byId.get(`tab.${t}`)?.kind).toBe('tab-home');
+  });
+  it('gives every screen a kind, back rule, title in every language and an existing parent', () => {
+    expect(byId.size).toBe(navigation.screens.length);
+    for (const s of navigation.screens) {
+      expect(navigation.kinds, s.id).toContain(s.kind);
+      expect(navigation.backs, s.id).toContain(s.back);
+      for (const lang of siteLanguages) expect((s.title as Record<string, string>)[lang], `${s.id} ${lang}`).toBeTruthy();
+      const root = s.kind === 'tab-home' || s.id === 'home';
+      if (root) {
+        expect(s.parent, s.id).toBeNull();
+        expect(s.back, s.id).toBe('none');
+      } else {
+        expect(byId.has(s.parent as string), `${s.id} parent`).toBe(true);
+        expect(s.back, s.id).not.toBe('none');
+      }
+    }
+  });
+  it('leads every chain back to a tab home or Home without loops (no dead ends)', () => {
+    for (const s of navigation.screens) {
+      const seen = new Set<string>();
+      let cur: (typeof s) | undefined = s;
+      while (cur?.parent) {
+        expect(seen.has(cur.id), `loop at ${cur.id}`).toBe(false);
+        seen.add(cur.id);
+        cur = byId.get(cur.parent);
+      }
+      expect(cur && (cur.kind === 'tab-home' || cur.id === 'home'), s.id).toBe(true);
+    }
+  });
+  it('matches the breadcrumb register for public pages, and every public page has an address', () => {
+    for (const s of navigation.screens.filter((x) => x.kind === 'public-page')) {
+      expect((breadcrumbs.parents as Record<string, string | null>)[s.id], s.id).toBe(s.parent);
+      expect(addresses.pages.some((p) => p.id === s.id), s.id).toBe(true);
+    }
+  });
+  it('says where Back goes and how it is read aloud', () => {
+    expect(backTarget('facts')).toEqual({ id: 'home', label: 'Home', href: '/en' });
+    expect(backTarget('home')).toBeNull();
+    expect(backWords().backTo('Home')).toBe('Back to Home');
+    expect(navigation.targets.backControlMinPt).toBeGreaterThanOrEqual(48);
   });
 });

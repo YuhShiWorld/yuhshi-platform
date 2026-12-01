@@ -14,8 +14,9 @@ import placeholders from '../../../registers/placeholders.v1.json';
 import universal from '../../../registers/universal.v1.json';
 import company from '../../../registers/company.v1.json';
 import storage from '../../../registers/storage.v1.json';
+import navigation from '../../../registers/navigation.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation };
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -136,4 +137,22 @@ export type StorageItem = (typeof storage.items)[number];
 /** Is this device storage name in the register? Code that keeps anything on a device asks first (rule "storage"). */
 export function storageItem(name: string): StorageItem | undefined {
   return storage.items.find((i) => i.name === name);
+}
+
+export type Screen = (typeof navigation.screens)[number];
+
+/** Where Back goes when there is no history: the register parent (Navigation Framework, rule "navigation"). */
+export function backTarget(screenId: string, lang: Language = 'en'): { id: string; label: string; href: string } | null {
+  const screen = navigation.screens.find((s) => s.id === screenId);
+  if (!screen?.parent) return null;
+  const parent = navigation.screens.find((s) => s.id === screen.parent)!;
+  const label = (parent.title as Record<string, string>)[lang] ?? parent.title.en;
+  return { id: parent.id, label, href: href(parent.id, lang) };
+}
+
+/** "Back" and "Back to {screen}" words in the given language. */
+export function backWords(lang: Language = 'en'): { back: string; backTo: (screen: string) => string } {
+  const w = navigation.words as Record<string, Record<string, string>>;
+  const backTo = w.backTo![lang] ?? w.backTo!.en!;
+  return { back: w.back![lang] ?? w.back!.en!, backTo: (screen) => backTo.replace('{screen}', screen) };
 }
