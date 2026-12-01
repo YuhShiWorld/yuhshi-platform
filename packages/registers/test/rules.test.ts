@@ -492,3 +492,15 @@ describe('rule "storage" history (Cookies page)', () => {
     expect(storageItemChanged('yuhshi.db:outbox')).toBe('2026-12-01');
   });
 });
+
+describe('gifts register (L25)', () => {
+  it('reads gifts by id and by collection, in register order', async () => {
+    const { gift, giftsByCollection, giving } = await import('../src/gifts');
+    expect(gift('wingspark').giftValueUsd).toBe(0.1);
+    expect(() => gift('crown')).toThrow();
+    const cols = giftsByCollection();
+    expect(cols.map((c) => c.id)).toEqual(['free', 'sparks', 'human-connection', 'color-fusion', 'momentum', 'rare-worlds']);
+    expect(cols.flatMap((c) => c.gifts)).toHaveLength(giving.gifts.length);
+    expect(giving.gifts).toHaveLength(19);
+  });
+});
