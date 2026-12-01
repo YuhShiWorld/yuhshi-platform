@@ -89,3 +89,10 @@ select, input[type='email'] {
 .back-icon { display: inline-flex; width: 24px; height: 24px; }
 .back-icon svg { width: 24px; height: 24px; }
 [dir='rtl'] .back-icon { transform: scaleX(-1); }
+
+/* Navigation Framework L16: smooth, calm page changes; none with reduced motion. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

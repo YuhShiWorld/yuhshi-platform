@@ -3,6 +3,8 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo', '@yuhshi/contracts', '@yuhshi/registers'],
   poweredByHeader: false,
+  // One "not found" screen with Back and Home for every unknown address (Navigation Framework L16).
+  experimental: { globalNotFound: true },
   async redirects() {
     // "/" is the x-default address: it sends people to their language (only English is live so far).
     return [{ source: '/', destination: '/en', permanent: false }];

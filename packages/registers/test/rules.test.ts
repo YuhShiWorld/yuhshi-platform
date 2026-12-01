@@ -257,7 +257,7 @@ describe('rule "navigation" (Navigation Framework, L16)', () => {
     }
   });
   it('matches the breadcrumb register for public pages, and every public page has an address', () => {
-    for (const s of navigation.screens.filter((x) => x.kind === 'public-page')) {
+    for (const s of navigation.screens.filter((x) => x.kind === 'public-page' && !('addressless' in x))) {
       expect((breadcrumbs.parents as Record<string, string | null>)[s.id], s.id).toBe(s.parent);
       expect(addresses.pages.some((p) => p.id === s.id), s.id).toBe(true);
     }
@@ -267,5 +267,13 @@ describe('rule "navigation" (Navigation Framework, L16)', () => {
     expect(backTarget('home')).toBeNull();
     expect(backWords().backTo('Home')).toBe('Back to Home');
     expect(navigation.targets.backControlMinPt).toBeGreaterThanOrEqual(48);
+  });
+  it('sets performance budgets that the Lite phone can meet', () => {
+    const p = navigation.performance;
+    expect(p.backMs).toBeLessThanOrEqual(100);
+    expect(p.tabSwitchMs).toBeLessThanOrEqual(150);
+    expect(p.keepAliveScreensPerTab.lite).toBeLessThan(p.keepAliveScreensPerTab.full);
+    expect(p.webRouteJsBudgetKb.lite).toBeLessThan(p.webRouteJsBudgetKb.full);
+    expect(navigation.targets.motionMaxMs).toBeLessThanOrEqual(300);
   });
 });

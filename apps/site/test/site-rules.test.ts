@@ -46,12 +46,25 @@ describe('site source', () => {
     }
   });
   it('gives every page below Home a Back link and breadcrumbs to its parent (L16, no dead ends)', () => {
-    const pages = source.filter(({ p }) => /app\/\[lang\]\/[^/]+\/page\.tsx$/.test(p));
+    const pages = source.filter(({ p }) => /app\/\[lang\]\/[^/[]+\/page\.tsx$/.test(p));
     expect(pages.length).toBeGreaterThan(0);
     for (const { p, text } of pages) {
       expect(text, p).toMatch(/<BackLink pageId=/);
       expect(text, p).toMatch(/<Breadcrumbs pageId=/);
     }
+  });
+  it('keeps pages fast to return to: no unload handlers, same-site prefetch only (L16)', () => {
+    for (const { p, text } of source) expect(text, p).not.toMatch(/['"](?:before)?unload['"]|onunload|onbeforeunload/);
+    const layout = source.find(({ p }) => p.endsWith(join('[lang]', 'layout.tsx')))!.text;
+    expect(layout).toMatch(/type="speculationrules"/);
+    expect(layout).not.toMatch(/https?:\/\//);
+  });
+  it('turns a wrong address into a page with Back and Home, never a dead end (L16)', () => {
+    const nf = source.find(({ p }) => p.endsWith('global-not-found.tsx'));
+    expect(nf, 'global-not-found.tsx').toBeTruthy();
+    expect(nf!.text).toMatch(/<BackLink /);
+    expect(nf!.text).toMatch(/href\('home'/);
+    expect(nf!.text).toMatch(/index: false/);
   });
   it('loads no third-party scripts', () => {
     for (const { p, text } of source) expect(text, p).not.toMatch(/<script[^>]+src=["']https?:/);

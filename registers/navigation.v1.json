@@ -49,6 +49,15 @@
   },
   "backTo": {
    "en": "Back to {screen}"
+  },
+  "notFoundTitle": {
+   "en": "We can't find that page"
+  },
+  "notFoundBody": {
+   "en": "The address may be mistyped, or the page has moved. Go back, or start again from Home."
+  },
+  "goHome": {
+   "en": "Go to Home"
   }
  },
  "screens": [
@@ -194,6 +203,41 @@
    ],
    "offline": "cache",
    "status": "planned"
+  },
+  {
+   "id": "not-found",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Page not found"
+   },
+   "back": "pop",
+   "needs": [],
+   "restore": [],
+   "offline": "cache",
+   "status": "live",
+   "addressless": true
   }
- ]
+ ],
+ "performance": {
+  "backMs": 100,
+  "tabSwitchMs": 150,
+  "firstScreenMsLite": 1500,
+  "interactionMs": 200,
+  "keepAliveScreensPerTab": {
+   "full": 5,
+   "lite": 2
+  },
+  "prefetch": {
+   "public": "speculation rules, moderate eagerness, same origin only",
+   "app": "next likely screen's data from the device first; network prefetch only on Wi-Fi or with data saver off"
+  },
+  "webRouteJsBudgetKb": {
+   "full": 170,
+   "lite": 60
+  },
+  "viewTransitions": "cross-document, same origin, off with reduced motion",
+  "backForwardCache": "no unload or beforeunload handlers, no Cache-Control no-store on public pages"
+ }
 }
