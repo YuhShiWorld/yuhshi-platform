@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAG
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, partners, partnerFor, connectors, currencies, currencyFor, formatMoney,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, partners, partnerFor, connectors, currencies, currencyFor, formatMoney, coverage, coverageFor,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -430,5 +430,47 @@ describe('rule "currency" (owner rule 2026-12-01)', () => {
   });
   it('keeps the chosen country on the device beside the language', () => {
     expect(storage.items.find((i) => i.name === 'yuh_country')?.purpose.en).toMatch(/currency/);
+  });
+});
+
+describe('rule "coverage": provider directory for all 195 countries (L21 phase 2)', () => {
+  const ids = new Set(connectors.connectors.map((c) => c.id));
+  const served = (id: string, country: string) => {
+    const c = connectors.connectors.find((x) => x.id === id)!;
+    return c.countries === 'global' || (c.countries as string[]).includes(country);
+  };
+  it('gives every country, for every slot, partners that serve it or a written reason', () => {
+    expect(Object.keys(coverage.countries)).toHaveLength(195);
+    for (const [country, slots] of Object.entries(coverage.countries)) {
+      expect(Object.keys(slots).sort(), country).toEqual(Object.keys(coverage.slots).sort());
+      for (const [slot, entry] of Object.entries(slots)) {
+        if ('gap' in entry) expect((entry as { gap: string }).gap.length, `${country} ${slot}`).toBeGreaterThan(20);
+        else {
+          const list = (entry as { partners: string[] }).partners;
+          expect(list.length, `${country} ${slot}`).toBeGreaterThan(0);
+          for (const id of list) {
+            expect(ids.has(id), id).toBe(true);
+            if (slot !== 'ussd') expect(served(id, country), `${id} in ${country}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+  it('puts the Founding Exchange choices first and leaves no founding country without the essentials', () => {
+    const founding = ['NG', 'ZA', 'IN', 'PH', 'US', 'BR'];
+    for (const c of founding) for (const slot of ['age-check', 'seller-check', 'card-payments', 'local-payment-methods', 'payouts', 'text-messages'] as const) expect('partners' in coverageFor(c)[slot], `${c} ${slot}`).toBe(true);
+    const first = (c: string, slot: 'local-payment-methods' | 'age-check') => (coverageFor(c)[slot] as { partners: string[] }).partners[0];
+    expect(first('NG', 'local-payment-methods')).toBe('flutterwave');
+    expect(first('IN', 'local-payment-methods')).toBe('razorpay');
+    expect(first('BR', 'local-payment-methods')).toBe('dlocal');
+    expect(first('PH', 'local-payment-methods')).toBe('dlocal');
+    expect(first('US', 'local-payment-methods')).toBe('stripe');
+    expect(first('ZA', 'age-check')).toBe('incode');
+  });
+  it('closes excluded countries in every slot with the reason, and says how sure each source is', () => {
+    for (const [c, reason] of Object.entries(coverage.excluded)) for (const entry of Object.values(coverageFor(c))) expect(entry).toEqual({ gap: reason });
+    for (const id of Object.keys(coverage.howSure)) expect(ids.has(id), id).toBe(true);
+    for (const s of Object.values(coverage.howSure)) expect(['listed', 'listed-recheck', 'provider-claim', 'secondary']).toContain(s.level);
+    for (const slot of Object.keys(coverage.slots)) expect(coverage.summary[slot as keyof typeof coverage.summary]).toBe(Object.values(coverage.countries).filter((x) => 'partners' in x[slot as keyof typeof x]).length);
   });
 });

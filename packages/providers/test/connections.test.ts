@@ -18,6 +18,16 @@ describe('connection tests and vault', () => {
     expect((await testConnection('infobip-balance', { apiKey: 'k', baseUrl: 'https://abc.api.infobip.com/' }, down)).message).toMatch(/could not be reached/);
     expect((await testConnection('manual', {}, ok)).ok).toBe(false);
   });
+  it('tests the new ready partners with one harmless read each', async () => {
+    const seen: Array<{ url: string; auth?: string | undefined }> = [];
+    const ok: Fetch = async (url, init) => (seen.push({ url, auth: init?.headers?.authorization }), { ok: true, status: 200 });
+    await testConnection('paystack-balance', { secretKey: 'sk_test_p' }, ok);
+    await testConnection('xendit-balance', { secretKey: 'xnd_development_x' }, ok);
+    await testConnection('twilio-account', { accountSid: 'AC123', authToken: 't' }, ok);
+    expect(seen.map((s) => s.url)).toEqual(['https://api.paystack.co/balance', 'https://api.xendit.co/balance', 'https://api.twilio.com/2010-04-01/Accounts/AC123.json']);
+    expect(seen[0]!.auth).toBe('Bearer sk_test_p');
+    expect(seen[1]!.auth).toBe(`Basic ${btoa('xnd_development_x:')}`);
+  });
   it('keeps keys in the vault under one name per connector, environment and field', async () => {
     const v = new MemoryVault();
     await v.put(vaultName('stripe', 'test', 'secretKey'), 'sk_test_1');

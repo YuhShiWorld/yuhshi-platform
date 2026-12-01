@@ -32,6 +32,9 @@ export const connectionTesters: Record<string, Tester> = {
   'razorpay-payments': (c, f) => check(f, 'https://api.razorpay.com/v1/payments?count=1', { authorization: basic(c.keyId!, c.keySecret!) }),
   'flutterwave-balances': (c, f) => check(f, 'https://api.flutterwave.com/v3/balances', { authorization: `Bearer ${c.secretKey}` }),
   'infobip-balance': (c, f) => check(f, `https://${(c.baseUrl ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '')}/account/1/balance`, { authorization: `App ${c.apiKey}` }),
+  'paystack-balance': (c, f) => check(f, 'https://api.paystack.co/balance', { authorization: `Bearer ${c.secretKey}` }),
+  'xendit-balance': (c, f) => check(f, 'https://api.xendit.co/balance', { authorization: basic(c.secretKey!, '') }),
+  'twilio-account': (c, f) => check(f, `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(c.accountSid ?? '')}.json`, { authorization: basic(c.accountSid!, c.authToken!) }),
   'africastalking-user': (c, f) => check(f, `https://api.africastalking.com/version1/user?username=${encodeURIComponent(c.username ?? '')}`, { apiKey: c.apiKey!, accept: 'application/json' }),
 };
 
