@@ -566,6 +566,19 @@ describe('rule "giving" (L25): gifts register', () => {
     expect(giving.rules.maxUnusedGiftsUsd).toBe(2000);
   });
 
+  it('keeps the framework\'s safety numbers: confirm from $20, holds of 14 and 60 days, a 1 to 12 month pause that never ends early', async () => {
+    const { giving } = await import('../src/gifts');
+    const s = giving.safety;
+    expect(s.confirmAtUsd).toBe(20);
+    expect([s.holds.webDays, s.holds.firstGiftsDays, s.holds.reviewDays]).toEqual([giving.rules.safetyHoldDays.web, giving.rules.safetyHoldDays.first, giving.rules.safetyHoldDays.max]);
+    expect([s.selfPause.minMonths, s.selfPause.maxMonths, s.selfPause.endsEarly]).toEqual([1, 12, false]);
+    expect(s.receivingNeedsAgeCheck).toBe(true);
+    // Fraud signals hold a gift for a person; nothing here refuses on its own.
+    expect(s.review.outcome).toMatch(/never refused automatically/);
+    expect(s.newAccount.maxBuyPerDayUsd).toBeLessThanOrEqual(giving.rules.maxBuyPerDayUsd);
+    for (const list of Object.values(s.askingForGifts.phrases)) expect(list.length).toBeGreaterThan(0);
+  });
+
   it('every gift has six pictures, its collection sound in both formats, and a reserved name', async () => {
     const { giving, giftsByCollection } = await import('../src/gifts');
     for (const c of giftsByCollection()) {

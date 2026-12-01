@@ -324,6 +324,37 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX appeals_open ON appeals (created_at) WHERE status = 'open';
     `,
   },
+  {
+    id: '012_giving_settings',
+    sql: `
+      -- Giving (L25, W4): each member's own controls. Receiving is off until the member turns it on after
+      -- the age check. A self-pause can be lengthened but never shortened. A raised monthly limit waits
+      -- before it applies; a lowered one applies at once.
+      CREATE TABLE giving_settings (
+        user_id               text        PRIMARY KEY REFERENCES users (id),
+        receiving             boolean     NOT NULL DEFAULT false,
+        monthly_limit_minor   integer,
+        pending_limit_minor   integer,
+        pending_limit_from    timestamptz,
+        cooling_off           boolean     NOT NULL DEFAULT false,
+        paused_until          timestamptz,
+        updated_at            timestamptz NOT NULL
+      );
+      -- Gifts held for a person to review (fraud signals); never refused by a machine.
+      CREATE TABLE gift_reviews (
+        id            text        PRIMARY KEY,
+        given_id      text        NOT NULL,
+        giver_id      text        NOT NULL REFERENCES users (id),
+        recipient_id  text        NOT NULL REFERENCES users (id),
+        signals       text        NOT NULL,
+        status        text        NOT NULL DEFAULT 'open',
+        created_at    timestamptz NOT NULL,
+        decided_at    timestamptz,
+        reviewer_id   text        REFERENCES users (id)
+      );
+      CREATE INDEX gift_reviews_open ON gift_reviews (created_at) WHERE status = 'open';
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

@@ -722,5 +722,79 @@
     }
   },
   "countriesNote": "Country switches for buying, receiving and converting live in registers/countries.v1.json (giving) and open only when the lawyer's confirmation date is recorded and partners are live (L21). Free Thanks works everywhere.",
-  "look": "Glossy 3D (owner, 2026-12-01): bright round gradients, a white glaze on every shape, gloss spots and a soft shadow; no lighting filters. Lite stills keep the gradients only."
+  "look": "Glossy 3D (owner, 2026-12-01): bright round gradients, a white glaze on every shape, gloss spots and a soft shadow; no lighting filters. Lite stills keep the gradients only.",
+  "safety": {
+    "source": "Giving framework sections 3 and 4 (where gifts can be given, protecting people from pressure, stopping fraud). Numbers marked setBy 'build' are cautious defaults set by the master build session under the owner's delegation (2026-12-01); the owner may change any of them.",
+    "places": "contracts giftPlaces; never giftNeverIn (exchanges, chat, messages, games)",
+    "confirmAtUsd": 20,
+    "receivingNeedsAgeCheck": true,
+    "newAccount": {
+      "days": 30,
+      "maxBuyPerDayUsd": 100,
+      "maxGiveToOnePersonPerDayUsd": 50,
+      "setBy": "build"
+    },
+    "monthlyLimit": {
+      "defaultNewAccountUsd": 100,
+      "raiseTakesEffectHours": 24,
+      "lowerTakesEffect": "at once",
+      "setBy": "build"
+    },
+    "coolingOff": {
+      "hours": 24,
+      "what": "when turned on, each purchase waits this long before payment and can be cancelled",
+      "setBy": "build"
+    },
+    "selfPause": {
+      "minMonths": 1,
+      "maxMonths": 12,
+      "endsEarly": false
+    },
+    "holds": {
+      "webDays": 14,
+      "firstGiftsDays": 60,
+      "reviewDays": 60,
+      "firstGiftsCount": 3
+    },
+    "review": {
+      "signals": [
+        "linked-accounts",
+        "shared-device",
+        "shared-card",
+        "circle",
+        "spike",
+        "payment-risk"
+      ],
+      "circleDays": 7,
+      "spikeMultiplier": 5,
+      "spikeMinUsd": 100,
+      "outcome": "the gift is given but held for review (reviewDays) and goes to a person; never refused automatically",
+      "setBy": "build"
+    },
+    "askingForGifts": {
+      "what": "Words that ask for gifts or offer something in return. A match is never punished automatically: it is flagged for a person to review (rule no-scams). Advisors add and review phrases for every launch language.",
+      "phrases": {
+        "en": [
+          "send me a gift",
+          "send me gifts",
+          "send gifts",
+          "gift me",
+          "give me a gift",
+          "give me gifts",
+          "gift for gift",
+          "gifts for follows",
+          "i'll do anything for gifts",
+          "if you send a gift",
+          "send a gift and i"
+        ],
+        "pt": [
+          "me manda um presente",
+          "me envie um presente",
+          "manda presente",
+          "me dá um presente",
+          "presente por presente"
+        ]
+      }
+    }
+  }
 }
