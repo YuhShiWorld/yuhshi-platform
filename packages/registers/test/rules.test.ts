@@ -1,94 +1,173 @@
 /** The universal rules (registers/universal.v1.json). Each one fails the build when broken. */
-import { describe, expect, it } from 'vitest';
-import { checkUsername, findInternalNames, isReservedUsername, TAGLINE } from '@yuhshi/contracts';
-import { iconNames } from '@yuhshi/icons';
+import { describe, expect, it } from "vitest";
 import {
-  addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions,
-} from '../src/index';
+  checkUsername,
+  findInternalNames,
+  isReservedUsername,
+  TAGLINE,
+} from "@yuhshi/contracts";
+import { iconNames } from "@yuhshi/icons";
+import {
+  addresses,
+  breadcrumbs,
+  catalog,
+  company,
+  contacts,
+  footerModel,
+  href,
+  names,
+  pageHead,
+  placements,
+  placeholders,
+  search,
+  siteLanguages,
+  sitemapEntries,
+  storage,
+  trail,
+  universal,
+  navigation,
+  backTarget,
+  backWords,
+  countries,
+  countryPack,
+  waysIn,
+  signInOptions,
+  orders,
+  orderKind,
+  nameEntry,
+} from "../src/index";
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn };
+const allRegisters = {
+  names,
+  catalog,
+  addresses,
+  placements,
+  search,
+  breadcrumbs,
+  contacts,
+  placeholders,
+  universal,
+  company,
+  storage,
+  navigation,
+  countries,
+  waysIn,
+  orders,
+};
 
 describe('rule "names"', () => {
-  it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
+  it("every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form", () => {
     for (const n of names.names) {
       expect(n.plainWord.length, n.name).toBeLessThanOrEqual(40);
-      for (const w of n.plainWord.split(' ')) expect(w[0], `${n.name}: "${n.plainWord}"`).toBe(w[0]!.toUpperCase());
-      expect(n.description.endsWith('.'), n.name).toBe(true);
+      for (const w of n.plainWord.split(" "))
+        expect(w[0], `${n.name}: "${n.plainWord}"`).toBe(w[0]!.toUpperCase());
+      expect(n.description.endsWith("."), n.name).toBe(true);
       expect(n.spoken.respelling.length, n.name).toBeGreaterThan(0);
       expect(n.spoken.ipa, n.name).toMatch(/^\/.+\/$/);
     }
   });
-  it('each plain word belongs to one name only', () => {
+  it("each plain word belongs to one name only", () => {
     const words = names.names.map((n) => n.plainWord.toLowerCase());
     expect(new Set(words).size).toBe(words.length);
   });
-  it('marks come from the icon set or are left empty, never a wrong one', () => {
-    for (const n of names.names) if (n.mark !== null) expect(iconNames, n.name).toContain(n.mark);
+  it("marks come from the icon set or are left empty, never a wrong one", () => {
+    for (const n of names.names)
+      if (n.mark !== null) expect(iconNames, n.name).toContain(n.mark);
   });
-  it('every Yuh name, internal name and retired name is a reserved username', () => {
-    for (const n of names.names.filter((x) => x.name.startsWith('Yuh'))) expect(isReservedUsername(n.name), n.name).toBe(true);
-    for (const n of names.internal) expect(isReservedUsername(n.name), n.name).toBe(true);
-    for (const n of names.retired) expect(isReservedUsername(n.name.replace(/ /g, '')), n.name).toBe(true);
+  it("every Yuh name, internal name and retired name is a reserved username", () => {
+    for (const n of names.names.filter((x) => x.name.startsWith("Yuh")))
+      expect(isReservedUsername(n.name), n.name).toBe(true);
+    for (const n of names.internal)
+      expect(isReservedUsername(n.name), n.name).toBe(true);
+    for (const n of names.retired)
+      expect(isReservedUsername(n.name.replace(/ /g, "")), n.name).toBe(true);
   });
-  it('every Yuh name in the catalog is in the names register', () => {
+  it("every Yuh name in the catalog is in the names register", () => {
     const registered = new Set(names.names.map((n) => n.name));
-    for (const i of catalog.items) if ('name' in i && i.name) expect(registered.has(i.name), i.name).toBe(true);
+    for (const i of catalog.items)
+      if ("name" in i && i.name)
+        expect(registered.has(i.name), i.name).toBe(true);
   });
 });
 
 describe('rule "internal-names"', () => {
-  it('no public register mentions an internal name', () => {
+  it("no public register mentions an internal name", () => {
     const { names: n, ...rest } = allRegisters;
-    const publicText = JSON.stringify({ names: n.names, retired: n.retired, ...rest }, (k, v) => (k === 'source' ? undefined : v));
+    const publicText = JSON.stringify(
+      { names: n.names, retired: n.retired, ...rest },
+      (k, v) => (k === "source" ? undefined : v),
+    );
     expect(findInternalNames(publicText)).toEqual([]);
   });
 });
 
 describe('rule "addresses"', () => {
-  it('uses lowercase English words joined by hyphens, one path per page', () => {
+  it("uses lowercase English words joined by hyphens, one path per page", () => {
     const paths = addresses.pages.map((p) => p.path);
     expect(new Set(paths).size).toBe(paths.length);
-    for (const p of paths) expect(p).toMatch(/^\/([a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*)?$/);
+    for (const p of paths)
+      expect(p).toMatch(
+        /^\/([a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*)?$/,
+      );
   });
-  it('reserves every address word as a username', () => {
+  it("reserves every address word as a username", () => {
     for (const p of addresses.pages) {
-      const first = p.path.split('/')[1];
-      if (first) expect(isReservedUsername(first.replace(/-/g, '')), first).toBe(true);
+      const first = p.path.split("/")[1];
+      if (first)
+        expect(isReservedUsername(first.replace(/-/g, "")), first).toBe(true);
     }
   });
-  it('gives every catalog item a page', () => {
-    for (const i of catalog.items) expect(() => href(i.page), i.id).not.toThrow();
+  it("gives every catalog item a page", () => {
+    for (const i of catalog.items)
+      expect(() => href(i.page), i.id).not.toThrow();
   });
 });
 
 describe('rule "placements"', () => {
-  it('has the twelve footer columns in the agreed order', () => {
+  it("has the twelve footer columns in the agreed order", () => {
     expect(placements.footer.columns.map((c) => c.label)).toEqual([
-      'Social', 'Discovery', 'Creation', 'Economy', 'Learning', 'Business', 'Experiences', 'Tools',
-      'Plans', 'Safety and trust', 'Developers and partners', 'Company and help',
+      "Social",
+      "Discovery",
+      "Creation",
+      "Economy",
+      "Learning",
+      "Business",
+      "Experiences",
+      "Tools",
+      "Plans",
+      "Safety and trust",
+      "Developers and partners",
+      "Company and help",
     ]);
   });
-  it('places only catalog items, at most six per column before sub-columns', () => {
+  it("places only catalog items, at most six per column before sub-columns", () => {
     const ids = new Set(catalog.items.map((i) => i.id));
-    for (const c of placements.footer.columns) for (const i of c.items) expect(ids.has(i), i).toBe(true);
+    for (const c of placements.footer.columns)
+      for (const i of c.items) expect(ids.has(i), i).toBe(true);
   });
-  it('shows exactly the placed items whose pages are live, with plain words in brackets', () => {
-    const { columns } = footerModel('en');
-    const live = new Set(addresses.pages.filter((p) => p.status === 'live').map((p) => p.id));
-    for (const c of columns) for (const l of c.links) expect(live.has(l.id)).toBe(true);
-    const expected = placements.footer.columns.flatMap((c) => c.items).filter((id) => live.has(id));
+  it("shows exactly the placed items whose pages are live, with plain words in brackets", () => {
+    const { columns } = footerModel("en");
+    const live = new Set(
+      addresses.pages.filter((p) => p.status === "live").map((p) => p.id),
+    );
+    for (const c of columns)
+      for (const l of c.links) expect(live.has(l.id)).toBe(true);
+    const expected = placements.footer.columns
+      .flatMap((c) => c.items)
+      .filter((id) => live.has(id));
     expect(columns.flatMap((c) => c.links.map((l) => l.id))).toEqual(expected);
   });
-  it('labels Yuh names with their plain word', () => {
-    const anyYuh = catalog.items.find((i) => i.id === 'yuhwork')!;
+  it("labels Yuh names with their plain word", () => {
+    const anyYuh = catalog.items.find((i) => i.id === "yuhwork")!;
     expect(anyYuh).toBeDefined();
   });
 });
 
 describe('rule "seo"', () => {
-  const live = addresses.pages.filter((p) => p.status === 'live' && p.indexable);
-  it('every live page has its words in every site language, within length', () => {
+  const live = addresses.pages.filter(
+    (p) => p.status === "live" && p.indexable,
+  );
+  it("every live page has its words in every site language, within length", () => {
     for (const p of live) {
       for (const lang of siteLanguages) {
         const head = pageHead(p.id, lang);
@@ -98,94 +177,132 @@ describe('rule "seo"', () => {
       }
     }
   });
-  it('titles and descriptions are unique', () => {
+  it("titles and descriptions are unique", () => {
     const t = live.map((p) => pageHead(p.id).title);
     const d = live.map((p) => pageHead(p.id).description);
     expect(new Set(t).size).toBe(t.length);
     expect(new Set(d).size).toBe(d.length);
   });
-  it('language versions point to each other and home has an x-default', () => {
-    expect(pageHead('home').languages['x-default']).toBe('https://yuhshi.com/');
-    for (const p of live) expect(Object.keys(pageHead(p.id).languages)).toEqual(expect.arrayContaining([...siteLanguages]));
+  it("language versions point to each other and home has an x-default", () => {
+    expect(pageHead("home").languages["x-default"]).toBe("https://yuhshi.com/");
+    for (const p of live)
+      expect(Object.keys(pageHead(p.id).languages)).toEqual(
+        expect.arrayContaining([...siteLanguages]),
+      );
   });
-  it('the sitemap lists every live indexable page in every language', () => {
-    expect(sitemapEntries().map((e) => e.url)).toEqual(live.flatMap((p) => siteLanguages.map((l) => `https://yuhshi.com${href(p.id, l)}`)));
+  it("the sitemap lists every live indexable page in every language", () => {
+    expect(sitemapEntries().map((e) => e.url)).toEqual(
+      live.flatMap((p) =>
+        siteLanguages.map((l) => `https://yuhshi.com${href(p.id, l)}`),
+      ),
+    );
   });
-  it('the tagline in search words matches the one source', () => {
-    expect(pageHead('home').title).toContain(TAGLINE);
+  it("the tagline in search words matches the one source", () => {
+    expect(pageHead("home").title).toContain(TAGLINE);
   });
 });
 
 describe('rule "breadcrumbs"', () => {
-  it('every live page below home has a parent', () => {
+  it("every live page below home has a parent", () => {
     const parents = breadcrumbs.parents as Record<string, string | null>;
-    for (const p of addresses.pages.filter((x) => x.status === 'live' && x.id !== 'home')) expect(parents[p.id], p.id).toBeTruthy();
-    expect(trail('facts').map((c) => c.id)).toEqual(['home', 'facts']);
+    for (const p of addresses.pages.filter(
+      (x) => x.status === "live" && x.id !== "home",
+    ))
+      expect(parents[p.id], p.id).toBeTruthy();
+    expect(trail("facts").map((c) => c.id)).toEqual(["home", "facts"]);
   });
 });
 
 describe('rules "no-whatsapp" and "placeholders"', () => {
-  it('no register links WhatsApp or holds filler text', () => {
+  it("no register links WhatsApp or holds filler text", () => {
     const { universal: _rules, ...rest } = allRegisters;
-    const text = JSON.stringify(rest, (k, v) => (k === 'neverOnScreen' ? undefined : v)).toLowerCase();
-    expect(text).not.toContain('whatsapp');
-    for (const bad of ['lorem ipsum', 'todo:', 'tbd']) expect(text).not.toContain(bad);
+    const text = JSON.stringify(rest, (k, v) =>
+      k === "neverOnScreen" ? undefined : v,
+    ).toLowerCase();
+    expect(text).not.toContain("whatsapp");
+    for (const bad of ["lorem ipsum", "todo:", "tbd"])
+      expect(text).not.toContain(bad);
   });
-  it('lists the thirteen empty-state kinds', () => {
+  it("lists the thirteen empty-state kinds", () => {
     expect(placeholders.emptyStates).toHaveLength(13);
   });
 });
 
-describe('company profile and contacts', () => {
-  it('keeps the fixed company words and Founding Exchange', () => {
-    expect(company.productOf).toBe('Yuhshi is a product of CruxOmni Group.');
-    expect(company.foundingExchange).toEqual(['NG', 'ZA', 'IN', 'PH', 'US', 'BR']);
+describe("company profile and contacts", () => {
+  it("keeps the fixed company words and Founding Exchange", () => {
+    expect(company.productOf).toBe("Yuhshi is a product of CruxOmni Group.");
+    expect(company.foundingExchange).toEqual([
+      "NG",
+      "ZA",
+      "IN",
+      "PH",
+      "US",
+      "BR",
+    ]);
     expect(company.adultsOnly).toBe(true);
   });
-  it('follows the CruxOmni Group email system (L14): 17 Yuhshi groups, shared company addresses, sending subdomains', () => {
+  it("follows the CruxOmni Group email system (L14): 17 Yuhshi groups, shared company addresses, sending subdomains", () => {
     const c = contacts.contacts;
-    expect(c.filter((x) => x.group === 'yuhshi')).toHaveLength(17);
-    expect(c.filter((x) => x.kind === 'sending')).toHaveLength(9);
-    for (const x of c.filter((y) => y.kind === 'sending')) expect(x.address, x.id).toMatch(/@(mail|news)\.yuhshi\.com$/);
-    for (const x of c.filter((y) => y.shared)) expect(x.address, x.id).toMatch(/@cruxomni\.com$/);
+    expect(c.filter((x) => x.group === "yuhshi")).toHaveLength(17);
+    expect(c.filter((x) => x.kind === "sending")).toHaveLength(9);
+    for (const x of c.filter((y) => y.kind === "sending"))
+      expect(x.address, x.id).toMatch(/@(mail|news)\.yuhshi\.com$/);
+    for (const x of c.filter((y) => y.shared))
+      expect(x.address, x.id).toMatch(/@cruxomni\.com$/);
     expect(new Set(c.map((x) => x.id)).size).toBe(c.length);
     expect(new Set(c.map((x) => x.address)).size).toBe(c.length);
   });
-  it('reserves every mailbox and sending address word as a username', () => {
-    for (const x of contacts.contacts.filter((y) => y.kind === 'mailbox' || y.kind === 'sending')) {
-      const word = x.address.split('@')[0]!.replace(/-/g, '');
+  it("reserves every mailbox and sending address word as a username", () => {
+    for (const x of contacts.contacts.filter(
+      (y) => y.kind === "mailbox" || y.kind === "sending",
+    )) {
+      const word = x.address.split("@")[0]!.replace(/-/g, "");
       expect(isReservedUsername(word), x.address).toBe(true);
     }
   });
-  it('uses no-reply only for sign-in codes and security alerts; receipts and invoices reply into the order conversation', () => {
+  it("uses no-reply only for sign-in codes and security alerts; receipts and invoices reply into the order conversation", () => {
     const by = (id: string) => contacts.contacts.find((x) => x.id === id)!;
-    expect(by('no-reply').purpose).toBe('Only sign-in codes and security alerts');
-    expect(by('receipts').repliesGo).toMatch(/order conversation/);
-    expect(by('invoices').repliesGo).toMatch(/order conversation/);
+    expect(by("no-reply").purpose).toBe(
+      "Only sign-in codes and security alerts",
+    );
+    expect(by("receipts").repliesGo).toMatch(/order conversation/);
+    expect(by("invoices").repliesGo).toMatch(/order conversation/);
     expect(contacts.rules.openTracking).toBe(false);
   });
-  it('routes safety mail into YuhSafe and support mail into YuhSupport', () => {
-    const lands = (id: string) => contacts.contacts.find((x) => x.id === id)!.landsIn;
-    expect(lands('safety')).toBe('YuhSafe case');
-    expect(lands('support')).toBe('YuhSupport case');
-    expect(lands('appeals')).toMatch(/^YuhSafe case/);
+  it("routes safety mail into YuhSafe and support mail into YuhSupport", () => {
+    const lands = (id: string) =>
+      contacts.contacts.find((x) => x.id === id)!.landsIn;
+    expect(lands("safety")).toBe("YuhSafe case");
+    expect(lands("support")).toBe("YuhSupport case");
+    expect(lands("appeals")).toMatch(/^YuhSafe case/);
   });
-  it('every universal rule has an id and words', () => {
+  it("every universal rule has an id and words", () => {
     for (const r of universal.rules) expect(r.rule.length).toBeGreaterThan(10);
   });
 });
 
 describe('rule "storage" (Cookies Framework, L15)', () => {
-  const kinds = ['essential', 'your_choice', 'optional'];
-  const wheres = ['cookie', 'local-storage', 'secure-store', 'offline-database', 'cache', 'app-files'];
-  const platforms = ['web', 'android', 'ios', 'lite'];
-  it('gives every item its platforms, kind, purpose, lifetime, budgets, clearing rules and hosts', () => {
+  const kinds = ["essential", "your_choice", "optional"];
+  const wheres = [
+    "cookie",
+    "local-storage",
+    "secure-store",
+    "offline-database",
+    "cache",
+    "app-files",
+  ];
+  const platforms = ["web", "android", "ios", "lite"];
+  it("gives every item its platforms, kind, purpose, lifetime, budgets, clearing rules and hosts", () => {
     for (const i of storage.items) {
       expect(wheres, i.name).toContain(i.where);
       expect(kinds, i.name).toContain(i.kind);
       expect(i.platforms.length, i.name).toBeGreaterThan(0);
       for (const p of i.platforms) expect(platforms, i.name).toContain(p);
-      for (const lang of siteLanguages) expect((i.purpose as Record<string, string>)[lang], `${i.name} ${lang}`).toMatch(/\.$/);
+      for (const lang of siteLanguages)
+        expect(
+          (i.purpose as Record<string, string>)[lang],
+          `${i.name} ${lang}`,
+        ).toMatch(/\.$/);
       expect(i.keepsFor.length, i.name).toBeGreaterThan(3);
       expect(i.sizeBudget, i.name).toBeGreaterThan(0);
       expect(i.sizeBudgetLite, i.name).toBeLessThanOrEqual(i.sizeBudget);
@@ -193,143 +310,277 @@ describe('rule "storage" (Cookies Framework, L15)', () => {
       expect(i.hosts.length, i.name).toBeGreaterThan(0);
       expect(i.sharedDevice.length, i.name).toBeGreaterThan(3);
     }
-    expect(new Set(storage.items.map((i) => i.name)).size).toBe(storage.items.length);
+    expect(new Set(storage.items.map((i) => i.name)).size).toBe(
+      storage.items.length,
+    );
   });
-  it('keeps nothing optional today, and totals within the budgets', () => {
-    expect(storage.items.filter((i) => i.kind === 'optional')).toEqual([]);
-    expect(storage.items.reduce((n, i) => n + i.sizeBudget, 0)).toBeLessThanOrEqual(storage.totals.budget);
-    expect(storage.items.reduce((n, i) => n + i.sizeBudgetLite, 0)).toBeLessThanOrEqual(storage.totals.budgetLite);
+  it("keeps nothing optional today, and totals within the budgets", () => {
+    expect(storage.items.filter((i) => i.kind === "optional")).toEqual([]);
+    expect(
+      storage.items.reduce((n, i) => n + i.sizeBudget, 0),
+    ).toBeLessThanOrEqual(storage.totals.budget);
+    expect(
+      storage.items.reduce((n, i) => n + i.sizeBudgetLite, 0),
+    ).toBeLessThanOrEqual(storage.totals.budgetLite);
   });
-  it('allows cookies only on app.yuhshi.com, and only the sign-in cookie with the agreed settings', () => {
-    const cookies = storage.items.filter((i) => i.where === 'cookie');
-    expect(cookies.map((c) => c.name)).toEqual(['__Host-yuh_session']);
-    for (const c of cookies) for (const h of c.hosts) expect(storage.cookieHosts).toContain(h);
+  it("allows cookies only on app.yuhshi.com, and only the sign-in cookie with the agreed settings", () => {
+    const cookies = storage.items.filter((i) => i.where === "cookie");
+    expect(cookies.map((c) => c.name)).toEqual(["__Host-yuh_session"]);
+    for (const c of cookies)
+      for (const h of c.hosts) expect(storage.cookieHosts).toContain(h);
     const s = storage.sessionCookie;
-    expect(s.name.startsWith('__Host-')).toBe(true);
-    expect(s).toMatchObject({ secure: true, httpOnly: true, sameSite: 'Lax', domain: null, path: '/' });
+    expect(s.name.startsWith("__Host-")).toBe(true);
+    expect(s).toMatchObject({
+      secure: true,
+      httpOnly: true,
+      sameSite: "Lax",
+      domain: null,
+      path: "/",
+    });
     expect(s.maxBytes).toBeLessThanOrEqual(200);
-    for (const h of storage.cookielessHosts) expect(storage.cookieHosts).not.toContain(h);
+    for (const h of storage.cookielessHosts)
+      expect(storage.cookieHosts).not.toContain(h);
   });
-  it('keeps exchange media to the 90-day rule and never clears waiting work to make room', () => {
-    expect(storage.items.find((i) => i.name === 'yuh_media')!.keepsFor).toMatch(/90 days/);
-    const outbox = storage.items.find((i) => i.name === 'yuhshi.db:outbox')!;
-    expect(outbox.clearedWhen).toEqual(['sent']);
+  it("keeps exchange media to the 90-day rule and never clears waiting work to make room", () => {
+    expect(storage.items.find((i) => i.name === "yuh_media")!.keepsFor).toMatch(
+      /90 days/,
+    );
+    const outbox = storage.items.find((i) => i.name === "yuhshi.db:outbox")!;
+    expect(outbox.clearedWhen).toEqual(["sent"]);
     expect(outbox.sharedDevice).toMatch(/person's choice/);
   });
-  it('puts Cookies and Privacy choices side by side in the footer legal line', () => {
+  it("puts Cookies and Privacy choices side by side in the footer legal line", () => {
     const legal = placements.footer.legal;
-    expect(legal.indexOf('privacy-choices')).toBe(legal.indexOf('cookies') + 1);
+    expect(legal.indexOf("privacy-choices")).toBe(legal.indexOf("cookies") + 1);
   });
 });
 
 describe('rule "navigation" (Navigation Framework, L16)', () => {
   const byId = new Map(navigation.screens.map((s) => [s.id, s]));
-  it('has exactly the five tabs in blueprint order, each with a tab home', () => {
-    expect(navigation.tabs).toEqual(['world', 'discover', 'yuhshi', 'phrasebook', 'profile']);
-    for (const t of navigation.tabs) expect(byId.get(`tab.${t}`)?.kind).toBe('tab-home');
+  it("has exactly the five tabs in blueprint order, each with a tab home", () => {
+    expect(navigation.tabs).toEqual([
+      "world",
+      "discover",
+      "yuhshi",
+      "phrasebook",
+      "profile",
+    ]);
+    for (const t of navigation.tabs)
+      expect(byId.get(`tab.${t}`)?.kind).toBe("tab-home");
   });
-  it('gives every screen a kind, back rule, title in every language and an existing parent', () => {
+  it("gives every screen a kind, back rule, title in every language and an existing parent", () => {
     expect(byId.size).toBe(navigation.screens.length);
     for (const s of navigation.screens) {
       expect(navigation.kinds, s.id).toContain(s.kind);
       expect(navigation.backs, s.id).toContain(s.back);
-      for (const lang of siteLanguages) expect((s.title as Record<string, string>)[lang], `${s.id} ${lang}`).toBeTruthy();
-      const root = s.kind === 'tab-home' || s.id === 'home';
+      for (const lang of siteLanguages)
+        expect(
+          (s.title as Record<string, string>)[lang],
+          `${s.id} ${lang}`,
+        ).toBeTruthy();
+      const root = s.kind === "tab-home" || s.id === "home";
       if (root) {
         expect(s.parent, s.id).toBeNull();
-        expect(s.back, s.id).toBe('none');
+        expect(s.back, s.id).toBe("none");
       } else {
         expect(byId.has(s.parent as string), `${s.id} parent`).toBe(true);
-        expect(s.back, s.id).not.toBe('none');
+        expect(s.back, s.id).not.toBe("none");
       }
     }
   });
-  it('leads every chain back to a tab home or Home without loops (no dead ends)', () => {
+  it("leads every chain back to a tab home or Home without loops (no dead ends)", () => {
     for (const s of navigation.screens) {
       const seen = new Set<string>();
-      let cur: (typeof s) | undefined = s;
+      let cur: typeof s | undefined = s;
       while (cur?.parent) {
         expect(seen.has(cur.id), `loop at ${cur.id}`).toBe(false);
         seen.add(cur.id);
         cur = byId.get(cur.parent);
       }
-      expect(cur && (cur.kind === 'tab-home' || cur.id === 'home'), s.id).toBe(true);
+      expect(cur && (cur.kind === "tab-home" || cur.id === "home"), s.id).toBe(
+        true,
+      );
     }
   });
-  it('matches the breadcrumb register for public pages, and every public page has an address', () => {
-    for (const s of navigation.screens.filter((x) => x.kind === 'public-page' && !('addressless' in x))) {
-      expect((breadcrumbs.parents as Record<string, string | null>)[s.id], s.id).toBe(s.parent);
-      expect(addresses.pages.some((p) => p.id === s.id), s.id).toBe(true);
+  it("matches the breadcrumb register for public pages, and every public page has an address", () => {
+    for (const s of navigation.screens.filter(
+      (x) => x.kind === "public-page" && !("addressless" in x),
+    )) {
+      expect(
+        (breadcrumbs.parents as Record<string, string | null>)[s.id],
+        s.id,
+      ).toBe(s.parent);
+      expect(
+        addresses.pages.some((p) => p.id === s.id),
+        s.id,
+      ).toBe(true);
     }
   });
-  it('says where Back goes and how it is read aloud', () => {
-    expect(backTarget('facts')).toEqual({ id: 'home', label: 'Home', href: '/en' });
-    expect(backTarget('home')).toBeNull();
-    expect(backWords().backTo('Home')).toBe('Back to Home');
+  it("says where Back goes and how it is read aloud", () => {
+    expect(backTarget("facts")).toEqual({
+      id: "home",
+      label: "Home",
+      href: "/en",
+    });
+    expect(backTarget("home")).toBeNull();
+    expect(backWords().backTo("Home")).toBe("Back to Home");
     expect(navigation.targets.backControlMinPt).toBeGreaterThanOrEqual(48);
   });
-  it('sets performance budgets that the Lite phone can meet', () => {
+  it("sets performance budgets that the Lite phone can meet", () => {
     const p = navigation.performance;
     expect(p.backMs).toBeLessThanOrEqual(100);
     expect(p.tabSwitchMs).toBeLessThanOrEqual(150);
-    expect(p.keepAliveScreensPerTab.lite).toBeLessThan(p.keepAliveScreensPerTab.full);
+    expect(p.keepAliveScreensPerTab.lite).toBeLessThan(
+      p.keepAliveScreensPerTab.full,
+    );
     expect(p.webRouteJsBudgetKb.lite).toBeLessThan(p.webRouteJsBudgetKb.full);
     expect(navigation.targets.motionMaxMs).toBeLessThanOrEqual(300);
   });
 });
 
 describe('rule "countries" (country packs, G4, S4)', () => {
-  it('lists the six Founding Exchange countries, none open before the launch gate', () => {
+  it("lists the six Founding Exchange countries, none open before the launch gate", () => {
     for (const code of company.foundingExchange) {
       const pack = countryPack(code);
       expect(pack.foundingExchange, code).toBe(true);
-      expect(pack.status, code).toBe('notOpenYet');
+      expect(pack.status, code).toBe("notOpenYet");
     }
   });
-  it('never marks a country unavailable by law, or allows money, without legal confirmation', () => {
+  it("never marks a country unavailable by law, or allows money, without legal confirmation", () => {
     for (const [code, raw] of Object.entries(countries.countries)) {
       const pack = countryPack(code);
       expect(countries.statuses, code).toContain(pack.status);
       expect(countries.sanctionsValues, code).toContain(pack.sanctions);
-      if (pack.status === 'unavailableByLaw') expect(pack.legalConfirmed, code).toBe(true);
+      if (pack.status === "unavailableByLaw")
+        expect(pack.legalConfirmed, code).toBe(true);
       if (pack.moneyAllowed) {
-        expect(pack.status, code).toBe('open');
-        expect(['none', 'restricted'], code).toContain(pack.sanctions);
+        expect(pack.status, code).toBe("open");
+        expect(["none", "restricted"], code).toContain(pack.sanctions);
       }
       expect(raw).toBeTruthy();
     }
   });
-  it('uses the defaults for every other country, so all 195 stay equal', () => {
-    expect(countryPack('CM')).toMatchObject({ status: 'notOpenYet', moneyAllowed: false, sanctions: 'unreviewed' });
+  it("uses the defaults for every other country, so all 195 stay equal", () => {
+    expect(countryPack("CM")).toMatchObject({
+      status: "notOpenYet",
+      moneyAllowed: false,
+      sanctions: "unreviewed",
+    });
   });
 });
 
 describe('rule "ways-in" (Outside Sign-In Framework, L17)', () => {
   it("puts Yuhshi's own ways first, then or, then Google, Microsoft and Apple", () => {
-    const up = signInOptions('sign-up');
-    const sep = up.findIndex((o) => 'separator' in o);
-    expect(up.slice(0, sep).every((o) => 'outside' in o && !o.outside)).toBe(true);
-    expect(up.slice(sep + 1).map((o) => ('id' in o ? o.id : ''))).toEqual(['google', 'microsoft', 'apple']);
-    expect(signInOptions('sign-in').map((o) => ('id' in o ? o.id : 'or'))).toEqual(['email-link', 'username', 'passkey', 'or', 'google', 'microsoft', 'apple']);
+    const up = signInOptions("sign-up");
+    const sep = up.findIndex((o) => "separator" in o);
+    expect(up.slice(0, sep).every((o) => "outside" in o && !o.outside)).toBe(
+      true,
+    );
+    expect(up.slice(sep + 1).map((o) => ("id" in o ? o.id : ""))).toEqual([
+      "google",
+      "microsoft",
+      "apple",
+    ]);
+    expect(
+      signInOptions("sign-in").map((o) => ("id" in o ? o.id : "or")),
+    ).toEqual([
+      "email-link",
+      "username",
+      "passkey",
+      "or",
+      "google",
+      "microsoft",
+      "apple",
+    ]);
   });
-  it('keeps the same steps for every option, with no phone, text code or legal name (L4, L14)', () => {
-    expect(waysIn.steps).toEqual(['confirmed-email', 'username', 'age-check-before-contact']);
+  it("keeps the same steps for every option, with no phone, text code or legal name (L4, L14)", () => {
+    expect(waysIn.steps).toEqual([
+      "confirmed-email",
+      "username",
+      "age-check-before-contact",
+    ]);
     expect(waysIn.phoneRequired).toBe(false);
     expect(waysIn.textCodes).toBe(false);
     expect(waysIn.legalName).toBe(false);
   });
-  it('asks providers only for name and email, matches by permanent number and never joins by email', () => {
-    expect(waysIn.scopes).toEqual(['openid', 'email', 'profile']);
+  it("asks providers only for name and email, matches by permanent number and never joins by email", () => {
+    expect(waysIn.scopes).toEqual(["openid", "email", "profile"]);
     for (const p of waysIn.outside) {
-      expect(p.protocol, p.id).toBe('oidc');
+      expect(p.protocol, p.id).toBe("oidc");
       expect(p.match, p.id).not.toMatch(/email/);
-      expect(['practice', 'live'], p.id).toContain(p.status);
+      expect(["practice", "live"], p.id).toContain(p.status);
     }
-    expect(waysIn.outside.find((p) => p.id === 'microsoft')!.emailVerifiedSkipsLink).toBe(false);
-    expect(waysIn.outside.filter((p) => p.keepToken).map((p) => p.id)).toEqual(['apple']);
-    expect(waysIn.rules).toMatchObject({ autoJoinByEmail: false, lastWayRemovable: false, noProviderLoadBeforeTap: true, hiddenOnSharedDevices: true });
+    expect(
+      waysIn.outside.find((p) => p.id === "microsoft")!.emailVerifiedSkipsLink,
+    ).toBe(false);
+    expect(waysIn.outside.filter((p) => p.keepToken).map((p) => p.id)).toEqual([
+      "apple",
+    ]);
+    expect(waysIn.rules).toMatchObject({
+      autoJoinByEmail: false,
+      lastWayRemovable: false,
+      noProviderLoadBeforeTap: true,
+      hiddenOnSharedDevices: true,
+    });
   });
   it('lists "last used" in the storage register, never kept on a shared device', () => {
-    expect(storage.items.find((i) => i.name === 'yuh_last_signin')?.sharedDevice).toMatch(/never/);
+    expect(
+      storage.items.find((i) => i.name === "yuh_last_signin")?.sharedDevice,
+    ).toMatch(/never/);
+  });
+});
+
+describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
+  it("stays digital-only: no physical goods, shipping, address or location", () => {
+    expect(orders.scope).toEqual({
+      digitalOnly: true,
+      physicalGoods: false,
+      shipping: false,
+      addressAsked: false,
+      preciseLocation: false,
+    });
+  });
+  it("delivers every kind inside Yuhshi, from a named division", () => {
+    const ways = new Set(
+      orders.deliveryWays.filter((w) => w.insideYuhshi).map((w) => w.id),
+    );
+    expect(ways).toEqual(new Set(["instant", "in-order", "live"]));
+    for (const k of orders.kinds) {
+      expect(ways.has(k.delivery), k.id).toBe(true);
+      expect(k.needs.length, k.id).toBeGreaterThan(1);
+      expect(k.reviewWindowDays, k.id).toBeGreaterThan(0);
+      for (const d of k.divisions)
+        expect(nameEntry(d), `${k.id}: ${d}`).toBeDefined();
+    }
+    expect(orderKind("session").contact).toBe(true);
+    expect(() => orderKind("groceries")).toThrow();
+  });
+  it("counts an order as received only in Yuhshi, by the buyer or the review window", () => {
+    expect(orders.steps.indexOf("received")).toBeLessThan(
+      orders.steps.indexOf("paid-out"),
+    );
+    expect(orders.receivedWhen).toEqual([
+      "buyer-taps-received",
+      "review-window-ends-without-problem",
+    ]);
+    expect(orders.rules).toMatchObject({
+      orderNumberIssuedBy: "yuhshi",
+      stepsOnlyInYuhshi: true,
+      outsideDelivery: false,
+      outsideLinksRefused: true,
+      contactDetailsRefused: true,
+      ageCheckBeforeContactOrders: true,
+    });
+  });
+  it("lets a licensed partner hold the money; Yuhshi never holds it, never refunds from its own money and adds no fee", () => {
+    expect(orders.rules).toMatchObject({
+      moneyHeldBy: "licensed-payment-partner",
+      yuhshiHoldsFunds: false,
+      releaseOn: "received",
+      refundsFromYuhshi: false,
+      cashOrOutsidePayments: false,
+      newFees: false,
+    });
+    expect(orders.rules.refundsFrom).not.toContain("yuhshi");
   });
 });

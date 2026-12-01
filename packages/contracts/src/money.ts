@@ -3,7 +3,7 @@
  * is set in USD and converted per country. Amounts are integers in minor units (cents),
  * never floating point. Money decisions run on the server; devices only display.
  */
-export const BASE_CURRENCY = 'USD';
+export const BASE_CURRENCY = "USD";
 
 export interface Money {
   /** Integer amount in the currency's minor unit (cents for USD). */
@@ -13,8 +13,10 @@ export interface Money {
 }
 
 export function money(minor: number, currency: string = BASE_CURRENCY): Money {
-  if (!Number.isSafeInteger(minor)) throw new RangeError('money must be a whole number of minor units');
-  if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError('currency must be an ISO 4217 code');
+  if (!Number.isSafeInteger(minor))
+    throw new RangeError("money must be a whole number of minor units");
+  if (!/^[A-Z]{3}$/.test(currency))
+    throw new RangeError("currency must be an ISO 4217 code");
   return { minor, currency };
 }
 
@@ -41,8 +43,12 @@ export function isBalanced(lines: readonly LedgerLine[]): boolean {
   if (lines.length < 2) return false;
   const totals = new Map<string, number>();
   for (const l of lines) {
-    if (!Number.isSafeInteger(l.amount.minor) || l.amount.minor === 0) return false;
-    totals.set(l.amount.currency, (totals.get(l.amount.currency) ?? 0) + l.amount.minor);
+    if (!Number.isSafeInteger(l.amount.minor) || l.amount.minor === 0)
+      return false;
+    totals.set(
+      l.amount.currency,
+      (totals.get(l.amount.currency) ?? 0) + l.amount.minor,
+    );
   }
   return [...totals.values()].every((t) => t === 0);
 }
@@ -51,7 +57,11 @@ export function isBalanced(lines: readonly LedgerLine[]): boolean {
  * Account names: `<owner>:<purpose>`, e.g. `user:usr_…:wallet`, `yuhshi:fees`,
  * `provider:escrow`. User funds come only from customers' payments (never from Yuhshi).
  */
-export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: string, ownerId?: string): string {
+export function accountName(
+  owner: "user" | "yuhshi" | "provider",
+  purpose: string,
+  ownerId?: string,
+): string {
   return ownerId ? `${owner}:${ownerId}:${purpose}` : `${owner}:${purpose}`;
 }
 
@@ -70,7 +80,7 @@ export const planPrices = {
   org: {
     team: { perSeatMonthly: 1500, perSeatYearly: 14400 },
     business: { perSeatMonthly: 3900, perSeatYearly: 37400 },
-    enterprise: 'custom',
+    enterprise: "custom",
   },
   addon: {
     assistantTopUp: 199,

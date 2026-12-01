@@ -9,7 +9,10 @@
     { "input": "@Ama.Mensah", "username": "ama.mensah" },
     { "input": "AMA_MENSAH", "username": "ama_mensah" },
     { "input": "abcdefghijklmnopqrstuvwxyz12345", "reason": "tooLong" },
-    { "input": "abcdefghijklmnopqrstuvwxyz1234", "username": "abcdefghijklmnopqrstuvwxyz1234" },
+    {
+      "input": "abcdefghijklmnopqrstuvwxyz1234",
+      "username": "abcdefghijklmnopqrstuvwxyz1234"
+    },
     { "input": "ama mensah", "reason": "badCharacter" },
     { "input": "ama-mensah", "reason": "badCharacter" },
     { "input": "amé", "reason": "badCharacter" },
