@@ -401,7 +401,15 @@
    "apply": "https://dlocal.com",
    "docs": "https://docs.dlocal.com",
    "test": "manual",
-   "coverage": "listed"
+   "coverage": "listed",
+   "fees": {
+    "dlocal-local": {
+     "percent": 0.035,
+     "fixedUsdCents": 10,
+     "source": "Assumed until dLocal's sales call confirms its fees (owner item 11)",
+     "assumed": true
+    }
+   }
   },
   {
    "id": "flutterwave",
@@ -450,7 +458,14 @@
    "apply": "https://app.flutterwave.com/register",
    "docs": "https://developer.flutterwave.com",
    "test": "flutterwave-balances",
-   "coverage": "listed"
+   "coverage": "listed",
+   "fees": {
+    "ng-local": {
+     "percent": 0.02,
+     "fixedUsdCents": 0,
+     "source": "Flutterwave published Nigeria local pricing, checked 2026-12-01"
+    }
+   }
   },
   {
    "id": "razorpay",
@@ -489,7 +504,14 @@
    "apply": "https://dashboard.razorpay.com/signup",
    "docs": "https://razorpay.com/docs/payments/route/",
    "test": "razorpay-payments",
-   "coverage": "listed"
+   "coverage": "listed",
+   "fees": {
+    "in-local": {
+     "percent": 0.0236,
+     "fixedUsdCents": 0,
+     "source": "Razorpay published pricing 2% plus 18% GST, checked 2026-12-01"
+    }
+   }
   },
   {
    "id": "stripe",
@@ -713,7 +735,19 @@
    "apply": "https://dashboard.stripe.com/register",
    "docs": "https://docs.stripe.com/connect",
    "test": "stripe-balance",
-   "coverage": "worldwide"
+   "coverage": "worldwide",
+   "fees": {
+    "card-us": {
+     "percent": 0.029,
+     "fixedUsdCents": 30,
+     "source": "Stripe published US pricing, checked 2026-12-01"
+    },
+    "card-international": {
+     "percent": 0.054,
+     "fixedUsdCents": 30,
+     "source": "Stripe published pricing: 2.9% + 1.5% international card + 1% currency conversion, checked 2026-12-01"
+    }
+   }
   },
   {
    "id": "infobip",
@@ -1125,7 +1159,14 @@
     "RW",
     "ZA"
    ],
-   "coverage": "listed"
+   "coverage": "listed",
+   "fees": {
+    "ng-local": {
+     "percent": 0.015,
+     "fixedUsdCents": 0,
+     "source": "Paystack published Nigeria pricing (fixed fee waived under NGN 2,500), checked 2026-12-01"
+    }
+   }
   },
   {
    "id": "xendit",

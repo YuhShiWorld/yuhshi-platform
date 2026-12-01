@@ -30,3 +30,34 @@ export function coverageFor(country: string): Record<CoverageSlot, SlotCoverage>
   if (!entry) throw new Error(`Unknown country: ${country}`);
   return entry;
 }
+
+type MethodFee = { percent: number; fixedUsdCents: number; source: string; assumed?: boolean };
+
+/** A payment partner's published fee for a payment method, from the connectors register. */
+export function paymentFee(connectorId: string, method: string): MethodFee | undefined {
+  const c = connectors.connectors.find((x) => x.id === connectorId) as { fees?: Record<string, MethodFee> } | undefined;
+  return c?.fees?.[method];
+}
+
+/**
+ * Smallest gift payment for a method (Giving, L25): the first step in the gifts register's
+ * minimumPaymentStepsUsd where the dearest partner's fee stays within the payment-cost ceiling.
+ * Worked out from the partners' fees, never typed. Returns US dollars.
+ */
+export function giftMinimumPaymentUsd(
+  method: string,
+  rules: { paymentCostCeiling: number; minimumPaymentStepsUsd: number[]; paymentMethods: Record<string, { connector: string; alsoBy?: string[] }> },
+): number {
+  const m = rules.paymentMethods[method];
+  if (!m) throw new Error(`Unknown payment method: ${method}`);
+  const fees = [m.connector, ...(m.alsoBy ?? [])].map((id) => {
+    const fee = paymentFee(id, method);
+    if (!fee) throw new Error(`No ${method} fee for ${id} in the connectors register`);
+    return fee;
+  });
+  for (const step of rules.minimumPaymentStepsUsd) {
+    const cents = step * 100;
+    if (fees.every((f) => f.percent * cents + f.fixedUsdCents <= rules.paymentCostCeiling * cents)) return step;
+  }
+  throw new Error(`No minimum payment step keeps ${method} within the cost ceiling`);
+}
