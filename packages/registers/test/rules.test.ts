@@ -676,7 +676,10 @@ describe('rule "photos"', () => {
   it('sizes follow L26: profile 1:1 at 512 px (Lite 256), cover 3:1 at 1200 px (Lite 600), JPEG or WebP', () => {
     expect(photos.kinds.profile).toMatchObject({ aspect: '1:1', maxSidePx: 512, maxSidePxLite: 256 });
     expect(photos.kinds.cover).toMatchObject({ aspect: '3:1', maxSidePx: 1200, maxSidePxLite: 600 });
-    for (const k of Object.values(photos.kinds)) expect(k.types).toEqual(['image/jpeg', 'image/webp']);
+    for (const k of Object.values(photos.kinds)) expect(k.types).toEqual(['image/png', 'image/jpeg', 'image/webp']);
+    expect(photos.kinds.logo).toMatchObject({ aspect: '1:1', maxWideAspect: 4, minSidePx: 64 });
+    expect(photos.kinds.listing).toMatchObject({ aspect: '1:1', minSidePx: 320, count: 10 });
+    expect(photos.accepted).toMatchObject({ detectedBy: 'bytes', maxMegapixels: 36, keptAs: 'image/webp' });
   });
   it('every check names a Community Guidelines rule and refuses or sends to a person', () => {
     const rules = new Set(safety.guidelines.map((g: { id: string }) => g.id));
@@ -686,5 +689,12 @@ describe('rule "photos"', () => {
     }
     expect(photos.checks.labels.nudity.outcome).toBe('refuse');
     expect(photos.checks.labels.child.outcome).toBe('review');
+  });
+  it('Yuhshi scans every picture itself, in the framework\'s order, and never sends one outside', () => {
+    expect(photos.checks.scannedBy).toMatch(/Never an outside service/);
+    expect(photos.never).toContain('sent to any outside service');
+    expect(photos.checks.order).toEqual(['file-type', 'hidden-content', 'size-and-shape', 'clean-rebuild', 'private-data', 'content', 'hidden-text', 'brand-and-impersonation', 'copy', 'quality']);
+    expect(photos.checks.labels['child-sexual']).toMatchObject({ outcome: 'refuse', serious: true });
+    expect(JSON.stringify(photos)).not.toMatch(/partner \(to be chosen/);
   });
 });

@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
-import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageSafetyProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { buildServer } from '../src/server';
-import { decidePhoto, photoVisibleTo, stripMetadata } from '../src/modules/photos';
+import { decidePhoto, photoVisibleTo } from '../src/modules/photos';
+import { inspect, sizeProblem, sniffType, stripMetadata } from '../src/pictures';
 import type { WebAuthn } from '../src/webauthn';
 
 const fakeWebAuthn: WebAuthn = {
@@ -31,7 +32,7 @@ let db: Db;
 let app: FastifyInstance;
 let mail: TestEmailProvider;
 let age: TestAgeCheckProvider;
-let images: TestImageSafetyProvider;
+let images: TestImageScanner;
 let files: MemoryFileStore;
 let clock = new Date('2026-12-01T10:00:00.000Z');
 
@@ -41,11 +42,11 @@ beforeEach(async () => {
   await migrate(db);
   mail = new TestEmailProvider();
   age = new TestAgeCheckProvider();
-  images = new TestImageSafetyProvider();
+  images = new TestImageScanner();
   files = new MemoryFileStore();
   app = await buildServer({
     db,
-    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageSafety: images },
+    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images },
     files,
     siteOrigin: 'https://yuhshi.com',
     now: () => clock,
@@ -84,52 +85,110 @@ async function op(token: string, type: string, subject: string, payload: Record<
 
 const ascii = (s: string) => Array.from(s, (c) => c.charCodeAt(0));
 const seg = (marker: number, payload: number[]) => [0xff, marker, ((payload.length + 2) >> 8) & 0xff, (payload.length + 2) & 0xff, ...payload];
-/** A JPEG with a JFIF header, an Exif block holding GPS, an XMP block and a comment, then the picture. */
-const jpeg = Uint8Array.from([
+const be16 = (n: number) => [(n >> 8) & 0xff, n & 0xff];
+const be32 = (n: number) => [(n >>> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+const le32 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >>> 24) & 0xff];
+const le24 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff];
+/** A JPEG of the given size with JFIF, an Exif block with GPS, XMP from a phone and a comment, then the picture. */
+const jpegOf = (w: number, h: number, after: number[] = []) => Uint8Array.from([
   0xff, 0xd8,
   ...seg(0xe0, ascii('JFIF\0\x01\x01\0\0\x01\0\x01\0\0')),
   ...seg(0xe1, ascii('Exif\0\0GPSLatitude 4.05N GPSLongitude 9.70E')),
   ...seg(0xe1, ascii('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>Pixel 8</x:xmpmeta>')),
   ...seg(0xfe, ascii('taken at home')),
   ...seg(0xdb, new Array(65).fill(1)),
-  0xff, 0xda, 0x00, 0x08, 1, 2, 3, 4, 5, 6, 0x11, 0x22, 0x33, 0xff, 0xd9,
+  ...seg(0xc0, [8, ...be16(h), ...be16(w), 1, 1, 0x11, 0]),
+  0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 0x3f, 0, 0x11, 0x22, 0x33, 0xff, 0xd9, ...after,
 ]);
-const le32 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >> 24) & 0xff];
 const chunk = (id: string, data: number[]) => [...ascii(id), ...le32(data.length), ...data, ...(data.length % 2 ? [0] : [])];
-const webpBody = [...ascii('WEBP'), ...chunk('VP8X', [0x0c, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ...chunk('VP8L', [0x2f, 1, 2, 3, 4]), ...chunk('EXIF', ascii('GPSLatitude 4.05N')), ...chunk('XMP ', ascii('<x:xmpmeta/>'))];
-const webp = Uint8Array.from([...ascii('RIFF'), ...le32(webpBody.length), ...webpBody]);
+const webpOf = (w: number, h: number, extra: number[] = [], flags = 0x0c) => {
+  const body = [...ascii('WEBP'), ...chunk('VP8X', [flags, 0, 0, 0, ...le24(w - 1), ...le24(h - 1)]), ...chunk('VP8L', [0x2f, 1, 2, 3, 4]), ...chunk('EXIF', ascii('GPSLatitude 4.05N')), ...chunk('XMP ', ascii('<x:xmpmeta/>')), ...extra];
+  return Uint8Array.from([...ascii('RIFF'), ...le32(body.length), ...body]);
+};
+const pngChunk = (id: string, data: number[]) => [...be32(data.length), ...ascii(id), ...data, 0, 0, 0, 0];
+const pngOf = (w: number, h: number, extra: number[] = []) => Uint8Array.from([
+  0x89, ...ascii('PNG\r\n\x1a\n'),
+  ...pngChunk('IHDR', [...be32(w), ...be32(h), 8, 6, 0, 0, 0]),
+  ...pngChunk('tEXt', ascii('Location\0Douala home')),
+  ...pngChunk('eXIf', ascii('GPS 4.05N')),
+  ...extra,
+  ...pngChunk('IDAT', [1, 2, 3]),
+  ...pngChunk('IEND', []),
+]);
+const jpeg = jpegOf(400, 400);
+const webp = webpOf(300, 300);
 const text = (b: Uint8Array) => Buffer.from(b).toString('latin1');
-const upload = (token: string, kind: string, bytes: Uint8Array = jpeg, contentType = 'image/jpeg') =>
-  app.inject({ method: 'POST', url: '/v1/me/photos', headers: auth(token), payload: { kind, contentType, data: Buffer.from(bytes).toString('base64') } });
+const upload = (token: string, kind: string, bytes: Uint8Array = jpeg) =>
+  app.inject({ method: 'POST', url: '/v1/me/photos', headers: auth(token), payload: { kind, data: Buffer.from(bytes).toString('base64') } });
 
-describe('metadata', () => {
-  it('removes location, device data and comments from JPEG and keeps the picture', () => {
-    const clean = stripMetadata(jpeg, 'image/jpeg')!;
-    expect(text(clean)).not.toMatch(/GPS|Exif|xmpmeta|Pixel|taken at home/);
-    expect(text(clean)).toContain('JFIF');
-    expect(Array.from(clean.slice(-15))).toEqual(Array.from(jpeg.slice(-15)));
+describe('checks 1 and 2: type from the bytes, nothing hidden or moving', () => {
+  it('reads PNG, JPEG and WebP from their bytes and nothing else', () => {
+    expect(sniffType(jpeg)).toBe('image/jpeg');
+    expect(sniffType(webp)).toBe('image/webp');
+    expect(sniffType(pngOf(200, 200))).toBe('image/png');
+    expect(sniffType(Uint8Array.from(ascii('GIF89a........')))).toBeNull();
+    expect(sniffType(Uint8Array.from(ascii('<svg xmlns="http://www.w3.org/2000/svg"></svg>')))).toBeNull();
+    expect(sniffType(Uint8Array.from(ascii('PK\x03\x04archive....')))).toBeNull();
   });
-  it('removes EXIF and XMP chunks from WebP, clears their flags and fixes the size', () => {
-    const clean = stripMetadata(webp, 'image/webp')!;
-    expect(text(clean)).not.toMatch(/GPS|xmpmeta|EXIF|XMP /);
-    expect(text(clean)).toContain('VP8L');
-    expect(clean[20]! & 0x0c).toBe(0);
-    expect(clean[4]! | (clean[5]! << 8)).toBe(clean.length - 8);
+  it('reads the real size of each picture', () => {
+    expect(inspect(jpegOf(640, 480))).toEqual({ ok: true, type: 'image/jpeg', width: 640, height: 480 });
+    expect(inspect(webpOf(1200, 400))).toEqual({ ok: true, type: 'image/webp', width: 1200, height: 400 });
+    expect(inspect(pngOf(256, 256))).toEqual({ ok: true, type: 'image/png', width: 256, height: 256 });
   });
-  it('refuses files that are not what they say', () => {
-    expect(stripMetadata(webp, 'image/jpeg')).toBeNull();
-    expect(stripMetadata(jpeg, 'image/webp')).toBeNull();
-    expect(stripMetadata(Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff]), 'image/jpeg')).toBeNull();
+  it('refuses data hidden after the picture and moving pictures', () => {
+    expect(inspect(jpegOf(400, 400, ascii('PK\x03\x04zip')))).toEqual({ ok: false, reason: 'hidden-data' });
+    expect(inspect(Uint8Array.from([...pngOf(200, 200), ...ascii('<script>')]))).toEqual({ ok: false, reason: 'hidden-data' });
+    expect(inspect(Uint8Array.from([...webpOf(300, 300), 1, 2, 3, 4]))).toEqual({ ok: false, reason: 'hidden-data' });
+    expect(inspect(pngOf(200, 200, pngChunk('acTL', [0, 0, 0, 2, 0, 0, 0, 0])))).toEqual({ ok: false, reason: 'moving' });
+    expect(inspect(webpOf(300, 300, chunk('ANIM', [0, 0, 0, 0, 0, 0])))).toEqual({ ok: false, reason: 'moving' });
+    expect(inspect(webpOf(300, 300, [], 0x02))).toEqual({ ok: false, reason: 'moving' });
+    expect(inspect(Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff]))).toEqual({ ok: false, reason: 'broken' });
   });
 });
 
-describe('checks and who sees', () => {
-  it('refuses nudity, gore, hate symbols, contact and payment details; sends children, violence and doubt to a person', () => {
+describe('check 3: size and shape for each kind', () => {
+  it('gives the exact limit', () => {
+    expect(sizeProblem('profile', 400, 400, 50_000)).toBeNull();
+    expect(sizeProblem('profile', 100, 100, 5_000)).toEqual({ reason: 'too-small', limit: 128 });
+    expect(sizeProblem('profile', 800, 800, 50_000)).toEqual({ reason: 'too-large', limit: 512 });
+    expect(sizeProblem('profile', 400, 300, 50_000)).toEqual({ reason: 'wrong-shape', limit: '1:1' });
+    expect(sizeProblem('profile', 400, 400, 200_000)).toMatchObject({ reason: 'file-too-large' });
+    expect(sizeProblem('cover', 1200, 400, 100_000)).toBeNull();
+    expect(sizeProblem('cover', 450, 150, 50_000)).toEqual({ reason: 'too-small', limit: 600 });
+    expect(sizeProblem('logo', 512, 128, 20_000)).toBeNull();
+    expect(sizeProblem('logo', 512, 100, 20_000)).toEqual({ reason: 'wrong-shape', limit: '1:1' });
+    expect(sizeProblem('listing', 7000, 7000, 100)).toEqual({ reason: 'too-many-pixels', limit: 36 });
+  });
+});
+
+describe('check 5: private data removed', () => {
+  it('removes location, device data and comments from JPEG and keeps the picture', () => {
+    const clean = stripMetadata(jpeg, 'image/jpeg');
+    expect(text(clean)).not.toMatch(/GPS|Exif|xmpmeta|Pixel|taken at home/);
+    expect(text(clean)).toContain('JFIF');
+    expect(inspect(clean)).toEqual({ ok: true, type: 'image/jpeg', width: 400, height: 400 });
+  });
+  it('removes text, Exif, time and colour-profile chunks from PNG', () => {
+    const clean = stripMetadata(pngOf(200, 200, pngChunk('iCCP', ascii('Douala profile\0\0'))), 'image/png');
+    expect(text(clean)).not.toMatch(/Douala|GPS|Location/);
+    expect(inspect(clean)).toMatchObject({ ok: true, width: 200 });
+  });
+  it('removes EXIF and XMP chunks from WebP, clears their flags and fixes the size', () => {
+    const clean = stripMetadata(webp, 'image/webp');
+    expect(text(clean)).not.toMatch(/GPS|xmpmeta|EXIF|XMP /);
+    expect(clean[20]! & 0x0c).toBe(0);
+    expect(inspect(clean)).toEqual({ ok: true, type: 'image/webp', width: 300, height: 300 });
+  });
+});
+
+describe('scan decisions and who sees', () => {
+  it('refuses nudity, gore, hate symbols, contact, payment and sensitive numbers; sends children, violence, weapons, drugs, brands, copies and doubt to a person', () => {
     expect(decidePhoto([])).toEqual({ status: 'shown' });
     expect(decidePhoto(['nudity'])).toEqual({ status: 'refused', reason: 'nudity', rule: 'no-sexual-content' });
     expect(decidePhoto(['child', 'contact-details'])).toMatchObject({ status: 'refused', reason: 'contact-details' });
-    expect(decidePhoto(['child'])).toEqual({ status: 'held', rule: 'adults-only' });
-    expect(decidePhoto(['violence'])).toMatchObject({ status: 'held' });
+    expect(decidePhoto(['sensitive-numbers'])).toMatchObject({ status: 'refused', rule: 'privacy' });
+    for (const l of ['child', 'violence', 'weapons', 'drugs', 'brand', 'copy', 'uncertain'] as const) expect(decidePhoto([l]).status, l).toBe('held');
+    expect(decidePhoto(['nudity', 'child-sexual'])).toEqual({ status: 'escalated', rule: 'never-allowed' });
   });
   it('shows to the owner always, never across a block, otherwise as the owner chose', () => {
     const f = { viewerId: 'a', ownerId: 'b', blocked: false, connected: false };
@@ -149,27 +208,40 @@ describe('photos on the server', () => {
     expect(first.status).toBe('shown');
     const stored = await files.get(`photos/${ama.userId}/${first.id}`);
     expect(text(stored!.bytes)).not.toMatch(/GPS|Pixel/);
-    const second = (await upload(ama.sessionToken, 'profile')).json();
+    const second = (await upload(ama.sessionToken, 'profile', pngOf(256, 256))).json();
+    expect(second.status).toBe('shown');
     expect(await files.has(`photos/${ama.userId}/${first.id}`)).toBe(false);
+    expect((await files.get(`photos/${ama.userId}/${second.id}`))!.contentType).toBe('image/png');
     const mine = (await app.inject({ url: '/v1/me/photos', headers: auth(ama.sessionToken) })).json();
     expect(mine.photos.map((p: { id: string }) => p.id)).toEqual([second.id]);
     expect(mine.settings).toEqual({ profile: 'connected', cover: 'connected' });
-    // Never in the event log.
     const stream = (await app.inject({ url: `/v1/streams/${ama.userId}`, headers: auth(ama.sessionToken) })).json();
     expect(JSON.stringify(stream)).not.toMatch(/pho_|photo/);
   });
   it('deletes a refused picture at once and keeps only the reason; holds others for a person', async () => {
     const ama = await member('ama@example.com', 'ama.m');
     images.set(['payment-details']);
-    const refused = (await upload(ama.sessionToken, 'cover')).json();
+    const refused = (await upload(ama.sessionToken, 'cover', webpOf(1200, 400))).json();
     expect(refused).toMatchObject({ status: 'refused', reason: 'payment-details', rule: 'no-scams' });
     expect(await files.has(`photos/${ama.userId}/${refused.id}`)).toBe(false);
     images.set(['child']);
-    const held = await upload(ama.sessionToken, 'cover');
+    const held = await upload(ama.sessionToken, 'cover', webpOf(1200, 400));
     expect(held.statusCode).toBe(202);
     expect(held.json().status).toBe('held');
     images.set('down');
     expect((await upload(ama.sessionToken, 'profile')).json().status).toBe('checking');
+  });
+  it('keeps the most serious case out of view, under a restricted key, and pauses new pictures', async () => {
+    const ama = await member('ama@example.com', 'ama.m');
+    images.set(['child-sexual']);
+    const res = (await upload(ama.sessionToken, 'profile')).json();
+    expect(res.status).toBe('held');
+    expect(await files.has(`photos/${ama.userId}/${res.id}`)).toBe(false);
+    expect(await files.has(`evidence/${ama.userId}/${res.id}`)).toBe(true);
+    expect((await upload(ama.sessionToken, 'profile')).statusCode).toBe(403);
+    await app.inject({ method: 'DELETE', url: '/v1/me/photos/profile', headers: auth(ama.sessionToken) });
+    expect(await files.has(`evidence/${ama.userId}/${res.id}`)).toBe(true);
+    expect((await app.inject({ url: `/v1/people/${ama.userId}/photos/profile`, headers: auth(ama.sessionToken) })).statusCode).toBe(404);
   });
   it('lets only allowed people see a photo, and answers like a missing photo otherwise', async () => {
     const ama = await member('ama@example.com', 'ama.m');
@@ -186,13 +258,17 @@ describe('photos on the server', () => {
     expect((await app.inject({ url: `/v1/people/${ama.userId}/photos/profile` })).statusCode).toBe(401);
     expect((await app.inject({ url: `/v1/people/${kofi.userId}/photos/profile`, headers: auth(kofi.sessionToken) })).statusCode).toBe(404);
   });
-  it('refuses wrong kinds, types, broken and oversized files, and removes photos on request', async () => {
+  it('refuses with plain reasons: not a picture, moving, hidden data, wrong size or shape, Org kinds not yet', async () => {
     const ama = await member('ama@example.com', 'ama.m');
+    const why = async (kind: string, bytes: Uint8Array) => (await upload(ama.sessionToken, kind, bytes)).json().message as string;
+    expect(await why('profile', Uint8Array.from(ascii('<svg xmlns="http://www.w3.org/2000/svg"/>')))).toMatch(/not a picture/);
+    expect(await why('profile', webpOf(300, 300, chunk('ANIM', [0, 0, 0, 0, 0, 0])))).toMatch(/Moving pictures/);
+    expect(await why('profile', jpegOf(400, 400, ascii('PK\x03\x04')))).toMatch(/hidden inside/);
+    expect(await why('profile', jpegOf(100, 100))).toMatch(/at least 128 pixels/);
+    expect(await why('cover', jpegOf(900, 900))).toMatch(/Crop it to 3:1/);
+    expect((await upload(ama.sessionToken, 'logo')).statusCode).toBe(422);
     expect((await upload(ama.sessionToken, 'banner')).statusCode).toBe(422);
-    expect((await upload(ama.sessionToken, 'profile', jpeg, 'image/gif')).statusCode).toBe(422);
-    expect((await upload(ama.sessionToken, 'profile', webp, 'image/jpeg')).statusCode).toBe(422);
-    expect((await upload(ama.sessionToken, 'profile', new Uint8Array(160_000).fill(0xff))).statusCode).toBe(422);
-    const shown = (await upload(ama.sessionToken, 'profile', webp, 'image/webp')).json();
+    const shown = (await upload(ama.sessionToken, 'profile', webp)).json();
     expect(shown.status).toBe('shown');
     await app.inject({ method: 'DELETE', url: '/v1/me/photos/profile', headers: auth(ama.sessionToken) });
     expect(await files.has(`photos/${ama.userId}/${shown.id}`)).toBe(false);
