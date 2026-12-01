@@ -83,6 +83,22 @@ class FakeApi:
             if name.startswith('ama'):
                 return body(200, {'ok': True, 'free': False, 'reason': 'taken', 'message': 'x', 'suggestions': ['ama_mensah', 'ama.serwaa', 'ama2026']})
             return body(200, {'ok': True, 'free': True, 'username': name})
+        if path == '/v1/blocks':
+            return body(200, {'ok': True, 'blocked': [
+                {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0X', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'blockedAt': '2026-11-30T10:00:00.000Z'},
+                {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0Y', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'blockedAt': '2026-11-29T10:00:00.000Z'},
+            ]})
+        if path == '/v1/reports':
+            return body(200, {'ok': True, 'reports': [
+                {'id': 'rpt_1', 'reason': 'scam', 'subjectKind': 'person', 'status': 'decided', 'outcome': 'limit', 'createdAt': '2026-11-30T10:00:00.000Z', 'decidedAt': '2026-11-30T12:00:00.000Z', 'decisionId': 'dcs_1', 'appealUntil': '2099-01-01T00:00:00.000Z'},
+                {'id': 'rpt_2', 'reason': 'self-harm', 'subjectKind': 'person', 'status': 'open', 'createdAt': '2026-12-01T09:00:00.000Z'},
+                {'id': 'rpt_3', 'reason': 'harassment', 'subjectKind': 'person', 'status': 'decided', 'outcome': 'no-breach', 'createdAt': '2026-11-28T10:00:00.000Z', 'decidedAt': '2026-11-28T12:00:00.000Z', 'decisionId': 'dcs_3', 'appealUntil': '2099-01-01T00:00:00.000Z', 'appeal': {'status': 'open'}},
+            ]})
+        if path == '/v1/me/decisions':
+            return body(200, {'ok': True, 'decisions': [
+                {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'No pressure to move off Yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
+                {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'Be kind', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
+            ], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
         if path == '/v1/passkeys':
             return body(200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Pixel 8', 'addedAt': '2026-11-29T10:00:00.000Z'}]})
         return body(404, {'ok': False, 'code': 'notFound', 'message': 'Not found'})
@@ -120,6 +136,16 @@ STATES = [
     ('username-taken', '/profile/username', True, 'username'),
     ('quick-hide', '/world', True, 'quick-hide'),
     ('settings-footer', '/settings', True, 'scroll-end'),
+    ('safety', '/settings/safety', True, None),
+    ('report-errors', '/settings/safety/report', True, 'report-empty'),
+    ('report-urgent', '/settings/safety/report', True, 'report'),
+    ('report-sent', '/settings/safety/report', True, 'report-send'),
+    ('blocked', '/settings/safety/blocked', True, None),
+    ('blocked-confirm', '/settings/safety/blocked', True, 'unblock'),
+    ('my-reports', '/settings/safety/reports', True, None),
+    ('decisions', '/settings/safety/decisions', True, None),
+    ('appeal-open', '/settings/safety/decisions', True, 'appeal'),
+    ('blocked-offline', '/settings/safety/blocked', True, 'offline'),
 ]
 
 CHECK = """
@@ -167,8 +193,9 @@ def run():
         only = os.environ.get('L20_ONLY')
         if only:
             combos = [c for c in combos if f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(only) >= 0]
+        states = [st for st in STATES if not os.environ.get('L20_STATES') or any(st[0].startswith(x) for x in os.environ['L20_STATES'].split(','))]
         for width, scheme, lang, zoom in combos:
-            for name, path, signed, setup in STATES:
+            for name, path, signed, setup in states:
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
                 page = ctx.new_page()
@@ -202,6 +229,22 @@ def run():
                 if setup == 'scroll-end':
                     page.evaluate("document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 10) d.scrollTop = d.scrollHeight; })")
                     page.wait_for_timeout(300)
+                if setup in ('report', 'report-send'):
+                    page.get_by_test_id('report-username').fill('@kofi.b')
+                    page.get_by_role('radio', name='Someone may hurt themselves', exact=False).first.click() if lang == 'en' else page.get_by_role('radio').nth(3).click()
+                    page.wait_for_timeout(200)
+                if setup == 'report-send':
+                    page.get_by_test_id('report-send').click()
+                    page.wait_for_timeout(500)
+                if setup == 'report-empty':
+                    page.get_by_test_id('report-send').click()
+                    page.wait_for_timeout(300)
+                if setup == 'unblock':
+                    page.get_by_test_id('unblock-usr_01JD3Z8K7Q2M4N5P6R7S8T9V0X').click()
+                    page.wait_for_timeout(200)
+                if setup == 'appeal':
+                    page.get_by_test_id('appeal-dcs_2').click()
+                    page.wait_for_timeout(200)
                 if setup == 'language':
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)

@@ -14,6 +14,7 @@ export function Settings({ nav }: { nav: Navigate }) {
       <Section>
         <Row icon="translate" title={w.t('settings.language')} detail={[languageInfo(lang).autonym, country ? w.country(country) : null].filter(Boolean).join(' · ')} onPress={() => nav.open('settings.language')} testID="open-language" />
         <Row icon="hue" title={w.t('settings.display')} detail={`${w.t(themeWord[prefs.theme])} · ${lite ? w.t('display.liteActive') : w.t('display.liteInactive')}`} onPress={() => nav.open('settings.display')} testID="open-display" />
+        <Row icon="safety" title={w.t('safety.title')} detail={w.t('safety.report')} onPress={() => nav.open('settings.safety')} testID="open-safety" />
         <Row icon="lock" title={w.t('settings.security')} onPress={() => nav.open('settings.security')} testID="open-security" />
         <Row icon="storage" title={w.t('settings.storage')} detail={snap.outbox.waiting ? w.tn('sync.waiting', snap.outbox.waiting) : w.t('sync.allSent')} onPress={() => nav.open('settings.storage')} testID="open-storage" />
         <Row icon="leave" title={w.t('settings.signOut')} onPress={() => nav.open('settings.sign-out')} testID="open-sign-out" />

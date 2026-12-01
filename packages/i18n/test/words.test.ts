@@ -62,3 +62,17 @@ describe('screen words (W3, L6)', () => {
     for (const r of Object.keys(personNameMessages)) expect(en[`names.reason.${r}` as WordKey], r).toBe(personNameMessages[r as keyof typeof personNameMessages]);
   });
 });
+
+describe('safety words (W4.2)', () => {
+  it('match the safety register in English, for every reason and outcome', async () => {
+    const { safety } = await import('@yuhshi/registers');
+    for (const r of safety.reasons) {
+      expect(en[`safety.reason.${r.id}` as WordKey], r.id).toBe(r.words.en);
+      expect(en[`safety.hint.${r.id}` as WordKey], r.id).toBe(r.hint.en);
+    }
+    for (const o of safety.outcomes) {
+      expect(en[`safety.outcome.${o.id}.reporter` as WordKey], o.id).toBe(o.forReporter.en);
+      if (o.forPerson) expect(en[`safety.outcome.${o.id}.person` as WordKey], o.id).toBe(o.forPerson.en);
+    }
+  });
+});

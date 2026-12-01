@@ -149,6 +149,39 @@ describe('the app (W3)', () => {
     await waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE' && c.path === '/v1/sessions/ses_2')).toBe(true));
   });
 
+  it('reports someone by username with a reason, hidden at once, saved first and sent', async () => {
+    const { api } = await signedInApp('/settings/safety/report');
+    fireEvent.click(await screen.findByRole('button', { name: 'Send report' }));
+    expect(await screen.findByText('Add their username.')).toBeTruthy();
+    expect(screen.getByText("Choose what's happening.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Who are you reporting?'), { target: { value: '@kofi.b' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Someone may hurt themselves/ }));
+    expect(screen.getByText('We look at this first, day and night.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByTestId('report-sent')).toBeTruthy();
+    await waitFor(() => expect(api.ops.some((o) => o.type === 'report.filed')).toBe(true));
+    const sent = api.calls.find((c) => c.path === '/v1/ops')!.body as { ops: Array<{ payload: Record<string, unknown> }> };
+    expect(sent.ops[0]!.payload).toMatchObject({ subjectKind: 'person', username: 'kofi.b', reason: 'self-harm', alsoBlock: true });
+  });
+
+  it('lists blocked people and unblocks after a plain confirmation', async () => {
+    const { api } = await signedInApp('/settings/safety/blocked');
+    fireEvent.click(await screen.findByRole('button', { name: 'Unblock' }));
+    expect(screen.getByText(/Unblock Kofi\? They'll be able to find and contact you again/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('confirm-unblock-usr_01JD3Z8K7Q2M4N5P6R7S8T9V0X'));
+    await waitFor(() => expect(api.ops.some((o) => o.type === 'block.removed')).toBe(true));
+    expect(await screen.findByText(/You haven't blocked anyone/)).toBeTruthy();
+  });
+
+  it('shows what happened to my reports and decisions about me, each with an appeal', async () => {
+    const { api } = await signedInApp('/settings/safety/reports');
+    expect(await screen.findByText(/We limited what they can do/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Appeal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send appeal' }));
+    expect(await screen.findByText('Appeal sent. A different reviewer will look again.')).toBeTruthy();
+    await waitFor(() => expect(api.ops.some((o) => o.type === 'appeal.filed')).toBe(true));
+  });
+
   it('switches to Arabic, reading right to left, and back', async () => {
     const { device } = await signedInApp('/settings/language');
     fireEvent.click(await screen.findByRole('radio', { name: /العربية/ }));

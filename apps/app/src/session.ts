@@ -175,6 +175,18 @@ export class AppSession {
     return typeof window !== 'undefined' && window.location ? window.location.origin : '';
   }
 
+  /**
+   * Saves a change in the outbox and sends it when the connection allows (safety changes go first).
+   * Returns false only when the phone is full; the change is then not saved and the screen says so.
+   */
+  async queue(type: string, subject: string, payload: Record<string, unknown>, priority: 'safety' | 'essential' = 'safety'): Promise<boolean> {
+    if (!this.engine) return false;
+    const r = await this.engine.outbox.add({ type, subject, payload, priority });
+    await this.refresh();
+    void this.sync();
+    return r.ok;
+  }
+
   async retry(opId: string) {
     await this.engine?.outbox.retry(opId);
     await this.refresh();
