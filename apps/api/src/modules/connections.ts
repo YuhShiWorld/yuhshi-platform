@@ -18,6 +18,30 @@ interface Row {
   last_test_at: string | null;
   last_test_ok: boolean | null;
   last_test_msg: string | null;
+  contract_ref: string | null;
+  contract_signed_on: string | null;
+}
+
+/** A ready message to send to the partner when asking for access (owner never writes it from scratch). */
+export function requestMessage(c: Connector): string {
+  const fields = c.fields.map((f) => `- ${f.label}`).join('\n');
+  const covered = c.countries === 'global' ? 'all countries you serve' : (c.countries as string[]).join(', ');
+  return [
+    `Hello ${c.name} team,`,
+    '',
+    `CruxOmni Group would like to use ${c.name} for Yuhshi (yuhshi.com), its global person-to-person platform, for: ${c.roles.join(', ')}.`,
+    `Countries: ${covered}.`,
+    '',
+    c.fields.length ? `Please give us test (sandbox) access first, then live access, with:\n${fields}` : 'Please send us your onboarding steps and contract.',
+    c.webhook ? `Webhooks should be sent to ${connectors.webhookBase}/${c.id}.` : '',
+    '',
+    'Please also share your pricing, the documents you need from us, and your data-protection terms.',
+    '',
+    'Thank you,',
+    'CruxOmni Group, for Yuhshi',
+  ]
+    .filter((line, i, all) => !(line === '' && all[i - 1] === ''))
+    .join('\n');
 }
 
 /** Staff with the "connections" role (or the owner) only; everyone else gets a plain "not here". */
@@ -64,6 +88,9 @@ export function connectionsModule(ctx: AppContext) {
     app.get('/internal/v1/connections', async (req, reply) => {
       if (!(await requireStaff(ctx, req, reply))) return reply;
       const rows = await ctx.db.query<Row>('SELECT * FROM connections');
+      const approvals = await ctx.db.query<{ id: string; connector_id: string; environment: Env; countries: string[]; requested_by: string; requested_at: string }>(
+        "SELECT id, connector_id, environment, countries, requested_by, requested_at FROM connection_approvals WHERE status = 'waiting'",
+      );
       const list = connectors.connectors.map((c) => ({
         id: c.id,
         name: c.name,
@@ -76,6 +103,7 @@ export function connectionsModule(ctx: AppContext) {
         note: 'note' in c ? c.note : undefined,
         fields: c.fields.map((f) => ({ id: f.id, label: f.label, secret: f.secret, hint: 'hint' in f ? f.hint : undefined })),
         automaticTest: c.test !== 'manual' && c.test !== 'none',
+        requestMessage: requestMessage(c),
         environments: Object.fromEntries(
           ENVS.map((env) => {
             const r = rows.find((x) => x.connector_id === c.id && x.environment === env);
@@ -87,6 +115,8 @@ export function connectionsModule(ctx: AppContext) {
                 ready: c.fields.every((f) => filled.includes(f.id)),
                 countriesOn: r?.countries ?? [],
                 lastTest: r?.last_test_at ? { at: r.last_test_at, ok: r.last_test_ok, message: r.last_test_msg } : null,
+                contract: r?.contract_ref ? { reference: r.contract_ref, signedOn: new Date(r.contract_signed_on as string).toISOString().slice(0, 10) } : null,
+                waitingApprovals: approvals.filter((a) => a.connector_id === c.id && a.environment === env).map((a) => ({ id: a.id, countries: a.countries, requestedBy: a.requested_by, requestedAt: a.requested_at })),
               },
             ];
           }),
@@ -174,11 +204,87 @@ export function connectionsModule(ctx: AppContext) {
         return fail(reply, 'conflict', 'Pass the test environment first, then live.');
       }
       const now = ctx.now();
+      const adding = wanted.filter((x) => !(row?.countries ?? []).includes(x));
+      if (env === 'live' && adding.length) {
+        if (!row?.contract_ref) return fail(reply, 'conflict', 'File the signed contract before going live.');
+        const approvalId = newId('approval', now.getTime());
+        await ctx.db.transaction(async (tx) => {
+          await tx.query("UPDATE connection_approvals SET status = 'withdrawn', decided_by = $3, decided_at = $4 WHERE connector_id = $1 AND environment = $2 AND status = 'waiting'", [c.id, env, staffId, now.toISOString()]);
+          await tx.query(
+            "INSERT INTO connection_approvals (id, connector_id, environment, countries, requested_by, requested_at, status) VALUES ($1, $2, $3, $4, $5, $6, 'waiting')",
+            [approvalId, c.id, env, wanted, staffId, now.toISOString()],
+          );
+          await log(tx, now, staffId, { connector: c.id, environment: env, action: 'live-requested', countries: wanted });
+        });
+        return reply.status(202).send({ ok: true, waitingForSecondStaff: true, approvalId, message: 'A second staff member must approve before this goes live.' });
+      }
+      // Switching countries off (or test countries) takes effect at once.
       await ctx.db.transaction(async (tx) => {
         await tx.query('UPDATE connections SET countries = $3, updated_by = $4, updated_at = $5 WHERE connector_id = $1 AND environment = $2', [c.id, env, wanted, staffId, now.toISOString()]);
         await log(tx, now, staffId, { connector: c.id, environment: env, action: 'countries', countries: wanted });
       });
       return reply.send({ ok: true, countriesOn: wanted });
+    });
+
+    app.post<{ Params: { approvalId: string } }>('/internal/v1/connections/approvals/:approvalId/approve', async (req, reply) => {
+      const staffId = await requireStaff(ctx, req, reply);
+      if (!staffId) return reply;
+      const a = (await ctx.db.query<{ id: string; connector_id: string; environment: Env; countries: string[]; requested_by: string; status: string }>(
+        'SELECT * FROM connection_approvals WHERE id = $1',
+        [req.params.approvalId],
+      ))[0];
+      if (!a || a.status !== 'waiting') return fail(reply, 'notFound', 'There is nothing waiting to approve here.');
+      if (a.requested_by === staffId) return fail(reply, 'conflict', 'A different staff member must approve this.');
+      const row = await rowFor(ctx.db, a.connector_id, a.environment);
+      const testRow = await rowFor(ctx.db, a.connector_id, 'test');
+      if (!row?.last_test_ok || !testRow?.last_test_ok || !row.contract_ref) return fail(reply, 'conflict', 'The tests or contract changed since this was asked. Ask again.');
+      const now = ctx.now();
+      await ctx.db.transaction(async (tx) => {
+        await tx.query("UPDATE connection_approvals SET status = 'approved', decided_by = $2, decided_at = $3 WHERE id = $1", [a.id, staffId, now.toISOString()]);
+        await tx.query('UPDATE connections SET countries = $3, updated_by = $4, updated_at = $5 WHERE connector_id = $1 AND environment = $2', [a.connector_id, a.environment, a.countries, staffId, now.toISOString()]);
+        await log(tx, now, staffId, { connector: a.connector_id, environment: a.environment, action: 'live-approved', countries: a.countries, requestedBy: a.requested_by });
+      });
+      return reply.send({ ok: true, countriesOn: a.countries });
+    });
+
+    app.put<{ Params: { id: string }; Body: { reference?: unknown; signedOn?: unknown } }>('/internal/v1/connections/:id/contract', async (req, reply) => {
+      const staffId = await requireStaff(ctx, req, reply);
+      if (!staffId) return reply;
+      const c = findConnector(req.params.id);
+      if (!c) return fail(reply, 'notFound', 'There is no such connection.');
+      const reference = typeof req.body?.reference === 'string' ? req.body.reference.trim() : '';
+      const signedOn = typeof req.body?.signedOn === 'string' ? req.body.signedOn : '';
+      if (!reference || reference.length > 200) return fail(reply, 'invalid', 'Give the contract reference or the name of the filed copy.', { field: 'reference' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(signedOn) || new Date(signedOn).getTime() > ctx.now().getTime()) return fail(reply, 'invalid', 'Give the date it was signed.', { field: 'signedOn' });
+      const now = ctx.now();
+      await ctx.db.transaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO connections (connector_id, environment, contract_ref, contract_signed_on, updated_by, updated_at) VALUES ($1, 'live', $2, $3, $4, $5)
+           ON CONFLICT (connector_id, environment) DO UPDATE SET contract_ref = $2, contract_signed_on = $3, updated_by = $4, updated_at = $5`,
+          [c.id, reference, signedOn, staffId, now.toISOString()],
+        );
+        await log(tx, now, staffId, { connector: c.id, environment: 'live', action: 'contract-filed', signedOn });
+      });
+      return reply.send({ ok: true });
+    });
+
+    app.delete<{ Params: { id: string; env: string } }>('/internal/v1/connections/:id/:env', async (req, reply) => {
+      const staffId = await requireStaff(ctx, req, reply);
+      if (!staffId) return reply;
+      const c = findConnector(req.params.id);
+      const env = req.params.env as Env;
+      if (!c || !ENVS.includes(env)) return fail(reply, 'notFound', 'There is no such connection.');
+      for (const f of c.fields) await ctx.vault.remove(vaultName(c.id, env, f.id));
+      const now = ctx.now();
+      await ctx.db.transaction(async (tx) => {
+        await tx.query(
+          "UPDATE connections SET fields_set = '{}', countries = '{}', last_test_ok = NULL, last_test_at = NULL, last_test_msg = NULL, updated_by = $3, updated_at = $4 WHERE connector_id = $1 AND environment = $2",
+          [c.id, env, staffId, now.toISOString()],
+        );
+        await tx.query("UPDATE connection_approvals SET status = 'withdrawn', decided_by = $3, decided_at = $4 WHERE connector_id = $1 AND environment = $2 AND status = 'waiting'", [c.id, env, staffId, now.toISOString()]);
+        await log(tx, now, staffId, { connector: c.id, environment: env, action: 'unplugged' });
+      });
+      return reply.send({ ok: true, message: `Unplugged: the keys are removed from Yuhshi and every country is off. Also revoke them in the ${c.name} dashboard.` });
     });
   };
 }

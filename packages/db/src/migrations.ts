@@ -136,6 +136,25 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '006_connection_safeguards',
+    sql: `
+      -- Signed contract on file before going live, and two different staff for every live switch.
+      ALTER TABLE connections ADD COLUMN contract_ref text;
+      ALTER TABLE connections ADD COLUMN contract_signed_on date;
+      CREATE TABLE connection_approvals (
+        id           text        PRIMARY KEY,
+        connector_id text        NOT NULL,
+        environment  text        NOT NULL CHECK (environment IN ('test', 'live')),
+        countries    text[]      NOT NULL,
+        requested_by text        NOT NULL,
+        requested_at timestamptz NOT NULL,
+        decided_by   text,
+        decided_at   timestamptz,
+        status       text        NOT NULL CHECK (status IN ('waiting', 'approved', 'withdrawn'))
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

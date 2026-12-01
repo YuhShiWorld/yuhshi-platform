@@ -404,6 +404,6 @@ describe('connections register (owner request 2026-12-01)', () => {
     }
   });
   it('keeps keys in the vault only, staff only, live only after a passing test', () => {
-    expect(connectors.rules).toEqual({ liveNeedsPassedTest: true, countriesMustBeCovered: true, staffOnly: true, everyChangeLogged: true, secretsNeverShownAgain: true });
+    expect(connectors.rules).toEqual({ liveNeedsPassedTest: true, countriesMustBeCovered: true, staffOnly: true, everyChangeLogged: true, secretsNeverShownAgain: true, requestMessageReady: true, contractBeforeLive: true, liveNeedsTwoStaff: true, unplugRemovesKeys: true });
   });
 });

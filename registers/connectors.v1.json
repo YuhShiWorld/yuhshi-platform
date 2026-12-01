@@ -14,7 +14,11 @@
   "countriesMustBeCovered": true,
   "staffOnly": true,
   "everyChangeLogged": true,
-  "secretsNeverShownAgain": true
+  "secretsNeverShownAgain": true,
+  "requestMessageReady": true,
+  "contractBeforeLive": true,
+  "liveNeedsTwoStaff": true,
+  "unplugRemovesKeys": true
  },
  "connectors": [
   {
@@ -412,5 +416,6 @@
    "docs": "https://developers.cloudflare.com/r2/",
    "test": "manual"
   }
- ]
+ ],
+ "webhookBase": "https://api.yuhshi.com/webhooks"
 }
