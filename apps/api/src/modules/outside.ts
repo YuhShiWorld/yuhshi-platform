@@ -2,8 +2,9 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { vaultName } from '@yuhshi/providers';
-import { connectors, waysIn } from '@yuhshi/registers';
-import { cleanDeviceName, createSession, hashToken, randomToken, requireSession, sessionCookie } from '../auth';
+import { waysIn } from '@yuhshi/registers';
+import { connectors } from '@yuhshi/registers/partners';
+import { appOrigin as appOriginOf, cleanDeviceName, createSession, hashToken, randomToken, requireSession, sessionCookie } from '../auth';
 import { OUTSIDE_PROVIDERS, PROVIDERS, authorizeUrl, exchangeCode, revokeApple, verifyIdToken, type OutsideProvider } from '../oidc';
 import { seal, unseal } from '../seal';
 import { fail, type AppContext } from '../server';
@@ -52,7 +53,7 @@ function label(p: OutsideProvider): string {
  */
 export function outsideModule(ctx: AppContext) {
   const env = ctx.environment;
-  const appOrigin = `https://app.${new URL(ctx.siteOrigin).hostname}`;
+  const appOrigin = appOriginOf(ctx.siteOrigin);
   const redirectUri = (p: OutsideProvider) => `${appOrigin}/v1/auth/outside/${p}/callback`;
 
   async function creds(p: OutsideProvider): Promise<Record<string, string> | null> {
@@ -233,7 +234,7 @@ export function outsideModule(ctx: AppContext) {
             from: 'no-reply',
             to: who.email,
             subject: 'Confirm your email for Yuhshi',
-            text: `Open this link within ${CONFIRM_MINUTES} minutes to confirm your email and finish signing up with ${label(p).replace('Continue with ', '')}:\n\n${ctx.siteOrigin}/en/signin#confirm=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
+            text: `Open this link within ${CONFIRM_MINUTES} minutes to confirm your email and finish signing up with ${label(p).replace('Continue with ', '')}:\n\n${appOrigin}/signin#confirm=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
           });
           return go(reply, '/signin', 'confirm-email');
         }

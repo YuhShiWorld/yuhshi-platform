@@ -18,12 +18,10 @@ import navigation from '../../../registers/navigation.v1.json';
 import countries from '../../../registers/countries.v1.json';
 import waysIn from '../../../registers/ways-in.v1.json';
 import orders from '../../../registers/orders.v1.json';
-import partners from '../../../registers/partners.v1.json';
-import connectors from '../../../registers/connectors.v1.json';
 import currencies from '../../../registers/currencies.v1.json';
-import coverage from '../../../registers/coverage.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, currencies };
+// Partner registers (partners, connectors, coverage) are staff and server only: '@yuhshi/registers/partners'.
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -189,16 +187,6 @@ export function orderKind(id: string): OrderKind {
   return k;
 }
 
-/** The chosen partner for a role in a country, primary first (owner approval D4, 2026-12-01). */
-export function partnerFor(role: string, country: string): string | undefined {
-  const r = partners.roles.find((x) => x.id === role);
-  const list = (r && 'partners' in r ? r.partners : []) as Array<{ name: string; countries: string[]; primary: boolean }>;
-  const c = country.toUpperCase();
-  return (list.find((p) => p.primary && p.countries.includes(c)) ?? list.find((p) => p.countries.includes(c)))?.name;
-}
-
-export type Connector = (typeof connectors.connectors)[number];
-
 /** The currency for a country (owner rule 2026-12-01: currency follows the country, never the language). */
 export function currencyFor(country: string): string {
   const entry = (currencies.countries as Record<string, { currency: string }>)[country.toUpperCase()];
@@ -215,15 +203,3 @@ export function formatMoney(minor: number, currency: string, language: Language)
   return new Intl.NumberFormat(language, { style: 'currency', currency }).format(minor / 10 ** digits);
 }
 
-export type CoverageSlot = keyof typeof coverage.slots;
-export type SlotCoverage = { partners: string[] } | { gap: string };
-
-/**
- * The provider directory for one country (L21 phase 2): for every slot, the partners in the order Yuhshi
- * uses them, or a gap with its written reason.
- */
-export function coverageFor(country: string): Record<CoverageSlot, SlotCoverage> {
-  const entry = (coverage.countries as Record<string, Record<CoverageSlot, SlotCoverage>>)[country.toUpperCase()];
-  if (!entry) throw new Error(`Unknown country: ${country}`);
-  return entry;
-}

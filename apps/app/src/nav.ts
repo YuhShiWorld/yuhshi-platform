@@ -1,0 +1,105 @@
+/**
+ * Navigation inside the app (Navigation Framework, L16), built only from registers/navigation.v1.json:
+ * a history per tab, Back that always has somewhere to go, links that build their parent chain, and a
+ * real address for every screen on the web.
+ */
+import { navigation } from '@yuhshi/registers';
+
+/** The five tabs in blueprint order (§44); the register's rule test holds them to exactly these. */
+export type Tab = 'world' | 'discover' | 'yuhshi' | 'phrasebook' | 'profile';
+export const TABS = navigation.tabs as readonly Tab[];
+
+export interface AppScreen {
+  id: string;
+  tab: Tab | null;
+  parent: string | null;
+  path: string;
+  title: string;
+  back: string;
+  needs: readonly string[];
+}
+
+export const SCREENS: ReadonlyMap<string, AppScreen> = new Map(
+  (navigation.screens as ReadonlyArray<{ id: string; tab: string | null; parent: string | null; path?: string; title: Record<string, string>; back: string; needs: readonly string[] }>)
+    .filter((s) => s.path)
+    .map((s) => [s.id, { id: s.id, tab: s.tab as Tab | null, parent: s.parent, path: s.path!, title: s.title.en!, back: s.back, needs: s.needs }]),
+);
+
+export function screen(id: string): AppScreen {
+  const s = SCREENS.get(id);
+  if (!s) throw new Error(`Screen ${id} is not in the navigation register`);
+  return s;
+}
+
+export const tabHome = (tab: Tab) => `tab.${tab}`;
+
+export interface NavState {
+  tab: Tab;
+  stacks: Record<Tab, string[]>;
+}
+
+export function initialNav(tab: Tab = 'world'): NavState {
+  return { tab, stacks: Object.fromEntries(TABS.map((t) => [t, [tabHome(t)]])) as Record<Tab, string[]> };
+}
+
+export function current(state: NavState): string {
+  const stack = state.stacks[state.tab];
+  return stack[stack.length - 1]!;
+}
+
+/** The chain from the tab home down to a screen, so a link straight to a deep screen still has a way back. */
+export function chainTo(id: string): string[] {
+  const chain: string[] = [];
+  let cur: AppScreen | undefined = SCREENS.get(id);
+  while (cur) {
+    chain.unshift(cur.id);
+    cur = cur.parent ? SCREENS.get(cur.parent) : undefined;
+  }
+  return chain;
+}
+
+/** Opens a screen in its own tab, keeping what is already open above its parent. */
+export function open(state: NavState, id: string): NavState {
+  const s = screen(id);
+  const tab = s.tab ?? state.tab;
+  const stack = state.stacks[tab];
+  let next: string[];
+  const parentAt = s.parent ? stack.lastIndexOf(s.parent) : -1;
+  if (stack[stack.length - 1] === id) next = stack;
+  else if (parentAt >= 0) next = [...stack.slice(0, parentAt + 1), id];
+  else next = chainTo(id);
+  if (next.length > navigation.historyPerTab) next = [next[0]!, ...next.slice(next.length - navigation.historyPerTab + 1)];
+  return { tab, stacks: { ...state.stacks, [tab]: next } };
+}
+
+/** Back: one step up within the tab. Null at a tab home, where Back leaves the app as the platform does. */
+export function back(state: NavState): NavState | null {
+  const stack = state.stacks[state.tab];
+  if (stack.length <= 1) return null;
+  return { ...state, stacks: { ...state.stacks, [state.tab]: stack.slice(0, -1) } };
+}
+
+/** Choosing a tab returns to where you were in it; choosing the tab you are on goes to its top. */
+export function switchTab(state: NavState, tab: Tab): NavState {
+  if (tab === state.tab) return { ...state, stacks: { ...state.stacks, [tab]: [tabHome(tab)] } };
+  return { ...state, tab };
+}
+
+/** The screen for an address, or null for an address the app does not have ("not found", never a blank page). */
+export function screenForPath(path: string): AppScreen | null {
+  const clean = path.replace(/\/+$/, '') || '/';
+  if (clean === '/') return screen(tabHome('world'));
+  for (const s of SCREENS.values()) if (s.path === clean) return s;
+  return null;
+}
+
+export function navForPath(path: string): NavState | null {
+  const s = screenForPath(path);
+  if (!s || !s.tab) return null;
+  return open(initialNav(s.tab), s.id);
+}
+
+/** Screens kept alive per tab, from the register's performance budgets (fewer on Lite). */
+export function keepAlive(lite: boolean): number {
+  return navigation.performance.keepAliveScreensPerTab[lite ? 'lite' : 'full'];
+}

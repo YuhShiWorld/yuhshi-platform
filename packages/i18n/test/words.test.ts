@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { placeholders } from '@yuhshi/registers';
+import { TAGLINE } from '@yuhshi/contracts';
+import { ar, chooseableLanguages, directionOf, en, LANGUAGES, pickLanguage, words, type WordKey } from '../src/index';
+
+const PACKS = { en, ar } as Record<string, Record<string, string>>;
+const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+describe('screen words (W3, L6)', () => {
+  it('has a pack for every language, with every source key and the same placeholders', () => {
+    for (const l of LANGUAGES) {
+      const pack = PACKS[l.code]!;
+      expect(pack, l.code).toBeTruthy();
+      for (const key of Object.keys(en) as WordKey[]) {
+        expect(pack[key], `${l.code} ${key}`).toBeTruthy();
+        // Plural forms may drop {count} where the language says the number in words ("one change").
+        if (!/\.(zero|one|two)$/.test(key)) expect(vars(pack[key]!), `${l.code} ${key}`).toEqual(vars(en[key]));
+      }
+      for (const key of Object.keys(pack)) {
+        const plural = key.match(/^(.*)\.(zero|one|two|few|many|other)$/);
+        expect(key in en || (plural && `${plural[1]}.other` in en), `${l.code} has unknown key ${key}`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the tagline as the one source string, and the brand name never translated', () => {
+    expect(en['app.tagline']).toBe(TAGLINE);
+    for (const l of LANGUAGES) expect(PACKS[l.code]!['app.name']).toBe('Yuhshi');
+  });
+
+  it('never puts filler, internal names or popularity words on screen', () => {
+    const banned = [...placeholders.neverOnScreen, 'YuhLedger', 'YuhStat', 'YuhControl', 'YuhReach', 'followers', 'likes'];
+    for (const pack of Object.values(PACKS)) for (const [k, v] of Object.entries(pack)) for (const b of banned) expect(v.toLowerCase(), k).not.toContain(b.toLowerCase());
+  });
+
+  it('shows packs to people only after advisor review; previews show drafts for checks', () => {
+    expect(chooseableLanguages(false).map((l) => l.code)).toEqual(['en']);
+    expect(chooseableLanguages(true).map((l) => l.code)).toEqual(['en', 'ar']);
+    expect(pickLanguage(['ar-EG', 'en'], true)).toBe('ar');
+    expect(pickLanguage(['ar-EG', 'en'], false)).toBe('en');
+    expect(pickLanguage(['sw-KE'], true)).toBe('en');
+  });
+
+  it('reads Arabic right to left, with its own plural rules and numbers', () => {
+    expect(directionOf('ar')).toBe('rtl');
+    expect(directionOf('en')).toBe('ltr');
+    const a = words('ar');
+    expect(a.tn('sync.waiting', 1)).toBe('تغيير واحد في الانتظار');
+    expect(a.tn('sync.waiting', 2)).toBe('تغييران في الانتظار');
+    expect(a.tn('sync.waiting', 3)).toContain('تغييرات');
+    const e = words('en');
+    expect(e.tn('sync.waiting', 1)).toBe('1 change waiting');
+    expect(e.tn('sync.waiting', 1200)).toBe('1,200 changes waiting');
+    expect(e.t('common.backTo', { screen: 'Settings' })).toBe('Back to Settings');
+    expect(e.size(20 * 1024 * 1024)).toBe('20 MB');
+    expect(e.size(1536)).toBe('1.5 KB');
+    expect(e.country('ng')).toBe('Nigeria');
+  });
+});

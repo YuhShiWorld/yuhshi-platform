@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { I18nManager, useColorScheme } from 'react-native';
 import { darkTheme, lightTheme, type ColorTheme } from '@yuhshi/tokens';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -7,9 +7,11 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export interface YuhshiTheme {
   colors: ColorTheme;
   scheme: 'light' | 'dark';
+  /** Right-to-left reading direction (Arabic, Hebrew, Urdu…): mirrored icons and layout. */
+  rtl: boolean;
 }
 
-const ThemeContext = createContext<YuhshiTheme>({ colors: lightTheme, scheme: 'light' });
+const ThemeContext = createContext<YuhshiTheme>({ colors: lightTheme, scheme: 'light', rtl: false });
 
 export function resolveScheme(preference: ThemePreference, system: string | null | undefined): 'light' | 'dark' {
   if (preference !== 'system') return preference;
@@ -19,15 +21,18 @@ export function resolveScheme(preference: ThemePreference, system: string | null
 export interface ThemeProviderProps {
   /** Follows the device by default; users can force light or dark in settings. */
   preference?: ThemePreference;
+  /** The reading direction of the chosen language. Defaults to the platform's (I18nManager on phones). */
+  direction?: 'ltr' | 'rtl';
   children: ReactNode;
 }
 
-export function ThemeProvider({ preference = 'system', children }: ThemeProviderProps) {
+export function ThemeProvider({ preference = 'system', direction, children }: ThemeProviderProps) {
   const system = useColorScheme();
   const scheme = resolveScheme(preference, system);
+  const rtl = direction ? direction === 'rtl' : I18nManager.isRTL;
   const value = useMemo<YuhshiTheme>(
-    () => ({ scheme, colors: scheme === 'dark' ? darkTheme : lightTheme }),
-    [scheme],
+    () => ({ scheme, rtl, colors: scheme === 'dark' ? darkTheme : lightTheme }),
+    [scheme, rtl],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

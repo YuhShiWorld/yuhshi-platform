@@ -104,3 +104,52 @@ describe('Card', () => {
     expect(screen.getByText('Inside')).toBeTruthy();
   });
 });
+
+describe('shared screen parts (W3)', () => {
+  it('EmptyState shows a register kind with words and an optional next step', async () => {
+    const { EmptyState } = await import('../src');
+    const onPress = vi.fn();
+    wrap(<EmptyState kind="first-use" icon="passport" title="Your passport" body="Stamps appear here." action={{ label: 'Start', onPress }} />);
+    expect(screen.getByTestId('empty-first-use')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Your passport' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('Waiting stays blank for 300 ms, then words, then "taking longer" after 8 s', async () => {
+    vi.useFakeTimers();
+    const { Waiting } = await import('../src');
+    const { act } = await import('@testing-library/react');
+    wrap(<Waiting label="Loading" longerLabel="Taking longer than usual" />);
+    expect(screen.queryByText('Loading')).toBeNull();
+    await act(async () => vi.advanceTimersByTime(300));
+    expect(screen.getByText('Loading')).toBeTruthy();
+    await act(async () => vi.advanceTimersByTime(8000));
+    expect(screen.getByText('Taking longer than usual')).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it('Choice is a radio group that says which one is chosen', async () => {
+    const { Choice } = await import('../src');
+    const onChange = vi.fn();
+    wrap(<Choice label="Theme" value="light" onChange={onChange} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />);
+    expect(screen.getByRole('radio', { name: 'Light' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+    expect(onChange).toHaveBeenCalledWith('dark');
+  });
+
+  it('Row opens with the whole row and mirrors its arrow right to left', async () => {
+    const { Row } = await import('../src');
+    const onPress = vi.fn();
+    render(<ThemeProvider preference="light" direction="rtl"><Row title="Security" detail="Devices" onPress={onPress} /></ThemeProvider>);
+    fireEvent.click(screen.getByRole('link', { name: 'Security. Devices' }));
+    expect(onPress).toHaveBeenCalled();
+    expect((screen.getByTestId('icon-forward') as HTMLElement).style.transform).toContain('scaleX(-1)');
+  });
+
+  it('Banner announces its message', async () => {
+    const { Banner } = await import('../src');
+    wrap(<Banner tone="warning" icon="offline" message="You're offline." testID="b" />);
+    expect(screen.getByTestId('b').getAttribute('aria-live')).toBe('polite');
+  });
+});

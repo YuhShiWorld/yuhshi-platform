@@ -1,0 +1,43 @@
+import { View } from 'react-native';
+import { radius, space } from '@yuhshi/tokens';
+import { useTheme } from '../theme';
+import { Text } from './Text';
+import { Icon, type IconName } from './Icon';
+import { Button } from './Button';
+
+export interface BannerProps {
+  tone: 'info' | 'warning' | 'error' | 'success';
+  icon: IconName;
+  message: string;
+  action?: { label: string; onPress: () => void };
+  testID?: string;
+}
+
+/** A calm message in the page (offline, slow connection, a result): icon and words, announced politely. */
+export function Banner({ tone, icon, message, action, testID }: BannerProps) {
+  const { colors } = useTheme();
+  const c = colors.state[tone];
+  return (
+    <View
+      testID={testID}
+      accessibilityLiveRegion="polite"
+      accessibilityRole={tone === 'error' ? 'alert' : 'text'}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radius.md,
+        backgroundColor: colors.background.secondary,
+        borderStartWidth: space.xs,
+        borderStartColor: c.fill,
+      }}
+    >
+      <Icon name={icon} size={20} color={c.text} />
+      <View style={{ flex: 1, gap: space.sm }}>
+        <Text variant="body.secondary">{message}</Text>
+        {action ? <Button label={action.label} onPress={action.onPress} variant="ghost" size="sm" /> : null}
+      </View>
+    </View>
+  );
+}

@@ -12,6 +12,7 @@ import {
 } from '@yuhshi/contracts';
 import { budgetFor } from './budgets';
 import type { LocalStore } from './store';
+import type { Sealer } from './seal';
 
 /** One piece of work waiting on this device (yuhshi.db:outbox). */
 export interface QueuedOp extends OutboxOperation<Record<string, unknown>> {
@@ -22,6 +23,8 @@ export interface QueuedOp extends OutboxOperation<Record<string, unknown>> {
   bytes: number;
   /** Kept on a shared phone after sign-out: hidden from everyone else, resumes when its owner signs in again. */
   locked?: boolean;
+  /** While locked: the whole change, sealed with its owner's lock key (see seal.ts). */
+  sealed?: string;
   /** The person asked to try again after "needs attention". */
   retryRequested?: boolean;
   /** Plain words from Yuhshi about the last try. */
@@ -246,17 +249,40 @@ export class Outbox {
     }
   }
 
-  /** Signing out on a shared phone: keep this person's waiting work locked away, or (only by choice) discard it. */
-  async lockAll(): Promise<number> {
+  /**
+   * Signing out on a shared phone: keep this person's waiting work locked away. With a sealer, only the
+   * id, owner, size and the sealed change stay readable on the phone.
+   */
+  async lockAll(sealer?: Sealer): Promise<number> {
     const mine = await this.mine();
-    for (const op of mine) await this.store.put('outbox', op.opId, { ...op, locked: true });
+    for (const op of mine) {
+      if (op.locked) continue;
+      const kept: QueuedOp = sealer
+        ? ({ opId: op.opId, ownerId: op.ownerId, bytes: op.bytes, locked: true, sealed: await sealer.seal(JSON.stringify(op)) } as QueuedOp)
+        : { ...op, locked: true };
+      await this.store.put('outbox', op.opId, kept);
+    }
     return mine.length;
   }
 
-  async unlockAll(): Promise<number> {
-    const mine = (await this.mine()).filter((o) => o.locked);
-    for (const op of mine) await this.store.put('outbox', op.opId, { ...op, locked: false });
-    return mine.length;
+  /** On the owner's next sign-in. Work that cannot be opened (wrong or missing key) stays locked, never lost. */
+  async unlockAll(sealer?: Sealer): Promise<number> {
+    let n = 0;
+    for (const op of (await this.mine()).filter((o) => o.locked)) {
+      let back: QueuedOp | null = null;
+      if (op.sealed) {
+        const plain = sealer ? await sealer.open(op.sealed) : null;
+        back = plain ? (JSON.parse(plain) as QueuedOp) : null;
+        if (back && (back.opId !== op.opId || back.ownerId !== op.ownerId)) back = null;
+      } else {
+        back = op;
+      }
+      if (!back) continue;
+      const { locked: _l, sealed: _s, ...rest } = back;
+      await this.store.put('outbox', op.opId, rest);
+      n++;
+    }
+    return n;
   }
 
   async discardAll(): Promise<number> {

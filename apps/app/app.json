@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Yuhshi",
+    "slug": "yuhshi",
+    "scheme": "yuhshi",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "ios", "web"],
+    "ios": { "bundleIdentifier": "com.yuhshi.app", "supportsTablet": true },
+    "android": { "package": "com.yuhshi.app", "minSdkVersion": 26 },
+    "web": { "bundler": "metro", "output": "single", "name": "Yuhshi", "shortName": "Yuhshi", "lang": "en" },
+    "plugins": ["expo-sqlite", "expo-secure-store", "expo-localization", "expo-font"]
+  }
+}

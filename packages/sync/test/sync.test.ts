@@ -12,6 +12,11 @@ import {
   MemoryStore,
   Outbox,
   SyncEngine,
+  SqliteStore,
+  aesGcmSealer,
+  nobleGcm,
+  lockKeyBytes,
+  type SqliteDatabase,
   type OpResult,
   type Sender,
   type WireOp,
@@ -226,6 +231,41 @@ describe('signing out on a shared phone (L15)', () => {
     expect(await back.outbox.flush(server.send, 'online')).toMatchObject({ delivered: 1 });
   });
 
+  it('seals locked work with the owner key, so the phone holds nothing readable until the owner is back', async () => {
+    const store = new MemoryStore();
+    const files = new MemoryMediaFiles();
+    const key = Buffer.from(Uint8Array.from({ length: 32 }, (_, i) => i)).toString('base64url');
+    const ama = new SyncEngine(store, files, { ownerId: AMA, lite: true });
+    await ama.outbox.add({ type: 'message.sent', subject: subject(1), priority: 'essential', payload: { text: 'See you in Accra' } });
+    expect(await ama.signOut({ waiting: 'keep-locked' }, aesGcmSealer(key))).toEqual({ ok: true });
+
+    const raw = JSON.stringify(await store.all('outbox'));
+    expect(raw).not.toContain('See you in Accra');
+    expect(raw).not.toContain('message.sent');
+    expect(raw).not.toContain(subject(1));
+
+    // A wrong key opens nothing and loses nothing.
+    const wrong = Buffer.alloc(32, 7).toString('base64url');
+    expect((await new SyncEngine(store, files, { ownerId: AMA, lite: true }).start(aesGcmSealer(wrong))).resumed).toBe(0);
+    expect(await store.all('outbox')).toHaveLength(1);
+
+    const back = new SyncEngine(store, files, { ownerId: AMA, lite: true });
+    expect((await back.start(aesGcmSealer(key))).resumed).toBe(1);
+    const [op] = await back.outbox.list();
+    expect(op).toMatchObject({ type: 'message.sent', payload: { text: 'See you in Accra' }, state: 'saved-locally' });
+    expect(op).not.toHaveProperty('sealed');
+    expect(op).not.toHaveProperty('locked');
+  });
+
+  it('seals the same way on the web (Web Crypto) and on phones (library), so either can open the other', async () => {
+    const key = Buffer.alloc(32, 3).toString('base64url');
+    const web = aesGcmSealer(key);
+    const phone = aesGcmSealer(key, undefined, () => nobleGcm(lockKeyBytes(key)));
+    expect(await phone.open(await web.seal('Akwaaba'))).toBe('Akwaaba');
+    expect(await web.open(await phone.seal('Mbote'))).toBe('Mbote');
+    expect(await web.open('s1.AAAA.BBBB')).toBeNull();
+  });
+
   it('discards waiting work only when the person chooses to', async () => {
     const store = new MemoryStore();
     const ama = new SyncEngine(store, new MemoryMediaFiles(), { ownerId: AMA, lite: false });
@@ -236,6 +276,35 @@ describe('signing out on a shared phone (L15)', () => {
 });
 
 describe('device storage and connection', () => {
+  it('keeps yuhshi.db in SQLite on phones and Lite (the expo-sqlite calls), surviving a reopen', async () => {
+    const { DatabaseSync } = await import('node:sqlite');
+    const file = new DatabaseSync(':memory:');
+    const db: SqliteDatabase = {
+      async execAsync(sql) {
+        file.exec(sql);
+      },
+      async runAsync(sql, ...p) {
+        return file.prepare(sql).run(...p);
+      },
+      async getFirstAsync<T>(sql: string, ...p: Array<string | number | null>) {
+        return (file.prepare(sql).get(...p) as T | undefined) ?? null;
+      },
+      async getAllAsync<T>(sql: string, ...p: Array<string | number | null>) {
+        return file.prepare(sql).all(...p) as T[];
+      },
+    };
+    const first = await SqliteStore.open(db);
+    const box = new Outbox(first, { ownerId: AMA, lite: true });
+    await box.add({ type: 'phrase.saved', subject: subject(1), priority: 'essential', payload: { text: 'Akwaaba' } });
+    await first.put('drafts', 'd1', { text: 'half' });
+    const again = await SqliteStore.open(db);
+    expect((await new Outbox(again, { ownerId: AMA, lite: true }).list()).map((o) => o.payload)).toEqual([{ text: 'Akwaaba' }]);
+    expect(await again.get('drafts', 'd1')).toEqual({ text: 'half' });
+    await again.delete('drafts', 'd1');
+    expect(await again.get('drafts', 'd1')).toBeUndefined();
+    await expect(again.get('nope' as never, 'x')).rejects.toThrow(/Unknown table/);
+  });
+
   it('keeps the outbox in IndexedDB as yuhshi.db and survives a reopen (closing the app)', async () => {
     const first = await IdbStore.open();
     const box = new Outbox(first, { ownerId: AMA, lite: false });

@@ -1,4 +1,5 @@
-import { countries, coverage } from '@yuhshi/registers';
+import { countries } from '@yuhshi/registers';
+import { coverage } from '@yuhshi/registers/partners';
 import { countryName, type Connector } from './model';
 
 /** All 195 countries, sorted by English name. */

@@ -42,11 +42,14 @@ export function Button({
       style={({ pressed }) => ({
         minHeight: buttonHeight[size],
         paddingHorizontal: size === 'md' ? space.xl : space.lg,
-        borderRadius: radius.full,
+        // xl is half the 48 px height: a pill on one line that stays a rounded box when large text wraps.
+        borderRadius: radius.xl,
         borderWidth: variant === 'secondary' ? borderWidth.control : 0,
         borderColor: c.border,
         backgroundColor: c.background,
         alignSelf: fullWidth ? 'stretch' : 'flex-start',
+        maxWidth: '100%',
+        paddingVertical: space.sm,
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'row',
@@ -60,8 +63,8 @@ export function Button({
       ) : icon ? (
         <Icon name={icon} size={20} color={c.text} />
       ) : null}
-      <View>
-        <Text variant={size === 'md' ? 'label.button' : 'label.buttonSmall'} color={c.text} numberOfLines={2}>
+      <View style={{ flexShrink: 1 }}>
+        <Text variant={size === 'md' ? 'label.button' : 'label.buttonSmall'} color={c.text} align="center">
           {label}
         </Text>
       </View>

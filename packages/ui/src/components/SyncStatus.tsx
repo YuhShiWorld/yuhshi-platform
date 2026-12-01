@@ -30,7 +30,7 @@ export function SyncStatus({ state, label }: SyncStatusProps) {
       testID={`sync-${state}`}
     >
       <Icon name={spec.icon} size={16} color={color} />
-      <Text variant="meta.timestamp" color={color}>{text}</Text>
+      <Text variant="meta.timestamp" color={color} style={{ flexShrink: 1 }}>{text}</Text>
     </View>
   );
 }
