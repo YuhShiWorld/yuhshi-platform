@@ -103,11 +103,11 @@ export function identityModule(ctx: AppContext) {
     app.get('/v1/me', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const me = (await ctx.db.query<{ age_checked_at: string | null; name: string | null }>(
-        "SELECT u.age_checked_at, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",
+      const me = (await ctx.db.query<{ age_checked_at: string | null; name: string | null; display_name: string | null; real_name: string | null }>(
+        "SELECT u.age_checked_at, u.display_name, u.real_name, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",
         [userId],
       ))[0];
-      return reply.send({ ok: true, userId, username: me?.name ?? null, ageChecked: Boolean(me?.age_checked_at) });
+      return reply.send({ ok: true, userId, username: me?.name ?? null, displayName: me?.display_name ?? null, namesSet: Boolean(me?.real_name && me?.display_name), ageChecked: Boolean(me?.age_checked_at) });
     });
   };
 }

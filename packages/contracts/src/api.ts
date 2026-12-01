@@ -25,6 +25,8 @@ export const errorCodes = {
   unavailableByLaw: { status: 451, retryable: false },
   /** Contact with other people needs a passed age check first (L4). */
   ageCheckNeeded: { status: 403, retryable: false },
+  /** Contact with other people needs a real name and display name first (L19). */
+  namesNeeded: { status: 403, retryable: false },
   unavailable: { status: 503, retryable: true },
   internal: { status: 500, retryable: true },
 } as const;

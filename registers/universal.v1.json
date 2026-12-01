@@ -56,7 +56,7 @@
   },
   {
    "id": "ways-in",
-   "rule": "Every way in comes from registers/ways-in.v1.json: Yuhshi's own first, then or, then Google, Microsoft and Apple; the same steps for all (confirmed email, username, age check before contact); no phone or text code required; no legal name; matching by the provider's permanent number, never by email; nothing joined automatically; only name and email asked for."
+   "rule": "Every way in comes from registers/ways-in.v1.json: Yuhshi's own first, then or, then Google, Microsoft and Apple; the same steps for all (confirmed email, real name and display name, username, age check before contact); no phone or text code required; the real name is never shown to other members, searchable, indexed, in YuhAPI or in the event log, and used only where the law or payments require it; matching by the provider's permanent number, never by email; nothing joined automatically; only name and email asked of providers."
   },
   {
    "id": "orders",

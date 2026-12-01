@@ -1,14 +1,54 @@
 {
  "version": 1,
- "source": "Yuhshi Outside Sign-In Framework (https://claude.ai/artifact/PTouQsh2NPysN5gfXuW8TC), fitted in its section 7; Master Blueprint L4, L14, L17. Every way into Yuhshi, in display order, with the same steps for all.",
+ "source": "Yuhshi Outside Sign-In Framework (https://claude.ai/artifact/PTouQsh2NPysN5gfXuW8TC), fitted in its section 7; Master Blueprint L4, L14, L17, L19 (real name private, display name public). Every way into Yuhshi, in display order, with the same steps for all.",
  "steps": [
   "confirmed-email",
+  "real-name-and-display-name",
   "username",
   "age-check-before-contact"
  ],
  "phoneRequired": false,
  "textCodes": false,
- "legalName": false,
+ "realName": {
+  "required": true,
+  "askedAtSignUp": true,
+  "shownToOthers": false,
+  "searchable": false,
+  "indexed": false,
+  "inYuhApi": false,
+  "inEventLog": false,
+  "idDocumentStored": false,
+  "verifiedBy": "licensed-partners-only-where-money-requires",
+  "usedOnlyFor": [
+   "payment-partner-checks",
+   "seller-identity-checks",
+   "payouts",
+   "tax-reports",
+   "invoices-where-law-requires",
+   "legal-requests-with-valid-process",
+   "account-recovery"
+  ],
+  "changeEveryDays": 30,
+  "providerNamePrefills": true,
+  "label": {
+   "en": "Your real name"
+  },
+  "hint": {
+   "en": "As on your documents. Only used where the law or payments require it. Never shown to anyone."
+  }
+ },
+ "displayName": {
+  "required": true,
+  "public": true,
+  "nicknamesAllowed": true,
+  "contactDetailsRefused": true,
+  "label": {
+   "en": "Name people see"
+  },
+  "hint": {
+   "en": "Your first name, a nickname or any name you like."
+  }
+ },
  "own": [
   {
    "id": "email-link",

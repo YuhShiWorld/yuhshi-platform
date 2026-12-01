@@ -24,6 +24,7 @@ export const eventCatalog = {
   'age.signal_recorded': { version: 1, origin: 'server', module: 'identity', description: "An age band from the phone's store signal was recorded; opens solo features only (never a birth date)." },
   'age.check_passed': { version: 1, origin: 'server', module: 'identity', description: 'The account passed one highly effective age check (L4); only adult yes, method and date are kept. Required before any match, exchange or message.' },
   'username.claimed': { version: 1, origin: 'server', module: 'identity', description: 'The server gave a free username or handle to its owner.' },
+  'names.set': { version: 1, origin: 'server', module: 'identity', description: 'A person set or changed their display name or real name. The payload says which, never the real name itself.' },
   'username.changed': { version: 1, origin: 'server', module: 'identity', description: 'A username changed (at most once every 30 days); the old one stays reserved to the same owner and redirects.' },
   'profile.updated': { version: 1, origin: 'device', module: 'identity', description: 'The person changed their own profile.' },
   'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a Yuhshi (exchange).' },
