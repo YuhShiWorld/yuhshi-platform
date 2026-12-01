@@ -4,10 +4,10 @@ import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAG
 import { iconNames } from '@yuhshi/icons';
 import {
   addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders,
-  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, partners, partnerFor,
+  search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, partners, partnerFor, connectors,
 } from '../src/index';
 
-const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners };
+const allRegisters = { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
@@ -387,5 +387,23 @@ describe('founding partners (D4)', () => {
     const pay = partners.roles.find((r) => r.id === 'payments')!;
     expect(pay).toMatchObject({ holdsMoney: 'partner', yuhshiHoldsFunds: false });
     expect(partners.roles.find((r) => r.id === 'text-and-ussd')).toMatchObject({ signInCodes: false });
+  });
+});
+
+describe('connections register (owner request 2026-12-01)', () => {
+  it('lists every chosen partner with its fields, apply and docs links and coverage', () => {
+    const ids = new Set(connectors.connectors.map((c) => c.name));
+    for (const role of partners.roles) {
+      for (const p of ('partners' in role ? role.partners : []) as Array<{ name: string }>) expect(ids.has(p.name), p.name).toBe(true);
+    }
+    for (const c of connectors.connectors) {
+      expect(c.apply, c.id).toMatch(/^https:\/\//);
+      expect(c.docs, c.id).toMatch(/^https:\/\//);
+      expect(new Set(c.fields.map((f) => f.id)).size, c.id).toBe(c.fields.length);
+      if (c.countries !== 'global') for (const k of c.countries as string[]) expect(k, c.id).toMatch(/^[A-Z]{2}$/);
+    }
+  });
+  it('keeps keys in the vault only, staff only, live only after a passing test', () => {
+    expect(connectors.rules).toEqual({ liveNeedsPassedTest: true, countriesMustBeCovered: true, staffOnly: true, everyChangeLogged: true, secretsNeverShownAgain: true });
   });
 });

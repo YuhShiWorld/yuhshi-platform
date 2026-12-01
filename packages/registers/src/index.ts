@@ -19,8 +19,9 @@ import countries from '../../../registers/countries.v1.json';
 import waysIn from '../../../registers/ways-in.v1.json';
 import orders from '../../../registers/orders.v1.json';
 import partners from '../../../registers/partners.v1.json';
+import connectors from '../../../registers/connectors.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors };
 
 export type NameEntry = (typeof names.names)[number];
 export type CatalogItem = (typeof catalog.items)[number] & { name?: string; label?: string };
@@ -193,3 +194,5 @@ export function partnerFor(role: string, country: string): string | undefined {
   const c = country.toUpperCase();
   return (list.find((p) => p.primary && p.countries.includes(c)) ?? list.find((p) => p.countries.includes(c)))?.name;
 }
+
+export type Connector = (typeof connectors.connectors)[number];

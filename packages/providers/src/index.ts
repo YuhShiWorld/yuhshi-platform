@@ -2,6 +2,8 @@ export * from './email';
 export * from './age';
 export * from './payments';
 export * from './messaging';
+export * from './vault';
+export * from './connection-tests';
 
 import type { EmailProvider } from './email';
 import type { AgeCheckProvider } from './age';
