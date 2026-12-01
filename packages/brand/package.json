@@ -1,0 +1,43 @@
+{
+  "name": "@yuhshi/brand",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "description": "Yuhshi logo, emblem and wordmark masters (Master Blueprint 16.15) with the rule that picks the right one for each place and size. Synced from YuhshiWorld/yuhshi-icons by scripts/sync-brand.py.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  },
+  "yuhshiIconsCommit": "2bbebbad93030c645efbd5151d9a3a1960004f5c",
+  "exports": {
+    ".": "./src/index.ts",
+    "./svg/logo-light": "./src/svg/logo-light.ts",
+    "./svg/logo-dark": "./src/svg/logo-dark.ts",
+    "./svg/logo-contrast-light": "./src/svg/logo-contrast-light.ts",
+    "./svg/logo-contrast-dark": "./src/svg/logo-contrast-dark.ts",
+    "./svg/logo-mono": "./src/svg/logo-mono.ts",
+    "./svg/emblem-light": "./src/svg/emblem-light.ts",
+    "./svg/emblem-dark": "./src/svg/emblem-dark.ts",
+    "./svg/emblem-contrast-light": "./src/svg/emblem-contrast-light.ts",
+    "./svg/emblem-contrast-dark": "./src/svg/emblem-contrast-dark.ts",
+    "./svg/emblem-mono": "./src/svg/emblem-mono.ts",
+    "./svg/emblem-small-light": "./src/svg/emblem-small-light.ts",
+    "./svg/emblem-small-dark": "./src/svg/emblem-small-dark.ts",
+    "./svg/emblem-small-contrast-light": "./src/svg/emblem-small-contrast-light.ts",
+    "./svg/emblem-small-contrast-dark": "./src/svg/emblem-small-contrast-dark.ts",
+    "./svg/emblem-small-mono": "./src/svg/emblem-small-mono.ts",
+    "./svg/wordmark-light": "./src/svg/wordmark-light.ts",
+    "./svg/wordmark-dark": "./src/svg/wordmark-dark.ts",
+    "./svg/wordmark-contrast-light": "./src/svg/wordmark-contrast-light.ts",
+    "./svg/wordmark-contrast-dark": "./src/svg/wordmark-contrast-dark.ts",
+    "./svg/wordmark-mono": "./src/svg/wordmark-mono.ts"
+  }
+}

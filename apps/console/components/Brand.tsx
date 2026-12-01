@@ -1,0 +1,28 @@
+import { svg as logoLight } from '@yuhshi/brand/svg/logo-light';
+import { svg as logoDark } from '@yuhshi/brand/svg/logo-dark';
+import { svg as emblemLight } from '@yuhshi/brand/svg/emblem-light';
+import { svg as emblemDark } from '@yuhshi/brand/svg/emblem-dark';
+
+/** The drawing only: the official file with its own title removed, because the lockup carries the name. */
+const plain = (xml: string) => xml.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"').replace(/<title>[^<]*<\/title>/, '');
+
+/**
+ * The staff console's header lockup: the official Yuhshi logo (Master Blueprint 16.15), the light or dark file by
+ * the screen's theme, and the emblem alone where the full logo would be narrower than 96 px. Never redrawn,
+ * never mirrored. A thin divider separates it from the area name, so the area never reads as part of the logo.
+ */
+export function Brand({ area }: { area: string }) {
+  return (
+    <a className="brand" href="/staff" aria-label={`Yuhshi staff, ${area}`}>
+      <span className="logo logo-full logo-light" dangerouslySetInnerHTML={{ __html: plain(logoLight) }} />
+      <span className="logo logo-full logo-dark" dangerouslySetInnerHTML={{ __html: plain(logoDark) }} />
+      <span className="logo logo-emblem logo-light" dangerouslySetInnerHTML={{ __html: plain(emblemLight) }} />
+      <span className="logo logo-emblem logo-dark" dangerouslySetInnerHTML={{ __html: plain(emblemDark) }} />
+      <span className="brand-divider" aria-hidden="true" />
+      <span className="brand-area">
+        <span className="brand-staff">Staff</span>
+        <span className="brand-name">{area}</span>
+      </span>
+    </a>
+  );
+}

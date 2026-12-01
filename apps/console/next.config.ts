@@ -9,7 +9,7 @@ const api = process.env.YUHSHI_API_ORIGIN;
 
 const config: NextConfig = {
   basePath: '/staff',
-  transpilePackages: ['@yuhshi/tokens', '@yuhshi/registers', '@yuhshi/icons'],
+  transpilePackages: ['@yuhshi/tokens', '@yuhshi/registers', '@yuhshi/icons', '@yuhshi/brand'],
   poweredByHeader: false,
   async rewrites() {
     if (!api) return [];

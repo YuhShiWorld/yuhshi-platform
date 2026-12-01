@@ -40,12 +40,15 @@ a.primary, button.primary { background: var(--yh-brand-fill); color: var(--yh-br
 button.primary[disabled] { opacity: 0.6; cursor: progress; }
 a.secondary { color: var(--yh-brand-text); border: 1.5px solid var(--yh-border-control); }
 
-.steps, .promises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-space-lg); grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.steps, .promises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-space-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .steps li, .promises li { background: var(--yh-background-card); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-radius-lg); padding: var(--yh-space-xl); display: grid; gap: var(--yh-space-sm); align-content: start; }
 .steps p, .promises p { color: var(--yh-text-secondary); }
 .num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--yh-connection-fill); color: var(--yh-connection-on-fill); font-weight: 700; }
 
-.pledge { display: grid; gap: var(--yh-space-lg); max-width: 32rem; }
+.pledge { display: grid; gap: var(--yh-space-lg); max-width: 32rem; min-width: 0; }
+/* Long country names never widen the form past the screen. */
+.pledge > *, .pledge label { min-width: 0; }
+.pledge select, .pledge input:not([type='checkbox']) { width: 100%; max-width: 100%; min-width: 0; }
 .field { display: grid; gap: var(--yh-space-xs); }
 label { font-weight: 500; }
 select, input[type='email'] {
@@ -62,10 +65,14 @@ select, input[type='email'] {
 
 .foot { padding: var(--yh-space-xxxl) clamp(1rem, 5vw, 4rem); display: grid; gap: var(--yh-space-lg); border-top: 1px solid var(--yh-border-subtle); }
 .foot-logo { justify-self: start; }
-.top img, .foot-logo img { height: 2.25rem; width: auto; }
+.top img, .foot-logo img { height: 2.25rem; width: auto; flex: none; }
+.top > a:first-child { flex: none; line-height: 0; }
+/* The header button never breaks over lines; on narrow screens the same button opens the hero instead. */
+.top .secondary { white-space: nowrap; }
+@media (max-width: 26rem) { .top .secondary { display: none; } }
 .foot-logo img { height: 2rem; }
 .tagline { font-weight: 600; }
-.foot-columns { display: grid; gap: var(--yh-space-xl); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.foot-columns { display: grid; gap: var(--yh-space-xl); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .foot-columns h2 { font-size: var(--yh-type-label-control-size); }
 .foot-columns ul, .legal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--yh-space-xs) var(--yh-space-lg); }
 .foot-columns ul { flex-direction: column; }
@@ -107,3 +114,5 @@ select, input[type='email'] {
 .fact-list code { overflow-wrap: anywhere; }
 .note { color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); }
 @media (max-width: 30rem) { .store-item dl, .facts dl { grid-template-columns: 1fr; } .store-item dd, .facts dd { margin-block-end: var(--yh-space-xs); } }
+/* Term and value side by side only when there is room; stacked on narrow screens and at large text. */
+@media (max-width: 30rem) { .facts dl, .store-item dl { grid-template-columns: 1fr; } }

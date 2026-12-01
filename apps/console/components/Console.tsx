@@ -7,6 +7,7 @@ import { SignIn } from './SignIn';
 import { PartnersView } from './PartnersView';
 import { CountryView } from './CountryView';
 import { SafetyView } from './SafetyView';
+import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
 type Tab = 'partners' | 'country' | 'reports' | 'appeals';
@@ -126,13 +127,7 @@ export function Console() {
         Skip to content
       </a>
       <header className="bar">
-        <div className="brand">
-          <img src="/staff/yuhshi-favicon-light.svg" alt="" width={28} height={28} />
-          <span>
-            <strong>Yuhshi staff</strong>
-            <span className="muted"> · {ALL_TABS.find((t) => t.id === tab)?.area}</span>
-          </span>
-        </div>
+        <Brand area={ALL_TABS.find((t) => t.id === tab)?.area ?? 'Console'} />
         <button type="button" className="button quiet" onClick={() => void signOut()}>
           Sign out
         </button>
