@@ -1,0 +1,199 @@
+{
+ "version": 1,
+ "source": "Yuhshi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
+ "tabs": [
+  "world",
+  "discover",
+  "yuhshi",
+  "phrasebook",
+  "profile"
+ ],
+ "kinds": [
+  "tab-home",
+  "screen",
+  "sheet",
+  "dialog",
+  "flow-step",
+  "flow-result",
+  "live",
+  "public-page"
+ ],
+ "backs": [
+  "none",
+  "pop",
+  "parent",
+  "close",
+  "confirm-then-leave",
+  "minimise"
+ ],
+ "historyPerTab": 50,
+ "targets": {
+  "backMs": 100,
+  "tabSwitchMs": 150,
+  "motionMaxMs": 300,
+  "backControlMinPt": 48
+ },
+ "basicPhone": {
+  "back": "0",
+  "mainMenu": "00",
+  "textWords": {
+   "en": [
+    "BACK",
+    "MENU"
+   ]
+  }
+ },
+ "words": {
+  "back": {
+   "en": "Back"
+  },
+  "backTo": {
+   "en": "Back to {screen}"
+  }
+ },
+ "screens": [
+  {
+   "id": "tab.world",
+   "kind": "tab-home",
+   "tab": "world",
+   "parent": null,
+   "title": {
+    "en": "World"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "planned"
+  },
+  {
+   "id": "tab.discover",
+   "kind": "tab-home",
+   "tab": "discover",
+   "parent": null,
+   "title": {
+    "en": "Discover"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "planned"
+  },
+  {
+   "id": "tab.yuhshi",
+   "kind": "tab-home",
+   "tab": "yuhshi",
+   "parent": null,
+   "title": {
+    "en": "Yuhshi"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "planned"
+  },
+  {
+   "id": "tab.phrasebook",
+   "kind": "tab-home",
+   "tab": "phrasebook",
+   "parent": null,
+   "title": {
+    "en": "Phrasebook"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "planned"
+  },
+  {
+   "id": "tab.profile",
+   "kind": "tab-home",
+   "tab": "profile",
+   "parent": null,
+   "title": {
+    "en": "Profile"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "planned"
+  },
+  {
+   "id": "home",
+   "kind": "public-page",
+   "tab": null,
+   "parent": null,
+   "title": {
+    "en": "Home"
+   },
+   "back": "none",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "facts",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Facts"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "contact",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Contact"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "planned"
+  }
+ ]
+}

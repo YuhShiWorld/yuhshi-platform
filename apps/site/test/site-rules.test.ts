@@ -45,6 +45,14 @@ describe('site source', () => {
       expect(text, p).not.toMatch(/document\.cookie|localStorage|sessionStorage|indexedDB|next\/headers|set-cookie/i);
     }
   });
+  it('gives every page below Home a Back link and breadcrumbs to its parent (L16, no dead ends)', () => {
+    const pages = source.filter(({ p }) => /app\/\[lang\]\/[^/]+\/page\.tsx$/.test(p));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const { p, text } of pages) {
+      expect(text, p).toMatch(/<BackLink pageId=/);
+      expect(text, p).toMatch(/<Breadcrumbs pageId=/);
+    }
+  });
   it('loads no third-party scripts', () => {
     for (const { p, text } of source) expect(text, p).not.toMatch(/<script[^>]+src=["']https?:/);
   });

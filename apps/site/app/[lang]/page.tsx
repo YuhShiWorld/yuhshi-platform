@@ -34,7 +34,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         Skip to content
       </a>
       <header className="top">
-        <a href={href('home', lang)}>
+        <a href={href('home', lang)} aria-label="Yuhshi, Home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
             <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />

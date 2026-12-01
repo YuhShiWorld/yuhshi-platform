@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { planPrices, TAGLINE } from '@yuhshi/contracts';
 import { countryName } from '@yuhshi/geo';
 import { company, divisions, href, names } from '@yuhshi/registers';
+import { BackLink } from '../../../components/BackLink';
 import { Breadcrumbs } from '../../../components/Breadcrumbs';
 import { Footer } from '../../../components/Footer';
 import { metadataFor, structuredData } from '../../../lib/seo';
@@ -29,7 +30,7 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
         Skip to content
       </a>
       <header className="top">
-        <a href={href('home', lang)}>
+        <a href={href('home', lang)} aria-label="Yuhshi, Home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
             <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
@@ -38,6 +39,7 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
       </header>
       <main id="main">
         <section className="facts" aria-labelledby="facts-title">
+          <BackLink pageId="facts" lang={lang} />
           <Breadcrumbs pageId="facts" lang={lang} />
           <h1 id="facts-title">Facts about Yuhshi</h1>
           <dl>

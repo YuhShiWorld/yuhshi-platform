@@ -13,6 +13,7 @@
   "dependencies": {
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/geo": "workspace:*",
+    "@yuhshi/icons": "workspace:*",
     "@yuhshi/registers": "workspace:*",
     "@yuhshi/tokens": "workspace:*",
     "next": "16.4.6",

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { contacts, href, isLive } from '@yuhshi/registers';
+import { BackLink } from '../../../components/BackLink';
 import { Breadcrumbs } from '../../../components/Breadcrumbs';
 import { Footer } from '../../../components/Footer';
 import { metadataFor, structuredData } from '../../../lib/seo';
@@ -37,6 +38,7 @@ export default async function Contact({ params }: { params: Promise<{ lang: stri
       </header>
       <main id="main">
         <section className="facts" aria-labelledby="contact-title">
+          <BackLink pageId="contact" lang={lang} />
           <Breadcrumbs pageId="contact" lang={lang} />
           <h1 id="contact-title">Contact Yuhshi</h1>
           {Object.entries(groups).map(([id, label]) => {
