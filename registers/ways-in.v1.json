@@ -90,7 +90,8 @@
    "match": "sub",
    "emailVerifiedSkipsLink": true,
    "keepToken": false,
-   "status": "practice"
+   "status": "ready-for-keys",
+   "connector": "google-signin"
   },
   {
    "id": "microsoft",
@@ -101,7 +102,8 @@
    "match": "oid+tid",
    "emailVerifiedSkipsLink": false,
    "keepToken": false,
-   "status": "practice"
+   "status": "ready-for-keys",
+   "connector": "microsoft-signin"
   },
   {
    "id": "apple",
@@ -111,8 +113,9 @@
    "protocol": "oidc",
    "match": "sub",
    "emailVerifiedSkipsLink": true,
-   "keepToken": "encrypted-for-revocation",
-   "status": "practice"
+   "keepToken": "sealed-for-revocation",
+   "status": "ready-for-keys",
+   "connector": "apple-signin"
   }
  ],
  "scopes": [

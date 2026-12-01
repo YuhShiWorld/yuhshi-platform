@@ -1431,6 +1431,103 @@
     "PS"
    ],
    "coverage": "worldwide"
+  },
+  {
+   "id": "google-signin",
+   "name": "Sign in with Google",
+   "roles": [
+    "sign-in"
+   ],
+   "status": "ready",
+   "countries": "global",
+   "integration": "oidc",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "OAuth client ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "OAuth client secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://console.cloud.google.com/apis/credentials",
+   "docs": "https://developers.google.com/identity/openid-connect/openid-connect",
+   "test": "manual",
+   "note": "Create a Web client in CruxOmni Group's Google Cloud project. Authorised redirect address: https://app.yuhshi.com/v1/auth/outside/google/callback. Ask only for openid, email and profile."
+  },
+  {
+   "id": "microsoft-signin",
+   "name": "Sign in with Microsoft",
+   "roles": [
+    "sign-in"
+   ],
+   "status": "ready",
+   "countries": "global",
+   "integration": "oidc",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "Application (client) ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "Client secret value",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://entra.microsoft.com",
+   "docs": "https://learn.microsoft.com/entra/identity-platform/v2-protocols-oidc",
+   "test": "manual",
+   "note": "Register an app for personal and work accounts in CruxOmni Group's Microsoft Entra. Redirect address: https://app.yuhshi.com/v1/auth/outside/microsoft/callback. Ask only for openid, email and profile."
+  },
+  {
+   "id": "apple-signin",
+   "name": "Sign in with Apple",
+   "roles": [
+    "sign-in"
+   ],
+   "status": "ready",
+   "countries": "global",
+   "integration": "oidc",
+   "fields": [
+    {
+     "id": "servicesId",
+     "label": "Services ID",
+     "secret": false
+    },
+    {
+     "id": "teamId",
+     "label": "Team ID",
+     "secret": false
+    },
+    {
+     "id": "keyId",
+     "label": "Key ID",
+     "secret": false
+    },
+    {
+     "id": "privateKey",
+     "label": "Private key (.p8 contents)",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": true,
+   "sandbox": false,
+   "apply": "https://developer.apple.com/account/resources/identifiers/list/serviceId",
+   "docs": "https://developer.apple.com/documentation/sign_in_with_apple",
+   "test": "manual",
+   "note": "Needs the Apple Developer account in CruxOmni Group's name (G1). Return address: https://app.yuhshi.com/v1/auth/outside/apple/callback. Apple's token is kept sealed only to revoke it when someone disconnects or deletes their account."
   }
  ],
  "webhookBase": "https://api.yuhshi.com/webhooks"

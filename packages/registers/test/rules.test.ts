@@ -327,7 +327,8 @@ describe('rule "ways-in" (Outside Sign-In Framework, L17)', () => {
     for (const p of waysIn.outside) {
       expect(p.protocol, p.id).toBe('oidc');
       expect(p.match, p.id).not.toMatch(/email/);
-      expect(['practice', 'live'], p.id).toContain(p.status);
+      expect(['practice', 'ready-for-keys', 'live'], p.id).toContain(p.status);
+      expect(connectors.connectors.some((c) => c.id === `${p.id}-signin`), p.id).toBe(true);
     }
     expect(waysIn.outside.find((p) => p.id === 'microsoft')!.emailVerifiedSkipsLink).toBe(false);
     expect(waysIn.outside.filter((p) => p.keepToken).map((p) => p.id)).toEqual(['apple']);

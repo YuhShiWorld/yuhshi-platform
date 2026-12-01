@@ -10,6 +10,8 @@ import { ageModule } from './modules/age';
 import { namesModule } from './modules/names';
 import { connectionsModule } from './modules/connections';
 import { passkeysModule } from './modules/passkeys';
+import { outsideModule } from './modules/outside';
+import type { HttpFetch } from './oidc';
 import { realWebAuthn, type WebAuthn } from './webauthn';
 
 export interface AppOptions {
@@ -27,6 +29,10 @@ export interface AppOptions {
   fetch?: Fetch;
   /** Passkeys; production uses @simplewebauthn/server for yuhshi.com. */
   webauthn?: WebAuthn;
+  /** Which partner keys this server uses from the vault: test (sandbox) or live. */
+  environment?: 'test' | 'live';
+  /** Full HTTP for sign-in partners (Google, Microsoft, Apple); tests pass a fake. */
+  httpFetch?: HttpFetch;
 }
 
 export interface AppContext extends Required<Omit<AppOptions, 'logger'>> {}
@@ -42,7 +48,11 @@ export function fail(reply: FastifyReply, code: ErrorCode, message: string, extr
  * own routes; modules talk through the event log, never through each other's tables.
  */
 export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 256 * 1024 });
+  // Logs keep only the path: sign-in codes, states and tokens in query strings never reach a log (L21, G5).
+  const app = Fastify({
+    logger: opts.logger ? { serializers: { req: (r: { method: string; url: string }) => ({ method: r.method, path: r.url.split('?')[0] }) } } : false,
+    bodyLimit: 256 * 1024,
+  });
   const ctx: AppContext = {
     db: opts.db,
     providers: opts.providers,
@@ -51,6 +61,8 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
     vault: opts.vault ?? new MemoryVault(),
     ownerUserIds: opts.ownerUserIds ?? [],
     fetch: opts.fetch ?? ((url, init) => fetch(url, init)),
+    environment: opts.environment ?? 'test',
+    httpFetch: opts.httpFetch ?? ((url, init) => fetch(url, init)),
     webauthn:
       opts.webauthn ??
       (() => {
@@ -75,6 +87,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(platformModule(ctx));
   await app.register(identityModule(ctx));
   await app.register(passkeysModule(ctx));
+  await app.register(outsideModule(ctx));
   await app.register(usernamesModule(ctx));
   await app.register(ageModule(ctx));
   await app.register(namesModule(ctx));

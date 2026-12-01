@@ -27,6 +27,7 @@ export const idPrefixes = {
   ageCheck: 'agc',
   approval: 'apr',
   challenge: 'chl',
+  signInFlow: 'sif',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

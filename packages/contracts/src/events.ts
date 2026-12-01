@@ -27,6 +27,8 @@ export const eventCatalog = {
   'connection.changed': { version: 1, origin: 'server', module: 'platform', description: 'Staff added keys to, tested, or switched countries on a partner connection. Never contains a key.' },
   'passkey.added': { version: 1, origin: 'server', module: 'identity', description: 'A passkey was added to an account (only its name is recorded).' },
   'passkey.removed': { version: 1, origin: 'server', module: 'identity', description: 'A passkey was removed from an account.' },
+  'outside.linked': { version: 1, origin: 'server', module: 'identity', description: 'Google, Microsoft or Apple sign-in was connected to an account (L17). Records only which provider.' },
+  'outside.unlinked': { version: 1, origin: 'server', module: 'identity', description: 'Google, Microsoft or Apple sign-in was removed from an account (L17). Records only which provider.' },
   'names.set': { version: 1, origin: 'server', module: 'identity', description: 'A person set or changed their display name or real name. The payload says which, never the real name itself.' },
   'username.changed': { version: 1, origin: 'server', module: 'identity', description: 'A username changed (at most once every 30 days); the old one stays reserved to the same owner and redirects.' },
   'profile.updated': { version: 1, origin: 'device', module: 'identity', description: 'The person changed their own profile.' },
