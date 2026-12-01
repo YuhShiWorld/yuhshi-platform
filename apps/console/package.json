@@ -1,0 +1,29 @@
+{
+  "name": "@yuhshi/console",
+  "version": "0.1.0",
+  "description": "Yuhshi staff console (private side): Connections for partner keys, tests, countries and go-live (L21). Served at app.yuhshi.com/staff, staff only, passkey sign-in.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "next build"
+  },
+  "dependencies": {
+    "@yuhshi/icons": "workspace:*",
+    "@yuhshi/registers": "workspace:*",
+    "@yuhshi/tokens": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "~19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@yuhshi/contracts": "workspace:*",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  }
+}
