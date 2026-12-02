@@ -250,7 +250,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   async function send(step: 'share' | 'try') {
     if (!words.trim() && !card && !photo && !voice && !video) return setProblem(w.t('yuhshi.sendFirst'));
     setProblem(null);
-    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed } : {}) })) {
+    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed, saveOk } : {}) })) {
       setSent(step);
       setWords('');
       setCard(null);
@@ -295,17 +295,26 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 username={t.by === 'me' ? (snap.me?.username ?? null) : (x.partner?.username ?? null)}
               />
             ) : null}
-            {t.by === 'me' && t.photo ? (
+            {t.by === 'me' && (t.photo || t.video) ? (
               <Check
                 flush
-                label={w.t('save.letThem', { name: who })}
+                label={w.t(t.video && !t.photo ? 'save.letThemVideo' : 'save.letThem', { name: who })}
                 checked={Boolean(t.saveOk)}
                 onChange={(on) => void op(on ? 'consent.given' : 'consent.withdrawn', { about: 'save', exchangeId: x.id, step: t.step })}
                 testID={`save-ok-${x.id}-${t.step}`}
               />
             ) : null}
             {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} /> : null}
-            {t.video ? <TurnVideo exchangeId={x.id} video={t.video} own={t.by === 'me'} /> : null}
+            {t.video ? (
+              <TurnVideo
+                exchangeId={x.id}
+                video={t.video}
+                own={t.by === 'me'}
+                canSave={t.by === 'me' || Boolean(t.saveOk)}
+                username={t.by === 'me' ? (snap.me?.username ?? null) : (x.partner?.username ?? null)}
+                codes={(t.by === 'me' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
+              />
+            ) : null}
           </View>
         ))}
         {x.status === 'matching' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.lookingUntil', { date: w.date(x.dueAt) })}</Text> : null}
@@ -319,7 +328,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
               <VideoButton exchangeId={x.id} onAdded={(v) => setVideo(v.id)} />
             </View>
             {video ? <Check flush label={w.t('turn.markSigned')} checked={signed} onChange={setSigned} testID={`signed-new-${x.id}`} /> : null}
-            {photo ? <Check flush label={w.t('save.letThem', { name: who })} checked={saveOk} onChange={setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
+            {photo || video ? <Check flush label={w.t(video && !photo ? 'save.letThemVideo' : 'save.letThem', { name: who })} checked={saveOk} onChange={setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
             <View style={{ gap: space.xs }}>
               <Text variant="label.control">{w.t('yuhshi.cards')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">

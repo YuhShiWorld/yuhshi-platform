@@ -101,3 +101,17 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Videos playing by surprise | Members, people nearby | Nothing plays by itself or loops; the person presses play; full-screen and sound controls are the device's own |
 | Sign language missed | Deaf and hard-of-hearing members | The sender can mark a video as sign language; the other person sees "In sign language" in words, also read by screen readers, before and after it is checked |
 | Layout breaking at large text or right to left | Members using 200% text or Arabic | The player takes the video's own shape and never grows taller than 480 points; every new state is in `checks/l20.py` (sending, added, checking, shown, signed) |
+
+## Safety risk assessment (S1): the video editor and saving videos (L27, L22, W6.4)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Editing around the safety check | Members | The edited video is a fresh file and goes through the same server intake and frame scan as any video turn; nothing is sent until "Use this video" |
+| Hidden data in the result | Members | Every frame is painted again and encoded fresh, and the MP4 is written new; nothing from the original file is copied, so no location, device or account data can be in it (sending and saving alike) |
+| A saved video passed off as someone else's, or without consent | Members | Saved videos always carry the moving Orbit Mark with the creator's @username and the end card; the mark can't be switched off on videos; another member's video is offered for saving only when they allowed it for that turn |
+| Fakes of people | Members, the public | The editor only cuts, orders, changes speed, colours the whole picture, adds text and keeps or mutes sound: no face or body reshaping, face swap, voice cloning or changing what someone said |
+| Unfair filters | Members with darker skin | Video uses the same filters as photos, tested in CI on the ten Monk skin tones; nothing lightens skin |
+| Motion that bothers people | Members sensitive to motion | With reduced motion set on the device, the mark fades in and stays still: no glide, breath or trail. The editor never plays by itself |
+| Large text or right to left breaking the editor | Members using 200% text or Arabic | Every control is a labelled button; the preview takes at most half the screen's height; every editor state is in `checks/l20.py` |
+| A heavy page for everyone | Members on Lite and slow data | The editor and the encoder load only when a video is edited or saved, never with the screen |
+| Phones without the encoder yet | Members on phone builds | Until the Yuhshi encoder module runs on real devices, phones send the video as chosen and the Save button is not shown, so there is no dead end |

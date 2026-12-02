@@ -22,7 +22,39 @@
   },
   "lumaThreshold": 0.55,
   "photos": "still mark on by default; the person may switch it off only for a photo that is only theirs (owner, 2026-12-02)",
-  "videos": "moving Orbit Mark and end card on every save, never off (L22)"
+  "videos": "moving Orbit Mark and end card on every save, never off (L22)",
+  "motion": {
+   "locked": "L22: only position, size, tilt and opacity move; the emblem's shapes and colours never change; a curved clockwise glide every 7 s with an 8-degree bank and the Fusion trail; @username under it; a reduced-motion version.",
+   "glideEverySeconds": 7,
+   "bankDegrees": 8,
+   "unfoldSeconds": 0.8,
+   "glideSeconds": 1.6,
+   "glideRadiusOfMark": 0.6,
+   "breathScale": 0.03,
+   "breathSeconds": 3.2,
+   "trail": [
+    "#5141D7",
+    "#7860E8",
+    "#20C6B2"
+   ],
+   "reducedMotion": "fade in, then still: no glide, no breath, no trail",
+   "until": "the timings other than the locked ones are the master session's renderer defaults until the logo session's Orbit Mark animation file arrives (owner item 8); then that file sets them"
+  },
+  "endCard": {
+   "seconds": 2,
+   "shows": [
+    "the emblem in a passport-stamp ring",
+    "@username",
+    "the exchange's country codes when it is a Yuhshi",
+    "yuhshi.com/@username, which the person can hide"
+   ],
+   "until": "a plain layout from the locked emblem and tokens until the logo session's passport-stamp end card arrives (owner item 8)",
+   "never": [
+    "a count of anything",
+    "the gift's value",
+    "a real name"
+   ]
+  }
  },
  "save": {
   "photo": {
@@ -42,6 +74,13 @@
    "web": "the browser's download",
    "android": "the gallery (add-only)",
    "ios": "Photos (add-only)"
+  },
+  "video": {
+   "format": "video/mp4",
+   "shortSidePx": 720,
+   "fps": 30,
+   "videoKbps": 1500,
+   "audioKbps": 64
   }
  },
  "editor": {
@@ -55,8 +94,7 @@
   ],
   "planned": [
    "drawing",
-   "stickers",
-   "video tools (W6.4)"
+   "stickers"
   ],
   "aspects": {
    "exchange": [
@@ -151,6 +189,39 @@
    "voice cloning",
    "paid or ranked effects",
    "anything that hides the Orbit Mark"
-  ]
+  ],
+  "video": {
+   "what": "The video editor (L27, W6.4): trim, split, remove and reorder parts, speed, the same light and Yuhshi filters as photos, captions as text, and sound kept or muted. Every change can be undone, nothing is sent until Done, the original on the phone is never changed; frames of the result are checked by Yuhshi's own scan.",
+   "tools": [
+    "parts",
+    "speed",
+    "light",
+    "filters",
+    "text",
+    "sound"
+   ],
+   "speeds": [
+    0.5,
+    0.75,
+    1,
+    1.25,
+    1.5,
+    2
+   ],
+   "minPartSeconds": 0.5,
+   "maxSeconds": 180,
+   "output": {
+    "shortSidePx": 720,
+    "fps": 30,
+    "videoKbps": 1500,
+    "videoKbpsLite": 1000,
+    "audioKbps": 64
+   },
+   "where": {
+    "web": "WebCodecs in the browser: mp4box.js reads (BSD-3-Clause), mp4-muxer writes (MIT)",
+    "phones": "the Yuhshi encoder module over the phone's own encoders, once phone builds run on real devices; until then a phone sends the video as chosen"
+   },
+   "sound": "kept, sped up or slowed down with its pitch kept, or muted; never music that is not cleared for export (L22)"
+  }
  }
 }

@@ -775,6 +775,18 @@ describe('rule "exchanges" (sections 6 to 9, 14, 20; L4, G9)', () => {
 });
 
 describe('rule "create" (L27, L22)', () => {
+  it('moves the mark on videos only as L22 locks it, with a reduced-motion version, and keeps every video tool free', () => {
+    expect(create.mark.motion.glideEverySeconds).toBe(7);
+    expect(create.mark.motion.bankDegrees).toBe(8);
+    expect(create.mark.motion.locked).toMatch(/only position, size, tilt and opacity/);
+    expect(create.mark.motion.reducedMotion).toMatch(/no glide/);
+    expect(create.mark.videos).toMatch(/never off/);
+    expect(create.mark.endCard.never).toEqual(expect.arrayContaining(['a count of anything', 'a real name']));
+    expect(create.editor.video.speeds[0]).toBe(0.5);
+    expect(create.editor.video.speeds[create.editor.video.speeds.length - 1]).toBe(2);
+    expect(create.editor.video.maxSeconds).toBe(Math.max(...exchanges.lengths.map((l) => l.seconds)));
+    expect(create.editor.video.where.web).toMatch(/BSD-3-Clause.*MIT/);
+  });
   it('keeps the Orbit Mark at the locked size and lets only a person’s own photo go without it', () => {
     expect([create.mark.sizeOfShorterSide, create.mark.minPx, create.mark.maxPx]).toEqual([0.07, 40, 120]);
     expect(create.mark.photos).toMatch(/only theirs/);

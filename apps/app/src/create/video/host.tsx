@@ -1,0 +1,42 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+import type { VideoResult } from './VideoEditor';
+import { PREVIEW } from '../../settings';
+
+/**
+ * Opens the video editor over the whole app (L27, W6.4) and returns the finished video, "as-chosen" to send it
+ * untouched, or null when the person cancels. Web only for now: phones edit through the Yuhshi encoder module once
+ * phone builds run on real devices, and until then send the video as chosen. Loads only the first time it opens.
+ */
+const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m.VideoEditor })));
+type Request = { file: Blob; done: (r: VideoResult | null) => void };
+let show: ((r: Request) => void) | null = null;
+
+export const videoEditorAvailable = () => Platform.OS === 'web' && typeof window !== 'undefined' && 'VideoEncoder' in window;
+
+export function editVideo(file: Blob): Promise<VideoResult | null> {
+  return new Promise((done) => (show && videoEditorAvailable() ? show({ file, done }) : done('as-chosen')));
+}
+
+export function VideoEditorHost({ onOpen }: { onOpen?: (open: boolean) => void }) {
+  const [req, setReq] = useState<Request | null>(null);
+  useEffect(() => onOpen?.(req !== null), [req, onOpen]);
+  useEffect(() => {
+    show = setReq;
+    // Preview builds only: lets the screen checks open the editor without a file picker.
+    if (PREVIEW && typeof window !== 'undefined') (window as unknown as { yuhshiEditVideo?: typeof editVideo }).yuhshiEditVideo = editVideo;
+    return () => {
+      show = null;
+    };
+  }, []);
+  if (!req) return null;
+  const close = (v: VideoResult | null) => {
+    req.done(v);
+    setReq(null);
+  };
+  return (
+    <Suspense fallback={null}>
+      <VideoEditor file={req.file} onDone={close} onCancel={() => close(null)} />
+    </Suspense>
+  );
+}

@@ -11,6 +11,7 @@ import { useApp } from '../context';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
+import { VideoEditorHost } from '../create/video/host';
 import { ConnectionBanner, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
@@ -145,7 +146,9 @@ export function Shell() {
   });
   const [jumping, setJumping] = useState(false);
   // While the photo editor is open, it is the whole screen: the tabs step aside so nothing behind it can be reached.
-  const [editing, setEditing] = useState(false);
+  const [editingPhoto, setEditingPhoto] = useState(false);
+  const [editingVideo, setEditingVideo] = useState(false);
+  const editing = editingPhoto || editingVideo;
   const openJump = useCallback(() => setJumping(true), []);
   useJumpKeys(openJump);
   const visited = useRef(new Set<Tab>([state.tab]));
@@ -270,8 +273,9 @@ export function Shell() {
           />
         ) : null}
       </View>
-      {/* The photo editor covers the whole app, tab bar included, until Done or Cancel. */}
-      <EditorHost onOpen={setEditing} />
+      {/* The photo and video editors cover the whole app, tab bar included, until Done or Cancel. */}
+      <EditorHost onOpen={setEditingPhoto} />
+      <VideoEditorHost onOpen={setEditingVideo} />
     </View>
   );
 }
