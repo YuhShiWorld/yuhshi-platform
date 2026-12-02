@@ -465,6 +465,15 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE sessions ADD COLUMN shared boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    id: '018_shared_phone_sign_in',
+    sql: `
+      -- The shared-phone choice made before a sign-in link or an outside sign-in is kept with it, so the
+      -- session that starts later on that phone is a shared-phone session.
+      ALTER TABLE email_links ADD COLUMN shared boolean NOT NULL DEFAULT false;
+      ALTER TABLE sign_in_flows ADD COLUMN shared boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

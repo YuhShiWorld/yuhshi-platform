@@ -117,7 +117,7 @@ export function outsideModule(ctx: AppContext) {
     });
   }
 
-  async function startFlow(p: OutsideProvider, intent: 'signin' | 'link', userId: string | null, next: string | null, deviceName: string | null) {
+  async function startFlow(p: OutsideProvider, intent: 'signin' | 'link', userId: string | null, next: string | null, deviceName: string | null, shared = false) {
     const c = await creds(p);
     if (!c) return null;
     const now = ctx.now();
@@ -125,9 +125,9 @@ export function outsideModule(ctx: AppContext) {
     const nonce = randomToken();
     const verifier = randomToken(48);
     await ctx.db.query(
-      `INSERT INTO sign_in_flows (id, provider, intent, user_id, state_hash, nonce, code_verifier, next_path, device_name, created_at, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-      [newId('signInFlow', now.getTime()), p, intent, userId, hashToken(state), nonce, verifier, next, deviceName, now.toISOString(), new Date(now.getTime() + FLOW_MINUTES * 60 * 1000).toISOString()],
+      `INSERT INTO sign_in_flows (id, provider, intent, user_id, state_hash, nonce, code_verifier, next_path, device_name, created_at, expires_at, shared)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [newId('signInFlow', now.getTime()), p, intent, userId, hashToken(state), nonce, verifier, next, deviceName, now.toISOString(), new Date(now.getTime() + FLOW_MINUTES * 60 * 1000).toISOString(), shared],
     );
     return authorizeUrl(p, c, { state, nonce, verifier, redirectUri: redirectUri(p) });
   }
@@ -148,11 +148,11 @@ export function outsideModule(ctx: AppContext) {
       return reply.send({ ok: true, providers });
     });
 
-    app.post<{ Params: { provider: string }; Body: { next?: unknown; deviceName?: unknown; country?: unknown } }>('/v1/auth/outside/:provider/start', async (req, reply) => {
+    app.post<{ Params: { provider: string }; Body: { next?: unknown; deviceName?: unknown; country?: unknown; shared?: unknown } }>('/v1/auth/outside/:provider/start', async (req, reply) => {
       const p = req.params.provider;
       const country = typeof req.body?.country === 'string' && /^[A-Za-z]{2}$/.test(req.body.country) ? req.body.country.toUpperCase() : null;
       if (!isProvider(p) || !(await availableIn(p, country))) return fail(reply, 'notFound', OUTSIDE_RESULTS['not-available']);
-      const url = await startFlow(p, 'signin', null, safeNext(req.body?.next), cleanDeviceName(req.body?.deviceName));
+      const url = await startFlow(p, 'signin', null, safeNext(req.body?.next), cleanDeviceName(req.body?.deviceName), req.body?.shared === true);
       if (!url) return fail(reply, 'notFound', OUTSIDE_RESULTS['not-available']);
       return reply.send({ ok: true, url });
     });
@@ -173,9 +173,9 @@ export function outsideModule(ctx: AppContext) {
       const now = ctx.now();
       const state = typeof params.state === 'string' ? params.state : '';
       const flow = (
-        await ctx.db.query<{ id: string; intent: 'signin' | 'link'; user_id: string | null; nonce: string; code_verifier: string; next_path: string | null; device_name: string | null }>(
+        await ctx.db.query<{ id: string; intent: 'signin' | 'link'; user_id: string | null; nonce: string; code_verifier: string; next_path: string | null; device_name: string | null; shared: boolean }>(
           `UPDATE sign_in_flows SET used_at = $3 WHERE state_hash = $1 AND provider = $2 AND used_at IS NULL AND expires_at > $3
-           RETURNING id, intent, user_id, nonce, code_verifier, next_path, device_name`,
+           RETURNING id, intent, user_id, nonce, code_verifier, next_path, device_name, shared`,
           [hashToken(state), p, now.toISOString()],
         )
       )[0];
@@ -255,8 +255,8 @@ export function outsideModule(ctx: AppContext) {
           new Date(now.getTime() + PREFILL_MINUTES * 60 * 1000).toISOString(),
         ]);
       }
-      const created = await createSession(ctx.db, { userId, method: p, deviceName: flow.device_name, now });
-      reply.header('set-cookie', sessionCookie(created.token));
+      const created = await createSession(ctx.db, { userId, method: p, deviceName: flow.device_name, now, shared: flow.shared === true });
+      reply.header('set-cookie', sessionCookie(created.token, flow.shared === true));
       return go(reply, isNew ? '/welcome' : (flow.next_path ?? '/'));
     };
 
@@ -264,7 +264,7 @@ export function outsideModule(ctx: AppContext) {
     app.post<{ Params: { provider: string }; Body: Record<string, unknown> }>('/v1/auth/outside/:provider/callback', (req, reply) => callback(req.params.provider, req.body ?? {}, reply));
 
     // The email link for a provider whose email Yuhshi had to confirm itself.
-    app.post<{ Body: { token?: unknown; deviceName?: unknown; cookie?: unknown } }>('/v1/auth/outside/confirm', async (req, reply) => {
+    app.post<{ Body: { token?: unknown; deviceName?: unknown; cookie?: unknown; shared?: unknown } }>('/v1/auth/outside/confirm', async (req, reply) => {
       const token = typeof req.body?.token === 'string' ? req.body.token : '';
       const now = ctx.now();
       const result = await ctx.db.transaction(async (tx) => {
@@ -290,11 +290,11 @@ export function outsideModule(ctx: AppContext) {
           await linked(tx, userId, row.provider, row.subject, now, null, true);
           connected = true;
         }
-        const created = await createSession(tx, { userId, method: 'email-link', deviceName: cleanDeviceName(req.body?.deviceName), now });
+        const created = await createSession(tx, { userId, method: 'email-link', deviceName: cleanDeviceName(req.body?.deviceName), now, shared: req.body?.shared === true });
         return { userId, sessionToken: created.token, sessionId: created.sessionId, isNew: connected, connected, next: row.next_path, provider: row.provider, alreadyHadAccount: !!owner };
       });
       if (!result) return fail(reply, 'invalid', 'This link has expired or was already used. Start again.');
-      if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken));
+      if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken, req.body?.shared === true));
       const message = result.alreadyHadAccount ? `You already had a Yuhshi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Security in Settings if you want.` : undefined;
       return reply.send({ ok: true, ...result, ...(message ? { message } : {}) });
     });

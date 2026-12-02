@@ -26,7 +26,7 @@ const LINKS_PER_HOUR = 5;
 export function identityModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     /** Sends a one-time link, with a limit of 5 an hour per address. Returns false when the limit is reached. */
-    async function sendLink(email: string, next: string | null): Promise<boolean> {
+    async function sendLink(email: string, next: string | null, shared = false): Promise<boolean> {
       const now = ctx.now();
       const recent = await ctx.db.query<{ n: string | number }>(
         'SELECT count(*) AS n FROM email_links WHERE email = $1 AND expires_at > $2',
@@ -34,11 +34,12 @@ export function identityModule(ctx: AppContext) {
       );
       if (Number(recent[0]?.n ?? 0) >= LINKS_PER_HOUR) return false;
       const token = randomToken();
-      await ctx.db.query('INSERT INTO email_links (token_hash, email, expires_at, next_path) VALUES ($1, $2, $3, $4)', [
+      await ctx.db.query('INSERT INTO email_links (token_hash, email, expires_at, next_path, shared) VALUES ($1, $2, $3, $4, $5)', [
         hashToken(token),
         email,
         new Date(now.getTime() + LINK_MINUTES * 60 * 1000).toISOString(),
         next,
+        shared,
       ]);
       await ctx.providers.email.send({
         from: 'no-reply',
@@ -49,29 +50,29 @@ export function identityModule(ctx: AppContext) {
       return true;
     }
 
-    app.post<{ Body: { email?: unknown; next?: unknown } }>('/v1/auth/email/start', async (req, reply) => {
+    app.post<{ Body: { email?: unknown; next?: unknown; shared?: unknown } }>('/v1/auth/email/start', async (req, reply) => {
       const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
       if (!EMAIL.test(email)) return fail(reply, 'invalid', 'Enter an email address like name@example.com.', { field: 'email' });
-      if (!(await sendLink(email, safeNext(req.body?.next)))) return fail(reply, 'rateLimited', 'Too many sign-in emails. Wait a few minutes, then try again.', { retryAfter: 600 });
+      if (!(await sendLink(email, safeNext(req.body?.next), req.body?.shared === true))) return fail(reply, 'rateLimited', 'Too many sign-in emails. Wait a few minutes, then try again.', { retryAfter: 600 });
       return reply.status(202).send({ ok: true, message: 'Check your email for a sign-in link.' });
     });
 
     // "Continue with username": the link goes to the account's email. The answer is the same
     // whether or not the username exists, so usernames cannot be used to find accounts.
-    app.post<{ Body: { username?: unknown; next?: unknown } }>('/v1/auth/username/start', async (req, reply) => {
+    app.post<{ Body: { username?: unknown; next?: unknown; shared?: unknown } }>('/v1/auth/username/start', async (req, reply) => {
       const name = normaliseUsername(typeof req.body?.username === 'string' ? req.body.username : '');
       if (!name) return fail(reply, 'invalid', 'Enter your username.', { field: 'username' });
       const owner = (await ctx.db.query<{ email: string }>('SELECT u.email FROM usernames n JOIN users u ON u.id = n.owner_id WHERE n.name = $1', [name]))[0];
-      if (owner) await sendLink(owner.email, safeNext(req.body?.next));
+      if (owner) await sendLink(owner.email, safeNext(req.body?.next), req.body?.shared === true);
       return reply.status(202).send({ ok: true, message: 'If that username is yours, check your email for a sign-in link.' });
     });
 
-    app.post<{ Body: { token?: unknown; deviceName?: unknown; cookie?: unknown } }>('/v1/auth/email/finish', async (req, reply) => {
+    app.post<{ Body: { token?: unknown; deviceName?: unknown; cookie?: unknown; shared?: unknown } }>('/v1/auth/email/finish', async (req, reply) => {
       const token = typeof req.body?.token === 'string' ? req.body.token : '';
       const now = ctx.now();
       const result = await ctx.db.transaction(async (tx) => {
-        const links = await tx.query<{ email: string; next_path: string | null }>(
-          'UPDATE email_links SET used_at = $2 WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2 RETURNING email, next_path',
+        const links = await tx.query<{ email: string; next_path: string | null; shared: boolean }>(
+          'UPDATE email_links SET used_at = $2 WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2 RETURNING email, next_path, shared',
           [hashToken(token), now.toISOString()],
         );
         const email = links[0]?.email;
@@ -91,11 +92,12 @@ export function identityModule(ctx: AppContext) {
             payload: { method: 'email-link' },
           });
         }
-        const created = await createSession(tx, { userId: user.id, method: 'email-link', deviceName: cleanDeviceName(req.body?.deviceName), now });
-        return { userId: user.id, sessionToken: created.token, sessionId: created.sessionId, isNew, next: links[0]!.next_path ?? null };
+        const shared = links[0]!.shared === true || req.body?.shared === true;
+        const created = await createSession(tx, { userId: user.id, method: 'email-link', deviceName: cleanDeviceName(req.body?.deviceName), now, shared });
+        return { userId: user.id, sessionToken: created.token, sessionId: created.sessionId, isNew, next: links[0]!.next_path ?? null, shared };
       });
       if (!result) return fail(reply, 'invalid', 'This sign-in link has expired or was already used. Ask for a new one.');
-      if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken));
+      if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken, result.shared));
       return reply.send({ ok: true, ...result });
     });
 

@@ -4,7 +4,7 @@
  */
 export type ApiResult<T> =
   | { ok: true; status: number; data: T }
-  | { ok: false; status: number; kind: 'offline' | 'signed-out' | 'refused' | 'server'; message: string | null; code?: string };
+  | { ok: false; status: number; kind: 'offline' | 'signed-out' | 'refused' | 'server'; message: string | null; code?: string; field?: string };
 
 export interface Api {
   get<T>(path: string): Promise<ApiResult<T>>;
@@ -38,8 +38,9 @@ export function createApi(opts: { base: string; fetch: typeof fetch; token: () =
     if (res.ok) return { ok: true, status: res.status, data: data as T };
     const message = typeof data.message === 'string' ? data.message : null;
     const code = typeof data.code === 'string' ? data.code : undefined;
+    const field = typeof data.field === 'string' ? data.field : undefined;
     const kind = res.status === 401 ? 'signed-out' : res.status >= 500 || res.status === 0 ? 'server' : 'refused';
-    return { ok: false, status: res.status, kind, message, ...(code ? { code } : {}) };
+    return { ok: false, status: res.status, kind, message, ...(code ? { code } : {}), ...(field ? { field } : {}) };
   }
   return {
     get: (path) => call('GET', path),

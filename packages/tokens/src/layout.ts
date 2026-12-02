@@ -95,6 +95,8 @@ export const parts = {
   tile: { size: 56, wideWidth: 120, wideHeight: 56, wideRadius: radius.md, radius: radius.full, gap: space.sm, selectedBorder: borderWidth.focus },
   /** The profile header: the picture sits over the cover's lower start corner, ringed in the page colour. */
   profileHeader: { avatarSize: 72, overlap: 40, ring: 4 },
+  /** A tick box for statements a person confirms one by one (legal notices); the row matches a choice. */
+  check: { box: 24, radius: 6 },
   /** Keyboard focus ring. */
   focus: { width: borderWidth.focus, offset: 2 },
 } as const;

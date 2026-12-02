@@ -451,6 +451,26 @@
    "path": "/settings/safety/decisions"
   },
   {
+   "id": "settings.safety.legal",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Copyright, trademark or brand"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/legal"
+  },
+  {
    "id": "settings.safety.help",
    "kind": "screen",
    "tab": "profile",

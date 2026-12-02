@@ -12,6 +12,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, EmptyState, HandleField, Row, Skeleton, Text, TextField, Waiting, handleText } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
+import { CounterNoticeBox } from './Legal';
 import type { Navigate } from './Shell';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
@@ -30,6 +31,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Row icon="block" title={w.t('safety.blocked')} onPress={() => nav.open('settings.safety.blocked')} testID="open-blocked" />
         <Row icon="safety" title={w.t('safety.myReports')} onPress={() => nav.open('settings.safety.reports')} testID="open-my-reports" />
         <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
+        <Row icon="report" title={w.t('legal.title')} detail={w.t('legal.hint')} onPress={() => nav.open('settings.safety.legal')} testID="open-legal" />
         <Row icon={snap.me?.ageChecked ? 'check' : 'lock'} title={w.t('age.title')} detail={w.t(snap.me?.ageChecked ? 'age.doneRow' : 'age.neededRow')} onPress={() => nav.open('settings.age-check')} testID="open-age-check" />
       </Section>
     </Page>
@@ -281,7 +283,12 @@ export function DecisionsAboutMe() {
                 title={w.t(`safety.outcome.${d.outcome}.person` as WordKey)}
                 detail={[w.t('safety.rule', { rule: w.t(`safety.guideline.${d.rule}` as WordKey) }), w.date(d.decidedAt), d.until ? w.t('safety.until', { date: w.date(d.until) }) : null, d.appeal ? appealWords(w, d.appeal) : null].filter(Boolean).join(' · ')}
               />
-              {!d.appeal && new Date(d.appealUntil) > new Date() ? <AppealBox decisionId={d.id} until={d.appealUntil} /> : null}
+              {/* A copyright removal is answered with a counter-notice (G6); everything else with an appeal. */}
+              {d.rule === 'intellectual-property' && d.outcome === 'content-removed' && !d.until ? (
+                <CounterNoticeBox decisionId={d.id} />
+              ) : !d.appeal && new Date(d.appealUntil) > new Date() ? (
+                <AppealBox decisionId={d.id} until={d.appealUntil} />
+              ) : null}
             </View>
           ))}
         </Section>

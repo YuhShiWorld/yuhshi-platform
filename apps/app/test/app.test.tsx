@@ -5,6 +5,7 @@ import { App } from '../src/App';
 import { back, chainTo, initialNav, navForPath, open, screenForPath, switchTab, TABS, current } from '../src/nav';
 import { liteOn, readSettings, DEFAULT_PREFS } from '../src/settings';
 import { fakeApi, fakeDevice } from './fakes';
+import { caseNumber } from '../src/screens/Legal';
 
 afterEach(cleanup);
 
@@ -93,6 +94,24 @@ describe('the app (W3)', () => {
     for (const t of ['World', 'Discover', 'Yuhshi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     expect(device.pathNow).toBe('/world');
     expect(api.calls.find((c) => c.path === '/v1/auth/email/finish')?.body).toMatchObject({ token: 'good', cookie: true, deviceName: 'Test browser' });
+  });
+
+  it('on a shared phone, asks for a short session and remembers nothing (W4)', async () => {
+    const api = fakeApi();
+    const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
+    render(<App platform={device} />);
+    fireEvent.click(await screen.findByRole('radio', { name: /A shared phone/ }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ama@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
+    await screen.findByText(/We sent a sign-in link to ama@example.com/);
+    expect(api.calls.find((c) => c.path === '/v1/auth/email/start')?.body).toMatchObject({ email: 'ama@example.com', shared: true });
+    expect(device.prefsMap.get('yuh_last_signin')).toBeUndefined();
+  });
+
+  it('gives case numbers places to wrap without changing them', () => {
+    const n = caseNumber('cas_01JDX4Q2M8N5P6R7S8T9V0W1Y2');
+    expect(n.replace(/\u200B/g, '')).toBe('cas_01JDX4Q2M8N5P6R7S8T9V0W1Y2');
+    expect(n.split('\u200B').every((p) => p.length <= 7)).toBe(true);
   });
 
   it('says plainly when a sign-in link has expired', async () => {

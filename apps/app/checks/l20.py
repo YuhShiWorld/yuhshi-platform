@@ -61,6 +61,8 @@ class FakeApi:
             return body(202, {'ok': True})
         if path == '/v1/auth/passkey/options':
             return body(503, {'ok': False, 'code': 'unavailable', 'message': 'x'})
+        if path == '/v1/legal/notices':
+            return body(201, {'ok': True, 'caseId': 'cas_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'dueBy': '2026-12-04T10:00:00.000Z'})
         if not self.signed_in:
             return body(401, {'ok': False, 'code': 'unauthenticated', 'message': 'Please sign in to continue.'})
         if path == '/v1/me':
@@ -99,6 +101,7 @@ class FakeApi:
         if path == '/v1/me/decisions':
             return body(200, {'ok': True, 'decisions': [
                 {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'stay-on-yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
+                {'id': 'dcs_5', 'outcome': 'content-removed', 'words': '', 'rule': 'intellectual-property', 'decidedAt': '2026-11-29T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
                 {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'no-harassment', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
             ], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
         if path.startswith('/v1/people/') and path.endswith('/picture'):
@@ -173,6 +176,11 @@ STATES = [
     ('help-offline', '/settings/safety/help', True, 'offline'),
     ('help-no-entry', '/settings/safety/help', True, 'country-FR'),
     ('signin-help', '/signin', False, 'help'),
+    ('signin-legal', '/signin', False, 'legal'),
+    ('legal', '/settings/safety/legal', True, 'legal-kind'),
+    ('legal-missing', '/settings/safety/legal', True, 'legal-empty'),
+    ('legal-sent', '/settings/safety/legal', True, 'legal-send'),
+    ('counter-open', '/settings/safety/decisions', True, 'counter'),
     ('age-choose', '/settings/age-check', True, None),
     ('age-choose-first', '/settings/age-check', True, 'age-start'),
     ('age-waiting', '/settings/age-check', True, 'age-on-device'),
@@ -192,7 +200,7 @@ STATES = [
     ('profile-cover-none', '/profile', True, 'cover-none'),
 ]
 
-CHECK = """
+CHECK = r"""
 () => {
   const problems = [];
   const doc = document.scrollingElement;
@@ -324,6 +332,27 @@ def run():
                 if setup == 'help':
                     page.get_by_test_id('signin-help-row').click()
                     page.wait_for_timeout(500)
+                if setup == 'legal':
+                    page.get_by_test_id('signin-legal-row').click()
+                    page.wait_for_timeout(500)
+                    page.get_by_role('radio').first.click()
+                    page.wait_for_timeout(200)
+                if setup in ('legal-kind', 'legal-empty', 'legal-send'):
+                    page.get_by_role('radio').first.click()
+                    page.wait_for_timeout(200)
+                if setup == 'legal-empty':
+                    page.get_by_test_id('legal-send').click()
+                    page.wait_for_timeout(300)
+                if setup == 'legal-send':
+                    for f, v in (('work', 'My photo of Lagos harbour, posted on my site in 2025'), ('where', '@kofi.b, the third photo'), ('name', 'Ama Mensah'), ('email', 'ama@example.com'), ('signature', 'Ama Mensah')):
+                        page.get_by_test_id('legal-' + f).fill(v)
+                    page.get_by_test_id('legal-goodFaith').click()
+                    page.get_by_test_id('legal-accurate').click()
+                    page.get_by_test_id('legal-send').click()
+                    page.wait_for_timeout(500)
+                if setup == 'counter':
+                    page.get_by_test_id('counter-dcs_5').click()
+                    page.wait_for_timeout(200)
                 if setup == 'age-start':
                     page.get_by_test_id('age-start').click()
                     page.wait_for_timeout(300)

@@ -19,6 +19,7 @@ export * from './components/EmptyState';
 export * from './components/Waiting';
 export * from './components/Row';
 export * from './components/Choice';
+export * from './components/Check';
 export * from './components/Banner';
 export * from './components/HandleField';
 export * from './components/NameLabel';

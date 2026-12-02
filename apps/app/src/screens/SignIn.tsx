@@ -8,15 +8,16 @@ import { View } from 'react-native';
 import { signInOptions } from '@yuhshi/registers';
 import { en, type WordKey } from '@yuhshi/i18n';
 import { borderWidth, radius, space, control } from '@yuhshi/tokens';
-import { Banner, Button, Row, Text, TextField, Waiting, useTheme, Logo, HandleField } from '@yuhshi/ui';
+import { Banner, Button, Choice, Row, Text, TextField, Waiting, useTheme, Logo, HandleField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Padded, TopBar } from '../components/Chrome';
 import { LanguageCountry, languageLabel } from './LanguageCountry';
 import { GetHelpContent } from './Help';
+import { LegalNoticeForm } from './Legal';
 import { Footer } from '../components/Footer';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
 
-type Step = { kind: 'choose' } | { kind: 'check'; via: 'email' | 'username'; value: string } | { kind: 'language' } | { kind: 'help' } | { kind: 'finishing' };
+type Step = { kind: 'choose' } | { kind: 'check'; via: 'email' | 'username'; value: string } | { kind: 'language' } | { kind: 'help' } | { kind: 'legal' } | { kind: 'finishing' };
 type Notice = { tone: 'info' | 'warning' | 'error' | 'success'; text: string } | null;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,6 +37,10 @@ export function SignIn() {
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [busy, setBusy] = useState<string | null>(null);
   const [outside, setOutside] = useState<string[]>([]);
+  // A shared phone (W4, storage.sharedPhone): a 12-hour session that ends with the browser, and nothing remembered.
+  // Kept in memory only, so the next person on this phone is asked again.
+  const [phone, setPhone] = useState<'own' | 'shared'>('own');
+  const shared = phone === 'shared';
   const started = useRef(false);
   const offline = snap.connection === 'offline';
   // A signed-in address opened while signed out comes back after sign-in (gates that return, L16).
@@ -48,15 +53,15 @@ export function SignIn() {
     }
   }, [platform]);
 
-  async function finish(data: { userId: string; sessionToken?: string; next?: string | null }, way: string) {
-    app.rememberSignIn(way);
+  async function finish(data: { userId: string; sessionToken?: string; next?: string | null; shared?: boolean }, way: string) {
+    if (!data.shared && !shared) app.rememberSignIn(way);
     const next = data.next ?? returnTo.current;
     platform.location.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/world');
     await session.signedIn(data);
   }
 
   useEffect(() => {
-    platform.setTitle(step.kind === 'check' ? `${w.t('signIn.checkTitle')} · Yuhshi` : step.kind === 'language' ? `${w.t('signIn.languageAndCountry')} · Yuhshi` : step.kind === 'help' ? `${w.t('help.title')} · Yuhshi` : w.t('signIn.title'));
+    platform.setTitle(step.kind === 'check' ? `${w.t('signIn.checkTitle')} · Yuhshi` : step.kind === 'language' ? `${w.t('signIn.languageAndCountry')} · Yuhshi` : step.kind === 'help' ? `${w.t('help.title')} · Yuhshi` : step.kind === 'legal' ? `${w.t('legal.title')} · Yuhshi` : w.t('signIn.title'));
   }, [platform, step.kind, w]);
 
   // Arriving from a sign-in link (#token=…), an email confirmation (#confirm=…) or an outside sign-in (?outside=…).
@@ -75,7 +80,7 @@ export function SignIn() {
     setStep({ kind: 'finishing' });
     void (async () => {
       const path = hash.token ? '/v1/auth/email/finish' : '/v1/auth/outside/confirm';
-      const res = await session.api.post<{ userId: string; sessionToken: string; next?: string | null }>(path, { token, deviceName: platform.deviceName(), cookie: platform.kind === 'web' });
+      const res = await session.api.post<{ userId: string; sessionToken: string; next?: string | null; shared?: boolean }>(path, { token, deviceName: platform.deviceName(), cookie: platform.kind === 'web' });
       if (res.ok) return finish(res.data, 'email-link');
       setStep({ kind: 'choose' });
       setNotice({ tone: 'warning', text: res.kind === 'offline' ? w.t('signIn.needsConnection') : w.t('signIn.linkExpired') });
@@ -102,10 +107,10 @@ export function SignIn() {
     if (useUsername && !v) return setFieldError(w.t('signIn.usernameMissing'));
     setFieldError(undefined);
     setBusy('link');
-    const res = await session.api.post(useUsername ? '/v1/auth/username/start' : '/v1/auth/email/start', useUsername ? { username: v } : { email: v });
+    const res = await session.api.post(useUsername ? '/v1/auth/username/start' : '/v1/auth/email/start', useUsername ? { username: v, shared } : { email: v, shared });
     setBusy(null);
     if (res.ok) {
-      app.rememberSignIn(useUsername ? 'username' : 'email-link');
+      if (!shared) app.rememberSignIn(useUsername ? 'username' : 'email-link');
       setStep({ kind: 'check', via: useUsername ? 'username' : 'email', value: v });
       setNotice(again ? { tone: 'success', text: w.t('signIn.sentAgain') } : null);
       return;
@@ -124,7 +129,7 @@ export function SignIn() {
       if (!opts.ok) throw new Error(opts.kind);
       const cred = (await navigator.credentials.get({ publicKey: requestOptionsFromJSON(opts.data.options) })) as PublicKeyCredential | null;
       if (!cred) throw new Error('cancelled');
-      const res = await session.api.post<{ userId: string; sessionToken: string }>('/v1/auth/passkey/finish', { challengeId: opts.data.challengeId, response: assertionToJSON(cred), deviceName: platform.deviceName(), cookie: true });
+      const res = await session.api.post<{ userId: string; sessionToken: string }>('/v1/auth/passkey/finish', { challengeId: opts.data.challengeId, response: assertionToJSON(cred), deviceName: platform.deviceName(), cookie: true, shared });
       if (!res.ok) throw new Error('failed');
       await finish(res.data, 'passkey');
     } catch (e) {
@@ -137,9 +142,9 @@ export function SignIn() {
 
   async function outsideStart(p: string) {
     setBusy(p);
-    const res = await session.api.post<{ url: string }>(`/v1/auth/outside/${p}/start`, { deviceName: platform.deviceName(), ...(country ? { country } : {}) });
+    const res = await session.api.post<{ url: string }>(`/v1/auth/outside/${p}/start`, { deviceName: platform.deviceName(), shared, ...(country ? { country } : {}) });
     if (res.ok) {
-      app.rememberSignIn(p);
+      if (!shared) app.rememberSignIn(p);
       return platform.location.open(res.data.url);
     }
     setBusy(null);
@@ -161,6 +166,19 @@ export function SignIn() {
         <TopBar title={w.t('help.title')} back={{ label: w.t('common.backTo', { screen: w.t('signIn.title') }), onPress: () => setStep({ kind: 'choose' }) }} />
         <Page testID="signin-help">
           <GetHelpContent onChooseCountry={() => setStep({ kind: 'language' })} />
+        </Page>
+      </View>
+    );
+  }
+  // Rights holders may not have an account: notices are open from the sign-in page (G6).
+  if (step.kind === 'legal') {
+    return (
+      <View style={{ flex: 1 }}>
+        <TopBar title={w.t('legal.title')} back={{ label: w.t('common.backTo', { screen: w.t('signIn.title') }), onPress: () => setStep({ kind: 'choose' }) }} />
+        <Page testID="signin-legal">
+          <Padded>
+            <LegalNoticeForm />
+          </Padded>
         </Page>
       </View>
     );
@@ -209,6 +227,20 @@ export function SignIn() {
         </View>
         {offline ? <Banner tone="info" icon="offline" message={w.t('signIn.needsConnection')} testID="signin-offline" /> : null}
         {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'safety'} message={notice.text} testID="signin-notice" /> : null}
+        <View style={{ gap: control.groupGap }}>
+          <Text variant={control.label} aria-hidden>{w.t('signIn.phoneQuestion')}</Text>
+          <Choice
+            label={w.t('signIn.phoneQuestion')}
+            flush
+            value={phone}
+            onChange={setPhone}
+            testID="signin-phone"
+            options={[
+              { value: 'own', label: w.t('signIn.phoneOwn'), hint: w.t('signIn.phoneOwnHint') },
+              { value: 'shared', label: w.t('signIn.phoneShared'), hint: w.t('signIn.phoneSharedHint') },
+            ]}
+          />
+        </View>
 
         {options.map((o) => {
           if ('separator' in o) {
@@ -277,6 +309,7 @@ export function SignIn() {
           testID="signin-language-row"
         />
         <Row icon="safety" title={w.t('help.needHelp')} detail={w.t('help.forYouOrSomeone')} onPress={() => setStep({ kind: 'help' })} testID="signin-help-row" />
+        <Row icon="report" title={w.t('signIn.legalRow')} detail={w.t('signIn.legalRowHint')} onPress={() => setStep({ kind: 'legal' })} testID="signin-legal-row" />
       </View>
       <Footer />
     </Page>

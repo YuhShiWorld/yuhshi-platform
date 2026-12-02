@@ -111,7 +111,7 @@ export function passkeysModule(ctx: AppContext) {
       return reply.send({ ok: true, challengeId, options });
     });
 
-    app.post<{ Body: { challengeId?: unknown; response?: unknown; deviceName?: unknown; cookie?: unknown } }>('/v1/auth/passkey/finish', async (req, reply) => {
+    app.post<{ Body: { challengeId?: unknown; response?: unknown; deviceName?: unknown; cookie?: unknown; shared?: unknown } }>('/v1/auth/passkey/finish', async (req, reply) => {
       const challenge = await takeChallenge(String(req.body?.challengeId ?? ''), 'signin', null);
       const credentialId = (req.body?.response as { id?: unknown } | undefined)?.id;
       const row = typeof credentialId === 'string' ? (await ctx.db.query<PasskeyRow>('SELECT * FROM passkeys WHERE id = $1', [credentialId]))[0] : undefined;
@@ -125,10 +125,10 @@ export function passkeysModule(ctx: AppContext) {
       const now = ctx.now();
       const { token, sessionId } = await ctx.db.transaction(async (tx) => {
         await tx.query('UPDATE passkeys SET counter = $2, last_used_at = $3 WHERE id = $1', [row.id, result.newCounter, now.toISOString()]);
-        return createSession(tx, { userId: row.user_id, method: 'passkey', deviceName: cleanDeviceName(req.body?.deviceName), now });
+        return createSession(tx, { userId: row.user_id, method: 'passkey', deviceName: cleanDeviceName(req.body?.deviceName), now, shared: req.body?.shared === true });
       });
-      if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(token));
-      return reply.send({ ok: true, userId: row.user_id, sessionToken: token, sessionId });
+      if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(token, req.body?.shared === true));
+      return reply.send({ ok: true, userId: row.user_id, sessionToken: token, sessionId, shared: req.body?.shared === true });
     });
 
     app.get('/v1/passkeys', async (req, reply) => {

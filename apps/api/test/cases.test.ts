@@ -193,3 +193,20 @@ describe('trademark claims, brand reports and username review', () => {
     expect((await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(kofi.sessionToken), payload: { username: 'yuhsh1' } })).statusCode).toBe(200);
   });
 });
+
+describe('shared-phone sign-in', () => {
+  it('ends the session after 12 hours and the web cookie when the browser closes; own phones keep 30 days', async () => {
+    await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: 'ama@example.com', shared: true } });
+    const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
+    const done = await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token, cookie: true } });
+    expect(done.json().shared).toBe(true);
+    expect(String(done.headers['set-cookie'])).not.toMatch(/Max-Age/);
+    const row = (await db.query<{ expires_at: Date; shared: boolean }>('SELECT expires_at, shared FROM sessions WHERE id = $1', [done.json().sessionId]))[0]!;
+    expect(row.shared).toBe(true);
+    expect(new Date(row.expires_at).getTime() - clock.getTime()).toBe(12 * 60 * 60 * 1000);
+    await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: 'kofi@example.com' } });
+    const own = await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token: mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!, cookie: true } });
+    expect(own.json().shared).toBe(false);
+    expect(String(own.headers['set-cookie'])).toMatch(/Max-Age=2592000/);
+  });
+});

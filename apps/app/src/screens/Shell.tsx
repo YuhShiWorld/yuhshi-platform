@@ -28,6 +28,7 @@ const DecisionsAboutMe = lazy(() => import('./Safety').then((m) => ({ default: m
 const GetHelpNow = lazy(() => import('./Help').then((m) => ({ default: m.GetHelpNow })));
 const AgeCheck = lazy(() => import('./Help').then((m) => ({ default: m.AgeCheck })));
 const PictureScreen = lazy(() => import('./Picture').then((m) => ({ default: m.PictureScreen })));
+const LegalNoticeScreen = lazy(() => import('./Legal').then((m) => ({ default: m.LegalNoticeScreen })));
 const CoverScreen = lazy(() => import('./Picture').then((m) => ({ default: m.CoverScreen })));
 const AvatarMaker = lazy(() => import('./Picture').then((m) => ({ default: m.AvatarMaker })));
 const Storage = lazy(() => import('./Storage').then((m) => ({ default: m.Storage })));
@@ -57,6 +58,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.safety.blocked': 'safety.blocked',
   'settings.safety.reports': 'safety.myReports',
   'settings.safety.decisions': 'safety.decisions',
+  'settings.safety.legal': 'legal.title',
   'settings.safety.help': 'help.title',
   'settings.age-check': 'age.title',
   'settings.sign-out': 'signOut.title',
@@ -100,6 +102,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <MyReports />;
     case 'settings.safety.decisions':
       return <DecisionsAboutMe />;
+    case 'settings.safety.legal':
+      return <LegalNoticeScreen />;
     case 'settings.safety.help':
       return <GetHelpNow nav={nav} />;
     case 'settings.age-check':
