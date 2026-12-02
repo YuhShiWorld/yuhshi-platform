@@ -475,5 +475,11 @@
     "en": "On a shared device, work kept for your next sign-in is now sealed with a key only Yuhshi holds."
    }
   }
- ]
+ ],
+ "sharedPhone": {
+  "what": "Chosen at sign-in (\"A shared phone\"): the session ends sooner and the phone keeps nothing to remember the person by.",
+  "sessionHours": 12,
+  "cookie": "ends when the browser closes (no Max-Age)",
+  "remembered": "nothing: no last-used way in; settings and waiting work handled as at any shared-phone sign-out"
+ }
 }

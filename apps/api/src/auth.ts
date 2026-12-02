@@ -33,12 +33,16 @@ export function cleanDeviceName(input: unknown): string | null {
 }
 
 /** Starts a session for one device and returns the token (shown once) and the session's id. */
-export async function createSession(db: Db, input: { userId: string; method: SignInMethod; deviceName: string | null; now: Date }) {
+/** A session on a shared phone ends after this many hours (storage register, sharedPhone). */
+export const SHARED_SESSION_HOURS = storage.sharedPhone.sessionHours;
+
+export async function createSession(db: Db, input: { userId: string; method: SignInMethod; deviceName: string | null; now: Date; shared?: boolean }) {
   const token = randomToken();
   const sessionId = newId('session', input.now.getTime());
+  const life = input.shared ? SHARED_SESSION_HOURS * 60 * 60 * 1000 : SESSION_DAYS * 24 * 60 * 60 * 1000;
   await db.query(
-    'INSERT INTO sessions (token_hash, id, user_id, method, device_name, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-    [hashToken(token), sessionId, input.userId, input.method, input.deviceName, input.now.toISOString(), new Date(input.now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString()],
+    'INSERT INTO sessions (token_hash, id, user_id, method, device_name, created_at, expires_at, shared) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+    [hashToken(token), sessionId, input.userId, input.method, input.deviceName, input.now.toISOString(), new Date(input.now.getTime() + life).toISOString(), input.shared === true],
   );
   return { token, sessionId };
 }
@@ -49,9 +53,11 @@ export function appOrigin(siteOrigin: string): string {
 }
 
 /** The cookie that carries a web session on app.yuhshi.com: __Host-, Secure, HttpOnly, SameSite Lax. */
-export function sessionCookie(token: string): string {
+export function sessionCookie(token: string, shared = false): string {
   const c = storage.sessionCookie;
-  return `${c.name}=${token}; Path=${c.path}; Max-Age=${SESSION_DAYS * 24 * 60 * 60}; Secure; HttpOnly; SameSite=${c.sameSite}`;
+  // On a shared phone the cookie ends when the browser closes.
+  const age = shared ? '' : ` Max-Age=${SESSION_DAYS * 24 * 60 * 60};`;
+  return `${c.name}=${token}; Path=${c.path};${age} Secure; HttpOnly; SameSite=${c.sameSite}`;
 }
 
 export function clearedSessionCookie(): string {

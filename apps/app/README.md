@@ -61,3 +61,14 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Pressure to pay or show status through covers | Everyone | Every cover part is free and from `registers/avatars.v1.json` `cover`; no paid, ranked or gift-earned covers (test) |
 | Losing work offline | Members on weak connections | The cover choice and Yuhshi cover save on the phone and go through the outbox (`profile.cover_set`); a cover photo needs a connection and says so honestly |
 | Heavy downloads on Lite | Members with little data | Yuhshi covers are under 2 KB vectors drawn on the phone (all 288 combinations tested), flat on Lite; cover photos 600 px wide on Lite and load only when a profile is opened |
+
+## Safety risk assessment (S1): Copyright, trademark and brand notices, and shared phones (W4, G6)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| False or bad-faith notices used to silence a member | Members | Every notice needs a name, email, good-faith and accuracy statements and a signature (`registers/cases.v1.json` `needs`); a person decides, never a machine; the photo is withheld, not deleted, and the member can send a counter-notice from "Decisions about me"; it comes back after 10 business days unless the claimant goes to court; repeated false notices are visible to reviewers |
+| Notice forms used to find out whether an account or photo exists | Members | The answer is the same whether or not the place named exists; five notices per email address a day |
+| A claimant learns more about a member than needed | Members | The claimant sees only the case number and outcome; a member's name and email go to the claimant only when the member agrees in their counter-notice |
+| A rights holder without an account can't reach anyone | Rights holders | The form is open from the sign-in page, and copyright@ and lawenforcement@ mail turns into cases |
+| Someone signs in on a shared phone and the next person sees their account | Members on shared or borrowed phones | "Whose phone is this?" on sign-in; a shared phone gets a 12-hour session that ends when the browser closes, and the way in is not remembered; the choice is asked again each time |
+| Losing a notice offline | Rights holders and members | Notices need a connection and say so; nothing is sent or kept half-done |

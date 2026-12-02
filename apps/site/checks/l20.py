@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get('SITE', 'http://127.0.0.1:3240')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-site'
 os.makedirs(OUT, exist_ok=True)
-CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = """')[1].split('"""')[0].replace('#root *', 'body *')
+CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0].replace('#root *', 'body *')
 PAGES = ['/en', '/en/facts', '/en/cookies', '/en/privacy-choices', '/en/nowhere']
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
