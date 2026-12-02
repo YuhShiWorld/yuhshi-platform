@@ -17,12 +17,16 @@ export interface ButtonProps {
   fullWidth?: boolean;
   /** Extra screen-reader context, e.g. what happens after the tap. */
   accessibilityHint?: string;
+  /** What a screen reader says when the visible label is a symbol (for example "−"). */
+  accessibilityLabel?: string;
+  /** For buttons that act as a choice (tools, filters, shapes): read as selected or pressed. */
+  selected?: boolean;
   testID?: string;
 }
 
 export function Button({
   label, onPress, variant = 'primary', size = 'md', icon, disabled = false, loading = false,
-  fullWidth = false, accessibilityHint, testID,
+  fullWidth = false, accessibilityHint, accessibilityLabel, selected, testID,
 }: ButtonProps) {
   const { colors } = useTheme();
   const c = buttonColors(colors, variant);
@@ -30,9 +34,10 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityState={{ disabled: inactive, busy: loading, ...(selected === undefined ? {} : { selected }) }}
+      {...(selected === undefined ? {} : { 'aria-pressed': selected })}
       aria-busy={loading}
       aria-disabled={inactive}
       disabled={inactive}

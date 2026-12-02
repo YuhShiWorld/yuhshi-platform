@@ -202,6 +202,11 @@ STATES = [
     ('legal-sent', '/settings/safety/legal', True, 'legal-send'),
     ('counter-open', '/settings/safety/decisions', True, 'counter'),
     ('jump', '/settings', True, 'jump'),
+    ('editor', '/yuhshi', True, 'editor'),
+    ('editor-light', '/yuhshi', True, 'editor-light'),
+    ('editor-filters', '/yuhshi', True, 'editor-filters'),
+    ('editor-text', '/yuhshi', True, 'editor-text'),
+    ('editor-blur', '/yuhshi', True, 'editor-blur'),
     ('yuhshi', '/yuhshi', True, None),
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
@@ -379,6 +384,26 @@ def run():
                     page.get_by_test_id('legal-accurate').click()
                     page.get_by_test_id('legal-send').click()
                     page.wait_for_timeout(500)
+                if setup and setup.startswith('editor'):
+                    page.evaluate("""() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d');
+                      const g = x.createLinearGradient(0, 0, 1200, 900); g.addColorStop(0, '#d7bd96'); g.addColorStop(1, '#3a312a'); x.fillStyle = g; x.fillRect(0, 0, 1200, 900);
+                      x.fillStyle = '#f6ede4'; x.beginPath(); x.arc(600, 420, 220, 0, 7); x.fill(); void window.yuhshiEditPhoto(c.toDataURL('image/jpeg'), 'exchange'); }""")
+                    page.wait_for_timeout(1200)
+                    tool = {'editor-light': 'light', 'editor-filters': 'filters', 'editor-text': 'text', 'editor-blur': 'blur'}.get(setup)
+                    if tool:
+                        page.get_by_test_id('editor-tool-' + tool).click()
+                        page.wait_for_timeout(200)
+                    if setup == 'editor-light':
+                        page.get_by_test_id('editor-light-warmth-more').click()
+                        page.get_by_test_id('editor-light-vignette-more').click()
+                    if setup == 'editor-filters':
+                        page.get_by_test_id('editor-filter-fusion').click()
+                    if setup == 'editor-text':
+                        page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
+                        page.get_by_test_id('editor-add-text').click()
+                    if setup == 'editor-blur':
+                        page.get_by_test_id('editor-add-blur').click()
+                    page.wait_for_timeout(400)
                 if setup == 'feedback':
                     page.get_by_test_id('feedback-xch_4').scroll_into_view_if_needed()
                     page.get_by_test_id('feedback-safety-concern-xch_4').click()

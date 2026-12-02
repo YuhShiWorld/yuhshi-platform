@@ -9,6 +9,7 @@ import { parts, radius, space } from '@yuhshi/tokens';
 import { Button, Check, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { savePhoto } from '../save/save';
+import { editPhoto } from '../create/host';
 
 /**
  * Photo and voice turns (W6.2). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
@@ -51,7 +52,7 @@ function useAuthHeaders(): Record<string, string> | undefined {
 }
 
 export function PhotoButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (id: string) => void }) {
-  const { w, session, lite, snap } = useApp();
+  const { w, session, snap } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const offline = snap.connection === 'offline';
@@ -59,21 +60,15 @@ export function PhotoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     if (picked.canceled || !picked.assets[0]) return;
     const a = picked.assets[0];
-    // Crop to between portrait 3:4 and landscape 4:3, then shrink to the kept size (smaller on Lite).
-    const ratio = Math.min(Math.max(a.width / a.height, 3 / 4), 4 / 3);
-    const cw = Math.round(Math.min(a.width, a.height * ratio));
-    const ch = Math.round(Math.min(a.height, cw / ratio));
-    if (Math.min(cw, ch) < KIND.minSidePx) return setNote(w.t('turn.photoSmall', { px: KIND.minSidePx }));
-    const max = lite ? KIND.maxSidePxLite : KIND.maxSidePx;
-    const scale = Math.min(1, max / Math.max(cw, ch));
+    if (Math.min(a.width, a.height) < KIND.minSidePx) return setNote(w.t('turn.photoSmall', { px: KIND.minSidePx }));
+    // Made smaller on the phone first so the editor stays quick on Lite; nothing from the original file is kept.
+    const big = Math.max(a.width, a.height);
+    const start = big > 2048 ? await manipulateAsync(a.uri, [{ resize: a.width >= a.height ? { width: 2048 } : { height: 2048 } }], { compress: 0.92, format: SaveFormat.JPEG }) : { uri: a.uri };
+    const edited = await editPhoto(start.uri, 'exchange');
+    if (!edited) return;
     setBusy(true);
     setNote(null);
-    const out = await manipulateAsync(
-      a.uri,
-      [{ crop: { originX: Math.floor((a.width - cw) / 2), originY: Math.floor((a.height - ch) / 2), width: cw, height: ch } }, { resize: { width: Math.round(cw * scale), height: Math.round(ch * scale) } }],
-      { compress: 0.8, format: SaveFormat.JPEG, base64: true },
-    );
-    const r = await session.api.post<{ id: string; status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>(`/v1/exchanges/${exchangeId}/photos`, { data: out.base64 });
+    const r = await session.api.post<{ id: string; status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>(`/v1/exchanges/${exchangeId}/photos`, { data: edited });
     setBusy(false);
     if (!r.ok) return setNote(r.kind === 'offline' ? w.t('turn.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
     if (r.data.status === 'refused') return setNote(w.t(`turn.refused.${r.data.reason === 'contact-details' || r.data.reason === 'payment-details' ? r.data.reason : 'other'}` as WordKey));

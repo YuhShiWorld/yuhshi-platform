@@ -81,3 +81,13 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Saved files reveal location or identity | Members | The saved file is drawn fresh from Yuhshi's rebuilt copy (no location, device or account data); only a visible @username, which is the creator's own |
 | Reposting as someone else's | Creators | The still Orbit Mark and @username are on by default; only a person's own photo can go without them |
 | Gallery access abused | Members | Add-only permission on phones (Yuhshi never reads the gallery to save); the capture lives in the cache only until it is in the gallery |
+
+## Safety risk assessment (S1): the photo editor (L27, W6.3)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Filters that lighten skin or treat skin tones differently | Everyone, especially people with darker skin | Every Yuhshi filter is tested in CI on the ten Monk skin tones: never lightens skin by more than 0.08 in perceived lightness, and the change across tones stays within 0.08; no face or body reshaping exists |
+| Edits used to get around safety checks (text with contact details, hidden content) | Members | The finished picture is a fresh JPEG that goes through the same intake and Yuhshi's own scan, including the text check, before anyone else sees it |
+| Fakes of real people | Members | No face swap, morphing or AI changes to people; effects are visual styles only |
+| Exposing faces, plates or screens | Members and bystanders | Blur areas (pixelated so they can't be read back); the original on the phone is never changed or sent |
+| Hard to use for some people | People using screen readers, keyboards, large text or right-to-left languages | Every control is a labelled button (no drag-only gestures), with Undo and Redo, "See original" as a button as well as hold, checked at 200% text and in Arabic |

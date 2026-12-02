@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { editPhoto } from '../create/host';
 import type { WordKey } from '@yuhshi/i18n';
 import { avatars, photos } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
@@ -40,19 +40,13 @@ export function PictureScreen({ nav }: { nav: Navigate }) {
   }
 
   async function pickPhoto() {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     if (picked.canceled || !picked.assets[0]) return;
-    const a = picked.assets[0];
+    // Cropped to the profile shape, shrunk and re-encoded in the editor (L27): nothing from the original file is kept.
+    const edited = await editPhoto(picked.assets[0].uri, 'profile');
+    if (!edited) return;
     setBusy(true);
-    // Square, shrunk and re-encoded on the phone: nothing from the original file (location, device) is kept.
-    const side = Math.min(a.width, a.height);
-    const target = lite ? photos.kinds.profile.maxSidePxLite : photos.kinds.profile.maxSidePx;
-    const out = await manipulateAsync(
-      a.uri,
-      [{ crop: { originX: Math.floor((a.width - side) / 2), originY: Math.floor((a.height - side) / 2), width: side, height: side } }, { resize: { width: Math.min(side, target), height: Math.min(side, target) } }],
-      { compress: 0.82, format: SaveFormat.JPEG, base64: true },
-    );
-    const r = await session.api.post<{ status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>('/v1/me/photos', { kind: 'profile', data: out.base64 });
+    const r = await session.api.post<{ status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>('/v1/me/photos', { kind: 'profile', data: edited });
     setBusy(false);
     if (!r.ok) return setNote('failed');
     const photo: PhotoState = r.data.status === 'refused' ? { refused: r.data.reason ?? 'other' } : r.data.status;
@@ -288,21 +282,13 @@ export function CoverScreen() {
   }
 
   async function pickPhoto() {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [3, 1], quality: 1 });
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     if (picked.canceled || !picked.assets[0]) return;
-    const a = picked.assets[0];
+    // Cropped to the cover shape, shrunk and re-encoded in the editor (L27): nothing from the original file is kept.
+    const edited = await editPhoto(picked.assets[0].uri, 'cover');
+    if (!edited) return;
     setBusy(true);
-    // Cropped to 3:1, shrunk and re-encoded on the phone: nothing from the original file is kept.
-    const width = Math.min(a.width, Math.floor(a.height * 3));
-    const height = Math.floor(width / 3);
-    const target = lite ? photos.kinds.cover.maxSidePxLite : photos.kinds.cover.maxSidePx;
-    const outW = Math.min(width, target);
-    const out = await manipulateAsync(
-      a.uri,
-      [{ crop: { originX: Math.floor((a.width - width) / 2), originY: Math.floor((a.height - height) / 2), width, height } }, { resize: { width: outW, height: Math.round(outW / 3) } }],
-      { compress: 0.82, format: SaveFormat.JPEG, base64: true },
-    );
-    const r = await session.api.post<{ status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>('/v1/me/photos', { kind: 'cover', data: out.base64 });
+    const r = await session.api.post<{ status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>('/v1/me/photos', { kind: 'cover', data: edited });
     setBusy(false);
     if (!r.ok) return setNote('failed');
     const coverPhoto: PhotoState = r.data.status === 'refused' ? { refused: r.data.reason ?? 'other' } : r.data.status;

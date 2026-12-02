@@ -10,6 +10,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
+import { EditorHost } from '../create/host';
 import { ConnectionBanner, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
@@ -143,6 +144,8 @@ export function Shell() {
     return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) : null) ?? navForPath(path) ?? initialNav();
   });
   const [jumping, setJumping] = useState(false);
+  // While the photo editor is open, it is the whole screen: the tabs step aside so nothing behind it can be reached.
+  const [editing, setEditing] = useState(false);
   const openJump = useCallback(() => setJumping(true), []);
   useJumpKeys(openJump);
   const visited = useRef(new Set<Tab>([state.tab]));
@@ -250,7 +253,7 @@ export function Shell() {
 
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: colors.background.main }}>
-      <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} />
+      {editing ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} />}
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {notFound ? <NotFound onHome={() => chooseTab('world')} onBack={() => { setNotFound(false); }} /> : null}
         {TABS.filter((t) => visited.current.has(t)).map(frame)}
@@ -267,6 +270,8 @@ export function Shell() {
           />
         ) : null}
       </View>
+      {/* The photo editor covers the whole app, tab bar included, until Done or Cancel. */}
+      <EditorHost onOpen={setEditing} />
     </View>
   );
 }
