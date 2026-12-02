@@ -13,7 +13,7 @@ import type { Tab } from '../nav';
 
 /** Wide screens get a side rail and centred content (Navigation Framework: list and detail on big screens). */
 export const WIDE = 768;
-const CONTENT_MAX = 720;
+export const CONTENT_MAX = 720;
 const BACK_MIN = navigation.targets.backControlMinPt;
 
 export function useWide() {

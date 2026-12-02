@@ -8,7 +8,8 @@ import { useTheme } from '@yuhshi/ui';
 import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
-import { back as goBack, current, initialNav, navForPath, open, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
+import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
+import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { ConnectionBanner, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
@@ -130,7 +131,15 @@ export function Shell() {
   const { colors } = useTheme();
   const wide = useWide();
   const [notFound, setNotFound] = useState(() => platform.kind === 'web' && !screenForPath(platform.location.path()));
-  const [state, setState] = useState<NavState>(() => navForPath(platform.location.path()) ?? initialNav());
+  const [state, setState] = useState<NavState>(() => {
+    // Continue where you left off: only when Yuhshi opens at its start, never over a link or typed address.
+    const path = platform.location.path();
+    const atStart = path === '/' || path === '/world' || path.startsWith('/signin');
+    return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) : null) ?? navForPath(path) ?? initialNav();
+  });
+  const [jumping, setJumping] = useState(false);
+  const openJump = useCallback(() => setJumping(true), []);
+  useJumpKeys(openJump);
   const visited = useRef(new Set<Tab>([state.tab]));
   // Back inside the app replaces the address instead of adding one, so the browser's Back stays honest.
   const replaceNext = useRef(false);
@@ -150,6 +159,13 @@ export function Shell() {
       else platform.location.push(path);
     }
     replaceNext.current = false;
+  }, [here, notFound, platform]);
+
+  // Keep the place for a short while (registers/navigation.v1.json "continue"; storage item yuh_last_place).
+  useEffect(() => {
+    if (notFound) return;
+    if (keepsPlace(here)) platform.prefs.set('yuh_last_place', JSON.stringify({ path: screen(here).path, at: Date.now() }));
+    else platform.prefs.remove('yuh_last_place');
   }, [here, notFound, platform]);
 
   // The browser's Back and Forward.
@@ -233,6 +249,18 @@ export function Shell() {
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {notFound ? <NotFound onHome={() => chooseTab('world')} onBack={() => { setNotFound(false); }} /> : null}
         {TABS.filter((t) => visited.current.has(t)).map(frame)}
+        {jumping ? (
+          <JumpTo
+            titles={TITLE_KEYS}
+            onClose={() => setJumping(false)}
+            onGo={(id) => {
+              setJumping(false);
+              setNotFound(false);
+              const s = screen(id);
+              if (s.tab) setState((old) => open({ ...old, tab: s.tab! }, id));
+            }}
+          />
+        ) : null}
       </View>
     </View>
   );

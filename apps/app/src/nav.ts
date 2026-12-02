@@ -103,3 +103,30 @@ export function navForPath(path: string): NavState | null {
 export function keepAlive(lite: boolean): number {
   return navigation.performance.keepAliveScreensPerTab[lite ? 'lite' : 'full'];
 }
+
+/** Continue where you left off (L16 section 10): the screen kept for a short while, never a sensitive one. */
+const CONTINUE = navigation.continue as { minutes: number; never: readonly string[] };
+export const CONTINUE_MINUTES = CONTINUE.minutes;
+
+export function keepsPlace(id: string): boolean {
+  return !CONTINUE.never.some((p) => id === p || id.startsWith(`${p}.`));
+}
+
+/** The saved place to return to, or null if it is too old, unknown or never kept. */
+export function placeToReturn(saved: string | null, now: number): NavState | null {
+  if (!saved) return null;
+  try {
+    const { path, at } = JSON.parse(saved) as { path?: unknown; at?: unknown };
+    if (typeof path !== 'string' || typeof at !== 'number' || now - at > CONTINUE.minutes * 60_000 || now < at) return null;
+    const s = screenForPath(path);
+    if (!s || !keepsPlace(s.id)) return null;
+    return navForPath(path);
+  } catch {
+    return null;
+  }
+}
+
+/** Screens Jump to can open: every live screen with an address and a tab. */
+export function jumpTargets(): AppScreen[] {
+  return [...SCREENS.values()].filter((s) => s.tab);
+}

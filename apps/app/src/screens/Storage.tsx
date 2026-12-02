@@ -123,6 +123,16 @@ export function Storage() {
         </Padded>
       </Section>
 
+      {/* A memory card frees space on small Android phones (Cookies Framework, Lite). Android moves the app itself. */}
+      {RNPlatform.OS === 'android' ? (
+        <Section title={w.t('storage.cardTitle')}>
+          <Padded>
+            <Text variant="body.secondary" tone="secondary">{w.t('storage.cardHint')}</Text>
+            <Button label={w.t('storage.cardOpen')} variant="secondary" onPress={() => void Linking.openSettings()} testID="storage-card" />
+          </Padded>
+        </Section>
+      ) : null}
+
       {/* Privacy choices live here in the apps, so there is one place, not two (Cookies Framework section 6). */}
       <Section title={w.t('storage.choicesTitle')}>
         <Padded>

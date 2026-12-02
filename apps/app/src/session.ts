@@ -246,6 +246,7 @@ export class AppSession {
     this.sealer = null;
     this.engine = null;
     await this.platform.session.clear();
+    this.platform.prefs.remove('yuh_last_place');
     await this.store?.delete('data', CURRENT);
     this.platform.location.replace('/signin');
     this.set({ status: 'signed-out', me: null, outbox: { waiting: 0, attention: 0, items: [] }, stopped: null });

@@ -674,5 +674,22 @@
   },
   "viewTransitions": "cross-document, same origin, off with reduced motion",
   "backForwardCache": "no unload or beforeunload handlers, no Cache-Control no-store on public pages"
+ },
+ "continue": {
+  "minutes": 30,
+  "what": "Opening Yuhshi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
+  "never": [
+   "settings.safety",
+   "settings.age-check",
+   "settings.sign-out"
+  ],
+  "neverWhy": "Safety, help, age-check and sign-out screens are never remembered, so a shared or borrowed phone does not show where someone was."
+ },
+ "jump": {
+  "keys": [
+   "Control+K",
+   "Meta+K"
+  ],
+  "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
  }
 }
