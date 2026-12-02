@@ -43,5 +43,114 @@
    "android": "the gallery (add-only)",
    "ios": "Photos (add-only)"
   }
+ },
+ "editor": {
+  "what": "One photo editor on the phone (L27): every change can be undone, nothing is sent until Done, the original on the phone is never changed; the result is checked by Yuhshi's own scan like any picture.",
+  "tools": [
+   "crop",
+   "light",
+   "filters",
+   "text",
+   "blur"
+  ],
+  "planned": [
+   "drawing",
+   "stickers",
+   "video tools (W6.4)"
+  ],
+  "aspects": {
+   "exchange": [
+    "3:4",
+    "1:1",
+    "4:3"
+   ],
+   "profile": [
+    "1:1"
+   ],
+   "cover": [
+    "3:1"
+   ]
+  },
+  "light": {
+   "brightness": {
+    "min": -0.3,
+    "max": 0.3,
+    "step": 0.05
+   },
+   "contrast": {
+    "min": -0.3,
+    "max": 0.3,
+    "step": 0.05
+   },
+   "exposure": {
+    "min": -1,
+    "max": 1,
+    "step": 0.25
+   },
+   "saturation": {
+    "min": -1,
+    "max": 0.6,
+    "step": 0.1
+   },
+   "warmth": {
+    "min": -0.3,
+    "max": 0.3,
+    "step": 0.05
+   },
+   "tint": {
+    "min": -0.3,
+    "max": 0.3,
+    "step": 0.05
+   },
+   "fade": {
+    "min": 0,
+    "max": 0.3,
+    "step": 0.05
+   },
+   "vignette": {
+    "min": 0,
+    "max": 0.6,
+    "step": 0.1
+   }
+  },
+  "straighten": {
+   "min": -15,
+   "max": 15,
+   "step": 1
+  },
+  "zoom": {
+   "min": 1,
+   "max": 3,
+   "step": 0.25
+  },
+  "filters": [
+   "original",
+   "fusion",
+   "dawn",
+   "orbit-blue",
+   "living-teal",
+   "spirit",
+   "horizon",
+   "night-market",
+   "monsoon",
+   "harmattan",
+   "paper",
+   "postcard"
+  ],
+  "filterNames": "named after the Human Spectrum, the times of day and seasons, never after people or places",
+  "fairness": {
+   "skinLightnessShiftMax": 0.08,
+   "skinLightnessSpreadMax": 0.08,
+   "what": "Every filter at full strength is checked on the ten tones of the Monk Skin Tone Scale: it may warm, cool or tint the whole picture, but never lightens skin by more than 0.08 in perceived lightness (CIE L*), and never changes darker skin differently from lighter skin (the change across the ten tones stays within 0.08)."
+  },
+  "never": [
+   "face or body reshaping",
+   "skin lightening",
+   "beauty scores",
+   "face swap",
+   "voice cloning",
+   "paid or ranked effects",
+   "anything that hides the Orbit Mark"
+  ]
  }
 }

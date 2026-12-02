@@ -1,0 +1,130 @@
+import { brand } from '@yuhshi/tokens';
+import { editColour, hexToRgb } from './color';
+import { cropRect, ratio, type Edit, type TextItem } from './edits';
+import { TEXT_STYLES } from './text-styles';
+
+/**
+ * Draws an edit on the web (L27): turn and flip, straighten, crop, colour matrix, the filter's soft overlay, vignette,
+ * blurred areas and text, in that order. The same order is used on phones (render.native.tsx), so the preview, the
+ * saved photo and what Yuhshi checks all match.
+ */
+export type Source = ImageBitmap | HTMLImageElement | HTMLCanvasElement;
+
+
+function rgba(hex: string, a: number) {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a})`;
+}
+
+export function renderEdit(src: Source, e: Edit, maxSide: number): HTMLCanvasElement {
+  const sw = 'naturalWidth' in src ? src.naturalWidth : src.width;
+  const sh = 'naturalHeight' in src ? src.naturalHeight : src.height;
+  const c = cropRect(sw, sh, e);
+  const want = ratio(e.aspect);
+  // The longer side is at most maxSide, and never larger than the cropped part of the original.
+  const outW = Math.max(1, Math.round(want >= 1 ? Math.min(maxSide, c.w) : Math.min(maxSide, c.h) * want));
+  const outH = Math.max(1, Math.round(outW / want));
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const k = outW / c.w;
+  ctx.save();
+  // Work in the turned picture's space: centre of the crop at the canvas centre, then straighten, turn and flip.
+  ctx.translate(outW / 2, outH / 2);
+  ctx.rotate((e.straighten * Math.PI) / 180);
+  ctx.scale(k, k);
+  const turned = e.rotate % 180 === 90;
+  const W = turned ? sh : sw;
+  const H = turned ? sw : sh;
+  ctx.translate(W / 2 - (c.x + c.w / 2), H / 2 - (c.y + c.h / 2));
+  ctx.rotate((e.rotate * Math.PI) / 180);
+  if (e.flip) ctx.scale(-1, 1);
+  ctx.drawImage(src, -sw / 2, -sh / 2, sw, sh);
+  ctx.restore();
+
+  // Colour: one matrix for light and filter.
+  const { matrix: m, overlay } = editColour(e.light, e.filter, e.strength);
+  const img = ctx.getImageData(0, 0, outW, outH);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i]! / 255, g = d[i + 1]! / 255, b = d[i + 2]! / 255;
+    d[i] = (m[0]! * r + m[1]! * g + m[2]! * b + m[4]!) * 255;
+    d[i + 1] = (m[5]! * r + m[6]! * g + m[7]! * b + m[9]!) * 255;
+    d[i + 2] = (m[10]! * r + m[11]! * g + m[12]! * b + m[14]!) * 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  if (overlay) {
+    const g = ctx.createLinearGradient(0, 0, outW, outH);
+    g.addColorStop(0, rgba(overlay.from, overlay.alpha));
+    g.addColorStop(1, rgba(overlay.to, overlay.alpha));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, outW, outH);
+  }
+  if (e.light.vignette > 0) {
+    const g = ctx.createRadialGradient(outW / 2, outH / 2, Math.min(outW, outH) * 0.35, outW / 2, outH / 2, Math.hypot(outW, outH) / 2);
+    g.addColorStop(0, rgba(brand.universe, 0));
+    g.addColorStop(1, rgba(brand.universe, e.light.vignette));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, outW, outH);
+  }
+  // Blurred areas: pixelated so faces, plates and screens can't be read, on every phone the same.
+  for (const a of e.blurs) {
+    const x = Math.round(a.x * outW), y = Math.round(a.y * outH), w = Math.max(1, Math.round(a.w * outW)), h = Math.max(1, Math.round(a.h * outH));
+    const block = Math.max(6, Math.round(Math.min(w, h) / 8));
+    const area = ctx.getImageData(x, y, w, h);
+    for (let by = 0; by < h; by += block) {
+      for (let bx = 0; bx < w; bx += block) {
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let yy = by; yy < Math.min(h, by + block); yy++) for (let xx = bx; xx < Math.min(w, bx + block); xx++) {
+          const i = (yy * w + xx) * 4;
+          r += area.data[i]!; g += area.data[i + 1]!; b += area.data[i + 2]!; n++;
+        }
+        for (let yy = by; yy < Math.min(h, by + block); yy++) for (let xx = bx; xx < Math.min(w, bx + block); xx++) {
+          const i = (yy * w + xx) * 4;
+          area.data[i] = r / n; area.data[i + 1] = g / n; area.data[i + 2] = b / n;
+        }
+      }
+    }
+    ctx.putImageData(area, x, y);
+  }
+  for (const t of e.texts) drawText(ctx, t, outW, outH);
+  return canvas;
+}
+
+function drawText(ctx: CanvasRenderingContext2D, t: TextItem, w: number, h: number) {
+  const size = Math.max(12, Math.round(t.size * w));
+  const style = TEXT_STYLES[t.style];
+  ctx.font = `700 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const lines = t.text.split('\n');
+  const lh = size * 1.25;
+  const cx = t.x * w, cy = t.y * h;
+  if (t.box) {
+    const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + size;
+    ctx.fillStyle = rgba(style.box, 0.85);
+    const bh = lines.length * lh + size * 0.5;
+    const r = size * 0.4;
+    ctx.beginPath();
+    ctx.roundRect(cx - width / 2, cy - bh / 2, width, bh, r);
+    ctx.fill();
+  }
+  ctx.fillStyle = style.ink;
+  lines.forEach((l, i) => ctx.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * lh));
+}
+
+/** Loads a picture for editing (a data or blob address). */
+export function loadImage(uri: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = uri;
+  });
+}
+
+/** The finished picture as base64 JPEG, ready to send. */
+export function toJpegBase64(canvas: HTMLCanvasElement, quality = 0.85): string {
+  return canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? '';
+}

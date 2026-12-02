@@ -317,7 +317,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
               <Text variant="label.control">{w.t('yuhshi.cards')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">
                 {exchanges.cards.map((c) => (
-                  <Button key={c} size="sm" variant={card === c ? 'primary' : 'secondary'} label={w.t(`yuhshi.card.${c}` as WordKey)} onPress={() => setCard(card === c ? null : c)} testID={`card-${c}`} />
+                  <Button key={c} size="sm" variant={card === c ? 'primary' : 'secondary'} selected={card === c} label={w.t(`yuhshi.card.${c}` as WordKey)} onPress={() => setCard(card === c ? null : c)} testID={`card-${c}`} />
                 ))}
               </View>
             </View>
