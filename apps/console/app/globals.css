@@ -160,6 +160,11 @@ a { color: var(--yh-text-link); text-underline-offset: 0.15em; }
 .review { display: grid; gap: var(--yh-page-stack-gap); padding: var(--yh-card-padding-fluid); }
 .quote { margin: 0; padding: var(--yh-notice-padding-block) var(--yh-notice-padding-inline-fluid); border-inline-start: var(--yh-notice-accent) solid var(--yh-border-default); background: var(--yh-background-secondary); border-radius: var(--yh-notice-radius); overflow-wrap: break-word; }
 .block { display: block; }
+/* Case details: label above value, one column at every width. */
+.facts { display: grid; gap: var(--yh-space-sm); margin: 0; }
+.facts dt { color: var(--yh-text-secondary); font-size: var(--yh-type-body-secondary-size); }
+.facts dd { margin: 0; white-space: pre-wrap; }
+.break { overflow-wrap: break-word; }
 /* Nothing inside a card may be wider than the screen: grid and flex children can shrink, and fields fill
    their column instead of keeping the browser's default width (found at 200% text on a 360 px phone). */
 .body > *, .env > *, .env-grid > *, .field, .review > *, .stack > *, .stack-sm > * { min-inline-size: 0; }

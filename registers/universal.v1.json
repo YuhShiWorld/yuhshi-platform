@@ -105,6 +105,10 @@
   {
    "id": "licences",
    "rule": "Every run-time dependency has a licence the licences register allows: permissive licences anywhere, weak copyleft (MPL, LGPL) only for unchanged libraries never shipped in the phone apps, GPL and AGPL never; checked in CI by scripts/check-licences.py."
+  },
+  {
+   "id": "cases",
+   "rule": "Every case from mail, a notice form or the system has a kind in the cases register with its role, outcomes, due time and keeping period; it is decided by a person with that role who is not its subject or its sender, and member data goes to law enforcement only with valid legal process or in an emergency."
   }
  ]
 }

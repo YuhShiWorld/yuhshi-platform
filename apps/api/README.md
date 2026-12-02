@@ -65,3 +65,15 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Checks Yuhshi cannot run yet (violence, weapons, gore, drugs, hate symbols, children in pictures, copied photos) | Everyone | Listed in `registers/image-scan.v1.json` (`awaiting`); production does not start while any label is uncovered (W5.2 adds the models) |
 | Fingerprint lists exposing members | Members | Lists hold fingerprints only, never pictures or who uploaded them; only the register's lists are accepted, malformed values refused |
 
+
+### Cases: mail, copyright, trademark, brand and username review (W4)
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Forged mail creating cases or flooding reviewers | Reviewers, members named in fake cases | Mail is accepted only with the email partner's signature (secret in the vault); unknown addresses are dropped; forms are limited to 5 a day per email address |
+| A notice probing whether a username or photo exists | Members | Every notice gets the same answer and a case number whether or not the place named exists; reviewers see only "member found" |
+| False copyright notices used to silence someone | Members | Notices need the good-faith, accuracy and signature statements; a person decides; the photo is withheld, not deleted, and comes back 10 business days after a counter-notice unless the claimant goes to court; repeat infringers are flagged for a person, never removed automatically |
+| Law-enforcement or emergency requests leaking member data | Members, real names above all (L19) | Legal reviewers only; outcomes limited to disclosure with valid legal process, emergency disclosure, asking for process or refusing; every disclosure recorded |
+| Urgent mail waiting in a queue | People at risk | Words like child, threat, self-harm and emergency put mail in the urgent queue with a due time of at most 4 hours |
+| Reviewers deciding about themselves or seeing what their role does not need | Members, staff | Nobody sees or decides a case about themselves or one they filed; safety reviewers never open legal cases and the other way round |
+| Usernames posing as Yuhshi or a trademark | Members trusting a fake | Look-alike names wait for a person; a trademark claim can hold a username so nobody else can take it |
+| Case data kept too long | Senders, members | Each kind has a keeping period in `registers/cases.v1.json`; decided cases are deleted when it ends unless a decision, a withheld photo or a held name still needs them |

@@ -99,7 +99,7 @@ export function connectionsModule(ctx: AppContext) {
       const staff = (await ctx.db.query<{ roles: string[] }>('SELECT roles FROM staff WHERE user_id = $1', [session.user_id]))[0];
       const owner = ctx.ownerUserIds.includes(session.user_id) || !!staff?.roles.includes('owner');
       // Which parts of the private side this person may open (connections, safety); the owner sees all.
-      const roles = owner ? ['connections', 'safety'] : (staff?.roles ?? []).filter((r) => r === 'connections' || r === 'safety');
+      const roles = owner ? ['connections', 'safety', 'legal'] : (staff?.roles ?? []).filter((r) => r === 'connections' || r === 'safety' || r === 'legal');
       return reply.send({ ok: true, signedIn: true, staff: roles.length > 0, passkey: session.method === 'passkey', roles });
     });
 

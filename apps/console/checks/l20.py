@@ -59,6 +59,16 @@ def coverage(country):
     return {'ok': True, 'country': country, 'excluded': None, 'slots': slots}
 
 
+SAFETY_CASES = [
+    {'id': 'cas_01', 'kind': 'safety-mail', 'source': 'mail', 'urgent': True, 'overdue': False, 'receivedAt': '2026-12-02T05:10:00Z', 'dueAt': '2026-12-02T09:10:00Z', 'memberFound': False, 'where': None, 'contact': 'worried.parent.of.a.very.long.name@example-mail-provider.com', 'details': {'subject': 'Someone is threatening my daughter on Yuhshi', 'text': 'They keep sending messages from new accounts.\nPlease help.', 'attachments': 2}, 'outcomes': ['handled', 'made-a-report', 'no-action'], 'repeatInfringer': False},
+    {'id': 'cas_02', 'kind': 'name-review', 'source': 'system', 'urgent': False, 'overdue': True, 'receivedAt': '2026-11-29T05:10:00Z', 'dueAt': '2026-12-01T05:10:00Z', 'memberFound': True, 'where': 'yuhsh1_official_support_desk', 'contact': None, 'details': {'name': 'yuhsh1_official_support_desk'}, 'outcomes': ['allowed', 'refused'], 'repeatInfringer': False},
+]
+LEGAL_CASES = [
+    {'id': 'cas_03', 'kind': 'copyright-notice', 'source': 'form', 'urgent': False, 'overdue': False, 'receivedAt': '2026-12-02T05:10:00Z', 'dueAt': '2026-12-04T05:10:00Z', 'memberFound': True, 'where': '@kofi.boateng.photography pho_01J00000000000000000000000', 'contact': 'rights@studio.example', 'details': {'work': 'Photograph "Lagos Dawn" (2025), published on our studio site', 'name': 'Ada Obi', 'goodFaith': True, 'accurate': True, 'signature': 'Ada Obi'}, 'outcomes': ['removed', 'incomplete', 'no-breach'], 'repeatInfringer': True},
+    {'id': 'cas_04', 'kind': 'law-enforcement', 'source': 'mail', 'urgent': True, 'overdue': False, 'receivedAt': '2026-12-02T05:10:00Z', 'dueAt': '2026-12-02T09:10:00Z', 'memberFound': False, 'where': None, 'contact': 'officer@police.example', 'details': {'subject': 'Emergency disclosure request', 'text': 'Risk to life. Please call.', 'attachments': 1}, 'outcomes': ['disclosed-with-valid-process', 'emergency-disclosure', 'asked-for-valid-process', 'refused'], 'repeatInfringer': False},
+]
+
+
 def handler(state):
     def handle(route):
         url = route.request.url
@@ -71,7 +81,7 @@ def handler(state):
                 return send(200, {'ok': True, 'signedIn': True, 'staff': False, 'passkey': False, 'roles': []})
             if state == 'needs-passkey':
                 return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': False, 'roles': ['connections']})
-            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections']})
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal']})
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_me', 'connectors': connections()})
         if '/internal/v1/coverage/' in url:
@@ -82,13 +92,15 @@ def handler(state):
             return send(200, {'ok': True, 'items': [] if state == 'empty' else QUEUE})
         if '/internal/v1/safety/appeals' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': APPEALS})
+        if '/internal/v1/cases' in url and route.request.method == 'GET':
+            return send(200, {'ok': True, 'items': [] if state == 'cases-empty' else (LEGAL_CASES if 'role=legal' in url else SAFETY_CASES)})
         if '/decide' in url:
             return send(200, {'ok': True})
         return send(404, {'ok': False, 'code': 'notFound', 'message': 'There is nothing here.'})
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = """')[1].split('"""')[0]
 
 report = []
@@ -121,6 +133,12 @@ with sync_playwright() as p:
             if state == 'appeals':
                 page.get_by_role('tab', name='Appeals').click()
                 page.wait_for_timeout(400)
+            if state in ('cases', 'cases-empty', 'legal', 'legal-missing'):
+                page.get_by_role('tab', name='Legal' if state.startswith('legal') else 'Cases').click()
+                page.wait_for_timeout(400)
+            if state == 'legal-missing':
+                page.get_by_role('button', name='Decide').first.click()
+                page.wait_for_timeout(200)
             if state == 'choose':
                 page.get_by_label('Limit for 7 days').first.check()
                 page.get_by_label('Community Guidelines rule').first.select_option('no-threats')

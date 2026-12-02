@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { canChangeUsername, checkUsername, newId, normaliseUsername, suggestUsernames, usernameMessages, USERNAME_CHANGE_DAYS } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { requireUser } from '../auth';
+import { nameHeld, nameReview } from './cases';
 import { fail, type AppContext } from '../server';
 
 /** Advisor-reviewed slur and insult lists arrive with W4; until then only the shared rules apply. */
@@ -31,7 +32,7 @@ export function usernamesModule(ctx: AppContext) {
       const checked = checkUsername(input, blockedWords);
       if (!checked.ok) return reply.send({ ok: true, free: false, reason: checked.reason, message: usernameMessages[checked.reason], suggestions: await suggestionsFor(ctx.db, input) });
       const held = await holder(ctx.db, checked.username);
-      if (held && held.owner_id !== userId) {
+      if ((held && held.owner_id !== userId) || (await nameHeld(ctx.db, checked.username))) {
         return reply.send({ ok: true, free: false, reason: 'taken', message: 'That username is taken. Try one of these.', suggestions: await suggestionsFor(ctx.db, input) });
       }
       return reply.send({ ok: true, free: true, username: checked.username });
@@ -40,9 +41,16 @@ export function usernamesModule(ctx: AppContext) {
     app.post<{ Body: { username?: unknown } }>('/v1/usernames', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const checked = checkUsername(typeof req.body?.username === 'string' ? req.body.username : '', blockedWords);
+      const asked = typeof req.body?.username === 'string' ? req.body.username : '';
+      let checked = checkUsername(asked, blockedWords);
+      if (!checked.ok && checked.reason === 'review') {
+        // Look-alike names wait for a person (Username Framework 2.5); once allowed, the person may take it.
+        const wanted = normaliseUsername(asked);
+        if ((await nameReview(ctx.db, ctx.now(), userId, wanted)) === 'allowed') checked = { ok: true, username: wanted };
+      }
       if (!checked.ok) return fail(reply, 'invalid', usernameMessages[checked.reason], { field: 'username' });
       const name = checked.username;
+      if (await nameHeld(ctx.db, name)) return fail(reply, 'conflict', 'That username is taken. Try one of these.', { field: 'username' });
       const now = ctx.now();
       const outcome = await ctx.db.transaction(async (tx) => {
         const held = await holder(tx, name);

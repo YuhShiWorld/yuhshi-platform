@@ -422,6 +422,49 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX picture_fingerprints_value ON picture_fingerprints (kind, value);
     `,
   },
+  {
+    id: '017_cases',
+    sql: `
+      -- YuhSafe cases from outside the in-app reports (registers/cases.v1.json): mail to safety@, appeals@,
+      -- lawenforcement@ and copyright@, copyright notices and counter-notices, trademark claims, brand reports and
+      -- username review. Decided only by a person; nobody decides a case about themselves.
+      CREATE TABLE cases (
+        id              text        PRIMARY KEY,
+        kind            text        NOT NULL,
+        source          text        NOT NULL,
+        queue           text        NOT NULL,
+        status          text        NOT NULL DEFAULT 'open',
+        subject_user_id text        REFERENCES users (id),
+        subject_ref     text,
+        filed_by        text        REFERENCES users (id),
+        contact_email   text,
+        body            jsonb       NOT NULL,
+        created_at      timestamptz NOT NULL,
+        due_at          timestamptz NOT NULL,
+        decided_at      timestamptz,
+        decided_by      text        REFERENCES users (id),
+        outcome         text,
+        note            text,
+        act_at          timestamptz,
+        delete_after    timestamptz NOT NULL
+      );
+      CREATE INDEX cases_open ON cases (queue, due_at) WHERE status = 'open';
+      CREATE INDEX cases_email ON cases (contact_email, created_at);
+      -- A decision can come from a case (a copyright removal) as well as from a report.
+      ALTER TABLE decisions ALTER COLUMN report_id DROP NOT NULL;
+      ALTER TABLE decisions ADD COLUMN case_id text REFERENCES cases (id);
+      -- Usernames held for a trademark owner: nobody else can take them.
+      CREATE TABLE name_holds (
+        name     text        PRIMARY KEY,
+        case_id  text        NOT NULL REFERENCES cases (id),
+        held_at  timestamptz NOT NULL
+      );
+      -- Photos withheld for a copyright notice are kept, unseen, so they can be put back after a counter-notice.
+      ALTER TABLE profile_photos ADD COLUMN withheld_case text REFERENCES cases (id);
+      -- Sessions started on a shared phone end sooner and keep nothing to remember the person by.
+      ALTER TABLE sessions ADD COLUMN shared boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
