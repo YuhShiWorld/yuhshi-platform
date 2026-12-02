@@ -185,8 +185,9 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${v.id}/look-again`, headers: auth(ama.sessionToken) })).statusCode).toBe(404);
     expect((await app.inject({ url: '/internal/v1/videos/review', headers: auth(staff) })).json().items[0]).toMatchObject({ id: v.id, why: 'look-again' });
     expect((await app.inject({ method: 'POST', url: `/internal/v1/videos/${v.id}/review`, headers: auth(staff), payload: { outcome: 'remove' } })).statusCode).toBe(422);
-    await app.inject({ method: 'POST', url: `/internal/v1/videos/${v.id}/review`, headers: auth(staff), payload: { outcome: 'remove', rule: 'cg.nudity' } });
-    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'requires-attention', mayAskAgain: false, stage: 'stays' });
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/videos/${v.id}/review`, headers: auth(staff), payload: { outcome: 'remove', rule: 'made-up-rule' } })).statusCode).toBe(422);
+    await app.inject({ method: 'POST', url: `/internal/v1/videos/${v.id}/review`, headers: auth(staff), payload: { outcome: 'remove', rule: 'no-sexual-content' } });
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'requires-attention', mayAskAgain: false, stage: 'stays', rule: 'no-sexual-content' });
     // 30 days later its files go.
     const key = (await db.query<{ copies: { main: { key: string } } }>('SELECT copies FROM video_posts WHERE id = $1', [v.id]))[0]!.copies.main.key;
     clock = new Date(clock.getTime() + 31 * 24 * 3600_000);
@@ -252,7 +253,7 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     const { id } = await postVideo(ama.sessionToken, { visibility: 'everyone' });
     await app.jobs.checkVideoPosts();
     await db.query("UPDATE video_posts SET status = 'posted', posted_at = $1", [clock.toISOString()]);
-    const fans = [];
+    const fans: Array<{ userId: string; sessionToken: string }> = [];
     for (let i = 0; i < 5; i++) fans.push(await member(`fan${i}@example.com`, `fan.${i}`));
     for (const f of fans.slice(0, 4)) {
       expect(await op(f.sessionToken, 'video.reacted', f.userId, { video: id, kind: 'learned-something' })).toMatchObject({ state: 'delivered' });
@@ -292,10 +293,14 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     // Comments off, or connected only.
     await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { comments: 'connected' } });
     expect(await op(fans[3]!.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'Lovely' })).toMatchObject({ state: 'failed', code: 'forbidden' });
+    // Downloads: available while it may be watched; gone from the app once deleted.
+    const avail = () => app.inject({ method: 'POST', url: '/v1/videos/available', headers: auth(fans[3]!.sessionToken), payload: { ids: [id, 'vid_nothing'] } }).then((r) => r.json().available);
+    expect(await avail()).toEqual([id]);
     // Deleting takes the video, its comments and reactions with it.
     expect(await op(ama.sessionToken, 'video.deleted', id, {})).toMatchObject({ state: 'delivered' });
     expect((await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(fans[3]!.sessionToken) })).statusCode).toBe(404);
     expect((await db.query('SELECT 1 FROM video_reactions WHERE video_id = $1', [id])).length).toBe(0);
+    expect(await avail()).toEqual([]);
   });
 
   it('sends a video for a person to look at when it is opened to everyone for the first time', async () => {

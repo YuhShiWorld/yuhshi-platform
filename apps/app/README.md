@@ -129,3 +129,13 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | A removed video with no way forward | Creators | Your videos shows why in plain words and offers "Ask a person to look again" once |
 | Offline confusion | Members on weak connections | Reactions, Keep up with, comments, visibility changes and deletes go through the outbox; watching and posting say plainly that they need a connection |
 | Seeing a video you don't want | Viewers | Not interested, Fewer from this person and Report on every video |
+
+## Safety risk assessment (S1): Download for later (L28, W6)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A downloaded video leaving Yuhshi or being copied off the phone | Creators | Kept only inside the app, sealed with the account's lock key (AES-256-GCM), which Yuhshi hands over only while the person is signed in; never in the gallery, no export, no mark needed because it never leaves the app |
+| Someone else on a shared phone watching downloads | Members | Cleared at sign-out; sealed for one account, so another account on the same phone cannot open them |
+| A removed or deleted video staying on phones | Creators, members | Each time Discover opens online, Yuhshi says which downloads the person may still watch; the rest go at once (deleted, removed, visibility changed, blocked) |
+| Unexpected data costs | Members on mobile data | Wi-Fi only by default, size on the button before anything downloads; mobile data only by the person's choice in Settings > Videos |
+| Filling the phone | Members on small phones | 200 MB (50 MB on Lite) from the storage register, said in Settings > Videos; removed 30 days after last watched; Clear space removes them; waiting work is never touched |
