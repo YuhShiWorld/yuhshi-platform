@@ -81,6 +81,35 @@ class FakeApi:
                 {**base, 'id': 'xch_5', 'status': 'matching', 'role': 'asker', 'partner': None},
                 {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US')},
             ]})
+        if path == '/v1/videos/sets':
+            c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}}
+            return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': "You've seen this set", 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
+                item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
+                item('V2', 'Frevo dancers in Recife', ('Ana Souza', 'ana.souza'), 'BR'),
+                item('V3', None, ('Priya', 'priya.k'), 'IN'),
+            ]}})
+        if path.startswith('/v1/videos/') and path.endswith('/file'):
+            return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
+        if path.startswith('/v1/videos/') and path.endswith('/comments'):
+            return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'comments': [
+                {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False},
+                {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True},
+            ]})
+        if path.startswith('/v1/videos/'):
+            return body(201, {'ok': True, 'id': 'fil_1', 'seconds': 7, 'width': 270, 'height': 480, 'bytes': 54918, 'recorded': True})
+        if path == '/v1/me/videos':
+            mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions')}
+            return body(200, {'ok': True, 'items': [
+                mine('1', 'submitted', 'person', 'Akwaaba: how we welcome guests'),
+                mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'),
+                mine('3', 'requires-attention', 'removed', None, visibility='connected'),
+                mine('4', 'submitted', 'checking', None, visibility='only-me'),
+            ]})
+        if path == '/v1/me/keep-up':
+            return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}]})
+        if path == '/v1/me/video-history':
+            return body(200, {'ok': True, 'paused': False, 'days': 90, 'items': [{'id': 'vid_H1', 'format': 'glints', 'seconds': 30, 'aspect': 0.563, 'title': 'Frevo dancers in Recife', 'creator': {'userId': 'usr_x', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'copies': {'main': {'bytes': 1, 'height': 720}, 'small': None}}]})
         if path.startswith('/v1/exchanges/') and path.endswith('/video'):
             return body(202, {'ok': True, 'id': 'med_9', 'status': 'checking', 'seconds': 4})
         if path.startswith('/v1/exchanges/') and '/video/' in path:
@@ -211,6 +240,16 @@ STATES = [
     ('editor-filters', '/yuhshi', True, 'editor-filters'),
     ('editor-text', '/yuhshi', True, 'editor-text'),
     ('editor-blur', '/yuhshi', True, 'editor-blur'),
+    ('discover', '/discover', True, None),
+    ('discover-set', '/discover', True, 'video-set'),
+    ('discover-comments', '/discover', True, 'video-comments'),
+    ('discover-end', '/discover', True, 'video-end'),
+    ('discover-post', '/discover/post', True, None),
+    ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
+    ('discover-post-missing', '/discover/post', True, 'post-missing'),
+    ('discover-mine', '/discover/mine', True, None),
+    ('discover-mine-end', '/discover/mine', True, 'scroll-end'),
+    ('settings-video', '/settings/video', True, None),
     ('yuhshi', '/yuhshi', True, None),
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
@@ -481,6 +520,30 @@ def run():
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
                     page.wait_for_timeout(500)
+                if setup in ('video-set', 'video-comments', 'video-end'):
+                    page.get_by_test_id('video-watch').click()
+                    page.get_by_test_id('video-next').wait_for()
+                    page.wait_for_timeout(400)
+                if setup == 'video-comments':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-send-vid_V1').scroll_into_view_if_needed()
+                    page.wait_for_timeout(400)
+                if setup == 'video-end':
+                    for _ in range(3):
+                        page.get_by_test_id('video-next').click()
+                        page.wait_for_timeout(150)
+                    page.get_by_test_id('video-end').wait_for()
+                if setup in ('post-chosen', 'post-missing'):
+                    with page.expect_file_chooser() as fc:
+                        page.get_by_test_id('post-choose').click()
+                    fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
+                    page.get_by_test_id('video-editor-as-is').click()
+                    page.get_by_test_id('post-format').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'post-missing':
+                    page.get_by_test_id('post-send').click()
+                    page.get_by_test_id('post-visibility-missing').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
                 if setup == 'video-cant':
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('video-xch_2').click()

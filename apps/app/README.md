@@ -115,3 +115,17 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Large text or right to left breaking the editor | Members using 200% text or Arabic | Every control is a labelled button; the preview takes at most half the screen's height; every editor state is in `checks/l20.py` |
 | A heavy page for everyone | Members on Lite and slow data | The editor and the encoder load only when a video is edited or saved, never with the screen |
 | Phones without the encoder yet | Members on phone builds | Until the Yuhshi encoder module runs on real devices, phones send the video as chosen and the Save button is not shown, so there is no dead end |
+
+## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Endless watching | Viewers | Discover shows sets that end ("Video 3 of 20", then "You've seen this set" with four choices); nothing plays the next video; a new set only on a tap; no video tab |
+| Unexpected data costs | Members on mobile data or slow connections | Data Saver for anyone who has not chosen; on mobile data a video waits for a tap with its size on the button; the smaller copy is used when there is one; Lite takes the smallest copy; the setting shows megabytes a minute for each choice |
+| Sound in public or a shared room | Viewers | Videos start muted and never loop |
+| Posting to everyone by mistake | Creators | No default for who can see a video: the post button explains what is missing until the person chooses; Everyone on Yuhshi says it never reaches search engines or blocked people; visibility changes at any time |
+| Being watched or ranked | Creators, viewers | Keep up with and reactions say they are private; totals show only from 5, never who; no counts on anyone's videos |
+| Unwanted contact through comments | Members | Comments say they can't carry contact details and that a Yuhshi is the way to talk; creators can turn comments off, limit them to connected people or approve each one; removing a comment is one tap |
+| A removed video with no way forward | Creators | Your videos shows why in plain words and offers "Ask a person to look again" once |
+| Offline confusion | Members on weak connections | Reactions, Keep up with, comments, visibility changes and deletes go through the outbox; watching and posting say plainly that they need a connection |
+| Seeing a video you don't want | Viewers | Not interested, Fewer from this person and Report on every video |

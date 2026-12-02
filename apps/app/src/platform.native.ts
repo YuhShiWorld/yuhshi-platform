@@ -63,6 +63,7 @@ export const platform: Platform = {
   region: () => Localization.getLocales()[0]?.regionCode ?? null,
   lowMemory: () => (Device.totalMemory ?? Number.POSITIVE_INFINITY) <= LOW_MEMORY_BYTES,
   connection: () => modeOf(net),
+  meteredData: () => net?.type === 'cellular' || net?.details?.isConnectionExpensive === true,
   onConnectionChange(cb) {
     listeners.add(cb);
     return () => listeners.delete(cb);

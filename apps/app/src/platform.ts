@@ -27,6 +27,8 @@ export interface Platform {
   /** Phones with little memory or data saver on: Lite mode when set to Automatic (L9). */
   lowMemory(): boolean;
   connection(): ConnectionMode;
+  /** On mobile data (or the phone's data saver): videos follow the Data Saver rules (L28). Unknown counts as not. */
+  meteredData(): boolean;
   onConnectionChange(cb: () => void): () => void;
   deviceName(): string;
   /** Applies the language to the page (lang and dir) or, on phones, to the native layout direction. Returns true when a restart is needed. */
@@ -61,7 +63,7 @@ const ls = (): Storage | null => {
 
 interface NavigatorWithMemory extends Navigator {
   deviceMemory?: number;
-  connection?: { saveData?: boolean; effectiveType?: string; addEventListener?: (e: string, cb: () => void) => void; removeEventListener?: (e: string, cb: () => void) => void };
+  connection?: { saveData?: boolean; effectiveType?: string; type?: string; addEventListener?: (e: string, cb: () => void) => void; removeEventListener?: (e: string, cb: () => void) => void };
 }
 
 export const platform: Platform = {
@@ -108,6 +110,11 @@ export const platform: Platform = {
     return (n.deviceMemory !== undefined && n.deviceMemory <= 1) || n.connection?.saveData === true;
   },
   connection: () => connectionMode(),
+  meteredData: () => {
+    if (typeof navigator === 'undefined') return false;
+    const c = (navigator as NavigatorWithMemory).connection;
+    return c?.type === 'cellular' || c?.saveData === true;
+  },
   onConnectionChange(cb) {
     if (typeof window === 'undefined') return () => {};
     const c = (navigator as NavigatorWithMemory).connection;

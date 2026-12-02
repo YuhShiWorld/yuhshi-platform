@@ -1,0 +1,773 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform, Switch, useWindowDimensions, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { newId } from '@yuhshi/contracts';
+import type { WordKey } from '@yuhshi/i18n';
+import { countries } from '@yuhshi/registers';
+import { formatsFor, video, videoFormat, type VideoFormatId } from '@yuhshi/registers/video';
+import { control, parts, radius, space } from '@yuhshi/tokens';
+import { Banner, Button, Card, Check, Choice, handleText, PersonName, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { useApp } from '../context';
+import { Padded, Page, Section } from '../components/Chrome';
+import { editVideo } from '../create/video/host';
+import { mbPerMinute, playPlan, type Copies, type Quality } from '../video-data';
+import { secondsOf } from '../video-length';
+import { canMeet } from './Yuhshi';
+import { TabHome } from './TabHome';
+import type { Navigate } from './Shell';
+
+/**
+ * YuhGlints and YuhYarns in Discover (Master Blueprint L28; registers/video.v1.json). Videos come in sets that end:
+ * never an endless feed, nothing plays next by itself, a new set only on a tap. Data Saver is the default: on mobile
+ * data a video waits for a tap with its size said. Reactions and Keep up with are private and go through the outbox,
+ * so they work offline; watching and posting need a connection and say so.
+ */
+type Format = 'glints' | 'yarns';
+type Creator = { userId: string; username: string | null; displayName: string | null; country: string | null };
+export type Item = {
+  id: string;
+  format: Format;
+  seconds: number;
+  aspect: number;
+  title: string | null;
+  description: string | null;
+  country: string | null;
+  creator: Creator | null;
+  copies: Copies;
+  comments: 'everyone' | 'connected' | 'off';
+  mine?: { reaction: string | null; keepingUp: boolean };
+};
+type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
+type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
+const FORMATS: Format[] = ['glints', 'yarns'];
+const REACTIONS = video.reactions.kinds as readonly string[];
+
+/** "YuhGlints (Short Videos)": the name never translated, the plain word in the person's language (L1). */
+export function formatName(w: ReturnType<typeof useApp>['w'], f: Format, plain = true): string {
+  const name = videoFormat(f).name;
+  return plain ? `${name} (${w.t(`video.plain.${f}` as WordKey)})` : name;
+}
+
+function nameOf(c: Creator | null | undefined, fallback: string): string {
+  return c?.displayName ?? c?.username ?? fallback;
+}
+
+export function DiscoverHome({ nav }: { nav: Navigate }) {
+  const { w, session, snap, country, prefs } = useApp();
+  const [format, setFormat] = useState<Format>('glints');
+  const [set, setSet] = useState<SetView | null>(null);
+  const [at, setAt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [place, setPlace] = useState<string | null>(null);
+  const offline = snap.connection === 'offline';
+  if (!canMeet(country)) return <TabHome tab="discover" />;
+
+  async function load(kind: SetKind, where?: string) {
+    setBusy(true);
+    setProblem(null);
+    const q = `format=${format}&kind=${kind}${where ? `&country=${where}` : ''}`;
+    const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?${q}`);
+    setBusy(false);
+    if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    setSet(r.data.set);
+    setAt(0);
+  }
+  // Watched once moved past: recorded only for making sets (history can be paused in Video settings).
+  const next = () => {
+    const item = set?.items[at];
+    if (item) void session.api.post(`/v1/videos/${item.id}/seen`);
+    setAt((n) => n + 1);
+  };
+  const item = set?.items[at] ?? null;
+  const ended = set !== null && at >= set.items.length;
+  const others = Object.keys((countries as { countries: Record<string, unknown> }).countries).filter((c) => c !== country);
+
+  return (
+    <Page testID="discover">
+      {set === null ? (
+        <Section title={w.t('video.title')} hint={w.t('video.line')}>
+          <Padded>
+            <View style={{ gap: space.xl, paddingVertical: space.md }}>
+              <Choice<Format>
+                label={w.t('video.which')}
+                flush
+                value={format}
+                onChange={setFormat}
+                testID="video-format"
+                options={FORMATS.map((f) => ({ value: f, label: formatName(w, f), hint: w.t(`video.about.${f}` as WordKey, { size: (video.sets.size as Record<string, number>)[f]! }) }))}
+              />
+              <DataNote nav={nav} />
+              {problem ? <Banner tone="warning" icon="offline" message={problem} testID="video-problem" /> : null}
+              <View style={{ gap: space.md }}>
+                <Button fullWidth label={w.t('video.watch')} loading={busy} disabled={offline} onPress={() => void load('fresh')} testID="video-watch" />
+                <Button fullWidth variant="secondary" label={w.t('video.keepUpSet')} disabled={offline || busy} onPress={() => void load('keep-up')} testID="video-watch-keep-up" />
+                {offline ? <Text variant="meta.footnote" tone="secondary" testID="video-offline">{w.t('video.offline')}</Text> : null}
+              </View>
+            </View>
+          </Padded>
+          <Row icon="add" title={w.t('video.post')} detail={w.t('video.postDetail')} onPress={() => nav.open('discover.post')} testID="open-post" />
+          <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
+          <Row icon="settings" title={w.t('video.quality')} detail={w.t(`video.quality.${prefs.videoQuality}` as WordKey)} onPress={() => nav.open('settings.video')} testID="open-video-settings" />
+        </Section>
+      ) : ended ? (
+        <Section title={w.t('video.end')} hint={set.items.length < set.size ? w.t('video.endShort') : undefined}>
+          <Padded>
+            <View style={{ gap: space.md, paddingVertical: space.md }} testID="video-end">
+              <Button fullWidth label={w.t('video.again')} loading={busy} disabled={offline} onPress={() => void load('fresh')} testID="video-again" />
+              <Text variant={control.label} style={{ marginTop: space.md }}>{w.t('video.anotherCountry')}</Text>
+              <Choice<string>
+                label={w.t('video.anotherCountry')}
+                flush
+                value={place}
+                onChange={(c) => {
+                  setPlace(c);
+                  void load('country', c);
+                }}
+                testID="video-country"
+                options={others.map((c) => ({ value: c, label: w.country(c) }))}
+              />
+              <Button fullWidth variant="secondary" label={w.t('video.different')} disabled={offline || busy} onPress={() => void load('different')} testID="video-different" />
+              <Button fullWidth variant="secondary" label={w.t('video.startYuhshi')} onPress={() => nav.switchTo('yuhshi')} testID="video-start-yuhshi" />
+              <Button fullWidth variant="secondary" label={w.t('video.done')} onPress={() => setSet(null)} testID="video-done" />
+            </View>
+          </Padded>
+        </Section>
+      ) : item ? (
+        <Section title={w.t('video.position', { n: at + 1, of: set.items.length })}>
+          <Padded>
+            <View style={{ gap: space.lg, paddingVertical: space.md }}>
+              <WatchCard key={item.id} item={item} nav={nav} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+                {at > 0 ? <Button variant="secondary" label={w.t('video.previous')} onPress={() => setAt((n) => n - 1)} testID="video-previous" /> : null}
+                <Button label={at + 1 < set.items.length ? w.t('video.next') : w.t('video.finish')} onPress={next} testID="video-next" />
+                <Button variant="secondary" label={w.t('video.leave')} onPress={() => setSet(null)} testID="video-leave" />
+              </View>
+            </View>
+          </Padded>
+        </Section>
+      ) : null}
+      {set !== null && set.items.length === 0 ? (
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }} testID="video-empty">
+            <Text variant="body.secondary" tone="secondary">{w.t('video.empty')}</Text>
+            <Button variant="secondary" label={w.t('video.post')} onPress={() => nav.open('discover.post')} />
+          </View>
+        </Padded>
+      ) : null}
+    </Page>
+  );
+}
+
+/** The Data Saver line under the format choice, with the way to change it. */
+function DataNote({ nav }: { nav: Navigate }) {
+  const { w, prefs, platform } = useApp();
+  const metered = platform.meteredData();
+  return (
+    <View style={{ gap: space.xs }} testID="video-data-note">
+      <Text variant="body.secondary" tone="secondary">
+        {w.t(`video.quality.${prefs.videoQuality}.now` as WordKey, { mb: mbPerMinute(prefs.videoQuality, true) })}
+        {metered ? ` ${w.t('video.onMobileData')}` : ''}
+      </Text>
+      <Button size="sm" variant="secondary" label={w.t('video.change')} onPress={() => nav.open('settings.video')} testID="video-change-quality" />
+    </View>
+  );
+}
+
+/** One video in a set: player, who made it and where, private reactions, Keep up with, comments and Not interested. */
+function WatchCard({ item, nav }: { item: Item; nav: Navigate }) {
+  const { w, session, snap, prefs, platform, lite } = useApp();
+  const [reaction, setReaction] = useState(item.mine?.reaction ?? null);
+  const [keeping, setKeeping] = useState(item.mine?.keepingUp ?? false);
+  const [comments, setComments] = useState(false);
+  const [hidden, setHidden] = useState<string | null>(null);
+  const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
+  const who = nameOf(item.creator, w.t('video.someone'));
+  const me = snap.me?.userId ?? '';
+  return (
+    <Card testID={`watch-${item.id}`}>
+      <View style={{ gap: parts.card.gap }}>
+        <Text variant="label.control" tone="secondary">{formatName(w, item.format, false)}</Text>
+        <Player id={item.id} copy={plan.copy} bytes={plan.bytes} tapFirst={plan.tapFirst} aspect={item.aspect} seconds={item.seconds} label={item.title ?? w.t('video.untitled', { name: who })} />
+        {item.title ? <Text variant="heading.card">{item.title}</Text> : null}
+        {item.description ? <Text variant="body.primary">{item.description}</Text> : null}
+        <View style={{ gap: space.xxs }}>
+          <PersonName displayName={item.creator?.displayName ?? null} username={item.creator?.username ?? null} fallback={w.t('video.someone')} />
+          {item.country ? <Text variant="body.secondary" tone="secondary">{w.country(item.country)}</Text> : null}
+        </View>
+        {item.creator ? (
+          <View style={{ gap: space.xs }}>
+            <Button
+              size="sm"
+              variant={keeping ? 'secondary' : 'primary'}
+              selected={keeping}
+              label={keeping ? w.t('video.keepingUp') : w.t('video.keepUp')}
+              onPress={() => {
+                const on = !keeping;
+                setKeeping(on);
+                void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator: item.creator!.userId }, 'essential');
+              }}
+              testID="keep-up"
+            />
+            <Text variant="meta.footnote" tone="secondary">{w.t('video.keepUpPrivate', { name: who })}</Text>
+          </View>
+        ) : null}
+        <Text variant={control.label}>{w.t('video.react')}</Text>
+        <Choice<string>
+          label={w.t('video.react')}
+          flush
+          value={reaction}
+          onChange={(k) => {
+            const kind = k === reaction ? null : k;
+            setReaction(kind);
+            void session.queue('video.reacted', me, { video: item.id, kind }, 'essential');
+          }}
+          testID="video-react"
+          options={REACTIONS.map((k) => ({ value: k, label: w.t(`video.reaction.${k}` as WordKey) }))}
+        />
+        <Text variant="meta.footnote" tone="secondary">{w.t('video.reactPrivate', { name: who })}</Text>
+        {item.comments === 'off' ? (
+          <Text variant="body.secondary" tone="secondary">{w.t('video.commentsOff')}</Text>
+        ) : (
+          <Button size="sm" variant="secondary" label={comments ? w.t('video.hideComments') : w.t('video.comments')} onPress={() => setComments((c) => !c)} testID="video-comments" />
+        )}
+        {comments ? <Comments videoId={item.id} owner={false} /> : null}
+        {hidden ? (
+          <Banner tone="success" icon="check" message={hidden} testID="video-hidden" />
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+            <Button
+              size="sm"
+              variant="secondary"
+              label={w.t('video.notThis')}
+              onPress={async () => {
+                const r = await session.api.post('/v1/videos/hide', { target: item.id });
+                setHidden(r.ok ? w.t('video.hiddenVideo') : w.t('video.needsConnection'));
+              }}
+              testID="video-not-this"
+            />
+            {item.creator ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                label={w.t('video.notCreator', { name: who })}
+                onPress={async () => {
+                  const r = await session.api.post('/v1/videos/hide', { target: item.creator!.userId });
+                  setHidden(r.ok ? w.t('video.hiddenCreator', { name: who }) : w.t('video.needsConnection'));
+                }}
+                testID="video-not-creator"
+              />
+            ) : null}
+            <Button size="sm" variant="secondary" icon="report" label={w.t('video.report')} onPress={() => nav.open('settings.safety.report')} testID="video-report" />
+          </View>
+        )}
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * The video itself, in its own shape. Starts muted and never plays the next one; under Data Saver on mobile data it
+ * waits for a tap, with the size said first.
+ */
+export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, compact = false }: { id: string; copy: 'main' | 'small'; bytes: number; tapFirst: boolean; aspect: number; seconds: number; label: string; compact?: boolean }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const [go, setGo] = useState(!tapFirst);
+  const { height } = useWindowDimensions();
+  const box = { width: '100%' as const, maxWidth: Math.round(Math.min(480, height * 0.6) * aspect), aspectRatio: aspect, alignSelf: 'flex-start' as const, borderRadius: radius.md, backgroundColor: colors.background.secondary, overflow: 'hidden' as const };
+  if (!go && compact) {
+    return <Button size="sm" variant="secondary" icon="video" label={w.t('video.watchOwn', { seconds, size: w.size(bytes) })} onPress={() => setGo(true)} testID={`play-${id}`} />;
+  }
+  if (!go) {
+    return (
+      <View style={[box, { justifyContent: 'center', alignItems: 'center', padding: space.md, gap: space.sm, minHeight: 160 }]} testID={`still-${id}`}>
+        <Text variant="body.secondary" tone="secondary" style={{ textAlign: 'center' }}>{w.t('video.length', { seconds })}</Text>
+        <View style={{ alignSelf: 'center' }}>
+          <Button size="sm" icon="video" label={w.t('video.play', { size: w.size(bytes) })} onPress={() => setGo(true)} testID={`play-${id}`} />
+        </View>
+      </View>
+    );
+  }
+  return <Playing id={id} copy={copy} label={label} style={box} autoPlay={!tapFirst} />;
+}
+
+function Playing({ id, copy, label, style, autoPlay }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean }) {
+  const { platform } = useApp();
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (platform.kind === 'native') void platform.session.get().then(setToken);
+  }, [platform]);
+  const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${id}/file?copy=${copy}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, id, copy, token]);
+  // Muted until the person turns the sound on; never loops and never moves on by itself.
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = false;
+    p.muted = true;
+    if (autoPlay) p.play();
+  });
+  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} testID={`video-player-${id}`} style={style} />;
+}
+
+type Comment = { id: string; words: string; status: 'shown' | 'waiting'; at: string; person: Creator | null; mine: boolean };
+
+/** Comments under a video: words stay with the video; the creator approves held ones; never a private message. */
+export function Comments({ videoId, owner }: { videoId: string; owner: boolean }) {
+  const { w, session, snap } = useApp();
+  const [list, setList] = useState<Comment[] | null>(null);
+  const [error, setError] = useState(false);
+  const [words, setWords] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await session.api.get<{ comments: Comment[] }>(`/v1/videos/${videoId}/comments`);
+    if (r.ok) setList(r.data.comments);
+    else setError(true);
+  }, [session, videoId]);
+  useEffect(() => {
+    void load();
+  }, [load, snap.outbox.waiting]);
+  const act = async (id: string, action: 'approve' | 'remove') => {
+    const r = await session.api.post(`/v1/videos/${videoId}/comments/${id}`, { action });
+    if (r.ok) void load();
+    else setNote(w.t('video.needsConnection'));
+  };
+  return (
+    <View style={{ gap: space.md }} testID={`comments-${videoId}`}>
+      {list === null ? (
+        error ? <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text> : <Skeleton shape="list" />
+      ) : list.length === 0 ? (
+        <Text variant="body.secondary" tone="secondary">{w.t('video.noComments')}</Text>
+      ) : (
+        list.map((c) => (
+          <View key={c.id} style={{ gap: space.xxs }}>
+            <Text variant={control.label}>{c.person?.displayName ?? c.person?.username ?? w.t('video.someone')}</Text>
+            {c.person?.username ? <Text variant="meta.footnote" tone="secondary">{handleText(c.person.username)}</Text> : null}
+            <Text variant="body.primary">{c.words}</Text>
+            {c.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {owner && c.status === 'waiting' ? <Button size="sm" label={w.t('video.approve')} onPress={() => void act(c.id, 'approve')} testID={`approve-${c.id}`} /> : null}
+              {owner || c.mine ? <Button size="sm" variant="secondary" label={w.t('video.removeComment')} onPress={() => void act(c.id, 'remove')} testID={`remove-${c.id}`} /> : null}
+            </View>
+          </View>
+        ))
+      )}
+      <TextField label={w.t('video.writeComment')} hint={w.t('video.commentHint')} value={words} onChangeText={setWords} multiline maxLength={video.posting.commentMaxChars} testID={`comment-words-${videoId}`} />
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+      <Button
+        size="sm"
+        label={w.t('video.send')}
+        onPress={async () => {
+          if (!words.trim()) return setNote(w.t('video.writeFirst'));
+          const ok = await session.queue('video.commented', newId('comment'), { video: videoId, words: words.trim() }, 'essential');
+          setNote(ok ? w.t('video.commentSent') : w.t('yuhshi.full'));
+          if (ok) setWords('');
+        }}
+        testID={`comment-send-${videoId}`}
+      />
+    </View>
+  );
+}
+
+type Chosen = { blob: Blob; type: string; seconds: number };
+
+/** Post a Glint or a Yarn: choose and edit on the phone, pick who sees it (no default), then send and post. */
+export function PostVideo({ nav }: { nav: Navigate }) {
+  const { w, session, snap, lite } = useApp();
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [format, setFormat] = useState<Format | null>(null);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [visibility, setVisibility] = useState<'everyone' | 'connected' | 'only-me' | null>(null);
+  const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
+  const [hold, setHold] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [posted, setPosted] = useState(false);
+  const offline = snap.connection === 'offline';
+  const fits = chosen ? (formatsFor(chosen.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[]) : [];
+
+  async function choose() {
+    setProblem(null);
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['videos'],
+      videoMaxDuration: videoFormat('yarns').maxSeconds,
+      videoExportPreset: lite ? ImagePicker.VideoExportPreset.H264_1280x720 : ImagePicker.VideoExportPreset.H264_1920x1080,
+      videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
+    });
+    if (picked.canceled || !picked.assets[0]) return;
+    const a = picked.assets[0];
+    const original = await (await fetch(a.uri)).blob();
+    const edited = await editVideo(original);
+    if (!edited) return;
+    const blob = edited === 'as-chosen' ? original : edited.blob;
+    const seconds = edited === 'as-chosen' ? (Platform.OS === 'web' || !a.duration ? await secondsOf(blob) : a.duration / 1000) : edited.seconds;
+    const type = edited === 'as-chosen' ? ([a.mimeType, blob.type].find((t) => t === 'video/mp4' || t === 'video/webm') ?? 'application/octet-stream') : 'video/mp4';
+    const can = formatsFor(seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
+    setChosen({ blob, type, seconds });
+    setFormat(can[0] ?? null);
+    if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('yarns').maxSeconds }));
+  }
+
+  async function post() {
+    if (!chosen || !format) return setProblem(w.t('video.chooseFirst'));
+    if (!visibility) return setMissing(true);
+    const f = videoFormat(format as VideoFormatId);
+    if (chosen.blob.size > f.uploadMaxBytes) return setProblem(w.t('video.tooBig', { size: w.size(f.uploadMaxBytes) }));
+    setBusy(true);
+    setProblem(null);
+    const up = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
+    if (!up.ok) {
+      setBusy(false);
+      return setProblem(up.kind === 'offline' ? w.t('video.needsConnection') : (up.message ?? w.t('common.somethingWrong')));
+    }
+    const ok = await session.queue(
+      'video.submitted',
+      newId('video'),
+      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
+      'essential',
+    );
+    setBusy(false);
+    if (!ok) return setProblem(w.t('yuhshi.full'));
+    setPosted(true);
+  }
+
+  if (posted) {
+    return (
+      <Page testID="post-video">
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <Banner tone="success" icon="check" message={visibility === 'everyone' ? w.t('video.postedEveryone') : w.t('video.posted')} testID="video-posted" />
+            <Button fullWidth label={w.t('video.mine')} onPress={() => nav.open('discover.mine')} testID="posted-mine" />
+          </View>
+        </Padded>
+      </Page>
+    );
+  }
+  return (
+    <Page testID="post-video">
+      {snap.me && !snap.me.ageChecked ? (
+        <Padded>
+          <Banner tone="info" icon="safety" message={w.t('video.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="post-age" />
+        </Padded>
+      ) : null}
+      <Section title={w.t('video.chooseTitle')} hint={w.t('video.chooseHint')}>
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <Button fullWidth variant={chosen ? 'secondary' : 'primary'} icon="video" label={chosen ? w.t('video.chooseAnother') : w.t('video.choose')} onPress={() => void choose()} testID="post-choose" />
+            {chosen ? <Text variant="body.secondary" tone="secondary" testID="post-chosen">{w.t('video.chosen', { seconds: Math.round(chosen.seconds), size: w.size(chosen.blob.size) })}</Text> : null}
+          </View>
+        </Padded>
+      </Section>
+      {chosen && fits.length ? (
+        <>
+          <Section title={w.t('video.format')}>
+            <Padded>
+              <View style={{ gap: space.xs, paddingVertical: space.md }}>
+                <Choice<Format>
+                  label={w.t('video.format')}
+                  flush
+                  value={format}
+                  onChange={setFormat}
+                  testID="post-format"
+                  options={fits.map((f) => {
+                    const [a, b] = videoFormat(f).suggestedSeconds;
+                    return { value: f, label: formatName(w, f), hint: w.t('video.suggested', { from: a!, to: b! }) };
+                  })}
+                />
+                <Text variant="meta.footnote" tone="secondary">{w.t('video.suggestedNote')}</Text>
+              </View>
+            </Padded>
+          </Section>
+          <Section title={w.t('video.words')}>
+            <Padded>
+              <View style={{ gap: space.lg, paddingVertical: space.md }}>
+                <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} testID="post-title" />
+                <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} testID="post-description" />
+              </View>
+            </Padded>
+          </Section>
+          <Section title={w.t('video.whoSees')} hint={w.t('video.whoSeesHint')}>
+            <Padded>
+              <View style={{ gap: space.xs, paddingVertical: space.md }}>
+                <Choice<'everyone' | 'connected' | 'only-me'>
+                  label={w.t('video.whoSees')}
+                  flush
+                  value={visibility}
+                  onChange={(v) => {
+                    setVisibility(v);
+                    setMissing(false);
+                  }}
+                  testID="post-visibility"
+                  options={(['everyone', 'connected', 'only-me'] as const).map((v) => ({ value: v, label: w.t(`video.visibility.${v}` as WordKey), hint: w.t(`video.visibility.${v}Hint` as WordKey) }))}
+                />
+                {missing ? <Banner tone="error" icon="failed" message={w.t('video.chooseWho')} testID="post-visibility-missing" /> : null}
+              </View>
+            </Padded>
+          </Section>
+          <Section title={w.t('video.commentsTitle')}>
+            <Padded>
+              <View style={{ gap: space.md, paddingVertical: space.md }}>
+                <Choice<'everyone' | 'connected' | 'off'>
+                  label={w.t('video.commentsTitle')}
+                  flush
+                  value={comments}
+                  onChange={setComments}
+                  testID="post-comments"
+                  options={(['everyone', 'connected', 'off'] as const).map((v) => ({ value: v, label: w.t(`video.commentsSetting.${v}` as WordKey) }))}
+                />
+                {comments !== 'off' ? <Check flush label={w.t('video.hold')} hint={w.t('video.holdHint')} checked={hold} onChange={setHold} testID="post-hold" /> : null}
+              </View>
+            </Padded>
+          </Section>
+        </>
+      ) : null}
+      <Padded>
+        <View style={{ gap: space.md, paddingVertical: space.md }}>
+          {problem ? <Banner tone="warning" icon="failed" message={problem} testID="post-problem" /> : null}
+          <Text variant="meta.footnote" tone="secondary">{w.t('video.checksNote')}</Text>
+          {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
+          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={offline || !chosen || !fits.length} onPress={() => void post()} testID="post-send" />
+        </View>
+      </Padded>
+    </Page>
+  );
+}
+
+type Mine = Item & { visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
+
+/** The creator's own videos: honest statuses, who sees each, comments to approve and private totals from 5. */
+export function MyVideos({ nav }: { nav: Navigate }) {
+  const { w, session, snap } = useApp();
+  const [list, setList] = useState<Mine[] | null>(null);
+  const [error, setError] = useState(false);
+  const [keepUp, setKeepUp] = useState<number | null | undefined>(undefined);
+  const load = useCallback(async () => {
+    const [r, k] = await Promise.all([session.api.get<{ items: Mine[] }>('/v1/me/videos'), session.api.get<{ withYou: number | null }>('/v1/me/keep-up')]);
+    if (r.ok) {
+      setList(r.data.items);
+      setError(false);
+    } else setError(true);
+    if (k.ok) setKeepUp(k.data.withYou);
+  }, [session]);
+  useEffect(() => {
+    void load();
+  }, [load, snap.outbox.waiting]);
+  return (
+    <Page testID="my-videos">
+      <Padded>
+        <View style={{ paddingVertical: space.md, gap: space.xs }}>
+          <Text variant="body.primary" testID="keep-up-total">{keepUp === undefined ? '' : keepUp === null ? w.t('video.keepUpFew', { n: video.keepUp.privateTotalFrom }) : w.tn('video.keepUpTotal', keepUp)}</Text>
+          <Text variant="meta.footnote" tone="secondary">{w.t('video.totalsPrivate')}</Text>
+        </View>
+      </Padded>
+      {list === null ? (
+        error ? (
+          <Padded>
+            <Banner tone="warning" icon="offline" message={w.t('video.needsConnection')} action={{ label: w.t('storage.retry'), onPress: () => void load() }} />
+          </Padded>
+        ) : (
+          <Skeleton shape="list" />
+        )
+      ) : list.length === 0 ? (
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <Text variant="body.secondary" tone="secondary">{w.t('video.mineNone')}</Text>
+            <Button label={w.t('video.post')} onPress={() => nav.open('discover.post')} testID="mine-post" />
+          </View>
+        </Padded>
+      ) : (
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            {list.map((v) => (
+              <MineCard key={v.id} v={v} reload={() => void load()} />
+            ))}
+          </View>
+        </Padded>
+      )}
+    </Page>
+  );
+}
+
+function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
+  const { w, session } = useApp();
+  const [visibility, setVisibility] = useState(v.visibility);
+  const [comments, setComments] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const statusWord = w.t(`video.status.${v.status}` as WordKey);
+  return (
+    <Card testID={`mine-${v.id}`}>
+      <View style={{ gap: parts.card.gap }}>
+        <Text variant="heading.card">{v.title ?? w.t('video.untitledMine', { format: formatName(w, v.format, false) })}</Text>
+        <Text variant="body.secondary" tone="secondary">{`${formatName(w, v.format, false)} · ${w.t('video.length', { seconds: v.seconds })} · ${statusWord}`}</Text>
+        {v.stage ? <Text variant="body.secondary" tone="secondary" testID={`stage-${v.id}`}>{w.t(`video.note.${v.stage}` as WordKey)}</Text> : null}
+        {v.status === 'posted' || v.status === 'submitted' ? (
+          <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} />
+        ) : null}
+        {v.mayAskAgain ? (
+          <Button
+            size="sm"
+            label={w.t('video.lookAgain')}
+            onPress={async () => {
+              const r = await session.api.post(`/v1/me/videos/${v.id}/look-again`);
+              if (r.ok) reload();
+              else setNote(w.t('video.needsConnection'));
+            }}
+            testID={`look-again-${v.id}`}
+          />
+        ) : null}
+        {v.status !== 'requires-attention' ? <Text variant={control.label}>{w.t('video.whoSees')}</Text> : null}
+        {v.status !== 'requires-attention' ? (
+          <Choice<'everyone' | 'connected' | 'only-me'>
+            label={w.t('video.whoSees')}
+            flush
+            value={visibility}
+            onChange={(x) => {
+              setVisibility(x);
+              void session.queue('video.visibility_changed', v.id, { visibility: x }, 'essential');
+            }}
+            testID={`mine-visibility-${v.id}`}
+            options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
+          />
+        ) : null}
+        <Text variant="body.secondary" tone="secondary" testID={`reactions-${v.id}`}>
+          {v.reactions
+            ? [w.tn('video.reactionsTotal', v.reactions.total), ...Object.entries(v.reactions.kinds).map(([k, n]) => `${w.t(`video.reaction.${k}` as WordKey)}: ${w.number(n)}`)].join(' · ')
+            : w.t('video.reactionsFew', { n: video.reactions.creatorTotalsFrom })}
+        </Text>
+        {v.status === 'posted' ? (
+          <Button size="sm" variant="secondary" label={v.commentsWaiting ? w.tn('video.commentsWaiting', v.commentsWaiting) : comments ? w.t('video.hideComments') : w.t('video.comments')} onPress={() => setComments((c) => !c)} testID={`mine-comments-${v.id}`} />
+        ) : null}
+        {comments ? <Comments videoId={v.id} owner /> : null}
+        {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+        {deleting ? (
+          <View style={{ gap: space.sm }}>
+            <Text variant="body.primary">{w.t('video.deleteSure')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              <Button
+                size="sm"
+                variant="destructive"
+                label={w.t('video.delete')}
+                onPress={async () => {
+                  await session.queue('video.deleted', v.id, {}, 'essential');
+                  setDeleting(false);
+                  reload();
+                }}
+                testID={`delete-yes-${v.id}`}
+              />
+              <Button size="sm" variant="secondary" label={w.t('common.cancel')} onPress={() => setDeleting(false)} />
+            </View>
+          </View>
+        ) : (
+          <Button size="sm" variant="secondary" icon="delete" label={w.t('video.delete')} onPress={() => setDeleting(true)} testID={`delete-${v.id}`} />
+        )}
+      </View>
+    </Card>
+  );
+}
+
+/** Video settings: Data Saver, Balanced or High; viewing history (see, pause, clear); people you keep up with. */
+export function VideoSettings() {
+  const { w, prefs, setPrefs, session, snap } = useApp();
+  const { colors } = useTheme();
+  const [paused, setPaused] = useState<boolean | null>(null);
+  const [seen, setSeen] = useState<Item[] | null>(null);
+  const [keeping, setKeeping] = useState<Creator[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const [h, k] = await Promise.all([session.api.get<{ paused: boolean; items: Item[] }>('/v1/me/video-history'), session.api.get<{ keepingUpWith: Creator[] }>('/v1/me/keep-up')]);
+    if (h.ok) {
+      setPaused(h.data.paused);
+      setSeen(h.data.items);
+    }
+    if (k.ok) setKeeping(k.data.keepingUpWith);
+  }, [session]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const me = snap.me?.userId ?? '';
+  return (
+    <Page testID="video-settings">
+      <Section title={w.t('video.quality')} hint={w.t('video.qualityHint')}>
+        <Choice<Quality>
+          label={w.t('video.quality')}
+          value={prefs.videoQuality}
+          onChange={(videoQuality) => setPrefs({ videoQuality })}
+          testID="video-quality"
+          options={video.quality.settings.map((s) => ({ value: s.id as Quality, label: w.t(`video.quality.${s.id}` as WordKey), hint: w.t(`video.quality.${s.id}.hint` as WordKey, { mb: mbPerMinute(s.id as Quality, true), wifi: mbPerMinute(s.id as Quality, false) }) }))}
+        />
+      </Section>
+      <Section title={w.t('video.history')} hint={w.t('video.historyHint', { days: video.history.days })}>
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Text variant="body.primary" style={{ flex: 1 }}>{w.t('video.historyPause')}</Text>
+              <Switch
+                value={paused === true}
+                disabled={paused === null}
+                onValueChange={async (on) => {
+                  const r = await session.api.post('/v1/me/video-history', { paused: on });
+                  if (r.ok) setPaused(on);
+                  else setNote(w.t('video.needsConnection'));
+                }}
+                accessibilityLabel={w.t('video.historyPause')}
+                accessibilityRole="switch"
+                trackColor={{ false: colors.border.control, true: colors.brand.fill }}
+                thumbColor={colors.background.card}
+                testID="history-pause"
+              />
+            </View>
+            <Text variant="body.secondary" tone="secondary" testID="history-count">{seen === null ? w.t('video.needsConnection') : seen.length ? w.tn('video.historyCount', seen.length) : w.t('video.historyNone')}</Text>
+            {seen?.slice(0, 10).map((s) => (
+              <Text key={s.id} variant="body.secondary">{`${s.title ?? formatName(w, s.format, false)} · ${nameOf(s.creator, w.t('video.someone'))}`}</Text>
+            ))}
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="delete"
+              label={w.t('video.historyClear')}
+              disabled={!seen?.length}
+              onPress={async () => {
+                const r = await session.api.del('/v1/me/video-history');
+                if (r.ok) {
+                  setSeen([]);
+                  setNote(w.t('video.historyCleared'));
+                } else setNote(w.t('video.needsConnection'));
+              }}
+              testID="history-clear"
+            />
+            {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+          </View>
+        </Padded>
+      </Section>
+      <Section title={w.t('video.keepingUpWith')} hint={w.t('video.keepingUpWithHint')}>
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            {keeping === null ? (
+              <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text>
+            ) : keeping.length === 0 ? (
+              <Text variant="body.secondary" tone="secondary">{w.t('video.keepingNone')}</Text>
+            ) : (
+              keeping.map((c) => (
+                <View key={c.userId} style={{ gap: space.xs }}>
+                  <PersonName displayName={c.displayName} username={c.username} fallback={w.t('video.someone')} />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    label={w.t('video.stopKeepingUp')}
+                    onPress={async () => {
+                      await session.queue('keep_up.stopped', me, { creator: c.userId }, 'essential');
+                      setKeeping((l) => (l ?? []).filter((x) => x.userId !== c.userId));
+                    }}
+                    testID={`stop-${c.userId}`}
+                  />
+                </View>
+              ))
+            )}
+          </View>
+        </Padded>
+      </Section>
+    </Page>
+  );
+}

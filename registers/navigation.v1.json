@@ -102,6 +102,45 @@
    "path": "/discover"
   },
   {
+   "id": "discover.post",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Post a video"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/post"
+  },
+  {
+   "id": "discover.mine",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Your videos"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/mine"
+  },
+  {
    "id": "tab.yuhshi",
    "kind": "tab-home",
    "tab": "yuhshi",
@@ -314,6 +353,25 @@
    "offline": "device",
    "status": "live",
    "path": "/settings/display"
+  },
+  {
+   "id": "settings.video",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Videos"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/video"
   },
   {
    "id": "settings.security",

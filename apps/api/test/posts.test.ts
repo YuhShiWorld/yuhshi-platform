@@ -135,19 +135,19 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(log).toContain('"format":"glints"');
     expect(log).not.toContain('Jollof');
     // Submitted: Ama sees it with an honest note; Ana can't, and the set is empty for her.
-    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ id, status: 'submitted', note: expect.stringContaining('checked') });
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ id, status: 'submitted', stage: 'checking' });
     expect((await app.inject({ url: `/v1/videos/${id}/file`, headers: auth(ana.sessionToken) })).statusCode).toBe(404);
     expect((await app.inject({ url: `/v1/videos/${id}/file`, headers: auth(ama.sessionToken) })).statusCode).toBe(200);
     expect(await app.jobs.checkVideoPosts()).toEqual({ checked: 1, waiting: 0 });
     expect(images.seen).toBeGreaterThanOrEqual(6);
     // Clean, but a new account's first public videos wait for a person.
-    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'submitted', note: expect.stringContaining('A person') });
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'submitted', stage: 'person' });
     expect((await setFor(ana.sessionToken)).items).toEqual([]);
     const queue = (await app.inject({ url: '/internal/v1/videos/review', headers: auth(staff) })).json().items;
     expect(queue).toEqual([expect.objectContaining({ id, why: 'first-public', title: 'Jollof at home' })]);
     expect((await app.inject({ url: '/internal/v1/videos/review', headers: auth(ana.sessionToken) })).statusCode).toBe(404);
     expect((await app.inject({ method: 'POST', url: `/internal/v1/videos/${id}/review`, headers: auth(staff), payload: { outcome: 'post' } })).json()).toEqual({ ok: true });
-    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'posted', note: null });
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'posted', stage: null });
     expect(JSON.stringify(await readStream(db, id))).toContain('video.posted');
     const set = await setFor(ana.sessionToken);
     expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: true, end: { words: "You've seen this set" } });
@@ -186,7 +186,7 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await app.inject({ url: '/internal/v1/videos/review', headers: auth(staff) })).json().items[0]).toMatchObject({ id: v.id, why: 'look-again' });
     expect((await app.inject({ method: 'POST', url: `/internal/v1/videos/${v.id}/review`, headers: auth(staff), payload: { outcome: 'remove' } })).statusCode).toBe(422);
     await app.inject({ method: 'POST', url: `/internal/v1/videos/${v.id}/review`, headers: auth(staff), payload: { outcome: 'remove', rule: 'cg.nudity' } });
-    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'requires-attention', mayAskAgain: false, note: expect.stringContaining('stays removed') });
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'requires-attention', mayAskAgain: false, stage: 'stays' });
     // 30 days later its files go.
     const key = (await db.query<{ copies: { main: { key: string } } }>('SELECT copies FROM video_posts WHERE id = $1', [v.id]))[0]!.copies.main.key;
     clock = new Date(clock.getTime() + 31 * 24 * 3600_000);
