@@ -129,7 +129,7 @@ export function Console() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="bar">
+      <header className="bar" data-part="top-bar">
         <Brand area={ALL_TABS.find((t) => t.id === tab)?.area ?? 'Console'} />
         <button type="button" className="button quiet" onClick={() => void signOut()}>
           Sign out

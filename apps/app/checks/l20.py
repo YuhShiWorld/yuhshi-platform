@@ -294,6 +294,16 @@ CHECK = r"""
     const mids = ends.map((e) => { const q = e.getBoundingClientRect(); return q.top + q.height / 2; });
     if (mids.length > 1 && Math.max(...mids) - Math.min(...mids) > 4) problems.push('top bar: status and Quick hide not on one line');
   }
+  // The staff console and the public site mark their top bars (data-part="top-bar"): the controls stay on one row,
+  // and only the title (data-part="top-bar-title") may take a row of its own below them in the compact layout.
+  for (const bar of document.querySelectorAll('[data-part="top-bar"]')) {
+    const kids = [...bar.children].filter((e) => { const q = e.getBoundingClientRect(); return q.width && q.height; });
+    const titleEl = kids.find((e) => e.matches('[data-part="top-bar-title"]'));
+    const rects = kids.filter((e) => e !== titleEl).map((e) => e.getBoundingClientRect());
+    const mids = rects.map((q) => q.top + q.height / 2);
+    if (mids.length > 1 && Math.max(...mids) - Math.min(...mids) > 4) problems.push('top bar on two rows');
+    if (titleEl) { const t = titleEl.getBoundingClientRect(); if (rects.some((q) => q.top >= t.bottom - 2)) problems.push('top bar: a control dropped under the title'); }
+  }
   if (window.innerWidth < 360) {
     // Cards are marked by @yuhshi/ui (data-part="card"); fields and buttons inside a card are naturally narrower.
     for (const el of document.querySelectorAll('[data-part="card"]')) {

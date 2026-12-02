@@ -29,7 +29,7 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="top">
+      <header className="top" data-part="top-bar">
         <a href={href('home', lang)} aria-label="Yuhshi, Home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />

@@ -92,7 +92,7 @@ select, input[type='email'] {
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; color: var(--yh-text-secondary); }
 @media (max-width: 36rem) { .facts dl { grid-template-columns: 1fr; } .facts dd { margin-block-end: var(--yh-space-md); } }
-.fact-list { display: grid; gap: var(--yh-space-sm); padding-inline-start: 1.25rem; margin: 0; color: var(--yh-text-secondary); }
+.fact-list { display: grid; gap: var(--yh-space-sm); padding-inline-start: var(--yh-space-xl); margin: 0; color: var(--yh-text-secondary); }
 .fact-list strong { color: var(--yh-text-primary); }
 .back { display: inline-flex; align-items: center; gap: var(--yh-space-xs); min-height: var(--yh-control-height); min-width: var(--yh-control-height); padding-inline-end: var(--yh-space-sm); color: var(--yh-brand-text); font-weight: 600; text-decoration: none; }
 .back:hover span:last-child { text-decoration: underline; }

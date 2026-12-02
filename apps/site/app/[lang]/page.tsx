@@ -33,7 +33,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="top">
+      <header className="top" data-part="top-bar">
         <a href={href('home', lang)} aria-label="Yuhshi, Home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
@@ -60,7 +60,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <h2 id="how-title">How Yuhshi works</h2>
           <ol className="steps">
             {steps.map((s, i) => (
-              <li key={s.name}>
+              <li key={s.name} data-part="card">
                 <span className="num" aria-hidden="true">
                   {i + 1}
                 </span>
@@ -81,7 +81,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <h2 id="promise-title">Our promise</h2>
           <ul className="promises">
             {promises.map((p) => (
-              <li key={p.title}>
+              <li key={p.title} data-part="card">
                 <h3>{p.title}</h3>
                 <p>{p.text}</p>
               </li>

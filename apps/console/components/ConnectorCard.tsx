@@ -37,7 +37,7 @@ export function ConnectorCard(props: { connector: Connector; me: string; open: b
   };
 
   return (
-    <details className="card" id={`partner-${c.id}`} ref={ref}>
+    <details className="card" data-part="card" id={`partner-${c.id}`} ref={ref}>
       <summary>
         <span className="title">
           <span className="name">{c.name}</span>

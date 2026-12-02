@@ -115,7 +115,7 @@ export function CasesView({ role, announce }: { role: 'safety' | 'legal'; announ
           Loading
         </p>
       ) : items.length === 0 ? (
-        <div className="empty">
+        <div className="empty" data-part="card">
           <p>
             <strong>No cases waiting.</strong>
           </p>
@@ -153,7 +153,7 @@ function CaseCard({ item, onDone }: { item: CaseItem; onDone: (words: string) =>
   const details = Object.entries(item.details).filter(([k, v]) => !HIDDEN.has(k) && !(item.kind === 'name-review' && k === 'name') && v !== '' && v !== null && v !== undefined);
 
   return (
-    <li className="card review">
+    <li className="card review" data-part="card">
       <div className="stack-sm">
         <div className="title">
           <span className={`state ${item.urgent ? 'attention' : ''}`}>{item.urgent ? 'Urgent' : 'Standard'}</span>

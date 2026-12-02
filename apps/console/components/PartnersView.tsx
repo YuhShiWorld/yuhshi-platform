@@ -96,7 +96,7 @@ export function PartnersView(props: {
           ))}
         </ul>
       ) : (
-        <div className="empty">
+        <div className="empty" data-part="card">
           <p>No partners match.</p>
           <button
             type="button"

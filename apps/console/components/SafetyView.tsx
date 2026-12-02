@@ -83,7 +83,7 @@ export function SafetyView({ view, announce }: { view: 'reports' | 'appeals'; an
           Loading
         </p>
       ) : list.length === 0 ? (
-        <div className="empty">
+        <div className="empty" data-part="card">
           <p>
             <strong>{view === 'reports' ? 'No reports waiting.' : 'No appeals waiting.'}</strong>
           </p>
@@ -127,7 +127,7 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
   };
 
   return (
-    <li className="card review">
+    <li className="card review" data-part="card">
       <div className="stack-sm">
         <div className="title">
           <span className={`state ${item.queue === 'urgent' ? 'attention' : ''}`}>{item.queue === 'urgent' ? 'Urgent' : 'Standard'}</span>
@@ -200,7 +200,7 @@ function AppealCard({ item, onDone }: { item: AppealItem; onDone: (words: string
     onDone(outcome === 'upheld' ? 'Decision kept. They will be told.' : 'Decision reversed. They will be told.');
   };
   return (
-    <li className="card review">
+    <li className="card review" data-part="card">
       <div className="stack-sm">
         <div className="title">
           <span className="name">{OUTCOME_LABEL[item.outcome] ?? outcomeOf(item.outcome)?.id}</span>
