@@ -54,20 +54,7 @@ export function renderEdit(src: Source, e: Edit, maxSide: number): HTMLCanvasEle
     d[i + 2] = (m[10]! * r + m[11]! * g + m[12]! * b + m[14]!) * 255;
   }
   ctx.putImageData(img, 0, 0);
-  if (overlay) {
-    const g = ctx.createLinearGradient(0, 0, outW, outH);
-    g.addColorStop(0, rgba(overlay.from, overlay.alpha));
-    g.addColorStop(1, rgba(overlay.to, overlay.alpha));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, outW, outH);
-  }
-  if (e.light.vignette > 0) {
-    const g = ctx.createRadialGradient(outW / 2, outH / 2, Math.min(outW, outH) * 0.35, outW / 2, outH / 2, Math.hypot(outW, outH) / 2);
-    g.addColorStop(0, rgba(brand.universe, 0));
-    g.addColorStop(1, rgba(brand.universe, e.light.vignette));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, outW, outH);
-  }
+  drawFinish(ctx, outW, outH, overlay, e.light.vignette);
   // Blurred areas: pixelated so faces, plates and screens can't be read, on every phone the same.
   for (const a of e.blurs) {
     const x = Math.round(a.x * outW), y = Math.round(a.y * outH), w = Math.max(1, Math.round(a.w * outW)), h = Math.max(1, Math.round(a.h * outH));
@@ -92,7 +79,25 @@ export function renderEdit(src: Source, e: Edit, maxSide: number): HTMLCanvasEle
   return canvas;
 }
 
-function drawText(ctx: CanvasRenderingContext2D, t: TextItem, w: number, h: number) {
+/** The filter's soft overlay and the vignette, drawn over the coloured picture (photos and video frames alike). */
+export function drawFinish(ctx: CanvasRenderingContext2D, w: number, h: number, overlay: { from: string; to: string; alpha: number } | null | undefined, vignette: number) {
+  if (overlay) {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, rgba(overlay.from, overlay.alpha));
+    g.addColorStop(1, rgba(overlay.to, overlay.alpha));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+  if (vignette > 0) {
+    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) / 2);
+    g.addColorStop(0, rgba(brand.universe, 0));
+    g.addColorStop(1, rgba(brand.universe, vignette));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+export function drawText(ctx: CanvasRenderingContext2D, t: TextItem, w: number, h: number) {
   const size = Math.max(12, Math.round(t.size * w));
   const style = TEXT_STYLES[t.style];
   ctx.font = `700 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;

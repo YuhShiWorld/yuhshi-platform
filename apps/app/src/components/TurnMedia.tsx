@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -11,6 +11,8 @@ import { Button, Check, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { savePhoto } from '../save/save';
 import { editPhoto } from '../create/host';
+import { editVideo } from '../create/video/host';
+import { canSaveVideo, saveVideo } from '../save/save-video';
 
 /**
  * Photo, voice and video turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
@@ -237,10 +239,14 @@ export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     });
     if (picked.canceled || !picked.assets[0]) return;
     const a = picked.assets[0];
-    if (a.duration && a.duration > (VIDEO.maxSeconds + 1) * 1000) return setNote(w.t('turn.videoTooLong', { minutes: Math.round(VIDEO.maxSeconds / 60) }));
-    const blob = await (await fetch(a.uri)).blob();
+    const chosen = await (await fetch(a.uri)).blob();
+    // The editor (web) trims, splits, colours and makes it smaller; it also shortens anything over the limit.
+    const edited = await editVideo(chosen);
+    if (!edited) return;
+    const blob = edited === 'as-chosen' ? chosen : edited.blob;
+    if (edited === 'as-chosen' && a.duration && a.duration > (VIDEO.maxSeconds + 1) * 1000) return setNote(w.t('turn.videoTooLong', { minutes: Math.round(VIDEO.maxSeconds / 60) }));
     if (blob.size > VIDEO.maxBytes) return setNote(w.t('turn.videoTooBig', { size: w.size(VIDEO.maxBytes) }));
-    const type = [a.mimeType, blob.type].find((t): t is string => !!t && (VIDEO.types as readonly string[]).includes(t)) ?? 'application/octet-stream';
+    const type = edited === 'as-chosen' ? ([a.mimeType, blob.type].find((t): t is string => !!t && (VIDEO.types as readonly string[]).includes(t)) ?? 'application/octet-stream') : 'video/mp4';
     setBusy(true);
     setNote(w.t('turn.videoSending', { size: w.size(blob.size) }));
     const r = await session.api.upload<{ id: string; status: 'checking'; seconds: number }>(`/v1/exchanges/${exchangeId}/video`, blob, type);
@@ -260,8 +266,8 @@ export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
 type VideoState = { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean };
 
 /** A video in a turn: the player once Yuhshi has shown it, otherwise an honest "Checking"; sign language said in words. */
-export function TurnVideo({ exchangeId, video, own }: { exchangeId: string; video: VideoState; own?: boolean }) {
-  const { w } = useApp();
+export function TurnVideo({ exchangeId, video, own, canSave, username, codes }: { exchangeId: string; video: VideoState; own?: boolean; canSave?: boolean; username?: string | null; codes?: string[] }) {
+  const { w, platform } = useApp();
   const { colors } = useTheme();
   const signed = video.signed ? (
     <Text variant="label.control" tone="secondary" testID={`signed-${video.id}`}>
@@ -281,6 +287,7 @@ export function TurnVideo({ exchangeId, video, own }: { exchangeId: string; vide
       {signed}
       <TurnVideoPlayer exchangeId={exchangeId} id={video.id} aspect={video.aspect ?? 9 / 16} label={video.signed ? `${w.t('turn.videoLabel')}, ${w.t('turn.signed')}` : w.t('turn.videoLabel')} />
       {own && video.status === 'checking' ? <Text variant="meta.footnote" tone="secondary">{w.t('turn.videoChecking')}</Text> : null}
+      {canSave && video.status === 'shown' && canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}/v1/exchanges/${exchangeId}/video/${video.id}`} username={username ?? null} codes={codes ?? []} /> : null}
     </View>
   );
 }
@@ -288,6 +295,7 @@ export function TurnVideo({ exchangeId, video, own }: { exchangeId: string; vide
 function TurnVideoPlayer({ exchangeId, id, label, aspect }: { exchangeId: string; id: string; label: string; aspect: number }) {
   const { platform } = useApp();
   const { colors } = useTheme();
+  const { height } = useWindowDimensions();
   const headers = useAuthHeaders();
   const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/exchanges/${exchangeId}/video/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers]);
   // Never plays by itself and never loops: the person presses play.
@@ -301,8 +309,37 @@ function TurnVideoPlayer({ exchangeId, id, label, aspect }: { exchangeId: string
       contentFit="contain"
       accessibilityLabel={label}
       testID={`video-player-${id}`}
-      // The video's own shape, never taller than 480 points: portrait videos narrow instead of gaining bands.
-      style={{ width: '100%', maxWidth: Math.round(480 * aspect), aspectRatio: aspect, alignSelf: 'flex-start', borderRadius: radius.md, backgroundColor: colors.background.secondary, overflow: 'hidden' }}
+      // The video's own shape, never taller than 480 points or 60% of the screen: portrait videos narrow instead of gaining bands.
+      style={{ width: '100%', maxWidth: Math.round(Math.min(480, height * 0.6) * aspect), aspectRatio: aspect, alignSelf: 'flex-start', borderRadius: radius.md, backgroundColor: colors.background.secondary, overflow: 'hidden' }}
     />
+  );
+}
+
+/** Save to phone for a video (L27): always with the moving Orbit Mark and the end card; the progress is said in words. */
+export function SaveVideoButton({ uri, username, codes }: { uri: string; username: string | null; codes: string[] }) {
+  const { w, lite } = useApp();
+  const headers = useAuthHeaders();
+  const [busy, setBusy] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <View style={{ gap: space.xs }}>
+      <Button
+        size="sm"
+        variant="secondary"
+        icon="download"
+        label={w.t('save.button')}
+        loading={busy !== null}
+        onPress={async () => {
+          setBusy(0);
+          setNote(null);
+          const r = await saveVideo({ uri, ...(headers ? { headers } : {}), username, codes, rtl: w.dir === 'rtl', lite, onProgress: (k) => setBusy(Math.round(k * 100)) });
+          setBusy(null);
+          setNote(w.t(r === 'saved' ? 'save.videoSaved' : r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'));
+        }}
+        testID="save-video"
+      />
+      {busy !== null ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('save.making', { percent: busy })}</Text> : null}
+      {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+    </View>
   );
 }
