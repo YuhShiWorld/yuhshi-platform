@@ -528,7 +528,28 @@ export const migrations: Array<{ id: string; sql: string }> = [
         PRIMARY KEY (user_id, other_id)
       );
     `,
+  },  {
+    id: '020_exchange_media',
+    sql: `
+      -- Photo and voice turns (W6.2). Exchange photos go through the same scan as profile photos.
+      ALTER TABLE profile_photos ADD COLUMN exchange_id text;
+      ALTER TABLE exchange_turns ADD COLUMN photo_id text;
+      ALTER TABLE exchange_turns ADD COLUMN media_id text;
+      ALTER TABLE media_items ADD COLUMN content_type text;
+      -- Languages a person chooses to show for Shared language (at most five).
+      ALTER TABLE users ADD COLUMN languages text[] NOT NULL DEFAULT '{}';
+      -- Private feedback after a Yuhshi: never shown to the other person.
+      CREATE TABLE exchange_feedback (
+        exchange_id text        NOT NULL REFERENCES exchanges(id),
+        user_id     text        NOT NULL REFERENCES users(id),
+        about_id    text        NOT NULL REFERENCES users(id),
+        choices     text[]      NOT NULL,
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (exchange_id, user_id)
+      );
+    `,
   },
+
 
 ];
 

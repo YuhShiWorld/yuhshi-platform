@@ -291,6 +291,33 @@
    "sharedDevice": "cleared at sign-out"
   },
   {
+   "name": "yuh_voice_recording",
+   "where": "cache",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "exchanges",
+   "kind": "essential",
+   "purpose": {
+    "en": "A voice note while you record it for a Yuhshi, until it is sent. Recorded only when you tap Record."
+   },
+   "keepsFor": "until sent or the app closes",
+   "sizeBudget": 786432,
+   "sizeBudgetLite": 786432,
+   "clearedWhen": [
+    "sent",
+    "sign-out"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
    "name": "yuh_prefs",
    "where": "local-storage",
    "platforms": [
@@ -511,6 +538,16 @@
    ],
    "change": {
     "en": "Added: the screen you were on, kept for 30 minutes so Yuhshi opens where you left off. Never kept for safety, help or age-check screens, and cleared when you sign out."
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "items": [
+    "yuh_voice_recording",
+    "yuh_media"
+   ],
+   "change": {
+    "en": "Added: a voice note you are recording for a Yuhshi, kept only until it is sent. Photos and voice notes in Yuhshis now use the exchange media space."
    }
   }
  ],

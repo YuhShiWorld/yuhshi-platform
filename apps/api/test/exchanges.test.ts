@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
-import { TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { encodeJpeg } from '@yuhshi/scan';
 import { buildServer } from '../src/server';
 import type { WebAuthn } from '../src/webauthn';
 
@@ -30,6 +31,7 @@ let db: Db;
 let app: FastifyInstance;
 let mail: TestEmailProvider;
 let age: TestAgeCheckProvider;
+let images: TestImageScanner;
 let clock = new Date('2026-12-01T10:00:00.000Z');
 
 beforeEach(async () => {
@@ -38,9 +40,10 @@ beforeEach(async () => {
   await migrate(db);
   mail = new TestEmailProvider();
   age = new TestAgeCheckProvider();
+  images = new TestImageScanner();
   app = await buildServer({
     db,
-    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider() },
+    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images },
     siteOrigin: 'https://yuhshi.com',
     now: () => clock,
     webauthn: fakeWebAuthn,
@@ -200,5 +203,105 @@ describe('a Yuhshi (W6.1)', () => {
     expect((await app.jobs.expireExchanges()).wordsRemoved).toBe(4);
     const turns = await db.query<{ words: string | null }>('SELECT words FROM exchange_turns WHERE exchange_id = $1', [a]);
     expect(turns.every((t) => t.words === null)).toBe(true);
+  });
+});
+
+/** A real photo: a soft gradient, portrait 3:4. */
+async function photo(w = 480, h = 640) {
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    data[i] = (x * 255) / w;
+    data[i + 1] = (y * 255) / h;
+    data[i + 2] = 120;
+    data[i + 3] = 255;
+  }
+  return Buffer.from(await encodeJpeg({ data, width: w, height: h })).toString('base64');
+}
+async function paired() {
+  const ama = await member('ama@example.com', 'ama.mensah');
+  const ana = await member('ana@example.com', 'ana.souza');
+  await inCountry(ama.sessionToken, 'NG');
+  await inCountry(ana.sessionToken, 'BR');
+  const a = newId('exchange');
+  await op(ama.sessionToken, 'exchange.requested', a, {});
+  clock = new Date(clock.getTime() + 1000);
+  await op(ana.sessionToken, 'exchange.requested', newId('exchange'), {});
+  await app.jobs.pairExchanges();
+  return { ama, ana, a };
+}
+
+describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
+  it('scans an exchange photo before the other person sees it, and only the two of them ever can', async () => {
+    const { ama, ana, a } = await paired();
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    images.set(['child']);
+    const held = (await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/photos`, headers: auth(ama.sessionToken), payload: { data: await photo() } })).json();
+    expect(held).toMatchObject({ ok: true, status: 'held' });
+    const ok = (await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/photos`, headers: auth(ama.sessionToken), payload: { data: await photo(640, 480) } })).json();
+    expect(ok).toMatchObject({ ok: true, status: 'shown' });
+    // Someone else's photo, or one from another exchange, can't be used in a turn.
+    expect(await op(ana.sessionToken, 'exchange.turn', a, { step: 'try', photo: ok.id })).toMatchObject({ state: 'failed' });
+    expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', photo: held.id, words: 'My street' })).toMatchObject({ state: 'delivered' });
+    // The held photo stays "checking" for Ana, and its file is not reachable.
+    const seen = (await mine(ana.sessionToken))[0]!.turns[0];
+    expect(seen.photo).toEqual({ id: held.id, status: 'checking' });
+    expect((await app.inject({ url: `/v1/exchanges/${a}/photos/${held.id}`, headers: auth(ana.sessionToken) })).statusCode).toBe(404);
+    // A shown photo: both of them yes, anyone else no, and never across a block.
+    expect((await app.inject({ url: `/v1/exchanges/${a}/photos/${ok.id}?w=320`, headers: auth(ana.sessionToken) })).headers['content-type']).toBe('image/webp');
+    expect((await app.inject({ url: `/v1/exchanges/${a}/photos/${ok.id}`, headers: auth(kofi.sessionToken) })).statusCode).toBe(404);
+    await op(ana.sessionToken, 'block.added', newId('block'), { username: 'ama.mensah' });
+    expect((await app.inject({ url: `/v1/exchanges/${a}/photos/${ok.id}`, headers: auth(ana.sessionToken) })).statusCode).toBe(404);
+    expect(JSON.stringify(await readStream(db, a))).not.toContain(ok.id);
+  });
+
+  it('takes a voice note of a known type and size, and keeps it with the 90-day media rule', async () => {
+    const { ama, ana, a } = await paired();
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(4000, 7)]).toString('base64');
+    expect((await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/voice`, headers: auth(ama.sessionToken), payload: { data: Buffer.from('not audio at all').toString('base64') } })).json()).toMatchObject({ ok: false, code: 'invalid' });
+    const v = (await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/voice`, headers: auth(ama.sessionToken), payload: { data: webm } })).json();
+    expect(v).toMatchObject({ ok: true, id: expect.stringMatching(/^med_/) });
+    expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', voice: v.id })).toMatchObject({ state: 'delivered' });
+    expect((await mine(ana.sessionToken))[0]!.turns[0].voice).toEqual({ id: v.id });
+    const got = await app.inject({ url: `/v1/exchanges/${a}/voice/${v.id}`, headers: auth(ana.sessionToken) });
+    expect(got.headers['content-type']).toBe('audio/webm');
+    clock = new Date(clock.getTime() + 91 * 24 * 3600_000);
+    expect((await app.jobs.expireMedia()).removed).toBe(1);
+  });
+
+  it('keeps feedback private, and never pairs two people again after "uncomfortable"', async () => {
+    const { ama, ana, a } = await paired();
+    for (const [who, step] of [[ama, 'share'], [ana, 'try'], [ana, 'share'], [ama, 'try']] as const) await op(who.sessionToken, 'exchange.turn', a, { step, words: step });
+    expect(await op(ana.sessionToken, 'exchange.feedback', ama.userId, { exchangeId: a, choices: ['learned'] })).toMatchObject({ state: 'failed' });
+    expect(await op(ana.sessionToken, 'exchange.feedback', ana.userId, { exchangeId: a, choices: ['uncomfortable', 'made-up'] })).toMatchObject({ state: 'delivered' });
+    // Nothing reaches Ama: not in her exchange view, not in the exchange's log, and the choices are not in Ana's log either.
+    expect(JSON.stringify(await mine(ama.sessionToken))).not.toContain('uncomfortable');
+    expect(JSON.stringify(await readStream(db, a))).not.toContain('feedback');
+    expect(JSON.stringify(await readStream(db, ana.userId))).not.toContain('uncomfortable');
+    await db.query("UPDATE exchanges SET matched_at = matched_at - interval '31 days'");
+    await op(ama.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me' });
+    await op(ana.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me' });
+    expect((await app.jobs.pairExchanges()).paired).toBe(0);
+  });
+
+  it('pairs Shared language only when both show a language in common', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const raj = await member('raj@example.com', 'raj.k');
+    await inCountry(ama.sessionToken, 'NG');
+    await inCountry(ana.sessionToken, 'BR');
+    await inCountry(raj.sessionToken, 'IN');
+    expect((await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ama.sessionToken), payload: { languages: ['en', 'yo', 'fr', 'ha', 'ig', 'pt'] } })).json().code).toBe('invalid');
+    await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ama.sessionToken), payload: { languages: ['en', 'fr'] } });
+    await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ana.sessionToken), payload: { languages: ['pt'] } });
+    await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(raj.sessionToken), payload: { languages: ['hi', 'en'] } });
+    expect((await app.inject({ url: '/v1/me', headers: auth(raj.sessionToken) })).json().languages).toEqual(['hi', 'en']);
+    await op(ama.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'shared-language' });
+    clock = new Date(clock.getTime() + 1000);
+    await op(ana.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me' });
+    expect((await app.jobs.pairExchanges()).paired).toBe(0);
+    await op(raj.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me' });
+    expect((await app.jobs.pairExchanges()).paired).toBe(1);
+    expect((await mine(ama.sessionToken))[0]!.partner).toMatchObject({ country: 'IN' });
   });
 });

@@ -6,6 +6,9 @@ import { countryPack, exchanges } from '@yuhshi/registers';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
+import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
+import { sizeFor } from '@yuhshi/scan';
+import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 import type { OpResult } from './sync';
 
 /**
@@ -41,7 +44,19 @@ interface Row {
   merged_into: string | null;
 }
 
-export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'consent.given', 'consent.withdrawn']);
+export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
+const FEEDBACK = new Set(exchanges.feedback.options);
+const NEVER_AGAIN = exchanges.feedback.never;
+const VOICE = exchanges.voice;
+
+/** The audio type from its bytes: WebM (Opus), Ogg (Opus) or MP4 (AAC). Anything else is refused. */
+export function audioType(b: Uint8Array): string | null {
+  if (b.length < 12) return null;
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'audio/webm';
+  if (b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) return 'audio/ogg';
+  if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'audio/mp4';
+  return null;
+}
 
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const refused = (opId: string, code: string, message: string): OpResult => ({ opId, state: 'failed', code, message });
@@ -118,6 +133,21 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     return { payload: { about: payload.about, exchangeId: x.id } };
   }
 
+  if (type === 'exchange.feedback') {
+    // Private: written to the person's own stream without the choices; the other person never sees it.
+    if (subject !== userId) return { refused: refused(opId, 'invalid', 'This feedback is not linked to you.') };
+    const f = await exchangeFor(tx, String(payload.exchangeId ?? ''));
+    const about = f ? (f.asker_id === userId ? f.partner_id : f.partner_id === userId ? f.asker_id : null) : null;
+    if (!f || !about) return { refused: unavailable(opId) };
+    const choices = Array.isArray(payload.choices) ? [...new Set(payload.choices.filter((c): c is string => typeof c === 'string' && FEEDBACK.has(c)))] : [];
+    if (!choices.length) return { refused: refused(opId, 'invalid', 'Choose at least one.') };
+    await tx.query(
+      'INSERT INTO exchange_feedback (exchange_id, user_id, about_id, choices, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (exchange_id, user_id) DO UPDATE SET choices = $4, at = $5',
+      [f.id, userId, about, choices, now.toISOString()],
+    );
+    return { payload: {} };
+  }
+
   const x = await exchangeFor(tx, subject);
   if (!x) return { refused: unavailable(opId) };
   const mine = x.asker_id === userId || x.partner_id === userId || x.asked_to === userId;
@@ -147,7 +177,16 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (at < 0) return { refused: refused(opId, 'invalid', 'This step is not known.') };
     const words = typeof payload.words === 'string' ? payload.words.trim() : '';
     const card = typeof payload.card === 'string' && CARDS.has(payload.card) ? payload.card : null;
-    if (!words && !card) return { refused: refused(opId, 'invalid', 'Write something or choose a card.') };
+    // A photo or voice note must be this person's own, uploaded to this exchange, and not refused.
+    const photo = typeof payload.photo === 'string' ? payload.photo : null;
+    const voice = typeof payload.voice === 'string' ? payload.voice : null;
+    if (photo && !(await tx.query("SELECT 1 FROM profile_photos WHERE id = $1 AND user_id = $2 AND exchange_id = $3 AND status IN ('checking', 'held', 'shown')", [photo, userId, x.id])).length) {
+      return { refused: refused(opId, 'invalid', "This photo can't be used. Choose another one.") };
+    }
+    if (voice && !(await tx.query('SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND deleted_at IS NULL', [voice, userId, x.id])).length) {
+      return { refused: refused(opId, 'invalid', "This voice note can't be used. Record it again.") };
+    }
+    if (!words && !card && !photo && !voice) return { refused: refused(opId, 'invalid', 'Write something, add a photo or voice note, or choose a card.') };
     if (words.length > exchanges.turns.textMaxChars) return { refused: refused(opId, 'invalid', `Keep it under ${exchanges.turns.textMaxChars} characters.`) };
     const done = await tx.query<{ user_id: string; step: string }>('SELECT user_id, step FROM exchange_turns WHERE exchange_id = $1', [x.id]);
     const has = (r: string, s: string) => done.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
@@ -155,7 +194,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     // Each step waits for the one it answers: a try needs the other person's share.
     const needs = step === 'try' ? [role === 'asker' ? 'partner' : 'asker', 'share'] : role === 'partner' ? ['asker', 'share'] : null;
     if (needs && !has(needs[0]!, needs[1]!)) return { refused: refused(opId, 'conflict', 'Wait for their share first. We will tell you when it arrives.') };
-    await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after) VALUES ($1, $2, $3, $4, $5, $6, $7)', [
+    await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after, photo_id, media_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [
       x.id,
       userId,
       step,
@@ -163,6 +202,8 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       card,
       now.toISOString(),
       new Date(now.getTime() + exchanges.retention.turnDays * DAY).toISOString(),
+      photo,
+      voice,
     ]);
     if (done.length + 1 >= ORDER.length) await complete(ctx, tx, x, now);
     else await tx.query('UPDATE exchanges SET due_at = $2 WHERE id = $1', [x.id, new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
@@ -204,8 +245,8 @@ async function complete(ctx: AppContext, tx: Tx, x: Row, now: Date) {
  */
 export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }> {
   const now = ctx.now();
-  const waiting = await ctx.db.query<Row & { country: string | null }>(
-    "SELECT x.*, u.country FROM exchanges x JOIN users u ON u.id = x.asker_id WHERE x.status = 'matching' AND x.due_at > $1 ORDER BY x.created_at, x.id",
+  const waiting = await ctx.db.query<Row & { country: string | null; languages: string[] }>(
+    "SELECT x.*, u.country, u.languages FROM exchanges x JOIN users u ON u.id = x.asker_id WHERE x.status = 'matching' AND x.due_at > $1 ORDER BY x.created_at, x.id",
     [now.toISOString()],
   );
   const taken = new Set<string>();
@@ -213,7 +254,7 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
   for (const r of waiting) {
     if (taken.has(r.id) || !countryOpen(ctx, r.country) || (await activeLimit(ctx.db, r.asker_id, now))) continue;
     const stamps = new Set((await ctx.db.query<{ country: string }>('SELECT country FROM passport_stamps WHERE user_id = $1', [r.asker_id])).map((s) => s.country));
-    const eligible: Array<Row & { country: string | null }> = [];
+    const eligible: Array<Row & { country: string | null; languages: string[] }> = [];
     for (const s of waiting) {
       if (s.id === r.id || taken.has(s.id) || s.asker_id === r.asker_id || !s.country || s.country === r.country || !countryOpen(ctx, s.country)) continue;
       if (await blockedEitherWay(ctx.db, r.asker_id, s.asker_id)) continue;
@@ -223,6 +264,14 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
         [r.asker_id, s.asker_id, new Date(now.getTime() - M.repeatDays * DAY).toISOString()],
       );
       if (recent.length) continue;
+      // Never again after "uncomfortable" or a safety concern, either way.
+      const never = await ctx.db.query(
+        'SELECT 1 FROM exchange_feedback WHERE ((user_id = $1 AND about_id = $2) OR (user_id = $2 AND about_id = $1)) AND choices && $3 LIMIT 1',
+        [r.asker_id, s.asker_id, NEVER_AGAIN],
+      );
+      if (never.length) continue;
+      // Shared language: whoever asked for it needs a language both people show.
+      if ((r.matching === 'shared-language' || s.matching === 'shared-language') && !r.languages.some((l) => s.languages.includes(l))) continue;
       eligible.push(s);
     }
     const s = (r.matching === 'explore-unknown' ? eligible.find((e) => !stamps.has(e.country!)) : undefined) ?? eligible[0];
@@ -247,11 +296,18 @@ export async function expireExchanges(ctx: AppContext): Promise<{ ended: number;
     await ctx.db.transaction((tx) => appendToStream(tx, e.id, { id: newId('event', ctx.now().getTime()), type: 'exchange.expired', occurredAt: now, actor: { kind: 'server', id: 'social' }, subject: e.id, payload: {} }));
   }
   const removed = await ctx.db.query<{ exchange_id: string }>(
-    `UPDATE exchange_turns t SET words = NULL, card = NULL FROM exchanges x
-      WHERE x.id = t.exchange_id AND t.delete_after <= $1 AND (t.words IS NOT NULL OR t.card IS NOT NULL)
+    `UPDATE exchange_turns t SET words = NULL, card = NULL, photo_id = NULL, media_id = NULL FROM exchanges x
+      WHERE x.id = t.exchange_id AND t.delete_after <= $1 AND (t.words IS NOT NULL OR t.card IS NOT NULL OR t.photo_id IS NOT NULL OR t.media_id IS NOT NULL)
         AND NOT (x.kept_by @> ARRAY[x.asker_id, x.partner_id]) RETURNING t.exchange_id`,
     [now],
   );
+  // Exchange photos (used in a turn or not) go after 90 days too, unless both people keep the exchange (G9).
+  const photosDue = await ctx.db.query<{ id: string; user_id: string; file_key: string | null; sizes: string | null }>(
+    `SELECT p.id, p.user_id, p.file_key, p.sizes FROM profile_photos p JOIN exchanges x ON x.id = p.exchange_id
+      WHERE p.kind = 'exchange' AND p.status <> 'escalated' AND p.created_at <= $1 AND NOT (x.kept_by @> ARRAY[x.asker_id, x.partner_id])`,
+    [new Date(ctx.now().getTime() - exchanges.retention.turnDays * DAY).toISOString()],
+  );
+  for (const ph of photosDue) await removePhoto(ctx, ph);
   return { ended: ended.length, wordsRemoved: removed.length };
 }
 
@@ -280,7 +336,13 @@ export function exchangesModule(ctx: AppContext) {
         const role = x.asker_id === userId ? 'asker' : 'partner';
         const otherId = role === 'asker' ? (x.partner_id ?? x.asked_to) : x.asker_id;
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
-        const turns = blocked ? [] : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date }>('SELECT user_id, step, words, card, created_at FROM exchange_turns WHERE exchange_id = $1 ORDER BY created_at', [x.id]);
+        const turns = blocked
+          ? []
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null }>(
+              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id
+                 FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id WHERE t.exchange_id = $1 ORDER BY t.created_at`,
+              [x.id],
+            );
         const has = (r: string, s: string) => turns.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
         const mineDone = ORDER.filter(([r]) => r === role).every(([r, s]) => has(r, s));
         const next =
@@ -301,9 +363,19 @@ export function exchangesModule(ctx: AppContext) {
           dueAt: iso(x.due_at),
           completedAt: iso(x.completed_at),
           partner: otherId && !blocked && x.status !== 'matching' ? await person(ctx.db, otherId) : null,
-          turns: turns.map((t) => ({ by: t.user_id === userId ? 'me' : 'them', step: t.step, words: t.words, card: t.card, at: iso(t.created_at) })),
+          turns: turns.map((t) => ({
+            by: t.user_id === userId ? 'me' : 'them',
+            step: t.step,
+            words: t.words,
+            card: t.card,
+            at: iso(t.created_at),
+            // The other person sees a photo only once Yuhshi's scan has shown it; held or refused stays "checking" for them.
+            photo: t.photo_id ? { id: t.photo_id, status: t.photo_status === 'shown' ? 'shown' : t.user_id === userId ? (t.photo_status === 'refused' ? 'refused' : 'checking') : 'checking' } : null,
+            voice: t.media_id ? { id: t.media_id } : null,
+          })),
           next,
           keepInTouch: { mine: yes.includes(userId), mutual: yes.length === 2 },
+          feedbackGiven: (await ctx.db.query('SELECT 1 FROM exchange_feedback WHERE exchange_id = $1 AND user_id = $2', [x.id, userId])).length > 0,
         });
       }
       return reply.send({ ok: true, exchanges: out });
@@ -328,6 +400,87 @@ export function exchangesModule(ctx: AppContext) {
       const friends = [];
       for (const r of rows) friends.push(await person(ctx.db, r.other_id));
       return reply.send({ ok: true, friends });
+    });
+
+    // Photos and voice notes for a turn: only the two people in an active exchange, never across a block.
+    const participant = async (userId: string, id: string, active: boolean) => {
+      const x = await exchangeFor(ctx.db, id);
+      if (!x || (x.asker_id !== userId && x.partner_id !== userId) || (active && x.status !== 'active')) return null;
+      const other = x.asker_id === userId ? x.partner_id : x.asker_id;
+      if (other && (await blockedEitherWay(ctx.db, userId, other))) return null;
+      return x;
+    };
+    const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
+
+    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/exchanges/:id/photos', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const x = await participant(userId, req.params.id, true);
+      if (!x) return fail(reply, 'notFound', "This Yuhshi isn't available.");
+      return uploadPicture(ctx, scanner, reply, userId, 'exchange', req.body?.data, x.id);
+    });
+
+    app.get<{ Params: { id: string; photoId: string }; Querystring: { w?: string } }>('/v1/exchanges/:id/photos/:photoId', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const missing = () => fail(reply, 'notFound', 'There is nothing here.');
+      const x = await participant(userId, req.params.id, false);
+      if (!x) return missing();
+      const row = (await ctx.db.query<{ user_id: string; status: string; file_key: string | null; sizes: string | null }>(
+        "SELECT user_id, status, file_key, sizes FROM profile_photos WHERE id = $1 AND exchange_id = $2 AND kind = 'exchange'",
+        [req.params.photoId, x.id],
+      ))[0];
+      // The other person sees it only once shown; its owner also while it is checked.
+      if (!row?.file_key || !(row.status === 'shown' || (row.user_id === userId && row.status === 'checking'))) return missing();
+      const wanted = Number(req.query.w);
+      const file = await ctx.files.get(sizeKey(row.file_key, sizeFor(widths(row), Number.isFinite(wanted) && wanted > 0 ? wanted : undefined)));
+      if (!file) return missing();
+      return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(file.bytes));
+    });
+
+    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/exchanges/:id/voice', { bodyLimit: Math.ceil(VOICE.maxBytes * 1.4) + 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const x = await participant(userId, req.params.id, true);
+      if (!x) return fail(reply, 'notFound', "This Yuhshi isn't available.");
+      if (typeof req.body?.data !== 'string') return fail(reply, 'invalid', 'Record a voice note first.', { field: 'data' });
+      const raw = Uint8Array.from(Buffer.from(req.body.data, 'base64'));
+      const type = audioType(raw);
+      if (!type || !VOICE.types.includes(type)) return fail(reply, 'invalid', "This voice note couldn't be read. Record it again in the app.", { field: 'data' });
+      if (raw.length > VOICE.maxBytes) return fail(reply, 'invalid', `This voice note is too long. Keep it under ${Math.round(VOICE.maxSeconds / 60)} minutes.`, { field: 'data' });
+      const now = ctx.now();
+      const id = newId('media', now.getTime());
+      const key = `media/${x.id}/${id}`;
+      await ctx.files.put(key, raw, type);
+      await ctx.db.query(
+        'INSERT INTO media_items (id, exchange_id, owner_id, participants, storage_key, bytes, stored_at, content_type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+        [id, x.id, userId, [x.asker_id, x.partner_id], key, raw.length, now.toISOString(), type],
+      );
+      return reply.status(201).send({ ok: true, id });
+    });
+
+    app.get<{ Params: { id: string; mediaId: string } }>('/v1/exchanges/:id/voice/:mediaId', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const missing = () => fail(reply, 'notFound', 'There is nothing here.');
+      const x = await participant(userId, req.params.id, false);
+      if (!x) return missing();
+      const m = (await ctx.db.query<{ storage_key: string }>('SELECT storage_key FROM media_items WHERE id = $1 AND exchange_id = $2 AND deleted_at IS NULL', [req.params.mediaId, x.id]))[0];
+      const file = m ? await ctx.files.get(m.storage_key) : null;
+      if (!file) return missing();
+      return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').send(Buffer.from(file.bytes));
+    });
+
+    // Languages a person chooses to show, for Shared language (at most five; shown only inside an exchange).
+    app.post<{ Body: { languages?: unknown } }>('/v1/me/languages', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const list = req.body?.languages;
+      if (!Array.isArray(list) || !list.every((l) => typeof l === 'string' && /^[a-z]{2,3}$/.test(l))) return fail(reply, 'invalid', 'Choose languages from the list.', { field: 'languages' });
+      const languages = [...new Set(list as string[])];
+      if (languages.length > exchanges.languages.max) return fail(reply, 'invalid', `Choose up to ${exchanges.languages.max} languages.`, { field: 'languages' });
+      await ctx.db.query('UPDATE users SET languages = $2 WHERE id = $1', [userId, languages]);
+      return reply.send({ ok: true, languages });
     });
 
     // The country you live in: stamps and matching use it, so it changes at most once every 30 days.

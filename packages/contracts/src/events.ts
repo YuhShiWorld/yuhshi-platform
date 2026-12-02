@@ -35,6 +35,7 @@ export const eventCatalog = {
   'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a Yuhshi (exchange).' },
   'exchange.accepted': { version: 1, origin: 'device', module: 'social', description: 'The other person said yes.' },
   'exchange.turn': { version: 1, origin: 'device', module: 'social', description: 'A person took a turn in a Yuhshi (share or try). The words stay in the exchange, kept 90 days (G9); the log records only which step.' },
+  'exchange.feedback': { version: 1, origin: 'device', module: 'social', description: 'A person gave private feedback after a Yuhshi. Written to their own stream only, never with the choices: the other person never sees it.' },
   'exchange.matched': { version: 1, origin: 'server', module: 'social', description: 'Two people who both asked for a Yuhshi were paired (registers/exchanges.v1.json).' },
   'exchange.expired': { version: 1, origin: 'server', module: 'social', description: 'A request was not paired in time, or an exchange had no turn in time; it ended without blame.' },
   'exchange.left': { version: 1, origin: 'device', module: 'social', description: 'A person left an exchange.' },

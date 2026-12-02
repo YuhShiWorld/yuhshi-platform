@@ -23,6 +23,7 @@
     "@yuhshi/tokens": "workspace:*",
     "@yuhshi/ui": "workspace:*",
     "expo": "58.1.0",
+    "expo-audio": "~58.0.12",
     "expo-crypto": "~58.0.9",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
