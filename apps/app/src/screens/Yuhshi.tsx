@@ -4,11 +4,12 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countryPack, exchanges, type ExchangeLength } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Choice, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, Choice, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 import { TabHome } from './TabHome';
+import { PhotoButton, TurnPhoto, TurnVoice, VoiceButton } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
 
 /**
@@ -16,7 +17,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string } | null };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -29,8 +30,9 @@ export interface ExchangeView {
   turns: Turn[];
   next: 'share' | 'try' | null;
   keepInTouch: { mine: boolean; mutual: boolean };
+  feedbackGiven?: boolean;
 }
-type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends';
+type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'shared-language';
 const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
 
 /** Whether people here can meet: open countries, or any country in preview builds before launch. */
@@ -106,7 +108,7 @@ export function YuhshiHome({ nav }: { nav: Navigate }) {
           <Padded>
             <View style={{ gap: space.md, paddingVertical: space.md }}>
               {list.map((x) => (
-                <ExchangeCard key={x.id} x={x} />
+                <ExchangeCard key={x.id} x={x} nav={nav} />
               ))}
             </View>
           </Padded>
@@ -200,6 +202,7 @@ function StartForm({ nav }: { nav: Navigate }) {
             testID="yuhshi-meet"
             options={meets.map((m) => ({ value: m, label: w.t(`yuhshi.meet.${m}` as WordKey), hint: w.t(`yuhshi.meet.${m}Hint` as WordKey) }))}
           />
+          {meet === 'shared-language' ? <LanguagesPicker /> : null}
           {meet === 'passport-friends' ? (
             <Choice
               label={w.t('yuhshi.friend')}
@@ -218,7 +221,7 @@ function StartForm({ nav }: { nav: Navigate }) {
             testID="yuhshi-prompt"
             options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
           />
-          <Button fullWidth label={w.t('yuhshi.ask')} disabled={meet === 'passport-friends' && !friend} onPress={() => void ask()} testID="yuhshi-ask" />
+          <Button fullWidth label={w.t('yuhshi.ask')} disabled={(meet === 'passport-friends' && !friend) || (meet === 'shared-language' && !snap.me?.languages?.length)} onPress={() => void ask()} testID="yuhshi-ask" />
         </View>
       </Padded>
     </Section>
@@ -229,23 +232,27 @@ function nameOf(p: Person | null): string {
   return p?.displayName ?? p?.username ?? '';
 }
 
-export function ExchangeCard({ x }: { x: ExchangeView }) {
+export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const { w, session } = useApp();
   const [words, setWords] = useState('');
   const [card, setCard] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [voice, setVoice] = useState<string | null>(null);
   const who = nameOf(x.partner);
   const where = x.partner?.country ? w.country(x.partner.country) : '';
   const op = (type: string, payload: Record<string, unknown> = {}) => session.queue(type, x.id, payload, 'essential');
 
   async function send(step: 'share' | 'try') {
-    if (!words.trim() && !card) return setProblem(w.t('yuhshi.sendFirst'));
+    if (!words.trim() && !card && !photo && !voice) return setProblem(w.t('yuhshi.sendFirst'));
     setProblem(null);
-    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}) })) {
+    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo } : {}), ...(voice ? { voice } : {}) })) {
       setSent(step);
       setWords('');
       setCard(null);
+      setPhoto(null);
+      setVoice(null);
     }
   }
 
@@ -274,6 +281,8 @@ export function ExchangeCard({ x }: { x: ExchangeView }) {
             </Text>
             {t.words ? <Text variant="body.primary">{t.words}</Text> : null}
             {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
+            {t.photo ? <TurnPhoto exchangeId={x.id} photo={t.photo} /> : null}
+            {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} /> : null}
           </View>
         ))}
         {x.status === 'matching' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.lookingUntil', { date: w.date(x.dueAt) })}</Text> : null}
@@ -281,6 +290,10 @@ export function ExchangeCard({ x }: { x: ExchangeView }) {
           <View style={{ gap: space.md }}>
             <Text variant="body.primary">{next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
             <TextField label={w.t('yuhshi.words')} hint={w.t('yuhshi.wordsHint')} error={problem ?? undefined} value={words} onChangeText={setWords} multiline maxLength={exchanges.turns.textMaxChars} testID={`turn-words-${x.id}`} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+              <PhotoButton exchangeId={x.id} onAdded={setPhoto} />
+              <VoiceButton exchangeId={x.id} onAdded={setVoice} />
+            </View>
             <View style={{ gap: space.xs }}>
               <Text variant="label.control">{w.t('yuhshi.cards')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">
@@ -307,6 +320,7 @@ export function ExchangeCard({ x }: { x: ExchangeView }) {
             )}
           </View>
         ) : null}
+        {x.status === 'completed' || (x.status === 'expired' && x.turns.length > 0) ? <FeedbackBox x={x} nav={nav} /> : null}
         {x.status === 'expired' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.expired')}</Text> : null}
         {x.status === 'ended' || x.status === 'unavailable' ? <Text variant="body.secondary" tone="secondary">{w.t(x.status === 'ended' ? 'yuhshi.ended' : 'yuhshi.unavailable')}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
@@ -347,5 +361,114 @@ export function WorldHome() {
         )}
       </Section>
     </Page>
+  );
+}
+
+const FEEDBACK = exchanges.feedback.options;
+
+/** Private feedback after a Yuhshi (section 20): only Yuhshi sees it; never a rating. */
+function FeedbackBox({ x, nav }: { x: ExchangeView; nav: Navigate }) {
+  const { w, session, snap } = useApp();
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [sent, setSent] = useState(Boolean(x.feedbackGiven));
+  const [problem, setProblem] = useState<string | null>(null);
+  if (sent) {
+    return (
+      <View style={{ gap: space.sm }}>
+        <Text variant="body.secondary" tone="secondary">{w.t('feedback.sent')}</Text>
+        {chosen.has('uncomfortable') || chosen.has('safety-concern') ? <Text variant="body.secondary" tone="secondary">{w.t('feedback.never')}</Text> : null}
+        {chosen.has('safety-concern') ? <Button size="sm" variant="secondary" icon="report" label={w.t('feedback.report')} onPress={() => nav.open('settings.safety.report')} testID={`feedback-report-${x.id}`} /> : null}
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: space.sm }} testID={`feedback-${x.id}`}>
+      <Text variant="label.control">{w.t('feedback.title')}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t('feedback.hint')}</Text>
+      <View>
+        {FEEDBACK.map((f, i) => (
+          <Check
+            key={f}
+            flush
+            label={w.t(`feedback.${f}` as WordKey)}
+            checked={chosen.has(f)}
+            error={i === FEEDBACK.length - 1 && problem ? problem : undefined}
+            onChange={(on) => {
+              const next = new Set(chosen);
+              if (on) next.add(f);
+              else next.delete(f);
+              setChosen(next);
+            }}
+            testID={`feedback-${f}-${x.id}`}
+          />
+        ))}
+      </View>
+      <Button
+        size="sm"
+        variant="secondary"
+        label={w.t('feedback.send')}
+        onPress={async () => {
+          if (!chosen.size || !snap.me) return setProblem(w.t('feedback.choose'));
+          if (await session.queue('exchange.feedback', snap.me.userId, { exchangeId: x.id, choices: [...chosen] }, 'safety')) setSent(true);
+        }}
+        testID={`feedback-send-${x.id}`}
+      />
+    </View>
+  );
+}
+
+/** Common languages people choose from for Shared language, named in the person's own language. */
+const LANGUAGE_CODES = ['af', 'am', 'ar', 'bn', 'de', 'en', 'es', 'fa', 'fil', 'fr', 'ha', 'hi', 'id', 'ig', 'it', 'ja', 'ko', 'mr', 'ms', 'nl', 'pl', 'pt', 'ru', 'so', 'sw', 'ta', 'te', 'th', 'tr', 'ur', 'vi', 'xh', 'yo', 'zh', 'zu'];
+
+function LanguagesPicker() {
+  const { w, session, snap } = useApp();
+  const [chosen, setChosen] = useState<string[]>(snap.me?.languages ?? []);
+  const [note, setNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
+  const names = (() => {
+    try {
+      return new Intl.DisplayNames([w.lang], { type: 'language' });
+    } catch {
+      return null;
+    }
+  })();
+  const list = LANGUAGE_CODES.map((c) => ({ code: c, name: names?.of(c) ?? c })).sort((a, b) => a.name.localeCompare(b.name, w.lang));
+  const max = exchanges.languages.max;
+  return (
+    <View style={{ gap: space.sm }} testID="languages">
+      <Text variant="label.control">{w.t('languages.title')}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t('languages.hint')}</Text>
+      {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'translate'} message={note.text} /> : null}
+      <View>
+        {list.map((l) => (
+          <Check
+            key={l.code}
+            flush
+            label={l.name}
+            checked={chosen.includes(l.code)}
+            onChange={(on) => {
+              if (on && chosen.length >= max) return setNote({ tone: 'warning', text: w.t('languages.tooMany') });
+              setNote(null);
+              setChosen(on ? [...chosen, l.code] : chosen.filter((c) => c !== l.code));
+            }}
+            testID={`language-${l.code}`}
+          />
+        ))}
+      </View>
+      <Button
+        size="sm"
+        variant="secondary"
+        label={w.t('languages.save')}
+        disabled={snap.connection === 'offline'}
+        onPress={async () => {
+          if (!chosen.length) return setNote({ tone: 'warning', text: w.t('languages.needed') });
+          const r = await session.api.post('/v1/me/languages', { languages: chosen });
+          if (r.ok) {
+            await session.refreshMe();
+            setNote({ tone: 'success', text: w.t('languages.saved') });
+          } else setNote({ tone: 'warning', text: r.message ?? w.t('common.somethingWrong') });
+        }}
+        testID="languages-save"
+      />
+    </View>
   );
 }

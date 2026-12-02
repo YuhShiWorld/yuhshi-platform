@@ -73,14 +73,16 @@ class FakeApi:
             return body(200, {'ok': True, 'exchanges': [
                 {**base, 'id': 'xch_1', 'status': 'asked', 'role': 'invited', 'matching': 'passport-friends', 'partner': p('A1', ('Ana Souza', 'ana.souza'), 'BR')},
                 {**base, 'id': 'xch_2', 'status': 'active', 'role': 'partner', 'prompt': 'insight', 'next': 'try', 'partner': p('A2', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'PH'),
-                 'turns': [{'by': 'them', 'step': 'share', 'words': 'In Manila we say "Mabuhay" to welcome people. It means long live, and you hear it at airports, weddings and family parties.', 'card': None, 'at': '2026-12-02T08:00:00.000Z'}]},
+                 'turns': [{'by': 'them', 'step': 'share', 'words': 'In Manila we say "Mabuhay" to welcome people. It means long live, and you hear it at airports, weddings and family parties.', 'card': None, 'at': '2026-12-02T08:00:00.000Z', 'photo': {'id': 'pho_2', 'status': 'checking'}, 'voice': {'id': 'med_2'}}]},
                 {**base, 'id': 'xch_3', 'status': 'active', 'role': 'asker', 'length': 'quick', 'partner': p('A3', ('Priya', 'priya.k'), 'IN'),
                  'turns': [{'by': 'me', 'step': 'share', 'words': 'Ẹ káàárọ̀ means good morning in Yorùbá.', 'card': None, 'at': '2026-12-02T08:00:00.000Z'}]},
                 {**base, 'id': 'xch_4', 'status': 'completed', 'role': 'asker', 'length': 'deep', 'partner': p('A4', ('Thandi', 'thandi.m'), 'ZA'), 'keepInTouch': {'mine': True, 'mutual': False},
-                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Jollof rice', 'card': None, 'at': '2026-12-01T08:00:00.000Z'}, {'by': 'them', 'step': 'try', 'words': None, 'card': 'amazing', 'at': '2026-12-01T09:00:00.000Z'}]},
+                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Jollof rice', 'card': None, 'at': '2026-12-01T08:00:00.000Z', 'photo': {'id': 'pho_4', 'status': 'shown'}}, {'by': 'them', 'step': 'try', 'words': None, 'card': 'amazing', 'at': '2026-12-01T09:00:00.000Z'}]},
                 {**base, 'id': 'xch_5', 'status': 'matching', 'role': 'asker', 'partner': None},
                 {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US')},
             ]})
+        if path.startswith('/v1/exchanges/') and '/photos/' in path:
+            return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, '..', '..', '..', 'packages', 'scan', 'test', 'fixtures', 'sideways.jpg'), 'rb').read())
         if path == '/v1/friends':
             return body(200, {'ok': True, 'friends': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}]})
         if path == '/v1/passport':
@@ -204,6 +206,8 @@ STATES = [
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
     ('yuhshi-country', '/yuhshi', True, 'no-country'),
+    ('yuhshi-feedback', '/yuhshi', True, 'feedback'),
+    ('yuhshi-languages', '/yuhshi', True, 'languages'),
     ('passport', '/world', True, None),
     ('jump-none', '/settings', True, 'jump-none'),
     ('age-choose', '/settings/age-check', True, None),
@@ -375,6 +379,14 @@ def run():
                     page.get_by_test_id('legal-accurate').click()
                     page.get_by_test_id('legal-send').click()
                     page.wait_for_timeout(500)
+                if setup == 'feedback':
+                    page.get_by_test_id('feedback-xch_4').scroll_into_view_if_needed()
+                    page.get_by_test_id('feedback-safety-concern-xch_4').click()
+                    page.wait_for_timeout(200)
+                if setup == 'languages':
+                    page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
+                    page.wait_for_timeout(300)
+                    page.get_by_test_id('languages').scroll_into_view_if_needed()
                 if setup == 'turn-empty':
                     page.get_by_test_id('turn-send-xch_2').click()
                     page.wait_for_timeout(200)

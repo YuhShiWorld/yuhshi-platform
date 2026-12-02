@@ -12,13 +12,15 @@ import { back as goBack, current, initialNav, keepsPlace, navForPath, open, plac
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { ConnectionBanner, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { TabHome } from './TabHome';
-import { WorldHome, YuhshiHome } from './Yuhshi';
 import { Profile } from './Profile';
 import { NotFound } from './NotFound';
 import { Page } from '../components/Chrome';
 import { Waiting } from '@yuhshi/ui';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
+// The Yuhshi and World tabs carry the photo and voice tools, so they load only when opened.
+const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.YuhshiHome })));
+const WorldHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })));
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));

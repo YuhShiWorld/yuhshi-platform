@@ -90,3 +90,14 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Words kept for ever | Members | Turn words live in the exchange and are removed after 90 days unless both keep them (G9); the permanent log records only that a turn happened |
 | Stamp farming by changing country | Everyone | The account's country changes at most once every 30 days; the same two people are not paired again within 30 days |
 | Countries opening before they are ready | Everyone | With live partners, only open countries are paired (E1, G4) |
+
+## Safety risk assessment (S1): photo and voice turns, private feedback, Shared language (W6.2)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Harmful or private pictures sent in a Yuhshi | Members | Exchange photos use the same intake as profile photos: type from the bytes, nothing hidden or moving, size and shape, a clean rebuild, then Yuhshi's own scan; the other person sees a photo only once it is shown; held and refused photos stay "Checking" for them |
+| Photos reaching anyone else | Members | Only the two people in the exchange can open a photo or voice note; never across a block; never in the event log, search, YuhAPI or public pages |
+| Voice notes carrying abuse | Members | Voice notes are reportable like everything else; only the two people can play them; kept under the 90-day media rule unless both keep them |
+| Files with hidden data | Members | Photos are rebuilt from pixels on the server; voice notes are recorded fresh on the phone and refused unless the bytes are WebM, Ogg or MP4 audio, within the size limit |
+| Feedback used to shame people | Members | Feedback is private: never shown to the other person, never in the exchange's log, no public ratings; "uneasy" or a safety concern means the two are never paired again, and a safety concern offers Report someone |
+| Languages revealing too much | Members | At most 5 languages, chosen by the person, shown only inside an exchange and never searchable |

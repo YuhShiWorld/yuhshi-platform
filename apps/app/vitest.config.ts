@@ -11,6 +11,8 @@ export default defineConfig({
       { find: /^expo-status-bar$/, replacement: mock('expo.tsx') },
       { find: /^react-native-safe-area-context$/, replacement: mock('safe-area.tsx') },
       { find: /^expo-font$/, replacement: mock('expo.tsx') },
+      { find: /^expo-audio$/, replacement: mock('expo-audio.ts') },
+      { find: /^expo-image-(picker|manipulator)$/, replacement: mock('expo-image.ts') },
       { find: /^@expo-google-fonts\/figtree\/.*$/, replacement: mock('expo.tsx') },
     ],
   },

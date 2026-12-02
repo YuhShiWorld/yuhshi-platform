@@ -31,6 +31,20 @@
       "expo-secure-store",
       "expo-localization",
       "expo-font",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Yuhshi uses the microphone only when you record a voice note for a Yuhshi."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Yuhshi opens your photos only when you choose one for your picture, cover or a Yuhshi.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "./plugins/install-location.js"
     ]
   }

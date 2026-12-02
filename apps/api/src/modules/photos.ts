@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
@@ -21,7 +21,7 @@ import { cleanRebuild, decode, sizeFor, type Pixels } from '@yuhshi/scan';
  * search engines or YuhAPI, are never used to match, rank, recognise faces or check age, and never enter
  * the event log.
  */
-type Kind = keyof typeof photos.kinds;
+export type Kind = keyof typeof photos.kinds;
 type Visibility = (typeof photos.visibility.options)[number];
 /** Members upload these two; Org logos, Org covers and listing pictures arrive with Yuhshi Org and listings (W8). */
 type MemberKind = 'profile' | 'cover';
@@ -55,12 +55,12 @@ async function settingsOf(db: Db, userId: string): Promise<Record<MemberKind, Vi
 }
 
 type PhotoRow = { id: string; user_id: string; kind: string; file_key: string | null; sizes: string | null };
-const widths = (r: { sizes: string | null }) => (r.sizes ? r.sizes.split(',').map(Number) : []);
-const sizeKey = (prefix: string, w: number) => `${prefix}${w}.webp`;
+export const widths = (r: { sizes: string | null }) => (r.sizes ? r.sizes.split(',').map(Number) : []);
+export const sizeKey = (prefix: string, w: number) => `${prefix}${w}.webp`;
 const pendingKey = (userId: string, id: string) => `pending/${userId}/${id}`;
 
 /** Deletes a photo row and every file it has. Replaced and removed photos are never kept. */
-async function removePhoto(ctx: AppContext, row: { id: string; user_id?: string; file_key: string | null; sizes?: string | null }) {
+export async function removePhoto(ctx: AppContext, row: { id: string; user_id?: string; file_key: string | null; sizes?: string | null }) {
   if (row.file_key) {
     const stored = widths({ sizes: row.sizes ?? null });
     if (stored.length) for (const w of stored) await ctx.files.remove(sizeKey(row.file_key, w));
@@ -114,8 +114,11 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
     await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, scanned_by = $3, checked_at = $4 WHERE id = $1", [row.id, d.rule, by, now.toISOString()]);
     return { status: 'held' };
   }
-  for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])) {
-    await removePhoto(ctx, old);
+  // A new profile or cover photo replaces the one shown; exchange photos each belong to their own turn.
+  if (row.kind !== 'exchange') {
+    for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])) {
+      await removePhoto(ctx, old);
+    }
   }
   await ctx.db.query("UPDATE profile_photos SET status = 'shown', scanned_by = $2, checked_at = $3 WHERE id = $1", [row.id, by, now.toISOString()]);
   return { status: 'shown' };
@@ -139,6 +142,61 @@ export async function rescanPhotos(ctx: AppContext): Promise<{ scanned: number; 
   return { scanned, waiting };
 }
 
+/**
+ * Every member picture comes in here (L26; Image Upload Criteria Framework): type from the bytes, nothing hidden or
+ * moving, size and shape, a clean rebuild, then Yuhshi's own scan before anyone else sees it.
+ */
+export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, reply: FastifyReply, userId: string, kind: Kind, data: unknown, exchangeId: string | null = null) {
+  if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
+  const escalated = await ctx.db.query("SELECT 1 FROM profile_photos WHERE user_id = $1 AND status = 'escalated' LIMIT 1", [userId]);
+  if (escalated.length) return fail(reply, 'forbidden', 'Adding pictures is paused while a person reviews your account.');
+  const raw = Uint8Array.from(Buffer.from(data, 'base64'));
+  // Checks 1 and 2: the type from the bytes (the name or stated type is ignored), nothing hidden or moving.
+  const seen = inspect(raw);
+  if (!seen.ok) {
+    const words = { 'not-a-picture': 'This file is not a picture we can use. Choose a PNG, JPEG or WebP picture.', moving: 'Moving pictures can’t be used. Choose a still picture.', 'hidden-data': 'This file has something hidden inside it, so it can’t be used. Choose another picture.', broken: "This picture couldn't be read. Try another one." } as const;
+    return fail(reply, 'invalid', words[seen.reason], { field: 'data' });
+  }
+  // Check 3: size and shape, with the exact limit.
+  const size = sizeProblem(kind as Kind, seen.width, seen.height, raw.length);
+  if (size) {
+    const words = {
+      'file-too-large': 'This picture is too large. The app makes it smaller for you; try again from the app.',
+      'too-many-pixels': `This picture is too large. Choose one under ${size.limit} megapixels.`,
+      'too-small': `This picture is too small. Choose one at least ${size.limit} pixels wide.`,
+      'too-large': `This picture is too large. The app makes it at most ${size.limit} pixels; try again from the app.`,
+      'wrong-shape': `This picture is the wrong shape. Crop it to ${size.limit}.`,
+    } as const;
+    return fail(reply, 'invalid', words[size.reason], { field: 'data' });
+  }
+  // Check 4: rebuilt from its pixels as clean WebP at each kept size (check 5: no private data can survive).
+  let rebuilt: Awaited<ReturnType<typeof cleanRebuild>>;
+  try {
+    rebuilt = await cleanRebuild(raw, seen.type, kind as Kind);
+  } catch {
+    return fail(reply, 'invalid', "This picture couldn't be read. Try another one.", { field: 'data' });
+  }
+
+  const now = ctx.now();
+  const id = newId('photo', now.getTime());
+  const prefix = `photos/${userId}/${id}/`;
+  for (const s of rebuilt.sizes) await ctx.files.put(sizeKey(prefix, s.width), s.bytes, 'image/webp');
+  // The upload as received is kept privately only until the scan decides (exact fingerprints, evidence).
+  await ctx.files.put(pendingKey(userId, id), raw, seen.type);
+  // Only one profile or cover photo waits at a time: an earlier one still checking or held is replaced.
+  if (!exchangeId) for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
+    await removePhoto(ctx, old);
+  }
+  const sizes = rebuilt.sizes.map((x) => x.width).join(',');
+  const bytes = rebuilt.sizes.reduce((n, x) => n + x.bytes.length, 0);
+  await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, sizes, bytes, created_at, exchange_id) VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8)", [id, userId, kind, prefix, sizes, bytes, now.toISOString(), exchangeId]);
+
+  const out = await scanAndDecide(ctx, scanner, { id, user_id: userId, kind, file_key: prefix, sizes }, { original: raw, pixels: rebuilt.upright });
+  if (out.status === 'refused') return reply.send({ ok: true, id, status: 'refused', reason: out.reason, rule: out.rule });
+  if (out.status === 'shown') return reply.status(201).send({ ok: true, id, status: 'shown' });
+  return reply.status(202).send({ ok: true, id, status: out.status });
+}
+
 export function photosModule(ctx: AppContext) {
   const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
   return async (app: FastifyInstance) => {
@@ -147,54 +205,7 @@ export function photosModule(ctx: AppContext) {
       if (!userId) return reply;
       const { kind, data } = req.body ?? {};
       if (typeof kind !== 'string' || !(KINDS as string[]).includes(kind)) return fail(reply, 'invalid', 'Choose a profile photo or a cover photo.', { field: 'kind' });
-      if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
-      const escalated = await ctx.db.query("SELECT 1 FROM profile_photos WHERE user_id = $1 AND status = 'escalated' LIMIT 1", [userId]);
-      if (escalated.length) return fail(reply, 'forbidden', 'Adding pictures is paused while a person reviews your account.');
-      const raw = Uint8Array.from(Buffer.from(data, 'base64'));
-      // Checks 1 and 2: the type from the bytes (the name or stated type is ignored), nothing hidden or moving.
-      const seen = inspect(raw);
-      if (!seen.ok) {
-        const words = { 'not-a-picture': 'This file is not a picture we can use. Choose a PNG, JPEG or WebP picture.', moving: 'Moving pictures can’t be used. Choose a still picture.', 'hidden-data': 'This file has something hidden inside it, so it can’t be used. Choose another picture.', broken: "This picture couldn't be read. Try another one." } as const;
-        return fail(reply, 'invalid', words[seen.reason], { field: 'data' });
-      }
-      // Check 3: size and shape, with the exact limit.
-      const size = sizeProblem(kind as Kind, seen.width, seen.height, raw.length);
-      if (size) {
-        const words = {
-          'file-too-large': 'This picture is too large. The app makes it smaller for you; try again from the app.',
-          'too-many-pixels': `This picture is too large. Choose one under ${size.limit} megapixels.`,
-          'too-small': `This picture is too small. Choose one at least ${size.limit} pixels wide.`,
-          'too-large': `This picture is too large. The app makes it at most ${size.limit} pixels; try again from the app.`,
-          'wrong-shape': `This picture is the wrong shape. Crop it to ${size.limit}.`,
-        } as const;
-        return fail(reply, 'invalid', words[size.reason], { field: 'data' });
-      }
-      // Check 4: rebuilt from its pixels as clean WebP at each kept size (check 5: no private data can survive).
-      let rebuilt: Awaited<ReturnType<typeof cleanRebuild>>;
-      try {
-        rebuilt = await cleanRebuild(raw, seen.type, kind as Kind);
-      } catch {
-        return fail(reply, 'invalid', "This picture couldn't be read. Try another one.", { field: 'data' });
-      }
-
-      const now = ctx.now();
-      const id = newId('photo', now.getTime());
-      const prefix = `photos/${userId}/${id}/`;
-      for (const s of rebuilt.sizes) await ctx.files.put(sizeKey(prefix, s.width), s.bytes, 'image/webp');
-      // The upload as received is kept privately only until the scan decides (exact fingerprints, evidence).
-      await ctx.files.put(pendingKey(userId, id), raw, seen.type);
-      // Only one photo of a kind waits at a time: an earlier one still checking or held is replaced.
-      for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
-        await removePhoto(ctx, old);
-      }
-      const sizes = rebuilt.sizes.map((x) => x.width).join(',');
-      const bytes = rebuilt.sizes.reduce((n, x) => n + x.bytes.length, 0);
-      await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, sizes, bytes, created_at) VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7)", [id, userId, kind, prefix, sizes, bytes, now.toISOString()]);
-
-      const out = await scanAndDecide(ctx, scanner, { id, user_id: userId, kind, file_key: prefix, sizes }, { original: raw, pixels: rebuilt.upright });
-      if (out.status === 'refused') return reply.send({ ok: true, id, status: 'refused', reason: out.reason, rule: out.rule });
-      if (out.status === 'shown') return reply.status(201).send({ ok: true, id, status: 'shown' });
-      return reply.status(202).send({ ok: true, id, status: out.status });
+      return uploadPicture(ctx, scanner, reply, userId, kind as Kind, data);
     });
 
     app.get('/v1/me/photos', async (req, reply) => {
