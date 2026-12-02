@@ -293,20 +293,20 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
   return true;
 }
 
-/** The status a creator sees, in the register's words, with what to do next where something is needed. */
-function ownerStatus(v: Post): { status: string; note: string | null } {
-  const s = (P.statuses as Record<string, string>)[v.status] ?? 'submitted';
-  const note =
+/** The status a creator sees, in the register's words, and where it is (the app says what that means in its language). */
+function ownerStatus(v: Post): { status: string; stage: 'checking' | 'person' | 'removed' | 'stays' | null } {
+  const status = (P.statuses as Record<string, string>)[v.status] ?? 'submitted';
+  const stage =
     v.status === 'checking' || v.status === 'escalated'
-      ? 'Being checked. It usually takes a minute.'
+      ? 'checking'
       : v.status === 'review' || v.status === 'held'
-        ? 'A person at Yuhshi is looking at it. Your first videos to everyone are always looked at.'
+        ? 'person'
         : v.status === 'removed'
           ? v.appealed
-            ? 'A person looked again and it stays removed.'
-            : 'Removed because it breaks a Community Guideline. You can ask a person to look again.'
+            ? 'stays'
+            : 'removed'
           : null;
-  return { status: s, note };
+  return { status, stage };
 }
 
 type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };

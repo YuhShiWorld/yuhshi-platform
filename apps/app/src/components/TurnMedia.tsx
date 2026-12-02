@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -13,6 +13,7 @@ import { savePhoto } from '../save/save';
 import { editPhoto } from '../create/host';
 import { editVideo } from '../create/video/host';
 import { canSaveVideo, saveVideo } from '../save/save-video';
+import { secondsOf } from '../video-length';
 
 /**
  * Photo, voice and video turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
@@ -244,7 +245,8 @@ export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     const edited = await editVideo(chosen);
     if (!edited) return;
     const blob = edited === 'as-chosen' ? chosen : edited.blob;
-    if (edited === 'as-chosen' && a.duration && a.duration > (VIDEO.maxSeconds + 1) * 1000) return setNote(w.t('turn.videoTooLong', { minutes: Math.round(VIDEO.maxSeconds / 60) }));
+    const seconds = edited === 'as-chosen' ? (Platform.OS === 'web' || !a.duration ? await secondsOf(blob) : a.duration / 1000) : 0;
+    if (seconds > VIDEO.maxSeconds + 1) return setNote(w.t('turn.videoTooLong', { minutes: Math.round(VIDEO.maxSeconds / 60) }));
     if (blob.size > VIDEO.maxBytes) return setNote(w.t('turn.videoTooBig', { size: w.size(VIDEO.maxBytes) }));
     const type = edited === 'as-chosen' ? ([a.mimeType, blob.type].find((t): t is string => !!t && (VIDEO.types as readonly string[]).includes(t)) ?? 'application/octet-stream') : 'video/mp4';
     setBusy(true);

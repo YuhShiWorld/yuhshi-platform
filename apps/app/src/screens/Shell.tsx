@@ -23,6 +23,10 @@ import { Waiting } from '@yuhshi/ui';
 // The Yuhshi and World tabs carry the photo and voice tools, so they load only when opened.
 const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.YuhshiHome })));
 const WorldHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
+const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
+const PostVideo = lazy(() => import('./Discover').then((m) => ({ default: m.PostVideo })));
+const MyVideos = lazy(() => import('./Discover').then((m) => ({ default: m.MyVideos })));
+const VideoSettings = lazy(() => import('./Discover').then((m) => ({ default: m.VideoSettings })));
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })));
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));
@@ -46,6 +50,8 @@ const Username = lazy(() => import('./Username').then((m) => ({ default: m.Usern
 export interface Navigate {
   open(id: string): void;
   back(): void;
+  /** Goes to another tab's home, e.g. "Start a Yuhshi" at the end of a video set. */
+  switchTo(tab: Tab): void;
 }
 
 const TITLE_KEYS: Record<string, WordKey> = {
@@ -54,7 +60,10 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'tab.yuhshi': 'tabs.yuhshi',
   'tab.phrasebook': 'tabs.phrasebook',
   'tab.profile': 'tabs.profile',
+  'discover.post': 'video.post',
+  'discover.mine': 'video.mine',
   settings: 'settings.title',
+  'settings.video': 'video.settings',
   'settings.language': 'settings.language',
   'settings.display': 'settings.display',
   'settings.security': 'settings.security',
@@ -82,6 +91,13 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'tab.yuhshi':
       return <YuhshiHome nav={nav} />;
     case 'tab.discover':
+      return <DiscoverHome nav={nav} />;
+    case 'discover.post':
+      return <PostVideo nav={nav} />;
+    case 'discover.mine':
+      return <MyVideos nav={nav} />;
+    case 'settings.video':
+      return <VideoSettings />;
     case 'tab.phrasebook':
       return <TabHome tab={id.slice(4) as Exclude<Tab, 'profile'>} />;
     case 'tab.profile':
@@ -198,6 +214,7 @@ export function Shell() {
       replaceNext.current = true;
       setState((old) => goBack(old) ?? old);
     },
+    switchTo: (t) => chooseTab(t),
   };
 
   // Android's back button: one step up the tab's history; at a tab home the system takes over.

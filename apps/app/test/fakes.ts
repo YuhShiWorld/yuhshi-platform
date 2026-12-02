@@ -46,6 +46,7 @@ export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<s
     preferredLanguages: () => init.languages ?? ['en-GB'],
     region: () => init.region ?? 'NG',
     lowMemory: () => false,
+    meteredData: () => false,
     connection: () => mode,
     onConnectionChange(cb) {
       listeners.add(cb);

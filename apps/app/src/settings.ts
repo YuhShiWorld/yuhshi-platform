@@ -15,9 +15,11 @@ export interface Prefs {
   lite: LiteChoice;
   /** Send photos and video on slow connections (off saves data). */
   mediaOnWeak: boolean;
+  /** Video data (L28): Data Saver for anyone who has not chosen. */
+  videoQuality: 'data-saver' | 'balanced' | 'high';
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false };
+export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver' };
 
 export interface DeviceSettings {
   lang: string;
