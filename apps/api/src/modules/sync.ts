@@ -6,6 +6,7 @@ import { fail, type AppContext } from '../server';
 import { activeLimit, applySafetyOp, blockedEitherWay, isSafetyOp } from './safety';
 import { applyCoverOp, applyPictureOp } from './pictures';
 import { applyExchangeOp, EXCHANGE_OPS } from './exchanges';
+import { applyVideoOp, VIDEO_OPS } from './posts';
 
 interface IncomingOp {
   opId?: unknown;
@@ -84,8 +85,8 @@ async function applyOp(ctx: AppContext, userId: string, op: IncomingOp): Promise
   });
 }
 
-/** Video (L28) events: in the contract for W6 and W8; their server rules arrive with YuhGlints and YuhYarns. */
-export const AWAITING_HANDLER = new Set(['video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
+/** Events named in the contract before their server rules exist (none at the moment; video events got theirs in W6). */
+export const AWAITING_HANDLER = new Set<string>();
 
 async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0], userId: string, opId: string, op: IncomingOp): Promise<OpResult> {
   const type = typeof op.type === 'string' ? op.type : '';
@@ -133,6 +134,12 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
     if (EXCHANGE_OPS.has(type)) {
       // A Yuhshi: the words of a turn stay in the exchange and never enter the permanent log (G9).
       const r = await applyExchangeOp(ctx, tx, userId, { type, subject, payload, opId });
+      if ('refused' in r) return r.refused;
+      payload = r.payload;
+    }
+    if (VIDEO_OPS.has(type)) {
+      // YuhGlints and YuhYarns: titles, comments, reactions and Keep up with stay out of the permanent log (L28).
+      const r = await applyVideoOp(ctx, tx, userId, { type, subject, payload, opId });
       if ('refused' in r) return r.refused;
       payload = r.payload;
     }

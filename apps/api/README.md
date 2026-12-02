@@ -114,3 +114,19 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Very long or heavy uploads | Members on slow data, Yuhshi | At most 3 minutes and 32 MB, 240 to 1920 px; the app makes videos smaller first (720p on Lite) and sends them through the outbox |
 | Sign language treated as silence | Deaf and hard-of-hearing members | A signed video turn is marked as signed for the other person, so the app never asks for sound or captions on it |
 | A copyleft program in the phone apps | Yuhshi | FFmpeg is LGPL, unchanged and server only (G10); the server refuses to start in production with a build that has GPL or non-free parts |
+
+## Safety risk assessment (S1): YuhGlints and YuhYarns (L28, W6)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Harmful videos reaching people | Members, children | Posting needs both names and the age check; every copy sent (the main and the smaller copy, which could show something else) is cleaned and its frames pass Yuhshi's own image scan before anyone else sees it; anything refused is removed with the Community Guideline named; anything held waits for a person |
+| A new or bought account flooding Everyone with harmful videos | Members | A person looks at the first 3 videos an account posts to Everyone on Yuhshi, including a video opened to Everyone later, before anyone else sees them |
+| Child-safety material | Children | A match is kept out of view only as evidence, the owner sees no tip-off, and the account's picture and video uploads pause until a person reviews |
+| Removing the wrong video | Creators | The owner sees why, can ask once for a person to look again, and the files are kept out of view for 30 days for that, then deleted |
+| Contact through comments (grooming, scams, unsolicited private messages) | Members, young adults | Comments need the age check, never open a private message, refuse phone numbers, addresses, other apps and payment details (also in titles and descriptions), follow the creator's choice (everyone, connected people or off), can be held for the creator's approval, and are never shown across a block |
+| Being watched, ranked or picked out | Creators, viewers | No public counts or follower lists. Keep up with and reactions are logged only in the person's own account, so creators never learn who; creators see totals only from 5; viewing history is used only for sets, kept 90 days, and can be seen, paused and cleared |
+| Endless watching and popularity loops | Viewers | Sets end (20 Glints or 8 Yarns), nothing plays next on its own, sets start muted with captions on, several countries in every set, at most 2 videos from one creator and at least 1 creator new to the viewer; Not interested hides a video or a creator silently |
+| Blocked people finding each other | Members | Blocks either way remove videos from sets, profiles, comments, keep-up lists and reactions |
+| Words in the permanent log | Members | Titles, descriptions, comments, reactions' targets and who someone keeps up with never enter the event log; deleting a video removes its files, words, comments, reactions and history at once |
+| Too much data on mobile data | Members on slow or paid data | The app shows each video's size first and asks for the smaller copy under Data Saver (the default); the server never sends a size the player did not ask for |
+| Malformed files attacking the server | Yuhshi | The same intake as video turns (type from the bytes, FFmpeg with no shell, private folder, local files only, time and size limits); files sent but never posted are deleted after 24 hours |

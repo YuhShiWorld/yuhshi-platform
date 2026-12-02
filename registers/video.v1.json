@@ -379,7 +379,16 @@
  "reactions": {
   "kind": "meaningful private reactions (L23)",
   "seenBy": "creator",
-  "publicCount": false
+  "publicCount": false,
+  "kinds": [
+   "learned-something",
+   "made-me-smile",
+   "want-to-visit",
+   "beautiful",
+   "thank-you"
+  ],
+  "kindsStatus": "draft until reviewed by cultural advisors, like the exchange prompts; changing a kind needs no data change, only the words",
+  "creatorTotalsFrom": 5
  },
  "remixes": {
   "replies": "a Yarn can answer a Glint or a Yarn",
@@ -512,5 +521,38 @@
   "face or body reshaping or skin lightening",
   "the Orbit Mark on in-app playback",
   "location closer than the country"
- ]
+ ],
+ "posting": {
+  "formatsOpen": [
+   "glints",
+   "yarns"
+  ],
+  "formatsLater": {
+   "lessons": "with YuhLearn (W8)"
+  },
+  "titleMaxChars": 100,
+  "descriptionMaxChars": 500,
+  "commentMaxChars": 500,
+  "copies": {
+   "main": "the video made on the phone, at most 1080p on its shorter side (720p unless the person chose higher on Wi-Fi)",
+   "small": "a 360p copy made on the phone where its encoder can, so Data Saver never streams more than 360p on mobile data"
+  },
+  "withoutSmallCopy": "a video without a 360p copy shows its still first on mobile data with Data Saver and plays only on a tap, with its size said",
+  "serverMakesSizes": "240p, Listen only and HLS are made by the preparation pipeline on Google Cloud (W1, OpenH264 inside the LGPL FFmpeg build); until then the phone's copies are served as they are",
+  "statuses": {
+   "checking": "submitted",
+   "review": "submitted",
+   "held": "submitted",
+   "posted": "posted",
+   "removed": "requires-attention",
+   "deleted": "deleted"
+  },
+  "personReviews": "the first 3 videos a new account posts to Everyone on Yuhshi, and anything a check holds",
+  "removedKeptDaysForALookAgain": 30,
+  "lookAgain": "the owner can ask once for a person to look again at a removed video; its files are kept out of view for 30 days for that, then deleted (never for a child-safety match, which is kept only as evidence)",
+  "uploadsClearedHours": 24,
+  "smallCopyMaxSidePx": 854,
+  "minSidePx": 240,
+  "maxSidePx": 1920
+ }
 }

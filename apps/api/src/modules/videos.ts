@@ -40,22 +40,8 @@ async function checkOne(ctx: AppContext, scanner: ImageScanner, row: Row): Promi
   };
   const file = await ctx.files.get(row.storage_key);
   if (!file) return later();
-  let labels: ImageLabel[] = [];
-  try {
-    const frames = await sampleFrames(file.bytes, row.content_type, row);
-    if (!frames.length) return later();
-    for (const f of frames) {
-      const found = await Promise.race([
-        scanner.scan({ original: f.data, pixels: f }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('scan timed out')), imageScan.timeoutMs).unref?.()),
-      ]);
-      labels = [...new Set([...labels, ...found])];
-      const so = decidePhoto(labels).status;
-      if (so === 'refused' || so === 'escalated') break;
-    }
-  } catch {
-    return later();
-  }
+  const labels = await scanVideo(scanner, file.bytes, row.content_type, row);
+  if (!labels) return later();
   const now = ctx.now().toISOString();
   const by = JSON.stringify({ scanner: scanner.name, versions: scanner.versions, at: now });
   const d = decidePhoto(labels);
@@ -72,4 +58,28 @@ async function checkOne(ctx: AppContext, scanner: ImageScanner, row: Row): Promi
     await ctx.db.query('UPDATE media_items SET status = $2, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1', [row.id, d.status, d.status === 'held' ? d.rule : null, by, now]);
   }
   return true;
+}
+
+/**
+ * Every sampled frame of a video through Yuhshi's own image scan, stopping at the first refusal or child-safety
+ * match. Returns the labels found, or null when it must be tried again later (scan down, file unreadable).
+ */
+export async function scanVideo(scanner: ImageScanner, bytes: Uint8Array, type: VideoType, size: { width: number; height: number }): Promise<ImageLabel[] | null> {
+  let labels: ImageLabel[] = [];
+  try {
+    const frames = await sampleFrames(bytes, type, size);
+    if (!frames.length) return null;
+    for (const f of frames) {
+      const found = await Promise.race([
+        scanner.scan({ original: f.data, pixels: f }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('scan timed out')), imageScan.timeoutMs).unref?.()),
+      ]);
+      labels = [...new Set([...labels, ...found])];
+      const so = decidePhoto(labels).status;
+      if (so === 'refused' || so === 'escalated') break;
+    }
+  } catch {
+    return null;
+  }
+  return labels;
 }

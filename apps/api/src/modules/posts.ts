@@ -1,0 +1,699 @@
+import type { FastifyInstance } from 'fastify';
+import { isId, newId } from '@yuhshi/contracts';
+import { appendToStream, type Db } from '@yuhshi/db';
+import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
+import { labelsForText } from '@yuhshi/scan';
+import { lengthProblem, video, videoFormat, type VideoFormatId } from '@yuhshi/registers/video';
+import { requireUser } from '../auth';
+import { fail, type AppContext } from '../server';
+import { requireStaffRole } from '../staff';
+import { intake, videoType, type VideoType } from '../video';
+import { areConnected, pausedForReview, sendVideo } from './exchanges';
+import { decidePhoto } from './photos';
+import { activeLimit, blockedEitherWay } from './safety';
+import type { OpResult } from './sync';
+import { scanVideo } from './videos';
+
+/**
+ * YuhGlints and YuhYarns (Master Blueprint L28; Video Framework). Posting, the checks and a person's review,
+ * sets that end, Keep up with, private reactions and comments. Every setting is read from registers/video.v1.json.
+ *
+ * A video is sent as files first (the copies made on the phone), read and cleaned on the server, then posted with
+ * a `video.submitted` change. It stays Submitted until each copy's frames have passed Yuhshi's own image scan and,
+ * for a new account's first 3 videos to Everyone and anything a check holds, a person has looked at it. Titles,
+ * descriptions, comments and reactions stay with the video under its rules: the permanent log keeps only that
+ * something happened. Keep up with and reactions are logged in the person's own stream, so a creator never reads
+ * who keeps up with them or who reacted; creators see totals only from 5.
+ */
+type Tx = Db;
+type Op = { type: string; subject: string; payload: Record<string, unknown>; opId: string };
+type Visibility = 'everyone' | 'connected' | 'only-me';
+type CommentSetting = 'everyone' | 'connected' | 'off';
+type Copy = { key: string; bytes: number; width: number; height: number; type: VideoType };
+type Copies = { main: Copy; small?: Copy };
+type Post = {
+  id: string;
+  owner_id: string;
+  format: VideoFormatId;
+  status: string;
+  visibility: Visibility;
+  comments: CommentSetting;
+  hold_comments: boolean;
+  open_to_requests: boolean;
+  title: string | null;
+  description: string | null;
+  language: string | null;
+  country: string | null;
+  seconds: number;
+  width: number;
+  height: number;
+  copies: Copies;
+  rule: string | null;
+  reviewed_by: string | null;
+  appealed: boolean;
+  created_at: string | Date;
+  posted_at: string | Date | null;
+  removed_at: string | Date | null;
+};
+
+export const VIDEO_OPS = new Set(['video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
+
+const P = video.posting;
+const DAY = 24 * 3600_000;
+const OPEN = P.formatsOpen as readonly string[];
+const VISIBILITY = video.visibility.options as readonly Visibility[];
+const COMMENTS = video.comments.options as readonly CommentSetting[];
+const REACTIONS = video.reactions.kinds as readonly string[];
+const FROM = video.reactions.creatorTotalsFrom;
+const KEEP_UP_FROM = video.keepUp.privateTotalFrom;
+const iso = (d: string | Date | null) => (d === null ? null : new Date(d).toISOString());
+const refused = (opId: string, code: string, message: string): OpResult => ({ opId, state: 'failed', code, message });
+const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
+
+async function postFor(db: Db, id: string): Promise<Post | null> {
+  if (!isId(id, 'video')) return null;
+  return (await db.query<Post>('SELECT * FROM video_posts WHERE id = $1', [id]))[0] ?? null;
+}
+
+/** Who may watch a video: its owner while it is anywhere but deleted; others only once posted, never across a block. */
+export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'>): Promise<boolean> {
+  if (v.status === 'deleted' || v.status === 'escalated') return false;
+  if (viewerId === v.owner_id) return true;
+  if (v.status !== 'posted') return false;
+  if (await blockedEitherWay(db, viewerId, v.owner_id)) return false;
+  if (v.visibility === 'everyone') return true;
+  if (v.visibility === 'connected') return areConnected(db, viewerId, v.owner_id);
+  return false;
+}
+
+/** How many of this person's videos a person has already looked at and let through to Everyone. */
+async function reviewedPublic(db: Db, ownerId: string): Promise<number> {
+  return (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM video_posts WHERE owner_id = $1 AND reviewed_by IS NOT NULL AND posted_at IS NOT NULL AND visibility = 'everyone'", [ownerId]))[0]?.n ?? 0;
+}
+
+async function post(tx: Tx, v: Post, now: Date) {
+  await tx.query("UPDATE video_posts SET status = 'posted', posted_at = COALESCE(posted_at, $2) WHERE id = $1", [v.id, now.toISOString()]);
+  await appendToStream(tx, v.id, { id: newId('event', now.getTime()), type: 'video.posted', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'video' }, subject: v.id, payload: { format: v.format } });
+}
+
+async function removeVideo(tx: Tx, v: Post, now: Date, rule: string, reason: string | null) {
+  await tx.query("UPDATE video_posts SET status = 'removed', rule = $2, reason = $3, removed_at = $4 WHERE id = $1", [v.id, rule, reason, now.toISOString()]);
+  await appendToStream(tx, v.id, { id: newId('event', now.getTime()), type: 'video.removed', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'yuhsafe' }, subject: v.id, payload: { rule } });
+}
+
+async function dropFiles(ctx: AppContext, copies: Copies) {
+  for (const c of [copies.main, copies.small]) if (c) await ctx.files.remove(c.key);
+}
+
+/**
+ * Applies a video change inside the sync transaction. Returns a refusal, or the payload to keep in the permanent
+ * log: never a title, description, comment, reaction's target creator or the person kept up with.
+ */
+export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: Op): Promise<{ refused: OpResult } | { payload: Record<string, unknown> }> {
+  const { type, subject, payload, opId } = op;
+  const now = ctx.now();
+  const no = (code: string, message: string) => ({ refused: refused(opId, code, message) });
+
+  if (type === 'video.submitted') {
+    if (!isId(subject, 'video')) return no('invalid', 'This video has no valid ID.');
+    if (await postFor(tx, subject)) return no('conflict', 'This video is already posted.');
+    const format = String(payload.format ?? '');
+    if (!OPEN.includes(format)) return no('invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints or YuhYarns.');
+    const visibility = payload.visibility as Visibility;
+    // No default: the person chooses who sees it before posting (Video Framework, visibility).
+    if (!VISIBILITY.includes(visibility)) return no('invalid', 'Choose who can see this video.');
+    const comments = (payload.comments ?? video.comments.default) as CommentSetting;
+    if (!COMMENTS.includes(comments)) return no('invalid', 'Choose who can comment.');
+    const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+    const description = typeof payload.description === 'string' ? payload.description.trim() : '';
+    if ([...title].length > P.titleMaxChars) return no('invalid', `Keep the title under ${P.titleMaxChars} characters.`);
+    if ([...description].length > P.descriptionMaxChars) return no('invalid', `Keep the description under ${P.descriptionMaxChars} characters.`);
+    if (offPlatform(`${title}\n${description}`)) return no('invalid', 'Titles and descriptions can’t share phone numbers, addresses, other apps or payment details. People meet you on Yuhshi.');
+    const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
+    if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
+    type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number };
+    const upload = async (id: unknown, copy: 'main' | 'small') =>
+      typeof id === 'string'
+        ? ((await tx.query<Up>('SELECT * FROM video_uploads WHERE id = $1 AND owner_id = $2 AND copy = $3 AND format = $4 AND used_by IS NULL', [id, userId, copy, format]))[0] ?? null)
+        : null;
+    const main = await upload(payload.upload, 'main');
+    if (!main) return no('invalid', 'This video’s file is missing. Send it again from the app.');
+    const small = payload.small === undefined || payload.small === null ? null : await upload(payload.small, 'small');
+    if (payload.small && (!small || Math.abs(small.seconds - main.seconds) > 1)) return no('invalid', 'The smaller copy of this video doesn’t match. Send it again from the app.');
+    const length = lengthProblem(format as VideoFormatId, main.seconds);
+    if (length) return no('invalid', length.reason === 'too-short' ? `Make it at least ${length.limit} seconds.` : `Keep it under ${length.limit} seconds.`);
+    const copy = (u: Up): Copy => ({ key: u.storage_key, bytes: Number(u.bytes), width: u.width, height: u.height, type: u.content_type });
+    const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}) };
+    const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+    await tx.query(
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString()],
+    );
+    await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
+    return { payload: { format, visibility } };
+  }
+
+  if (type === 'video.visibility_changed' || type === 'video.deleted') {
+    const v = await postFor(tx, subject);
+    if (!v || v.owner_id !== userId || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
+    if (type === 'video.deleted') {
+      // Gone for everyone: files, comments, reactions and anyone's history of it; downloads go at their next sync.
+      await dropFiles(ctx, v.copies);
+      await tx.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL WHERE id = $1", [v.id, now.toISOString()]);
+      for (const t of ['video_comments', 'video_reactions', 'video_views']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
+      await tx.query('DELETE FROM video_hidden WHERE target = $1', [v.id]);
+      return { payload: {} };
+    }
+    const visibility = payload.visibility as Visibility;
+    if (!VISIBILITY.includes(visibility)) return no('invalid', 'Choose who can see this video.');
+    if (v.status === 'removed') return no('forbidden', 'This video was removed. Ask for a person to look again first.');
+    await tx.query('UPDATE video_posts SET visibility = $2 WHERE id = $1', [v.id, visibility]);
+    // Opening a video to Everyone counts towards the first 3 a person looks at, as if it were posted that way.
+    if (visibility === 'everyone' && v.status === 'posted' && !v.reviewed_by && (await reviewedPublic(tx, userId)) < video.publishing.firstPublicReviewedByPerson) {
+      await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [v.id]);
+    }
+    return { payload: { visibility } };
+  }
+
+  if (type === 'video.reacted') {
+    if (subject !== userId) return no('invalid', 'Reactions are kept in your own account.');
+    const v = typeof payload.video === 'string' ? await postFor(tx, payload.video) : null;
+    if (!v || v.owner_id === userId || !(await maySee(tx, userId, v))) return no('notFound', 'This video isn’t available.');
+    const kind = payload.kind === null ? null : String(payload.kind ?? '');
+    if (kind !== null && !REACTIONS.includes(kind)) return no('invalid', 'Choose a reaction from the list.');
+    if (kind === null) await tx.query('DELETE FROM video_reactions WHERE video_id = $1 AND user_id = $2', [v.id, userId]);
+    else await tx.query('INSERT INTO video_reactions (video_id, user_id, kind, at) VALUES ($1, $2, $3, $4) ON CONFLICT (video_id, user_id) DO UPDATE SET kind = $3, at = $4', [v.id, userId, kind, now.toISOString()]);
+    return { payload: { video: v.id, kind } };
+  }
+
+  if (type === 'video.commented') {
+    if (!isId(subject, 'comment')) return no('invalid', 'This comment has no valid ID.');
+    if ((await tx.query('SELECT 1 FROM video_comments WHERE id = $1', [subject])).length) return no('conflict', 'This comment is already sent.');
+    const v = typeof payload.video === 'string' ? await postFor(tx, payload.video) : null;
+    if (!v || !(await maySee(tx, userId, v))) return no('notFound', 'This video isn’t available.');
+    const own = v.owner_id === userId;
+    if (!own && (v.comments === 'off' || (v.comments === 'connected' && !(await areConnected(tx, userId, v.owner_id))))) return no('forbidden', 'Comments are closed on this video.');
+    const words = typeof payload.words === 'string' ? payload.words.trim() : '';
+    if (!words) return no('invalid', 'Write a comment first.');
+    if ([...words].length > P.commentMaxChars) return no('invalid', `Keep comments under ${P.commentMaxChars} characters.`);
+    // Comments never open a private conversation (no unsolicited DMs): no numbers, addresses, other apps or payment details.
+    if (offPlatform(words)) return no('invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. To talk, start a Yuhshi.');
+    const status = !own && v.hold_comments ? 'waiting' : 'shown';
+    await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at) VALUES ($1, $2, $3, $4, $5, $6)', [subject, v.id, userId, words, status, now.toISOString()]);
+    return { payload: { video: v.id } };
+  }
+
+  // Keep up with: private both ways. Logged only in the person's own stream.
+  if (subject !== userId) return no('invalid', 'Keeping up is kept in your own account.');
+  const creator = typeof payload.creator === 'string' ? payload.creator : '';
+  if (!isId(creator, 'user') || creator === userId) return no('invalid', 'Choose someone to keep up with.');
+  if (type === 'keep_up.started') {
+    const exists = (await tx.query('SELECT 1 FROM users WHERE id = $1', [creator])).length > 0;
+    if (!exists || (await blockedEitherWay(tx, userId, creator))) return no('notFound', 'This person isn’t available.');
+    await tx.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, creator, now.toISOString()]);
+  } else {
+    await tx.query('DELETE FROM keep_up WHERE user_id = $1 AND creator_id = $2', [userId, creator]);
+  }
+  return { payload: {} };
+}
+
+let running = false;
+
+/**
+ * The video post check: each copy's frames through Yuhshi's own image scan, then posted, held for a person, or
+ * removed. Also clears files sent but never posted, and removed videos' files once the time to ask for a look again
+ * has passed.
+ */
+export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: number; waiting: number }> {
+  const waiting = async () => (await ctx.db.query<{ n: number }>("SELECT count(*)::int AS n FROM video_posts WHERE status = 'checking'"))[0]?.n ?? 0;
+  if (running) return { checked: 0, waiting: await waiting() };
+  running = true;
+  try {
+    const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
+    const now = ctx.now();
+    const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'checking' ORDER BY created_at LIMIT 5");
+    let checked = 0;
+    for (const v of rows) if (await checkPost(ctx, scanner, v)) checked += 1;
+    const stale = await ctx.db.query<{ id: string; storage_key: string }>('SELECT id, storage_key FROM video_uploads WHERE used_by IS NULL AND created_at < $1 LIMIT 200', [new Date(now.getTime() - P.uploadsClearedHours * 3600_000).toISOString()]);
+    for (const u of stale) {
+      await ctx.files.remove(u.storage_key);
+      await ctx.db.query('DELETE FROM video_uploads WHERE id = $1', [u.id]);
+    }
+    const expired = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'removed' AND removed_at < $1 LIMIT 200", [new Date(now.getTime() - P.removedKeptDaysForALookAgain * DAY).toISOString()]);
+    for (const v of expired) {
+      await dropFiles(ctx, v.copies);
+      await ctx.db.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL WHERE id = $1", [v.id, now.toISOString()]);
+    }
+    return { checked, waiting: await waiting() };
+  } finally {
+    running = false;
+  }
+}
+
+async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promise<boolean> {
+  const later = async () => {
+    await ctx.db.query('UPDATE video_posts SET scan_attempts = scan_attempts + 1 WHERE id = $1', [v.id]);
+    return false;
+  };
+  let labels: ImageLabel[] = [];
+  // Every copy is checked: a smaller copy is a separate file and could show something else.
+  for (const c of [v.copies.main, v.copies.small]) {
+    if (!c) continue;
+    const file = await ctx.files.get(c.key);
+    if (!file) return later();
+    const found = await scanVideo(scanner, file.bytes, c.type, c);
+    if (!found) return later();
+    labels = [...new Set([...labels, ...found])];
+    const so = decidePhoto(labels).status;
+    if (so === 'refused' || so === 'escalated') break;
+  }
+  const now = ctx.now();
+  const by = JSON.stringify({ scanner: scanner.name, versions: scanner.versions, at: now.toISOString() });
+  const d = decidePhoto(labels);
+  if (d.status === 'escalated') {
+    // Kept out of view, as received, under a restricted key only as the law requires; the urgent queue acts at once.
+    const file = await ctx.files.get(v.copies.main.key);
+    const evidence = `evidence/${v.owner_id}/${v.id}`;
+    if (file) await ctx.files.put(evidence, file.bytes, 'application/octet-stream');
+    await dropFiles(ctx, v.copies);
+    await ctx.db.query("UPDATE video_posts SET status = 'escalated', copies = $2, rule = $3, scanned_by = $4 WHERE id = $1", [v.id, JSON.stringify({ main: { ...v.copies.main, key: evidence } }), d.rule, by]);
+    return true;
+  }
+  await ctx.db.transaction(async (tx) => {
+    await tx.query('UPDATE video_posts SET scanned_by = $2 WHERE id = $1', [v.id, by]);
+    if (d.status === 'refused') return removeVideo(tx, v, now, d.rule, d.reason);
+    if (d.status === 'held') return void (await tx.query("UPDATE video_posts SET status = 'held', rule = $2 WHERE id = $1", [v.id, d.rule]));
+    // A person looks at a new account's first public videos before anyone else sees them.
+    if (v.visibility === 'everyone' && (await reviewedPublic(tx, v.owner_id)) < video.publishing.firstPublicReviewedByPerson) {
+      return void (await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [v.id]));
+    }
+    await post(tx, v, now);
+  });
+  return true;
+}
+
+/** The status a creator sees, in the register's words, with what to do next where something is needed. */
+function ownerStatus(v: Post): { status: string; note: string | null } {
+  const s = (P.statuses as Record<string, string>)[v.status] ?? 'submitted';
+  const note =
+    v.status === 'checking' || v.status === 'escalated'
+      ? 'Being checked. It usually takes a minute.'
+      : v.status === 'review' || v.status === 'held'
+        ? 'A person at Yuhshi is looking at it. Your first videos to everyone are always looked at.'
+        : v.status === 'removed'
+          ? v.appealed
+            ? 'A person looked again and it stays removed.'
+            : 'Removed because it breaks a Community Guideline. You can ask a person to look again.'
+          : null;
+  return { status: s, note };
+}
+
+type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };
+async function people(db: Db, ids: string[]): Promise<Map<string, Person>> {
+  const rows = ids.length
+    ? await db.query<{ id: string; display_name: string | null; country: string | null; name: string | null }>(
+        "SELECT u.id, u.display_name, u.country, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = ANY($1)",
+        [ids],
+      )
+    : [];
+  return new Map(rows.map((r) => [r.id, { userId: r.id, username: r.name, displayName: r.display_name, country: r.country }]));
+}
+
+function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean }) {
+  return {
+    id: v.id,
+    format: v.format,
+    seconds: Math.round(v.seconds),
+    aspect: Math.round((v.width / v.height) * 1000) / 1000,
+    title: v.title,
+    description: v.description,
+    language: v.language,
+    country: v.country,
+    creator: creator ?? null,
+    // Sizes let the app say how much data a video uses before it plays (Data Saver).
+    copies: { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null },
+    comments: v.comments,
+    openToRequests: v.open_to_requests,
+    postedAt: iso(v.posted_at),
+    ...(mine ? { mine } : {}),
+  };
+}
+
+export function postsModule(ctx: AppContext) {
+  return async (app: FastifyInstance) => {
+    const largest = Math.max(...OPEN.map((f) => videoFormat(f).uploadMaxBytes));
+    app.addContentTypeParser(['application/octet-stream', 'video/mp4', 'video/webm'], { parseAs: 'buffer', bodyLimit: largest + 1024 }, (_req, body, done) => done(null, body));
+
+    // The copies made on the phone, sent before posting. Cleaned at once; only the clean copy is kept.
+    app.post<{ Querystring: { format?: string; copy?: string }; Body: Buffer }>('/v1/videos/uploads', { bodyLimit: largest + 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const format = String(req.query.format ?? '');
+      const copy = req.query.copy === 'small' ? 'small' : 'main';
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints or YuhYarns.', { field: 'format' });
+      const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
+      if (!me?.real_name || !me.display_name) return fail(reply, 'forbidden', 'Add your real name and the name people will see before posting videos.');
+      if (!me.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before posting videos. It takes a minute.');
+      const limit = await activeLimit(ctx.db, userId, ctx.now());
+      if (limit) return fail(reply, 'forbidden', 'You can’t post videos now. Safety in Settings shows why and how to appeal.');
+      if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
+      const f = videoFormat(format);
+      if (!Buffer.isBuffer(req.body) || !req.body.length) return fail(reply, 'invalid', 'Record or choose a video first.', { field: 'data' });
+      if (req.body.length > f.uploadMaxBytes) return fail(reply, 'invalid', `This video is too large. ${f.name} can be up to ${Math.round(f.uploadMaxBytes / 1048576)} MB; the app makes it smaller.`, { field: 'data' });
+      const raw = new Uint8Array(req.body);
+      const type = videoType(raw);
+      const unreadable = "This video couldn't be read. Record it again in the app, or choose an MP4 or WebM video.";
+      if (!type) return fail(reply, 'invalid', unreadable, { field: 'data' });
+      const seen = await intake(raw, type, { maxSeconds: f.maxSeconds, minSidePx: copy === 'small' ? 144 : P.minSidePx, maxSidePx: copy === 'small' ? P.smallCopyMaxSidePx : P.maxSidePx });
+      if (!seen.ok) {
+        const words = {
+          unreadable,
+          'too-long': `This video is too long for ${f.name}. Keep it under ${f.maxSeconds} seconds; you can trim it in the app.`,
+          'too-small': `This video is too small. Choose one at least ${P.minSidePx} pixels on its shorter side.`,
+          'too-large': `This video is too large. The app makes it smaller; try again from the app.`,
+        } as const;
+        return fail(reply, 'invalid', words[seen.reason], { field: 'data' });
+      }
+      const short = lengthProblem(f.id, seen.info.seconds);
+      if (short) return fail(reply, 'invalid', `Make it at least ${short.limit} seconds for ${f.name}.`, { field: 'data' });
+      const now = ctx.now();
+      const id = newId('file', now.getTime());
+      const key = `videos/${userId}/${id}`;
+      await ctx.files.put(key, seen.clean, type);
+      await ctx.db.query(
+        'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+        [id, userId, format, copy, key, type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString()],
+      );
+      return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length });
+    });
+
+    // Watching: the copy the player asks for, in parts. Data Saver asks for the small copy on mobile data.
+    app.get<{ Params: { id: string }; Querystring: { copy?: string } }>('/v1/videos/:id/file', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const missing = () => fail(reply, 'notFound', 'There is nothing here.');
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return missing();
+      const c = req.query.copy === 'small' && v.copies.small ? v.copies.small : v.copies.main;
+      const file = await ctx.files.get(c.key);
+      if (!file) return missing();
+      return sendVideo(req, reply, file);
+    });
+
+    // Sets that end (Video Framework sections 1, 21, 22): several countries and creators, at least one creator new to
+    // the viewer, at most 2 from one creator, nothing seen before, nothing hidden, nobody blocked either way.
+    app.get<{ Querystring: { format?: string; kind?: string; country?: string } }>('/v1/videos/sets', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const format = String(req.query.format ?? 'glints');
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
+      const kind = ['fresh', 'country', 'different', 'keep-up'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
+      const country = kind === 'country' ? String(req.query.country ?? '').toUpperCase() : null;
+      if (kind === 'country' && !/^[A-Z]{2}$/.test(country!)) return fail(reply, 'invalid', 'Choose a country.', { field: 'country' });
+      const S = video.sets;
+      const size = (S.size as Record<string, number>)[format]!;
+      const rows = await ctx.db.query<Post>(
+        `SELECT v.* FROM video_posts v
+          WHERE v.status = 'posted' AND v.format = $1 AND v.owner_id <> $2 AND v.visibility <> 'only-me'
+            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $2))
+            AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $2 AND (h.target = v.id OR h.target = v.owner_id))
+            AND NOT EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $2 AND w.video_id = v.id)
+            AND ($3::text IS NULL OR v.country = $3)
+            AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
+          ORDER BY v.posted_at DESC LIMIT 400`,
+        [format, userId, country, kind === 'keep-up'],
+      );
+      const connected = new Map<string, boolean>();
+      const visible: Post[] = [];
+      for (const v of rows) {
+        if (v.visibility === 'connected') {
+          if (!connected.has(v.owner_id)) connected.set(v.owner_id, await areConnected(ctx.db, userId, v.owner_id));
+          if (!connected.get(v.owner_id)) continue;
+        }
+        visible.push(v);
+      }
+      const watched = new Set((await ctx.db.query<{ owner_id: string; country: string | null }>('SELECT DISTINCT v.owner_id, v.country FROM video_views w JOIN video_posts v ON v.id = w.video_id WHERE w.user_id = $1', [userId])).flatMap((r) => [r.owner_id, `country:${r.country}`]));
+      // Something completely different: countries the viewer hasn't watched come first.
+      const pool = kind === 'different' ? [...visible.filter((v) => !watched.has(`country:${v.country}`)), ...visible.filter((v) => watched.has(`country:${v.country}`))] : visible;
+      const picked: Post[] = [];
+      const perCreator = new Map<string, number>();
+      const take = (v: Post) => {
+        picked.push(v);
+        perCreator.set(v.owner_id, (perCreator.get(v.owner_id) ?? 0) + 1);
+      };
+      const fits = (v: Post) => !picked.includes(v) && (perCreator.get(v.owner_id) ?? 0) < S.maxFromOneCreator;
+      // At least one creator the viewer has never watched.
+      const fresh = pool.find((v) => !watched.has(v.owner_id));
+      if (fresh) take(fresh);
+      // Then one country at a time, in turn, so every country is equal and no account takes most of a set.
+      const byCountry = new Map<string, Post[]>();
+      for (const v of pool) byCountry.set(v.country ?? '', [...(byCountry.get(v.country ?? '') ?? []), v]);
+      let added = true;
+      while (picked.length < size && added) {
+        added = false;
+        for (const list of byCountry.values()) {
+          if (picked.length >= size) break;
+          const next = list.find(fits);
+          if (next) {
+            take(next);
+            added = true;
+          }
+        }
+      }
+      const who = await people(ctx.db, [...new Set(picked.map((v) => v.owner_id))]);
+      const reactions = new Map((await ctx.db.query<{ video_id: string; kind: string }>('SELECT video_id, kind FROM video_reactions WHERE user_id = $1 AND video_id = ANY($2)', [userId, picked.map((v) => v.id)])).map((r) => [r.video_id, r.kind]));
+      const keeping = new Set((await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [userId])).map((r) => r.creator_id));
+      const countries = new Set(picked.map((v) => v.country)).size;
+      return reply.send({
+        ok: true,
+        set: {
+          format,
+          kind,
+          size,
+          items: picked.map((v) => item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) })),
+          countries,
+          // Honest when there isn't a full set: never padded with videos already seen.
+          complete: picked.length >= size,
+          end: { words: S.endWords, choices: S.atTheEnd },
+          autoAdvance: S.autoAdvance,
+          startsMuted: S.startsMuted,
+          captionsOnByDefault: S.captionsOnByDefault,
+        },
+      });
+    });
+
+    // Watched: recorded only for making sets, unless the person paused their history.
+    app.post<{ Params: { id: string } }>('/v1/videos/:id/seen', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
+      const paused = (await ctx.db.query<{ video_history_paused: boolean }>('SELECT video_history_paused FROM users WHERE id = $1', [userId]))[0]?.video_history_paused;
+      if (!paused && v.owner_id !== userId) await ctx.db.query('INSERT INTO video_views (user_id, video_id, at) VALUES ($1, $2, $3) ON CONFLICT (user_id, video_id) DO UPDATE SET at = $3', [userId, v.id, ctx.now().toISOString()]);
+      return reply.send({ ok: true, recorded: !paused });
+    });
+
+    // Not interested: a video or a creator leaves this person's sets, silently.
+    app.post<{ Body: { target?: unknown } }>('/v1/videos/hide', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const target = String(req.body?.target ?? '');
+      if (!(isId(target, 'video') || isId(target, 'user')) || target === userId) return fail(reply, 'invalid', 'Choose a video or a person.', { field: 'target' });
+      await ctx.db.query('INSERT INTO video_hidden (user_id, target, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, target, ctx.now().toISOString()]);
+      return reply.send({ ok: true });
+    });
+
+    // Viewing history: see, pause and clear (kept 90 days, for sets only).
+    app.get('/v1/me/video-history', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const paused = (await ctx.db.query<{ video_history_paused: boolean }>('SELECT video_history_paused FROM users WHERE id = $1', [userId]))[0]?.video_history_paused ?? false;
+      const rows = await ctx.db.query<Post & { seen_at: string | Date }>(
+        "SELECT v.*, w.at AS seen_at FROM video_views w JOIN video_posts v ON v.id = w.video_id WHERE w.user_id = $1 AND v.status = 'posted' ORDER BY w.at DESC LIMIT 200",
+        [userId],
+      );
+      const visible = [];
+      for (const r of rows) if (await maySee(ctx.db, userId, r)) visible.push(r);
+      const who = await people(ctx.db, [...new Set(visible.map((v) => v.owner_id))]);
+      return reply.send({ ok: true, paused, days: video.history.days, items: visible.map((v) => ({ ...item(v, who.get(v.owner_id)), seenAt: iso(v.seen_at) })) });
+    });
+    app.post<{ Body: { paused?: unknown } }>('/v1/me/video-history', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      if (typeof req.body?.paused !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: 'paused' });
+      await ctx.db.query('UPDATE users SET video_history_paused = $2 WHERE id = $1', [userId, req.body.paused]);
+      return reply.send({ ok: true, paused: req.body.paused });
+    });
+    app.delete('/v1/me/video-history', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      await ctx.db.query('DELETE FROM video_views WHERE user_id = $1', [userId]);
+      return reply.send({ ok: true });
+    });
+
+    // A person's videos on their profile, as the viewer may see them.
+    app.get<{ Params: { userId: string }; Querystring: { format?: string } }>('/v1/people/:userId/videos', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const owner = req.params.userId;
+      if (!isId(owner, 'user') || (owner !== userId && (await blockedEitherWay(ctx.db, userId, owner)))) return fail(reply, 'notFound', 'There is nothing here.');
+      const format = OPEN.includes(String(req.query.format)) ? String(req.query.format) : null;
+      const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE owner_id = $1 AND status = 'posted' AND ($2::text IS NULL OR format = $2) ORDER BY posted_at DESC LIMIT 100", [owner, format]);
+      const visible = [];
+      for (const r of rows) if (await maySee(ctx.db, userId, r)) visible.push(r);
+      const who = await people(ctx.db, [owner]);
+      const keepingUp = (await ctx.db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [userId, owner])).length > 0;
+      return reply.send({ ok: true, creator: who.get(owner) ?? null, keepingUp, items: visible.map((v) => item(v, who.get(owner))) });
+    });
+
+    // The creator's own videos with their status, comments waiting and private totals (from 5, never who).
+    app.get('/v1/me/videos', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE owner_id = $1 AND status <> 'deleted' ORDER BY created_at DESC LIMIT 200", [userId]);
+      const ids = rows.map((r) => r.id);
+      const reacts = await ctx.db.query<{ video_id: string; kind: string; n: number }>('SELECT video_id, kind, count(*)::int AS n FROM video_reactions WHERE video_id = ANY($1) GROUP BY video_id, kind', [ids]);
+      const waiting = new Map((await ctx.db.query<{ video_id: string; n: number }>("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'waiting' GROUP BY video_id", [ids])).map((r) => [r.video_id, r.n]));
+      const me = await people(ctx.db, [userId]);
+      return reply.send({
+        ok: true,
+        items: rows.map((v) => {
+          const mine = reacts.filter((r) => r.video_id === v.id);
+          const total = mine.reduce((n, r) => n + r.n, 0);
+          return {
+            ...item(v, me.get(userId)),
+            visibility: v.visibility,
+            holdComments: v.hold_comments,
+            ...ownerStatus(v),
+            mayAskAgain: v.status === 'removed' && !v.appealed,
+            commentsWaiting: waiting.get(v.id) ?? 0,
+            // Private totals only from 5, so nobody can be picked out; never who reacted.
+            reactions: total >= FROM ? { total, kinds: Object.fromEntries(mine.filter((r) => r.n >= FROM).map((r) => [r.kind, r.n])) } : null,
+          };
+        }),
+      });
+    });
+
+    // The creator's comment and request settings for a video (who may see it is a logged change: video.visibility_changed).
+    app.post<{ Params: { id: string }; Body: { comments?: unknown; holdComments?: unknown; openToRequests?: unknown } }>('/v1/me/videos/:id/settings', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.owner_id !== userId || v.status === 'deleted') return fail(reply, 'notFound', 'This video isn’t available.');
+      const b = req.body ?? {};
+      if (b.comments !== undefined && !COMMENTS.includes(b.comments as CommentSetting)) return fail(reply, 'invalid', 'Choose who can comment.', { field: 'comments' });
+      for (const k of ['holdComments', 'openToRequests'] as const) if (b[k] !== undefined && typeof b[k] !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: k });
+      await ctx.db.query('UPDATE video_posts SET comments = COALESCE($2, comments), hold_comments = COALESCE($3, hold_comments), open_to_requests = COALESCE($4, open_to_requests) WHERE id = $1', [v.id, b.comments ?? null, b.holdComments ?? null, b.openToRequests ?? null]);
+      return reply.send({ ok: true });
+    });
+
+    // Ask once for a person to look again at a removed video (kept out of view for 30 days for this).
+    app.post<{ Params: { id: string } }>('/v1/me/videos/:id/look-again', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.owner_id !== userId || v.status !== 'removed') return fail(reply, 'notFound', 'This video isn’t available.');
+      if (v.appealed) return fail(reply, 'conflict', 'A person already looked again at this video.');
+      await ctx.db.query("UPDATE video_posts SET status = 'review', appealed = true WHERE id = $1", [v.id]);
+      return reply.send({ ok: true, status: 'submitted' });
+    });
+
+    // Comments: shown ones for anyone who may watch; waiting ones for the creator and the person who wrote them.
+    app.get<{ Params: { id: string } }>('/v1/videos/:id/comments', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
+      const owner = v.owner_id === userId;
+      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date }>(
+        `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status = 'shown' OR $3 OR c.user_id = $2)
+           AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $2))
+         ORDER BY c.at LIMIT 500`,
+        [v.id, userId, owner],
+      );
+      const who = await people(ctx.db, [...new Set(rows.map((r) => r.user_id))]);
+      return reply.send({
+        ok: true,
+        setting: v.comments,
+        held: v.hold_comments,
+        comments: rows.map((c) => ({ id: c.id, words: c.words, status: c.status, at: iso(c.at), person: who.get(c.user_id) ?? null, mine: c.user_id === userId })),
+      });
+    });
+    app.post<{ Params: { id: string; commentId: string }; Body: { action?: unknown } }>('/v1/videos/:id/comments/:commentId', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      const c = v ? (await ctx.db.query<{ user_id: string; status: string }>('SELECT user_id, status FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
+      if (!v || !c || (v.owner_id !== userId && c.user_id !== userId)) return fail(reply, 'notFound', 'This comment isn’t available.');
+      const action = req.body?.action;
+      if (action === 'approve' && v.owner_id === userId) await ctx.db.query("UPDATE video_comments SET status = 'shown' WHERE id = $1", [req.params.commentId]);
+      else if (action === 'remove') await ctx.db.query('DELETE FROM video_comments WHERE id = $1', [req.params.commentId]);
+      else return fail(reply, 'invalid', 'Choose approve or remove.', { field: 'action' });
+      return reply.send({ ok: true });
+    });
+
+    // Keep up with: the person's own list, and how many keep up with them only from 5 (never who).
+    app.get('/v1/me/keep-up', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const mine = await ctx.db.query<{ creator_id: string }>(
+        'SELECT k.creator_id FROM keep_up k WHERE k.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1)) ORDER BY k.at DESC',
+        [userId],
+      );
+      const who = await people(ctx.db, mine.map((r) => r.creator_id));
+      const n = (await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM keep_up WHERE creator_id = $1', [userId]))[0]?.n ?? 0;
+      return reply.send({ ok: true, keepingUpWith: mine.map((r) => who.get(r.creator_id)).filter(Boolean), withYou: n >= KEEP_UP_FROM ? n : null });
+    });
+
+    // Staff: the videos a person looks at (a new account's first public videos, anything held, look-again requests).
+    app.get('/internal/v1/videos/review', async (req, reply) => {
+      const staffId = await requireStaffRole(ctx, req, reply, 'safety');
+      if (!staffId) return reply;
+      const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status IN ('review', 'held') ORDER BY (status = 'held') DESC, created_at LIMIT 100");
+      return reply.send({
+        ok: true,
+        items: rows.map((v) => ({
+          id: v.id,
+          format: v.format,
+          seconds: Math.round(v.seconds),
+          aspect: Math.round((v.width / v.height) * 1000) / 1000,
+          title: v.title,
+          description: v.description,
+          country: v.country,
+          visibility: v.visibility,
+          why: v.appealed ? 'look-again' : v.status === 'held' ? 'held' : 'first-public',
+          rule: v.rule,
+          submittedAt: iso(v.created_at),
+        })),
+      });
+    });
+    app.get<{ Params: { id: string } }>('/internal/v1/videos/:id/file', async (req, reply) => {
+      const staffId = await requireStaffRole(ctx, req, reply, 'safety');
+      if (!staffId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      const file = v && ['review', 'held', 'removed', 'posted'].includes(v.status) ? await ctx.files.get(v.copies.main.key) : null;
+      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      return sendVideo(req, reply, file);
+    });
+    app.post<{ Params: { id: string }; Body: { outcome?: unknown; rule?: unknown } }>('/internal/v1/videos/:id/review', async (req, reply) => {
+      const staffId = await requireStaffRole(ctx, req, reply, 'safety');
+      if (!staffId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || !['review', 'held'].includes(v.status)) return fail(reply, 'notFound', 'This video isn’t waiting for a review.');
+      const outcome = req.body?.outcome;
+      const rule = typeof req.body?.rule === 'string' && /^[a-z0-9.-]{2,80}$/.test(req.body.rule) ? req.body.rule : null;
+      if (outcome !== 'post' && outcome !== 'remove') return fail(reply, 'invalid', 'Choose post or remove.', { field: 'outcome' });
+      if (outcome === 'remove' && !rule) return fail(reply, 'invalid', 'Choose the Community Guideline it breaks.', { field: 'rule' });
+      const now = ctx.now();
+      await ctx.db.transaction(async (tx) => {
+        await tx.query('UPDATE video_posts SET reviewed_by = $2 WHERE id = $1', [v.id, staffId]);
+        if (outcome === 'post') {
+          await tx.query('UPDATE video_posts SET rule = NULL, reason = NULL, removed_at = NULL WHERE id = $1', [v.id]);
+          await post(tx, v, now);
+        } else await removeVideo(tx, v, now, rule!, null);
+      });
+      return reply.send({ ok: true });
+    });
+  };
+}

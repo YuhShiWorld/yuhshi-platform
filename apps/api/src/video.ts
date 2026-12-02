@@ -59,7 +59,9 @@ export type Intake =
  * chapters, location, device or encoder names (rotation is kept so it plays upright). Refuses what can't be
  * read and what is longer or larger than the register allows.
  */
-export async function intake(bytes: Uint8Array, type: VideoType): Promise<Intake> {
+export type IntakeLimits = { maxSeconds: number; minSidePx: number; maxSidePx: number };
+
+export async function intake(bytes: Uint8Array, type: VideoType, limits: IntakeLimits = V): Promise<Intake> {
   const dir = await mkdtemp(join(tmpdir(), 'yuhshi-video-'));
   try {
     const src = join(dir, 'in');
@@ -76,9 +78,9 @@ export async function intake(bytes: Uint8Array, type: VideoType): Promise<Intake
     // Phones store portrait video as landscape with a quarter turn; the size that counts is the upright one.
     const turn = Math.abs(Number(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? video.tags?.rotate ?? 0)) % 180 === 90;
     const [width, height] = turn ? [video.height, video.width] : [video.width, video.height];
-    if (seconds > V.maxSeconds + 1) return { ok: false, reason: 'too-long' };
-    if (Math.min(width, height) < V.minSidePx) return { ok: false, reason: 'too-small' };
-    if (Math.max(width, height) > V.maxSidePx) return { ok: false, reason: 'too-large' };
+    if (seconds > limits.maxSeconds + 1) return { ok: false, reason: 'too-long' };
+    if (Math.min(width, height) < limits.minSidePx) return { ok: false, reason: 'too-small' };
+    if (Math.max(width, height) > limits.maxSidePx) return { ok: false, reason: 'too-large' };
     const sound = !!probe.streams?.some((s) => s.codec_type === 'audio');
     const out = join(dir, type === 'video/mp4' ? 'clean.mp4' : 'clean.webm');
     try {
