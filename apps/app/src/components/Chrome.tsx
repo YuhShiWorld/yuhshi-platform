@@ -7,7 +7,7 @@ import { PixelRatio, Pressable, ScrollView, View, useWindowDimensions } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, Icon, IconButton, Text, useTheme, type IconName, Logo } from '@yuhshi/ui';
+import { Banner, Icon, IconButton, Text, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 
@@ -45,6 +45,7 @@ export function BackButton({ label, onPress }: { label: string; onPress: () => v
 export function SyncPill({ onPress }: { onPress: () => void }) {
   const { w, snap } = useApp();
   const { colors } = useTheme();
+  const compact = useWindowDimensions().width < parts.compact.statusWordsFrom;
   const { waiting, attention } = snap.outbox;
   const offline = snap.connection === 'offline';
   let icon: IconName = 'synced';
@@ -68,19 +69,23 @@ export function SyncPill({ onPress }: { onPress: () => void }) {
       testID="sync-pill"
       style={({ pressed }) => ({
         minHeight: touchTarget.min,
+        minWidth: touchTarget.min,
+        justifyContent: 'center',
         flexDirection: 'row',
         alignItems: 'center',
         gap: parts.chip.gap,
-        paddingHorizontal: parts.chip.paddingInline,
+        paddingHorizontal: compact ? 0 : parts.chip.paddingInline,
         borderRadius: parts.chip.radius,
         flexShrink: 1,
         backgroundColor: pressed ? colors.background.secondary : 'transparent',
       })}
     >
       <Icon name={icon} size={iconSize.sm} color={color} />
-      <Text variant="meta.timestamp" color={color} style={{ flexShrink: 1 }}>
-        {label}
-      </Text>
+      {compact ? null : (
+        <Text variant="meta.timestamp" color={color} style={{ flexShrink: 1 }}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -136,6 +141,7 @@ export function TopBar({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useWide();
+  const { compact } = useSpacing();
   return (
     <View
       style={{
@@ -145,21 +151,39 @@ export function TopBar({
         borderBottomColor: colors.border.subtle,
       }}
     >
-      {/* On narrow screens or with large text the sync status moves under the title instead of squeezing it. */}
-      <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
-        {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
-        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, paddingVertical: space.sm }}>
-          {wide && crumbs && crumbs.length > 1 ? <Crumbs crumbs={crumbs} /> : null}
-          <Text variant="heading.card" testID="screen-title">
-            {title}
-          </Text>
+      {compact ? (
+        /* Compact layout (below 360 CSS px: small phones, browser zoom, very large text): the controls keep one row
+           and the title gets the full width under them, lined up with the page edge. Nothing ever drops under the title. */
+        <View style={{ width: '100%', paddingHorizontal: space.sm }}>
+          <View style={{ minHeight: BACK_MIN, flexDirection: 'row', alignItems: 'center', columnGap: space.xs }}>
+            {back ? <BackButton label={back.label} onPress={back.onPress} /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, marginStart: 'auto' }}>
+              {onSync ? <SyncPill onPress={onSync} /> : null}
+              {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
+            </View>
+          </View>
+          <View style={{ paddingBottom: space.sm }}>
+            <Text variant="heading.card" testID="screen-title">
+              {title}
+            </Text>
+          </View>
         </View>
-        {/* Status and Quick hide stay together at the end; when they wrap, they move as one group. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', columnGap: space.xs, marginStart: 'auto', flexShrink: 1, minWidth: 0 }}>
-          {onSync ? <SyncPill onPress={onSync} /> : null}
-          {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
+      ) : (
+        /* One row: back, title (wrapping in its own space), then status and Quick hide together at the end. */
+        <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', alignItems: 'center', columnGap: space.xs, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
+          {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingVertical: space.sm }}>
+            {wide && crumbs && crumbs.length > 1 ? <Crumbs crumbs={crumbs} /> : null}
+            <Text variant="heading.card" testID="screen-title">
+              {title}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, flexShrink: 0 }}>
+            {onSync ? <SyncPill onPress={onSync} /> : null}
+            {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
+          </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -232,11 +256,12 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
 /** Scrolling page body, centred and never wider than reading width. */
 export function Page({ children, testID }: { children: ReactNode; testID?: string }) {
   const { colors } = useTheme();
+  const { edge } = useSpacing();
   return (
     <ScrollView
       testID={testID}
       style={{ flex: 1, backgroundColor: colors.background.main }}
-      contentContainerStyle={{ flexGrow: 1, paddingVertical: parts.page.edge }}
+      contentContainerStyle={{ flexGrow: 1, paddingVertical: edge }}
       keyboardShouldPersistTaps="handled"
     >
       <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: parts.page.sectionGap }}>{children}</View>
@@ -247,10 +272,11 @@ export function Page({ children, testID }: { children: ReactNode; testID?: strin
 /** A titled group of rows. */
 export function Section({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
   const { colors } = useTheme();
+  const { edge } = useSpacing();
   return (
     <View style={{ gap: space.xs }}>
       {title ? (
-        <View style={{ paddingHorizontal: parts.page.edge, gap: space.xxs }}>
+        <View style={{ paddingHorizontal: edge, gap: space.xxs }}>
           <Text variant="heading.card">{title}</Text>
           {hint ? <Text variant="body.secondary" tone="secondary">{hint}</Text> : null}
         </View>
@@ -261,5 +287,6 @@ export function Section({ title, hint, children }: { title?: string; hint?: stri
 }
 
 export function Padded({ children }: { children: ReactNode }) {
-  return <View style={{ paddingHorizontal: parts.page.edge, gap: parts.page.stackGap }}>{children}</View>;
+  const { edge } = useSpacing();
+  return <View style={{ paddingHorizontal: edge, gap: parts.page.stackGap }}>{children}</View>;
 }

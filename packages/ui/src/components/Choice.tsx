@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { borderWidth, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
+import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Icon } from './Icon';
 
@@ -25,6 +26,7 @@ export interface ChoiceProps<T extends string> {
 /** One choice from a short list (radio group): words and a tick, never colour alone. */
 export function Choice<T extends string>({ label, options, value, onChange, testID, flush = false }: ChoiceProps<T>) {
   const { colors } = useTheme();
+  const { rowInline } = useSpacing();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID}>
       {options.map((o) => {
@@ -45,7 +47,7 @@ export function Choice<T extends string>({ label, options, value, onChange, test
               alignItems: 'center',
               gap: parts.row.gap,
               paddingVertical: parts.row.paddingBlock,
-              paddingHorizontal: flush ? 0 : parts.row.paddingInline,
+              paddingHorizontal: flush ? 0 : rowInline,
               borderBottomWidth: borderWidth.hairline,
               borderBottomColor: colors.border.subtle,
               backgroundColor: pressed ? colors.background.secondary : 'transparent',
