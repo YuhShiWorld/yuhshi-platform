@@ -9,7 +9,7 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 import { TabHome } from './TabHome';
-import { PhotoButton, TurnPhoto, TurnVoice, VoiceButton } from '../components/TurnMedia';
+import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
 
 /**
@@ -17,7 +17,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string } | null; saveOk?: boolean };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean } | null; saveOk?: boolean };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -241,19 +241,23 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const [sent, setSent] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [voice, setVoice] = useState<string | null>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  const [signed, setSigned] = useState(false);
   const who = nameOf(x.partner);
   const where = x.partner?.country ? w.country(x.partner.country) : '';
   const op = (type: string, payload: Record<string, unknown> = {}) => session.queue(type, x.id, payload, 'essential');
 
   async function send(step: 'share' | 'try') {
-    if (!words.trim() && !card && !photo && !voice) return setProblem(w.t('yuhshi.sendFirst'));
+    if (!words.trim() && !card && !photo && !voice && !video) return setProblem(w.t('yuhshi.sendFirst'));
     setProblem(null);
-    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}) })) {
+    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed } : {}) })) {
       setSent(step);
       setWords('');
       setCard(null);
       setPhoto(null);
       setVoice(null);
+      setVideo(null);
+      setSigned(false);
     }
   }
 
@@ -301,6 +305,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
               />
             ) : null}
             {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} /> : null}
+            {t.video ? <TurnVideo exchangeId={x.id} video={t.video} own={t.by === 'me'} /> : null}
           </View>
         ))}
         {x.status === 'matching' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.lookingUntil', { date: w.date(x.dueAt) })}</Text> : null}
@@ -311,7 +316,9 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
               <PhotoButton exchangeId={x.id} onAdded={setPhoto} />
               <VoiceButton exchangeId={x.id} onAdded={setVoice} />
+              <VideoButton exchangeId={x.id} onAdded={(v) => setVideo(v.id)} />
             </View>
+            {video ? <Check flush label={w.t('turn.markSigned')} checked={signed} onChange={setSigned} testID={`signed-new-${x.id}`} /> : null}
             {photo ? <Check flush label={w.t('save.letThem', { name: who })} checked={saveOk} onChange={setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
             <View style={{ gap: space.xs }}>
               <Text variant="label.control">{w.t('yuhshi.cards')}</Text>

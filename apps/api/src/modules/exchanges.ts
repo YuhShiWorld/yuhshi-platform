@@ -365,9 +365,9 @@ export function exchangesModule(ctx: AppContext) {
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
         const turns = blocked
           ? []
-          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; signed: boolean }>(
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean }>(
               `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
-                      t.video_id, v.status AS video_status, v.seconds, t.signed
+                      t.video_id, v.status AS video_status, v.seconds, v.width, v.height, t.signed
                  FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id LEFT JOIN media_items v ON v.id = t.video_id
                 WHERE t.exchange_id = $1 ORDER BY t.created_at`,
               [x.id],
@@ -403,7 +403,7 @@ export function exchangesModule(ctx: AppContext) {
             voice: t.media_id ? { id: t.media_id } : null,
             // A video, like a photo, reaches the other person only once Yuhshi's scan of its frames has shown it.
             video: t.video_id
-              ? { id: t.video_id, status: t.video_status === 'shown' ? 'shown' : t.user_id === userId ? (t.video_status === 'refused' ? 'refused' : 'checking') : 'checking', seconds: t.seconds === null ? null : Math.round(t.seconds), signed: t.signed }
+              ? { id: t.video_id, status: t.video_status === 'shown' ? 'shown' : t.user_id === userId ? (t.video_status === 'refused' ? 'refused' : 'checking') : 'checking', seconds: t.seconds === null ? null : Math.round(t.seconds), aspect: t.width && t.height ? Math.round((t.width / t.height) * 1000) / 1000 : null, signed: t.signed }
               : null,
             // Whether the other person may save this turn's photo (the sender decides, L27).
             saveOk: t.save_ok,

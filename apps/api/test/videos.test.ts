@@ -127,7 +127,7 @@ describe('video and sign-language turns (W6.4, L27)', () => {
     expect(await op(ana.sessionToken, 'exchange.turn', a, { step: 'try', video: v.id })).toMatchObject({ state: 'failed' });
     expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', video: v.id, signed: true })).toMatchObject({ state: 'delivered' });
     // Checking: Ama can watch her own; Ana can't yet.
-    expect((await mine(ana.sessionToken))[0]!.turns[0].video).toEqual({ id: v.id, status: 'checking', seconds: 3, signed: true });
+    expect((await mine(ana.sessionToken))[0]!.turns[0].video).toEqual({ id: v.id, status: 'checking', seconds: 3, aspect: 0.563, signed: true });
     expect((await app.inject({ url: `/v1/exchanges/${a}/video/${v.id}`, headers: auth(ana.sessionToken) })).statusCode).toBe(404);
     expect((await app.inject({ url: `/v1/exchanges/${a}/video/${v.id}`, headers: auth(ama.sessionToken) })).statusCode).toBe(200);
     // Frames sampled and scanned: shown.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, type RecordingOptions } from 'expo-audio';
 import type { WordKey } from '@yuhshi/i18n';
@@ -12,11 +13,12 @@ import { savePhoto } from '../save/save';
 import { editPhoto } from '../create/host';
 
 /**
- * Photo and voice turns (W6.2). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
+ * Photo, voice and video turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
  * re-encoded (nothing from the original file is kept); voice recorded mono at a low bitrate. Both are then
  * checked by Yuhshi, and only the two people in the exchange can open them.
  */
 const VOICE = exchanges.voice;
+const VIDEO = exchanges.video;
 const KIND = photos.kinds.exchange;
 
 /** Mono, low bitrate, the same everywhere: Opus in WebM on the web, AAC in MP4 on phones. */
@@ -170,7 +172,7 @@ export function TurnPhoto({ exchangeId, photo, canSave, own, username }: { excha
   if (photo.status !== 'shown') {
     return (
       <View style={{ borderRadius: radius.md, borderWidth: parts.card.border, borderColor: colors.border.subtle, padding: space.md }}>
-        <Text variant="body.secondary" tone="secondary">{photo.status === 'refused' ? w.t('turn.photoRefused') : w.t('turn.photoChecking')}</Text>
+        <Text variant="body.secondary" tone="secondary">{photo.status === 'refused' ? w.t('turn.photoRefused') : own ? w.t('turn.photoChecking') : w.t('turn.photoCheckingThem')}</Text>
       </View>
     );
   }
@@ -215,3 +217,92 @@ export function TurnVoice({ exchangeId, id }: { exchangeId: string; id: string }
   );
 }
 
+
+/**
+ * A video turn (W6.4, L27): chosen or recorded on the phone, made smaller there (720p on Lite, at most 1080p),
+ * sent as the file itself with its size said first, then checked by Yuhshi frame by frame before the other
+ * person sees it. A person may mark it as sign language.
+ */
+export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void }) {
+  const { w, session, snap, lite } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const offline = snap.connection === 'offline';
+  async function pick() {
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['videos'],
+      videoMaxDuration: VIDEO.maxSeconds,
+      videoExportPreset: lite ? ImagePicker.VideoExportPreset.H264_1280x720 : ImagePicker.VideoExportPreset.H264_1920x1080,
+      videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
+    });
+    if (picked.canceled || !picked.assets[0]) return;
+    const a = picked.assets[0];
+    if (a.duration && a.duration > (VIDEO.maxSeconds + 1) * 1000) return setNote(w.t('turn.videoTooLong', { minutes: Math.round(VIDEO.maxSeconds / 60) }));
+    const blob = await (await fetch(a.uri)).blob();
+    if (blob.size > VIDEO.maxBytes) return setNote(w.t('turn.videoTooBig', { size: w.size(VIDEO.maxBytes) }));
+    const type = [a.mimeType, blob.type].find((t): t is string => !!t && (VIDEO.types as readonly string[]).includes(t)) ?? 'application/octet-stream';
+    setBusy(true);
+    setNote(w.t('turn.videoSending', { size: w.size(blob.size) }));
+    const r = await session.api.upload<{ id: string; status: 'checking'; seconds: number }>(`/v1/exchanges/${exchangeId}/video`, blob, type);
+    setBusy(false);
+    if (!r.ok) return setNote(r.kind === 'offline' ? w.t('turn.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    onAdded({ id: r.data.id, seconds: r.data.seconds });
+    setNote(w.t('turn.videoAdded', { seconds: r.data.seconds }));
+  }
+  return (
+    <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
+      <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+    </View>
+  );
+}
+
+type VideoState = { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean };
+
+/** A video in a turn: the player once Yuhshi has shown it, otherwise an honest "Checking"; sign language said in words. */
+export function TurnVideo({ exchangeId, video, own }: { exchangeId: string; video: VideoState; own?: boolean }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const signed = video.signed ? (
+    <Text variant="label.control" tone="secondary" testID={`signed-${video.id}`}>
+      {w.t('turn.signed')}
+    </Text>
+  ) : null;
+  if (video.status !== 'shown' && !(own && video.status === 'checking')) {
+    return (
+      <View style={{ gap: space.xs, borderRadius: radius.md, borderWidth: parts.card.border, borderColor: colors.border.subtle, padding: space.md }}>
+        {signed}
+        <Text variant="body.secondary" tone="secondary">{video.status === 'refused' ? w.t('turn.videoRefused') : w.t('turn.videoCheckingThem')}</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: space.xs }}>
+      {signed}
+      <TurnVideoPlayer exchangeId={exchangeId} id={video.id} aspect={video.aspect ?? 9 / 16} label={video.signed ? `${w.t('turn.videoLabel')}, ${w.t('turn.signed')}` : w.t('turn.videoLabel')} />
+      {own && video.status === 'checking' ? <Text variant="meta.footnote" tone="secondary">{w.t('turn.videoChecking')}</Text> : null}
+    </View>
+  );
+}
+
+function TurnVideoPlayer({ exchangeId, id, label, aspect }: { exchangeId: string; id: string; label: string; aspect: number }) {
+  const { platform } = useApp();
+  const { colors } = useTheme();
+  const headers = useAuthHeaders();
+  const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/exchanges/${exchangeId}/video/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers]);
+  // Never plays by itself and never loops: the person presses play.
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = false;
+  });
+  return (
+    <VideoView
+      player={player}
+      nativeControls
+      contentFit="contain"
+      accessibilityLabel={label}
+      testID={`video-player-${id}`}
+      // The video's own shape, never taller than 480 points: portrait videos narrow instead of gaining bands.
+      style={{ width: '100%', maxWidth: Math.round(480 * aspect), aspectRatio: aspect, alignSelf: 'flex-start', borderRadius: radius.md, backgroundColor: colors.background.secondary, overflow: 'hidden' }}
+    />
+  );
+}
