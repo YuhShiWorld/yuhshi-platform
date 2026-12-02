@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { navigation } from '@yuhshi/registers';
 import { App } from '../src/App';
-import { back, chainTo, initialNav, navForPath, open, screenForPath, switchTab, TABS, current } from '../src/nav';
+import { back, chainTo, initialNav, keepsPlace, navForPath, open, placeToReturn, screenForPath, switchTab, TABS, current } from '../src/nav';
 import { liteOn, readSettings, DEFAULT_PREFS } from '../src/settings';
 import { fakeApi, fakeDevice } from './fakes';
 import { caseNumber } from '../src/screens/Legal';
@@ -34,6 +34,18 @@ describe('navigation (L16)', () => {
     expect(current(s)).toBe('settings.display');
     s = switchTab(s, 'profile');
     expect(current(s)).toBe('tab.profile');
+  });
+
+  it('continues where you left off for 30 minutes, never on safety, help or age-check screens', () => {
+    const now = Date.parse('2026-12-02T10:00:00Z');
+    const saved = (path: string, minutesAgo: number) => JSON.stringify({ path, at: now - minutesAgo * 60_000 });
+    expect(current(placeToReturn(saved('/settings/display', 10), now)!)).toBe('settings.display');
+    expect(placeToReturn(saved('/settings/display', 31), now)).toBeNull();
+    expect(placeToReturn(saved('/settings/safety/report', 1), now)).toBeNull();
+    expect(placeToReturn(saved('/settings/age-check', 1), now)).toBeNull();
+    expect(placeToReturn('not json', now)).toBeNull();
+    expect(keepsPlace('settings.safety.help')).toBe(false);
+    expect(keepsPlace('profile.cover')).toBe(true);
   });
 
   it('never shows a blank page for an unknown address', () => {
@@ -112,6 +124,20 @@ describe('the app (W3)', () => {
     const n = caseNumber('cas_01JDX4Q2M8N5P6R7S8T9V0W1Y2');
     expect(n.replace(/\u200B/g, '')).toBe('cas_01JDX4Q2M8N5P6R7S8T9V0W1Y2');
     expect(n.split('\u200B').every((p) => p.length <= 7)).toBe(true);
+  });
+
+  it('opens where you left off, and Ctrl+K jumps to any screen by name (L16)', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG', yuh_last_place: JSON.stringify({ path: '/settings/display', at: Date.now() - 60_000 }) } });
+    render(<App platform={device} />);
+    await screen.findByTestId('screen-settings.display');
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    fireEvent.change(await screen.findByLabelText('Screen name'), { target: { value: 'secur' } });
+    fireEvent.click(await screen.findByTestId('jump-settings.security'));
+    await screen.findByTestId('screen-settings.security');
+    expect(screen.queryByTestId('jump')).toBeNull();
+    expect(JSON.parse(device.prefsMap.get('yuh_last_place')!).path).toBe('/settings/security');
   });
 
   it('says plainly when a sign-in link has expired', async () => {

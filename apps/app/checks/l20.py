@@ -181,6 +181,8 @@ STATES = [
     ('legal-missing', '/settings/safety/legal', True, 'legal-empty'),
     ('legal-sent', '/settings/safety/legal', True, 'legal-send'),
     ('counter-open', '/settings/safety/decisions', True, 'counter'),
+    ('jump', '/settings', True, 'jump'),
+    ('jump-none', '/settings', True, 'jump-none'),
     ('age-choose', '/settings/age-check', True, None),
     ('age-choose-first', '/settings/age-check', True, 'age-start'),
     ('age-waiting', '/settings/age-check', True, 'age-on-device'),
@@ -350,6 +352,11 @@ def run():
                     page.get_by_test_id('legal-accurate').click()
                     page.get_by_test_id('legal-send').click()
                     page.wait_for_timeout(500)
+                if setup in ('jump', 'jump-none'):
+                    page.keyboard.press('Control+k')
+                    page.wait_for_timeout(300)
+                    page.get_by_test_id('jump-query').fill('se' if setup == 'jump' else 'zzzz')
+                    page.wait_for_timeout(200)
                 if setup == 'counter':
                     page.get_by_test_id('counter-dcs_5').click()
                     page.wait_for_timeout(200)

@@ -424,6 +424,35 @@
     "app.yuhshi.com"
    ],
    "sharedDevice": "never kept on a shared device"
+  },
+  {
+   "name": "yuh_last_place",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "navigation",
+   "kind": "essential",
+   "purpose": {
+    "en": "Takes you back to the screen you were on if you open Yuhshi again within 30 minutes. Safety, help and age-check screens are never kept."
+   },
+   "keepsFor": "30 minutes",
+   "sizeBudget": 96,
+   "sizeBudgetLite": 96,
+   "clearedWhen": [
+    "expiry",
+    "sign-out",
+    "clear-my-settings",
+    "sign-out-all-devices"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
   }
  ],
  "changes": [
@@ -473,6 +502,15 @@
    ],
    "change": {
     "en": "On a shared device, work kept for your next sign-in is now sealed with a key only Yuhshi holds."
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "items": [
+    "yuh_last_place"
+   ],
+   "change": {
+    "en": "Added: the screen you were on, kept for 30 minutes so Yuhshi opens where you left off. Never kept for safety, help or age-check screens, and cleared when you sign out."
    }
   }
  ],
