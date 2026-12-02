@@ -18,6 +18,7 @@ import { outsideModule } from './modules/outside';
 import { expireMedia, mediaModule } from './modules/media';
 import { rescanPhotos } from './modules/photos';
 import { caseTimers, casesModule } from './modules/cases';
+import { exchangesModule, expireExchanges, pairExchanges } from './modules/exchanges';
 
 /** Scheduled work the API runs (hourly in production; tests call it directly). */
 export interface YuhshiJobs {
@@ -26,6 +27,10 @@ export interface YuhshiJobs {
   rescanPhotos(): Promise<{ scanned: number; waiting: number }>;
   /** Counter-notice waits, withheld photos and case keeping periods (hourly). */
   caseTimers(): Promise<{ restored: number; deleted: number }>;
+  /** Pairs people who both asked for a Yuhshi, oldest first (every minute). */
+  pairExchanges(): Promise<{ paired: number }>;
+  /** Ends requests and exchanges past their time and removes turn words after 90 days (hourly). */
+  expireExchanges(): Promise<{ ended: number; wordsRemoved: number }>;
 }
 
 declare module 'fastify' {
@@ -124,6 +129,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(photosModule(ctx));
   await app.register(picturesModule(ctx));
   await app.register(casesModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx) } satisfies YuhshiJobs);
+  await app.register(exchangesModule(ctx));
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx) } satisfies YuhshiJobs);
   return app;
 }

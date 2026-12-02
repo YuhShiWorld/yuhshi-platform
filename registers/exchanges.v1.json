@@ -1,0 +1,212 @@
+{
+ "version": 1,
+ "source": "Master Blueprint sections 7 (Cultural Exchange), 8 (Matching), 9 (Language Bridge cards), 14 (neutral prompts), 20 (Passport Friends), 6 (stamps); L4, G9. Server-side rules for a Yuhshi (exchange). Not listed means not built.",
+ "lengths": [
+  {
+   "id": "quick",
+   "seconds": 20,
+   "label": {
+    "en": "Quick"
+   }
+  },
+  {
+   "id": "mini",
+   "seconds": 40,
+   "label": {
+    "en": "Mini"
+   }
+  },
+  {
+   "id": "classic",
+   "seconds": 60,
+   "label": {
+    "en": "Classic"
+   }
+  },
+  {
+   "id": "deep",
+   "seconds": 180,
+   "label": {
+    "en": "Deep"
+   }
+  }
+ ],
+ "lengthNote": "Timing is a suggestion, never a timer: a turn is never cut off or refused for running long.",
+ "turns": {
+  "order": [
+   [
+    "asker",
+    "share"
+   ],
+   [
+    "partner",
+    "try"
+   ],
+   [
+    "partner",
+    "share"
+   ],
+   [
+    "asker",
+    "try"
+   ]
+  ],
+  "what": "Share, Try, Switch, Connect without anyone waiting live: the asker shares, the partner tries it and shares back (the switch), the asker tries theirs, then each may say yes to keeping in touch (Connect). A person may also answer early: try and share can be sent together.",
+  "textMaxChars": 500
+ },
+ "modes": [
+  {
+   "id": "text",
+   "status": "live"
+  },
+  {
+   "id": "cards",
+   "status": "live"
+  },
+  {
+   "id": "audio",
+   "status": "planned",
+   "when": "W6.2 with phone compression and the 90-day media rule"
+  },
+  {
+   "id": "photo",
+   "status": "planned",
+   "when": "W6.2"
+  },
+  {
+   "id": "video",
+   "status": "planned",
+   "when": "W6.2"
+  },
+  {
+   "id": "drawing",
+   "status": "planned",
+   "when": "W6.2"
+  },
+  {
+   "id": "sign-language",
+   "status": "planned",
+   "when": "W6.2 (video, with captions off by default)"
+  }
+ ],
+ "matching": {
+  "modes": [
+   {
+    "id": "explore-unknown",
+    "status": "live",
+    "rule": "a person in another country, countries not yet in the asker's passport first"
+   },
+   {
+    "id": "surprise-me",
+    "status": "live",
+    "rule": "a person in any other country"
+   },
+   {
+    "id": "passport-friends",
+    "status": "live",
+    "rule": "only someone the asker has a Mutual Yes with; they are asked and may say yes or pass"
+   },
+   {
+    "id": "shared-language",
+    "status": "planned",
+    "when": "W6.2 with the languages a person chooses to show"
+   },
+   {
+    "id": "shared-curiosity",
+    "status": "planned",
+    "when": "W6.2 with topics"
+   }
+  ],
+  "how": "Two people who both asked are paired, oldest request first, so nobody is ever sent an exchange they did not ask for and nobody is favoured for popularity. No fake live matches; no pay-to-connect.",
+  "never": [
+   "blocked either way",
+   "the same person twice within repeatDays",
+   "the same country (except Passport Friends)",
+   "an account without names or the age check",
+   "an account under a Limit, Suspension or Removal",
+   "a country that is not open (with live partners)"
+  ],
+  "repeatDays": 30,
+  "matchingHours": 72,
+  "offerHours": 48,
+  "turnHours": 72,
+  "maxOpenPerPerson": 3,
+  "expiry": "Requests not paired in matchingHours end gently and say so; exchanges with no turn in turnHours end without blame. Nothing counts against anyone."
+ },
+ "prompts": {
+  "status": "draft until reviewed by cultural advisors (section 14); optional",
+  "items": [
+   {
+    "id": "word",
+    "en": "A word you use every day"
+   },
+   {
+    "id": "object",
+    "en": "An object near you and its story"
+   },
+   {
+    "id": "food",
+    "en": "Something you like to eat"
+   },
+   {
+    "id": "sound",
+    "en": "A sound from your day"
+   },
+   {
+    "id": "hometown",
+    "en": "A memory from your hometown"
+   },
+   {
+    "id": "gesture",
+    "en": "A gesture people use where you live"
+   },
+   {
+    "id": "art",
+    "en": "Art or music you love"
+   },
+   {
+    "id": "hobby",
+    "en": "Something you do for fun"
+   },
+   {
+    "id": "morning",
+    "en": "How your morning starts"
+   },
+   {
+    "id": "place",
+    "en": "A beautiful place, without its exact location"
+   },
+   {
+    "id": "insight",
+    "en": "Something people elsewhere might not know about everyday life where you are"
+   }
+  ]
+ },
+ "cards": [
+  "hello",
+  "thank-you",
+  "repeat",
+  "slower",
+  "what-does-that-mean",
+  "dont-understand-yet",
+  "show-me",
+  "amazing",
+  "slow-internet",
+  "try-again",
+  "break",
+  "goodbye"
+ ],
+ "connect": {
+  "what": "After the last turn each person may say yes to keeping in touch. Only when both say yes is there a Mutual Yes: Passport Friends, connected photos, and later messages. Either can withdraw at any time, silently.",
+  "consent": "keep-in-touch"
+ },
+ "stamps": {
+  "kind": "cultural-exchange",
+  "rule": "When the server confirms a completed exchange (all four turns), each person gets the cultural-exchange stamp for the other person's country, once per country. Never bought, never ranked, never shown as a count to others.",
+  "origin": "server"
+ },
+ "retention": {
+  "turnDays": 90,
+  "rule": "Turn words are kept 90 days unless both people keep the exchange (G9); they are never written to the permanent event log, which records only that a turn happened."
+ }
+}

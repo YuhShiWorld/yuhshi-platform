@@ -1,0 +1,351 @@
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { newId } from '@yuhshi/contracts';
+import type { WordKey } from '@yuhshi/i18n';
+import { countryPack, exchanges, type ExchangeLength } from '@yuhshi/registers';
+import { parts, space } from '@yuhshi/tokens';
+import { Banner, Button, Card, Choice, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
+import { useApp } from '../context';
+import { Padded, Page, Section } from '../components/Chrome';
+import { PREVIEW } from '../settings';
+import { TabHome } from './TabHome';
+import type { Navigate } from './Shell';
+
+/**
+ * The Yuhshi tab (Master Blueprint sections 7, 8, 9, 20; registers/exchanges.v1.json): ask for a Yuhshi, take your
+ * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
+ */
+type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string };
+export interface ExchangeView {
+  id: string;
+  status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
+  role: 'asker' | 'partner' | 'invited';
+  length: string;
+  matching: string;
+  prompt: string | null;
+  dueAt: string;
+  partner: Person | null;
+  turns: Turn[];
+  next: 'share' | 'try' | null;
+  keepInTouch: { mine: boolean; mutual: boolean };
+}
+type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends';
+const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
+
+/** Whether people here can meet: open countries, or any country in preview builds before launch. */
+export function canMeet(country: string | null): boolean {
+  return Boolean(country) && (PREVIEW || countryPack(country!).status === 'open');
+}
+
+export function useExchanges() {
+  const { session, snap } = useApp();
+  const [list, setList] = useState<ExchangeView[] | null>(null);
+  const [error, setError] = useState(false);
+  const load = useCallback(async () => {
+    const r = await session.api.get<{ exchanges: ExchangeView[] }>('/v1/exchanges');
+    if (r.ok) {
+      setList(r.data.exchanges);
+      setError(false);
+    } else setError(true);
+  }, [session]);
+  // Fresh when the screen opens, after anything is sent, and every 30 seconds while online.
+  useEffect(() => {
+    void load();
+  }, [load, snap.outbox.waiting]);
+  useEffect(() => {
+    if (snap.connection === 'offline') return;
+    const t = setInterval(() => void load(), 30_000);
+    return () => clearInterval(t);
+  }, [load, snap.connection]);
+  return { list, error, load };
+}
+
+export function YuhshiHome({ nav }: { nav: Navigate }) {
+  const { w, snap, country } = useApp();
+  const { list, error, load } = useExchanges();
+  if (!canMeet(country)) return <TabHome tab="yuhshi" />;
+  const pending = snap.outbox.items.filter((o) => o.type === 'exchange.requested' && o.state !== 'delivered');
+  return (
+    <Page testID="yuhshi">
+      <CountryCheck nav={nav} />
+      {snap.connection === 'offline' ? (
+        <Padded>
+          <Banner tone="info" icon="offline" message={w.t('yuhshi.offline')} />
+        </Padded>
+      ) : null}
+      <Section title={w.t('yuhshi.mine')}>
+        {pending.map((o) => (
+          <Padded key={o.opId}>
+            <View style={{ paddingVertical: space.md, gap: space.xs }}>
+              <Text variant="body.primary">{w.t('yuhshi.looking')}</Text>
+              <SyncStatus state={o.state} label={w.t(`sync.state.${o.state}` as WordKey)} />
+              {o.message ? <Text variant="body.secondary" tone="secondary">{o.message}</Text> : null}
+            </View>
+          </Padded>
+        ))}
+        {list === null ? (
+          error ? (
+            <Padded>
+              <View style={{ paddingVertical: space.md }}>
+                <Banner tone="warning" icon="offline" message={w.t('common.somethingWrong')} action={{ label: w.t('storage.retry'), onPress: () => void load() }} />
+              </View>
+            </Padded>
+          ) : (
+            <View style={{ paddingVertical: space.md }}>
+              <Skeleton shape="list" />
+            </View>
+          )
+        ) : list.length === 0 && pending.length === 0 ? (
+          <Padded>
+            <View style={{ paddingVertical: space.md }}>
+              <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.none')}</Text>
+            </View>
+          </Padded>
+        ) : (
+          <Padded>
+            <View style={{ gap: space.md, paddingVertical: space.md }}>
+              {list.map((x) => (
+                <ExchangeCard key={x.id} x={x} />
+              ))}
+            </View>
+          </Padded>
+        )}
+      </Section>
+      <StartForm nav={nav} />
+    </Page>
+  );
+}
+
+/** The account's country, which stamps and matching use: confirmed once, here, if it is missing. */
+function CountryCheck({ nav }: { nav: Navigate }) {
+  const { w, snap, session, country } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  if (!snap.me || snap.me.country !== null) return null;
+  return (
+    <Padded>
+      <View style={{ gap: space.md }}>
+        <Banner tone="info" icon="passport" message={problem ?? w.t('yuhshi.countryNeeded')} testID="yuhshi-country" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+          {country ? (
+            <Button
+              label={w.t('yuhshi.useCountry', { country: w.country(country) })}
+              loading={busy}
+              disabled={snap.connection === 'offline'}
+              onPress={async () => {
+                setBusy(true);
+                const r = await session.api.post('/v1/me/country', { country });
+                setBusy(false);
+                if (r.ok) await session.refreshMe();
+                else setProblem(r.message ?? w.t('common.somethingWrong'));
+              }}
+              testID="yuhshi-use-country"
+            />
+          ) : null}
+          <Button variant="ghost" label={w.t('yuhshi.otherCountry')} onPress={() => nav.open('settings.language')} />
+        </View>
+      </View>
+    </Padded>
+  );
+}
+
+function StartForm({ nav }: { nav: Navigate }) {
+  const { w, session, snap } = useApp();
+  const [length, setLength] = useState<ExchangeLength>('classic');
+  const [meet, setMeet] = useState<Meet>('explore-unknown');
+  const [prompt, setPrompt] = useState<string>('none');
+  const [friends, setFriends] = useState<Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>>([]);
+  const [friend, setFriend] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  useEffect(() => {
+    void session.api.get<{ friends: typeof friends }>('/v1/friends').then((r) => r.ok && setFriends(r.data.friends));
+  }, [session]);
+  const meets = LIVE_MEET.filter((m) => m !== 'passport-friends' || friends.length > 0);
+
+  async function ask() {
+    const ok = await session.queue(
+      'exchange.requested',
+      newId('exchange'),
+      { length, matching: meet, ...(prompt !== 'none' ? { prompt } : {}), ...(meet === 'passport-friends' && friend ? { to: friend } : {}) },
+      'essential',
+    );
+    setNotice(ok ? { tone: 'success', text: w.t('yuhshi.asked') } : { tone: 'error', text: w.t('yuhshi.full') });
+  }
+
+  return (
+    <Section title={w.t('yuhshi.start')} hint={w.t('yuhshi.startHint')}>
+      <Padded>
+        <View style={{ gap: space.xl, paddingVertical: space.md }}>
+          {snap.me && !snap.me.ageChecked ? (
+            <Banner tone="info" icon="safety" message={w.t('age.intro')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="yuhshi-age" />
+          ) : null}
+          {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'storage'} message={notice.text} testID="yuhshi-notice" /> : null}
+          <View style={{ gap: space.xs }}>
+            <Choice
+              label={w.t('yuhshi.length')}
+              flush
+              value={length}
+              onChange={setLength}
+              testID="yuhshi-length"
+              options={exchanges.lengths.map((l) => ({ value: l.id as ExchangeLength, label: w.t(`yuhshi.length.${l.id}` as WordKey) }))}
+            />
+            <Text variant="meta.footnote" tone="secondary">{w.t('yuhshi.lengthNote')}</Text>
+          </View>
+          <Choice
+            label={w.t('yuhshi.meet')}
+            flush
+            value={meet}
+            onChange={setMeet}
+            testID="yuhshi-meet"
+            options={meets.map((m) => ({ value: m, label: w.t(`yuhshi.meet.${m}` as WordKey), hint: w.t(`yuhshi.meet.${m}Hint` as WordKey) }))}
+          />
+          {meet === 'passport-friends' ? (
+            <Choice
+              label={w.t('yuhshi.friend')}
+              flush
+              value={friend}
+              onChange={setFriend}
+              testID="yuhshi-friend"
+              options={friends.map((f) => ({ value: f.userId, label: f.displayName ?? f.username ?? '', hint: f.country ? w.country(f.country) : undefined }))}
+            />
+          ) : null}
+          <Choice
+            label={w.t('yuhshi.prompt')}
+            flush
+            value={prompt}
+            onChange={setPrompt}
+            testID="yuhshi-prompt"
+            options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
+          />
+          <Button fullWidth label={w.t('yuhshi.ask')} disabled={meet === 'passport-friends' && !friend} onPress={() => void ask()} testID="yuhshi-ask" />
+        </View>
+      </Padded>
+    </Section>
+  );
+}
+
+function nameOf(p: Person | null): string {
+  return p?.displayName ?? p?.username ?? '';
+}
+
+export function ExchangeCard({ x }: { x: ExchangeView }) {
+  const { w, session } = useApp();
+  const [words, setWords] = useState('');
+  const [card, setCard] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const who = nameOf(x.partner);
+  const where = x.partner?.country ? w.country(x.partner.country) : '';
+  const op = (type: string, payload: Record<string, unknown> = {}) => session.queue(type, x.id, payload, 'essential');
+
+  async function send(step: 'share' | 'try') {
+    if (!words.trim() && !card) return setProblem(w.t('yuhshi.sendFirst'));
+    setProblem(null);
+    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}) })) {
+      setSent(step);
+      setWords('');
+      setCard(null);
+    }
+  }
+
+  const title =
+    x.status === 'matching'
+      ? w.t('yuhshi.looking')
+      : x.role === 'invited'
+        ? w.t('yuhshi.invited', { name: who })
+        : x.partner
+          ? w.t('yuhshi.with', { name: who, country: where })
+          : w.t('yuhshi.unavailable');
+  const promptWords = x.prompt ? w.t(`yuhshi.prompt.${x.prompt}` as WordKey) : null;
+  const next = sent === x.next ? null : x.next;
+
+  return (
+    <Card testID={`exchange-${x.id}`}>
+      <View style={{ gap: parts.card.gap }}>
+        <Text variant="heading.card">{title}</Text>
+        <Text variant="body.secondary" tone="secondary">
+          {[w.t(`yuhshi.length.${x.length}` as WordKey), promptWords].filter(Boolean).join(' · ')}
+        </Text>
+        {x.turns.map((t, i) => (
+          <View key={i} style={{ gap: space.xxs }}>
+            <Text variant="label.control" tone="secondary">
+              {`${t.by === 'me' ? w.t('yuhshi.you') : who} ${w.t(`yuhshi.step.${t.step}` as WordKey)}`}
+            </Text>
+            {t.words ? <Text variant="body.primary">{t.words}</Text> : null}
+            {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
+          </View>
+        ))}
+        {x.status === 'matching' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.lookingUntil', { date: w.date(x.dueAt) })}</Text> : null}
+        {x.status === 'active' && next ? (
+          <View style={{ gap: space.md }}>
+            <Text variant="body.primary">{next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
+            <TextField label={w.t('yuhshi.words')} hint={w.t('yuhshi.wordsHint')} error={problem ?? undefined} value={words} onChangeText={setWords} multiline maxLength={exchanges.turns.textMaxChars} testID={`turn-words-${x.id}`} />
+            <View style={{ gap: space.xs }}>
+              <Text variant="label.control">{w.t('yuhshi.cards')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">
+                {exchanges.cards.map((c) => (
+                  <Button key={c} size="sm" variant={card === c ? 'primary' : 'secondary'} label={w.t(`yuhshi.card.${c}` as WordKey)} onPress={() => setCard(card === c ? null : c)} testID={`card-${c}`} />
+                ))}
+              </View>
+            </View>
+            <Button label={w.t('yuhshi.send')} onPress={() => void send(next)} testID={`turn-send-${x.id}`} />
+          </View>
+        ) : null}
+        {x.status === 'active' && !next ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.waiting')}</Text> : null}
+        {x.status === 'active' || x.status === 'asked' ? <Text variant="meta.footnote" tone="secondary">{w.t('yuhshi.answerBy', { date: w.date(x.dueAt) })}</Text> : null}
+        {x.status === 'completed' ? (
+          <View style={{ gap: space.md }}>
+            <Text variant="body.primary">{w.t('yuhshi.done', { country: where })}</Text>
+            <Text variant="body.secondary" tone="secondary">
+              {x.keepInTouch.mutual ? w.t('yuhshi.keepMutual') : x.keepInTouch.mine ? w.t('yuhshi.keepMine') : w.t('yuhshi.keepHint')}
+            </Text>
+            {x.keepInTouch.mine ? (
+              <Button size="sm" variant="ghost" label={w.t('yuhshi.keepStop')} onPress={() => void op('consent.withdrawn', { about: 'keep-in-touch', exchangeId: x.id })} />
+            ) : (
+              <Button size="sm" variant="secondary" label={w.t('yuhshi.keep')} onPress={() => void op('consent.given', { about: 'keep-in-touch', exchangeId: x.id })} testID={`keep-${x.id}`} />
+            )}
+          </View>
+        ) : null}
+        {x.status === 'expired' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.expired')}</Text> : null}
+        {x.status === 'ended' || x.status === 'unavailable' ? <Text variant="body.secondary" tone="secondary">{w.t(x.status === 'ended' ? 'yuhshi.ended' : 'yuhshi.unavailable')}</Text> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+          {x.role === 'invited' && x.status === 'asked' ? <Button size="sm" label={w.t('yuhshi.join')} onPress={() => void op('exchange.accepted')} testID={`join-${x.id}`} /> : null}
+          {['matching', 'asked', 'active'].includes(x.status) ? (
+            <Button size="sm" variant="ghost" label={x.role === 'invited' ? w.t('yuhshi.pass') : w.t('yuhshi.leave')} onPress={() => void op('exchange.left')} testID={`leave-${x.id}`} />
+          ) : null}
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+/** The World tab: your passport. One stamp per country, never ranked, never shown to others as a count. */
+export function WorldHome() {
+  const { w, session } = useApp();
+  const [stamps, setStamps] = useState<Array<{ country: string; kind: string; awardedAt: string }> | null>(null);
+  useEffect(() => {
+    void session.api.get<{ stamps: Array<{ country: string; kind: string; awardedAt: string }> }>('/v1/passport').then((r) => setStamps(r.ok ? r.data.stamps : []));
+  }, [session]);
+  if (stamps && stamps.length === 0) return <TabHome tab="world" />;
+  return (
+    <Page testID="passport">
+      <Section title={w.t('passport.title')} hint={w.t('passport.hint')}>
+        {stamps === null ? (
+          <View style={{ paddingVertical: space.md }}>
+            <Skeleton shape="list" />
+          </View>
+        ) : (
+          stamps.map((s) => (
+            <Padded key={`${s.country}-${s.kind}`}>
+              <View style={{ paddingVertical: space.md, gap: space.xxs }} testID={`stamp-${s.country}`}>
+                <Text variant="body.primary">{w.country(s.country)}</Text>
+                <Text variant="body.secondary" tone="secondary">{w.t('passport.stamp', { date: w.date(s.awardedAt) })}</Text>
+              </View>
+            </Padded>
+          ))
+        )}
+      </Section>
+    </Page>
+  );
+}

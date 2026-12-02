@@ -5,6 +5,7 @@ import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/pr
 import { photos } from '@yuhshi/registers';
 import { imageScan } from '@yuhshi/registers/scan';
 import { requireUser } from '../auth';
+import { areConnected } from './exchanges';
 import { fail, type AppContext } from '../server';
 import { blockedEitherWay } from './safety';
 import { inspect, sizeProblem } from '../pictures';
@@ -47,13 +48,6 @@ export function photoVisibleTo(f: { viewerId: string; ownerId: string; setting: 
   return false;
 }
 
-/**
- * Connected = a completed exchange or a Mutual Yes. Exchanges and Mutual Yes arrive in W6; until then
- * nobody is connected, so "connected" photos are seen by their owner only. Never wider than chosen.
- */
-export async function areConnected(_db: Db, _a: string, _b: string): Promise<boolean> {
-  return false;
-}
 
 async function settingsOf(db: Db, userId: string): Promise<Record<MemberKind, Visibility>> {
   const r = (await db.query<{ profile: Visibility; cover: Visibility }>('SELECT profile, cover FROM photo_settings WHERE user_id = $1', [userId]))[0];

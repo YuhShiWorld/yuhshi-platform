@@ -34,6 +34,9 @@ export const eventCatalog = {
   'profile.updated': { version: 1, origin: 'device', module: 'identity', description: 'The person changed their own profile.' },
   'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a Yuhshi (exchange).' },
   'exchange.accepted': { version: 1, origin: 'device', module: 'social', description: 'The other person said yes.' },
+  'exchange.turn': { version: 1, origin: 'device', module: 'social', description: 'A person took a turn in a Yuhshi (share or try). The words stay in the exchange, kept 90 days (G9); the log records only which step.' },
+  'exchange.matched': { version: 1, origin: 'server', module: 'social', description: 'Two people who both asked for a Yuhshi were paired (registers/exchanges.v1.json).' },
+  'exchange.expired': { version: 1, origin: 'server', module: 'social', description: 'A request was not paired in time, or an exchange had no turn in time; it ended without blame.' },
   'exchange.left': { version: 1, origin: 'device', module: 'social', description: 'A person left an exchange.' },
   'exchange.completed': { version: 1, origin: 'server', module: 'social', description: 'The server confirmed a qualifying exchange.' },
   'consent.given': { version: 1, origin: 'device', module: 'social', description: 'A Mutual Yes step was agreed by one person.' },
@@ -174,7 +177,7 @@ export function deviceMayEmit(type: string): boolean {
  * Device events that reach another person. None is accepted until the account has passed one
  * highly effective age check (Master Blueprint L4, S2): self-declaration never opens contact.
  */
-export const contactEvents = ['exchange.requested', 'exchange.accepted', 'consent.given'] as const satisfies readonly EventType[];
+export const contactEvents = ['exchange.requested', 'exchange.accepted', 'exchange.turn', 'consent.given'] as const satisfies readonly EventType[];
 
 export function requiresAgeCheck(type: string): boolean {
   return (contactEvents as readonly string[]).includes(type);

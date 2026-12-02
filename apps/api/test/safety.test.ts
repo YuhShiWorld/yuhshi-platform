@@ -64,6 +64,7 @@ async function member(email: string, username: string) {
   const { checkId } = (await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(who.sessionToken), payload: { method: 'mobile-network' } })).json();
   age.set(age.lastRef(), 'adult');
   await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(who.sessionToken) });
+  await app.inject({ method: 'POST', url: '/v1/me/country', headers: auth(who.sessionToken), payload: { country: 'NG' } });
   return who;
 }
 async function reviewer(email: string) {

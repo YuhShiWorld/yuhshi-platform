@@ -5,7 +5,8 @@ import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import type { OpResult } from './sync';
 import { blockedEitherWay } from './safety';
-import { areConnected, photoVisibleTo } from './photos';
+import { photoVisibleTo } from './photos';
+import { areConnected } from './exchanges';
 
 /**
  * What each person shows as their picture (Master Blueprint L26): a photo, a Yuhshi avatar or initials.

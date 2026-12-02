@@ -12,7 +12,18 @@ const CODES = Object.keys((currencies as { countries: Record<string, unknown> })
 
 /** Language and country: separate choices. The currency follows the country only (owner rule). All 195 countries are listed equally. */
 export function LanguageCountry() {
-  const { w, lang, setLang, country, setCountry, restartNeeded, platform } = useApp();
+  const { w, lang, setLang, country, setCountry, restartNeeded, platform, session, snap } = useApp();
+  const [accountNote, setAccountNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
+  // Signed in, the chosen country is also the passport country (stamps, matching), at most once every 30 days.
+  const chooseCountry = async (c: string) => {
+    setCountry(c);
+    if (snap.status !== 'signed-in') return;
+    const r = await session.api.post('/v1/me/country', { country: c });
+    if (r.ok) {
+      setAccountNote(snap.me?.country && snap.me.country !== c ? { tone: 'success', text: w.t('country.accountChanged', { country: w.country(c) }) } : null);
+      await session.refreshMe();
+    } else setAccountNote({ tone: 'warning', text: r.kind === 'offline' ? w.t('yuhshi.offline') : (r.message ?? w.t('common.somethingWrong')) });
+  };
   const [query, setQuery] = useState('');
   const languages = chooseableLanguages(PREVIEW);
   const countries = useMemo(() => {
@@ -49,8 +60,13 @@ export function LanguageCountry() {
         <Padded>
           <TextField label={w.t('country.search')} value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" testID="country-search" />
         </Padded>
+        {accountNote ? (
+          <Padded>
+            <Banner tone={accountNote.tone} icon="passport" message={accountNote.text} testID="country-account" />
+          </Padded>
+        ) : null}
         {shown.length ? (
-          <Choice label={w.t('country.title')} value={country} onChange={setCountry} testID="country" options={shown.map((c) => ({ value: c.code, label: c.name }))} />
+          <Choice label={w.t('country.title')} value={country} onChange={(c) => void chooseCountry(c)} testID="country" options={shown.map((c) => ({ value: c.code, label: c.name }))} />
         ) : (
           <Padded>
             <Text variant="body.secondary" tone="secondary">{w.t('country.noResults', { query })}</Text>

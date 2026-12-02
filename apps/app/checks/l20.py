@@ -66,7 +66,25 @@ class FakeApi:
         if not self.signed_in:
             return body(401, {'ok': False, 'code': 'unauthenticated', 'message': 'Please sign in to continue.'})
         if path == '/v1/me':
-            return body(200, {'ok': True, 'userId': USER, 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': self.age == 'done'})
+            return body(200, {'ok': True, 'userId': USER, 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': self.age == 'done', 'country': None if self.picture == 'no-country' else 'NG'})
+        if path == '/v1/exchanges':
+            p = lambda name, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + name, 'displayName': user[0], 'username': user[1], 'country': country}
+            base = {'length': 'classic', 'matching': 'explore-unknown', 'prompt': None, 'dueAt': '2026-12-05T10:00:00.000Z', 'turns': [], 'next': None, 'keepInTouch': {'mine': False, 'mutual': False}}
+            return body(200, {'ok': True, 'exchanges': [
+                {**base, 'id': 'xch_1', 'status': 'asked', 'role': 'invited', 'matching': 'passport-friends', 'partner': p('A1', ('Ana Souza', 'ana.souza'), 'BR')},
+                {**base, 'id': 'xch_2', 'status': 'active', 'role': 'partner', 'prompt': 'insight', 'next': 'try', 'partner': p('A2', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'PH'),
+                 'turns': [{'by': 'them', 'step': 'share', 'words': 'In Manila we say "Mabuhay" to welcome people. It means long live, and you hear it at airports, weddings and family parties.', 'card': None, 'at': '2026-12-02T08:00:00.000Z'}]},
+                {**base, 'id': 'xch_3', 'status': 'active', 'role': 'asker', 'length': 'quick', 'partner': p('A3', ('Priya', 'priya.k'), 'IN'),
+                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Ẹ káàárọ̀ means good morning in Yorùbá.', 'card': None, 'at': '2026-12-02T08:00:00.000Z'}]},
+                {**base, 'id': 'xch_4', 'status': 'completed', 'role': 'asker', 'length': 'deep', 'partner': p('A4', ('Thandi', 'thandi.m'), 'ZA'), 'keepInTouch': {'mine': True, 'mutual': False},
+                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Jollof rice', 'card': None, 'at': '2026-12-01T08:00:00.000Z'}, {'by': 'them', 'step': 'try', 'words': None, 'card': 'amazing', 'at': '2026-12-01T09:00:00.000Z'}]},
+                {**base, 'id': 'xch_5', 'status': 'matching', 'role': 'asker', 'partner': None},
+                {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US')},
+            ]})
+        if path == '/v1/friends':
+            return body(200, {'ok': True, 'friends': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}]})
+        if path == '/v1/passport':
+            return body(200, {'ok': True, 'stamps': [] if self.picture == 'no-stamps' else [{'country': 'BR', 'kind': 'cultural-exchange', 'awardedAt': '2026-11-20T10:00:00.000Z'}, {'country': 'ZA', 'kind': 'cultural-exchange', 'awardedAt': '2026-12-01T10:00:00.000Z'}]})
         if path == '/v1/me/lock-key':
             return body(200, {'ok': True, 'key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA'})
         if path == '/v1/ops':
@@ -182,6 +200,11 @@ STATES = [
     ('legal-sent', '/settings/safety/legal', True, 'legal-send'),
     ('counter-open', '/settings/safety/decisions', True, 'counter'),
     ('jump', '/settings', True, 'jump'),
+    ('yuhshi', '/yuhshi', True, None),
+    ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
+    ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
+    ('yuhshi-country', '/yuhshi', True, 'no-country'),
+    ('passport', '/world', True, None),
     ('jump-none', '/settings', True, 'jump-none'),
     ('age-choose', '/settings/age-check', True, None),
     ('age-choose-first', '/settings/age-check', True, 'age-start'),
@@ -288,7 +311,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country'}.get(setup or '', 'avatar'))
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup == 'seed':
@@ -352,6 +375,9 @@ def run():
                     page.get_by_test_id('legal-accurate').click()
                     page.get_by_test_id('legal-send').click()
                     page.wait_for_timeout(500)
+                if setup == 'turn-empty':
+                    page.get_by_test_id('turn-send-xch_2').click()
+                    page.wait_for_timeout(200)
                 if setup in ('jump', 'jump-none'):
                     page.keyboard.press('Control+k')
                     page.wait_for_timeout(300)

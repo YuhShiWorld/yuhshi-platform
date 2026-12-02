@@ -77,3 +77,16 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Reviewers deciding about themselves or seeing what their role does not need | Members, staff | Nobody sees or decides a case about themselves or one they filed; safety reviewers never open legal cases and the other way round |
 | Usernames posing as Yuhshi or a trademark | Members trusting a fake | Look-alike names wait for a person; a trademark claim can hold a username so nobody else can take it |
 | Case data kept too long | Senders, members | Each kind has a keeping period in `registers/cases.v1.json`; decided cases are deleted when it ends unless a decision, a withheld photo or a held name still needs them |
+
+## Safety risk assessment (S1): a Yuhshi, stamps and Mutual Yes (W6.1)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Unwanted contact: someone is sent an exchange they did not ask for | Members | Only two people who both asked are paired; Passport Friends (Mutual Yes only) are asked and choose Join or Not now; no direct messages exist |
+| Minors or unverified accounts meeting adults | Young people | Asking, joining, turns and keeping in touch need both names and the age check (contact events); nobody else is ever paired |
+| Harassment across a block or after a decision | Members | Blocked people are never paired, their turns are refused, and the exchange shows as unavailable; anyone under a Limit, Suspension or Removal is not paired; leaving is one tap at any step |
+| Pressure, streaks or popularity | Everyone | Lengths are guides, never timers; requests and exchanges end without blame; stamps are once per country, only by the server, never counted for others, ranked or bought |
+| Real names or locations exposed | Members | Partners see display name, @username and country only (L19); prompts ask for places without exact locations |
+| Words kept for ever | Members | Turn words live in the exchange and are removed after 90 days unless both keep them (G9); the permanent log records only that a turn happened |
+| Stamp farming by changing country | Everyone | The account's country changes at most once every 30 days; the same two people are not paired again within 30 days |
+| Countries opening before they are ready | Everyone | With live partners, only open countries are paired (E1, G4) |
