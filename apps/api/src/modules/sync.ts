@@ -84,10 +84,16 @@ async function applyOp(ctx: AppContext, userId: string, op: IncomingOp): Promise
   });
 }
 
+/** Video (L28) events: in the contract for W6 and W8; their server rules arrive with YuhGlints and YuhYarns. */
+export const AWAITING_HANDLER = new Set(['video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
+
 async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0], userId: string, opId: string, op: IncomingOp): Promise<OpResult> {
   const type = typeof op.type === 'string' ? op.type : '';
   if (!(type in eventCatalog)) return { opId, state: 'failed', code: 'invalid', message: 'This kind of change is not known.' };
   if (!deviceMayEmit(type)) return { opId, state: 'failed', code: 'forbidden', message: 'Only Yuhshi can make this change.' };
+  // Events named in the contract before their server rules exist are refused, so nothing a phone sends with them
+  // (a comment's words, say) can reach the permanent log unchecked. Each type leaves this list with its handler.
+  if (AWAITING_HANDLER.has(type)) return { opId, state: 'failed', code: 'invalid', message: 'This is not available yet. It comes with an update to Yuhshi.' };
   if (requiresAgeCheck(type)) {
     const me = (await tx.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
     if (!me?.real_name || !me.display_name) {

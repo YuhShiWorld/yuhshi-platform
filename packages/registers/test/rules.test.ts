@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
 import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges, create } from '../src/index';
+import { video } from '../src/video';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 import { imageScan } from '../src/scan';
 import licences from '../../../registers/licences.v1.json';
 
-const allRegisters = { photos, crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
+const allRegisters = { video, photos, crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
 describe('rule "names"', () => {
   it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {

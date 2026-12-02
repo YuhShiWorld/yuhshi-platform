@@ -44,6 +44,15 @@ export const eventCatalog = {
   'consent.withdrawn': { version: 1, origin: 'device', module: 'social', description: 'A person withdrew a consent.' },
   'media.saved': { version: 1, origin: 'server', module: 'social', description: 'A person in an exchange chose to keep a photo, voice note or video beyond 90 days (G9). Kept only when everyone in it saves it.' },
   'exchange.media_expired': { version: 1, origin: 'server', module: 'social', description: 'Exchange media was deleted from servers after 90 days because it was not saved by both people (G9).' },
+  'video.submitted': { version: 1, origin: 'device', module: 'social', description: 'A person posted a Glint, Yarn or Lesson (L28); it is checked before anyone sees it. Records the format and who may see it, never the title, words, captions or the video.' },
+  'video.posted': { version: 1, origin: 'server', module: 'social', description: "A video passed Yuhshi's own checks (and a person's review where needed) and became visible to the people its owner chose." },
+  'video.visibility_changed': { version: 1, origin: 'device', module: 'social', description: 'The owner changed who may see a video (everyone, connected people or only me).' },
+  'video.deleted': { version: 1, origin: 'device', module: 'social', description: "The owner deleted a video; it leaves viewers' sets and downloads at their next sync." },
+  'video.removed': { version: 1, origin: 'server', module: 'safety', description: 'A video was refused by the checks or removed by a decision, with the rule; the owner may appeal.' },
+  'video.reacted': { version: 1, origin: 'device', module: 'social', description: 'A person gave a private reaction to a video; only the creator sees it, never as a public count.' },
+  'video.commented': { version: 1, origin: 'device', module: 'social', description: 'A person commented on a video. The words stay with the video under its rules; the log records only that a comment was made.' },
+  'keep_up.started': { version: 1, origin: 'device', module: 'social', description: "A person chose to keep up with someone's videos. Private both ways: no public list or number." },
+  'keep_up.stopped': { version: 1, origin: 'device', module: 'social', description: "A person stopped keeping up with someone's videos, silently." },
   'stamp.awarded': { version: 1, origin: 'server', module: 'social', description: 'A passport stamp was awarded after validation.' },
   'phrase.saved': { version: 1, origin: 'device', module: 'social', description: 'A phrase was saved to the phrasebook.' },
   'profile.cover_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose their cover (photo, Yuhshi cover or none) and their Yuhshi cover parts. Never the photo itself (L26).' },
@@ -178,7 +187,7 @@ export function deviceMayEmit(type: string): boolean {
  * Device events that reach another person. None is accepted until the account has passed one
  * highly effective age check (Master Blueprint L4, S2): self-declaration never opens contact.
  */
-export const contactEvents = ['exchange.requested', 'exchange.accepted', 'exchange.turn', 'consent.given'] as const satisfies readonly EventType[];
+export const contactEvents = ['exchange.requested', 'exchange.accepted', 'exchange.turn', 'consent.given', 'video.submitted', 'video.commented', 'video.reacted'] as const satisfies readonly EventType[];
 
 export function requiresAgeCheck(type: string): boolean {
   return (contactEvents as readonly string[]).includes(type);
