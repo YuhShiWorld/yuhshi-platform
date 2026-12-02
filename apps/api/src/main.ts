@@ -1,6 +1,8 @@
 /** Starts the API. DATABASE_URL selects PostgreSQL; without it a temporary in-memory database is used (laptop only). */
 import { migrate, pgliteDb, postgresDb } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
+import { dbFingerprintStore } from './fingerprint-store';
 import { buildServer } from './server';
 
 const url = process.env.DATABASE_URL;
@@ -12,9 +14,13 @@ if (!url && production) throw new Error('DATABASE_URL is required in production'
 if (production) throw new Error('Real providers are not connected yet: production start is blocked until they are (L4).');
 const db = url ? postgresDb(url) : await pgliteDb();
 await migrate(db);
+// Yuhshi's own image scan service (L26): every picture is checked on Yuhshi's servers, never by an outside service.
+const imageScan = new YuhshiImageScanner(dbFingerprintStore(db));
+const awaiting = scanAwaiting(imageScan);
+if (production && awaiting.length) throw new Error(`The image scan service does not yet cover: ${awaiting.join(', ')} (registers/image-scan.v1.json, awaiting).`);
 const app = await buildServer({
   db,
-  providers: { email: new TestEmailProvider(), ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider() },
+  providers: { email: new TestEmailProvider(), ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan },
   siteOrigin: process.env.SITE_ORIGIN ?? 'https://yuhshi.com',
   environment: process.env.YUHSHI_PARTNER_ENV === 'live' ? 'live' : 'test',
   ownerUserIds: (process.env.YUHSHI_OWNER_USER_IDS ?? '').split(',').filter(Boolean),
@@ -22,4 +28,6 @@ const app = await buildServer({
 });
 // The 90-day media rule (G9) runs every hour; it is safe to run twice.
 setInterval(() => void app.jobs.expireMedia().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+// Pictures left Checking while the scan service was busy or down are scanned again every minute.
+setInterval(() => void app.jobs.rescanPhotos().catch((err) => app.log.error(err)), 60 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

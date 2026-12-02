@@ -97,6 +97,10 @@
   {
    "id": "photos",
    "rule": "Profile and cover photos are checked before anyone else sees them, seen by connected people unless the owner chooses otherwise, never by blocked people, signed-out visitors, search engines or YuhAPI, never used to match, rank, recognise faces or check age, stripped of location and device data, and deleted when replaced or removed."
+  },
+  {
+   "id": "image-scan",
+   "rule": "Every picture is checked by Yuhshi's own scan service on Yuhshi's servers, never an outside service: rebuilt as clean WebP from its pixels, matched against fingerprint lists, and checked for content, hidden text and copies of the Yuhshi brand; anything a check cannot yet cover is listed as awaiting, and production does not start while the list is not empty."
   }
  ]
 }

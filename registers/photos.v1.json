@@ -200,7 +200,8 @@
         "serious": true
       }
     },
-    "partnerDown": "the picture waits as Checking and is never shown unchecked"
+    "partnerDown": "the picture waits as Checking and is never shown unchecked",
+    "service": "Yuhshi's image scan service: its models, readers, thresholds and fingerprint lists are in registers/image-scan.v1.json (server only)."
   },
   "accepted": {
     "types": [

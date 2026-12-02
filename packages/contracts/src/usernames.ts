@@ -52,7 +52,8 @@ const reserved = new Set<string>([...data.reserved, ...data.countryWords]);
 const endings = new Set<string>(data.endings);
 
 /** Other apps and payment services: a username may not point people off Yuhshi. */
-const offPlatform = ['whatsapp', 'telegram', 'snapchat', 'instagram', 'tiktok', 'wechat', 'paypal', 'venmo', 'cashapp', 'zelle', 'onlyfans', 'discord', 'skype', 'viber', 'signalapp', 'facebook', 'messenger'];
+/** Other apps and payment services people use to take contact or money off Yuhshi (usernames and picture text). */
+export const OFF_PLATFORM_APPS = ['whatsapp', 'telegram', 'snapchat', 'instagram', 'tiktok', 'wechat', 'paypal', 'venmo', 'cashapp', 'zelle', 'onlyfans', 'discord', 'skype', 'viber', 'signalapp', 'facebook', 'messenger'];
 
 /** Look-alike letters (section 2.5): a name that becomes a reserved word through these is held for review. */
 const lookAlikes: Array<[RegExp, string]> = [
@@ -106,7 +107,7 @@ export function checkUsername(input: string, blockedWords: readonly string[] = [
   const b = bare(name);
   if (isReservedForm(b)) return { ok: false, reason: 'reserved' };
   if ((b.match(/\d/g) ?? []).length >= 7) return { ok: false, reason: 'notAllowed' };
-  if (offPlatform.some((w) => b.includes(w))) return { ok: false, reason: 'notAllowed' };
+  if (OFF_PLATFORM_APPS.some((w) => b.includes(w))) return { ok: false, reason: 'notAllowed' };
   if (blockedWords.some((w) => w.length > 0 && b.includes(bare(w.toLowerCase())))) return { ok: false, reason: 'notAllowed' };
 
   const s = skeleton(name);
