@@ -33,6 +33,8 @@ export const idPrefixes = {
   media: 'med',
   photo: 'pho',
   case: 'cas',
+  video: 'vid',
+  comment: 'cmt',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

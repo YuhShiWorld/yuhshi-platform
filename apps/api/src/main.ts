@@ -41,4 +41,5 @@ setInterval(() => void app.jobs.expireExchanges().catch((err) => app.log.error(e
 setInterval(() => void app.jobs.rescanPhotos().catch((err) => app.log.error(err)), 60 * 1000).unref();
 // Video turns wait Checking until their frames are scanned; checked every 5 seconds.
 setInterval(() => void app.jobs.checkVideos().catch((err) => app.log.error(err)), 5 * 1000).unref();
+setInterval(() => void app.jobs.checkVideoPosts().catch((err) => app.log.error(err)), 5 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

@@ -187,7 +187,7 @@ describe('video and sign-language turns (W6.4, L27)', () => {
     expect((await app.jobs.expireMedia()).removed).toBe(0);
   });
 
-  it('refuses video events until their server rules exist, so no words can reach the permanent log (L28)', async () => {
+  it('refuses video events that don\'t fit their rules, so no words can reach the permanent log (L28)', async () => {
     const { ama } = await paired();
     const subject = newId('media');
     for (const type of ['video.submitted', 'video.commented', 'video.reacted', 'keep_up.started']) {

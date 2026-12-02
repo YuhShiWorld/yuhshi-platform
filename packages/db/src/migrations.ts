@@ -575,6 +575,95 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE exchange_turns ADD COLUMN signed boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    id: '023_video_posts',
+    sql: `
+      -- YuhGlints and YuhYarns (L28). Copies made on the phone, cleaned on the server, checked frame by frame before
+      -- anyone sees them; a person reviews a new account's first 3 public videos and anything a check holds.
+      CREATE TABLE video_uploads (
+        id           text        PRIMARY KEY,
+        owner_id     text        NOT NULL REFERENCES users(id),
+        format       text        NOT NULL,
+        copy         text        NOT NULL,
+        storage_key  text        NOT NULL,
+        content_type text        NOT NULL,
+        bytes        bigint      NOT NULL,
+        seconds      real        NOT NULL,
+        width        integer     NOT NULL,
+        height       integer     NOT NULL,
+        created_at   timestamptz NOT NULL,
+        used_by      text
+      );
+      CREATE TABLE video_posts (
+        id              text        PRIMARY KEY,
+        owner_id        text        NOT NULL REFERENCES users(id),
+        format          text        NOT NULL,
+        status          text        NOT NULL,
+        visibility      text        NOT NULL,
+        comments        text        NOT NULL,
+        hold_comments   boolean     NOT NULL DEFAULT false,
+        open_to_requests boolean    NOT NULL DEFAULT false,
+        title           text,
+        description     text,
+        language        text,
+        country         text,
+        seconds         real        NOT NULL,
+        width           integer     NOT NULL,
+        height          integer     NOT NULL,
+        copies          jsonb       NOT NULL,
+        cover_key       text,
+        rule            text,
+        reason          text,
+        scanned_by      text,
+        scan_attempts   integer     NOT NULL DEFAULT 0,
+        reviewed_by     text,
+        appealed        boolean     NOT NULL DEFAULT false,
+        removed_at      timestamptz,
+        created_at      timestamptz NOT NULL,
+        posted_at       timestamptz,
+        deleted_at      timestamptz
+      );
+      CREATE INDEX video_posts_feed ON video_posts (format, posted_at) WHERE status = 'posted';
+      CREATE INDEX video_posts_owner ON video_posts (owner_id, created_at);
+      CREATE TABLE video_reactions (
+        video_id text NOT NULL REFERENCES video_posts(id),
+        user_id  text NOT NULL REFERENCES users(id),
+        kind     text NOT NULL,
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (video_id, user_id)
+      );
+      CREATE TABLE video_comments (
+        id       text PRIMARY KEY,
+        video_id text NOT NULL REFERENCES video_posts(id),
+        user_id  text NOT NULL REFERENCES users(id),
+        words    text NOT NULL,
+        status   text NOT NULL,
+        at       timestamptz NOT NULL
+      );
+      CREATE INDEX video_comments_video ON video_comments (video_id, at);
+      -- Keep up with: private both ways, no public list or number.
+      CREATE TABLE keep_up (
+        user_id    text NOT NULL REFERENCES users(id),
+        creator_id text NOT NULL REFERENCES users(id),
+        at         timestamptz NOT NULL,
+        PRIMARY KEY (user_id, creator_id)
+      );
+      -- Viewing history: used only to make sets, kept 90 days, seen, paused and cleared by the person.
+      CREATE TABLE video_views (
+        user_id  text NOT NULL REFERENCES users(id),
+        video_id text NOT NULL REFERENCES video_posts(id),
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (user_id, video_id)
+      );
+      CREATE TABLE video_hidden (
+        user_id  text NOT NULL REFERENCES users(id),
+        target   text NOT NULL,
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (user_id, target)
+      );
+      ALTER TABLE users ADD COLUMN video_history_paused boolean NOT NULL DEFAULT false;
+    `,
+  },
 
 
 

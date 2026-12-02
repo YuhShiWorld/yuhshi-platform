@@ -20,6 +20,7 @@ import { rescanPhotos } from './modules/photos';
 import { caseTimers, casesModule } from './modules/cases';
 import { exchangesModule, expireExchanges, pairExchanges } from './modules/exchanges';
 import { checkVideos } from './modules/videos';
+import { checkVideoPosts, postsModule } from './modules/posts';
 
 /** Scheduled work the API runs (hourly in production; tests call it directly). */
 export interface YuhshiJobs {
@@ -34,6 +35,7 @@ export interface YuhshiJobs {
   expireExchanges(): Promise<{ ended: number; wordsRemoved: number }>;
   /** Video turns still Checking: frames sampled and scanned (every few seconds). */
   checkVideos(): Promise<{ checked: number; waiting: number }>;
+  checkVideoPosts(): Promise<{ checked: number; waiting: number }>;
 }
 
 declare module 'fastify' {
@@ -133,6 +135,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(picturesModule(ctx));
   await app.register(casesModule(ctx));
   await app.register(exchangesModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx) } satisfies YuhshiJobs);
+  await app.register(postsModule(ctx));
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx) } satisfies YuhshiJobs);
   return app;
 }

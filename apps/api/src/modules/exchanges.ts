@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
@@ -233,9 +233,23 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
   return { refused: refused(opId, 'invalid', 'This kind of change is not known.') };
 }
 
+/** Sends a stored video privately, in the parts a player asks for (to start quickly and to seek). */
+export function sendVideo(req: FastifyRequest, reply: FastifyReply, file: { bytes: Uint8Array; contentType: string }) {
+  reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').header('accept-ranges', 'bytes');
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+  const total = file.bytes.length;
+  if (range && (range[1] || range[2])) {
+    const start = range[1] ? Number(range[1]) : Math.max(0, total - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), total - 1) : total - 1;
+    if (start >= total || start > end) return reply.status(416).header('content-range', `bytes */${total}`).send();
+    return reply.status(206).header('content-range', `bytes ${start}-${end}/${total}`).send(Buffer.from(file.bytes.subarray(start, end + 1)));
+  }
+  return reply.send(Buffer.from(file.bytes));
+}
+
 /** Adding pictures and videos waits while a person reviews an escalated picture or video of this account. */
 export async function pausedForReview(db: Db, userId: string): Promise<boolean> {
-  const p = await db.query("SELECT 1 FROM profile_photos WHERE user_id = $1 AND status = 'escalated' UNION ALL SELECT 1 FROM media_items WHERE owner_id = $1 AND status = 'escalated' LIMIT 1", [userId]);
+  const p = await db.query("SELECT 1 FROM profile_photos WHERE user_id = $1 AND status = 'escalated' UNION ALL SELECT 1 FROM media_items WHERE owner_id = $1 AND status = 'escalated' UNION ALL SELECT 1 FROM video_posts WHERE owner_id = $1 AND status = 'escalated' LIMIT 1", [userId]);
   return p.length > 0;
 }
 
@@ -556,17 +570,7 @@ export function exchangesModule(ctx: AppContext) {
       if (!m || !(m.status === 'shown' || (m.owner_id === userId && m.status === 'checking'))) return missing();
       const file = await ctx.files.get(m.storage_key);
       if (!file) return missing();
-      reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').header('accept-ranges', 'bytes');
-      // Players ask for parts of the file to start quickly and to seek.
-      const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
-      const total = file.bytes.length;
-      if (range && (range[1] || range[2])) {
-        const start = range[1] ? Number(range[1]) : Math.max(0, total - Number(range[2]));
-        const end = range[1] && range[2] ? Math.min(Number(range[2]), total - 1) : total - 1;
-        if (start >= total || start > end) return reply.status(416).header('content-range', `bytes */${total}`).send();
-        return reply.status(206).header('content-range', `bytes ${start}-${end}/${total}`).send(Buffer.from(file.bytes.subarray(start, end + 1)));
-      }
-      return reply.send(Buffer.from(file.bytes));
+      return sendVideo(req, reply, file);
     });
 
     // Languages a person chooses to show, for Shared language (at most five; shown only inside an exchange).
