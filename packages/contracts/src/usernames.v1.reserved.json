@@ -77,6 +77,8 @@
   "gifts",
   "giftshop",
   "giving",
+  "glint",
+  "glints",
   "guidelines",
   "heartripple",
   "hello",
@@ -94,6 +96,8 @@
   "lawenforcement",
   "learn",
   "legal",
+  "lesson",
+  "lessons",
   "letter",
   "licenses",
   "licensing",
@@ -193,6 +197,8 @@
   "world",
   "worldlet",
   "www",
+  "yarn",
+  "yarns",
   "yuh",
   "yuhads",
   "yuhapi",
@@ -207,10 +213,12 @@
   "yuhfaq",
   "yuhfiles",
   "yuhflow",
+  "yuhglints",
   "yuhid",
   "yuhinsights",
   "yuhlearn",
   "yuhledger",
+  "yuhlessons",
   "yuhletter",
   "yuhmarket",
   "yuhopportunity",
@@ -236,7 +244,8 @@
   "yuhtools",
   "yuhvote",
   "yuhwallet",
-  "yuhwork"
+  "yuhwork",
+  "yuhyarns"
  ],
  "addressWords": [
   "about",
@@ -390,6 +399,14 @@
   "wingwreath",
   "wishbridge",
   "worldlet"
+ ],
+ "videoWords": [
+  "glint",
+  "glints",
+  "lesson",
+  "lessons",
+  "yarn",
+  "yarns"
  ],
  "countryWords": [
   "ad",

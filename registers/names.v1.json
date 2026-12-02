@@ -33,6 +33,9 @@
     { "name": "YuhSurvey", "kind": "service", "plainWord": "Surveys", "description": "Answer or run opt-in surveys, paid where offered.", "spoken": { "respelling": "You-survey", "ipa": "/ˈjuː.sɜː.veɪ/" }, "mark": null, "similarGroup": "community" },
     { "name": "YuhVote", "kind": "service", "plainWord": "Community Voting", "description": "Have your say in community decisions.", "spoken": { "respelling": "You-vote", "ipa": "/ˈjuː.vəʊt/" }, "mark": null, "similarGroup": "community" },
     { "name": "YuhLetter", "kind": "service", "plainWord": "Newsletter", "description": "News and new countries from Yuhshi, sent like a postcard.", "spoken": { "respelling": "You-letter", "ipa": "/ˈjuː.lɛt.ə/" }, "mark": null },
+    { "name": "YuhGlints", "kind": "service", "plainWord": "Short Videos", "description": "Quick videos up to 90 seconds, watched in sets that end.", "spoken": { "respelling": "You-glints", "ipa": "/ˈjuː.ɡlɪnts/" }, "mark": null, "similarGroup": "video" },
+    { "name": "YuhYarns", "kind": "service", "plainWord": "Story Videos", "description": "Stories and talk up to 3 minutes, from people around the world.", "spoken": { "respelling": "You-yarns", "ipa": "/ˈjuː.jɑːnz/" }, "mark": null, "similarGroup": "video" },
+    { "name": "YuhLessons", "kind": "service", "plainWord": "Video Lessons", "description": "Free lessons and tutorials up to 10 minutes, inside Learning.", "spoken": { "respelling": "You-lessons", "ipa": "/ˈjuː.lɛs.ənz/" }, "mark": null, "similarGroup": "video" },
 
     { "name": "Yuhshi Solo", "kind": "plan", "plainWord": "Personal Plans", "description": "Free, Plus, Pro and Max for one person.", "spoken": { "respelling": "You-she solo", "ipa": "/ˈjuː.ʃi ˈsəʊ.ləʊ/" }, "mark": null },
     { "name": "Yuhshi Home", "kind": "plan", "plainWord": "Household Plan", "description": "Plus for up to six adults in one home.", "spoken": { "respelling": "You-she home", "ipa": "/ˈjuː.ʃi həʊm/" }, "mark": null },

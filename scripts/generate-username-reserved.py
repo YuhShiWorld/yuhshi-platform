@@ -25,14 +25,9 @@ assert len(CODES) == 195, len(CODES)
 # Words that may not appear anywhere in a username (impersonation of the company and its products).
 BRAND_WORDS = ["yuhshi", "cruxomni", "lynkomni"]
 
-YUH_NAMES = [
-    "YuhWork", "YuhMarket", "YuhLearn", "YuhStudio", "YuhEvents", "YuhBusiness", "YuhExplore", "YuhAds",
-    "YuhCampaign", "YuhTools", "YuhInsights", "YuhID", "YuhChat", "YuhAssist", "YuhFlow", "YuhPay",
-    "YuhWallet", "YuhOpportunity", "YuhSafe", "YuhSearch", "YuhFiles", "YuhSupport", "YuhFAQ", "YuhDev",
-    "YuhAPI", "YuhPartners", "YuhSurvey", "YuhVote", "YuhLetter",
-    # Internal names (never shown, always reserved)
-    "YuhLedger", "YuhStat", "YuhControl", "YuhReach",
-]
+# Every Yuh name in the names register (L1), plus the internal names (never shown, always reserved).
+_names = json.loads((ROOT / "registers/names.v1.json").read_text())
+YUH_NAMES = [n["name"] for n in _names["names"] if n["kind"] in ("division", "service")] + [n["name"] for n in _names["internal"]]
 PLANS = ["solo", "home", "org", "addon", "lite", "free", "plus", "pro", "max", "team", "business", "enterprise",
          "yuhshisolo", "yuhshihome", "yuhshiorg", "yuhshiaddon", "yuhshilite"]
 RETIRED = ["yuhshiboost", "yuhshioffice", "plusfamily", "yuhshiads"]
@@ -67,6 +62,11 @@ ADDRESS_WORDS += [c["address"].split("@")[0].split("+")[0].replace("-", "")
 # Giving (L25): every gift name, plus the words of the Giving feature, so no account can pose as a gift or the Gift Shop.
 _gifts = json.loads((ROOT / "registers/gifts.v1.json").read_text())
 GIFT_WORDS = [g["id"] for g in _gifts["gifts"]] + ["gift", "gifts", "giving", "giftshop", "giftcircle", "giftcircles"]
+
+# Video (L28): the format words and their single items (glints, glint, yarns, yarn, lessons, lesson), read from the
+# video register, so no account can pose as a Yuhshi video format.
+_video = json.loads((ROOT / "registers/video.v1.json").read_text())
+VIDEO_WORDS = [f["id"] for f in _video["formats"]] + [f["item"].split(" ", 1)[1].lower() for f in _video["formats"]]
 
 # Web-address endings that are refused at the end of a username.
 GENERIC_ENDINGS = ["com", "net", "org", "app", "io", "co", "ai", "dev", "info", "biz", "xyz", "me", "tv", "cc",
@@ -104,7 +104,7 @@ country_words.discard("")
 endings = sorted(set(GENERIC_ENDINGS) | {c.lower() for c in CODES} | {"uk", "eu"})
 reserved = sorted(
     ({n.lower() for n in YUH_NAMES} | set(PLANS) | set(RETIRED) | set(CORE) | set(LYNK) | set(STAFF)
-     | set(ADDRESS_WORDS) | set(BRAND_WORDS) | set(GIFT_WORDS)) - {""}
+     | set(ADDRESS_WORDS) | set(BRAND_WORDS) | set(GIFT_WORDS) | set(VIDEO_WORDS)) - {""}
 )
 
 out = {
@@ -114,6 +114,7 @@ out = {
     "reserved": reserved,
     "addressWords": sorted(set(ADDRESS_WORDS)),
     "giftWords": sorted(set(GIFT_WORDS)),
+    "videoWords": sorted(set(VIDEO_WORDS)),
     "countryWords": sorted(country_words),
     "endings": endings,
 }
