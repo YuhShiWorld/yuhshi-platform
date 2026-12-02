@@ -45,6 +45,16 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Yuhshi adds a photo to your gallery only when you tap Save to phone.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
       "./plugins/install-location.js"
     ]
   }

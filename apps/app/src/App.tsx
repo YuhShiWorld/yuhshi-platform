@@ -21,6 +21,7 @@ import { AppProvider, useApp } from './context';
 const SignIn = lazy(() => import('./screens/SignIn').then((m) => ({ default: m.SignIn })));
 import { Shell } from './screens/Shell';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
+import { SaveHost } from './save/save';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
   const initial = useMemo(() => readSettings(platform), [platform]);
@@ -90,6 +91,7 @@ function Root({ ready }: { ready: boolean }) {
         {body}
       </View>
       {hidden ? <NeutralScreen /> : null}
+      {snap.status === 'signed-in' ? <SaveHost /> : null}
     </View>
   );
 }

@@ -72,3 +72,12 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | A rights holder without an account can't reach anyone | Rights holders | The form is open from the sign-in page, and copyright@ and lawenforcement@ mail turns into cases |
 | Someone signs in on a shared phone and the next person sees their account | Members on shared or borrowed phones | "Whose phone is this?" on sign-in; a shared phone gets a 12-hour session that ends when the browser closes, and the way in is not remembered; the choice is asked again each time |
 | Losing a notice offline | Rights holders and members | Notices need a connection and say so; nothing is sent or kept half-done |
+
+## Safety risk assessment (S1): Save to phone (L27, W6.3)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Someone saves another member's photo without their say | Members | The person who sent a photo decides, per photo, whether the other person may save it (off by default) and can change it later; the screen says files already saved can't be pulled back |
+| Saved files reveal location or identity | Members | The saved file is drawn fresh from Yuhshi's rebuilt copy (no location, device or account data); only a visible @username, which is the creator's own |
+| Reposting as someone else's | Creators | The still Orbit Mark and @username are on by default; only a person's own photo can go without them |
+| Gallery access abused | Members | Add-only permission on phones (Yuhshi never reads the gallery to save); the capture lives in the cache only until it is in the gallery |

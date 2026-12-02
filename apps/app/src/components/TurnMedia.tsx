@@ -6,8 +6,9 @@ import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAud
 import type { WordKey } from '@yuhshi/i18n';
 import { exchanges, photos } from '@yuhshi/registers';
 import { parts, radius, space } from '@yuhshi/tokens';
-import { Button, Text, useTheme } from '@yuhshi/ui';
+import { Button, Check, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { savePhoto } from '../save/save';
 
 /**
  * Photo and voice turns (W6.2). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
@@ -134,8 +135,40 @@ export function VoiceButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
   );
 }
 
+/**
+ * Save to phone (L27): Yuhshi's copy with the still Orbit Mark and the creator's @username. Only a person's own photo
+ * may go without the mark; someone else's is offered only when they allowed saving it.
+ */
+export function SavePhotoButton({ uri, username, own }: { uri: string; username: string | null; own: boolean }) {
+  const { w } = useApp();
+  const headers = useAuthHeaders();
+  const [mark, setMark] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <View style={{ gap: space.xs }}>
+      {own ? <Check flush label={w.t('save.mark')} checked={mark} onChange={setMark} testID="save-mark" /> : null}
+      <Button
+        size="sm"
+        variant="secondary"
+        icon="download"
+        label={w.t('save.button')}
+        loading={busy}
+        onPress={async () => {
+          setBusy(true);
+          const r = await savePhoto({ uri, ...(headers ? { headers } : {}), username, mark: own ? mark : true, rtl: w.dir === 'rtl' });
+          setBusy(false);
+          setNote(w.t(r === 'saved' ? 'save.saved' : r === 'denied' ? 'save.denied' : 'save.failed'));
+        }}
+        testID="save-photo"
+      />
+      {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+    </View>
+  );
+}
+
 /** A photo in a turn: the picture once Yuhshi has shown it, otherwise an honest "Checking". */
-export function TurnPhoto({ exchangeId, photo }: { exchangeId: string; photo: { id: string; status: 'shown' | 'checking' | 'refused' } }) {
+export function TurnPhoto({ exchangeId, photo, canSave, own, username }: { exchangeId: string; photo: { id: string; status: 'shown' | 'checking' | 'refused' }; canSave?: boolean; own?: boolean; username?: string | null }) {
   const { w, platform, lite } = useApp();
   const { colors } = useTheme();
   const headers = useAuthHeaders();
@@ -149,12 +182,15 @@ export function TurnPhoto({ exchangeId, photo }: { exchangeId: string; photo: { 
   const width = lite ? KIND.maxSidePxLite : KIND.maxSidePx / 2;
   const uri = `${platform.apiBase}/v1/exchanges/${exchangeId}/photos/${photo.id}?w=${width}`;
   return (
+    <View style={{ gap: space.sm }}>
     <Image
       source={{ uri, ...(headers ? { headers } : {}) }}
       accessibilityLabel={w.t('turn.photoLabel')}
       resizeMode="contain"
       style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.background.secondary }}
     />
+    {canSave ? <SavePhotoButton uri={`${platform.apiBase}/v1/exchanges/${exchangeId}/photos/${photo.id}?w=${KIND.maxSidePx}`} username={username ?? null} own={Boolean(own)} /> : null}
+    </View>
   );
 }
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges, create } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 import { imageScan } from '../src/scan';
 import licences from '../../../registers/licences.v1.json';
@@ -762,5 +762,15 @@ describe('rule "exchanges" (sections 6 to 9, 14, 20; L4, G9)', () => {
     expect(exchanges.stamps.origin).toBe('server');
     expect(exchanges.retention.turnDays).toBe(90);
     expect(exchanges.stamps.rule).toMatch(/never ranked, never shown as a count/);
+  });
+});
+
+describe('rule "create" (L27, L22)', () => {
+  it('keeps the Orbit Mark at the locked size and lets only a person’s own photo go without it', () => {
+    expect([create.mark.sizeOfShorterSide, create.mark.minPx, create.mark.maxPx]).toEqual([0.07, 40, 120]);
+    expect(create.mark.photos).toMatch(/only theirs/);
+    expect(create.mark.videos).toMatch(/never off/);
+    expect(create.save.never).toEqual(expect.arrayContaining(['location', 'device', 'account id', 'hidden tracking']));
+    expect(create.save.others).toMatch(/allowed saving for that item/);
   });
 });

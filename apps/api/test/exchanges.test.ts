@@ -255,6 +255,15 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     expect(JSON.stringify(await readStream(db, a))).not.toContain(ok.id);
   });
 
+  it('lets only the sender decide whether the other person may save a turn (L27)', async () => {
+    const { ama, ana, a } = await paired();
+    expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Lagos at dawn', saveOk: true })).toMatchObject({ state: 'delivered' });
+    expect((await mine(ana.sessionToken))[0]!.turns[0].saveOk).toBe(true);
+    expect(await op(ana.sessionToken, 'consent.withdrawn', a, { about: 'save', exchangeId: a, step: 'share' })).toMatchObject({ state: 'failed' });
+    expect(await op(ama.sessionToken, 'consent.withdrawn', a, { about: 'save', exchangeId: a, step: 'share' })).toMatchObject({ state: 'delivered' });
+    expect((await mine(ana.sessionToken))[0]!.turns[0].saveOk).toBe(false);
+  });
+
   it('takes a voice note of a known type and size, and keeps it with the 90-day media rule', async () => {
     const { ama, ana, a } = await paired();
     const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(4000, 7)]).toString('base64');

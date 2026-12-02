@@ -289,3 +289,7 @@ import exchangesRegister from '../../../registers/exchanges.v1.json';
 export const exchanges = exchangesRegister;
 export type ExchangeLength = (typeof exchangesRegister.lengths)[number]['id'];
 export type MatchingMode = (typeof exchangesRegister.matching.modes)[number]['id'];
+
+import createRegister from '../../../registers/create.v1.json';
+/** Create and Save (L27): the Orbit Mark on saved files, what may be saved and how (rule "create"). */
+export const create = createRegister;

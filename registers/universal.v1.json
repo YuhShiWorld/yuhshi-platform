@@ -113,6 +113,10 @@
   {
    "id": "exchanges",
    "rule": "A Yuhshi pairs only two people who both asked (or a Passport Friend who says yes), never blocked people, the same person twice in 30 days, or anyone without names and the age check; turns follow Share, Try, Switch, Connect with no timer; turn words are kept 90 days and never in the event log; stamps are awarded only by the server for a completed exchange, once per country, with no counts, streaks or rankings."
+  },
+  {
+   "id": "create",
+   "rule": "Saved photos carry the still Orbit Mark from the locked emblem (7% of the shorter side, 40 to 120 px, inside the safe zone), switchable off only for a person's own photo; saved videos always carry the moving mark; anything another member sent is saved only with their yes for that item; saved files carry no location, device, account id or tracking."
   }
  ]
 }
