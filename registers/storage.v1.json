@@ -318,6 +318,32 @@
    "sharedDevice": "cleared at sign-out"
   },
   {
+   "name": "yuh_save_tmp",
+   "where": "cache",
+   "platforms": [
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "create",
+   "kind": "essential",
+   "purpose": {
+    "en": "A photo you chose to save, with the Yuhshi mark, for the moment it takes to add it to your gallery. Made only when you tap Save to phone."
+   },
+   "keepsFor": "until it is in your gallery",
+   "sizeBudget": 1048576,
+   "sizeBudgetLite": 1048576,
+   "clearedWhen": [
+    "sent",
+    "sign-out"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
    "name": "yuh_prefs",
    "where": "local-storage",
    "platforms": [
@@ -548,6 +574,15 @@
    ],
    "change": {
     "en": "Added: a voice note you are recording for a Yuhshi, kept only until it is sent. Photos and voice notes in Yuhshis now use the exchange media space."
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "items": [
+    "yuh_save_tmp"
+   ],
+   "change": {
+    "en": "Added: a photo you save to your phone, held only while it is added to your gallery."
    }
   }
  ],

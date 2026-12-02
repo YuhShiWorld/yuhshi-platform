@@ -118,6 +118,16 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     return { payload: { length, matching, ...(prompt ? { prompt } : {}), ...(askedTo ? { to: askedTo } : {}) } };
   }
 
+  if ((type === 'consent.given' || type === 'consent.withdrawn') && payload.about === 'save') {
+    // Create and Save (L27): only the sender of a turn decides whether the other person may save it.
+    const x = await exchangeFor(tx, String(payload.exchangeId ?? ''));
+    const step = String(payload.step ?? '');
+    if (!x || (x.asker_id !== userId && x.partner_id !== userId)) return { refused: unavailable(opId) };
+    const r = await tx.query('UPDATE exchange_turns SET save_ok = $4 WHERE exchange_id = $1 AND user_id = $2 AND step = $3 RETURNING step', [x.id, userId, step, type === 'consent.given']);
+    if (!r.length) return { refused: refused(opId, 'invalid', 'This turn is not yours.') };
+    return { payload: { about: 'save', exchangeId: x.id, step } };
+  }
+
   if (type === 'consent.given' || type === 'consent.withdrawn') {
     if (payload.about !== exchanges.connect.consent) return { refused: refused(opId, 'invalid', 'This kind of yes is not known.') };
     const x = await exchangeFor(tx, String(payload.exchangeId ?? ''));
@@ -194,7 +204,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     // Each step waits for the one it answers: a try needs the other person's share.
     const needs = step === 'try' ? [role === 'asker' ? 'partner' : 'asker', 'share'] : role === 'partner' ? ['asker', 'share'] : null;
     if (needs && !has(needs[0]!, needs[1]!)) return { refused: refused(opId, 'conflict', 'Wait for their share first. We will tell you when it arrives.') };
-    await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after, photo_id, media_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [
+    await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after, photo_id, media_id, save_ok) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [
       x.id,
       userId,
       step,
@@ -204,6 +214,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       new Date(now.getTime() + exchanges.retention.turnDays * DAY).toISOString(),
       photo,
       voice,
+      payload.saveOk === true,
     ]);
     if (done.length + 1 >= ORDER.length) await complete(ctx, tx, x, now);
     else await tx.query('UPDATE exchanges SET due_at = $2 WHERE id = $1', [x.id, new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
@@ -338,8 +349,8 @@ export function exchangesModule(ctx: AppContext) {
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
         const turns = blocked
           ? []
-          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null }>(
-              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean }>(
+              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok
                  FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id WHERE t.exchange_id = $1 ORDER BY t.created_at`,
               [x.id],
             );
@@ -372,6 +383,8 @@ export function exchangesModule(ctx: AppContext) {
             // The other person sees a photo only once Yuhshi's scan has shown it; held or refused stays "checking" for them.
             photo: t.photo_id ? { id: t.photo_id, status: t.photo_status === 'shown' ? 'shown' : t.user_id === userId ? (t.photo_status === 'refused' ? 'refused' : 'checking') : 'checking' } : null,
             voice: t.media_id ? { id: t.media_id } : null,
+            // Whether the other person may save this turn's photo (the sender decides, L27).
+            saveOk: t.save_ok,
           })),
           next,
           keepInTouch: { mine: yes.includes(userId), mutual: yes.length === 2 },

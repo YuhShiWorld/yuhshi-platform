@@ -548,7 +548,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
         PRIMARY KEY (exchange_id, user_id)
       );
     `,
+  },  {
+    id: '021_save_ok',
+    sql: `
+      -- Create and Save (L27): the person who sent a turn says whether the other person may save it.
+      ALTER TABLE exchange_turns ADD COLUMN save_ok boolean NOT NULL DEFAULT false;
+    `,
   },
+
 
 
 ];

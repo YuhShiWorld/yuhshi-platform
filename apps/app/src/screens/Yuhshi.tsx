@@ -17,7 +17,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string } | null };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string } | null; saveOk?: boolean };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -233,8 +233,9 @@ function nameOf(p: Person | null): string {
 }
 
 export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
-  const { w, session } = useApp();
+  const { w, session, snap } = useApp();
   const [words, setWords] = useState('');
+  const [saveOk, setSaveOk] = useState(false);
   const [card, setCard] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -247,7 +248,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   async function send(step: 'share' | 'try') {
     if (!words.trim() && !card && !photo && !voice) return setProblem(w.t('yuhshi.sendFirst'));
     setProblem(null);
-    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo } : {}), ...(voice ? { voice } : {}) })) {
+    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}) })) {
       setSent(step);
       setWords('');
       setCard(null);
@@ -281,7 +282,24 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             </Text>
             {t.words ? <Text variant="body.primary">{t.words}</Text> : null}
             {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
-            {t.photo ? <TurnPhoto exchangeId={x.id} photo={t.photo} /> : null}
+            {t.photo ? (
+              <TurnPhoto
+                exchangeId={x.id}
+                photo={t.photo}
+                own={t.by === 'me'}
+                canSave={t.by === 'me' || Boolean(t.saveOk)}
+                username={t.by === 'me' ? (snap.me?.username ?? null) : (x.partner?.username ?? null)}
+              />
+            ) : null}
+            {t.by === 'me' && t.photo ? (
+              <Check
+                flush
+                label={w.t('save.letThem', { name: who })}
+                checked={Boolean(t.saveOk)}
+                onChange={(on) => void op(on ? 'consent.given' : 'consent.withdrawn', { about: 'save', exchangeId: x.id, step: t.step })}
+                testID={`save-ok-${x.id}-${t.step}`}
+              />
+            ) : null}
             {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} /> : null}
           </View>
         ))}
@@ -294,6 +312,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
               <PhotoButton exchangeId={x.id} onAdded={setPhoto} />
               <VoiceButton exchangeId={x.id} onAdded={setVoice} />
             </View>
+            {photo ? <Check flush label={w.t('save.letThem', { name: who })} checked={saveOk} onChange={setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
             <View style={{ gap: space.xs }}>
               <Text variant="label.control">{w.t('yuhshi.cards')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">

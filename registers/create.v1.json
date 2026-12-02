@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "source": "Master Blueprint L27 Create and Save (owner, 2026-12-02); Yuhshi Create and Save: Editor and Downloads Framework (https://claude.ai/artifact/MRSCq2GtHQgWB6otsx1wnZ); L22 Orbit Mark.",
+ "mark": {
+  "emblem": "the locked Yuhshi emblem from @yuhshi/brand, never redrawn, recoloured or mirrored",
+  "sizeOfShorterSide": 0.07,
+  "minPx": 40,
+  "maxPx": 120,
+  "safeZoneOfShorterSide": 0.04,
+  "minMarginPx": 16,
+  "corners": [
+   "bottom-end",
+   "bottom-start",
+   "top-end",
+   "top-start"
+  ],
+  "defaultCorner": "bottom-end",
+  "username": "@username under the emblem, the person's own handle; hidden only on photos that are only theirs",
+  "variants": {
+   "light-background": "emblem-light",
+   "dark-background": "emblem-dark"
+  },
+  "lumaThreshold": 0.55,
+  "photos": "still mark on by default; the person may switch it off only for a photo that is only theirs (owner, 2026-12-02)",
+  "videos": "moving Orbit Mark and end card on every save, never off (L22)"
+ },
+ "save": {
+  "photo": {
+   "format": "image/jpeg",
+   "quality": 0.9,
+   "maxSidePx": 1280,
+   "maxSidePxLite": 1280
+  },
+  "others": "anything another member sent is saved only when they allowed saving for that item; the mark stays on",
+  "never": [
+   "location",
+   "device",
+   "account id",
+   "hidden tracking"
+  ],
+  "where": {
+   "web": "the browser's download",
+   "android": "the gallery (add-only)",
+   "ios": "Photos (add-only)"
+  }
+ }
+}
