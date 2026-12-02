@@ -101,6 +101,10 @@
   {
    "id": "image-scan",
    "rule": "Every picture is checked by Yuhshi's own scan service on Yuhshi's servers, never an outside service: rebuilt as clean WebP from its pixels, matched against fingerprint lists, and checked for content, hidden text and copies of the Yuhshi brand; anything a check cannot yet cover is listed as awaiting, and production does not start while the list is not empty."
+  },
+  {
+   "id": "licences",
+   "rule": "Every run-time dependency has a licence the licences register allows: permissive licences anywhere, weak copyleft (MPL, LGPL) only for unchanged libraries never shipped in the phone apps, GPL and AGPL never; checked in CI by scripts/check-licences.py."
   }
  ]
 }

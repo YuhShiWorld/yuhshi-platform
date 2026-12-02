@@ -5,6 +5,7 @@ import { iconNames } from '@yuhshi/icons';
 import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 import { imageScan } from '../src/scan';
+import licences from '../../../registers/licences.v1.json';
 
 const allRegisters = { photos, crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
@@ -715,5 +716,16 @@ describe('rule "image-scan"', () => {
     expect(imageScan.fingerprints.kinds).toEqual(['md5', 'sha1', 'pdq']);
     expect(imageScan.fingerprints.pdqMaxDistance).toBeLessThanOrEqual(31);
     expect(JSON.stringify(photos)).not.toContain(imageScan.brand.fingerprints[0]);
+  });
+});
+
+describe('rule "licences" (G10, owner 2026-12-02)', () => {
+  it('allows MIT, Apache 2.0 and BSD, keeps weak copyleft out of the phone apps, and blocks GPL and AGPL', () => {
+    for (const l of ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause']) expect(licences.allowed.licences).toContain(l);
+    expect(licences.blocked.prefixes).toEqual(expect.arrayContaining(['GPL-', 'AGPL-']));
+    const all = [...licences.allowed.licences, ...licences.allowedForDataAndFonts.licences, ...licences.weakCopyleft.licences];
+    for (const l of all) expect(licences.blocked.prefixes.some((b) => l.startsWith(b)), l).toBe(false);
+    expect(new Set(all).size).toBe(all.length);
+    for (const reason of Object.values(licences.weakCopyleft.buildToolsInTheAppTree)) expect(reason).toMatch(/build/);
   });
 });

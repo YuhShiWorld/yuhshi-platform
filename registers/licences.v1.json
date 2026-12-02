@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "source": "G10 code licences (Master Blueprint L10), with the owner's decision of 2026-12-02 on licences G10 does not name. Checked in CI by scripts/check-licences.py on every pull request.",
+  "checks": "Every package Yuhshi's apps and servers depend on at run time (pnpm licenses list --prod), across the whole repository, plus the phone app's own tree on its own.",
+  "allowed": {
+    "what": "Permissive licences: MIT, Apache 2.0, BSD and licences that allow the same (owner, 2026-12-02).",
+    "licences": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "ISC", "BlueOak-1.0.0", "Unlicense", "CC0-1.0", "Python-2.0", "Zlib"]
+  },
+  "allowedForDataAndFonts": {
+    "what": "Open licences for data and fonts, not code: browser data (caniuse-lite) and the Figtree font.",
+    "licences": ["CC-BY-4.0", "OFL-1.1"]
+  },
+  "weakCopyleft": {
+    "what": "Allowed only for libraries used unchanged and never shipped inside the phone apps (owner, 2026-12-02).",
+    "licences": ["MPL-2.0", "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "EPL-2.0"],
+    "buildToolsInTheAppTree": {
+      "lightningcss": "CSS minifier that Expo's bundler runs while building; a native build tool, never part of the app's download.",
+      "lightningcss-linux-x64-gnu": "lightningcss's build-machine binary.",
+      "lightningcss-linux-x64-musl": "lightningcss's build-machine binary.",
+      "lightningcss-darwin-arm64": "lightningcss's build-machine binary.",
+      "lightningcss-darwin-x64": "lightningcss's build-machine binary.",
+      "lightningcss-win32-x64-msvc": "lightningcss's build-machine binary."
+    }
+  },
+  "blocked": {
+    "what": "Strong copyleft: never allowed (G10).",
+    "prefixes": ["GPL-", "AGPL-", "SSPL", "CC-BY-SA", "CC-BY-NC", "BUSL", "Commons-Clause"]
+  },
+  "dualLicences": "A choice of licences ((A OR B)) passes when any choice is allowed; Yuhshi uses that one (for example node-forge under BSD-3-Clause). Combined licences (A AND B) pass only when every part is allowed.",
+  "unknown": "A licence not listed here fails the check until the master session adds it, or the owner decides."
+}
