@@ -13,6 +13,7 @@ export default defineConfig({
       { find: /^expo-font$/, replacement: mock('expo.tsx') },
       { find: /^expo-audio$/, replacement: mock('expo-audio.ts') },
       { find: /^expo-image-(picker|manipulator)$/, replacement: mock('expo-image.ts') },
+      { find: /^expo-video$/, replacement: mock('expo-video.tsx') },
       { find: /^@expo-google-fonts\/figtree\/.*$/, replacement: mock('expo.tsx') },
     ],
   },

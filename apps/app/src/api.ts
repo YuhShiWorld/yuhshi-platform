@@ -10,21 +10,24 @@ export interface Api {
   get<T>(path: string): Promise<ApiResult<T>>;
   post<T>(path: string, body?: unknown): Promise<ApiResult<T>>;
   del<T>(path: string): Promise<ApiResult<T>>;
+  /** Sends a file as itself (a video turn), not as JSON. */
+  upload<T>(path: string, file: Blob, type: string): Promise<ApiResult<T>>;
 }
 
 export function createApi(opts: { base: string; fetch: typeof fetch; token: () => string | null }): Api {
-  async function call<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+  async function call<T>(method: string, path: string, body?: unknown, file?: { blob: Blob; type: string }): Promise<ApiResult<T>> {
     const headers: Record<string, string> = { accept: 'application/json', 'yuhshi-request': '1' };
     const token = opts.token();
     if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (file) headers['content-type'] = file.type;
+    else if (body !== undefined) headers['content-type'] = 'application/json';
     let res: Response;
     try {
       res = await opts.fetch(`${opts.base}${path}`, {
         method,
         headers,
         credentials: 'same-origin',
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        ...(file ? { body: file.blob } : body !== undefined ? { body: JSON.stringify(body) } : {}),
       });
     } catch {
       return { ok: false, status: 0, kind: 'offline', message: null };
@@ -46,5 +49,6 @@ export function createApi(opts: { base: string; fetch: typeof fetch; token: () =
     get: (path) => call('GET', path),
     post: (path, body) => call('POST', path, body ?? {}),
     del: (path) => call('DELETE', path),
+    upload: (path, blob, type) => call('POST', path, undefined, { blob, type }),
   };
 }

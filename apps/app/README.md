@@ -91,3 +91,13 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Fakes of real people | Members | No face swap, morphing or AI changes to people; effects are visual styles only |
 | Exposing faces, plates or screens | Members and bystanders | Blur areas (pixelated so they can't be read back); the original on the phone is never changed or sent |
 | Hard to use for some people | People using screen readers, keyboards, large text or right-to-left languages | Every control is a labelled button (no drag-only gestures), with Undo and Redo, "See original" as a button as well as hold, checked at 200% text and in Arabic |
+
+## Safety risk assessment (S1): video and sign-language turns in the app (L27, W6.4)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A video seen before it is checked | Members | The other person sees "A video is on its way" until Yuhshi's frame scan shows it; the player is only made once it is shown; the sender sees their own while it is checked, with words saying the other person can't yet |
+| Heavy uploads on slow or paid data | Members on Lite and mobile data | Videos are made smaller on the phone (720p on Lite, at most 1080p); the size is said before sending; anything over 3 minutes or 32 MB is stopped on the phone with the reason; uploads need a connection and say so offline |
+| Videos playing by surprise | Members, people nearby | Nothing plays by itself or loops; the person presses play; full-screen and sound controls are the device's own |
+| Sign language missed | Deaf and hard-of-hearing members | The sender can mark a video as sign language; the other person sees "In sign language" in words, also read by screen readers, before and after it is checked |
+| Layout breaking at large text or right to left | Members using 200% text or Arabic | The player takes the video's own shape and never grows taller than 480 points; every new state is in `checks/l20.py` (sending, added, checking, shown, signed) |
