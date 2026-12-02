@@ -5,6 +5,7 @@
 export * from './theme';
 export * from './fonts';
 export * from './logic';
+export * from './spacing';
 export * from './components/Text';
 export * from './components/Icon';
 export * from './components/Button';

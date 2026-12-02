@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { borderWidth, iconSize, parts, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
+import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Icon } from './Icon';
 
@@ -19,6 +20,7 @@ export interface CheckProps {
 /** A statement the person ticks (checkbox): a row like a choice, a square box with a tick, words never colour alone. */
 export function Check({ label, hint, checked, onChange, testID, flush = false, error }: CheckProps) {
   const { colors } = useTheme();
+  const { rowInline } = useSpacing();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -34,7 +36,7 @@ export function Check({ label, hint, checked, onChange, testID, flush = false, e
         alignItems: 'flex-start',
         gap: parts.row.gap,
         paddingVertical: parts.row.paddingBlock,
-        paddingHorizontal: flush ? 0 : parts.row.paddingInline,
+        paddingHorizontal: flush ? 0 : rowInline,
         borderBottomWidth: borderWidth.hairline,
         borderBottomColor: colors.border.subtle,
         backgroundColor: pressed ? colors.background.secondary : 'transparent',

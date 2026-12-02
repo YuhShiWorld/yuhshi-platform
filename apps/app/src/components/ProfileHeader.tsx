@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { parts, space } from '@yuhshi/tokens';
-import { Avatar, Cover, PersonName, useTheme } from '@yuhshi/ui';
+import { Avatar, Cover, PersonName, useTheme, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { myHue, useMyAvatarPicture, useMyCover, type MyPicture } from '../picture-state';
 
@@ -9,6 +9,7 @@ import { myHue, useMyAvatarPicture, useMyCover, type MyPicture } from '../pictur
  * and the names beside it. The same on the Profile and in the Picture and Cover previews.
  */
 export function ProfileHeader({ pic, onCover, onPicture, override }: { pic: MyPicture; onCover?: () => void; onPicture?: () => void; override?: Partial<MyPicture> }) {
+  const { edge } = useSpacing();
   const { w, snap, lite } = useApp();
   const { colors } = useTheme();
   const shown = { ...pic, ...override };
@@ -23,7 +24,7 @@ export function ProfileHeader({ pic, onCover, onPicture, override }: { pic: MyPi
       {onCover ? (
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('cover.title')} accessibilityHint={w.t('cover.hint')} onPress={onCover} testID="profile-cover">{coverPart}</Pressable>
       ) : coverPart}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.lg, marginTop: -h.overlap, paddingStart: space.lg }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.lg, marginTop: -h.overlap, paddingStart: edge }}>
         <View style={{ borderRadius: parts.tile.radius, borderWidth: h.ring, borderColor: colors.background.main }}>
           {onPicture ? (
             <Pressable accessibilityRole="button" accessibilityLabel={w.t('picture.title')} accessibilityHint={w.t('picture.hint')} onPress={onPicture} testID="profile-avatar">{avatar}</Pressable>

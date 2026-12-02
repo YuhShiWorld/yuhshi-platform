@@ -61,6 +61,11 @@ describe('one control shape', () => {
     expect(found).toEqual([]);
   });
 
+  it('side spaces come from the compact rule, never a fixed number (owner, 2026-12-02)', () => {
+    const found = files('apps/app/src', /\.tsx$/).filter((f) => /padding(Horizontal|Inline|Start|End): space\.(lg|xl|xxl|xxxl)\b/.test(read(f)));
+    expect(found).toEqual([]);
+  });
+
   it('usernames are always asked for with the one handle box', () => {
     const found = files('apps/app/src', /\.tsx$/).filter((f) => /<TextField[^>]*(username|safety\.who)/s.test(read(f)));
     expect(found).toEqual([]);
@@ -68,14 +73,17 @@ describe('one control shape', () => {
 
   it('every shared part in @yuhshi/ui and the app frame takes its values from parts', () => {
     const uses: Record<string, RegExp[]> = {
-      'packages/ui/src/components/Card.tsx': [/borderRadius: parts\.card\.radius/],
       'packages/ui/src/components/Banner.tsx': [/borderRadius: parts\.notice\.radius/, /paddingHorizontal: parts\.notice\.paddingInline/],
-      'packages/ui/src/components/Row.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: parts\.row\.paddingInline/],
-      'packages/ui/src/components/Choice.tsx': [/minHeight: parts\.row\.minHeight/, /parts\.row\.paddingInline/],
-      'apps/app/src/components/Chrome.tsx': [/borderRadius: parts\.chip\.radius/, /paddingHorizontal: parts\.page\.edge/],
+      'packages/ui/src/components/Row.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: rowInline/],
+      'packages/ui/src/components/Choice.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: flush \? 0 : rowInline/],
+      'packages/ui/src/components/Check.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: flush \? 0 : rowInline/],
+      'packages/ui/src/components/Card.tsx': [/borderRadius: parts\.card\.radius/, /padding: cardPadding \?\? space\[padding\]/],
+      'packages/ui/src/spacing.ts': [/parts\.compact\.below/, /parts\.page\.edge/, /parts\.row\.paddingInline/],
+      'apps/app/src/components/Chrome.tsx': [/borderRadius: parts\.chip\.radius/, /paddingHorizontal: edge/],
     };
     for (const [file, patterns] of Object.entries(uses)) for (const re of patterns) expect(read(file), file).toMatch(re);
     expect(parts.chip.radius).toBe(radius.full);
+    expect(parts.compact.edge).toBeLessThan(parts.page.edge);
     expect(parts.row.minHeight).toBe(touchTarget.comfortable);
   });
 

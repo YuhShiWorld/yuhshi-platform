@@ -8,7 +8,7 @@ import { href, ORIGIN } from '@yuhshi/registers';
 import { borderWidth, radius, space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { budgetFor, type StorageName, type Table } from '@yuhshi/sync';
-import { Banner, Button, Row, SyncStatus, Text, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Row, SyncStatus, Text, useTheme, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 
@@ -35,6 +35,7 @@ function Meter({ used, budget, label }: { used: number; budget: number; label: s
 }
 
 export function Storage() {
+  const { edge } = useSpacing();
   const { w, session, snap, lite, clearSettings } = useApp();
   const [used, setUsed] = useState<Record<string, number> | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -70,7 +71,7 @@ export function Storage() {
         ) : (
           items.map((op) => (
             <View key={op.opId} testID={`waiting-${op.opId}`}>
-              <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, gap: space.xs }}>
+              <View style={{ paddingHorizontal: edge, paddingTop: space.md, gap: space.xs }}>
                 <Text variant="body.primary">{w.t('storage.change', { date: w.date(op.occurredAt, { dateStyle: 'medium', timeStyle: 'short' }) })}</Text>
                 <SyncStatus state={op.state} label={w.t(`sync.state.${op.state}` as WordKey)} />
                 {op.state === 'failed' ? (
@@ -109,7 +110,7 @@ export function Storage() {
           const n = used?.[p.table] ?? 0;
           const words = w.t('storage.used', { used: w.size(n), budget: w.size(budget) });
           return (
-            <View key={p.table} style={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm }} testID={`storage-${p.table}`}>
+            <View key={p.table} style={{ paddingHorizontal: edge, paddingVertical: space.md, gap: space.sm }} testID={`storage-${p.table}`}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm }}>
                 <Text variant="body.primary">{w.t(p.label)}</Text>
                 <Text variant="body.secondary" tone="secondary">{words}</Text>

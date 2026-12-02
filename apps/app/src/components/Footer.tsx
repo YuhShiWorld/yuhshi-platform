@@ -7,7 +7,7 @@ import { Linking, Platform as RNPlatform, Pressable, View } from 'react-native';
 import { copyrightLine } from '@yuhshi/contracts';
 import { footerModel, ORIGIN } from '@yuhshi/registers';
 import { borderWidth, space, touchTarget } from '@yuhshi/tokens';
-import { Text, useTheme } from '@yuhshi/ui';
+import { Text, useTheme, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 
 function FooterLink({ label, href }: { label: string; href: string }) {
@@ -31,6 +31,7 @@ function FooterLink({ label, href }: { label: string; href: string }) {
 }
 
 export function Footer() {
+  const { edge } = useSpacing();
   const { w } = useApp();
   const { colors } = useTheme();
   // The public site's language list decides the footer's words; other languages fall back to English until their pages exist.
@@ -40,7 +41,7 @@ export function Footer() {
       accessibilityRole="contentinfo"
       accessibilityLabel={w.t('footer.label')}
       testID="footer"
-      style={{ marginTop: space.xxl, paddingTop: space.xl, paddingHorizontal: space.lg, gap: space.md, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle }}
+      style={{ marginTop: space.xxl, paddingTop: space.xl, paddingHorizontal: edge, gap: space.md, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle }}
     >
       <Text variant="body.secondary" style={{ fontWeight: '600' }}>
         {w.t('app.tagline')}

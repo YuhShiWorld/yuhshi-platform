@@ -91,6 +91,13 @@ export const parts = {
   tab: { minHeight: touchTarget.comfortable, paddingInline: space.lg, indicator: 3, label: 'label.navigation' },
   /** Page edges and rhythm: phone edge, widest edge, space between sections and between items in a section. */
   page: { edge: space.lg, edgeTight: space.sm, edgeWide: space.xxxl, sectionGap: space.xxl, stackGap: space.lg, readingWidth: 640, maxWidth: 1280 },
+  /**
+   * Compact layout (owner, 2026-12-02): below 360 CSS px (a small phone, browser zoom or very large text) every
+   * side space steps down to edgeTight so words keep the width: page edges, row and card insides. The top bar
+   * stays one row; below statusWordsFrom the sync status shows its icon only (its words stay for screen readers and
+   * in Storage), so a long title in any language keeps the row.
+   */
+  compact: { below: 360, edge: space.sm, rowInline: space.sm, cardPadding: space.sm, minContentShare: 0.88, statusWordsFrom: 480 },
   /** Option tiles (the avatar maker's parts and colours): round, at least a comfortable touch target. */
   tile: { size: 56, wideWidth: 120, wideHeight: 56, wideRadius: radius.md, radius: radius.full, gap: space.sm, selectedBorder: borderWidth.focus },
   /** The profile header: the picture sits over the cover's lower start corner, ringed in the page colour. */

@@ -284,6 +284,29 @@ CHECK = r"""
     const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
     if (hit && !hit.closest('[data-testid="tab-bar"]')) problems.push('covers the tab bar: ' + (hit.textContent || hit.tagName).trim().slice(0, 30));
   }
+  // Proportion, not only breakage (owner, 2026-12-02): the top bar is one row, and in the compact layout
+  // (below 360 CSS px: small phones, browser zoom, very large text) cards keep at least 88% of the width.
+  const title = document.querySelector('[data-testid="screen-title"]');
+  const ends = [...document.querySelectorAll('[data-testid="sync-pill"], [data-testid="quick-hide"]')];
+  if (title && ends.length) {
+    const t = title.getBoundingClientRect();
+    for (const e of ends) { const q = e.getBoundingClientRect(); if (q.height && q.top >= t.bottom - 2) problems.push('top bar: status dropped under the title'); }
+    const mids = ends.map((e) => { const q = e.getBoundingClientRect(); return q.top + q.height / 2; });
+    if (mids.length > 1 && Math.max(...mids) - Math.min(...mids) > 4) problems.push('top bar: status and Quick hide not on one line');
+  }
+  if (window.innerWidth < 360) {
+    // Cards are marked by @yuhshi/ui (data-part="card"); fields and buttons inside a card are naturally narrower.
+    for (const el of document.querySelectorAll('[data-part="card"]')) {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const boxed = r.width > 0;
+      if (boxed && r.width > window.innerWidth * 0.5 && r.width < window.innerWidth * 0.88 && !el.closest('[data-testid="tab-bar"]')) problems.push('card too narrow for compact layout: ' + Math.round(r.width / window.innerWidth * 100) + '% of the width');
+      if (boxed && r.width > window.innerWidth * 0.5) {
+        const inside = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        if (inside < window.innerWidth * 0.8 && parseFloat(cs.paddingLeft) > 8) problems.push('card padding too wide for compact layout');
+      }
+    }
+  }
   return [...new Set(problems)].slice(0, 10);
 }
 """
