@@ -167,11 +167,11 @@ describe('outbox operations', () => {
   });
 
   it('needs sign-in', async () => {
-    expect((await app.inject({ method: 'POST', url: '/v1/ops', payload: { ops: [op('exchange.requested')] } })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'POST', url: '/v1/ops', payload: { ops: [op('phrase.saved')] } })).statusCode).toBe(401);
   });
   it('applies each operation once, even when retried', async () => {
     const s = await adultSignIn();
-    const o = op('exchange.requested');
+    const o = op('phrase.saved');
     const first = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(s.sessionToken), payload: { ops: [o] } })).json();
     const retry = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(s.sessionToken), payload: { ops: [o] } })).json();
     expect(first.results[0]).toMatchObject({ state: 'delivered', seq: 1 });
@@ -191,14 +191,14 @@ describe('outbox operations', () => {
       method: 'POST',
       url: '/v1/ops',
       headers: auth(s.sessionToken),
-      payload: { ops: [op('made.up'), op('exchange.requested', { opId: 'x' }), op('exchange.requested', { subject: 'nope' }), op('exchange.requested', { occurredAt: '2027-01-01T00:00:00Z' })] },
+      payload: { ops: [op('made.up'), op('phrase.saved', { opId: 'x' }), op('phrase.saved', { subject: 'nope' }), op('phrase.saved', { occurredAt: '2027-01-01T00:00:00Z' })] },
     })).json();
     expect(res.results.map((r: { state: string; code: string }) => `${r.state}:${r.code}`)).toEqual(['failed:invalid', 'failed:invalid', 'failed:invalid', 'failed:invalid']);
   });
   it("never lets one person reuse another person's operation ID or read their streams", async () => {
     const a = await adultSignIn('a@example.com');
     const b = await adultSignIn('b@example.com');
-    const o = op('exchange.requested');
+    const o = op('phrase.saved');
     await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(a.sessionToken), payload: { ops: [o] } });
     const res = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(b.sessionToken), payload: { ops: [o] } })).json();
     expect(res.results[0]).toMatchObject({ state: 'failed', code: 'conflict' });
@@ -208,8 +208,8 @@ describe('outbox operations', () => {
   it('keeps the chain across several people writing to one stream', async () => {
     const a = await adultSignIn('a@example.com');
     const b = await adultSignIn('b@example.com');
-    await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(a.sessionToken), payload: { ops: [op('exchange.requested')] } });
-    await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(b.sessionToken), payload: { ops: [op('exchange.accepted')] } });
+    await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(a.sessionToken), payload: { ops: [op('phrase.saved')] } });
+    await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(b.sessionToken), payload: { ops: [op('phrase.saved')] } });
     const stream = (await app.inject({ url: `/v1/streams/${exchange}`, headers: auth(a.sessionToken) })).json();
     expect(stream.events.map((e: { seq: number }) => e.seq)).toEqual([1, 2]);
     expect(stream.chainOk).toBe(true);
@@ -311,6 +311,7 @@ describe('age check before first contact (L4)', () => {
     const ev = stream.events.find((e: { type: string }) => e.type === 'age.check_passed');
     expect(ev.payload).toEqual({ adult: true, method: 'mobile-network', checkedAt: '2026-11-28' });
     expect(ev.actor.kind).toBe('server');
+    await db.query("UPDATE users SET country = 'NG'");
     const allowed = (await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(ama.sessionToken), payload: { ops: [contactOp(newId('operation'))] } })).json();
     expect(allowed.results[0].state).toBe('delivered');
     expect((await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json().ageChecked).toBe(true);

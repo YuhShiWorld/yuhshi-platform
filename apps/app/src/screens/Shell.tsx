@@ -12,6 +12,7 @@ import { back as goBack, current, initialNav, keepsPlace, navForPath, open, plac
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { ConnectionBanner, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { TabHome } from './TabHome';
+import { WorldHome, YuhshiHome } from './Yuhshi';
 import { Profile } from './Profile';
 import { NotFound } from './NotFound';
 import { Page } from '../components/Chrome';
@@ -73,8 +74,10 @@ const TITLE_KEYS: Record<string, WordKey> = {
 function body(id: string, nav: Navigate): ReactNode {
   switch (id) {
     case 'tab.world':
-    case 'tab.discover':
+      return <WorldHome />;
     case 'tab.yuhshi':
+      return <YuhshiHome nav={nav} />;
+    case 'tab.discover':
     case 'tab.phrasebook':
       return <TabHome tab={id.slice(4) as Exclude<Tab, 'profile'>} />;
     case 'tab.profile':

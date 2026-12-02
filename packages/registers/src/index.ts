@@ -283,3 +283,9 @@ export function isCoverSpec(v: unknown): v is CoverParts {
 import casesRegister from '../../../registers/cases.v1.json';
 export const cases = casesRegister;
 export type CaseKind = keyof typeof casesRegister.kinds;
+
+import exchangesRegister from '../../../registers/exchanges.v1.json';
+/** A Yuhshi (exchange): lengths, turns, matching, prompts, cards, stamps and keeping (rule "exchanges"). */
+export const exchanges = exchangesRegister;
+export type ExchangeLength = (typeof exchangesRegister.lengths)[number]['id'];
+export type MatchingMode = (typeof exchangesRegister.matching.modes)[number]['id'];

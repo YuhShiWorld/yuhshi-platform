@@ -5,6 +5,7 @@ import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { activeLimit, applySafetyOp, blockedEitherWay, isSafetyOp } from './safety';
 import { applyCoverOp, applyPictureOp } from './pictures';
+import { applyExchangeOp, EXCHANGE_OPS } from './exchanges';
 
 interface IncomingOp {
   opId?: unknown;
@@ -102,7 +103,7 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
   if (Number.isNaN(occurredAt.getTime()) || occurredAt.getTime() > ctx.now().getTime() + MAX_FUTURE_MS) {
     return { opId, state: 'failed', code: 'invalid', message: "This change's time is not right. Check your phone's clock." };
   }
-  const payload = (op.payload !== null && typeof op.payload === 'object' && !Array.isArray(op.payload) ? op.payload : {}) as Record<string, unknown>;
+  let payload = (op.payload !== null && typeof op.payload === 'object' && !Array.isArray(op.payload) ? op.payload : {}) as Record<string, unknown>;
   if (isSafetyOp(type)) {
     // Safety changes always go through, even for a paused account: reporting, blocking and appealing are never taken away.
     const refused = await applySafetyOp(ctx, tx, userId, opId, type, subject, payload);
@@ -122,6 +123,12 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
       if (other && (await blockedEitherWay(tx, userId, other))) {
         return { opId, state: 'failed', code: 'notFound', message: "This person isn't available." };
       }
+    }
+    if (EXCHANGE_OPS.has(type)) {
+      // A Yuhshi: the words of a turn stay in the exchange and never enter the permanent log (G9).
+      const r = await applyExchangeOp(ctx, tx, userId, { type, subject, payload, opId });
+      if ('refused' in r) return r.refused;
+      payload = r.payload;
     }
   }
   const event = await appendToStream(tx, subject, {

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 import { imageScan } from '../src/scan';
 import licences from '../../../registers/licences.v1.json';
@@ -745,5 +745,22 @@ describe('rule "cases" (YuhSafe, G6, L14, L19)', () => {
     }
     expect(cases.kinds['law-enforcement'].role).toBe('legal');
     expect(cases.kinds['law-enforcement'].rule).toMatch(/valid legal process/);
+  });
+});
+
+describe('rule "exchanges" (sections 6 to 9, 14, 20; L4, G9)', () => {
+  it('keeps the four lengths, the turn order, and pairs only people who asked', () => {
+    expect(exchanges.lengths.map((l) => [l.id, l.seconds])).toEqual([['quick', 20], ['mini', 40], ['classic', 60], ['deep', 180]]);
+    expect(exchanges.turns.order).toEqual([['asker', 'share'], ['partner', 'try'], ['partner', 'share'], ['asker', 'try']]);
+    expect(exchanges.matching.how).toMatch(/both asked/);
+    for (const never of ['blocked either way', 'an account without names or the age check']) expect(exchanges.matching.never).toContain(never);
+    expect(exchanges.matching.modes.map((m) => m.id)).toEqual(['explore-unknown', 'surprise-me', 'passport-friends', 'shared-language', 'shared-curiosity']);
+  });
+  it('has the twelve communication cards, optional neutral prompts, server-only stamps and 90-day turns', () => {
+    expect(exchanges.cards).toHaveLength(12);
+    expect(exchanges.prompts.status).toMatch(/advisors/);
+    expect(exchanges.stamps.origin).toBe('server');
+    expect(exchanges.retention.turnDays).toBe(90);
+    expect(exchanges.stamps.rule).toMatch(/never ranked, never shown as a count/);
   });
 });

@@ -473,7 +473,63 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE email_links ADD COLUMN shared boolean NOT NULL DEFAULT false;
       ALTER TABLE sign_in_flows ADD COLUMN shared boolean NOT NULL DEFAULT false;
     `,
+  },  {
+    id: '019_exchanges',
+    sql: `
+      -- The account's country (stamps, matching, availability). Changed at most once every 30 days.
+      ALTER TABLE users ADD COLUMN country text;
+      ALTER TABLE users ADD COLUMN country_changed_at timestamptz;
+      -- A Yuhshi (registers/exchanges.v1.json). Only ids, choices and times: the words live in exchange_turns.
+      CREATE TABLE exchanges (
+        id           text        PRIMARY KEY,
+        asker_id     text        NOT NULL REFERENCES users(id),
+        partner_id   text        REFERENCES users(id),
+        status       text        NOT NULL,
+        length       text        NOT NULL,
+        matching     text        NOT NULL,
+        prompt       text,
+        asked_to     text        REFERENCES users(id),
+        created_at   timestamptz NOT NULL,
+        matched_at   timestamptz,
+        due_at       timestamptz NOT NULL,
+        completed_at timestamptz,
+        ended_at     timestamptz,
+        ended_by     text,
+        kept_by      text[]      NOT NULL DEFAULT '{}',
+        merged_into  text
+      );
+      CREATE INDEX exchanges_matching ON exchanges (status, created_at);
+      CREATE INDEX exchanges_people ON exchanges (asker_id, partner_id);
+      CREATE TABLE exchange_turns (
+        exchange_id  text        NOT NULL REFERENCES exchanges(id),
+        user_id      text        NOT NULL REFERENCES users(id),
+        step         text        NOT NULL,
+        words        text,
+        card         text,
+        created_at   timestamptz NOT NULL,
+        delete_after timestamptz NOT NULL,
+        PRIMARY KEY (exchange_id, user_id, step)
+      );
+      -- Passport stamps: awarded only by the server, once per country and kind.
+      CREATE TABLE passport_stamps (
+        user_id     text        NOT NULL REFERENCES users(id),
+        country     text        NOT NULL,
+        kind        text        NOT NULL,
+        exchange_id text,
+        awarded_at  timestamptz NOT NULL,
+        PRIMARY KEY (user_id, country, kind)
+      );
+      -- One person's yes to keeping in touch; a Mutual Yes is both directions.
+      CREATE TABLE keep_in_touch (
+        user_id     text        NOT NULL REFERENCES users(id),
+        other_id    text        NOT NULL REFERENCES users(id),
+        exchange_id text,
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (user_id, other_id)
+      );
+    `,
   },
+
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

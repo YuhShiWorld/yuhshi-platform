@@ -109,6 +109,10 @@
   {
    "id": "cases",
    "rule": "Every case from mail, a notice form or the system has a kind in the cases register with its role, outcomes, due time and keeping period; it is decided by a person with that role who is not its subject or its sender, and member data goes to law enforcement only with valid legal process or in an emergency."
+  },
+  {
+   "id": "exchanges",
+   "rule": "A Yuhshi pairs only two people who both asked (or a Passport Friend who says yes), never blocked people, the same person twice in 30 days, or anyone without names and the age check; turns follow Share, Try, Switch, Connect with no timer; turn words are kept 90 days and never in the event log; stamps are awarded only by the server for a completed exchange, once per country, with no counts, streaks or rankings."
   }
  ]
 }

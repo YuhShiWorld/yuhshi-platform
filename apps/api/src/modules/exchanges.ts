@@ -1,0 +1,349 @@
+import type { FastifyInstance } from 'fastify';
+import { isId, newId } from '@yuhshi/contracts';
+import { appendToStream, type Db } from '@yuhshi/db';
+import { isCountryCode } from '@yuhshi/geo';
+import { countryPack, exchanges } from '@yuhshi/registers';
+import { requireUser } from '../auth';
+import { fail, type AppContext } from '../server';
+import { activeLimit, blockedEitherWay } from './safety';
+import type { OpResult } from './sync';
+
+/**
+ * A Yuhshi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
+ * Two people who both asked are paired, oldest first; turns go Share, Try, Switch, Connect without anyone
+ * waiting live; the server confirms completion and awards stamps. Turn words never enter the event log.
+ */
+type Tx = Db;
+type Op = { type: string; subject: string; payload: Record<string, unknown>; opId: string };
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+const M = exchanges.matching;
+const LENGTHS = new Set(exchanges.lengths.map((l) => l.id));
+const LIVE_MATCHING = new Set(M.modes.filter((m) => m.status === 'live').map((m) => m.id));
+const PROMPTS = new Set(exchanges.prompts.items.map((p) => p.id));
+const CARDS = new Set(exchanges.cards);
+const ORDER = exchanges.turns.order as Array<[string, string]>;
+const OPEN = ['matching', 'asked', 'active'];
+
+interface Row {
+  id: string;
+  asker_id: string;
+  partner_id: string | null;
+  asked_to: string | null;
+  status: string;
+  length: string;
+  matching: string;
+  prompt: string | null;
+  created_at: string | Date;
+  matched_at: string | Date | null;
+  due_at: string | Date;
+  completed_at: string | Date | null;
+  merged_into: string | null;
+}
+
+export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'consent.given', 'consent.withdrawn']);
+
+const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
+const refused = (opId: string, code: string, message: string): OpResult => ({ opId, state: 'failed', code, message });
+const unavailable = (opId: string) => refused(opId, 'notFound', "This Yuhshi isn't available.");
+
+/** Connected (L26 who-sees, and later messages): a completed exchange or a Mutual Yes, and not blocked. */
+export async function areConnected(db: Db, a: string, b: string): Promise<boolean> {
+  if (a === b || (await blockedEitherWay(db, a, b))) return false;
+  const mutual = await db.query('SELECT 1 FROM keep_in_touch x JOIN keep_in_touch y ON y.user_id = x.other_id AND y.other_id = x.user_id WHERE x.user_id = $1 AND x.other_id = $2', [a, b]);
+  if (mutual.length) return true;
+  const done = await db.query("SELECT 1 FROM exchanges WHERE status = 'completed' AND ((asker_id = $1 AND partner_id = $2) OR (asker_id = $2 AND partner_id = $1)) LIMIT 1", [a, b]);
+  return done.length > 0;
+}
+
+export async function mutualYes(db: Db, a: string, b: string): Promise<boolean> {
+  const r = await db.query('SELECT 1 FROM keep_in_touch x JOIN keep_in_touch y ON y.user_id = x.other_id AND y.other_id = x.user_id WHERE x.user_id = $1 AND x.other_id = $2', [a, b]);
+  return r.length > 0;
+}
+
+/** Whether a country lets people meet: open with live partners; any country while testing before launch. */
+function countryOpen(ctx: AppContext, country: string | null): boolean {
+  if (!country) return false;
+  return ctx.environment !== 'live' || countryPack(country).status === 'open';
+}
+
+async function countryOf(db: Db, userId: string): Promise<string | null> {
+  return (await db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+}
+
+/**
+ * Applies a device change to a Yuhshi inside the sync transaction. Returns a refusal, or the payload to keep in the
+ * event log (turn words are stored in exchange_turns and left out of the log).
+ */
+export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, op: Op): Promise<{ refused: OpResult } | { payload: Record<string, unknown> }> {
+  const { type, subject, payload, opId } = op;
+  const now = ctx.now();
+  if (type === 'exchange.requested') {
+    if (!isId(subject, 'exchange')) return { refused: refused(opId, 'invalid', 'This Yuhshi has no valid ID.') };
+    const length = String(payload.length ?? 'classic');
+    const matching = String(payload.matching ?? 'explore-unknown');
+    const prompt = payload.prompt == null ? null : String(payload.prompt);
+    if (!LENGTHS.has(length) || !LIVE_MATCHING.has(matching) || (prompt && !PROMPTS.has(prompt))) return { refused: refused(opId, 'invalid', 'Choose a length and a way to meet from the list.') };
+    const country = await countryOf(tx, userId);
+    if (!country) return { refused: { opId, state: 'needs-attention', code: 'countryNeeded', message: 'Choose the country you live in first, in Language and country.' } };
+    if (!countryOpen(ctx, country)) return { refused: refused(opId, 'notOpenYet', 'Yuhshis open in your country soon. We will tell you when.') };
+    const open = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM exchanges WHERE (asker_id = $1 OR partner_id = $1) AND status = ANY($2)`, [userId, OPEN]);
+    if ((open[0]?.n ?? 0) >= M.maxOpenPerPerson) return { refused: refused(opId, 'rateLimited', `You have ${M.maxOpenPerPerson} Yuhshis going. Finish or leave one to start another.`) };
+    if ((await tx.query('SELECT 1 FROM exchanges WHERE id = $1', [subject])).length) return { refused: refused(opId, 'conflict', 'This Yuhshi already exists.') };
+    let askedTo: string | null = null;
+    if (matching === 'passport-friends') {
+      askedTo = typeof payload.to === 'string' ? payload.to : null;
+      if (!askedTo || askedTo === userId || !(await mutualYes(tx, userId, askedTo)) || (await blockedEitherWay(tx, userId, askedTo))) return { refused: unavailable(opId) };
+    }
+    const due = new Date(now.getTime() + (askedTo ? M.offerHours : M.matchingHours) * HOUR);
+    await tx.query(
+      `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [subject, userId, askedTo ? 'asked' : 'matching', length, matching, prompt, askedTo, now.toISOString(), due.toISOString()],
+    );
+    return { payload: { length, matching, ...(prompt ? { prompt } : {}), ...(askedTo ? { to: askedTo } : {}) } };
+  }
+
+  if (type === 'consent.given' || type === 'consent.withdrawn') {
+    if (payload.about !== exchanges.connect.consent) return { refused: refused(opId, 'invalid', 'This kind of yes is not known.') };
+    const x = await exchangeFor(tx, String(payload.exchangeId ?? ''));
+    const other = x ? (x.asker_id === userId ? x.partner_id : x.partner_id === userId ? x.asker_id : null) : null;
+    if (!x || !other) return { refused: unavailable(opId) };
+    if (type === 'consent.withdrawn') {
+      await tx.query('DELETE FROM keep_in_touch WHERE user_id = $1 AND other_id = $2', [userId, other]);
+      return { payload: { about: payload.about, exchangeId: x.id } };
+    }
+    if (x.status !== 'completed') return { refused: refused(opId, 'conflict', 'You can say yes to keeping in touch once both of you have taken your turns.') };
+    if (await blockedEitherWay(tx, userId, other)) return { refused: unavailable(opId) };
+    await tx.query('INSERT INTO keep_in_touch (user_id, other_id, exchange_id, at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [userId, other, x.id, now.toISOString()]);
+    return { payload: { about: payload.about, exchangeId: x.id } };
+  }
+
+  const x = await exchangeFor(tx, subject);
+  if (!x) return { refused: unavailable(opId) };
+  const mine = x.asker_id === userId || x.partner_id === userId || x.asked_to === userId;
+  if (!mine) return { refused: unavailable(opId) };
+
+  if (type === 'exchange.left') {
+    if (!OPEN.includes(x.status)) return { payload: {} };
+    await tx.query("UPDATE exchanges SET status = 'ended', ended_at = $2, ended_by = $3 WHERE id = $1", [x.id, now.toISOString(), userId]);
+    return { payload: {} };
+  }
+
+  const other = x.asker_id === userId ? (x.partner_id ?? x.asked_to) : x.asker_id;
+  if (other && (await blockedEitherWay(tx, userId, other))) return { refused: unavailable(opId) };
+
+  if (type === 'exchange.accepted') {
+    if (x.status !== 'asked' || x.asked_to !== userId) return { refused: unavailable(opId) };
+    if (!countryOpen(ctx, await countryOf(tx, userId))) return { refused: refused(opId, 'notOpenYet', 'Yuhshis open in your country soon. We will tell you when.') };
+    await tx.query("UPDATE exchanges SET status = 'active', partner_id = $2, matched_at = $3, due_at = $4 WHERE id = $1", [x.id, userId, now.toISOString(), new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
+    return { payload: {} };
+  }
+
+  if (type === 'exchange.turn') {
+    if (x.status !== 'active') return { refused: refused(opId, 'conflict', x.status === 'completed' ? 'This Yuhshi is finished.' : "This Yuhshi isn't going any more.") };
+    const step = String(payload.step ?? '');
+    const role = x.asker_id === userId ? 'asker' : 'partner';
+    const at = ORDER.findIndex(([r, s]) => r === role && s === step);
+    if (at < 0) return { refused: refused(opId, 'invalid', 'This step is not known.') };
+    const words = typeof payload.words === 'string' ? payload.words.trim() : '';
+    const card = typeof payload.card === 'string' && CARDS.has(payload.card) ? payload.card : null;
+    if (!words && !card) return { refused: refused(opId, 'invalid', 'Write something or choose a card.') };
+    if (words.length > exchanges.turns.textMaxChars) return { refused: refused(opId, 'invalid', `Keep it under ${exchanges.turns.textMaxChars} characters.`) };
+    const done = await tx.query<{ user_id: string; step: string }>('SELECT user_id, step FROM exchange_turns WHERE exchange_id = $1', [x.id]);
+    const has = (r: string, s: string) => done.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
+    if (has(role, step)) return { payload: { step } };
+    // Each step waits for the one it answers: a try needs the other person's share.
+    const needs = step === 'try' ? [role === 'asker' ? 'partner' : 'asker', 'share'] : role === 'partner' ? ['asker', 'share'] : null;
+    if (needs && !has(needs[0]!, needs[1]!)) return { refused: refused(opId, 'conflict', 'Wait for their share first. We will tell you when it arrives.') };
+    await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after) VALUES ($1, $2, $3, $4, $5, $6, $7)', [
+      x.id,
+      userId,
+      step,
+      words || null,
+      card,
+      now.toISOString(),
+      new Date(now.getTime() + exchanges.retention.turnDays * DAY).toISOString(),
+    ]);
+    if (done.length + 1 >= ORDER.length) await complete(ctx, tx, x, now);
+    else await tx.query('UPDATE exchanges SET due_at = $2 WHERE id = $1', [x.id, new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
+    return { payload: { step } };
+  }
+  return { refused: refused(opId, 'invalid', 'This kind of change is not known.') };
+}
+
+async function exchangeFor(db: Db, id: string): Promise<Row | null> {
+  if (!isId(id, 'exchange')) return null;
+  const r = (await db.query<Row>('SELECT * FROM exchanges WHERE id = $1', [id]))[0];
+  if (!r) return null;
+  // A request that was paired into an older one leads to that one.
+  return r.merged_into ? exchangeFor(db, r.merged_into) : r;
+}
+
+/** The server confirms a completed Yuhshi and awards each person the stamp for the other's country, once. */
+async function complete(ctx: AppContext, tx: Tx, x: Row, now: Date) {
+  await tx.query("UPDATE exchanges SET status = 'completed', completed_at = $2 WHERE id = $1", [x.id, now.toISOString()]);
+  await appendToStream(tx, x.id, { id: newId('event', now.getTime()), type: 'exchange.completed', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: x.id, payload: {} });
+  const people = [x.asker_id, x.partner_id!];
+  const countries = await Promise.all(people.map((p) => countryOf(tx, p)));
+  for (const [i, person] of people.entries()) {
+    const country = countries[1 - i];
+    if (!country) continue;
+    const added = await tx.query(
+      'INSERT INTO passport_stamps (user_id, country, kind, exchange_id, awarded_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING country',
+      [person, country, exchanges.stamps.kind, x.id, now.toISOString()],
+    );
+    if (added.length) {
+      await appendToStream(tx, person, { id: newId('event', now.getTime()), type: 'stamp.awarded', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: person, payload: { country, kind: exchanges.stamps.kind } });
+    }
+  }
+}
+
+/**
+ * Pairs waiting requests, oldest first (every minute). Never blocked people, the same person twice in repeatDays, the
+ * same country, or anyone under a limit; Explore the unknown prefers a country the asker has no stamp for yet.
+ */
+export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }> {
+  const now = ctx.now();
+  const waiting = await ctx.db.query<Row & { country: string | null }>(
+    "SELECT x.*, u.country FROM exchanges x JOIN users u ON u.id = x.asker_id WHERE x.status = 'matching' AND x.due_at > $1 ORDER BY x.created_at, x.id",
+    [now.toISOString()],
+  );
+  const taken = new Set<string>();
+  let paired = 0;
+  for (const r of waiting) {
+    if (taken.has(r.id) || !countryOpen(ctx, r.country) || (await activeLimit(ctx.db, r.asker_id, now))) continue;
+    const stamps = new Set((await ctx.db.query<{ country: string }>('SELECT country FROM passport_stamps WHERE user_id = $1', [r.asker_id])).map((s) => s.country));
+    const eligible: Array<Row & { country: string | null }> = [];
+    for (const s of waiting) {
+      if (s.id === r.id || taken.has(s.id) || s.asker_id === r.asker_id || !s.country || s.country === r.country || !countryOpen(ctx, s.country)) continue;
+      if (await blockedEitherWay(ctx.db, r.asker_id, s.asker_id)) continue;
+      if (await activeLimit(ctx.db, s.asker_id, now)) continue;
+      const recent = await ctx.db.query(
+        'SELECT 1 FROM exchanges WHERE matched_at > $3 AND ((asker_id = $1 AND partner_id = $2) OR (asker_id = $2 AND partner_id = $1)) LIMIT 1',
+        [r.asker_id, s.asker_id, new Date(now.getTime() - M.repeatDays * DAY).toISOString()],
+      );
+      if (recent.length) continue;
+      eligible.push(s);
+    }
+    const s = (r.matching === 'explore-unknown' ? eligible.find((e) => !stamps.has(e.country!)) : undefined) ?? eligible[0];
+    if (!s) continue;
+    await ctx.db.transaction(async (tx) => {
+      const due = new Date(now.getTime() + M.turnHours * HOUR).toISOString();
+      await tx.query("UPDATE exchanges SET status = 'active', partner_id = $2, matched_at = $3, due_at = $4 WHERE id = $1 AND status = 'matching'", [r.id, s.asker_id, now.toISOString(), due]);
+      await tx.query("UPDATE exchanges SET status = 'paired', merged_into = $2, ended_at = $3 WHERE id = $1 AND status = 'matching'", [s.id, r.id, now.toISOString()]);
+      await appendToStream(tx, r.id, { id: newId('event', now.getTime()), type: 'exchange.matched', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: r.id, payload: { from: [r.id, s.id] } });
+    });
+    taken.add(r.id).add(s.id);
+    paired++;
+  }
+  return { paired };
+}
+
+/** Ends requests and exchanges past their time without blame, and removes turn words after 90 days (hourly). */
+export async function expireExchanges(ctx: AppContext): Promise<{ ended: number; wordsRemoved: number }> {
+  const now = ctx.now().toISOString();
+  const ended = await ctx.db.query<{ id: string }>("UPDATE exchanges SET status = 'expired', ended_at = $1 WHERE status = ANY($2) AND due_at <= $1 RETURNING id", [now, OPEN]);
+  for (const e of ended) {
+    await ctx.db.transaction((tx) => appendToStream(tx, e.id, { id: newId('event', ctx.now().getTime()), type: 'exchange.expired', occurredAt: now, actor: { kind: 'server', id: 'social' }, subject: e.id, payload: {} }));
+  }
+  const removed = await ctx.db.query<{ exchange_id: string }>(
+    `UPDATE exchange_turns t SET words = NULL, card = NULL FROM exchanges x
+      WHERE x.id = t.exchange_id AND t.delete_after <= $1 AND (t.words IS NOT NULL OR t.card IS NOT NULL)
+        AND NOT (x.kept_by @> ARRAY[x.asker_id, x.partner_id]) RETURNING t.exchange_id`,
+    [now],
+  );
+  return { ended: ended.length, wordsRemoved: removed.length };
+}
+
+async function person(db: Db, id: string) {
+  const p = (await db.query<{ display_name: string | null; country: string | null; name: string | null }>(
+    "SELECT u.display_name, u.country, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",
+    [id],
+  ))[0];
+  // Never the real name (L19).
+  return { userId: id, displayName: p?.display_name ?? null, username: p?.name ?? null, country: p?.country ?? null };
+}
+
+export function exchangesModule(ctx: AppContext) {
+  return async (app: FastifyInstance) => {
+    app.get('/v1/exchanges', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const since = new Date(ctx.now().getTime() - 30 * DAY).toISOString();
+      const rows = await ctx.db.query<Row>(
+        `SELECT * FROM exchanges WHERE (asker_id = $1 OR partner_id = $1 OR (asked_to = $1 AND status = 'asked'))
+           AND status <> 'paired' AND (status = ANY($2) OR coalesce(completed_at, ended_at, created_at) > $3) ORDER BY created_at DESC LIMIT 50`,
+        [userId, OPEN, since],
+      );
+      const out = [];
+      for (const x of rows) {
+        const role = x.asker_id === userId ? 'asker' : 'partner';
+        const otherId = role === 'asker' ? (x.partner_id ?? x.asked_to) : x.asker_id;
+        const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
+        const turns = blocked ? [] : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date }>('SELECT user_id, step, words, card, created_at FROM exchange_turns WHERE exchange_id = $1 ORDER BY created_at', [x.id]);
+        const has = (r: string, s: string) => turns.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
+        const mineDone = ORDER.filter(([r]) => r === role).every(([r, s]) => has(r, s));
+        const next =
+          x.status !== 'active' || mineDone
+            ? null
+            : role === 'asker'
+              ? !has('asker', 'share') ? 'share' : has('partner', 'share') ? 'try' : null
+              : has('asker', 'share') ? (!has('partner', 'try') ? 'try' : 'share') : null;
+        const yes = otherId ? (await ctx.db.query<{ user_id: string }>('SELECT user_id FROM keep_in_touch WHERE (user_id = $1 AND other_id = $2) OR (user_id = $2 AND other_id = $1)', [userId, otherId])).map((k) => k.user_id) : [];
+        out.push({
+          id: x.id,
+          status: blocked ? 'unavailable' : x.status,
+          role: x.status === 'asked' && x.asked_to === userId ? 'invited' : role,
+          length: x.length,
+          matching: x.matching,
+          prompt: x.prompt,
+          createdAt: iso(x.created_at),
+          dueAt: iso(x.due_at),
+          completedAt: iso(x.completed_at),
+          partner: otherId && !blocked && x.status !== 'matching' ? await person(ctx.db, otherId) : null,
+          turns: turns.map((t) => ({ by: t.user_id === userId ? 'me' : 'them', step: t.step, words: t.words, card: t.card, at: iso(t.created_at) })),
+          next,
+          keepInTouch: { mine: yes.includes(userId), mutual: yes.length === 2 },
+        });
+      }
+      return reply.send({ ok: true, exchanges: out });
+    });
+
+    app.get('/v1/passport', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const stamps = await ctx.db.query<{ country: string; kind: string; awarded_at: string | Date }>('SELECT country, kind, awarded_at FROM passport_stamps WHERE user_id = $1 ORDER BY awarded_at', [userId]);
+      return reply.send({ ok: true, stamps: stamps.map((s) => ({ country: s.country, kind: s.kind, awardedAt: iso(s.awarded_at) })) });
+    });
+
+    // Passport Friends: people with a Mutual Yes, for asking them directly.
+    app.get('/v1/friends', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const rows = await ctx.db.query<{ other_id: string }>(
+        `SELECT x.other_id FROM keep_in_touch x JOIN keep_in_touch y ON y.user_id = x.other_id AND y.other_id = x.user_id
+          WHERE x.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = x.other_id) OR (b.blocker_id = x.other_id AND b.blocked_id = $1))`,
+        [userId],
+      );
+      const friends = [];
+      for (const r of rows) friends.push(await person(ctx.db, r.other_id));
+      return reply.send({ ok: true, friends });
+    });
+
+    // The country you live in: stamps and matching use it, so it changes at most once every 30 days.
+    app.post<{ Body: { country?: unknown } }>('/v1/me/country', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const code = String(req.body?.country ?? '').toUpperCase();
+      if (!isCountryCode(code)) return fail(reply, 'invalid', 'Choose a country from the list.', { field: 'country' });
+      const me = (await ctx.db.query<{ country: string | null; country_changed_at: string | Date | null }>('SELECT country, country_changed_at FROM users WHERE id = $1', [userId]))[0];
+      if (me?.country === code) return reply.send({ ok: true, country: code });
+      if (me?.country && me.country_changed_at && ctx.now().getTime() - new Date(me.country_changed_at).getTime() < 30 * DAY) {
+        const when = new Date(new Date(me.country_changed_at).getTime() + 30 * DAY).toISOString().slice(0, 10);
+        return fail(reply, 'rateLimited', `You can change your country again on ${when}.`, { field: 'country' });
+      }
+      await ctx.db.query('UPDATE users SET country = $2, country_changed_at = $3 WHERE id = $1', [userId, code, me?.country ? ctx.now().toISOString() : null]);
+      return reply.send({ ok: true, country: code });
+    });
+  };
+}

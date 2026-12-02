@@ -67,6 +67,7 @@ describe('offline outbox against the API (W2)', () => {
     const { checkId } = (await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(ama.sessionToken), payload: { method: 'mobile-network' } })).json();
     age.set(age.lastRef(), 'adult');
     await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(ama.sessionToken) });
+    await app.inject({ method: 'POST', url: '/v1/me/country', headers: auth(ama.sessionToken), payload: { country: 'GH' } });
 
     // "Try again" sends the very same change (same op ID); now that she is ready, it goes through.
     expect(await box.retry(waiting!.opId)).toBe(true);
