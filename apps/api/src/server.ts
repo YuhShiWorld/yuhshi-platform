@@ -17,12 +17,15 @@ import { passkeysModule } from './modules/passkeys';
 import { outsideModule } from './modules/outside';
 import { expireMedia, mediaModule } from './modules/media';
 import { rescanPhotos } from './modules/photos';
+import { caseTimers, casesModule } from './modules/cases';
 
 /** Scheduled work the API runs (hourly in production; tests call it directly). */
 export interface YuhshiJobs {
   expireMedia(): Promise<{ removed: number; bytes: number }>;
   /** Pictures still Checking because the scan service did not answer are scanned again (every minute). */
   rescanPhotos(): Promise<{ scanned: number; waiting: number }>;
+  /** Counter-notice waits, withheld photos and case keeping periods (hourly). */
+  caseTimers(): Promise<{ restored: number; deleted: number }>;
 }
 
 declare module 'fastify' {
@@ -120,6 +123,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(givingModule(ctx));
   await app.register(photosModule(ctx));
   await app.register(picturesModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx) } satisfies YuhshiJobs);
+  await app.register(casesModule(ctx));
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx) } satisfies YuhshiJobs);
   return app;
 }

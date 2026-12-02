@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "source": "Master Blueprint Part XVIII (YuhSafe), G6 (copyright), L14 (safety@, appeals@, lawenforcement@, copyright@), L19 (real names only with valid legal process), Username and Handle Framework (look-alike review, trademark claims). Every case outside the in-app reports lands here, is decided by a person and never by YuhAssist alone, and nobody decides a case about themselves.",
+  "roles": {
+    "safety": "Trust and safety reviewers (safety mail, appeals mail, brand reports, username review)",
+    "legal": "Legal reviewers (copyright notices and counter-notices, trademark claims, law-enforcement requests)"
+  },
+  "kinds": {
+    "safety-mail": {
+      "from": "mail to safety@yuhshi.com",
+      "role": "safety",
+      "dueHours": 24,
+      "urgentWords": ["child", "minor", "under 18", "suicide", "kill", "self-harm", "threat", "emergency", "abuse"],
+      "outcomes": ["handled", "made-a-report", "no-action"],
+      "keptDays": 365
+    },
+    "appeal-mail": {
+      "from": "mail to appeals@yuhshi.com",
+      "role": "safety",
+      "dueHours": 72,
+      "outcomes": ["sent-to-appeal", "no-decision-found", "no-action"],
+      "keptDays": 365
+    },
+    "law-enforcement": {
+      "from": "mail to lawenforcement@cruxomni.com",
+      "role": "legal",
+      "dueHours": 72,
+      "urgentWords": ["emergency", "imminent", "danger", "life", "kidnap", "child"],
+      "outcomes": ["disclosed-with-valid-process", "emergency-disclosure", "asked-for-valid-process", "refused"],
+      "rule": "Member data, and a real name above all (L19), is disclosed only with valid legal process, or in an emergency involving danger of death or serious harm; every disclosure is recorded and reviewed by a second person.",
+      "keptDays": 2555
+    },
+    "copyright-notice": {
+      "from": "the copyright form or mail to copyright@cruxomni.com",
+      "role": "legal",
+      "dueHours": 48,
+      "needs": ["work", "where", "name", "email", "goodFaith", "accurate", "signature"],
+      "outcomes": ["removed", "incomplete", "no-breach"],
+      "keptDays": 2555
+    },
+    "counter-notice": {
+      "from": "a member whose content was removed for copyright",
+      "role": "legal",
+      "dueHours": 48,
+      "needs": ["where", "name", "email", "mistake", "consent", "signature"],
+      "restoreAfterBusinessDays": 10,
+      "outcomes": ["restore-after-wait", "claimant-went-to-court", "incomplete"],
+      "keptDays": 2555
+    },
+    "trademark-claim": {
+      "from": "the trademark form",
+      "role": "legal",
+      "dueHours": 120,
+      "needs": ["mark", "registration", "country", "where", "name", "email", "signature"],
+      "outcomes": ["name-held-for-owner", "no-breach", "incomplete"],
+      "keptDays": 2555
+    },
+    "brand-report": {
+      "from": "the brand form (someone posing as Yuhshi, CruxOmni Group or another brand)",
+      "role": "safety",
+      "dueHours": 48,
+      "needs": ["where", "what", "email"],
+      "outcomes": ["removed", "no-breach"],
+      "keptDays": 365
+    },
+    "name-review": {
+      "from": "a username that looks like a reserved or blocked word (look-alike letters)",
+      "role": "safety",
+      "dueHours": 48,
+      "outcomes": ["allowed", "refused"],
+      "keptDays": 365
+    }
+  },
+  "repeatInfringers": {
+    "countWithinDays": 365,
+    "strikes": 3,
+    "then": "A person reviews the account for Removal (G6); never automatic."
+  },
+  "forms": {
+    "where": "app.yuhshi.com/legal/notice, reachable before sign-in",
+    "perEmailPerDay": 5,
+    "answer": "A case number and what happens next; the same answer whether or not the place named exists."
+  },
+  "mail": {
+    "intake": "The email partner posts each message to /internal/v1/mail/inbound with a signing secret kept in the vault (L21). Only the sender, subject, text and the number of attachments are kept; attachments stay with the email partner and are opened only by the reviewer.",
+    "addresses": {
+      "safety@yuhshi.com": "safety-mail",
+      "appeals@yuhshi.com": "appeal-mail",
+      "lawenforcement@cruxomni.com": "law-enforcement",
+      "copyright@cruxomni.com": "copyright-notice"
+    }
+  }
+}

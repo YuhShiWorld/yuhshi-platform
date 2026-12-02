@@ -278,3 +278,8 @@ export function isCoverSpec(v: unknown): v is CoverParts {
   const keys = Object.keys(avatars.cover.parts) as (keyof typeof avatars.cover.parts)[];
   return Object.keys(o).length === keys.length && keys.every((k) => (avatars.cover.parts[k].options as readonly string[]).includes(o[k] as string));
 }
+
+// Cases from outside the in-app reports (YuhSafe, G6, L14, L19): mail, copyright, trademark, brand and username review.
+import casesRegister from '../../../registers/cases.v1.json';
+export const cases = casesRegister;
+export type CaseKind = keyof typeof casesRegister.kinds;

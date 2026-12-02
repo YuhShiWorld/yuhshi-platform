@@ -32,6 +32,7 @@ export const idPrefixes = {
   signInFlow: 'sif',
   media: 'med',
   photo: 'pho',
+  case: 'cas',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

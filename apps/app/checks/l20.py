@@ -226,7 +226,7 @@ CHECK = """
   while ((node = walker.nextNode())) {
     const el = node.parentElement;
     if (!el || el.closest('[aria-hidden="true"]') || el.getClientRects().length === 0 || el.closest('details:not([open]) > :not(summary)') || getComputedStyle(el).visibility === 'hidden') continue;
-    const re = /[^\s·/@.,()\-]{4,}/g;
+    const re = /[^\s·/@.,()\-_\u200B]{4,}/g;
     let m;
     while ((m = re.exec(node.textContent))) {
       const range = document.createRange();

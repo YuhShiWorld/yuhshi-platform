@@ -7,15 +7,18 @@ import { SignIn } from './SignIn';
 import { PartnersView } from './PartnersView';
 import { CountryView } from './CountryView';
 import { SafetyView } from './SafetyView';
+import { CasesView } from './CasesView';
 import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals';
-type Role = 'connections' | 'safety';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'cases' | 'legal';
+type Role = 'connections' | 'safety' | 'legal';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
   { id: 'appeals', label: 'Appeals', role: 'safety', area: 'Safety' },
+  { id: 'cases', label: 'Cases', role: 'safety', area: 'Safety' },
+  { id: 'legal', label: 'Legal', role: 'legal', area: 'Legal' },
   { id: 'partners', label: 'Partners', role: 'connections', area: 'Connections' },
   { id: 'country', label: 'By country', role: 'connections', area: 'Connections' },
 ];
@@ -50,7 +53,7 @@ export function Console() {
     setRoles(mine as Role[]);
     // Safety-only reviewers never load partner data they may not see.
     if (!mine.includes('connections')) {
-      setTab((t) => (t === 'partners' || t === 'country' ? 'reports' : t));
+      setTab((t) => (t === 'partners' || t === 'country' ? (mine.includes('safety') ? 'reports' : 'legal') : t));
       setPhase('ready');
       return true;
     }
@@ -161,7 +164,7 @@ export function Console() {
         ) : tab === 'country' ? (
           <CountryView onOpenPartner={openPartner} />
         ) : (
-          <SafetyView key={tab} view={tab} announce={setAnnouncement} />
+          tab === 'cases' || tab === 'legal' ? <CasesView key={tab} role={tab === 'legal' ? 'legal' : 'safety'} announce={setAnnouncement} /> : <SafetyView key={tab} view={tab} announce={setAnnouncement} />
         )}
       </main>
     </>

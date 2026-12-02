@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 import { imageScan } from '../src/scan';
 import licences from '../../../registers/licences.v1.json';
@@ -727,5 +727,23 @@ describe('rule "licences" (G10, owner 2026-12-02)', () => {
     for (const l of all) expect(licences.blocked.prefixes.some((b) => l.startsWith(b)), l).toBe(false);
     expect(new Set(all).size).toBe(all.length);
     for (const reason of Object.values(licences.weakCopyleft.buildToolsInTheAppTree)) expect(reason).toMatch(/build/);
+  });
+});
+
+describe('rule "cases" (YuhSafe, G6, L14, L19)', () => {
+  it('gives every kind a role, outcomes, a due time and a keeping period, and reads only real addresses', () => {
+    for (const [id, k] of Object.entries(cases.kinds)) {
+      expect(Object.keys(cases.roles), id).toContain(k.role);
+      expect(k.outcomes.length, id).toBeGreaterThan(1);
+      expect(k.dueHours, id).toBeGreaterThan(0);
+      expect(k.keptDays, id).toBeGreaterThan(0);
+    }
+    const all = JSON.stringify(contacts);
+    for (const [address, kind] of Object.entries(cases.mail.addresses)) {
+      expect(all, address).toContain(address);
+      expect(Object.keys(cases.kinds)).toContain(kind);
+    }
+    expect(cases.kinds['law-enforcement'].role).toBe('legal');
+    expect(cases.kinds['law-enforcement'].rule).toMatch(/valid legal process/);
   });
 });

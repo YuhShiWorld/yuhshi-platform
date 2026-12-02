@@ -28,6 +28,8 @@ const app = await buildServer({
 });
 // The 90-day media rule (G9) runs every hour; it is safe to run twice.
 setInterval(() => void app.jobs.expireMedia().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+// Copyright waits, withheld photos and case keeping periods, hourly.
+setInterval(() => void app.jobs.caseTimers().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // Pictures left Checking while the scan service was busy or down are scanned again every minute.
 setInterval(() => void app.jobs.rescanPhotos().catch((err) => app.log.error(err)), 60 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });
