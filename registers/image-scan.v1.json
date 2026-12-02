@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L26 and the Yuhshi Image Upload Criteria Framework (https://claude.ai/artifact/U7jNHVoKmig72JmHmmAX23), checks 4 to 9. Owner rule 2026-12-01: Yuhshi scans every picture itself; nothing is sent to an outside service. Server only: read through @yuhshi/registers/scan, never in the app's download.",
+  "where": "Yuhshi's own API servers (packages/scan). Pictures, text read from them and their fingerprints never leave Yuhshi.",
+  "rebuild": {
+    "what": "Every accepted picture is decoded to pixels, turned upright and rebuilt as a fresh WebP at each kept size; nothing from the uploaded file is carried over. The upload itself is never stored, except as evidence where the law requires.",
+    "format": "image/webp",
+    "quality": 82,
+    "codecs": "Squoosh libwebp, mozjpeg and PNG via @jsquash (Apache 2.0)"
+  },
+  "content": {
+    "model": "NSFWJS MobileNetV2 (MIT), nsfwjs 4.4.0, run with TensorFlow.js (Apache 2.0)",
+    "covers": [
+      "sexual",
+      "nudity",
+      "uncertain"
+    ],
+    "sexualAt": 0.7,
+    "reviewAt": 0.4,
+    "suggestiveReviewAt": 0.85,
+    "tuning": "Starting thresholds set by the build session; tuned on a labelled set with the trust-and-safety partner (G7) before the launch gate."
+  },
+  "text": {
+    "reader": "Tesseract (Apache 2.0) via tesseract.js 7.0.0 with packaged language data",
+    "languages": [
+      "eng",
+      "por"
+    ],
+    "minWordConfidence": 60,
+    "covers": [
+      "contact-details",
+      "payment-details",
+      "sensitive-numbers"
+    ],
+    "kept": "Only the label; the words read are never stored or logged."
+  },
+  "fingerprints": {
+    "kinds": [
+      "md5",
+      "sha1",
+      "pdq"
+    ],
+    "pdqMaxDistance": 31,
+    "pdqMinQuality": 50,
+    "lists": {
+      "ncmec": {
+        "label": "child-sexual",
+        "status": "apply once CruxOmni Group is registered (owner)"
+      },
+      "iwf": {
+        "label": "child-sexual",
+        "status": "apply once CruxOmni Group is registered (owner)"
+      },
+      "yuhshi-confirmed": {
+        "label": "child-sexual",
+        "status": "in use",
+        "addedBy": "a trained reviewer confirming a case"
+      }
+    }
+  },
+  "brand": {
+    "label": "brand",
+    "what": "Pictures that copy Yuhshi's emblem or logo are held for a person, so nobody looks like an official Yuhshi account.",
+    "pdqMaxDistance": 31,
+    "fingerprints": [
+      "30b8346c3c580c4ccc18c72ef33f330f3bcf13cf30cf4c678e437393f3309e38",
+      "65e561396d0d5919994d967ba66a665a4e9a469a659a1932db1626c6a665cb6d",
+      "31b0346c38580c5ccc1cc62ef33f370f3f8f13cf20cf4c678e437393f3309e38",
+      "65e561316d0d59199949977ba66a665a6e9a469a659a1932db1626c6a665cb6d",
+      "30b83c6c38580c4ccc18c72ef33f370f1bcf13cf30cf4c678e437393f3309e38",
+      "31b0346838580c5ccc9cc62ef33f370f3f8f13cf20cf4c678e437393f3309e38",
+      "65e561316d0d591999499773a67a665a6e9a469a659a1932db1626c6a665cb6d",
+      "cf4edb12c342b2d232f63c9004e4ccf1cc34ed35eb25a6ed78a988cd14db71c6",
+      "9a1b8e4f9617e68767a369c559b199a49961b860be70f3b82dfcd998418e2493",
+      "cf4acb1ac342b3d2b2f23c9004e4ccd1cc34ed35eb35a6ed78a989cd14db61c6",
+      "9a1f9e4f9637a687e7a769c551b119849961b860be60b3b86dfcd998418e2493",
+      "cf4edb12c342b2d232f63c9044e4ccf1cc34ad35eb25a6ed78a988cd14db71c6",
+      "9a1b8e4f9617e78767a369c511b199a49961b860be70f3b82dfcdd98418e2493",
+      "cf4adb1ac342b3d2b2f23c9004e4ccd1cc34ad35eb35a6ed78a989cd14db61c6",
+      "9a1f9e4f9637a687e7a769c551b119849960b860be60b3b86dfcdd98418e2493",
+      "34b52cac19290c4ccc19c336b33f332f3fcb13cb64da1c6693467333eb249e39",
+      "61e079794c5c5919194c9663e66a667a6b9e469e318f4933c6132666be71cb6c",
+      "34b524a5392d0c4c4c58c636f33f332f3ecb13cb64de1c6693466333eb249e39",
+      "65e161f148785919190d9663a66ae67a6e9e469e718b4937c6132666be71cb6c",
+      "30b1246c3c990c4ccd19c32ff31b330f3bcb13cf34cf5923864773b3e3249e39",
+      "65ec713969cc5919984c967ba64e665a6e9e469a619a0c76d31226e6b671cb6c",
+      "30b034643c980c6ccd19c32ff31b330f3bcf13cf24cf5933864773b3e3249e39",
+      "65ed613169cd59399948967aa64e667a6e9a469a619a0976d21226e6b671db6c",
+      "cf4edb13c342f3d232f63c900ce4ccf0cc34ed34cb34a6cd78b98c4c14db71c6",
+      "9a1b8e4eb613e68767a369c559b199a49961b861be61f3b82decd999418e2493",
+      "cf4ecb1bc342f3d232f23c900ce4ccd0cc30ed34cb35a6cd79b98ccc1cdb61c6",
+      "9a1a9e4e9617a687e7a7698559b199859965b861be60f7b82decd998418e2493",
+      "e200ad29e4014ad46d0aa5a992ed5df31d5616f6c6b3aaff297fe11be086fe00",
+      "e200ad29c4014ad46d0aa52992ed5df31d5616f6c6b3aaff297fe11bf886fe00",
+      "1cfb52f63876b52b92e55ad66d0aa28ce2a9e909e14c5584d6861e463e7b09f9",
+      "1cfb52d63876b52b92e552d66d0aa28ce2a9e909e34c5584d6861e467e7b09f9",
+      "e3048709cf094a846d0aa5f992d50d731d5716f61ef3aafb28fbe03bc186fe04",
+      "e204ad09e7094ad46d0aa52992fd5d731d5616f61eb3aafb287be13bc184fe04",
+      "1dfb52f638f6b52b92e55ad66d0aa28ce2a9e909e14c5504d6861e443e7909fb"
+    ]
+  },
+  "timeoutMs": 8000,
+  "retry": "Pictures left Checking are scanned again every minute until Yuhshi's scan service answers.",
+  "awaiting": {
+    "gore": "open model to choose and evaluate (W5.2)",
+    "violence": "open model to choose and evaluate (W5.2)",
+    "weapons": "open model to choose and evaluate (W5.2)",
+    "drugs": "open model to choose and evaluate (W5.2)",
+    "hate-symbol": "reference fingerprints chosen with cultural advisors (W5.2)",
+    "child": "open model to choose and evaluate (W5.2)",
+    "possible-impersonation": "copied-photo check against members' own pictures (W5.2)",
+    "copy": "listing pictures (W8)"
+  }
+}

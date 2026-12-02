@@ -22,6 +22,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./partners": "./src/partners.ts",
-    "./gifts": "./src/gifts.ts"
+    "./gifts": "./src/gifts.ts",
+    "./scan": "./src/scan.ts"
   }
 }

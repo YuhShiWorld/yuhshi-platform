@@ -1,12 +1,14 @@
-/** Profile and cover photos (L26, W4): metadata removed, checked before anyone sees them, who sees them, deleted when replaced. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+/** Profile and cover photos (L26, W4, W5): rebuilt clean, checked by Yuhshi before anyone sees them, who sees them, deleted when replaced. */
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
 import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { buildServer } from '../src/server';
 import { decidePhoto, photoVisibleTo } from '../src/modules/photos';
-import { inspect, sizeProblem, sniffType, stripMetadata } from '../src/pictures';
+import { inspect, sizeProblem, sniffType } from '../src/pictures';
+import { addFingerprints, dbFingerprintStore } from '../src/fingerprint-store';
+import { decode, encodeJpeg, encodePng, encodeWebp, pdq, YuhshiImageScanner } from '@yuhshi/scan';
 import type { WebAuthn } from '../src/webauthn';
 
 const fakeWebAuthn: WebAuthn = {
@@ -115,8 +117,44 @@ const pngOf = (w: number, h: number, extra: number[] = []) => Uint8Array.from([
   ...pngChunk('IDAT', [1, 2, 3]),
   ...pngChunk('IEND', []),
 ]);
-const jpeg = jpegOf(400, 400);
-const webp = webpOf(300, 300);
+/** Real pictures for the paths that decode them: a soft gradient with a few shapes, like a photo. */
+const pixels = (w: number, h: number, seed = 1) => {
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    const ring = Math.hypot(x - w * 0.4, y - h * 0.5) < Math.min(w, h) * 0.25 ? 90 : 0;
+    data[i] = (x * 255 * seed) / w % 256;
+    data[i + 1] = ((y * 255) / h + ring) % 256;
+    data[i + 2] = (((x + y) * 128) / (w + h) + 60 * seed) % 256;
+    data[i + 3] = 255;
+  }
+  return { data, width: w, height: h };
+};
+/** A phone JPEG: location, phone model and a comment spliced in after the start, as cameras write them. */
+const phoneJpeg = async (w: number, h: number, seed = 1) => {
+  const j = await encodeJpeg(pixels(w, h, seed));
+  return Uint8Array.from([0xff, 0xd8, ...seg(0xe1, ascii('Exif\0\0GPSLatitude 4.05N GPSLongitude 9.70E')), ...seg(0xe1, ascii('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>Pixel 8</x:xmpmeta>')), ...seg(0xfe, ascii('taken at home')), ...j.subarray(2)]);
+};
+/** A different picture altogether: diagonal stripes and a band, nothing like the gradient above. */
+const stripes = (w: number, h: number) => {
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    const on = Math.floor((x + 2 * y) / 24) % 2 === 0;
+    const band = y > h * 0.6 && y < h * 0.8;
+    data[i] = band ? 245 : on ? 32 : 200;
+    data[i + 1] = band ? 185 : on ? 198 : 60;
+    data[i + 2] = band ? 66 : on ? 178 : 90;
+    data[i + 3] = 255;
+  }
+  return { data, width: w, height: h };
+};
+let jpeg: Uint8Array;
+let webp: Uint8Array;
+beforeAll(async () => {
+  jpeg = await phoneJpeg(400, 400);
+  webp = await encodeWebp(pixels(300, 300, 2));
+});
 const text = (b: Uint8Array) => Buffer.from(b).toString('latin1');
 const upload = (token: string, kind: string, bytes: Uint8Array = jpeg) =>
   app.inject({ method: 'POST', url: '/v1/me/photos', headers: auth(token), payload: { kind, data: Buffer.from(bytes).toString('base64') } });
@@ -125,6 +163,7 @@ describe('checks 1 and 2: type from the bytes, nothing hidden or moving', () => 
   it('reads PNG, JPEG and WebP from their bytes and nothing else', () => {
     expect(sniffType(jpeg)).toBe('image/jpeg');
     expect(sniffType(webp)).toBe('image/webp');
+    expect(sniffType(webpOf(300, 300))).toBe('image/webp');
     expect(sniffType(pngOf(200, 200))).toBe('image/png');
     expect(sniffType(Uint8Array.from(ascii('GIF89a........')))).toBeNull();
     expect(sniffType(Uint8Array.from(ascii('<svg xmlns="http://www.w3.org/2000/svg"></svg>')))).toBeNull();
@@ -161,26 +200,6 @@ describe('check 3: size and shape for each kind', () => {
   });
 });
 
-describe('check 5: private data removed', () => {
-  it('removes location, device data and comments from JPEG and keeps the picture', () => {
-    const clean = stripMetadata(jpeg, 'image/jpeg');
-    expect(text(clean)).not.toMatch(/GPS|Exif|xmpmeta|Pixel|taken at home/);
-    expect(text(clean)).toContain('JFIF');
-    expect(inspect(clean)).toEqual({ ok: true, type: 'image/jpeg', width: 400, height: 400 });
-  });
-  it('removes text, Exif, time and colour-profile chunks from PNG', () => {
-    const clean = stripMetadata(pngOf(200, 200, pngChunk('iCCP', ascii('Douala profile\0\0'))), 'image/png');
-    expect(text(clean)).not.toMatch(/Douala|GPS|Location/);
-    expect(inspect(clean)).toMatchObject({ ok: true, width: 200 });
-  });
-  it('removes EXIF and XMP chunks from WebP, clears their flags and fixes the size', () => {
-    const clean = stripMetadata(webp, 'image/webp');
-    expect(text(clean)).not.toMatch(/GPS|xmpmeta|EXIF|XMP /);
-    expect(clean[20]! & 0x0c).toBe(0);
-    expect(inspect(clean)).toEqual({ ok: true, type: 'image/webp', width: 300, height: 300 });
-  });
-});
-
 describe('scan decisions and who sees', () => {
   it('refuses nudity, gore, hate symbols, contact, payment and sensitive numbers; sends children, violence, weapons, drugs, brands, copies and doubt to a person', () => {
     expect(decidePhoto([])).toEqual({ status: 'shown' });
@@ -202,16 +221,24 @@ describe('scan decisions and who sees', () => {
 });
 
 describe('photos on the server', () => {
-  it('stores a checked photo without its metadata and replaces the old one', async () => {
+  it('checks 4 and 5: stores only clean WebP rebuilds at each kept size, and replaces the old photo', async () => {
     const ama = await member('ama@example.com', 'ama.m');
     const first = (await upload(ama.sessionToken, 'profile')).json();
     expect(first.status).toBe('shown');
-    const stored = await files.get(`photos/${ama.userId}/${first.id}`);
-    expect(text(stored!.bytes)).not.toMatch(/GPS|Pixel/);
-    const second = (await upload(ama.sessionToken, 'profile', pngOf(256, 256))).json();
+    const keys = files.keys().filter((k) => k.includes(first.id));
+    // A 400 px upload: the 512 size would only enlarge it, so it is stored at 400, 256, 128 and 64.
+    expect(keys.sort()).toEqual([400, 256, 128, 64].map((w) => `photos/${ama.userId}/${first.id}/${w}.webp`).sort());
+    for (const k of keys) {
+      const f = (await files.get(k))!;
+      expect(f.contentType).toBe('image/webp');
+      expect(text(f.bytes.subarray(8, 12))).toBe('WEBP');
+      expect(text(f.bytes)).not.toMatch(/GPS|Pixel|taken at home|Exif|xmpmeta/);
+    }
+    // The upload as received was kept only until the scan decided.
+    expect(await files.has(`pending/${ama.userId}/${first.id}`)).toBe(false);
+    const second = (await upload(ama.sessionToken, 'profile', await encodePng(pixels(256, 256, 3)))).json();
     expect(second.status).toBe('shown');
-    expect(await files.has(`photos/${ama.userId}/${first.id}`)).toBe(false);
-    expect((await files.get(`photos/${ama.userId}/${second.id}`))!.contentType).toBe('image/png');
+    expect(files.keys().some((k) => k.includes(first.id))).toBe(false);
     const mine = (await app.inject({ url: '/v1/me/photos', headers: auth(ama.sessionToken) })).json();
     expect(mine.photos.map((p: { id: string }) => p.id)).toEqual([second.id]);
     expect(mine.settings).toEqual({ profile: 'connected', cover: 'connected' });
@@ -221,23 +248,41 @@ describe('photos on the server', () => {
   it('deletes a refused picture at once and keeps only the reason; holds others for a person', async () => {
     const ama = await member('ama@example.com', 'ama.m');
     images.set(['payment-details']);
-    const refused = (await upload(ama.sessionToken, 'cover', webpOf(1200, 400))).json();
+    const cover = await encodeWebp(pixels(1200, 400));
+    const refused = (await upload(ama.sessionToken, 'cover', cover)).json();
     expect(refused).toMatchObject({ status: 'refused', reason: 'payment-details', rule: 'no-scams' });
-    expect(await files.has(`photos/${ama.userId}/${refused.id}`)).toBe(false);
+    expect(files.keys().some((k) => k.includes(refused.id))).toBe(false);
     images.set(['child']);
-    const held = await upload(ama.sessionToken, 'cover', webpOf(1200, 400));
+    const held = await upload(ama.sessionToken, 'cover', cover);
     expect(held.statusCode).toBe(202);
     expect(held.json().status).toBe('held');
     images.set('down');
     expect((await upload(ama.sessionToken, 'profile')).json().status).toBe('checking');
+  });
+  it('scans again every photo left Checking, and never shows it before then', async () => {
+    const ama = await member('ama@example.com', 'ama.m');
+    await app.inject({ method: 'POST', url: '/v1/me/photos/settings', headers: auth(ama.sessionToken), payload: { profile: 'everyone' } });
+    images.set('down');
+    const waiting = (await upload(ama.sessionToken, 'profile')).json();
+    expect(waiting.status).toBe('checking');
+    expect(await files.has(`pending/${ama.userId}/${waiting.id}`)).toBe(true);
+    expect((await app.inject({ url: `/v1/people/${ama.userId}/photos/profile`, headers: auth(ama.sessionToken) })).statusCode).toBe(404);
+    images.set('down');
+    expect(await app.jobs.rescanPhotos()).toEqual({ scanned: 0, waiting: 1 });
+    expect(await app.jobs.rescanPhotos()).toEqual({ scanned: 1, waiting: 0 });
+    expect(await files.has(`pending/${ama.userId}/${waiting.id}`)).toBe(false);
+    expect((await app.inject({ url: '/v1/me/photos', headers: auth(ama.sessionToken) })).json().photos[0].status).toBe('shown');
+    expect((await app.inject({ url: `/v1/people/${ama.userId}/photos/profile`, headers: auth(ama.sessionToken) })).statusCode).toBe(200);
   });
   it('keeps the most serious case out of view, under a restricted key, and pauses new pictures', async () => {
     const ama = await member('ama@example.com', 'ama.m');
     images.set(['child-sexual']);
     const res = (await upload(ama.sessionToken, 'profile')).json();
     expect(res.status).toBe('held');
-    expect(await files.has(`photos/${ama.userId}/${res.id}`)).toBe(false);
-    expect(await files.has(`evidence/${ama.userId}/${res.id}`)).toBe(true);
+    expect(files.keys().some((k) => k.startsWith(`photos/${ama.userId}/${res.id}`))).toBe(false);
+    // Kept as received, under the restricted key, and nowhere else.
+    expect(Buffer.from((await files.get(`evidence/${ama.userId}/${res.id}`))!.bytes).equals(Buffer.from(jpeg))).toBe(true);
+    expect(await files.has(`pending/${ama.userId}/${res.id}`)).toBe(false);
     expect((await upload(ama.sessionToken, 'profile')).statusCode).toBe(403);
     await app.inject({ method: 'DELETE', url: '/v1/me/photos/profile', headers: auth(ama.sessionToken) });
     expect(await files.has(`evidence/${ama.userId}/${res.id}`)).toBe(true);
@@ -250,6 +295,12 @@ describe('photos on the server', () => {
     const see = (who: { sessionToken: string }) => app.inject({ url: `/v1/people/${ama.userId}/photos/profile`, headers: auth(who.sessionToken) });
     expect((await see(ama)).statusCode).toBe(200);
     expect((await see(ama)).headers['x-robots-tag']).toBe('noindex, noimageindex');
+    expect((await see(ama)).headers['content-type']).toBe('image/webp');
+    // Lite and small avatars ask for a width; the smallest stored size at least that wide comes back.
+    const sized = async (w: number) => (await decode(new Uint8Array((await app.inject({ url: `/v1/people/${ama.userId}/photos/profile?w=${w}`, headers: auth(ama.sessionToken) })).rawPayload), 'image/webp')).width;
+    expect(await sized(100)).toBe(128);
+    expect(await sized(9999)).toBe(400);
+    expect(await sized(40)).toBe(64);
     expect((await see(kofi)).statusCode).toBe(404);
     await app.inject({ method: 'POST', url: '/v1/me/photos/settings', headers: auth(ama.sessionToken), payload: { profile: 'everyone' } });
     expect((await see(kofi)).statusCode).toBe(200);
@@ -266,13 +317,50 @@ describe('photos on the server', () => {
     expect(await why('profile', jpegOf(400, 400, ascii('PK\x03\x04')))).toMatch(/hidden inside/);
     expect(await why('profile', jpegOf(100, 100))).toMatch(/at least 128 pixels/);
     expect(await why('cover', jpegOf(900, 900))).toMatch(/Crop it to 3:1/);
+    // Looks like a JPEG from its headers, but its picture can't be decoded.
+    expect(await why('profile', jpegOf(400, 400))).toMatch(/couldn't be read/);
     expect((await upload(ama.sessionToken, 'logo')).statusCode).toBe(422);
     expect((await upload(ama.sessionToken, 'banner')).statusCode).toBe(422);
     const shown = (await upload(ama.sessionToken, 'profile', webp)).json();
     expect(shown.status).toBe('shown');
     await app.inject({ method: 'DELETE', url: '/v1/me/photos/profile', headers: auth(ama.sessionToken) });
-    expect(await files.has(`photos/${ama.userId}/${shown.id}`)).toBe(false);
+    expect(files.keys().some((k) => k.includes(shown.id))).toBe(false);
     expect((await app.inject({ url: '/v1/me/photos', headers: auth(ama.sessionToken) })).json().photos).toEqual([]);
     expect((await app.inject({ method: 'POST', url: '/v1/me/photos/settings', headers: auth(ama.sessionToken), payload: { cover: 'friends' } })).statusCode).toBe(422);
   });
+});
+
+describe('Yuhshi’s own scan service in the API', () => {
+  it('matches fingerprint lists kept in the database, and refuses unknown lists or malformed values', async () => {
+    const scan = new YuhshiImageScanner(dbFingerprintStore(db));
+    const real = await buildServer({
+      db,
+      providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: scan },
+      files,
+      siteOrigin: 'https://yuhshi.com',
+      now: () => clock,
+      webauthn: fakeWebAuthn,
+    });
+    const prev = app;
+    app = real;
+    try {
+      const ama = await member('ama@example.com', 'ama.m');
+      // A picture someone else already uploaded and a reviewer confirmed: a resized copy still matches.
+      const listed = await phoneJpeg(512, 512, 5);
+      const { hash } = await pdq(await decode(await phoneJpeg(300, 300, 5), 'image/jpeg'));
+      await expect(addFingerprints(db, 'somewhere', [{ kind: 'pdq', value: hash }], clock)).rejects.toThrow(/unknown/);
+      await expect(addFingerprints(db, 'yuhshi-confirmed', [{ kind: 'md5', value: 'xyz' }], clock)).rejects.toThrow(/malformed/);
+      expect(await addFingerprints(db, 'yuhshi-confirmed', [{ kind: 'pdq', value: hash.toUpperCase() }], clock)).toBe(1);
+      const res = (await upload(ama.sessionToken, 'profile', listed)).json();
+      expect(res.status).toBe('held');
+      expect(await files.has(`evidence/${ama.userId}/${res.id}`)).toBe(true);
+      const ordinary = await member('kofi@example.com', 'kofi.b');
+      expect((await upload(ordinary.sessionToken, 'profile', await encodeJpeg(stripes(400, 400)))).json().status).toBe('shown');
+      const row = (await db.query<{ scanned_by: string }>("SELECT scanned_by FROM profile_photos WHERE status = 'shown'"))[0]!;
+      expect(JSON.parse(row.scanned_by)).toMatchObject({ scanner: 'yuhshi', versions: { content: expect.stringContaining('NSFWJS') } });
+    } finally {
+      app = prev;
+      await real.close();
+    }
+  }, 60000);
 });

@@ -42,7 +42,7 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 ### Profile and cover photos (L26, W4)
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A photo gives away where someone lives | Members | Location and device data removed on the phone and again on the server (JPEG APP1–APP15 and comments; WebP EXIF and XMP) before storing |
+| A photo gives away where someone lives | Members | Location and device data removed on the phone; the server then rebuilds every picture from its pixels as fresh WebP (W5), so no metadata, colour profile or hidden chunk can survive (earlier: JPEG APP1–APP15 and comments; WebP EXIF and XMP) before storing |
 | Sexual, violent or hateful pictures, or contact and payment details to move people off Yuhshi | Everyone who sees profiles | Scanned by Yuhshi itself before anyone else sees it (never an outside service); refused pictures deleted at once with the reason and rule; children, violence, weapons, drugs, brands, copies and doubt held for a person; never shown unchecked when the scan service is down |
 | Hidden or harmful files (SVG scripts, files with data after the picture, moving pictures, oversized decodes) | Everyone, and Yuhshi's servers | Type read from the bytes, never the name; data after the picture, animation and over 36 megapixels refused; size and shape checked per kind |
 | Child sexual abuse material | Children | Kept out of view at once, stored under a restricted key only as the law requires, sent to the urgent queue; the account can't add pictures while a person reviews; matched by Yuhshi against fingerprint lists, never by sending pictures out |
@@ -50,3 +50,18 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Probing whether someone has a photo | Members | A photo you may not see answers exactly like a missing one |
 | Old photos lingering | Members | Replaced, refused and removed pictures are deleted, file and row; photos never enter the event log |
 | Photos used for face recognition, matching or age checks | Members | Never: the scan returns labels only, and nothing else reads photos (registers/photos.v1.json `never`) |
+
+### Yuhshi's image scan service (L26, W5)
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Pictures or anything taken from them leave Yuhshi | Members | Every check runs inside Yuhshi's API (`@yuhshi/scan`): open models and readers shipped in their packages, nothing downloaded or sent at run time (tested with the network cut) |
+| Something inside the uploaded file survives (metadata, scripts, polyglot data, colour-profile tricks) | Members and viewers | Only clean WebP rebuilt from pixels is stored and served; the upload is kept privately until the scan decides, then deleted (or kept as received only as evidence where the law requires) |
+| Known child sexual abuse material uploaded again, resized or re-saved | Children | MD5, SHA-1 and PDQ fingerprints matched against lists before any other check (distance 31, PDQ quality 50); a match stops everything and goes to the urgent queue; NCMEC and IWF lists added once CruxOmni Group's access is granted (owner) |
+| A scan service failure shows pictures unchecked | Everyone | Never shown while Checking; an 8-second limit, then the picture waits and is scanned again every minute |
+| Phone numbers, payment handles or ID numbers written on a picture | Members pulled off Yuhshi, or exposing themselves | Text read with Tesseract on Yuhshi's server (words below 60% confidence ignored); phone, email, web addresses, other apps, cards (Luhn), IBAN, UPI, cashtags, SSN, Aadhaar and CPF found; the words are never stored or logged |
+| Fake official accounts using the Yuhshi emblem or logo | Members trusting a fake "Yuhshi" | Copies are compared on their drawn part against fingerprints of the official masters (any size, position or plain background); held for a person |
+| Sexual content | Everyone | Open model (NSFWJS MobileNetV2, MIT): clear cases refused, doubtful ones held for a person; thresholds tuned with the trust-and-safety partner before the launch gate |
+| Wrong refusals of ordinary pictures | Members | Only clear results refuse; doubt goes to a person; every decision records the checks and versions behind it (`scanned_by`) so it can be explained and appealed |
+| Checks Yuhshi cannot run yet (violence, weapons, gore, drugs, hate symbols, children in pictures, copied photos) | Everyone | Listed in `registers/image-scan.v1.json` (`awaiting`); production does not start while any label is uncovered (W5.2 adds the models) |
+| Fingerprint lists exposing members | Members | Lists hold fingerprints only, never pictures or who uploaded them; only the register's lists are accepted, malformed values refused |
+

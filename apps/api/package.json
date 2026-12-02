@@ -18,6 +18,7 @@
     "@yuhshi/geo": "workspace:*",
     "@yuhshi/providers": "workspace:*",
     "@yuhshi/registers": "workspace:*",
+    "@yuhshi/scan": "workspace:*",
     "fastify": "5.12.8",
     "jose": "^6.2.19"
   },

@@ -23,4 +23,8 @@ export class MemoryFileStore implements FileStore {
   async get(key: string) {
     return this.files.get(key) ?? null;
   }
+  /** Every key held (tests check nothing is left behind). */
+  keys(): string[] {
+    return [...this.files.keys()];
+  }
 }

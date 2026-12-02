@@ -22,20 +22,31 @@ export type ImageLabel =
   | 'possible-impersonation'
   | 'uncertain';
 
+/** What the scan sees: the bytes as received (for exact fingerprints) and the clean, upright pixels. */
+export interface ScanInput {
+  original: Uint8Array;
+  /** RGBA, 4 bytes a pixel. */
+  pixels: { data: Uint8Array; width: number; height: number };
+}
+
 export interface ImageScanner {
   readonly name: string;
   /** The model versions behind a decision, recorded with it so it can be explained. */
   readonly versions: Record<string, string>;
+  /** The labels this scanner can find. Production does not start while a register label is not covered. */
+  readonly covers?: readonly ImageLabel[];
   /** Labels found; an empty list means nothing was found. Throws when the scan service is unavailable. */
-  scan(bytes: Uint8Array, contentType: string): Promise<ImageLabel[]>;
+  scan(input: ScanInput): Promise<ImageLabel[]>;
 }
 
 /** Test scanner: answers with whatever the test sets for the next scan, or nothing found. */
 export class TestImageScanner implements ImageScanner {
   readonly name = 'test';
+  seen = 0;
   readonly versions = { content: 'test', text: 'test', hashes: 'test' };
   private next: ImageLabel[] | 'down' = [];
   async scan(): Promise<ImageLabel[]> {
+    this.seen += 1;
     const n = this.next;
     this.next = [];
     if (n === 'down') throw new Error('image scan service unavailable');

@@ -1,9 +1,10 @@
 /** What each person shows as their picture (L26): photo, Yuhshi avatar or initials, chosen offline through the outbox. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
 import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { encodeJpeg } from '@yuhshi/scan';
 import { buildServer } from '../src/server';
 import type { WebAuthn } from '../src/webauthn';
 
@@ -83,9 +84,18 @@ async function op(token: string, type: string, subject: string, payload: Record<
 
 
 const parts = { head: 'human', background: 'fusion', wings: 'leaf-pair', ring: 'orbit', sparks: 'many', pattern: 'dots' };
-const be16 = (n: number) => [(n >> 8) & 0xff, n & 0xff];
-const seg = (marker: number, payload: number[]) => [0xff, marker, ((payload.length + 2) >> 8) & 0xff, (payload.length + 2) & 0xff, ...payload];
-const jpeg = Uint8Array.from([0xff, 0xd8, ...seg(0xdb, new Array(65).fill(1)), ...seg(0xc0, [8, ...be16(300), ...be16(300), 1, 1, 0x11, 0]), 0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 0x3f, 0, 0x11, 0xff, 0xd9]);
+/** A real picture of the given size (the server decodes and rebuilds every photo). */
+const realJpeg = (w: number, h: number) => {
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.set([(i % w) % 256, Math.floor(i / w) % 256, 140, 255], i * 4);
+  return encodeJpeg({ data, width: w, height: h });
+};
+let jpeg: Uint8Array;
+let wide: Uint8Array;
+beforeAll(async () => {
+  jpeg = await realJpeg(300, 300);
+  wide = await realJpeg(900, 300);
+});
 const picture = (viewer: { sessionToken: string }, of: { userId: string }) => app.inject({ url: `/v1/people/${of.userId}/picture`, headers: auth(viewer.sessionToken) });
 
 describe('the picture a person shows', () => {
@@ -129,7 +139,6 @@ describe('the picture a person shows', () => {
     const cover = { base: 'fusion', paths: 'double', sparks: 'many', pattern: 'rays' };
     expect(await op(ama.sessionToken, 'profile.cover_set', ama.userId, { use: 'yuhshi', cover })).toMatchObject({ state: 'delivered' });
     expect((await picture(kofi, ama)).json().cover).toMatchObject({ shows: 'yuhshi', spec: cover });
-    const wide = Uint8Array.from([0xff, 0xd8, ...seg(0xdb, new Array(65).fill(1)), ...seg(0xc0, [8, ...be16(300), ...be16(900), 1, 1, 0x11, 0]), 0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 0x3f, 0, 0x11, 0xff, 0xd9]);
     expect((await app.inject({ method: 'POST', url: '/v1/me/photos', headers: auth(ama.sessionToken), payload: { kind: 'cover', data: Buffer.from(wide).toString('base64') } })).json().status).toBe('shown');
     await op(ama.sessionToken, 'profile.cover_set', ama.userId, { use: 'photo' });
     expect((await picture(ama, ama)).json().cover).toMatchObject({ chosen: 'photo', shows: 'photo' });

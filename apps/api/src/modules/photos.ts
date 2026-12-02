@@ -3,16 +3,19 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { photos } from '@yuhshi/registers';
+import { imageScan } from '@yuhshi/registers/scan';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { blockedEitherWay } from './safety';
-import { inspect, sizeProblem, stripMetadata } from '../pictures';
+import { inspect, sizeProblem } from '../pictures';
+import { cleanRebuild, decode, sizeFor, type Pixels } from '@yuhshi/scan';
 
 /**
  * Profile and cover photos (Master Blueprint L26, W4; Yuhshi Image Upload Criteria Framework). The phone crops,
  * shrinks and removes location and device data; the server reads the type from the bytes, refuses hidden or
- * moving content and wrong sizes, removes any private data left, and has Yuhshi's own scan service check the
- * picture before anyone else sees it (never an outside service). It deletes replaced and refused pictures, and
+ * moving content and wrong sizes, rebuilds the picture from its pixels as clean WebP at each kept size (nothing
+ * from the uploaded file survives), and has Yuhshi's own scan service check it before anyone else sees it
+ * (never an outside service). The upload itself is kept privately only until the scan decides. It deletes replaced and refused pictures, and
  * decides who may see each one. Photos never reach signed-out visitors,
  * search engines or YuhAPI, are never used to match, rank, recognise faces or check age, and never enter
  * the event log.
@@ -57,10 +60,89 @@ async function settingsOf(db: Db, userId: string): Promise<Record<MemberKind, Vi
   return { profile: r?.profile ?? (photos.visibility.default as Visibility), cover: r?.cover ?? (photos.visibility.default as Visibility) };
 }
 
-/** Deletes a photo row and its file. Replaced and removed photos are never kept. */
-async function removePhoto(ctx: AppContext, row: { id: string; file_key: string | null }) {
-  if (row.file_key) await ctx.files.remove(row.file_key);
+type PhotoRow = { id: string; user_id: string; kind: string; file_key: string | null; sizes: string | null };
+const widths = (r: { sizes: string | null }) => (r.sizes ? r.sizes.split(',').map(Number) : []);
+const sizeKey = (prefix: string, w: number) => `${prefix}${w}.webp`;
+const pendingKey = (userId: string, id: string) => `pending/${userId}/${id}`;
+
+/** Deletes a photo row and every file it has. Replaced and removed photos are never kept. */
+async function removePhoto(ctx: AppContext, row: { id: string; user_id?: string; file_key: string | null; sizes?: string | null }) {
+  if (row.file_key) {
+    const stored = widths({ sizes: row.sizes ?? null });
+    if (stored.length) for (const w of stored) await ctx.files.remove(sizeKey(row.file_key, w));
+    else await ctx.files.remove(row.file_key);
+  }
+  if (row.user_id) await ctx.files.remove(pendingKey(row.user_id, row.id));
   await ctx.db.query('DELETE FROM profile_photos WHERE id = $1', [row.id]);
+}
+
+type Outcome = { status: 'shown' | 'held' | 'checking' } | { status: 'refused'; reason: ImageLabel; rule: string };
+
+/**
+ * Scans a stored photo and applies the decision. When the scan service does not answer in time the photo stays
+ * Checking (never shown unchecked) and the retry job scans it again.
+ */
+async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoRow, input: { original: Uint8Array; pixels: Pixels }): Promise<Outcome> {
+  const now = ctx.now();
+  let labels: ImageLabel[];
+  try {
+    labels = await Promise.race([
+      scanner.scan(input),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('scan timed out')), imageScan.timeoutMs).unref?.()),
+    ]);
+  } catch {
+    await ctx.db.query('UPDATE profile_photos SET scan_attempts = scan_attempts + 1 WHERE id = $1', [row.id]);
+    return { status: 'checking' };
+  }
+  const by = JSON.stringify({ scanner: scanner.name, versions: scanner.versions, at: now.toISOString() });
+  const prefix = row.file_key!;
+  const d = decidePhoto(labels);
+  const dropSizes = async () => {
+    for (const w of widths(row)) await ctx.files.remove(sizeKey(prefix, w));
+  };
+  const pending = pendingKey(row.user_id, row.id);
+  if (d.status === 'escalated') {
+    // Kept out of view, as received, under a restricted key only as the law requires; the urgent queue acts at once.
+    const evidence = `evidence/${row.user_id}/${row.id}`;
+    await ctx.files.put(evidence, input.original, 'application/octet-stream');
+    await dropSizes();
+    await ctx.files.remove(pending);
+    await ctx.db.query("UPDATE profile_photos SET status = 'escalated', file_key = $2, sizes = NULL, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1", [row.id, evidence, d.rule, by, now.toISOString()]);
+    return { status: 'held' };
+  }
+  await ctx.files.remove(pending);
+  if (d.status === 'refused') {
+    await dropSizes();
+    await ctx.db.query("UPDATE profile_photos SET status = 'refused', file_key = NULL, sizes = NULL, reason = $2, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1", [row.id, d.reason, d.rule, by, now.toISOString()]);
+    return { status: 'refused', reason: d.reason, rule: d.rule };
+  }
+  if (d.status === 'held') {
+    await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, scanned_by = $3, checked_at = $4 WHERE id = $1", [row.id, d.rule, by, now.toISOString()]);
+    return { status: 'held' };
+  }
+  for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])) {
+    await removePhoto(ctx, old);
+  }
+  await ctx.db.query("UPDATE profile_photos SET status = 'shown', scanned_by = $2, checked_at = $3 WHERE id = $1", [row.id, by, now.toISOString()]);
+  return { status: 'shown' };
+}
+
+/** Scans again every photo still Checking because the scan service did not answer. Safe to run twice. */
+export async function rescanPhotos(ctx: AppContext): Promise<{ scanned: number; waiting: number }> {
+  const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
+  const rows = await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE status = 'checking' ORDER BY created_at LIMIT 20");
+  let scanned = 0;
+  for (const row of rows) {
+    const original = await ctx.files.get(pendingKey(row.user_id, row.id));
+    const largest = widths(row).sort((a, b) => b - a)[0];
+    const rebuilt = largest && row.file_key ? await ctx.files.get(sizeKey(row.file_key, largest)) : null;
+    if (!rebuilt) continue;
+    const pixels = await decode(rebuilt.bytes, 'image/webp');
+    const out = await scanAndDecide(ctx, scanner, row, { original: original?.bytes ?? rebuilt.bytes, pixels });
+    if (out.status !== 'checking') scanned += 1;
+  }
+  const waiting = (await ctx.db.query<{ n: number }>("SELECT count(*)::int AS n FROM profile_photos WHERE status = 'checking'"))[0]?.n ?? 0;
+  return { scanned, waiting };
 }
 
 export function photosModule(ctx: AppContext) {
@@ -93,50 +175,32 @@ export function photosModule(ctx: AppContext) {
         } as const;
         return fail(reply, 'invalid', words[size.reason], { field: 'data' });
       }
-      const contentType = seen.type;
-      // Check 5: private data removed again after the phone.
-      const clean = stripMetadata(raw, contentType);
+      // Check 4: rebuilt from its pixels as clean WebP at each kept size (check 5: no private data can survive).
+      let rebuilt: Awaited<ReturnType<typeof cleanRebuild>>;
+      try {
+        rebuilt = await cleanRebuild(raw, seen.type, kind as Kind);
+      } catch {
+        return fail(reply, 'invalid', "This picture couldn't be read. Try another one.", { field: 'data' });
+      }
 
       const now = ctx.now();
       const id = newId('photo', now.getTime());
-      const key = `photos/${userId}/${id}`;
-      await ctx.files.put(key, clean, contentType);
+      const prefix = `photos/${userId}/${id}/`;
+      for (const s of rebuilt.sizes) await ctx.files.put(sizeKey(prefix, s.width), s.bytes, 'image/webp');
+      // The upload as received is kept privately only until the scan decides (exact fingerprints, evidence).
+      await ctx.files.put(pendingKey(userId, id), raw, seen.type);
       // Only one photo of a kind waits at a time: an earlier one still checking or held is replaced.
-      for (const old of await ctx.db.query<{ id: string; file_key: string | null }>("SELECT id, file_key FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
+      for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
         await removePhoto(ctx, old);
       }
-      await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, bytes, created_at) VALUES ($1, $2, $3, 'checking', $4, $5, $6)", [id, userId, kind, key, clean.length, now.toISOString()]);
+      const sizes = rebuilt.sizes.map((x) => x.width).join(',');
+      const bytes = rebuilt.sizes.reduce((n, x) => n + x.bytes.length, 0);
+      await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, sizes, bytes, created_at) VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7)", [id, userId, kind, prefix, sizes, bytes, now.toISOString()]);
 
-      let labels: ImageLabel[];
-      try {
-        labels = await scanner.scan(clean, contentType);
-      } catch {
-        // Never shown unchecked: it waits as Checking until Yuhshi's scan service answers.
-        return reply.status(202).send({ ok: true, id, status: 'checking' });
-      }
-      const d = decidePhoto(labels);
-      if (d.status === 'escalated') {
-        // Kept out of view under a restricted key only as the law requires; the urgent queue acts at once.
-        const evidence = `evidence/${userId}/${id}`;
-        await ctx.files.put(evidence, clean, contentType);
-        await ctx.files.remove(key);
-        await ctx.db.query("UPDATE profile_photos SET status = 'escalated', file_key = $2, rule = $3, checked_at = $4 WHERE id = $1", [id, evidence, d.rule, now.toISOString()]);
-        return reply.status(202).send({ ok: true, id, status: 'held' });
-      }
-      if (d.status === 'refused') {
-        await ctx.files.remove(key);
-        await ctx.db.query("UPDATE profile_photos SET status = 'refused', file_key = NULL, reason = $2, rule = $3, checked_at = $4 WHERE id = $1", [id, d.reason, d.rule, now.toISOString()]);
-        return reply.send({ ok: true, id, status: 'refused', reason: d.reason, rule: d.rule });
-      }
-      if (d.status === 'held') {
-        await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, checked_at = $3 WHERE id = $1", [id, d.rule, now.toISOString()]);
-        return reply.status(202).send({ ok: true, id, status: 'held' });
-      }
-      for (const old of await ctx.db.query<{ id: string; file_key: string | null }>("SELECT id, file_key FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown'", [userId, kind])) {
-        await removePhoto(ctx, old);
-      }
-      await ctx.db.query("UPDATE profile_photos SET status = 'shown', checked_at = $2 WHERE id = $1", [id, now.toISOString()]);
-      return reply.status(201).send({ ok: true, id, status: 'shown' });
+      const out = await scanAndDecide(ctx, scanner, { id, user_id: userId, kind, file_key: prefix, sizes }, { original: raw, pixels: rebuilt.upright });
+      if (out.status === 'refused') return reply.send({ ok: true, id, status: 'refused', reason: out.reason, rule: out.rule });
+      if (out.status === 'shown') return reply.status(201).send({ ok: true, id, status: 'shown' });
+      return reply.status(202).send({ ok: true, id, status: out.status });
     });
 
     app.get('/v1/me/photos', async (req, reply) => {
@@ -169,7 +233,7 @@ export function photosModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       if (!(KINDS as string[]).includes(req.params.kind)) return fail(reply, 'notFound', 'There is nothing here.');
-      for (const row of await ctx.db.query<{ id: string; file_key: string | null }>("SELECT id, file_key FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status <> 'escalated'", [userId, req.params.kind])) {
+      for (const row of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status <> 'escalated'", [userId, req.params.kind])) {
         await removePhoto(ctx, row);
       }
       return reply.send({ ok: true });
@@ -177,13 +241,14 @@ export function photosModule(ctx: AppContext) {
 
     // Signed-in only: signed-out visitors, search engines and YuhAPI never get a photo. A photo someone may
     // not see answers exactly like a missing one, so nobody can tell whether a person has a photo.
-    app.get<{ Params: { userId: string; kind: string } }>('/v1/people/:userId/photos/:kind', async (req, reply) => {
+    // ?w= asks for a width; the smallest stored size at least that wide is sent (Lite asks for its smaller sizes).
+    app.get<{ Params: { userId: string; kind: string }; Querystring: { w?: string } }>('/v1/people/:userId/photos/:kind', async (req, reply) => {
       const viewerId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!viewerId) return reply;
       const { userId: ownerId, kind } = req.params;
       const missing = () => fail(reply, 'notFound', 'There is nothing here.');
       if (!(KINDS as string[]).includes(kind)) return missing();
-      const row = (await ctx.db.query<{ file_key: string }>("SELECT file_key FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown'", [ownerId, kind]))[0];
+      const row = (await ctx.db.query<{ file_key: string; sizes: string | null }>("SELECT file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown'", [ownerId, kind]))[0];
       if (!row) return missing();
       const setting = (await settingsOf(ctx.db, ownerId))[kind as MemberKind];
       const visible = photoVisibleTo({
@@ -194,7 +259,9 @@ export function photosModule(ctx: AppContext) {
         connected: viewerId !== ownerId && (await areConnected(ctx.db, viewerId, ownerId)),
       });
       if (!visible) return missing();
-      const file = await ctx.files.get(row.file_key);
+      const stored = widths(row);
+      const wanted = Number(req.query.w);
+      const file = await ctx.files.get(stored.length ? sizeKey(row.file_key, sizeFor(stored, Number.isFinite(wanted) && wanted > 0 ? wanted : undefined)) : row.file_key);
       if (!file) return missing();
       return reply
         .header('content-type', file.contentType)

@@ -4,6 +4,7 @@ import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAG
 import { iconNames } from '@yuhshi/icons';
 import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos } from '../src/index';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
+import { imageScan } from '../src/scan';
 
 const allRegisters = { photos, crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
@@ -696,5 +697,23 @@ describe('rule "photos"', () => {
     expect(photos.checks.order).toEqual(['file-type', 'hidden-content', 'size-and-shape', 'clean-rebuild', 'private-data', 'content', 'hidden-text', 'brand-and-impersonation', 'copy', 'quality']);
     expect(photos.checks.labels['child-sexual']).toMatchObject({ outcome: 'refuse', serious: true });
     expect(JSON.stringify(photos)).not.toMatch(/partner \(to be chosen/);
+  });
+});
+
+describe('rule "image-scan"', () => {
+  const labels = new Set(Object.keys(photos.checks.labels));
+  it('covers or lists as awaiting every photo label, exactly once', () => {
+    const covered = [...imageScan.content.covers, ...imageScan.text.covers, imageScan.brand.label, ...Object.values(imageScan.fingerprints.lists).map((l) => l.label)];
+    const awaiting = Object.keys(imageScan.awaiting);
+    for (const l of [...covered, ...awaiting]) expect(labels.has(l), l).toBe(true);
+    for (const l of awaiting) expect(covered, l).not.toContain(l);
+    expect(new Set([...covered, ...awaiting])).toEqual(labels);
+  });
+  it('keeps fingerprints only, in the shared formats, and stays out of the app', () => {
+    for (const h of imageScan.brand.fingerprints) expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(imageScan.brand.fingerprints.length).toBeGreaterThan(10);
+    expect(imageScan.fingerprints.kinds).toEqual(['md5', 'sha1', 'pdq']);
+    expect(imageScan.fingerprints.pdqMaxDistance).toBeLessThanOrEqual(31);
+    expect(JSON.stringify(photos)).not.toContain(imageScan.brand.fingerprints[0]);
   });
 });

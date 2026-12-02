@@ -81,36 +81,37 @@ export function useMyPicture() {
 
 /** What to draw for this person on their own screens. */
 export function useMyAvatarPicture(pic: MyPicture) {
-  const { platform, snap } = useApp();
+  const { platform, snap, lite } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   return useMemo(() => {
     if (pic.use === 'photo' && pic.photo === 'shown' && snap.me) {
-      const uri = `${platform.apiBase}/v1/people/${snap.me.userId}/photos/profile?v=${pic.photoVersion}`;
+      // Yuhshi keeps each photo at several sizes; Lite asks for its smaller one (photos register).
+      const uri = `${platform.apiBase}/v1/people/${snap.me.userId}/photos/profile?v=${pic.photoVersion}&w=${lite ? photos.kinds.profile.maxSidePxLite : photos.kinds.profile.maxSidePx}`;
       return { kind: 'photo' as const, uri, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) };
     }
     if ((pic.use === 'avatar' || pic.use === 'photo') && pic.avatar) return { kind: 'avatar' as const, spec: pic.avatar };
     return { kind: 'initials' as const };
-  }, [pic, platform, snap.me, token]);
+  }, [pic, platform, snap.me, token, lite]);
 }
 
 /** The cover to draw on this person's own screens. */
 export function useMyCover(pic: MyPicture) {
-  const { platform, snap } = useApp();
+  const { platform, snap, lite } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   return useMemo(() => {
     if (pic.coverUse === 'photo' && pic.coverPhoto === 'shown' && snap.me) {
-      const uri = `${platform.apiBase}/v1/people/${snap.me.userId}/photos/cover?v=${pic.coverVersion}`;
+      const uri = `${platform.apiBase}/v1/people/${snap.me.userId}/photos/cover?v=${pic.coverVersion}&w=${lite ? photos.kinds.cover.maxSidePxLite : photos.kinds.cover.maxSidePx}`;
       return { kind: 'photo' as const, uri, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) };
     }
     if ((pic.coverUse === 'yuhshi' || pic.coverUse === 'photo') && pic.cover) return { kind: 'yuhshi' as const, spec: pic.cover };
     return { kind: 'none' as const };
-  }, [pic, platform, snap.me, token]);
+  }, [pic, platform, snap.me, token, lite]);
 }
 
 /** The person's colour for initials and the "none" cover: their avatar's head colour, else Spirit. */

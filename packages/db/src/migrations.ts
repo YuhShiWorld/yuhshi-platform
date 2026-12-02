@@ -402,6 +402,26 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE profile_pictures ADD COLUMN cover text;
     `,
   },
+  {
+    id: '016_image_scan',
+    sql: `
+      -- Yuhshi's own image scan service (L26, W5). Each photo is stored only as clean WebP rebuilds at the
+      -- widths listed in sizes; scanned_by records the checks and versions behind its decision.
+      ALTER TABLE profile_photos ADD COLUMN sizes text;
+      ALTER TABLE profile_photos ADD COLUMN scanned_by text;
+      ALTER TABLE profile_photos ADD COLUMN scan_attempts integer NOT NULL DEFAULT 0;
+      -- Fingerprint lists (child-protection bodies' lists and Yuhshi's own confirmed cases): fingerprints only,
+      -- never pictures, never linked to a member.
+      CREATE TABLE picture_fingerprints (
+        list text NOT NULL,
+        kind text NOT NULL CHECK (kind IN ('md5', 'sha1', 'pdq')),
+        value text NOT NULL,
+        added_at timestamptz NOT NULL,
+        PRIMARY KEY (list, kind, value)
+      );
+      CREATE INDEX picture_fingerprints_value ON picture_fingerprints (kind, value);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
