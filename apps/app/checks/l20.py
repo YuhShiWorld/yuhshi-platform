@@ -96,6 +96,8 @@ class FakeApi:
                 {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False},
                 {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True},
             ]})
+        if path == '/v1/videos/available':
+            return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
         if path.startswith('/v1/videos/'):
             return body(201, {'ok': True, 'id': 'fil_1', 'seconds': 7, 'width': 270, 'height': 480, 'bytes': 54918, 'recorded': True})
         if path == '/v1/me/videos':
@@ -244,6 +246,8 @@ STATES = [
     ('discover-set', '/discover', True, 'video-set'),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-end', '/discover', True, 'video-end'),
+    ('discover-download', '/discover', True, 'video-download'),
+    ('discover-downloads', '/discover', True, 'video-downloads'),
     ('discover-post', '/discover/post', True, None),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
     ('discover-post-missing', '/discover/post', True, 'post-missing'),
@@ -520,7 +524,7 @@ def run():
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
                     page.wait_for_timeout(500)
-                if setup in ('video-set', 'video-comments', 'video-end'):
+                if setup in ('video-set', 'video-comments', 'video-end', 'video-download', 'video-downloads'):
                     page.get_by_test_id('video-watch').click()
                     page.get_by_test_id('video-next').wait_for()
                     page.wait_for_timeout(400)
@@ -528,6 +532,17 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-send-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup in ('video-download', 'video-downloads'):
+                    page.get_by_test_id('download').click()
+                    page.get_by_test_id('downloaded').wait_for()
+                    page.get_by_test_id('downloaded').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'video-downloads':
+                    page.get_by_test_id('video-leave').click()
+                    page.get_by_test_id('downloads').wait_for()
+                    page.get_by_test_id('watch-download-vid_V1').click()
+                    page.wait_for_timeout(800)
+                    page.get_by_test_id('downloads').scroll_into_view_if_needed()
                 if setup == 'video-end':
                     for _ in range(3):
                         page.get_by_test_id('video-next').click()

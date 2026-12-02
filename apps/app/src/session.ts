@@ -7,6 +7,7 @@ import type { ConnectionMode } from '@yuhshi/contracts';
 import { aesGcmSealer, httpSender, MemoryMediaFiles, MemoryStore, sizeOf, SyncEngine, TABLES, type Table, type LocalStore, type QueuedOp, type Sealer, type WaitingChoice, type DraftChoice } from '@yuhshi/sync';
 import { createApi, type Api } from './api';
 import type { Platform } from './platform';
+import { bytesUsed, clearDownloads } from './downloads';
 
 export interface Me {
   userId: string;
@@ -129,6 +130,15 @@ export class AppSession {
     await this.engine.start(this.sealer ?? undefined);
   }
 
+  /** The account's sealer for files kept on the device (Download for later); null until Yuhshi has handed over the key. */
+  async fileSealer(): Promise<Sealer | null> {
+    if (!this.sealer && this.engine) {
+      const key = await this.api.get<{ key: string }>('/v1/me/lock-key');
+      if (key.ok) this.sealer = aesGcmSealer(key.data.key);
+    }
+    return this.sealer;
+  }
+
   /** After a change to names or username: the latest from Yuhshi, kept for offline starts. */
   async refreshMe() {
     const r = await this.api.get<Me & { ok: true }>('/v1/me');
@@ -151,7 +161,11 @@ export class AppSession {
 
   /** Clear space: media already sent is removed; anything waiting to be sent stays. Returns the bytes freed. */
   async clearSpace(): Promise<number> {
-    return this.engine ? this.engine.media.clearSpace(Number.MAX_SAFE_INTEGER) : 0;
+    if (!this.engine) return 0;
+    // Downloads for later go too (they can be downloaded again); waiting work never does.
+    const downloads = this.snapshot.me ? await bytesUsed(this.snapshot.me.userId).catch(() => 0) : 0;
+    await clearDownloads().catch(() => undefined);
+    return downloads + (await this.engine.media.clearSpace(Number.MAX_SAFE_INTEGER));
   }
 
   /** Bytes kept on this device per table, for Storage in Settings. */
@@ -251,6 +265,8 @@ export class AppSession {
     this.engine = null;
     await this.platform.session.clear();
     this.platform.prefs.remove('yuh_last_place');
+    // Downloads for later belong to this account only: they go at sign-out (storage register).
+    await clearDownloads().catch(() => undefined);
     await this.store?.delete('data', CURRENT);
     this.platform.location.replace('/signin');
     this.set({ status: 'signed-out', me: null, outbox: { waiting: 0, attention: 0, items: [] }, stopped: null });

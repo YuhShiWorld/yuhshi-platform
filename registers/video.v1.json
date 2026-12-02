@@ -407,7 +407,15 @@
   "wifiOnlyByDefault": true,
   "sizeShownFirst": true,
   "expiresAfterDaysUnopened": 30,
-  "removedWhenCreatorDeletesOrLimits": true
+  "removedWhenCreatorDeletesOrLimits": true,
+  "freeMaxHeight": 720,
+  "spaceMb": {
+   "free": 200,
+   "lite": 50
+  },
+  "spaceRule": "the storage register's budget for yuh_video_downloads; more space is a Plus extra (W7)",
+  "sealedWith": "the account's lock key from Yuhshi, held in memory only while signed in",
+  "onPhonesWhen": "phone builds run on real devices (app files through the Yuhshi file module); the web app keeps them in its offline database"
  },
  "history": {
   "days": 90,

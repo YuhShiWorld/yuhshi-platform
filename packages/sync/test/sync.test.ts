@@ -334,4 +334,21 @@ describe('device storage and connection', () => {
     expect(await busy([])).toEqual({ ok: false, kind: 'server', retryable: true, message: 'Busy' });
     expect(newId('operation')).toMatch(/^op_/);
   });
+
 });
+
+describe('sealed files (L28 downloads)', () => {
+  it('seals bytes so only the same key opens them, and refuses changed files', async () => {
+    const key = 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA';
+    const plain = new Uint8Array(4096).map((_, i) => i % 251);
+    const sealed = await aesGcmSealer(key).sealBytes(plain);
+    expect(sealed[0]).toBe(1);
+    expect(Buffer.from(sealed).includes(Buffer.from(plain.subarray(0, 64)))).toBe(false);
+    expect(await aesGcmSealer(key).openBytes(sealed)).toEqual(plain);
+    const changed = sealed.slice();
+    changed[40] = (changed[40]! + 1) % 256;
+    expect(await aesGcmSealer(key).openBytes(changed)).toBeNull();
+    expect(await aesGcmSealer('B'.repeat(43)).openBytes(sealed)).toBeNull();
+  });
+});
+
