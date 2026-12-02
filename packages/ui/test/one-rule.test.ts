@@ -98,4 +98,28 @@ describe('one control shape', () => {
       for (const [, v] of text.matchAll(/outline:\s*([^;}]+)/g)) if (!/none/.test(v!)) expect(v!.trim(), `${css} focus ring`).toMatch(/^var\(--yh-focus-width\)/);
     }
   });
+
+  it('the console and the site take every side space from a part value, so the compact rule reaches it', () => {
+    // tokens.css steps the fluid edges down below parts.compact.below; a fixed number would never step down.
+    const side = /^(0|var\(--yh-[a-z-]+\)|calc\(var\(--yh-[a-z-]+\) \+ [\d.]+rem\))$/;
+    const split = (v: string) => {
+      const out: string[] = [];
+      let cur = '';
+      let depth = 0;
+      for (const ch of v.trim()) {
+        if (ch === '(') depth++;
+        if (ch === ')') depth--;
+        if (/\s/.test(ch) && depth === 0) { if (cur) out.push(cur); cur = ''; } else cur += ch;
+      }
+      return cur ? [...out, cur] : out;
+    };
+    for (const css of ['apps/console/app/globals.css', 'apps/site/app/[lang]/globals.css']) {
+      const text = read(css).replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const [, prop, v] of text.matchAll(/(padding(?:-inline(?:-start|-end)?|-left|-right)?):\s*([^;}]+)/g)) {
+        const t = split(v!);
+        const inline = prop === 'padding' ? (t.length === 1 ? [t[0]] : t.length === 4 ? [t[1], t[3]] : [t[1]]) : t;
+        for (const x of inline) expect(x, `${css} ${prop}: ${v!.trim()}`).toMatch(side);
+      }
+    }
+  });
 });

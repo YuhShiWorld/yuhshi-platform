@@ -31,7 +31,7 @@ export default async function Contact({ params }: { params: Promise<{ lang: stri
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="top">
+      <header className="top" data-part="top-bar">
         <a href={href('home', lang)}>
           <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
         </a>

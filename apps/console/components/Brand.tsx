@@ -9,21 +9,25 @@ const plain = (xml: string) => xml.replace(/ role="img" aria-label="[^"]*"/, ' a
 /**
  * The staff console's header lockup: the official Yuhshi logo (Master Blueprint 16.15), the light or dark file by
  * the screen's theme, and the emblem alone where the full logo would be narrower than 96 px. Never redrawn,
- * never mirrored. A thin divider separates it from the area name, so the area never reads as part of the logo.
+ * never mirrored. A thin divider separates it from the area name, so the area never reads as part of the logo. The
+ * pieces are children of the top bar itself, so the compact layout can give the area name a row of its own.
  */
 export function Brand({ area }: { area: string }) {
   return (
-    <a className="brand" href="/staff" aria-label={`Yuhshi staff, ${area}`}>
-      <span className="logo logo-full logo-light" dangerouslySetInnerHTML={{ __html: plain(logoLight) }} />
-      <span className="logo logo-full logo-dark" dangerouslySetInnerHTML={{ __html: plain(logoDark) }} />
-      <span className="logo logo-emblem logo-light" dangerouslySetInnerHTML={{ __html: plain(emblemLight) }} />
-      <span className="logo logo-emblem logo-dark" dangerouslySetInnerHTML={{ __html: plain(emblemDark) }} />
+    <>
+      <a className="brand" href="/staff" aria-label="Yuhshi staff, start">
+        <span className="logo logo-full logo-light" dangerouslySetInnerHTML={{ __html: plain(logoLight) }} />
+        <span className="logo logo-full logo-dark" dangerouslySetInnerHTML={{ __html: plain(logoDark) }} />
+        <span className="logo logo-emblem logo-light" dangerouslySetInnerHTML={{ __html: plain(emblemLight) }} />
+        <span className="logo logo-emblem logo-dark" dangerouslySetInnerHTML={{ __html: plain(emblemDark) }} />
+      </a>
       <span className="brand-divider" aria-hidden="true" />
-      <span className="brand-area">
+      {/* Beside the logo, not inside its link: in the compact layout it takes the full width below the controls. */}
+      <span className="brand-area" data-part="top-bar-title">
         <span className="brand-staff">Staff</span>
         <span className="brand-name">{area}</span>
       </span>
-    </a>
+    </>
   );
 }
 

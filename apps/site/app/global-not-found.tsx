@@ -27,7 +27,7 @@ export default function NotFound() {
   return (
     <html lang={lang} dir="ltr" className={figtree.variable}>
       <body>
-        <header className="top">
+        <header className="top" data-part="top-bar">
           <a href={href('home', lang)} aria-label="Yuhshi, Home">
             <picture>
               <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />

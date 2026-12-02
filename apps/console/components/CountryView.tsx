@@ -65,7 +65,7 @@ export function CountryView({ onOpenPartner }: { onOpenPartner: (id: string) => 
       </div>
       <div aria-live="polite" aria-busy={loading}>
         {error ? (
-          <div className="empty">
+          <div className="empty" data-part="card">
             <p className="message attention" role="alert">
               {error}
             </p>
@@ -80,7 +80,7 @@ export function CountryView({ onOpenPartner }: { onOpenPartner: (id: string) => 
             {data.excluded ? <p className="message attention">{data.excluded}</p> : null}
             <ul className="slots">
               {data.slots.map((s) => (
-                <li key={s.slot} className="slot">
+                <li key={s.slot} className="slot" data-part="card">
                   <h2>{s.what}</h2>
                   {s.gap && !data.excluded ? <p className="muted">{s.gap}</p> : null}
                   {s.partners.length ? (
