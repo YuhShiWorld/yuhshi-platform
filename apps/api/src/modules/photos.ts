@@ -5,7 +5,7 @@ import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/pr
 import { photos } from '@yuhshi/registers';
 import { imageScan } from '@yuhshi/registers/scan';
 import { requireUser } from '../auth';
-import { areConnected } from './exchanges';
+import { areConnected, pausedForReview } from './exchanges';
 import { fail, type AppContext } from '../server';
 import { blockedEitherWay } from './safety';
 import { inspect, sizeProblem } from '../pictures';
@@ -148,8 +148,7 @@ export async function rescanPhotos(ctx: AppContext): Promise<{ scanned: number; 
  */
 export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, reply: FastifyReply, userId: string, kind: Kind, data: unknown, exchangeId: string | null = null) {
   if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
-  const escalated = await ctx.db.query("SELECT 1 FROM profile_photos WHERE user_id = $1 AND status = 'escalated' LIMIT 1", [userId]);
-  if (escalated.length) return fail(reply, 'forbidden', 'Adding pictures is paused while a person reviews your account.');
+  if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding pictures is paused while a person reviews your account.');
   const raw = Uint8Array.from(Buffer.from(data, 'base64'));
   // Checks 1 and 2: the type from the bytes (the name or stated type is ignored), nothing hidden or moving.
   const seen = inspect(raw);

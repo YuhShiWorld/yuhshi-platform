@@ -17,7 +17,7 @@ export async function expireMedia(ctx: AppContext): Promise<{ removed: number; b
   const cutoff = new Date(now.getTime() - MEDIA_DAYS * DAY_MS).toISOString();
   const due = await ctx.db.query<{ id: string; exchange_id: string; storage_key: string; bytes: string | number }>(
     `SELECT id, exchange_id, storage_key, bytes FROM media_items
-     WHERE deleted_at IS NULL AND stored_at < $1 AND NOT (saved_by @> participants)
+     WHERE deleted_at IS NULL AND status <> 'escalated' AND stored_at < $1 AND NOT (saved_by @> participants)
      ORDER BY stored_at LIMIT 500`,
     [cutoff],
   );

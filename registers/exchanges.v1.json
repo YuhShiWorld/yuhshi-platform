@@ -73,8 +73,7 @@
   },
   {
    "id": "video",
-   "status": "planned",
-   "when": "after Yuhshi's own scan can check video frames (W5.2); every picture is scanned by Yuhshi"
+   "status": "live"
   },
   {
    "id": "drawing",
@@ -83,8 +82,8 @@
   },
   {
    "id": "sign-language",
-   "status": "planned",
-   "when": "with video"
+   "status": "live",
+   "how": "a video turn marked as sign language: the app never asks for sound or captions on it, and the other person sees that it is signed"
   }
  ],
  "matching": {
@@ -220,6 +219,32 @@
  },
  "photo": {
   "what": "Taken or chosen on the phone, cropped between portrait 3:4 and landscape 4:3, shrunk and re-encoded; rebuilt and scanned by Yuhshi before the other person sees it (registers/photos.v1.json kind \"exchange\"); removed with the turn after 90 days unless both keep it."
+ },
+ "video": {
+  "what": "Recorded or chosen on the phone and made smaller there (720p on Lite, at most 1080p). Yuhshi's server reads the type from the bytes, refuses anything it can't read or longer than the ceiling, copies the picture and sound into a clean file without location, device or any other hidden data, and checks sampled frames with Yuhshi's own image scan before the other person sees it. Removed with the turn after 90 days unless both keep it (G9).",
+  "maxSeconds": 180,
+  "maxBytes": 33554432,
+  "minSidePx": 240,
+  "maxSidePx": 1920,
+  "types": [
+   "video/mp4",
+   "video/webm"
+  ],
+  "frames": {
+   "everySeconds": 1,
+   "sceneChange": 0.3,
+   "maxFrames": 240,
+   "sidePx": 512,
+   "rule": "One frame a second plus every scene change, each through Yuhshi's own image scan (the same labels and decisions as photos). Any frame refused refuses the video; any frame held holds it."
+  },
+  "ffmpeg": {
+   "licence": "LGPL-2.1-or-later",
+   "rule": "FFmpeg runs only on Yuhshi's servers, unchanged and built without GPL or non-free parts (G10); the server refuses to start in production with any other build. Only reading, frame sampling and copying streams are used; nothing is encoded on the server.",
+   "refusedBuildFlags": [
+    "--enable-gpl",
+    "--enable-nonfree"
+   ]
+  }
  },
  "languages": {
   "max": 5,

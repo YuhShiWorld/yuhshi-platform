@@ -1,0 +1,75 @@
+import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
+import { imageScan } from '@yuhshi/registers/scan';
+import { type AppContext } from '../server';
+import { sampleFrames, type VideoType } from '../video';
+import { decidePhoto } from './photos';
+
+/**
+ * The video check (L27; Create and Save Framework "Video check"). A video turn is stored as a clean copy and
+ * stays Checking until frames sampled from it (one a second and every scene change) have each passed Yuhshi's
+ * own image scan, with the same labels and decisions as photos: any frame refused refuses the video, any frame
+ * held holds it, a child-safety match is escalated and kept only as evidence. The other person never sees a
+ * video before it is shown. When the scan service is busy or down the video simply stays Checking and is
+ * checked again on the next run. Nothing about what a video shows enters the event log.
+ */
+type Row = { id: string; owner_id: string; storage_key: string; content_type: VideoType; width: number; height: number };
+
+let running = false;
+
+export async function checkVideos(ctx: AppContext): Promise<{ checked: number; waiting: number }> {
+  const waiting = async () => (await ctx.db.query<{ n: number }>("SELECT count(*)::int AS n FROM media_items WHERE kind = 'video' AND status = 'checking' AND deleted_at IS NULL"))[0]?.n ?? 0;
+  if (running) return { checked: 0, waiting: await waiting() };
+  running = true;
+  try {
+    const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
+    const rows = await ctx.db.query<Row>(
+      "SELECT id, owner_id, storage_key, content_type, width, height FROM media_items WHERE kind = 'video' AND status = 'checking' AND deleted_at IS NULL ORDER BY stored_at LIMIT 5",
+    );
+    let checked = 0;
+    for (const row of rows) if (await checkOne(ctx, scanner, row)) checked += 1;
+    return { checked, waiting: await waiting() };
+  } finally {
+    running = false;
+  }
+}
+
+async function checkOne(ctx: AppContext, scanner: ImageScanner, row: Row): Promise<boolean> {
+  const later = async () => {
+    await ctx.db.query('UPDATE media_items SET scan_attempts = scan_attempts + 1 WHERE id = $1', [row.id]);
+    return false;
+  };
+  const file = await ctx.files.get(row.storage_key);
+  if (!file) return later();
+  let labels: ImageLabel[] = [];
+  try {
+    const frames = await sampleFrames(file.bytes, row.content_type, row);
+    if (!frames.length) return later();
+    for (const f of frames) {
+      const found = await Promise.race([
+        scanner.scan({ original: f.data, pixels: f }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('scan timed out')), imageScan.timeoutMs).unref?.()),
+      ]);
+      labels = [...new Set([...labels, ...found])];
+      const so = decidePhoto(labels).status;
+      if (so === 'refused' || so === 'escalated') break;
+    }
+  } catch {
+    return later();
+  }
+  const now = ctx.now().toISOString();
+  const by = JSON.stringify({ scanner: scanner.name, versions: scanner.versions, at: now });
+  const d = decidePhoto(labels);
+  if (d.status === 'escalated') {
+    // Kept out of view, as received, under a restricted key only as the law requires; the urgent queue acts at once.
+    const evidence = `evidence/${row.owner_id}/${row.id}`;
+    await ctx.files.put(evidence, file.bytes, 'application/octet-stream');
+    await ctx.files.remove(row.storage_key);
+    await ctx.db.query("UPDATE media_items SET status = 'escalated', storage_key = $2, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1", [row.id, evidence, d.rule, by, now]);
+  } else if (d.status === 'refused') {
+    await ctx.files.remove(row.storage_key);
+    await ctx.db.query("UPDATE media_items SET status = 'refused', deleted_at = $5, reason = $2, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1", [row.id, d.reason, d.rule, by, now]);
+  } else {
+    await ctx.db.query('UPDATE media_items SET status = $2, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1', [row.id, d.status, d.status === 'held' ? d.rule : null, by, now]);
+  }
+  return true;
+}

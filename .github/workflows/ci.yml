@@ -22,6 +22,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: FFmpeg for the video turn tests (server only; production refuses GPL builds, G10)
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
       - name: Code licences (G10, registers/licences.v1.json)
         run: python3 scripts/check-licences.py
       - run: pnpm typecheck

@@ -763,6 +763,15 @@ describe('rule "exchanges" (sections 6 to 9, 14, 20; L4, G9)', () => {
     expect(exchanges.retention.turnDays).toBe(90);
     expect(exchanges.stamps.rule).toMatch(/never ranked, never shown as a count/);
   });
+  it('takes video turns only through the frame scan, within the Deep length, with an LGPL server-only FFmpeg (L27, G10)', () => {
+    expect(exchanges.modes.find((m) => m.id === 'video')?.status).toBe('live');
+    expect(exchanges.video.maxSeconds).toBe(Math.max(...exchanges.lengths.map((l) => l.seconds)));
+    expect(exchanges.video.types).toEqual(['video/mp4', 'video/webm']);
+    expect(exchanges.video.frames.everySeconds).toBeLessThanOrEqual(1);
+    expect(exchanges.video.frames.rule).toMatch(/Yuhshi's own image scan/);
+    expect(exchanges.video.ffmpeg.licence).toMatch(/^LGPL/);
+    expect(exchanges.video.ffmpeg.refusedBuildFlags).toEqual(expect.arrayContaining(['--enable-gpl', '--enable-nonfree']));
+  });
 });
 
 describe('rule "create" (L27, L22)', () => {

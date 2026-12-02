@@ -555,6 +555,26 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE exchange_turns ADD COLUMN save_ok boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    id: '022_video_turns',
+    sql: `
+      -- Video and sign-language turns (W6.4, L27). Voice notes are 'voice' and shown at once; videos wait for
+      -- Yuhshi's own scan of sampled frames, like photos ('checking', 'held', 'shown', 'refused', 'escalated').
+      ALTER TABLE media_items ADD COLUMN kind text NOT NULL DEFAULT 'voice';
+      ALTER TABLE media_items ADD COLUMN status text NOT NULL DEFAULT 'shown';
+      ALTER TABLE media_items ADD COLUMN seconds real;
+      ALTER TABLE media_items ADD COLUMN width integer;
+      ALTER TABLE media_items ADD COLUMN height integer;
+      ALTER TABLE media_items ADD COLUMN reason text;
+      ALTER TABLE media_items ADD COLUMN rule text;
+      ALTER TABLE media_items ADD COLUMN scanned_by text;
+      ALTER TABLE media_items ADD COLUMN checked_at timestamptz;
+      ALTER TABLE media_items ADD COLUMN scan_attempts integer NOT NULL DEFAULT 0;
+      CREATE INDEX media_items_checking ON media_items (stored_at) WHERE status = 'checking';
+      ALTER TABLE exchange_turns ADD COLUMN video_id text;
+      ALTER TABLE exchange_turns ADD COLUMN signed boolean NOT NULL DEFAULT false;
+    `,
+  },
 
 
 
