@@ -2,7 +2,7 @@
 
 1. Before starting, read `claude/build-log.md` in the YUHSHI project. The Yuhshi Master Blueprint and Technical Architecture linked there are the official references.
 2. Work on a branch, never directly on `main`. Open a pull request; `main` only accepts changes whose CI checks pass.
-3. Before opening or merging a pull request, run locally: `pnpm install --frozen-lockfile && pnpm typecheck && pnpm test && pnpm build`. All must pass.
+3. Before opening or merging a pull request, run locally: `pnpm install --frozen-lockfile && python3 scripts/check-licences.py && pnpm typecheck && pnpm test && pnpm build`. All must pass.
 4. Every new package has `typecheck`, `test` and `build` scripts so CI covers it automatically.
 5. No raw colours or font sizes in components: import from `@yuhshi/tokens`. Icons come from `@yuhshi/icons`, synced from `YuhshiWorld/yuhshi-icons` with `scripts/sync-icons.sh` (never edited by hand).
 6. Offline-first: every user action works offline or shows an honest status. Money and safety decisions run on the server.

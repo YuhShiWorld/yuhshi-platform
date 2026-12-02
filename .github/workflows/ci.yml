@@ -22,6 +22,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Code licences (G10, registers/licences.v1.json)
+        run: python3 scripts/check-licences.py
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
