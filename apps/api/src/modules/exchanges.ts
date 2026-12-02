@@ -10,6 +10,7 @@ import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { sizeFor } from '@yuhshi/scan';
 import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 import type { OpResult } from './sync';
+import { intake, videoType } from '../video';
 
 /**
  * A Yuhshi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
@@ -48,6 +49,7 @@ export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 
 const FEEDBACK = new Set(exchanges.feedback.options);
 const NEVER_AGAIN = exchanges.feedback.never;
 const VOICE = exchanges.voice;
+const VIDEO = exchanges.video;
 
 /** The audio type from its bytes: WebM (Opus), Ogg (Opus) or MP4 (AAC). Anything else is refused. */
 export function audioType(b: Uint8Array): string | null {
@@ -190,13 +192,18 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     // A photo or voice note must be this person's own, uploaded to this exchange, and not refused.
     const photo = typeof payload.photo === 'string' ? payload.photo : null;
     const voice = typeof payload.voice === 'string' ? payload.voice : null;
+    const video = typeof payload.video === 'string' ? payload.video : null;
     if (photo && !(await tx.query("SELECT 1 FROM profile_photos WHERE id = $1 AND user_id = $2 AND exchange_id = $3 AND status IN ('checking', 'held', 'shown')", [photo, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This photo can't be used. Choose another one.") };
     }
     if (voice && !(await tx.query('SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND deleted_at IS NULL', [voice, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This voice note can't be used. Record it again.") };
     }
-    if (!words && !card && !photo && !voice) return { refused: refused(opId, 'invalid', 'Write something, add a photo or voice note, or choose a card.') };
+    // A video must be this person's own, for this exchange, and not refused; the other person sees it once shown.
+    if (video && !(await tx.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND kind = 'video' AND status IN ('checking', 'held', 'shown') AND deleted_at IS NULL", [video, userId, x.id])).length) {
+      return { refused: refused(opId, 'invalid', "This video can't be used. Record or choose it again.") };
+    }
+    if (!words && !card && !photo && !voice && !video) return { refused: refused(opId, 'invalid', 'Write something, add a photo, video or voice note, or choose a card.') };
     if (words.length > exchanges.turns.textMaxChars) return { refused: refused(opId, 'invalid', `Keep it under ${exchanges.turns.textMaxChars} characters.`) };
     const done = await tx.query<{ user_id: string; step: string }>('SELECT user_id, step FROM exchange_turns WHERE exchange_id = $1', [x.id]);
     const has = (r: string, s: string) => done.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
@@ -204,7 +211,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     // Each step waits for the one it answers: a try needs the other person's share.
     const needs = step === 'try' ? [role === 'asker' ? 'partner' : 'asker', 'share'] : role === 'partner' ? ['asker', 'share'] : null;
     if (needs && !has(needs[0]!, needs[1]!)) return { refused: refused(opId, 'conflict', 'Wait for their share first. We will tell you when it arrives.') };
-    await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after, photo_id, media_id, save_ok) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [
+    await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after, photo_id, media_id, save_ok, video_id, signed) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)', [
       x.id,
       userId,
       step,
@@ -215,12 +222,21 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       photo,
       voice,
       payload.saveOk === true,
+      video,
+      // Sign language (L4 any mode): a video turn the person marks as signed.
+      !!video && payload.signed === true,
     ]);
     if (done.length + 1 >= ORDER.length) await complete(ctx, tx, x, now);
     else await tx.query('UPDATE exchanges SET due_at = $2 WHERE id = $1', [x.id, new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
     return { payload: { step } };
   }
   return { refused: refused(opId, 'invalid', 'This kind of change is not known.') };
+}
+
+/** Adding pictures and videos waits while a person reviews an escalated picture or video of this account. */
+export async function pausedForReview(db: Db, userId: string): Promise<boolean> {
+  const p = await db.query("SELECT 1 FROM profile_photos WHERE user_id = $1 AND status = 'escalated' UNION ALL SELECT 1 FROM media_items WHERE owner_id = $1 AND status = 'escalated' LIMIT 1", [userId]);
+  return p.length > 0;
 }
 
 async function exchangeFor(db: Db, id: string): Promise<Row | null> {
@@ -307,8 +323,8 @@ export async function expireExchanges(ctx: AppContext): Promise<{ ended: number;
     await ctx.db.transaction((tx) => appendToStream(tx, e.id, { id: newId('event', ctx.now().getTime()), type: 'exchange.expired', occurredAt: now, actor: { kind: 'server', id: 'social' }, subject: e.id, payload: {} }));
   }
   const removed = await ctx.db.query<{ exchange_id: string }>(
-    `UPDATE exchange_turns t SET words = NULL, card = NULL, photo_id = NULL, media_id = NULL FROM exchanges x
-      WHERE x.id = t.exchange_id AND t.delete_after <= $1 AND (t.words IS NOT NULL OR t.card IS NOT NULL OR t.photo_id IS NOT NULL OR t.media_id IS NOT NULL)
+    `UPDATE exchange_turns t SET words = NULL, card = NULL, photo_id = NULL, media_id = NULL, video_id = NULL FROM exchanges x
+      WHERE x.id = t.exchange_id AND t.delete_after <= $1 AND (t.words IS NOT NULL OR t.card IS NOT NULL OR t.photo_id IS NOT NULL OR t.media_id IS NOT NULL OR t.video_id IS NOT NULL)
         AND NOT (x.kept_by @> ARRAY[x.asker_id, x.partner_id]) RETURNING t.exchange_id`,
     [now],
   );
@@ -349,9 +365,11 @@ export function exchangesModule(ctx: AppContext) {
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
         const turns = blocked
           ? []
-          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean }>(
-              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok
-                 FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id WHERE t.exchange_id = $1 ORDER BY t.created_at`,
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; signed: boolean }>(
+              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
+                      t.video_id, v.status AS video_status, v.seconds, t.signed
+                 FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id LEFT JOIN media_items v ON v.id = t.video_id
+                WHERE t.exchange_id = $1 ORDER BY t.created_at`,
               [x.id],
             );
         const has = (r: string, s: string) => turns.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
@@ -383,6 +401,10 @@ export function exchangesModule(ctx: AppContext) {
             // The other person sees a photo only once Yuhshi's scan has shown it; held or refused stays "checking" for them.
             photo: t.photo_id ? { id: t.photo_id, status: t.photo_status === 'shown' ? 'shown' : t.user_id === userId ? (t.photo_status === 'refused' ? 'refused' : 'checking') : 'checking' } : null,
             voice: t.media_id ? { id: t.media_id } : null,
+            // A video, like a photo, reaches the other person only once Yuhshi's scan of its frames has shown it.
+            video: t.video_id
+              ? { id: t.video_id, status: t.video_status === 'shown' ? 'shown' : t.user_id === userId ? (t.video_status === 'refused' ? 'refused' : 'checking') : 'checking', seconds: t.seconds === null ? null : Math.round(t.seconds), signed: t.signed }
+              : null,
             // Whether the other person may save this turn's photo (the sender decides, L27).
             saveOk: t.save_ok,
           })),
@@ -482,6 +504,69 @@ export function exchangesModule(ctx: AppContext) {
       const file = m ? await ctx.files.get(m.storage_key) : null;
       if (!file) return missing();
       return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').send(Buffer.from(file.bytes));
+    });
+
+    // Video turns (L27): sent as the file itself, read and cleaned on the server, checked frame by frame before
+    // the other person sees it. One upload a person may wait at a time per exchange.
+    app.addContentTypeParser(['application/octet-stream', 'video/mp4', 'video/webm'], { parseAs: 'buffer', bodyLimit: VIDEO.maxBytes + 1024 }, (_req, body, done) => done(null, body));
+    app.post<{ Params: { id: string }; Body: Buffer }>('/v1/exchanges/:id/video', { bodyLimit: VIDEO.maxBytes + 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const x = await participant(userId, req.params.id, true);
+      if (!x) return fail(reply, 'notFound', "This Yuhshi isn't available.");
+      if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
+      if (!Buffer.isBuffer(req.body) || !req.body.length) return fail(reply, 'invalid', 'Record or choose a video first.', { field: 'data' });
+      const raw = new Uint8Array(req.body);
+      const type = videoType(raw);
+      if (!type || !VIDEO.types.includes(type)) return fail(reply, 'invalid', "This video couldn't be read. Record it again in the app, or choose an MP4 or WebM video.", { field: 'data' });
+      const seen = await intake(raw, type);
+      if (!seen.ok) {
+        const words = {
+          unreadable: "This video couldn't be read. Record it again in the app, or choose an MP4 or WebM video.",
+          'too-long': `This video is too long. Keep it under ${Math.round(VIDEO.maxSeconds / 60)} minutes; you can trim it in the app.`,
+          'too-small': `This video is too small. Choose one at least ${VIDEO.minSidePx} pixels on its shorter side.`,
+          'too-large': `This video is too large. The app makes it at most ${VIDEO.maxSidePx} pixels; try again from the app.`,
+        } as const;
+        return fail(reply, 'invalid', words[seen.reason], { field: 'data' });
+      }
+      const now = ctx.now();
+      const id = newId('media', now.getTime());
+      const key = `media/${x.id}/${id}`;
+      // Only the clean copy is kept: nothing from the uploaded file but its picture and sound.
+      await ctx.files.put(key, seen.clean, type);
+      await ctx.db.query(
+        `INSERT INTO media_items (id, exchange_id, owner_id, participants, storage_key, bytes, stored_at, content_type, kind, status, seconds, width, height)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'video', 'checking', $9, $10, $11)`,
+        [id, x.id, userId, [x.asker_id, x.partner_id], key, seen.clean.length, now.toISOString(), type, seen.info.seconds, seen.info.width, seen.info.height],
+      );
+      return reply.status(202).send({ ok: true, id, status: 'checking', seconds: Math.round(seen.info.seconds) });
+    });
+
+    app.get<{ Params: { id: string; mediaId: string } }>('/v1/exchanges/:id/video/:mediaId', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const missing = () => fail(reply, 'notFound', 'There is nothing here.');
+      const x = await participant(userId, req.params.id, false);
+      if (!x) return missing();
+      const m = (await ctx.db.query<{ owner_id: string; status: string; storage_key: string }>(
+        "SELECT owner_id, status, storage_key FROM media_items WHERE id = $1 AND exchange_id = $2 AND kind = 'video' AND deleted_at IS NULL",
+        [req.params.mediaId, x.id],
+      ))[0];
+      // The other person sees it only once shown; its owner also while it is checked.
+      if (!m || !(m.status === 'shown' || (m.owner_id === userId && m.status === 'checking'))) return missing();
+      const file = await ctx.files.get(m.storage_key);
+      if (!file) return missing();
+      reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').header('accept-ranges', 'bytes');
+      // Players ask for parts of the file to start quickly and to seek.
+      const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+      const total = file.bytes.length;
+      if (range && (range[1] || range[2])) {
+        const start = range[1] ? Number(range[1]) : Math.max(0, total - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(Number(range[2]), total - 1) : total - 1;
+        if (start >= total || start > end) return reply.status(416).header('content-range', `bytes */${total}`).send();
+        return reply.status(206).header('content-range', `bytes ${start}-${end}/${total}`).send(Buffer.from(file.bytes.subarray(start, end + 1)));
+      }
+      return reply.send(Buffer.from(file.bytes));
     });
 
     // Languages a person chooses to show, for Shared language (at most five; shown only inside an exchange).

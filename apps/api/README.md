@@ -101,3 +101,16 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Files with hidden data | Members | Photos are rebuilt from pixels on the server; voice notes are recorded fresh on the phone and refused unless the bytes are WebM, Ogg or MP4 audio, within the size limit |
 | Feedback used to shame people | Members | Feedback is private: never shown to the other person, never in the exchange's log, no public ratings; "uneasy" or a safety concern means the two are never paired again, and a safety concern offers Report someone |
 | Languages revealing too much | Members | At most 5 languages, chosen by the person, shown only inside an exchange and never searchable |
+
+## Safety risk assessment (S1): video and sign-language turns (W6.4, L27)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Harmful video sent in a Yuhshi | Members | A video stays "Checking" until frames sampled from it (the first, one a second and every scene change, up to 240) each pass Yuhshi's own image scan with the same labels and decisions as photos; any frame refused refuses the video and deletes it; any frame held holds it; the other person never sees a video before it is shown. Production does not start while the scan register still lists labels awaiting a model (W5.2) |
+| Child-safety material | Children, members | A child-safety match escalates: the file is kept out of view only as evidence, never removed by the 90-day rule, and the account's picture and video uploads pause until a person reviews |
+| Location or device data in a phone video | Members | The server keeps only a clean copy: the first picture and sound streams, with every tag, title, chapter, location, device and encoder name removed (tested with a video carrying a location) |
+| Malformed files attacking the server | Yuhshi, members | The type comes from the bytes (MP4 or WebM only); FFmpeg runs as a separate program with no shell, its own private folder, only local files allowed (no network or references to other files), a 60-second limit and an output size cap; nothing is encoded on the server |
+| Videos reaching anyone else | Members | Only the two people in the exchange can watch it, the owner while it is checked and the other person once shown; never across a block; never in the event log, search, YuhAPI or public pages |
+| Very long or heavy uploads | Members on slow data, Yuhshi | At most 3 minutes and 32 MB, 240 to 1920 px; the app makes videos smaller first (720p on Lite) and sends them through the outbox |
+| Sign language treated as silence | Deaf and hard-of-hearing members | A signed video turn is marked as signed for the other person, so the app never asks for sound or captions on it |
+| A copyleft program in the phone apps | Yuhshi | FFmpeg is LGPL, unchanged and server only (G10); the server refuses to start in production with a build that has GPL or non-free parts |

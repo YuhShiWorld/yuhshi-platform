@@ -4,6 +4,7 @@ import { TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestText
 import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
 import { dbFingerprintStore } from './fingerprint-store';
 import { buildServer } from './server';
+import { ffmpegBuild } from './video';
 
 const url = process.env.DATABASE_URL;
 const production = process.env.NODE_ENV === 'production';
@@ -12,6 +13,9 @@ if (!url && production) throw new Error('DATABASE_URL is required in production'
 // private Connections page. Real partners (email sending, age checks, payments, text messages) are connected through the
 // provider layer when their contracts are signed; test providers never serve real people.
 if (production) throw new Error('Real providers are not connected yet: production start is blocked until they are (L4).');
+// FFmpeg reads and samples video turns on the server only, and only a build without GPL or non-free parts (G10).
+const ff = await ffmpegBuild();
+if (production && !ff.allowed) throw new Error(ff.available ? `This FFmpeg build is not allowed (G10): built with ${ff.refused.join(', ')}. Use an LGPL build.` : 'FFmpeg is required for video turns (L27).');
 const db = url ? postgresDb(url) : await pgliteDb();
 await migrate(db);
 // Yuhshi's own image scan service (L26): every picture is checked on Yuhshi's servers, never by an outside service.
@@ -35,4 +39,6 @@ setInterval(() => void app.jobs.pairExchanges().catch((err) => app.log.error(err
 setInterval(() => void app.jobs.expireExchanges().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // Pictures left Checking while the scan service was busy or down are scanned again every minute.
 setInterval(() => void app.jobs.rescanPhotos().catch((err) => app.log.error(err)), 60 * 1000).unref();
+// Video turns wait Checking until their frames are scanned; checked every 5 seconds.
+setInterval(() => void app.jobs.checkVideos().catch((err) => app.log.error(err)), 5 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });
