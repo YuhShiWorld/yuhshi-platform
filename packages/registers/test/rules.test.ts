@@ -401,16 +401,20 @@ describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
 describe('founding partners (D4)', () => {
   const founding = ['NG', 'ZA', 'IN', 'PH', 'US', 'BR'];
   it('has a primary partner in every founding country for every role that needs one', () => {
-    for (const role of ['age-check', 'payments', 'text-and-ussd', 'safety-support', 'insurance']) {
+    for (const role of ['age-check', 'identity-check', 'payments', 'text-and-ussd', 'safety-support', 'insurance']) {
       for (const c of founding) expect(partnerFor(role, c), `${role} ${c}`).toBeDefined();
     }
     expect(partnerFor('payments', 'NG')).toBe('Flutterwave');
     expect(partnerFor('payments', 'IN')).toBe('Razorpay Route');
   });
-  it('never lets Yuhshi hold money and never uses text codes for sign-in', () => {
+  it('never lets Yuhshi hold money; text codes for sign-in since the owner allowed them (2026-12-03)', () => {
     const pay = partners.roles.find((r) => r.id === 'payments')!;
     expect(pay).toMatchObject({ holdsMoney: 'partner', yuhshiHoldsFunds: false });
-    expect(partners.roles.find((r) => r.id === 'text-and-ussd')).toMatchObject({ signInCodes: false });
+    expect(partners.roles.find((r) => r.id === 'text-and-ussd')).toMatchObject({ signInCodes: true });
+    // Every ID-check partner is also a connector that says it does the ID check.
+    const idc = partners.roles.find((r) => r.id === 'identity-check')!;
+    for (const p of ('partners' in idc ? idc.partners : []) as Array<{ name: string }>)
+      expect((connectors.connectors.find((c) => c.name === p.name)?.roles as string[] | undefined) ?? [], p.name).toContain('identity-check');
   });
 });
 

@@ -6,10 +6,11 @@
  "slots": {
   "age-check": "Age check before first contact (L4)",
   "seller-check": "Seller identity check before the first order (L18, D1)",
+  "identity-check": "ID check to get back into an account (Sign-Up and Sign-In Framework, decision F)",
   "card-payments": "Buyers pay by card through Yuhshi's own payment account",
   "local-payment-methods": "Local ways to pay: mobile money, bank transfer, wallets, instant payments",
   "payouts": "Paying sellers into a local bank account or wallet",
-  "text-messages": "Text messages for chosen basic-phone features (L9, L14); never sign-in codes",
+  "text-messages": "Text messages for chosen basic-phone features (L9, L14) and 6-digit sign-in codes (owner, 2026-12-03)",
   "ussd": "USSD menus for basic phones (L9)"
  },
  "companyWide": {
@@ -123,6 +124,7 @@
  "summary": {
   "age-check": 189,
   "seller-check": 189,
+  "identity-check": 189,
   "card-payments": 189,
   "local-payment-methods": 83,
   "payouts": 83,
@@ -137,6 +139,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -169,6 +176,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -207,6 +219,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -235,6 +253,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -273,6 +296,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -305,6 +334,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -333,6 +367,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -373,6 +412,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -401,6 +445,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -441,6 +490,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -477,6 +531,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -505,6 +564,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -541,6 +605,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -569,6 +638,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -609,6 +683,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -637,6 +716,9 @@
    "seller-check": {
     "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
    },
+   "identity-check": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
    "card-payments": {
     "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
    },
@@ -660,6 +742,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -700,6 +787,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -729,6 +821,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -766,6 +864,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -794,6 +897,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -834,6 +942,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -868,6 +981,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -896,6 +1015,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -938,6 +1062,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -966,6 +1095,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -1003,6 +1137,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1046,6 +1186,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1075,6 +1221,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1112,6 +1264,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1141,6 +1298,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1184,6 +1347,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1217,6 +1385,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1256,6 +1430,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1284,6 +1464,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -1324,6 +1509,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1356,6 +1546,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -1398,6 +1593,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1427,6 +1628,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1466,6 +1673,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1494,6 +1707,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -1531,6 +1749,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1579,6 +1803,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1611,6 +1840,9 @@
    "seller-check": {
     "gap": "Under comprehensive US sanctions; global partners do not serve Cuba"
    },
+   "identity-check": {
+    "gap": "Under comprehensive US sanctions; global partners do not serve Cuba"
+   },
    "card-payments": {
     "gap": "Under comprehensive US sanctions; global partners do not serve Cuba"
    },
@@ -1634,6 +1866,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -1674,6 +1911,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1706,6 +1948,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -1748,6 +1995,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1780,6 +2033,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1808,6 +2066,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -1848,6 +2111,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1881,6 +2149,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1924,6 +2198,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -1957,6 +2236,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -1996,6 +2281,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2024,6 +2315,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2066,6 +2362,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2095,6 +2397,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -2136,6 +2444,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2164,6 +2477,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2200,6 +2518,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2242,6 +2565,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2271,6 +2600,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -2308,6 +2643,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2336,6 +2676,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2373,6 +2718,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -2418,6 +2769,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2454,6 +2810,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2482,6 +2843,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2524,6 +2890,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2553,6 +2925,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -2590,6 +2968,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2622,6 +3005,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2650,6 +3038,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2690,6 +3083,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2726,6 +3124,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2754,6 +3157,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2798,6 +3206,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2832,6 +3245,9 @@
    "seller-check": {
     "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
    },
+   "identity-check": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
    "card-payments": {
     "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
    },
@@ -2855,6 +3271,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2887,6 +3308,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2927,6 +3353,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -2955,6 +3386,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -2995,6 +3431,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3023,6 +3464,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3063,6 +3509,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3091,6 +3542,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3124,6 +3580,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -3175,6 +3637,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3203,6 +3670,9 @@
    "seller-check": {
     "gap": "Under comprehensive UN, US and EU sanctions; no partner may serve North Korea"
    },
+   "identity-check": {
+    "gap": "Under comprehensive UN, US and EU sanctions; no partner may serve North Korea"
+   },
    "card-payments": {
     "gap": "Under comprehensive UN, US and EU sanctions; no partner may serve North Korea"
    },
@@ -3226,6 +3696,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3262,6 +3737,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3290,6 +3770,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3326,6 +3811,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3354,6 +3844,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3394,6 +3889,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3423,6 +3923,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -3462,6 +3968,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3496,6 +4008,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3524,6 +4042,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3564,6 +4087,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3596,6 +4124,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3638,6 +4171,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3667,6 +4206,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -3712,6 +4257,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3752,6 +4302,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3786,6 +4341,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3814,6 +4375,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3854,6 +4420,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3883,6 +4454,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -3922,6 +4499,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -3950,6 +4533,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -3992,6 +4580,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4020,6 +4613,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4056,6 +4654,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4084,6 +4687,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4120,6 +4728,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4149,6 +4762,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -4192,6 +4811,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4220,6 +4845,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4253,6 +4883,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -4292,6 +4928,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4324,6 +4965,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4352,6 +4998,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4392,6 +5043,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4424,6 +5080,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4466,6 +5127,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4495,6 +5162,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -4544,6 +5217,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4572,6 +5250,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4612,6 +5295,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4640,6 +5328,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4680,6 +5373,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4708,6 +5406,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4748,6 +5451,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4776,6 +5484,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4816,6 +5529,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4848,6 +5566,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4890,6 +5613,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4922,6 +5650,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -4962,6 +5695,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -4990,6 +5728,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5026,6 +5769,9 @@
    "seller-check": {
     "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
    },
+   "identity-check": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
    "card-payments": {
     "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
    },
@@ -5050,6 +5796,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -5098,6 +5850,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5126,6 +5883,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5162,6 +5924,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5194,6 +5961,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5222,6 +5994,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5260,6 +6037,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5288,6 +6071,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5321,6 +6109,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -5364,6 +6158,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5393,6 +6192,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -5432,6 +6237,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5464,6 +6275,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5506,6 +6322,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5538,6 +6359,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5578,6 +6404,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5612,6 +6443,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5641,6 +6478,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -5692,6 +6535,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5720,6 +6569,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5760,6 +6614,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5789,6 +6648,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -5826,6 +6691,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5854,6 +6724,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5894,6 +6769,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -5926,6 +6806,9 @@
    "seller-check": {
     "gap": "US and EU sanctions were eased in 2025, but global partners have not yet reopened; recheck with each partner"
    },
+   "identity-check": {
+    "gap": "US and EU sanctions were eased in 2025, but global partners have not yet reopened; recheck with each partner"
+   },
    "card-payments": {
     "gap": "US and EU sanctions were eased in 2025, but global partners have not yet reopened; recheck with each partner"
    },
@@ -5949,6 +6832,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -5982,6 +6870,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -6028,6 +6922,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6068,6 +6967,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6097,6 +7001,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -6134,6 +7044,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6162,6 +7077,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -6200,6 +7120,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6228,6 +7154,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -6268,6 +7199,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6296,6 +7232,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -6329,6 +7270,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -6375,6 +7322,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6403,6 +7355,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -6443,6 +7400,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6475,6 +7437,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -6515,6 +7482,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6551,6 +7523,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6579,6 +7556,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -6615,6 +7597,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6647,6 +7634,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]
@@ -6689,6 +7681,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6718,6 +7715,12 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode",
      "smile-id"
@@ -6764,6 +7767,12 @@
      "smile-id"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6796,6 +7805,11 @@
      "incode"
     ]
    },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
    "card-payments": {
     "partners": [
      "stripe"
@@ -6824,6 +7838,11 @@
     ]
    },
    "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
     "partners": [
      "incode"
     ]

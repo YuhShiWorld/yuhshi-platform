@@ -9,7 +9,7 @@
   "noReplyOnlyFor": "sign-in codes and security alerts",
   "antiPhishingWord": true,
   "openTracking": false,
-  "textMessages": "only for basic-phone features a member chose",
+  "textMessages": "only for basic-phone features a member chose and 6-digit sign-in codes (owner, 2026-12-03)",
   "dmarc": "report only, then quarantine, then reject"
  },
  "contacts": [

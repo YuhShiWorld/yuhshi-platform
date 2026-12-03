@@ -44,6 +44,34 @@
    }
   },
   {
+   "id": "identity-check",
+   "rule": "L17, L19 (Sign-Up and Sign-In Framework, decision F)",
+   "partners": [
+    {
+     "name": "Incode",
+     "countries": [
+      "NG",
+      "ZA",
+      "IN",
+      "PH",
+      "US",
+      "BR"
+     ],
+     "primary": true
+    },
+    {
+     "name": "Smile ID",
+     "countries": [
+      "NG",
+      "ZA"
+     ],
+     "primary": false,
+     "note": "National ID records (e.g. NIN); also seller checks under L18"
+    }
+   ],
+   "note": "Getting back into an account by ID check: the partner checks an ID and a live selfie; Yuhshi compares the name with the real name and keeps only yes or no."
+  },
+  {
    "id": "payments",
    "rule": "L18, G2, G3, G4",
    "partners": [
@@ -143,7 +171,8 @@
      "note": "Backup route"
     }
    ],
-   "signInCodes": false
+   "signInCodes": true,
+   "signInCodesNote": "Owner, 2026-12-03 (Sign-Up and Sign-In Framework, decision B): 6-digit sign-in codes by text, at most 3 a day per number, never the only proof for recovery, payouts or a risky sign-in. Never marketing or reminders."
   },
   {
    "id": "safety-support",
