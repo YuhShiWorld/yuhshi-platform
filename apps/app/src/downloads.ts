@@ -7,6 +7,8 @@ import { Platform } from 'react-native';
  * at sign-out, and as soon as Yuhshi says the person may no longer watch them. The web app keeps them in its own
  * offline database; phones keep them as app files once phone builds run on real devices.
  */
+import type { Level } from './even-volume';
+
 export type Download = {
   id: string;
   ownerId: string;
@@ -18,6 +20,8 @@ export type Download = {
   bytes: number;
   savedAt: string;
   openedAt: string;
+  /** Even volume, kept so a download plays at the same level offline. */
+  loudness?: Level | null;
 };
 
 const DB = 'yuh_video_downloads';

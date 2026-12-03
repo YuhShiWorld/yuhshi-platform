@@ -130,3 +130,11 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Words in the permanent log | Members | Titles, descriptions, comments, reactions' targets and who someone keeps up with never enter the event log; deleting a video removes its files, words, comments, reactions and history at once |
 | Too much data on mobile data | Members on slow or paid data | The app shows each video's size first and asks for the smaller copy under Data Saver (the default); the server never sends a size the player did not ask for |
 | Malformed files attacking the server | Yuhshi | The same intake as video turns (type from the bytes, FFmpeg with no shell, private folder, local files only, time and size limits); files sent but never posted are deleted after 24 hours |
+
+## Safety risk assessment (S1): Even volume measurement (owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A crafted sound file attacking the measurement | Yuhshi | Measured with the same locked-down FFmpeg as the frame check (file protocol only, demuxer named from the bytes, time and size limits); a file that can't be read is simply not turned down |
+| Keeping more than needed about a person's voice | Members | Only the file's overall level and a coarse level every half second (whole LUFS) are kept, on the file's own row, and go when the file goes |
+| Different players playing the same file at different levels | Viewers | One measure (@yuhshi/loudness) on the server, the web app and phones |

@@ -2,6 +2,7 @@ import { createFile, DataStream, Endianness, MP4BoxBuffer, type Movie, type Samp
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { create } from '@yuhshi/registers';
 import { FramePainter, loadLogos, outputSize, type MarkDraw } from './paint';
+import { measure, exportPlan } from '@yuhshi/loudness';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
 export { FramePainter, outputSize };
@@ -184,35 +185,16 @@ export function editedSound(audio: AudioBuffer, e: VideoEdit, tailSeconds: numbe
 const wait = () => new Promise((r) => setTimeout(r, 0));
 
 /**
- * How loud the closing sound plays: matched to the video's own sound so it never jumps out after it (owner
- * 2026-12-03). Both are measured as the loudness of their sounding parts (quiet gaps left out, like a loudness meter
- * does) and the closing is set a little under the video. Never louder than its mastered level, never so quiet it
- * disappears; a video without sound gets the register's level for silent videos.
+ * Even volume for a saved or shared file (registers/video.v1.json loudness): the video's own sound turned down to
+ * -14 LUFS when it is louder (never up), and Yuhshi's audio logo set a little under it (owner 2026-12-03). Both are
+ * measured to ITU-R BS.1770-4, the same measure the server and every player use. Linear gains.
  */
-export function closingGain(sound: Float32Array[] | null, closing: Float32Array, sr: number, seconds: number): number {
-  const S = create.mark.endCard.sound.match;
-  const level = (data: Float32Array, end: number) => {
-    const block = Math.round(sr * 0.4);
-    const rms: number[] = [];
-    for (let i = 0; i + block <= Math.min(end, data.length); i += Math.round(block / 4)) {
-      let sum = 0;
-      for (let j = i; j < i + block; j++) sum += data[j]! * data[j]!;
-      rms.push(Math.sqrt(sum / block));
-    }
-    const loud = rms.filter((r) => r > 10 ** (S.gateDb / 20));
-    if (!loud.length) return 0;
-    // Relative gate: only blocks within 10 dB of the average count, as loudness meters do.
-    const mean = Math.sqrt(loud.reduce((n, r) => n + r * r, 0) / loud.length);
-    const kept = loud.filter((r) => r > mean * 10 ** (-10 / 20));
-    return Math.sqrt(kept.reduce((n, r) => n + r * r, 0) / kept.length);
-  };
-  const own = level(closing, closing.length);
-  if (!own) return S.silentVideoGain;
-  const mono = sound ? sound[0]!.map((v, i) => (sound.length > 1 ? (v + sound[1]![i]!) / 2 : v)) : null;
-  const video = mono ? level(mono, Math.round(seconds * sr)) : 0;
-  if (!video) return S.silentVideoGain;
-  const g = (video / own) * 10 ** (S.underVideoDb / 20);
-  return Math.min(S.maxGain, Math.max(S.minGain, g));
+export function exportGains(sound: Float32Array[] | null, closing: Float32Array, sr: number, seconds: number): { video: number; closing: number } {
+  const end = Math.round(seconds * sr);
+  const own = measure([closing], sr).integrated;
+  const video = sound ? measure(sound.map((c) => c.subarray(0, Math.min(end, c.length))), sr).integrated : null;
+  const plan = exportPlan(video, own);
+  return { video: 10 ** (plan.videoGainDb / 20), closing: 10 ** (plan.closingGainDb / 20) };
 }
 
 /** The closing card's sound, decoded at the video's sample rate (mono), or null when it can't be loaded. */
@@ -251,7 +233,9 @@ export async function renderVideo(
     const closing = await closingSound(sr);
     if (closing) {
       const length = Math.round((playLength(e) + tail) * sr);
-      const gain = closingGain(sound, closing, sr, playLength(e));
+      const gains = exportGains(sound, closing, sr, playLength(e));
+      if (sound && gains.video < 1) for (const ch of sound) for (let i = 0; i < ch.length; i++) ch[i]! *= gains.video;
+      const gain = gains.closing;
       if (!sound) sound = [new Float32Array(length)];
       const at = Math.round((playLength(e) + create.mark.endCard.sound.startSeconds) * sr);
       for (const ch of sound) {

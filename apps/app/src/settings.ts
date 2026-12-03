@@ -19,9 +19,11 @@ export interface Prefs {
   videoQuality: 'data-saver' | 'balanced' | 'high';
   /** Download for later on mobile data too (off: downloads wait for Wi-Fi). */
   downloadsOnMobileData: boolean;
+  /** Even volume: also bring sudden loud moments down while a video plays (on by default; the overall turn-down is always on). */
+  evenVolume: boolean;
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver', downloadsOnMobileData: false };
+export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver', downloadsOnMobileData: false, evenVolume: true };
 
 export interface DeviceSettings {
   lang: string;
