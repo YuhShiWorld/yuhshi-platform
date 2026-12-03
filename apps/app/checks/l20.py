@@ -348,6 +348,9 @@ STATES = [
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
     ('yuhshi-video', '/yuhshi', True, 'video-added'),
+    ('yuhshi-attach', '/yuhshi', True, 'turn-attach'),
+    ('yuhshi-cards', '/yuhshi', True, 'turn-cards'),
+    ('yuhshi-card-chosen', '/yuhshi', True, 'turn-card-chosen'),
     ('yuhshi-video-save', '/yuhshi', True, 'video-save'),
     ('video-editor', '/yuhshi', True, 'video-editor'),
     ('video-editor-cant', '/yuhshi', True, 'video-cant'),
@@ -803,6 +806,8 @@ def run():
                     page.get_by_test_id('post-visibility-missing').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-cant':
+                    page.get_by_test_id('attach-xch_2').click()
+                    page.get_by_test_id('video-xch_2').wait_for()
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('video-xch_2').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
@@ -814,6 +819,8 @@ def run():
                     page.get_by_text('Saved with the moving Yuhshi mark' if lang == 'en' else 'حُفظ مع علامة Yuhshi').wait_for(timeout=30000)
                     page.wait_for_timeout(200)
                 if setup == 'video-added':
+                    page.get_by_test_id('attach-xch_2').click()
+                    page.get_by_test_id('video-xch_2').wait_for()
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('video-xch_2').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
@@ -822,6 +829,16 @@ def run():
                     page.get_by_test_id('signed-new-xch_2').wait_for()
                     page.get_by_test_id('signed-new-xch_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
+                if setup in ('turn-attach', 'turn-cards', 'turn-card-chosen'):
+                    page.get_by_test_id('composer-xch_2').scroll_into_view_if_needed()
+                    page.get_by_test_id('cards-xch_2' if setup != 'turn-attach' else 'attach-xch_2').click()
+                    page.get_by_test_id('cards-sheet-xch_2' if setup != 'turn-attach' else 'attach-sheet-xch_2').wait_for()
+                    page.wait_for_timeout(500)
+                if setup == 'turn-card-chosen':
+                    page.get_by_test_id('card-what-does-that-mean').click()
+                    page.get_by_test_id('chip-card-xch_2').wait_for()
+                    page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
+                    page.wait_for_timeout(500)
                 if setup == 'turn-empty':
                     page.get_by_test_id('turn-send-xch_2').click()
                     page.wait_for_timeout(200)

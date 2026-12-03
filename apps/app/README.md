@@ -220,3 +220,15 @@ Checked with `checks/l20.py` (discover-more, discover-post-saveable, discover-mi
 | Phones without the encoder | Members | Share out shows only where files can be made, so there is no dead end |
 
 Checked with `checks/l20.py` (discover-mine-share, discover-mine-shared) and real files made in Chromium and read with ffprobe: square with the blurred fill, the original shape, burned-in captions clear of the mark, the closing. Looked at by eye at 360 and 1280, light, dark, Arabic and 200% text.
+
+## Safety risk assessment (S1): pull-up sheets and the compact turn composer (owner 2026-12-03)
+
+What changed: writing a turn is now the words, then one line with Attach, Cards and Send. Photo, voice note and video are in an Attach sheet, the 12 cards in a Cards sheet; what was added shows as a chip with a way to take it off. The "answer by" date sits by the exchange title. The sheet is one shared part (`parts.sheet`, `Sheet` in `@yuhshi/ui`). No new data, no new sharing, no new people can see anything.
+
+| Risk | What we do |
+| --- | --- |
+| Something attached by mistake is sent | Every added item shows as a chip above Send; one tap takes it off. The signed and "let them save" choices still show whenever a photo or video is added. |
+| A sheet traps keyboard or screen-reader users | The sheet is a dialog with a title and a Close button first; Escape, the back button and tapping outside close it. Focus returns to the composer. |
+| A sheet hides the safety tools | Report, Block and Leave stay on the exchange, outside any sheet. The sheet only holds optional extras. |
+| Large text or small phones cut the sheet or push Send away | The sheet takes the full screen at 150% text and scrolls; on narrow rows Attach and Cards become labelled icons so Send stays on the same line. L20 checks the composer, both sheets and a chosen card at every size, light and dark, Arabic and 200% text. |
+| Offline | Attach is off while offline (the photo, voice and video uploads need a connection); words and cards still queue and send later, as before. |
