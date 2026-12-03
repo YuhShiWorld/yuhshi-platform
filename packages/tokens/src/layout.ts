@@ -24,6 +24,8 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 16,
+  /** Premium Fusion cards (owner, 2026-12-03: 18–24 px for cards). */
+  card: 20,
   xl: 24,
   full: 9999,
 } as const;
@@ -46,6 +48,12 @@ export const motion = {
   fast: 120,
   standard: 200,
   emphasized: 320,
+  /** Panels and sheets (Premium Fusion: 200–300 ms). */
+  panel: 260,
+  /** Screen changes (Premium Fusion: 220–350 ms). */
+  screen: 280,
+  /** Brief, optional expressive moments such as a stamp reaction (Premium Fusion: 300–500 ms). */
+  expressive: 400,
   /** Fusion Moment and passport milestones only (E3). */
   celebration: 900,
   reduced: 0,
@@ -80,9 +88,9 @@ export const control = {
 export const parts = {
   control,
   /** Cards and grouped panels. */
-  card: { radius: radius.lg, padding: space.lg, gap: space.sm, border: borderWidth.hairline },
+  card: { radius: radius.card, padding: space.lg, gap: space.sm, border: borderWidth.hairline },
   /** Notices, banners and status messages. */
-  notice: { radius: radius.md, paddingBlock: space.md, paddingInline: space.lg, gap: space.sm, accent: 4 },
+  notice: { radius: radius.lg, paddingBlock: space.md, paddingInline: space.lg, gap: space.sm, accent: 4 },
   /** Status chips and pills ("All sent", "Live", "Needs a second approval"). */
   chip: { radius: radius.full, paddingBlock: space.xxs, paddingInline: space.sm, gap: space.xs, label: 'label.control' },
   /** List rows and choices. */
@@ -106,4 +114,16 @@ export const parts = {
   check: { box: 24, radius: 6 },
   /** Keyboard focus ring. */
   focus: { width: borderWidth.focus, offset: 2 },
+  /**
+   * Premium Fusion (owner, 2026-12-03). See-through "glass" controls over video and the floating tab bar. Glass turns
+   * solid on Lite, on low-end phones and when a person asks for less transparency; text on glass always sits on
+   * enough tint to stay readable (contrast guard).
+   */
+  glass: { blur: 16, fillAlpha: 0.42, borderAlpha: 0.18, radius: radius.full, size: touchTarget.comfortable },
+  /** The floating tab bar on phones: inset from the edges, rounded, glass over the page. */
+  navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68 },
+  /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
+  rail: { button: 52, gap: space.md + space.xxs, edge: space.sm + space.xxs },
+  /** Cinematic viewing: scrims keep words and controls readable over any picture. */
+  cinema: { scrimTop: 0.55, scrimBottom: 0.88, sheetRadius: 28 },
 } as const;

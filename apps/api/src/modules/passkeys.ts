@@ -3,6 +3,8 @@ import { newId } from '@yuhshi/contracts';
 import { appendToStream } from '@yuhshi/db';
 import { cleanDeviceName, createSession, requireSession, sessionCookie } from '../auth';
 import { fail, type AppContext } from '../server';
+import { requireConfirmed, requireNotRestricted } from '../sign-in';
+import { hasOtherStrongWay } from './security';
 import type { StoredPasskey } from '../webauthn';
 
 const CHALLENGE_MINUTES = 5;
@@ -145,6 +147,11 @@ export function passkeysModule(ctx: AppContext) {
       const session = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!session) return reply;
       const now = ctx.now();
+      // Removing a passkey is a sensitive change (Confirm it's you), waits during the restricted hours after a
+      // recovery, and never removes the last strong way in (passkey, password, or Google, Microsoft or Apple).
+      if (!(await requireNotRestricted(ctx.db, now, session.userId, reply))) return reply;
+      if (!(await requireConfirmed(ctx.db, now, session.sessionId, reply))) return reply;
+      if (!(await hasOtherStrongWay(ctx.db, session.userId, 'passkey', req.params.id))) return fail(reply, 'conflict', 'Add a password first. Every account keeps a passkey, a password, or Google, Microsoft or Apple.');
       const removed = await ctx.db.transaction(async (tx) => {
         const rows = await tx.query<{ name: string }>('DELETE FROM passkeys WHERE id = $1 AND user_id = $2 RETURNING name', [req.params.id, session.userId]);
         if (!rows[0]) return false;
@@ -159,7 +166,7 @@ export function passkeysModule(ctx: AppContext) {
         return true;
       });
       if (!removed) return fail(reply, 'notFound', 'That passkey is not on your account.');
-      // The email link always stays as a way in, so removing a passkey never locks anyone out (L17).
+      // Another strong way in always stays, so removing a passkey never locks anyone out (L17).
       return reply.send({ ok: true });
     });
   };

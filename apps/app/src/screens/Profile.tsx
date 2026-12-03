@@ -2,6 +2,7 @@ import { Row, handleText } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useMyPicture } from '../picture-state';
 import { ProfileHeader } from '../components/ProfileHeader';
+import { SafeReminder } from '../components/SafeReminder';
 import { Page, Padded, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
 
@@ -14,6 +15,7 @@ export function Profile({ nav }: { nav: Navigate }) {
       <Padded>
         <ProfileHeader pic={pic} onCover={() => nav.open('profile.cover')} onPicture={() => nav.open('profile.picture')} />
       </Padded>
+      <SafeReminder where="card" onOpen={() => nav.open('settings.security')} />
       <Section>
         <Row icon="photo" title={w.t('picture.row')} detail={w.t('picture.hint')} onPress={() => nav.open('profile.picture')} testID="open-picture" />
         <Row icon="sunrise" title={w.t('cover.row')} detail={w.t('cover.hint')} onPress={() => nav.open('profile.cover')} testID="open-cover" />

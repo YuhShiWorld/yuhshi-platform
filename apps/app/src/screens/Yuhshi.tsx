@@ -9,6 +9,7 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 import { TabHome } from './TabHome';
+import { SafeReminder } from '../components/SafeReminder';
 import type { Level } from '../even-volume';
 import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
@@ -373,15 +374,17 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 }
 
 /** The World tab: your passport. One stamp per country, never ranked, never shown to others as a count. */
-export function WorldHome() {
+export function WorldHome({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const reminder = <SafeReminder where="notify" onOpen={() => nav.open('settings.security')} />;
   const [stamps, setStamps] = useState<Array<{ country: string; kind: string; awardedAt: string }> | null>(null);
   useEffect(() => {
     void session.api.get<{ stamps: Array<{ country: string; kind: string; awardedAt: string }> }>('/v1/passport').then((r) => setStamps(r.ok ? r.data.stamps : []));
   }, [session]);
-  if (stamps && stamps.length === 0) return <TabHome tab="world" />;
+  if (stamps && stamps.length === 0) return <TabHome tab="world" top={reminder} />;
   return (
     <Page testID="passport">
+      {reminder}
       <Section title={w.t('passport.title')} hint={w.t('passport.hint')}>
         {stamps === null ? (
           <View style={{ paddingVertical: space.md }}>
@@ -456,7 +459,7 @@ function FeedbackBox({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 }
 
 /** Common languages people choose from for Shared language, named in the person's own language. */
-const LANGUAGE_CODES = ['af', 'am', 'ar', 'bn', 'de', 'en', 'es', 'fa', 'fil', 'fr', 'ha', 'hi', 'id', 'ig', 'it', 'ja', 'ko', 'mr', 'ms', 'nl', 'pl', 'pt', 'ru', 'so', 'sw', 'ta', 'te', 'th', 'tr', 'ur', 'vi', 'xh', 'yo', 'zh', 'zu'];
+export const LANGUAGE_CODES = ['af', 'am', 'ar', 'bn', 'de', 'en', 'es', 'fa', 'fil', 'fr', 'ha', 'hi', 'id', 'ig', 'it', 'ja', 'ko', 'mr', 'ms', 'nl', 'pl', 'pt', 'ru', 'so', 'sw', 'ta', 'te', 'th', 'tr', 'ur', 'vi', 'xh', 'yo', 'zh', 'zu'];
 
 function LanguagesPicker() {
   const { w, session, snap } = useApp();

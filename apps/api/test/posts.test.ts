@@ -322,6 +322,56 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(v.loudness).toMatchObject({ music: true, shortTerm: null });
   });
 
+  it('keeps captions in two languages with the video, checked like titles, and lets the creator change them', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const captions = { tracks: [{ lang: 'yo', made: 'creator', cues: [{ s: 0, e: 2, t: 'Ẹ káàbọ̀' }] }, { lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Welcome' }] }] };
+    const bad = { tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Call me on +234 803 555 0101' }] }] };
+    const up = (await upload(ama.sessionToken, 'glint.mp4')).json();
+    expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: up.id, visibility: 'only-me', captions: bad })).toMatchObject({ state: 'failed', code: 'invalid' });
+    expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: up.id, visibility: 'only-me', captions: { tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 0.2, t: 'Hi' }] }] } })).toMatchObject({ state: 'failed', message: expect.stringMatching(/seconds/) });
+    const { id } = await postVideo(ama.sessionToken, { captions });
+    await app.jobs.checkVideoPosts();
+    expect((await myVideos(ama.sessionToken))[0]!.captions).toEqual(captions);
+    const change = (c: unknown) => app.inject({ method: 'POST', url: `/v1/me/videos/${id}/captions`, headers: auth(ama.sessionToken), payload: { captions: c } });
+    expect((await change(bad)).statusCode).toBe(422);
+    expect((await change({ tracks: [captions.tracks[0]] })).json()).toMatchObject({ ok: true });
+    expect((await myVideos(ama.sessionToken))[0]!.captions.tracks).toHaveLength(1);
+    // Only the creator changes them.
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/captions`, headers: auth(kofi.sessionToken), payload: { captions: null } })).statusCode).toBe(404);
+    expect((await change(null)).json()).toMatchObject({ ok: true, captions: null });
+    // Deleting the video takes its captions with it.
+    await change(captions);
+    await op(ama.sessionToken, 'video.deleted', id, {});
+    expect((await db.query<{ captions: unknown }>('SELECT captions FROM video_posts WHERE id = $1', [id]))[0]!.captions).toBeNull();
+  });
+
+  it('lets creators save their own videos, and others only when the creator allows it (off by default)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const { id } = await postVideo(ama.sessionToken);
+    const save = (token: string) => app.inject({ url: `/v1/videos/${id}/save`, headers: auth(token) });
+    // The creator can save while it is still being checked; nobody else can see it yet.
+    expect((await save(ama.sessionToken)).statusCode).toBe(200);
+    expect((await save(kofi.sessionToken)).statusCode).toBe(404);
+    await app.jobs.checkVideoPosts();
+    await db.query("UPDATE video_posts SET status = 'posted' WHERE id = $1", [id]);
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ saveable: false });
+    // Off by default: a viewer who may watch it still can't save it.
+    const refused = await save(kofi.sessionToken);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().message).toMatch(/Download it for later/);
+    await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { saveable: true } });
+    expect((await save(kofi.sessionToken)).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { saveable: 'yes' } })).statusCode).toBe(422);
+    // Blocked people never can.
+    await op(ama.sessionToken, 'block.added', newId('block'), { username: 'kofi.boateng' });
+    expect((await save(kofi.sessionToken)).statusCode).toBe(404);
+    // Chosen at posting.
+    const second = await postVideo(ama.sessionToken, { saveable: true });
+    expect((await db.query<{ saveable: boolean }>('SELECT saveable FROM video_posts WHERE id = $1', [second.id]))[0]!.saveable).toBe(true);
+  });
+
   it('sends a video for a person to look at when it is opened to everyone for the first time', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const { id } = await postVideo(ama.sessionToken, { visibility: 'connected' });

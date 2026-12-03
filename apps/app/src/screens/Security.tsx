@@ -1,6 +1,7 @@
 /**
- * Security in Settings: your devices (sign out of one or all), ways in (Google, Microsoft, Apple,
- * connected only by signing in with them) and passkeys. Needs a connection; says so when there is none.
+ * Security in Settings: the checkup and the Sign-Up and Sign-In Framework parts (SecurityCheckup), your devices
+ * (sign out of one or all), ways in (Google, Microsoft, Apple, connected only by signing in with them) and passkeys.
+ * Removing a way in goes through "Confirm it's you". Needs a connection; says so when there is none.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -10,6 +11,8 @@ import { Banner, Button, Row, Skeleton, Text, Waiting } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { attestationToJSON, creationOptionsFromJSON, passkeysSupported } from '../webauthn';
+import { withConfirm } from '../components/Confirm';
+import { SecurityCheckup } from './SecurityCheckup';
 
 interface Device { id: string; deviceName: string; method: string; signedInAt: string; current: boolean }
 interface Connected { provider: string; addedAt: string }
@@ -47,12 +50,14 @@ export function Security() {
     if (!offline) void load();
   }, [load, offline]);
 
-  async function act(key: string, run: () => Promise<{ ok: boolean; kind?: string } | void>) {
+  async function act(key: string, run: () => Promise<{ ok: boolean; kind?: string; code?: string; message?: string | null } | void>) {
     setBusy(key);
     setNotice(null);
     const r = await run();
     setBusy(null);
-    if (r && !r.ok) setNotice(r.kind === 'offline' ? w.t('common.unreachable') : w.t('common.somethingWrong'));
+    // Closing "Confirm it's you" changes nothing and needs no message.
+    if (r && !r.ok && r.code === 'confirmNeeded') return;
+    if (r && !r.ok) setNotice(r.kind === 'offline' ? w.t('common.unreachable') : (r.message ?? w.t('common.somethingWrong')));
     else await load();
   }
 
@@ -101,6 +106,7 @@ export function Security() {
   const linked = new Set(data.connected.map((c) => c.provider));
   return (
     <Page testID="security">
+      <SecurityCheckup onChanged={() => void load()} />
       {notice ? (
         <Padded>
           <Banner tone="warning" icon="failed" message={notice} />
@@ -159,7 +165,7 @@ export function Security() {
               title={on ? w.t('security.isConnected', { provider: name }) : w.t('security.notConnected', { provider: name })}
               trailing={
                 on ? (
-                  <Button size="sm" variant="ghost" label={w.t('security.disconnect', { provider: name })} loading={busy === p} onPress={() => void act(p, () => session.api.del(`/v1/me/outside/${p}`))} />
+                  <Button size="sm" variant="ghost" label={w.t('security.disconnect', { provider: name })} loading={busy === p} onPress={() => void act(p, () => withConfirm(() => session.api.del(`/v1/me/outside/${p}`)))} />
                 ) : platform.kind === 'web' ? (
                   <Button
                     size="sm"
@@ -193,7 +199,7 @@ export function Security() {
               key={k.id}
               title={k.name}
               detail={w.date(k.addedAt)}
-              trailing={<Button size="sm" variant="ghost" label={w.t('common.remove')} accessibilityHint={w.t('security.removePasskey', { name: k.name })} loading={busy === k.id} onPress={() => void act(k.id, () => session.api.del(`/v1/passkeys/${encodeURIComponent(k.id)}`))} />}
+              trailing={<Button size="sm" variant="ghost" label={w.t('common.remove')} accessibilityHint={w.t('security.removePasskey', { name: k.name })} loading={busy === k.id} onPress={() => void act(k.id, () => withConfirm(() => session.api.del(`/v1/passkeys/${encodeURIComponent(k.id)}`)))} />}
             />
           ))
         ) : (

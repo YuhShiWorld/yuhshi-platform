@@ -8,6 +8,8 @@ import { appOrigin as appOriginOf, cleanDeviceName, createSession, hashToken, ra
 import { OUTSIDE_PROVIDERS, PROVIDERS, authorizeUrl, exchangeCode, revokeApple, verifyIdToken, type OutsideProvider } from '../oidc';
 import { seal, unseal } from '../seal';
 import { fail, type AppContext } from '../server';
+import { requireConfirmed, requireNotRestricted } from '../sign-in';
+import { hasOtherStrongWay } from './security';
 import { safeNext } from './identity';
 
 const FLOW_MINUTES = 10;
@@ -87,7 +89,8 @@ export function outsideModule(ctx: AppContext) {
   };
 
   async function register(db: Db, userId: string, email: string, p: OutsideProvider, now: Date) {
-    await db.query('INSERT INTO users (id, email) VALUES ($1, $2)', [userId, email]);
+    // Only verified emails reach here (by the provider, or by Yuhshi's own link for Microsoft).
+    await db.query('INSERT INTO users (id, email, email_confirmed_at) VALUES ($1, $2, $3)', [userId, email, now.toISOString()]);
     await appendToStream(db, userId, {
       id: newId('event', now.getTime()),
       type: 'user.registered',
@@ -312,13 +315,17 @@ export function outsideModule(ctx: AppContext) {
       });
     });
 
-    // Removing one never locks anyone out: the email link always remains (ways-in register: lastWayRemovable false).
+    // Removing one never locks anyone out: another strong way in must remain (ways-in register: lastWayRemovable false).
+    // It is a sensitive change (Confirm it's you) and waits during the restricted hours after a recovery.
     app.delete<{ Params: { provider: string } }>('/v1/me/outside/:provider', async (req, reply) => {
       const session = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!session) return reply;
       const p = req.params.provider;
       if (!isProvider(p)) return fail(reply, 'notFound', 'There is nothing to remove.');
       const now = ctx.now();
+      if (!(await requireNotRestricted(ctx.db, now, session.userId, reply))) return reply;
+      if (!(await requireConfirmed(ctx.db, now, session.sessionId, reply))) return reply;
+      if (!(await hasOtherStrongWay(ctx.db, session.userId, 'outside'))) return fail(reply, 'conflict', 'Add a passkey or a password first, so you can still sign in.');
       const row = (await ctx.db.query<{ revoke_token_seal: string | null }>('DELETE FROM outside_accounts WHERE user_id = $1 AND provider = $2 RETURNING revoke_token_seal', [session.userId, p]))[0];
       if (!row) return fail(reply, 'notFound', 'There is nothing to remove.');
       let revoked: boolean | null = null;
@@ -340,7 +347,7 @@ export function outsideModule(ctx: AppContext) {
         message:
           revoked === false
             ? `Removed from Yuhshi. Apple did not answer, so also remove Yuhshi in your Apple ID settings.`
-            : `Removed. You can still sign in with your email link.`,
+            : `Removed. You can still sign in with your other ways in.`,
       });
     });
 

@@ -27,6 +27,12 @@ export const errorCodes = {
   ageCheckNeeded: { status: 403, retryable: false },
   /** Contact with other people needs a real name and display name first (L19). */
   namesNeeded: { status: 403, retryable: false },
+  /** A sensitive change needs "Confirm it's you" first (Sign-Up and Sign-In Framework); never for safety tools. */
+  confirmNeeded: { status: 403, retryable: false },
+  /** Buying, gifts and payouts need a confirmed email and a confirmed phone number (owner, 2026-12-03). */
+  contactsNeeded: { status: 403, retryable: false },
+  /** In the 24 hours after a recovery, sign-in and money changes wait (Sign-Up and Sign-In Framework). */
+  restricted: { status: 403, retryable: false },
   unavailable: { status: 503, retryable: true },
   internal: { status: 500, retryable: true },
 } as const;

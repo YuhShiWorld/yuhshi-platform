@@ -1,7 +1,7 @@
 import { startVideoEdit } from '../create/video/timeline';
 
 /**
- * Saves a video with the moving Orbit Mark and the end card (web, L27, L22): Yuhshi's copy is fetched, every frame is
+ * Saves a video with the Yuhshi mark: the Sequential Signature and the closing (web, L27, L22): Yuhshi's copy is fetched, every frame is
  * painted again with the mark, and a fresh MP4 is downloaded, so no location, device or account data can be in the
  * file. The mark is never off on videos. In-app playback never shows it.
  */

@@ -59,6 +59,8 @@ describe('one control shape', () => {
     const found = [...files('apps/app/src', /\.tsx$/), ...files('apps/console/components', /\.tsx$/), ...files('apps/site', /\.tsx$/), ...files('packages/ui/src', /\.tsx$/)]
       .filter((f) => /\splaceholder=/.test(read(f)));
     expect(found).toEqual([]);
+    // "Email, phone number or username" has its own one box, which fills the account name and nothing else.
+    expect(read('packages/ui/src/components/AccountField.tsx')).toMatch(/<TextField \{\.\.\.props\} autoComplete="username"/);
   });
 
   it('side spaces come from the compact rule, never a fixed number (owner, 2026-12-02)', () => {

@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  brand, fusion, gradients, toCssGradient, themes, typography, fontFamily, type ColorTheme,
+  brand, fusion, cinema, gradients, toCssGradient, themes, typography, fontFamily, type ColorTheme,
   space, radius, touchTarget, iconSize, borderWidth, motion, control, parts,
 } from '../src/index';
 
@@ -30,6 +30,7 @@ const themeVars = (t: ColorTheme) =>
 const staticVars: string[] = [
   ...Object.entries(brand).map(([k, v]) => `  --yh-${kebab(k)}: ${v};`),
   ...Object.entries(fusion).map(([k, v]) => `  --yh-fusion-${k}: ${v};`),
+  ...Object.entries(cinema).map(([k, v]) => `  --yh-cinema-${kebab(k)}: ${v};`),
   ...Object.entries(gradients).map(([k, g]) => `  --yh-gradient-${kebab(k)}: ${toCssGradient(g)};`),
   ...Object.entries(space).map(([k, v]) => `  --yh-space-${k}: ${v / 16}rem;`),
   ...Object.entries(radius).map(([k, v]) => `  --yh-radius-${k}: ${v}px;`),
@@ -42,11 +43,11 @@ const staticVars: string[] = [
   `  --yh-form-gap: ${control.groupGap / 16}rem;`,
   ...Object.entries(parts).filter(([k]) => k !== 'control').flatMap(([part, values]) =>
     Object.entries(values).filter(([, v]) => typeof v === 'number').map(([k, v]) => {
-      const name = `--yh-${part}-${kebab(k)}`;
+      const name = `--yh-${kebab(part)}-${kebab(k)}`;
       // Radii, borders, accents, focus and touch sizes stay in px; spacing scales with text in rem.
       const px = /radius|border|accent|indicator|width|offset|min-height/.test(kebab(k)) && !/reading|max/.test(k);
       // Shares are plain proportions (compact.minContentShare 0.88), never lengths.
-      if (/share/i.test(k)) return `  ${name}: ${v};`;
+      if (/share|alpha|scrim/i.test(k)) return `  ${name}: ${v};`;
       return `  ${name}: ${px ? `${v}px` : `${(v as number) / 16}rem`};`;
     })),
   // Fluid edges: exactly the phone edge (16) on a 360 px screen, never below the tight edge (8) when text is

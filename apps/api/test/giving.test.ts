@@ -181,6 +181,11 @@ describe('member controls on the server', () => {
     expect(refused.statusCode).toBe(403);
     expect(refused.json().code).toBe('ageCheckNeeded');
     const kofi = await member('kofi@example.com', 'kofi.b');
+    // Receiving gifts is money: a confirmed phone number too (owner, 2026-12-03).
+    await db.query('UPDATE users SET phone_confirmed_at = NULL WHERE id = $1', [kofi.userId]);
+    const noPhone = await app.inject({ method: 'POST', url: '/v1/me/giving', headers: auth(kofi.sessionToken), payload: { receiving: true } });
+    expect(noPhone.json()).toMatchObject({ code: 'contactsNeeded', field: 'phone' });
+    await db.query('UPDATE users SET phone_confirmed_at = $2 WHERE id = $1', [kofi.userId, now.toISOString()]);
     const on = (await app.inject({ method: 'POST', url: '/v1/me/giving', headers: auth(kofi.sessionToken), payload: { receiving: true } })).json();
     expect(on.receiving).toBe(true);
     const read = (await app.inject({ url: '/v1/me/giving', headers: auth(kofi.sessionToken) })).json();

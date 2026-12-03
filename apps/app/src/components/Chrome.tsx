@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { PixelRatio, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { borderWidth, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
+import { borderWidth, cinema, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
 import { Banner, Icon, IconButton, Text, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
@@ -196,6 +196,7 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
   const wide = useWide();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { edge } = useSpacing();
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
   const compact = !wide && (width / tabs.length < space.giant || PixelRatio.getFontScale() > 1.6);
   return (
@@ -206,7 +207,24 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
       style={
         wide
           ? { width: space.giant + space.huge, paddingTop: insets.top + space.lg, gap: space.xs, borderEndWidth: borderWidth.hairline, borderEndColor: colors.border.subtle, backgroundColor: colors.background.main }
-          : { flexDirection: 'row', paddingBottom: insets.bottom, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, backgroundColor: colors.background.main }
+          : {
+              // Premium Fusion: a floating bar inset from the edges (the compact edge on small screens), solid so it
+              // stays readable and fast on every phone.
+              flexDirection: 'row',
+              marginHorizontal: Math.min(parts.navBar.inset, edge),
+              marginBottom: insets.bottom + Math.min(parts.navBar.inset, edge),
+              minHeight: parts.navBar.minHeight,
+              borderRadius: parts.navBar.radius,
+              borderWidth: borderWidth.hairline,
+              borderColor: colors.border.subtle,
+              backgroundColor: colors.background.card,
+              overflow: 'hidden',
+              shadowColor: cinema.background,
+              shadowOpacity: 0.12,
+              shadowRadius: space.xl,
+              shadowOffset: { width: 0, height: space.sm },
+              elevation: 6,
+            }
       }
     >
       {wide ? (

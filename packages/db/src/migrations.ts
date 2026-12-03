@@ -675,8 +675,122 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE media_items ADD COLUMN loudness jsonb;
     `,
   },
+  {
+    id: '025_captions',
+    sql: `
+      -- Captions and dual captions (registers/video.v1.json captions): up to two languages of timed lines, written by
+      -- the creator or made on the phone (marked machine-made). Kept with the video and removed with it.
+      ALTER TABLE video_posts ADD COLUMN captions jsonb;
+    `,
+  },
+  {
+    id: '026_save_to_phone',
+    sql: `
+      -- Save to phone for Glints and Yarns (registers/video.v1.json saveToPhone): others may save a video only when its
+      -- creator allows it. Off by default.
+      ALTER TABLE video_posts ADD COLUMN saveable boolean NOT NULL DEFAULT false;
+    `,
+  },
 
-
+  {
+    id: '027_sign_in_security',
+    sql: `
+      -- Sign-Up and Sign-In Framework (owner, 2026-12-03). Email or phone, each confirmed with a 6-digit code; the other
+      -- asked as a second way back in (Do later allowed). Phone numbers are sealed (AES-GCM, key in the vault) and found
+      -- by a keyed hash; never shown to other members, searched or used to find contacts.
+      ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+      ALTER TABLE users ADD COLUMN email_confirmed_at timestamptz;
+      UPDATE users SET email_confirmed_at = created_at WHERE email IS NOT NULL;
+      ALTER TABLE users ADD COLUMN phone_hash text UNIQUE;
+      ALTER TABLE users ADD COLUMN phone_sealed text;
+      ALTER TABLE users ADD COLUMN phone_last2 text;
+      ALTER TABLE users ADD COLUMN phone_confirmed_at timestamptz;
+      -- Passwords: Argon2id only, never the password.
+      ALTER TABLE users ADD COLUMN password_hash text;
+      ALTER TABLE users ADD COLUMN password_set_at timestamptz;
+      -- Sign-up: finished when the person agrees; an unfinished account can only continue sign-up.
+      ALTER TABLE users ADD COLUMN signup_completed_at timestamptz;
+      UPDATE users SET signup_completed_at = created_at;
+      -- "Keep your account safe": Do later and its reminders.
+      ALTER TABLE users ADD COLUMN safe_later_at timestamptz;
+      ALTER TABLE users ADD COLUMN safe_snoozed_until timestamptz;
+      ALTER TABLE users ADD COLUMN safe_card_dismissed_at timestamptz;
+      ALTER TABLE users ADD COLUMN safe_notified_at timestamptz;
+      -- After a recovery: 24 restricted hours.
+      ALTER TABLE users ADD COLUMN restricted_until timestamptz;
+      -- "Someone else got into my account": everything stops until recovery.
+      ALTER TABLE users ADD COLUMN frozen_at timestamptz;
+      -- Sessions: how they started, Confirm it's you, and the end of a session that was removed.
+      ALTER TABLE sessions ADD COLUMN confirmed_until timestamptz;
+      ALTER TABLE sessions ADD COLUMN remember boolean NOT NULL DEFAULT true;
+      -- 6-digit codes, by email or text message: only a hash of the code and of where it went.
+      CREATE TABLE sign_in_codes (
+        id          text        PRIMARY KEY,
+        purpose     text        NOT NULL CHECK (purpose IN ('sign-in', 'add-contact', 'confirm', 'recover')),
+        channel     text        NOT NULL CHECK (channel IN ('email', 'phone')),
+        target_hash text        NOT NULL,
+        target      text,
+        code_hash   text        NOT NULL,
+        user_id     text,
+        tries       integer     NOT NULL DEFAULT 0,
+        next_path   text,
+        shared      boolean     NOT NULL DEFAULT false,
+        created_at  timestamptz NOT NULL,
+        expires_at  timestamptz NOT NULL,
+        used_at     timestamptz
+      );
+      CREATE INDEX sign_in_codes_target ON sign_in_codes (target_hash, created_at);
+      -- Wrong tries: a growing wait after 5, never a wipe. Keyed by account or by a hash of what was typed.
+      CREATE TABLE sign_in_waits (
+        key        text        PRIMARY KEY,
+        failures   integer     NOT NULL DEFAULT 0,
+        wait_until timestamptz,
+        updated_at timestamptz NOT NULL
+      );
+      -- One recovery code and 10 backup codes, each kept only as a hash and used once.
+      CREATE TABLE recovery_codes (
+        user_id    text        NOT NULL REFERENCES users (id),
+        kind       text        NOT NULL CHECK (kind IN ('recovery', 'backup')),
+        code_hash  text        NOT NULL,
+        created_at timestamptz NOT NULL,
+        used_at    timestamptz,
+        PRIMARY KEY (user_id, code_hash)
+      );
+      -- The 3 Passport Friends a person chose to help them back in; 2 must approve.
+      CREATE TABLE recovery_friends (
+        user_id    text        NOT NULL REFERENCES users (id),
+        friend_id  text        NOT NULL REFERENCES users (id),
+        added_at   timestamptz NOT NULL,
+        PRIMARY KEY (user_id, friend_id)
+      );
+      -- Getting back in: the way, its wait, approvals, and the one-time secret that finishes it on the new device.
+      CREATE TABLE recovery_requests (
+        id           text        PRIMARY KEY,
+        user_id      text        NOT NULL REFERENCES users (id),
+        method       text        NOT NULL,
+        status       text        NOT NULL CHECK (status IN ('waiting-approvals', 'waiting', 'ready', 'done', 'cancelled', 'refused')),
+        secret_hash  text        NOT NULL,
+        ready_at     timestamptz,
+        partner_ref  text,
+        approvals    text[]      NOT NULL DEFAULT '{}',
+        created_at   timestamptz NOT NULL,
+        ended_at     timestamptz
+      );
+      CREATE INDEX recovery_requests_user ON recovery_requests (user_id, created_at);
+      -- Approve on another device and QR sign-in: the new device waits; a signed-in device approves.
+      CREATE TABLE device_approvals (
+        id           text        PRIMARY KEY,
+        user_id      text,
+        code_hash    text        NOT NULL,
+        poll_hash    text        NOT NULL,
+        device_name  text,
+        status       text        NOT NULL CHECK (status IN ('waiting', 'approved', 'declined', 'used')),
+        approved_by  text,
+        created_at   timestamptz NOT NULL,
+        expires_at   timestamptz NOT NULL
+      );
+    `,
+  },
 
 ];
 

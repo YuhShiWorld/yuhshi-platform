@@ -315,12 +315,30 @@ describe('rule "ways-in" (Outside Sign-In Framework, L17)', () => {
     const sep = up.findIndex((o) => 'separator' in o);
     expect(up.slice(0, sep).every((o) => 'outside' in o && !o.outside)).toBe(true);
     expect(up.slice(sep + 1).map((o) => ('id' in o ? o.id : ''))).toEqual(['google', 'microsoft', 'apple']);
-    expect(signInOptions('sign-in').map((o) => ('id' in o ? o.id : 'or'))).toEqual(['email-link', 'username', 'passkey', 'or', 'google', 'microsoft', 'apple']);
+    expect(signInOptions('sign-up').map((o) => ('id' in o ? o.id : 'or'))).toEqual(['email', 'phone', 'or', 'google', 'microsoft', 'apple']);
+    expect(signInOptions('sign-in').map((o) => ('id' in o ? o.id : 'or'))).toEqual(['email', 'phone', 'passkey', 'other-device', 'qr', 'password', 'username', 'or', 'google', 'microsoft', 'apple']);
   });
-  it('keeps the same steps for every option, with no phone or text code (L4, L14)', () => {
-    expect(waysIn.steps).toEqual(['confirmed-email', 'real-name-and-display-name', 'username', 'age-check-before-contact']);
+  it('keeps the same steps for every option; email or phone, each with a 6-digit code (owner, 2026-12-03)', () => {
+    expect(waysIn.steps).toEqual(['confirmed-email-or-phone', 'real-name-and-display-name', 'username', 'keep-your-account-safe', 'passkey-or-password', 'recovery-codes', 'age-check-before-contact']);
     expect(waysIn.phoneRequired).toBe(false);
-    expect(waysIn.textCodes).toBe(false);
+    expect(waysIn.textCodes).toBe(true);
+    expect(waysIn.security.codes).toMatchObject({ digits: 6, phonePerDay: 3, emailCarriesLinkAndCode: true });
+    expect(waysIn.security.codes.neverOnlyProofFor).toEqual(['recovery', 'payouts', 'risky-sign-in']);
+    expect(waysIn.security.phone).toMatchObject({ optional: true, private: true, shownToOthers: false, searchable: false, usedToFindContacts: false });
+  });
+  it('follows the Sign-Up and Sign-In Framework: passwords, recovery, Confirm it\'s you and reminders', () => {
+    const s = waysIn.security;
+    expect(s.password).toMatchObject({ minLength: 15, hash: { algorithm: 'argon2id' } });
+    expect(s.wrongTries.wipe).toBe(false);
+    expect(s.recoveryCodes).toMatchObject({ recoveryCode: 1, backupCodes: 10, shownOnce: true, keptAs: 'hash' });
+    expect(s.recovery.find((r) => r.id === 'passport-friends')).toMatchObject({ waitHours: 24, friends: 3, approvalsNeeded: 2 });
+    expect(s.recovery.find((r) => r.id === 'id-check')).toMatchObject({ waitHours: 72, kept: 'yes or no only' });
+    expect(s.afterRecoveryRestrictedHours).toBe(24);
+    expect(s.confirmItsYou.neverBefore).toEqual(['report', 'block', 'leave', 'quick-hide', 'get-help-now']);
+    expect(s.moneyNeedsBothContacts).toBe(true);
+    expect(s.reminders).toMatchObject({ profileCardDay: 3, notificationDays: [14, 30], thenEveryDays: 60, snoozeDays: 90 });
+    expect(s.reminders.never).toContain('by-text-message');
+    expect(s.staffConsole).toEqual(['passkey', 'security-key']);
   });
   it('asks everyone for a real name kept private, and a public display name (L19)', () => {
     expect(waysIn.realName).toMatchObject({ required: true, shownToOthers: false, searchable: false, indexed: false, inYuhApi: false, inEventLog: false, idDocumentStored: false });

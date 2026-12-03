@@ -83,20 +83,36 @@ async function signedInApp(path = '/world') {
 }
 
 describe('the app (W3)', () => {
-  it('signs in with an email link and lands on the five tabs', async () => {
+  it('signs in with a 6-digit email code and lands on the five tabs', async () => {
     const api = fakeApi();
     const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
-    const email = await screen.findByLabelText('Email');
+    const email = await screen.findByRole('textbox', { name: 'Email' });
     expect(screen.getAllByText('The world, person to person.').length).toBeGreaterThan(0);
     fireEvent.change(email, { target: { value: 'not-an-email' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
     expect(await screen.findByText('Enter an email address like name@example.com.')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ama@example.com' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'ama@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
-    expect(await screen.findByText(/We sent a sign-in link to ama@example.com/)).toBeTruthy();
-    await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email-link'));
-    cleanup();
+    const code = await screen.findByRole('textbox', { name: '6-digit code' });
+    expect(screen.getByText(/We sent a 6-digit code and a link to ama@example.com/)).toBeTruthy();
+    fireEvent.change(code, { target: { value: '12345' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Enter the 6 digits from the code.')).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: '6-digit code' }), { target: { value: '111111' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText("That code isn't right. Check it and try again.")).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByTestId('tab-bar');
+    for (const t of ['World', 'Discover', 'Yuhshi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    expect(api.calls.filter((c) => c.path === '/v1/auth/code/finish').at(-1)?.body).toMatchObject({ codeId: 'cod_1', code: '123456', cookie: true, deviceName: 'Test browser' });
+    await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email'));
+  });
+
+  it('opens the link from the email as well as the code', async () => {
+    const api = fakeApi();
+    const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
 
     // The link opens the app again with #token=…
     device.hash = { token: 'good' };
@@ -113,11 +129,110 @@ describe('the app (W3)', () => {
     const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
     fireEvent.click(await screen.findByRole('radio', { name: /A shared phone/ }));
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ama@example.com' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'ama@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
-    await screen.findByText(/We sent a sign-in link to ama@example.com/);
-    expect(api.calls.find((c) => c.path === '/v1/auth/email/start')?.body).toMatchObject({ email: 'ama@example.com', shared: true });
+    fireEvent.change(await screen.findByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByTestId('tab-bar');
+    expect(api.calls.find((c) => c.path === '/v1/auth/code/start')?.body).toMatchObject({ channel: 'email', to: 'ama@example.com', shared: true });
+    expect(api.calls.find((c) => c.path === '/v1/auth/code/finish')?.body).toMatchObject({ shared: true });
     expect(device.prefsMap.get('yuh_last_signin')).toBeUndefined();
+  });
+
+  it('signs in with a phone number and a text code, starting with the country code', async () => {
+    const api = fakeApi();
+    const device = fakeDevice(api, { prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    render(<App platform={device} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Phone number' }));
+    const phone = screen.getByRole('textbox', { name: 'Phone number' }) as HTMLInputElement;
+    expect(phone.value).toBe('+234 ');
+    expect(screen.getByText(/Your country code is \+234/)).toBeTruthy();
+    fireEvent.change(phone, { target: { value: '+234 801 234 5678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with phone number' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
+    expect(screen.getByText(/ending 78/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByTestId('tab-bar');
+    expect(api.calls.find((c) => c.path === '/v1/auth/code/start')?.body).toMatchObject({ channel: 'phone', to: '+234 801 234 5678' });
+    await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('phone'));
+  });
+
+  it("gets back in with a backup code from Can't sign in?", async () => {
+    const api = fakeApi();
+    const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
+    render(<App platform={device} />);
+    fireEvent.click((await screen.findAllByRole('button', { name: "Can't sign in?" }))[0]!);
+    await screen.findByTestId('recover');
+    fireEvent.click(screen.getByRole('radio', { name: /A backup code or my recovery code/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email, phone number or username' }), { target: { value: 'ama' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Backup or recovery code' }), { target: { value: 'ABCD-EFGH' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByTestId('tab-bar');
+    expect(api.calls.find((c) => c.path === '/v1/recover/code')?.body).toMatchObject({ identifier: 'ama', code: 'ABCD-EFGH' });
+  });
+
+  it('sends a new account to set up first, before the tabs', async () => {
+    const api = fakeApi();
+    api.newAccount = true;
+    api.signedIn = true;
+    const device = fakeDevice(api, { path: '/world', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    render(<App platform={device} />);
+    expect(await screen.findByText('Set up your account')).toBeTruthy();
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+  });
+
+  it('Security: the checkup adds a phone with a code, and money waits for both contacts', async () => {
+    const { api } = await signedInApp('/settings/security');
+    expect(await screen.findByText(/Buying, gifts and payouts need both/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('fix-add-phone'));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Phone number' }), { target: { value: '+234 801 234 5678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send a code' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Added and confirmed.')).toBeTruthy();
+    await screen.findByText('Phone: number ending 78');
+    expect(screen.queryByText(/Buying, gifts and payouts need both/)).toBeNull();
+    expect(api.calls.find((c) => c.path === '/v1/me/contacts/start')?.body).toMatchObject({ channel: 'phone' });
+  });
+
+  it("Security: a scanned QR code opens the request, and approving asks Confirm it's you", async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    const device = fakeDevice(api, { path: '/settings/security', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    device.hash = { approve: 'apr_1', code: '482913' };
+    api.security = { ...api.security, password: { set: true, setAt: '2026-12-01T10:00:00.000Z' } };
+    render(<App platform={device} />);
+    const code = (await screen.findByRole('textbox', { name: 'Code shown on that device' })) as HTMLInputElement;
+    expect(code.value).toBe('482913');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText("Confirm it's you")).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'correct horse battery staple' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Approved.')).toBeTruthy();
+    const sent = api.calls.filter((c) => c.path === '/v1/me/approvals/apr_1');
+    expect(sent.at(-1)?.body).toMatchObject({ code: '482913', via: 'qr' });
+    expect(sent).toHaveLength(2);
+  });
+
+  it('Security: "Someone else got into my account" signs out everywhere after one more tap', async () => {
+    const { api } = await signedInApp('/settings/security');
+    fireEvent.click(await screen.findByTestId('pause'));
+    expect(api.frozen).toBe(false);
+    await act(async () => fireEvent.click(screen.getByTestId('pause-confirm')));
+    await screen.findByRole('textbox', { name: 'Email' });
+    expect(api.frozen).toBe(true);
+  });
+
+  it('shows the keep-your-account-safe card on the profile, and Remind me in 90 days hides it', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.security = { ...api.security, reminder: { card: true, notify: false } };
+    const device = fakeDevice(api, { path: '/profile', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    render(<App platform={device} />);
+    await screen.findByTestId('safe-reminder-card');
+    fireEvent.click(screen.getByTestId('safe-snooze'));
+    expect(screen.queryByTestId('safe-reminder-card')).toBeNull();
+    expect(api.calls.find((c) => c.path === '/v1/me/security/reminder')?.body).toEqual({ what: 'snooze' });
   });
 
   it('gives case numbers places to wrap without changing them', () => {
@@ -170,7 +285,7 @@ describe('the app (W3)', () => {
 
   it('shows each tab honestly: what will appear, and that the country is not open yet', async () => {
     await signedInApp();
-    expect(screen.getByText('Your passport to 195 countries')).toBeTruthy();
+    expect(await screen.findByText('Your passport to 195 countries')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Phrasebook' }));
     expect(await screen.findByText('Your phrasebook')).toBeTruthy();
@@ -256,7 +371,7 @@ describe('the app (W3)', () => {
     // A phone signs out on the device itself, and seals the kept work with the key it already has.
     device.kind = 'native';
     await act(async () => fireEvent.click(screen.getByTestId('confirm-sign-out')));
-    await screen.findByLabelText('Email');
+    await screen.findByRole('textbox', { name: 'Email' });
     const raw = JSON.stringify(await device.store.all('outbox'));
     expect(raw).not.toContain('Akwaaba');
     expect(raw).toContain('"locked":true');

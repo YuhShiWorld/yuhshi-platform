@@ -324,8 +324,8 @@ function TurnVideoPlayer({ exchangeId, id, label, aspect, loudness }: { exchange
   );
 }
 
-/** Save to phone for a video (L27): always with the moving Orbit Mark and the end card; the progress is said in words. */
-export function SaveVideoButton({ uri, username, codes }: { uri: string; username: string | null; codes: string[] }) {
+/** Save to phone for a video (L27): always with the Yuhshi mark and the closing; the progress is said in words. */
+export function SaveVideoButton({ uri, username, codes, testID = 'save-video', fullWidth = false }: { uri: string; username: string | null; codes: string[]; testID?: string; fullWidth?: boolean }) {
   const { w, lite } = useApp();
   const headers = useAuthHeaders();
   const [busy, setBusy] = useState<number | null>(null);
@@ -333,7 +333,8 @@ export function SaveVideoButton({ uri, username, codes }: { uri: string; usernam
   return (
     <View style={{ gap: space.xs }}>
       <Button
-        size="sm"
+        size={fullWidth ? undefined : 'sm'}
+        fullWidth={fullWidth}
         variant="secondary"
         icon="download"
         label={w.t('save.button')}
@@ -345,7 +346,7 @@ export function SaveVideoButton({ uri, username, codes }: { uri: string; usernam
           setBusy(null);
           setNote(w.t(r === 'saved' ? 'save.videoSaved' : r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'));
         }}
-        testID="save-video"
+        testID={testID}
       />
       {busy !== null ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('save.making', { percent: busy })}</Text> : null}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}

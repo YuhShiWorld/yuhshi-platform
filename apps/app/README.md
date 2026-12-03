@@ -159,3 +159,48 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Music losing what makes it music | Creators | "Mainly music" on posting keeps the moment-to-moment part off; the overall turn-down still applies |
 | A saved or shared file blasting on another app | Viewers outside Yuhshi | Saved and shared files are turned down to -14 LUFS in the file; the audio logo sits 2 LU under the video, between -26 and -17 LUFS |
 | A person who needs the full dynamics | Members | The moment-to-moment part can be turned off in Settings > Videos; the creator's own file is never changed for playback |
+
+## Safety risk assessment (S1): Premium Fusion player (owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Endless watching | Viewers | Sets still end; Next is a tap, never automatic; the end card offers a stop and, late at night, says so kindly |
+| Safety hidden behind fading controls | Viewers | Report is always one tap away in More; Leave is always on screen; every action is a labelled button, never a gesture alone |
+| Words unreadable over bright video | Viewers, low vision | Scrims over the top and bottom (contrast guard); the stage is always in the dark theme; glass turns solid on Lite |
+| Reactions turning into popularity | Creators | Reactions stay private; the stamp shows only to the person who reacted; no counts anywhere on the player |
+| Motion sickness | Viewers | The stamp only scales when motion is allowed; with reduced motion it simply appears |
+
+## Safety risk assessment (S1): player controls, quick actions and ambient glow (owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A gesture-only action people can't find or perform | Viewers using a screen reader, keyboard or one hand | Every control is a labelled button: Playback controls and Sound in the top bar; the press-and-hold radial repeats More, which always has the list; where the circle does not fit, holding opens the list |
+| Pocket or child taps changing things | Viewers | Lock leaves a single Unlock button; nothing else responds |
+| Ambient glow revealing anything | Viewers | Colours are read from a tiny 8×8 copy on the device once a second and never kept or sent; off on Lite; no glow if the frame can't be read |
+| Speed changes making voices hard to follow | Viewers | Pitch is kept at every speed; the speed resets with each video |
+
+## Safety risk assessment (S1): captions and dual captions (registers/video.v1.json captions, owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Captions used to move people off Yuhshi (phone numbers, addresses, other apps, payment details) | Viewers | The server runs the same text check as titles and comments on every line, at posting and on every change; a refused line says why |
+| Captions that say something different from the video (misleading or hateful words added later) | Viewers, people in the video | Only the creator can write or change them; they are part of the video, so Report covers them and a removed video's captions can't be changed; deleting the video deletes them |
+| A translation shown as if the creator said it | Viewers, creators | Lines from a machine are labelled "Machine-made"; nothing is sent to outside caption or translation services; until Language Bridge models run on the phone, the second line appears only when the creator wrote it |
+| Captions covering safety controls | Viewers | Captions sit in the overlay's flow above the name and the action rail, never over Leave, Report or the safety buttons; at large text the overlay scrolls |
+| Words too fast or too long to read, or flashing | Deaf and hard-of-hearing viewers, slow readers | Each line shows 0.8 to 7 seconds, at most 84 characters, never overlapping; nothing moves or flashes |
+| Viewers who don't want them | Viewers | Captions and the second line each turn off in the player and in Settings > Videos; the choice stays on the phone |
+
+Accessibility: every editor control is a labelled button or field (keyboard, screen reader, 200% text, right to left). Checked with `checks/l20.py` (discover-captions, discover-post-captions, discover-post-caption-start, discover-mine-captions, discover-controls, settings-video).
+
+## Safety risk assessment (S1): Save to phone for YuhGlints and YuhYarns (L27, registers/video.v1.json saveToPhone)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A creator's video copied and reposted elsewhere as someone else's | Creators | Others can save only when the creator ticks "Let people save this video" (off by default, changeable any time); every saved file carries the Yuhshi mark with the creator's @username and the closing, never off; reposts can be reported through copyright (W4 cases) |
+| Saving by people who shouldn't have the video | Creators, people in the video | The server hands the file only to the creator or, when allowed, to someone who may watch it: never blocked people, removed videos, "Only me" or connected-only videos to others |
+| Hidden data in saved files (location, device, account) | Creators, viewers | The phone paints a fresh MP4 frame by frame; nothing but the visible mark goes in it |
+| Creators feeling watched or ranked by saves | Creators, viewers | Saving adds no counts and nothing is kept about who saved |
+| Confusing Save to phone with Download for later | Viewers | Two labelled buttons with a line under each; when saving is off, More says so and points to Download for later |
+| Phones without the encoder | Viewers | The Save button shows only where saving works, so there is no dead end |
+
+Checked with `checks/l20.py` (discover-more, discover-post-saveable, discover-mine-save) and by eye at 360 and 1280, light, dark, Arabic and 200% text.
