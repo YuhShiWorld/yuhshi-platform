@@ -10,8 +10,8 @@ const svc = imageScan;
 const LIST_LABEL = Object.fromEntries(Object.entries(svc.fingerprints.lists).map(([k, v]) => [k, v.label])) as Record<string, ImageLabel>;
 
 /**
- * Yuhshi's image scan service (Master Blueprint L26, W5). Runs every check the register lists, in its order,
- * on Yuhshi's own server: fingerprint lists first (a match stops everything else), then brand copies, then
+ * YuhShi's image scan service (Master Blueprint L26, W5). Runs every check the register lists, in its order,
+ * on YuhShi's own server: fingerprint lists first (a match stops everything else), then brand copies, then
  * content and hidden text together. Throws when a check cannot run, so the picture waits as Checking and is
  * never shown unchecked.
  */

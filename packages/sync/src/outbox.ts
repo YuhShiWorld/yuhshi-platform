@@ -27,7 +27,7 @@ export interface QueuedOp extends OutboxOperation<Record<string, unknown>> {
   sealed?: string;
   /** The person asked to try again after "needs attention". */
   retryRequested?: boolean;
-  /** Plain words from Yuhshi about the last try. */
+  /** Plain words from YuhShi about the last try. */
   message?: string;
   code?: string;
 }
@@ -292,7 +292,7 @@ export class Outbox {
   }
 }
 
-/** Sends a batch to the Yuhshi API (`POST /v1/ops`), turning every way it can fail into plain outcomes. */
+/** Sends a batch to the YuhShi API (`POST /v1/ops`), turning every way it can fail into plain outcomes. */
 export function httpSender(opts: { base: string; fetch?: typeof fetch; token?: () => string | null }): Sender {
   return async (ops) => {
     const headers: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json', 'yuhshi-request': '1' };

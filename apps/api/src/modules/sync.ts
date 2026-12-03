@@ -91,10 +91,10 @@ export const AWAITING_HANDLER = new Set<string>();
 async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0], userId: string, opId: string, op: IncomingOp): Promise<OpResult> {
   const type = typeof op.type === 'string' ? op.type : '';
   if (!(type in eventCatalog)) return { opId, state: 'failed', code: 'invalid', message: 'This kind of change is not known.' };
-  if (!deviceMayEmit(type)) return { opId, state: 'failed', code: 'forbidden', message: 'Only Yuhshi can make this change.' };
+  if (!deviceMayEmit(type)) return { opId, state: 'failed', code: 'forbidden', message: 'Only YuhShi can make this change.' };
   // Events named in the contract before their server rules exist are refused, so nothing a phone sends with them
   // (a comment's words, say) can reach the permanent log unchecked. Each type leaves this list with its handler.
-  if (AWAITING_HANDLER.has(type)) return { opId, state: 'failed', code: 'invalid', message: 'This is not available yet. It comes with an update to Yuhshi.' };
+  if (AWAITING_HANDLER.has(type)) return { opId, state: 'failed', code: 'invalid', message: 'This is not available yet. It comes with an update to YuhShi.' };
   if (requiresAgeCheck(type)) {
     const me = (await tx.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
     if (!me?.real_name || !me.display_name) {
@@ -132,7 +132,7 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
       }
     }
     if (EXCHANGE_OPS.has(type)) {
-      // A Yuhshi: the words of a turn stay in the exchange and never enter the permanent log (G9).
+      // A YuhShi: the words of a turn stay in the exchange and never enter the permanent log (G9).
       const r = await applyExchangeOp(ctx, tx, userId, { type, subject, payload, opId });
       if ('refused' in r) return r.refused;
       payload = r.payload;

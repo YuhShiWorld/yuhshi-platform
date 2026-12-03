@@ -8,7 +8,7 @@ const KEY = 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA';
 const meta = (id: string, ownerId: string, openedAt: string): Download => ({ id, ownerId, format: 'glints', title: null, creator: 'Ana', seconds: 30, aspect: 0.56, bytes: 100, savedAt: openedAt, openedAt });
 
 describe('downloads for later (L28)', () => {
-  it('keeps them sealed per account, tidies them by 30 days and by what Yuhshi still allows, and clears them', async () => {
+  it('keeps them sealed per account, tidies them by 30 days and by what YuhShi still allows, and clears them', async () => {
     await clearDownloads();
     const sealer = aesGcmSealer(KEY);
     const video = new Uint8Array(100).fill(7);

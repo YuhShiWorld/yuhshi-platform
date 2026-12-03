@@ -11,7 +11,7 @@ function* every(): Generator<AvatarSpec> {
   yield* walk(0, {});
 }
 
-describe('Yuhshi avatar (L26)', () => {
+describe('YuhShi avatar (L26)', () => {
   it('draws every combination of parts under 2 KB, glossy or flat, with no lighting filters', () => {
     let n = 0;
     for (const spec of every()) {
@@ -41,7 +41,7 @@ describe('Yuhshi avatar (L26)', () => {
   });
 });
 
-describe('Yuhshi cover (L26)', async () => {
+describe('YuhShi cover (L26)', async () => {
   const { coverSvg, defaultCover, isCoverSpec, surpriseCover } = await import('../src/avatar-art');
   it('draws every combination under 2 KB, plus the none cover, with no lighting filters', () => {
     const p = avatars.cover.parts;

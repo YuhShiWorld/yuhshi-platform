@@ -242,7 +242,7 @@
      "id": "flowId",
      "label": "Flow ID",
      "secret": false,
-     "hint": "The ID and selfie flow made for Yuhshi on the Incode dashboard"
+     "hint": "The ID and selfie flow made for YuhShi on the Incode dashboard"
     }
    ],
    "fieldsConfirmed": false,

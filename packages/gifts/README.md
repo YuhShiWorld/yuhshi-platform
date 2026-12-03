@@ -1,6 +1,6 @@
 # @yuhshi/gifts
 
-The approved Giving art and sounds (Master Blueprint L25; Giving: Yuhshi Gifting Framework).
+The approved Giving art and sounds (Master Blueprint L25; Giving: YuhShi Gifting Framework).
 
 - `assets/art/`: 19 gifts × light and dark × gift moment, still and Lite = 114 SVGs, made by `scripts/giving/gifts.py`. CI reruns the script and fails if any picture differs; `assets/manifest-art.sha256` holds the approved checksums.
 - `assets/sounds/`: the sonic stamp and the six collection sounds in AAC (`.m4a`) and Opus (`.ogg`), made by `scripts/giving/sounds.py` (needs numpy and ffmpeg).

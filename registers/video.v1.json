@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "Master Blueprint L28; YuhGlints, YuhYarns and YuhLessons: Yuhshi Video Framework (https://claude.ai/artifact/LSRGpjAwfiNp9MGZMYK5qq), owner-approved 2026-12-02 with improvements 30 to 32 and Google Cloud hosting. Every video setting is read from here. Not listed means not built.",
+ "source": "Master Blueprint L28; YuhGlints, YuhYarns and YuhLessons: YuhShi Video Framework (https://claude.ai/artifact/LSRGpjAwfiNp9MGZMYK5qq), owner-approved 2026-12-02 with improvements 30 to 32 and Google Cloud hosting. Every video setting is read from here. Not listed means not built.",
  "line": "Glints to discover. Yarns to connect. Lessons to grow.",
  "lineRule": "Describes the video formats only; never replaces the official tagline (L11).",
  "formats": [
@@ -318,7 +318,7 @@
   "encoder": {
    "name": "OpenH264",
    "licence": "BSD-2-Clause",
-   "inside": "the LGPL FFmpeg build on Yuhshi's servers (G10)"
+   "inside": "the LGPL FFmpeg build on YuhShi's servers (G10)"
   },
   "audio": "AAC",
   "maxHeight": 1080,
@@ -344,12 +344,12 @@
    "requires-attention"
   ],
   "postedOnlyWhenConfirmed": true,
-  "othersInTheVideo": "anything showing another member needs their yes for that video (L22, L27); a Yuhshi becomes a Glint or Yarn only with both yeses (section 18)",
+  "othersInTheVideo": "anything showing another member needs their yes for that video (L22, L27); a YuhShi becomes a Glint or Yarn only with both yeses (section 18)",
   "captions": "made on the phone, marked machine-made until the creator checks them; translated captions marked the same way",
   "draftsDays": 30,
   "draftsEncrypted": true,
-  "sound": "the creator's own voice and sounds, Yuhshi's own sound library, and licensed music only once the music licences exist; music not cleared for sharing out is never exported (L22)",
-  "checks": "frames, covers and on-screen text through Yuhshi's own image scan (as video turns); speech turned to text and checked against the advisor-reviewed word lists; a person reviews the first public videos of a new account, anything held, anything reported"
+  "sound": "the creator's own voice and sounds, YuhShi's own sound library, and licensed music only once the music licences exist; music not cleared for sharing out is never exported (L22)",
+  "checks": "frames, covers and on-screen text through YuhShi's own image scan (as video turns); speech turned to text and checked against the advisor-reviewed word lists; a person reviews the first public videos of a new account, anything held, anything reported"
  },
  "captions": {
   "what": "Captions on every Glint and Yarn, on by default because sets start muted (sections 1 and 22), with dual captions: the original line and, beneath it, the viewer's own language (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
@@ -380,7 +380,7 @@
    "only-me"
   ],
   "default": null,
-  "rule": "The person chooses before posting, with Everyone on Yuhshi shown clearly; never blocked people; never search engines unless a teacher, seller or host has turned on their public page (L13) and chooses that video; can be changed at any time."
+  "rule": "The person chooses before posting, with Everyone on YuhShi shown clearly; never blocked people; never search engines unless a teacher, seller or host has turned on their public page (L13) and chooses that video; can be changed at any time."
  },
  "comments": {
   "options": [
@@ -418,7 +418,7 @@
  },
  "meetThisWorld": {
   "explore": "Explore the country page",
-  "askForAYuhshi": "only where the creator turned on Open to Yuhshi requests from viewers; the creator accepts or ignores",
+  "askForAYuhshi": "only where the creator turned on Open to YuhShi requests from viewers; the creator accepts or ignores",
   "rule": "Nothing else lets a viewer contact a creator."
  },
  "downloads": {
@@ -436,15 +436,15 @@
    "lite": 50
   },
   "spaceRule": "the storage register's budget for yuh_video_downloads; more space is a Plus extra (W7)",
-  "sealedWith": "the account's lock key from Yuhshi, held in memory only while signed in",
-  "onPhonesWhen": "phone builds run on real devices (app files through the Yuhshi file module); the web app keeps them in its offline database"
+  "sealedWith": "the account's lock key from YuhShi, held in memory only while signed in",
+  "onPhonesWhen": "phone builds run on real devices (app files through the YuhShi file module); the web app keeps them in its offline database"
  },
  "saveToPhone": {
   "what": "Save to phone for YuhGlints and YuhYarns (L27, agreed with the owner 2026-12-03): a real file in the phone's gallery or the browser's downloads, separate from Download for later.",
   "creator": "Creators save their own videos from Your videos at any time, posted or still being checked.",
   "others": "Viewers may save a video only when its creator ticked \"Let people save this video\"; off by default, chosen when posting and changeable at any time in Your videos.",
   "saveableByDefault": false,
-  "mark": "Always the Yuhshi mark (full logo by the Sequential Signature, then the 3-second closing with the audio logo) with the creator's @username, never off on videos; drawn on the phone at save time (L22, L27).",
+  "mark": "Always the YuhShi mark (full logo by the Sequential Signature, then the 3-second closing with the audio logo) with the creator's @username, never off on videos; drawn on the phone at save time (L22, L27).",
   "file": "A fresh MP4 painted frame by frame on the phone, so no location, device, account or tracking data is in it.",
   "never": [
    "blocked people",
@@ -498,7 +498,7 @@
   "tempFilesClearedHours": 24,
   "archiveAfterDaysUnwatched": 90,
   "delivery": "Google Cloud CDN (Media CDN quote at volume)",
-  "preparation": "Yuhshi's own FFmpeg with OpenH264 as Cloud Run jobs; Google's Transcoder API as fallback, never its automatic subtitles",
+  "preparation": "YuhShi's own FFmpeg with OpenH264 as Cloud Run jobs; Google's Transcoder API as fallback, never its automatic subtitles",
   "live": "Google Live Stream API, paid plans only (L22)"
  },
  "plans": {
@@ -593,7 +593,7 @@
    "removed": "requires-attention",
    "deleted": "deleted"
   },
-  "personReviews": "the first 3 videos a new account posts to Everyone on Yuhshi, and anything a check holds",
+  "personReviews": "the first 3 videos a new account posts to Everyone on YuhShi, and anything a check holds",
   "removedKeptDaysForALookAgain": 30,
   "lookAgain": "the owner can ask once for a person to look again at a removed video; its files are kept out of view for 30 days for that, then deleted (never for a child-safety match, which is kept only as evidence)",
   "uploadsClearedHours": 24,
@@ -611,7 +611,7 @@
   "absoluteGateLufs": -70,
   "turnDownOnly": true,
   "turnDownOnlyWhy": "quieter sounds stay as their creator made them; turning them up would also raise their noise",
-  "measuredAt": "when the file reaches Yuhshi, by the server, with the frame check (no extra upload or download)",
+  "measuredAt": "when the file reaches YuhShi, by the server, with the frame check (no extra upload or download)",
   "appliesTo": [
    "glints",
    "yarns",
@@ -639,7 +639,7 @@
    "turnDownOnly": true
   },
   "closing": {
-   "what": "Yuhshi's audio logo after a saved or shared video: a little under the video's level, never above its mastered level",
+   "what": "YuhShi's audio logo after a saved or shared video: a little under the video's level, never above its mastered level",
    "underVideoLu": 2,
    "minLufs": -26,
    "maxLufs": -17,

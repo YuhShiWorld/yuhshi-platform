@@ -7,7 +7,7 @@ import { svg as emblemDark } from '@yuhshi/brand/svg/emblem-dark';
 const plain = (xml: string) => xml.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"').replace(/<title>[^<]*<\/title>/, '');
 
 /**
- * The staff console's header lockup: the official Yuhshi logo (Master Blueprint 16.15), the light or dark file by
+ * The staff console's header lockup: the official YuhShi logo (Master Blueprint 16.15), the light or dark file by
  * the screen's theme, and the emblem alone where the full logo would be narrower than 96 px. Never redrawn,
  * never mirrored. A thin divider separates it from the area name, so the area never reads as part of the logo. The
  * pieces are children of the top bar itself, so the compact layout can give the area name a row of its own.
@@ -15,7 +15,7 @@ const plain = (xml: string) => xml.replace(/ role="img" aria-label="[^"]*"/, ' a
 export function Brand({ area }: { area: string }) {
   return (
     <>
-      <a className="brand" href="/staff" aria-label="Yuhshi staff, start">
+      <a className="brand" href="/staff" aria-label="YuhShi staff, start">
         <span className="logo logo-full logo-light" dangerouslySetInnerHTML={{ __html: plain(logoLight) }} />
         <span className="logo logo-full logo-dark" dangerouslySetInnerHTML={{ __html: plain(logoDark) }} />
         <span className="logo logo-emblem logo-light" dangerouslySetInnerHTML={{ __html: plain(emblemLight) }} />
@@ -32,7 +32,7 @@ export function Brand({ area }: { area: string }) {
 }
 
 /** The full official logo on its own (sign-in and "nothing here" screens), light or dark by the screen's theme. */
-export function Logo({ label = 'Yuhshi' }: { label?: string }) {
+export function Logo({ label = 'YuhShi' }: { label?: string }) {
   return (
     <span className="logo-solo" role="img" aria-label={label}>
       <span className="logo logo-full logo-light" dangerouslySetInnerHTML={{ __html: plain(logoLight) }} />

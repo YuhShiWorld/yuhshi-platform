@@ -1,4 +1,4 @@
-/** A device and a Yuhshi API that live in memory, so the whole app can be driven in tests. */
+/** A device and a YuhShi API that live in memory, so the whole app can be driven in tests. */
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { MemoryStore } from '@yuhshi/sync';
 import type { Platform, PrefName } from '../src/platform';

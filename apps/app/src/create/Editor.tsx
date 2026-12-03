@@ -12,9 +12,9 @@ import { Preview, type PreviewHandle } from './Preview';
 import { Stepper, TextTool } from './controls';
 
 /**
- * The photo editor (L27): crop and turn, light, Yuhshi filters, text and blurred areas. Every control is a button,
+ * The photo editor (L27): crop and turn, light, YuhShi filters, text and blurred areas. Every control is a button,
  * so it works by touch, keyboard and screen reader alike, at 200% text and right to left. Nothing is sent until Done;
- * the result is checked by Yuhshi's own scan like any picture.
+ * the result is checked by YuhShi's own scan like any picture.
  */
 type Tool = (typeof create.editor.tools)[number];
 const LIGHT_KEYS = Object.keys(create.editor.light) as (keyof Light)[];

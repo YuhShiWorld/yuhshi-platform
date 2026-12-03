@@ -25,7 +25,7 @@ describe('screen words (W3, L6)', () => {
 
   it('keeps the tagline as the one source string, and the brand name never translated', () => {
     expect(en['app.tagline']).toBe(TAGLINE);
-    for (const l of LANGUAGES) expect(PACKS[l.code]!['app.name']).toBe('Yuhshi');
+    for (const l of LANGUAGES) expect(PACKS[l.code]!['app.name']).toBe('YuhShi');
   });
 
   it('never puts filler, internal names or popularity words on screen', () => {

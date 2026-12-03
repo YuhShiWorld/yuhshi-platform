@@ -105,7 +105,7 @@ describe('the app (W3)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByTestId('tab-bar');
-    for (const t of ['World', 'Discover', 'Yuhshi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['World', 'Discover', 'YuhShi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     expect(api.calls.filter((c) => c.path === '/v1/auth/code/finish').at(-1)?.body).toMatchObject({ codeId: 'cod_1', code: '123456', cookie: true, deviceName: 'Test browser' });
     await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email'));
   });
@@ -119,7 +119,7 @@ describe('the app (W3)', () => {
     device.pathNow = '/signin';
     render(<App platform={device} />);
     await screen.findByTestId('tab-bar');
-    for (const t of ['World', 'Discover', 'Yuhshi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['World', 'Discover', 'YuhShi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     expect(device.pathNow).toBe('/world');
     expect(api.calls.find((c) => c.path === '/v1/auth/email/finish')?.body).toMatchObject({ token: 'good', cookie: true, deviceName: 'Test browser' });
   });
@@ -268,7 +268,7 @@ describe('the app (W3)', () => {
     const device = fakeDevice(api, { path: '/signin' });
     device.query = { outside: 'email-taken' };
     render(<App platform={device} />);
-    expect(await screen.findByText(/This email already has a Yuhshi account/)).toBeTruthy();
+    expect(await screen.findByText(/This email already has a YuhShi account/)).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
     expect(screen.getByText('or')).toBeTruthy();
@@ -367,7 +367,7 @@ describe('the app (W3)', () => {
     await screen.findByText('1 change waiting');
     expect(confirm.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('radio', { name: /Keep it locked/ }));
-    // On the web, signing out needs Yuhshi to remove the cookie: offline, nothing is touched.
+    // On the web, signing out needs YuhShi to remove the cookie: offline, nothing is touched.
     await act(async () => fireEvent.click(screen.getByTestId('confirm-sign-out')));
     expect(await screen.findByText(/Signing out needs a connection here/)).toBeTruthy();
     expect(JSON.stringify(await device.store.all('outbox'))).toContain('Akwaaba');
@@ -380,15 +380,15 @@ describe('the app (W3)', () => {
     expect(raw).toContain('"locked":true');
   });
 
-  it('Quick hide covers Yuhshi at once with a neutral screen and clears nothing', async () => {
+  it('Quick hide covers YuhShi at once with a neutral screen and clears nothing', async () => {
     const { device } = await signedInApp('/settings');
     fireEvent.click(screen.getByRole('button', { name: 'Quick hide' }));
     expect(screen.getByTestId('neutral-screen')).toBeTruthy();
     expect(device.title).toBe('New tab');
-    expect(screen.queryByText('Yuhshi')).toBeNull();
+    expect(screen.queryByText('YuhShi')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByRole('link', { name: /Storage and privacy choices/ });
-    await waitFor(() => expect(device.title).toBe('Settings · Yuhshi'));
+    await waitFor(() => expect(device.title).toBe('Settings · YuhShi'));
     // Esc twice from a keyboard.
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -434,7 +434,7 @@ describe('the app (W3)', () => {
     expect(device.prefsMap.has('yuh_country')).toBe(false);
     expect(device.prefsMap.has('yuh_lang')).toBe(false);
     expect(await device.store.all('outbox')).toHaveLength(1);
-    expect(screen.getByText('What Yuhshi keeps and why')).toBeTruthy();
+    expect(screen.getByText('What YuhShi keeps and why')).toBeTruthy();
   });
 
   it('shows the footer with the live legal pages and the company line', async () => {

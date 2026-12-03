@@ -1,7 +1,7 @@
 {
   "name": "@yuhshi/console",
   "version": "0.1.0",
-  "description": "Yuhshi staff console (private side): Safety review of reports and appeals (W4.3) and Connections for partner keys, tests, countries and go-live (L21). Served at app.yuhshi.com/staff, staff only, passkey sign-in.",
+  "description": "YuhShi staff console (private side): Safety review of reports and appeals (W4.3) and Connections for partner keys, tests, countries and go-live (L21). Served at app.yuhshi.com/staff, staff only, passkey sign-in.",
   "private": true,
   "type": "module",
   "scripts": {

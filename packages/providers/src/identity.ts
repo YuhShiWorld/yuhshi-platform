@@ -1,7 +1,7 @@
 /**
  * The ID check for getting back into an account (Sign-Up and Sign-In Framework, decision F): the identity partner
  * compares a government ID and a live selfie with the account's real name and answers only whether they match.
- * No document, selfie, number or birth date ever reaches Yuhshi (L19), and only yes or no is kept.
+ * No document, selfie, number or birth date ever reaches YuhShi (L19), and only yes or no is kept.
  */
 export type IdentityOutcome = 'match' | 'no-match' | 'pending' | 'failed';
 

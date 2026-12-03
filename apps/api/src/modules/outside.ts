@@ -21,10 +21,10 @@ export const OUTSIDE_RESULTS = {
   cancelled: 'You closed the sign-in window. Nothing was changed.',
   expired: 'That sign-in took too long or was already used. Try again.',
   failed: 'We could not confirm that sign-in. Try again, or continue with email.',
-  'email-taken': 'This email already has a Yuhshi account. Sign in with your email link, then connect this way in from Security in Settings.',
+  'email-taken': 'This email already has a YuhShi account. Sign in with your email link, then connect this way in from Security in Settings.',
   'no-email': 'We did not get an email address. Continue with email instead.',
   'confirm-email': 'Check your email: open the link we sent to finish signing up.',
-  'already-linked': 'That account is already connected to a different Yuhshi account.',
+  'already-linked': 'That account is already connected to a different YuhShi account.',
   'already-connected': 'You already have one connected. Remove it first to connect a different one.',
   connected: 'Connected. You can now use it to sign in.',
   'not-available': 'That way in is not available here yet. Continue with email.',
@@ -48,7 +48,7 @@ function label(p: OutsideProvider): string {
 }
 
 /**
- * Outside sign-in (L17): Google, Microsoft and Apple, after Yuhshi's own ways in. Every option leads to the
+ * Outside sign-in (L17): Google, Microsoft and Apple, after YuhShi's own ways in. Every option leads to the
  * same steps (confirmed email, names, username, age check before contact). Matching is by the provider's
  * permanent number; an email that already has an account is never joined automatically. Keys come from the
  * vault through the Connections screen; a way in shows only where staff switched it on for the country.
@@ -89,7 +89,7 @@ export function outsideModule(ctx: AppContext) {
   };
 
   async function register(db: Db, userId: string, email: string, p: OutsideProvider, now: Date) {
-    // Only verified emails reach here (by the provider, or by Yuhshi's own link for Microsoft).
+    // Only verified emails reach here (by the provider, or by YuhShi's own link for Microsoft).
     await db.query('INSERT INTO users (id, email, email_confirmed_at) VALUES ($1, $2, $3)', [userId, email, now.toISOString()]);
     await appendToStream(db, userId, {
       id: newId('event', now.getTime()),
@@ -223,7 +223,7 @@ export function outsideModule(ctx: AppContext) {
       } else {
         if (!who.email) return go(reply, '/signin', 'no-email');
         if (!who.emailTrusted) {
-          // Yuhshi confirms the email itself before any account exists (confirmed email is step one for every way in).
+          // YuhShi confirms the email itself before any account exists (confirmed email is step one for every way in).
           const token = randomToken();
           await ctx.db.query('INSERT INTO outside_pending (token_hash, provider, subject, email, next_path, expires_at) VALUES ($1, $2, $3, $4, $5, $6)', [
             hashToken(token),
@@ -236,7 +236,7 @@ export function outsideModule(ctx: AppContext) {
           await ctx.providers.email.send({
             from: 'no-reply',
             to: who.email,
-            subject: 'Confirm your email for Yuhshi',
+            subject: 'Confirm your email for YuhShi',
             text: `Open this link within ${CONFIRM_MINUTES} minutes to confirm your email and finish signing up with ${label(p).replace('Continue with ', '')}:\n\n${appOrigin}/signin#confirm=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
           });
           return go(reply, '/signin', 'confirm-email');
@@ -266,7 +266,7 @@ export function outsideModule(ctx: AppContext) {
     app.get<{ Params: { provider: string }; Querystring: Record<string, unknown> }>('/v1/auth/outside/:provider/callback', (req, reply) => callback(req.params.provider, req.query, reply));
     app.post<{ Params: { provider: string }; Body: Record<string, unknown> }>('/v1/auth/outside/:provider/callback', (req, reply) => callback(req.params.provider, req.body ?? {}, reply));
 
-    // The email link for a provider whose email Yuhshi had to confirm itself.
+    // The email link for a provider whose email YuhShi had to confirm itself.
     app.post<{ Body: { token?: unknown; deviceName?: unknown; cookie?: unknown; shared?: unknown } }>('/v1/auth/outside/confirm', async (req, reply) => {
       const token = typeof req.body?.token === 'string' ? req.body.token : '';
       const now = ctx.now();
@@ -298,7 +298,7 @@ export function outsideModule(ctx: AppContext) {
       });
       if (!result) return fail(reply, 'invalid', 'This link has expired or was already used. Start again.');
       if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken, req.body?.shared === true));
-      const message = result.alreadyHadAccount ? `You already had a Yuhshi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Security in Settings if you want.` : undefined;
+      const message = result.alreadyHadAccount ? `You already had a YuhShi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Security in Settings if you want.` : undefined;
       return reply.send({ ok: true, ...result, ...(message ? { message } : {}) });
     });
 
@@ -346,7 +346,7 @@ export function outsideModule(ctx: AppContext) {
         ok: true,
         message:
           revoked === false
-            ? `Removed from Yuhshi. Apple did not answer, so also remove Yuhshi in your Apple ID settings.`
+            ? `Removed from YuhShi. Apple did not answer, so also remove YuhShi in your Apple ID settings.`
             : `Removed. You can still sign in with your other ways in.`,
       });
     });

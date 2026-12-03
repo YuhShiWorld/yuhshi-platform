@@ -15,7 +15,7 @@ export function isGiftPlace(place: string): place is GiftPlace {
 }
 
 /**
- * Splits a gift value: the recipient's 85% rounded to the nearest minor unit, Yuhshi's 15%
+ * Splits a gift value: the recipient's 85% rounded to the nearest minor unit, YuhShi's 15%
  * is the rest, so the two always add up to the gift value exactly. The store fee is added on
  * top of in-app prices and never comes out of either share (G2).
  */

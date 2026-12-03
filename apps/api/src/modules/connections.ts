@@ -31,7 +31,7 @@ export function requestMessage(c: Connector): string {
   return [
     `Hello ${c.name} team,`,
     '',
-    `CruxOmni Group would like to use ${c.name} for Yuhshi (yuhshi.com), its global person-to-person platform, for: ${c.roles.join(', ')}.`,
+    `CruxOmni Group would like to use ${c.name} for YuhShi (yuhshi.com), its global person-to-person platform, for: ${c.roles.join(', ')}.`,
     `Countries: ${covered}.`,
     '',
     c.fields.length ? `Please give us test (sandbox) access first, then live access, with:\n${fields}` : 'Please send us your onboarding steps and contract.',
@@ -40,7 +40,7 @@ export function requestMessage(c: Connector): string {
     'Please also share your pricing, the documents you need from us, and your data-protection terms.',
     '',
     'Thank you,',
-    'CruxOmni Group, for Yuhshi',
+    'CruxOmni Group, for YuhShi',
   ]
     .filter((line, i, all) => !(line === '' && all[i - 1] === ''))
     .join('\n');
@@ -75,7 +75,7 @@ async function log(db: Db, now: Date, staffId: string, payload: Record<string, u
 }
 
 /**
- * Connections (owner request 2026-12-01): Yuhshi's private side for plugging in every partner.
+ * Connections (owner request 2026-12-01): YuhShi's private side for plugging in every partner.
  * Staff paste keys once; they go to the vault and are never shown again. Test first, then switch
  * countries on, test environment before live. Every change is logged without any key.
  */
@@ -339,7 +339,7 @@ export function connectionsModule(ctx: AppContext) {
         await tx.query("UPDATE connection_approvals SET status = 'withdrawn', decided_by = $3, decided_at = $4 WHERE connector_id = $1 AND environment = $2 AND status = 'waiting'", [c.id, env, staffId, now.toISOString()]);
         await log(tx, now, staffId, { connector: c.id, environment: env, action: 'unplugged' });
       });
-      return reply.send({ ok: true, message: `Unplugged: the keys are removed from Yuhshi and every country is off. Also revoke them in the ${c.name} dashboard.` });
+      return reply.send({ ok: true, message: `Unplugged: the keys are removed from YuhShi and every country is off. Also revoke them in the ${c.name} dashboard.` });
     });
   };
 }

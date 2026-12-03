@@ -1,6 +1,6 @@
 
 /**
- * Seals work kept locked on a shared phone (W3). The key comes from Yuhshi only while its owner is signed
+ * Seals work kept locked on a shared phone (W3). The key comes from YuhShi only while its owner is signed
  * in (`GET /v1/me/lock-key`) and is held in memory, never written to the phone, so locked work stays
  * unreadable to anyone else who uses the phone until its owner signs in again.
  */

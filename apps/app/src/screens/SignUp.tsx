@@ -46,7 +46,7 @@ export function SignUp() {
   const [under18, setUnder18] = useState(false);
 
   useEffect(() => {
-    platform.setTitle(`${w.t('signUp.title')} · Yuhshi`);
+    platform.setTitle(`${w.t('signUp.title')} · YuhShi`);
     void session.api.get<{ email: unknown; phone: unknown }>('/v1/me/security').then((r) => {
       if (r.ok) setHasEmail(Boolean(r.data.email));
     });
@@ -334,7 +334,7 @@ export function SignUp() {
                 <Button
                   variant="secondary"
                   label={w.t('codes.copy')}
-                  onPress={() => void navigator.clipboard.writeText([`Yuhshi recovery code: ${codes.recoveryCode}`, 'Backup codes:', ...codes.backupCodes].join('\n')).catch(() => undefined)}
+                  onPress={() => void navigator.clipboard.writeText([`YuhShi recovery code: ${codes.recoveryCode}`, 'Backup codes:', ...codes.backupCodes].join('\n')).catch(() => undefined)}
                   testID="codes-copy"
                 />
               ) : null}

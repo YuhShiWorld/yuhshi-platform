@@ -98,7 +98,7 @@ const notice = (payload: Record<string, unknown>) => app.inject({ method: 'POST'
 const copyright = { kind: 'copyright-notice', work: 'My photograph "Lagos Dawn" (2025)', where: '@kofi.b', name: 'Ada Obi', email: 'ada@studio.example', goodFaith: true, accurate: true, signature: 'Ada Obi' };
 
 describe('mail into cases', () => {
-  it('opens a case for each Yuhshi address, urgent when the words say so, and drops anything unsigned or unknown', async () => {
+  it('opens a case for each YuhShi address, urgent when the words say so, and drops anything unsigned or unknown', async () => {
     const mailIn = { to: 'Safety@yuhshi.com', from: 'worried@example.com', subject: 'A child is in danger', text: 'Please help, someone is threatening a child.', attachments: [{}, {}] };
     const r = await inbound(mailIn);
     expect(r.statusCode).toBe(202);
@@ -178,7 +178,7 @@ describe('trademark claims, brand reports and username review', () => {
     expect((await app.inject({ url: '/v1/usernames/check?name=lagoslens', headers: auth(ama.sessionToken) })).json()).toMatchObject({ free: false, reason: 'taken' });
     expect((await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'lagoslens' } })).statusCode).toBe(409);
 
-    expect((await notice({ kind: 'brand-report', where: '@yuhshi.helpdesk', what: 'Says it is Yuhshi support and asks for codes', email: 'me@example.com' })).statusCode).toBe(201);
+    expect((await notice({ kind: 'brand-report', where: '@yuhshi.helpdesk', what: 'Says it is YuhShi support and asks for codes', email: 'me@example.com' })).statusCode).toBe(201);
 
     const kofi = await signIn('kofi@example.com');
     const review = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(kofi.sessionToken), payload: { username: 'yuhsh1' } });

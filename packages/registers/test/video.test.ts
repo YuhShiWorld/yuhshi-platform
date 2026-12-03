@@ -8,13 +8,13 @@ import { dataEstimateMb, defaultQuality, formatsFor, lengthProblem, renditionFor
 const MB = 1024 * 1024;
 
 describe('rule "video" (L28)', () => {
-  it('keeps the three formats, their longest lengths and upload limits, matching the Yuhshi lengths', () => {
+  it('keeps the three formats, their longest lengths and upload limits, matching the YuhShi lengths', () => {
     expect(video.formats.map((f) => [f.id, f.name, f.minSeconds, f.maxSeconds, f.uploadMaxBytes / MB])).toEqual([
       ['glints', 'YuhGlints', 5, 90, 40],
       ['yarns', 'YuhYarns', 1, 180, 80],
       ['lessons', 'YuhLessons', 1, 600, 270],
     ]);
-    // A Classic Yuhshi fits a Glint; a Deep Yuhshi is the longest Yarn.
+    // A Classic YuhShi fits a Glint; a Deep YuhShi is the longest Yarn.
     const len = Object.fromEntries(exchanges.lengths.map((l) => [l.id, l.seconds]));
     expect(len.classic).toBeLessThanOrEqual(videoFormat('glints').maxSeconds);
     expect(len.deep).toBe(videoFormat('yarns').maxSeconds);

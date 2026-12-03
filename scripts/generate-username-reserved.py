@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates packages/contracts/src/usernames.v1.reserved.json (Yuhshi Username and Handle Framework, section 2).
+"""Generates packages/contracts/src/usernames.v1.reserved.json (YuhShi Username and Handle Framework, section 2).
 
 Country names come from CLDR (babel) in English and in each country's official languages, plus
 ISO 3166 alpha-2 and alpha-3 codes (pycountry). Only names that become a-z/0-9 words are kept:
@@ -64,7 +64,7 @@ _gifts = json.loads((ROOT / "registers/gifts.v1.json").read_text())
 GIFT_WORDS = [g["id"] for g in _gifts["gifts"]] + ["gift", "gifts", "giving", "giftshop", "giftcircle", "giftcircles"]
 
 # Video (L28): the format words and their single items (glints, glint, yarns, yarn, lessons, lesson), read from the
-# video register, so no account can pose as a Yuhshi video format.
+# video register, so no account can pose as a YuhShi video format.
 _video = json.loads((ROOT / "registers/video.v1.json").read_text())
 VIDEO_WORDS = [f["id"] for f in _video["formats"]] + [f["item"].split(" ", 1)[1].lower() for f in _video["formats"]]
 

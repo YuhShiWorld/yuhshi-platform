@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "Yuhshi Cookies Framework (https://claude.ai/artifact/F1SdZzkKvxJ5NFZLPuFFh6); Master Blueprint L15. Everything Yuhshi keeps on a device. Not listed means not allowed.",
+ "source": "YuhShi Cookies Framework (https://claude.ai/artifact/F1SdZzkKvxJ5NFZLPuFFh6); Master Blueprint L15. Everything YuhShi keeps on a device. Not listed means not allowed.",
  "totals": {
   "budget": 1468006400,
   "budgetLite": 367001600
@@ -175,7 +175,7 @@
    "purpose": {
     "en": "Work done offline, waiting to be sent."
    },
-   "keepsFor": "until Yuhshi accepts it",
+   "keepsFor": "until YuhShi accepts it",
    "sizeBudget": 20971520,
    "sizeBudgetLite": 10485760,
    "clearedWhen": [
@@ -185,7 +185,7 @@
    "hosts": [
     "app.yuhshi.com"
    ],
-   "sharedDevice": "sent before sign-out, or kept locked (sealed with the owner's key, which only Yuhshi holds) or discarded by the person's choice"
+   "sharedDevice": "sent before sign-out, or kept locked (sealed with the owner's key, which only YuhShi holds) or discarded by the person's choice"
   },
   {
    "name": "yuhshi.db:data",
@@ -199,7 +199,7 @@
    "owner": "sync",
    "kind": "essential",
    "purpose": {
-    "en": "Your passport, phrasebook, chats and exchanges, so Yuhshi works without a connection."
+    "en": "Your passport, phrasebook, chats and exchanges, so YuhShi works without a connection."
    },
    "keepsFor": "while signed in",
    "sizeBudget": 209715200,
@@ -224,7 +224,7 @@
    "owner": "app",
    "kind": "essential",
    "purpose": {
-    "en": "Yuhshi's own screens, so it opens offline."
+    "en": "YuhShi's own screens, so it opens offline."
    },
    "keepsFor": "until the next app version",
    "sizeBudget": 10485760,
@@ -302,7 +302,7 @@
    "owner": "exchanges",
    "kind": "essential",
    "purpose": {
-    "en": "A voice note while you record it for a Yuhshi, until it is sent. Recorded only when you tap Record."
+    "en": "A voice note while you record it for a YuhShi, until it is sent. Recorded only when you tap Record."
    },
    "keepsFor": "until sent or the app closes",
    "sizeBudget": 786432,
@@ -328,7 +328,7 @@
    "owner": "create",
    "kind": "essential",
    "purpose": {
-    "en": "A photo you chose to save, with the Yuhshi mark, for the moment it takes to add it to your gallery. Made only when you tap Save to phone."
+    "en": "A photo you chose to save, with the YuhShi mark, for the moment it takes to add it to your gallery. Made only when you tap Save to phone."
    },
    "keepsFor": "until it is in your gallery",
    "sizeBudget": 1048576,
@@ -355,7 +355,7 @@
    "owner": "app",
    "kind": "your_choice",
    "purpose": {
-    "en": "YuhGlints and YuhYarns you chose to download for later, sealed so they open only inside Yuhshi, for your account."
+    "en": "YuhGlints and YuhYarns you chose to download for later, sealed so they open only inside YuhShi, for your account."
    },
    "keepsFor": "30 days after you last opened it; removed sooner when the creator deletes it or it is no longer shown to you",
    "sizeBudget": 209715200,
@@ -547,7 +547,7 @@
    "owner": "navigation",
    "kind": "essential",
    "purpose": {
-    "en": "Takes you back to the screen you were on if you open Yuhshi again within 30 minutes. Safety, help and age-check screens are never kept."
+    "en": "Takes you back to the screen you were on if you open YuhShi again within 30 minutes. Safety, help and age-check screens are never kept."
    },
    "keepsFor": "30 minutes",
    "sizeBudget": 96,
@@ -584,7 +584,7 @@
     "yuhassist_pack"
    ],
    "change": {
-    "en": "First list of everything Yuhshi keeps on a device."
+    "en": "First list of everything YuhShi keeps on a device."
    }
   },
   {
@@ -611,7 +611,7 @@
     "yuhshi.db:outbox"
    ],
    "change": {
-    "en": "On a shared device, work kept for your next sign-in is now sealed with a key only Yuhshi holds."
+    "en": "On a shared device, work kept for your next sign-in is now sealed with a key only YuhShi holds."
    }
   },
   {
@@ -620,7 +620,7 @@
     "yuh_last_place"
    ],
    "change": {
-    "en": "Added: the screen you were on, kept for 30 minutes so Yuhshi opens where you left off. Never kept for safety, help or age-check screens, and cleared when you sign out."
+    "en": "Added: the screen you were on, kept for 30 minutes so YuhShi opens where you left off. Never kept for safety, help or age-check screens, and cleared when you sign out."
    }
   },
   {
@@ -630,7 +630,7 @@
     "yuh_media"
    ],
    "change": {
-    "en": "Added: a voice note you are recording for a Yuhshi, kept only until it is sent. Photos and voice notes in Yuhshis now use the exchange media space."
+    "en": "Added: a voice note you are recording for a YuhShi, kept only until it is sent. Photos and voice notes in Yuhshis now use the exchange media space."
    }
   },
   {
@@ -648,7 +648,7 @@
     "yuh_video_downloads"
    ],
    "change": {
-    "en": "Added: videos you download for later, sealed so they open only inside Yuhshi."
+    "en": "Added: videos you download for later, sealed so they open only inside YuhShi."
    }
   },
   {

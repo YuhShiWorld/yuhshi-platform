@@ -1,13 +1,13 @@
 # @yuhshi/app
 
-The Yuhshi app (W3): one codebase (Expo SDK 58, React Native 0.88, react-native-web) for Android, iOS, Lite and the web app at app.yuhshi.com.
+The YuhShi app (W3): one codebase (Expo SDK 58, React Native 0.88, react-native-web) for Android, iOS, Lite and the web app at app.yuhshi.com.
 
 ## What is in it
 
-- **Five tabs** from `registers/navigation.v1.json` (World, Discover, Yuhshi, Phrasebook, Profile), each with its own history. Every screen has an address on the web and a parent chain, so Back, reload and shared links always work. Unknown addresses show "We can't find that page" with Back and Go to Home.
+- **Five tabs** from `registers/navigation.v1.json` (World, Discover, YuhShi, Phrasebook, Profile), each with its own history. Every screen has an address on the web and a parent chain, so Back, reload and shared links always work. Unknown addresses show "We can't find that page" with Back and Go to Home.
 - **Sign-in** in the ways-in register's order: email link, username, passkey (web), then Google, Microsoft and Apple where they are connected for the person's country. "Last used" beside the last way. Results of outside sign-in in plain words. Signed-in addresses opened while signed out come back after sign-in.
 - **Settings**: language and country (currency follows the country only), display (theme, Lite mode, media on slow connections), security (devices, sign out everywhere, ways in, passkeys), storage (what is kept on the device against the register's budgets, every waiting change with its status) and sign out.
-- **Offline first** with `@yuhshi/sync`: IndexedDB on the web, SQLite on phones and Lite. The app opens signed in with no connection. Work kept locked on a shared phone is sealed with its owner's key from Yuhshi (`GET /v1/me/lock-key`), held only in memory.
+- **Offline first** with `@yuhshi/sync`: IndexedDB on the web, SQLite on phones and Lite. The app opens signed in with no connection. Work kept locked on a shared phone is sealed with its owner's key from YuhShi (`GET /v1/me/lock-key`), held only in memory.
 - **Words** from `@yuhshi/i18n`. Arabic is a draft for right-to-left checks and shows only in preview builds until language advisors review it.
 
 ## Commands
@@ -35,32 +35,32 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Emergency services are delayed by a helpline | People in immediate danger | The emergency number is always shown first, with a Call button, before any helpline |
 | Call costs stop someone calling | People with little credit | Each number says Free or Normal call rates, as its source states; free numbers listed first |
 | Opening help is seen or used against someone | People in crisis, and people on shared or watched phones | Opening the screen is never logged, counted or sent; calls and messages go straight from the phone; Quick hide works on this screen |
-| Numbers shown for a country Yuhshi hasn't checked | People in countries without an entry | No guessed numbers: the screen says so, tells them to call their local emergency number and links an independent helpline directory |
-| An age check keeps sensitive data | Every member | Only adult yes, method and date are kept; no birth date, ID or face picture reaches Yuhshi; nothing at all is kept about a check that does not pass |
+| Numbers shown for a country YuhShi hasn't checked | People in countries without an entry | No guessed numbers: the screen says so, tells them to call their local emergency number and links an independent helpline directory |
+| An age check keeps sensitive data | Every member | Only adult yes, method and date are kept; no birth date, ID or face picture reaches YuhShi; nothing at all is kept about a check that does not pass |
 | A device fakes a passed age check | Members, especially anyone under 18 | Only the server writes `age.check_passed` after the partner's answer; devices that send it are refused (`forbidden`) |
 | Returning from the partner lands on a missing page | Members finishing the check | The partner returns people to the app's Age check screen (app.yuhshi.com/settings/age-check), which finishes the check |
 
-## Safety risk assessment (S1): Picture and Yuhshi avatar (L26, W3)
+## Safety risk assessment (S1): Picture and YuhShi avatar (L26, W3)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
 | A photo gives away where someone lives | Members | The phone crops, shrinks and re-encodes the photo (`expo-image-manipulator`), which drops location and device data; the server removes any left and checks it before anyone else sees it |
 | A photo reaches people the member didn't choose | Members | "Who can see your photo" on the same screen (connected by default, everyone, only me); others see the avatar or initials; blocked people see nothing |
 | Pressure to pay or show status through avatars | Everyone | Every part is free and from `registers/avatars.v1.json`; no ranks, badges, frames, counts, gift-earned or paid parts (test) |
-| Avatars that copy the Yuhshi logo or real people | Members, Yuhshi's brand | Only Yuhshi's own shapes: leaf-wings (never the logo's three wings or emblem), no faces, skin tones or bodies (register `never`) |
+| Avatars that copy the YuhShi logo or real people | Members, YuhShi's brand | Only YuhShi's own shapes: leaf-wings (never the logo's three wings or emblem), no faces, skin tones or bodies (register `never`) |
 | Losing work offline | Members on weak connections | The choice and avatar are saved on the phone and sent through the outbox; a photo needs a connection and says so honestly |
 | Heavy downloads on Lite | Members with little data | Avatars are under 2 KB vectors drawn on the phone (tested for all 5,184 combinations), flat on Lite; photos 256 px on Lite |
 
-## Safety risk assessment (S1): Cover photo and Yuhshi cover (L26, W3)
+## Safety risk assessment (S1): Cover photo and YuhShi cover (L26, W3)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A cover photo shows a home, street sign, school or plate | Members, especially young members | Cropped to 3:1, shrunk and re-encoded on the phone (no location or device data); Yuhshi's own scan checks it before anyone else sees it, and refused photos say why (for example contact details) |
-| A cover photo reaches people the member didn't choose | Members | "Who can see your cover photo" on the Cover screen (connected by default, everyone, only me); everyone else sees the Yuhshi cover or the plain cover; blocked people see nothing |
-| Covers used for contact details, ads or links off Yuhshi | Members, Yuhshi | The same picture rules as profile photos (`registers/photos.v1.json`, kind `cover`): contact details and off-platform links are refused |
+| A cover photo shows a home, street sign, school or plate | Members, especially young members | Cropped to 3:1, shrunk and re-encoded on the phone (no location or device data); YuhShi's own scan checks it before anyone else sees it, and refused photos say why (for example contact details) |
+| A cover photo reaches people the member didn't choose | Members | "Who can see your cover photo" on the Cover screen (connected by default, everyone, only me); everyone else sees the YuhShi cover or the plain cover; blocked people see nothing |
+| Covers used for contact details, ads or links off YuhShi | Members, YuhShi | The same picture rules as profile photos (`registers/photos.v1.json`, kind `cover`): contact details and off-platform links are refused |
 | Pressure to pay or show status through covers | Everyone | Every cover part is free and from `registers/avatars.v1.json` `cover`; no paid, ranked or gift-earned covers (test) |
-| Losing work offline | Members on weak connections | The cover choice and Yuhshi cover save on the phone and go through the outbox (`profile.cover_set`); a cover photo needs a connection and says so honestly |
-| Heavy downloads on Lite | Members with little data | Yuhshi covers are under 2 KB vectors drawn on the phone (all 288 combinations tested), flat on Lite; cover photos 600 px wide on Lite and load only when a profile is opened |
+| Losing work offline | Members on weak connections | The cover choice and YuhShi cover save on the phone and go through the outbox (`profile.cover_set`); a cover photo needs a connection and says so honestly |
+| Heavy downloads on Lite | Members with little data | YuhShi covers are under 2 KB vectors drawn on the phone (all 288 combinations tested), flat on Lite; cover photos 600 px wide on Lite and load only when a profile is opened |
 
 ## Safety risk assessment (S1): Copyright, trademark and brand notices, and shared phones (W4, G6)
 
@@ -78,16 +78,16 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
 | Someone saves another member's photo without their say | Members | The person who sent a photo decides, per photo, whether the other person may save it (off by default) and can change it later; the screen says files already saved can't be pulled back |
-| Saved files reveal location or identity | Members | The saved file is drawn fresh from Yuhshi's rebuilt copy (no location, device or account data); only a visible @username, which is the creator's own |
+| Saved files reveal location or identity | Members | The saved file is drawn fresh from YuhShi's rebuilt copy (no location, device or account data); only a visible @username, which is the creator's own |
 | Reposting as someone else's | Creators | The still Orbit Mark and @username are on by default; only a person's own photo can go without them |
-| Gallery access abused | Members | Add-only permission on phones (Yuhshi never reads the gallery to save); the capture lives in the cache only until it is in the gallery |
+| Gallery access abused | Members | Add-only permission on phones (YuhShi never reads the gallery to save); the capture lives in the cache only until it is in the gallery |
 
 ## Safety risk assessment (S1): the photo editor (L27, W6.3)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Filters that lighten skin or treat skin tones differently | Everyone, especially people with darker skin | Every Yuhshi filter is tested in CI on the ten Monk skin tones: never lightens skin by more than 0.08 in perceived lightness, and the change across tones stays within 0.08; no face or body reshaping exists |
-| Edits used to get around safety checks (text with contact details, hidden content) | Members | The finished picture is a fresh JPEG that goes through the same intake and Yuhshi's own scan, including the text check, before anyone else sees it |
+| Filters that lighten skin or treat skin tones differently | Everyone, especially people with darker skin | Every YuhShi filter is tested in CI on the ten Monk skin tones: never lightens skin by more than 0.08 in perceived lightness, and the change across tones stays within 0.08; no face or body reshaping exists |
+| Edits used to get around safety checks (text with contact details, hidden content) | Members | The finished picture is a fresh JPEG that goes through the same intake and YuhShi's own scan, including the text check, before anyone else sees it |
 | Fakes of real people | Members | No face swap, morphing or AI changes to people; effects are visual styles only |
 | Exposing faces, plates or screens | Members and bystanders | Blur areas (pixelated so they can't be read back); the original on the phone is never changed or sent |
 | Hard to use for some people | People using screen readers, keyboards, large text or right-to-left languages | Every control is a labelled button (no drag-only gestures), with Undo and Redo, "See original" as a button as well as hold, checked at 200% text and in Arabic |
@@ -96,7 +96,7 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A video seen before it is checked | Members | The other person sees "A video is on its way" until Yuhshi's frame scan shows it; the player is only made once it is shown; the sender sees their own while it is checked, with words saying the other person can't yet |
+| A video seen before it is checked | Members | The other person sees "A video is on its way" until YuhShi's frame scan shows it; the player is only made once it is shown; the sender sees their own while it is checked, with words saying the other person can't yet |
 | Heavy uploads on slow or paid data | Members on Lite and mobile data | Videos are made smaller on the phone (720p on Lite, at most 1080p); the size is said before sending; anything over 3 minutes or 32 MB is stopped on the phone with the reason; uploads need a connection and say so offline |
 | Videos playing by surprise | Members, people nearby | Nothing plays by itself or loops; the person presses play; full-screen and sound controls are the device's own |
 | Sign language missed | Deaf and hard-of-hearing members | The sender can mark a video as sign language; the other person sees "In sign language" in words, also read by screen readers, before and after it is checked |
@@ -114,7 +114,7 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Motion that bothers people | Members sensitive to motion | With reduced motion set on the device, the mark fades in and stays still: no glide, breath or trail. The editor never plays by itself |
 | Large text or right to left breaking the editor | Members using 200% text or Arabic | Every control is a labelled button; the preview takes at most half the screen's height; every editor state is in `checks/l20.py` |
 | A heavy page for everyone | Members on Lite and slow data | The editor and the encoder load only when a video is edited or saved, never with the screen |
-| Phones without the encoder yet | Members on phone builds | Until the Yuhshi encoder module runs on real devices, phones send the video as chosen and the Save button is not shown, so there is no dead end |
+| Phones without the encoder yet | Members on phone builds | Until the YuhShi encoder module runs on real devices, phones send the video as chosen and the Save button is not shown, so there is no dead end |
 
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
@@ -123,30 +123,30 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Endless watching | Viewers | Discover shows sets that end ("Video 3 of 20", then "You've seen this set" with four choices); nothing plays the next video; a new set only on a tap; no video tab |
 | Unexpected data costs | Members on mobile data or slow connections | Data Saver for anyone who has not chosen; on mobile data a video waits for a tap with its size on the button; the smaller copy is used when there is one; Lite takes the smallest copy; the setting shows megabytes a minute for each choice |
 | Sound in public or a shared room | Viewers | Videos start muted and never loop |
-| Posting to everyone by mistake | Creators | No default for who can see a video: the post button explains what is missing until the person chooses; Everyone on Yuhshi says it never reaches search engines or blocked people; visibility changes at any time |
+| Posting to everyone by mistake | Creators | No default for who can see a video: the post button explains what is missing until the person chooses; Everyone on YuhShi says it never reaches search engines or blocked people; visibility changes at any time |
 | Being watched or ranked | Creators, viewers | Keep up with and reactions say they are private; totals show only from 5, never who; no counts on anyone's videos |
-| Unwanted contact through comments | Members | Comments say they can't carry contact details and that a Yuhshi is the way to talk; creators can turn comments off, limit them to connected people or approve each one; removing a comment is one tap |
+| Unwanted contact through comments | Members | Comments say they can't carry contact details and that a YuhShi is the way to talk; creators can turn comments off, limit them to connected people or approve each one; removing a comment is one tap |
 | A removed video with no way forward | Creators | Your videos shows why in plain words and offers "Ask a person to look again" once |
 | Offline confusion | Members on weak connections | Reactions, Keep up with, comments, visibility changes and deletes go through the outbox; watching and posting say plainly that they need a connection |
 | Seeing a video you don't want | Viewers | Not interested, Fewer from this person and Report on every video |
 
-## Safety risk assessment (S1): the Yuhshi mark on saved and shared files (owner decisions 2026-12-02 and 2026-12-03)
+## Safety risk assessment (S1): the YuhShi mark on saved and shared files (owner decisions 2026-12-02 and 2026-12-03)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Yuhshi content passed off as someone else's, or its source cropped away | Creators, Yuhshi | Photos carry the full logo and @username in a corner plus a faint full logo (16%) across the middle; videos carry the full logo through the Sequential Signature (3 places a minute round the picture, resting about 10 to 20 seconds in each, fading between them) and the closing card; cropping a side or cutting the closing can't remove it |
+| YuhShi content passed off as someone else's, or its source cropped away | Creators, YuhShi | Photos carry the full logo and @username in a corner plus a faint full logo (16%) across the middle; videos carry the full logo through the Sequential Signature (3 places a minute round the picture, resting about 10 to 20 seconds in each, fading between them) and the closing card; cropping a side or cutting the closing can't remove it |
 | The mark hiding what matters in a photo | Creators | The middle logo is faint (16%) and drawn in the light or dark version for the picture under it; a person may switch both off only for a photo of only themselves saved to their own phone, never when sharing out |
 | A loud sound at the end of every video | Viewers | The audio logo is matched to the video's own loudness, a little under it, and never louder than its mastered level |
 | Motion sensitivity | Viewers | The mark never slides, bounces or rotates; it only fades; with reduced motion the closing animation fades in without moving |
-| Rights in the audio logo | Yuhshi | A signed release from the woman who voices "You-she" is required before launch (registers/create.v1.json) |
+| Rights in the audio logo | YuhShi | A signed release from the woman who voices "You-she" is required before launch (registers/create.v1.json) |
 
 ## Safety risk assessment (S1): Download for later (L28, W6)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A downloaded video leaving Yuhshi or being copied off the phone | Creators | Kept only inside the app, sealed with the account's lock key (AES-256-GCM), which Yuhshi hands over only while the person is signed in; never in the gallery, no export, no mark needed because it never leaves the app |
+| A downloaded video leaving YuhShi or being copied off the phone | Creators | Kept only inside the app, sealed with the account's lock key (AES-256-GCM), which YuhShi hands over only while the person is signed in; never in the gallery, no export, no mark needed because it never leaves the app |
 | Someone else on a shared phone watching downloads | Members | Cleared at sign-out; sealed for one account, so another account on the same phone cannot open them |
-| A removed or deleted video staying on phones | Creators, members | Each time Discover opens online, Yuhshi says which downloads the person may still watch; the rest go at once (deleted, removed, visibility changed, blocked) |
+| A removed or deleted video staying on phones | Creators, members | Each time Discover opens online, YuhShi says which downloads the person may still watch; the rest go at once (deleted, removed, visibility changed, blocked) |
 | Unexpected data costs | Members on mobile data | Wi-Fi only by default, size on the button before anything downloads; mobile data only by the person's choice in Settings > Videos |
 | Filling the phone | Members on small phones | 200 MB (50 MB on Lite) from the storage register, said in Settings > Videos; removed 30 days after last watched; Clear space removes them; waiting work is never touched |
 
@@ -154,10 +154,10 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A sudden loud video or voice note hurting ears or startling someone | Viewers, members with hearing aids | Every video and voice note is measured when it reaches Yuhshi (ITU-R BS.1770-4) and turned down to -14 LUFS in every player; with Even volume on (the default) sudden loud moments are softened too |
+| A sudden loud video or voice note hurting ears or startling someone | Viewers, members with hearing aids | Every video and voice note is measured when it reaches YuhShi (ITU-R BS.1770-4) and turned down to -14 LUFS in every player; with Even volume on (the default) sudden loud moments are softened too |
 | Quiet speech made worse by turning it up | Viewers | Nothing is ever turned up, so noise and hiss are never raised |
 | Music losing what makes it music | Creators | "Mainly music" on posting keeps the moment-to-moment part off; the overall turn-down still applies |
-| A saved or shared file blasting on another app | Viewers outside Yuhshi | Saved and shared files are turned down to -14 LUFS in the file; the audio logo sits 2 LU under the video, between -26 and -17 LUFS |
+| A saved or shared file blasting on another app | Viewers outside YuhShi | Saved and shared files are turned down to -14 LUFS in the file; the audio logo sits 2 LU under the video, between -26 and -17 LUFS |
 | A person who needs the full dynamics | Members | The moment-to-moment part can be turned off in Settings > Videos; the creator's own file is never changed for playback |
 
 ## Safety risk assessment (S1): Premium Fusion player (owner 2026-12-03)
@@ -183,7 +183,7 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Captions used to move people off Yuhshi (phone numbers, addresses, other apps, payment details) | Viewers | The server runs the same text check as titles and comments on every line, at posting and on every change; a refused line says why |
+| Captions used to move people off YuhShi (phone numbers, addresses, other apps, payment details) | Viewers | The server runs the same text check as titles and comments on every line, at posting and on every change; a refused line says why |
 | Captions that say something different from the video (misleading or hateful words added later) | Viewers, people in the video | Only the creator can write or change them; they are part of the video, so Report covers them and a removed video's captions can't be changed; deleting the video deletes them |
 | A translation shown as if the creator said it | Viewers, creators | Lines from a machine are labelled "Machine-made"; nothing is sent to outside caption or translation services; until Language Bridge models run on the phone, the second line appears only when the creator wrote it |
 | Captions covering safety controls | Viewers | Captions sit in the overlay's flow above the name and the action rail, never over Leave, Report or the safety buttons; at large text the overlay scrolls |
@@ -196,7 +196,7 @@ Accessibility: every editor control is a labelled button or field (keyboard, scr
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A creator's video copied and reposted elsewhere as someone else's | Creators | Others can save only when the creator ticks "Let people save this video" (off by default, changeable any time); every saved file carries the Yuhshi mark with the creator's @username and the closing, never off; reposts can be reported through copyright (W4 cases) |
+| A creator's video copied and reposted elsewhere as someone else's | Creators | Others can save only when the creator ticks "Let people save this video" (off by default, changeable any time); every saved file carries the YuhShi mark with the creator's @username and the closing, never off; reposts can be reported through copyright (W4 cases) |
 | Saving by people who shouldn't have the video | Creators, people in the video | The server hands the file only to the creator or, when allowed, to someone who may watch it: never blocked people, removed videos, "Only me" or connected-only videos to others |
 | Hidden data in saved files (location, device, account) | Creators, viewers | The phone paints a fresh MP4 frame by frame; nothing but the visible mark goes in it |
 | Creators feeling watched or ranked by saves | Creators, viewers | Saving adds no counts and nothing is kept about who saved |
@@ -211,10 +211,10 @@ Checked with `checks/l20.py` (discover-more, discover-post-saveable, discover-mi
 | --- | --- | --- |
 | Someone shares a video that isn't theirs | Creators, people in videos | Share out appears only on the member's own posted videos in Your videos; the server records a share only for the creator's own video that passed the checks |
 | A shared file carries location, device or account data | The member | The phone paints a fresh MP4 frame by frame; only the visible mark goes in |
-| The video is passed off as someone else's, or loses where it came from | Creators | The Yuhshi mark (Sequential Signature and the closing) is always on; @username on by default, off only for that share |
-| Yuhshi posting or reading anything on another platform | Members | Yuhshi never posts for the member and reads nothing back; the file goes to the phone's share sheet or the member's downloads; direct posting waits for each platform's review and stays off until then |
+| The video is passed off as someone else's, or loses where it came from | Creators | The YuhShi mark (Sequential Signature and the closing) is always on; @username on by default, off only for that share |
+| YuhShi posting or reading anything on another platform | Members | YuhShi never posts for the member and reads nothing back; the file goes to the phone's share sheet or the member's downloads; direct posting waits for each platform's review and stays off until then |
 | Tracking where people share | Members | The log keeps only the platform, shape and number of parts, never where it was posted or who saw it |
-| Burned-in captions covering the platform's buttons or the Yuhshi mark | Viewers elsewhere | Captions stay above the platform's safe zone and the mark's bottom places, keep to the middle column or drop the second language for that moment rather than cover the mark |
+| Burned-in captions covering the platform's buttons or the YuhShi mark | Viewers elsewhere | Captions stay above the platform's safe zone and the mark's bottom places, keep to the middle column or drop the second language for that moment rather than cover the mark |
 | A video too long for a platform failing to post | Members | Split into equal parts within that platform's limit, named in order; limits from the register, using the shorter figure where sources disagree |
 | Platforms not available in a country | Members | Platforms carry where they aren't available (TikTok in India), and the list follows the account country |
 | Phones without the encoder | Members | Share out shows only where files can be made, so there is no dead end |
@@ -238,7 +238,7 @@ The same pattern now runs through Your videos, Post a video, captions and Report
 | Change | Risk | What we do |
 | --- | --- | --- |
 | Your videos: Who can see it, captions, Share out, saving and Delete are in a Manage sheet; the card shows who can see the video in its first line | A creator can't find who sees their video | The first line of every card says who can see it; Manage is one tap away and the choice is first in the sheet. |
-| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, Yuhshi posts nothing). |
+| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, YuhShi posts nothing). |
 | The caption editor is a sheet with Add line and Save fixed at the bottom | Captions lost by closing the sheet | Close works like Cancel did before: nothing is saved until Save. |
 | Post a video: Post is fixed under the page | Posting by mistake | Post still needs a chosen video and every required choice; problems show right above the button. |
 | Report someone: the reasons open in a sheet | A reporter misses the urgent reasons or help | The sheet lists every reason with its hint, urgent ones first as before; the chosen reason, the urgent note and the help banner show on the form. The report still works offline. |

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Brand fingerprints for Yuhshi's image scan service (L26, W5).
+"""Brand fingerprints for YuhShi's image scan service (L26, W5).
 
 Renders the official logo masters from @yuhshi/brand (never redrawn) the ways someone might copy them into a
 profile or cover picture: each emblem centred on light, dark and brand backgrounds at two sizes, mirrored, and
 each full logo on a wide cover. Computes the PDQ fingerprint of each picture's drawn part (cropped to the logo, as the scanner does) and writes them to
 registers/image-scan.v1.json (brand.fingerprints). Pictures within the register's distance are held
-for a person (label "brand"), so nobody can look like an official Yuhshi account.
+for a person (label "brand"), so nobody can look like an official YuhShi account.
 
 Run after the brand masters change: python3 scripts/scan/brand-fingerprints.py
 """

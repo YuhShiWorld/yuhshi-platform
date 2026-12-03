@@ -143,7 +143,7 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
   );
 }
 
-/** Loads one list from Yuhshi with honest waiting, offline and error states. */
+/** Loads one list from YuhShi with honest waiting, offline and error states. */
 function useList<T>(path: string, pick: (d: Record<string, unknown>) => T) {
   const { session, snap } = useApp();
   const [data, setData] = useState<T | null>(null);

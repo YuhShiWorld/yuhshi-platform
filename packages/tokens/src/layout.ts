@@ -33,7 +33,7 @@ export const radius = {
 /** Minimum touch target (WCAG 2.5.5 / platform guidelines). Never smaller, at any icon size. */
 export const touchTarget = { min: 44, comfortable: 48 } as const;
 
-/** Icon sizes (Yuhshi UI icons are drawn on a 24 grid). */
+/** Icon sizes (YuhShi UI icons are drawn on a 24 grid). */
 export const iconSize = { sm: 20, md: 24, lg: 28, xl: 32 } as const;
 
 /** Stroke width of control borders and focus rings. */
@@ -60,7 +60,7 @@ export const motion = {
 } as const;
 
 /**
- * One control shape for the whole ecosystem (owner, 2026-12-01: "the same through the entire Yuhshi ecosystem").
+ * One control shape for the whole ecosystem (owner, 2026-12-01: "the same through the entire YuhShi ecosystem").
  * Every button, text box, username box and select in the app, staff console and public site uses these values,
  * so a box and the buttons beside it always share height, corners and edge. A field is its label (label.control),
  * the box, then its hint or error (meta.footnote), one fieldGap apart; fields and buttons in a form are groupGap apart.
@@ -80,7 +80,7 @@ export const control = {
 } as const;
 
 /**
- * The one rule for every shared part of Yuhshi (owner, 2026-12-01: "Everything in the entire Yuhshi ecosystem should
+ * The one rule for every shared part of YuhShi (owner, 2026-12-01: "Everything in the entire YuhShi ecosystem should
  * be styled from one rule so everything is the same where applicable"). The app (@yuhshi/ui), the staff console and
  * the public site draw each part only from these values (CSS variables --yh-<part>-<value> on the web). A part that
  * appears in more than one place never gets its own corners, padding or spacing; tests refuse it.

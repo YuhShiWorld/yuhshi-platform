@@ -1,6 +1,6 @@
 /**
- * @yuhshi/ui — Yuhshi component library (Android, iOS, web).
- * Built only from @yuhshi/tokens and Yuhshi UI icons.
+ * @yuhshi/ui — YuhShi component library (Android, iOS, web).
+ * Built only from @yuhshi/tokens and YuhShi UI icons.
  */
 export * from './theme';
 export * from './fonts';

@@ -38,7 +38,7 @@ export function replyAddress(token: string): string {
   return pattern.replace('(token)', token);
 }
 
-/** Builds the message exactly as it leaves Yuhshi (shared by every real provider). */
+/** Builds the message exactly as it leaves YuhShi (shared by every real provider). */
 export function render(email: OutgoingEmail): SentEmail {
   const { from, replyToken, antiPhishingWord, ...rest } = email;
   const sent: SentEmail = { ...rest, from: senderAddress(from) };

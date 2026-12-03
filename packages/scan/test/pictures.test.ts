@@ -81,7 +81,7 @@ describe('clean rebuild', () => {
   });
 });
 
-describe('Yuhshi image scan service', () => {
+describe('YuhShi image scan service', () => {
   const scanner = new YuhshiImageScanner(new MemoryFingerprintStore());
   const input = async (n: string, t: 'image/jpeg' | 'image/webp') => ({ original: fx(n), pixels: (await cleanRebuild(fx(n), t, 'cover')).upright });
 
@@ -102,7 +102,7 @@ describe('Yuhshi image scan service', () => {
     const listed = new YuhshiImageScanner(new MemoryFingerprintStore([{ list: 'yuhshi-confirmed', kind: 'pdq', value: (await pdq(p)).hash }]));
     expect(await listed.scan({ original: b, pixels: p })).toEqual(['child-sexual']);
   });
-  it('holds copies of the Yuhshi emblem for a person', async () => {
+  it('holds copies of the YuhShi emblem for a person', async () => {
     // A copy on a different background, at a different size, shrunk and saved as a low-quality JPEG.
     const b = fx('emblem-copy.jpg');
     expect(await scanner.scan({ original: b, pixels: await decode(b, 'image/jpeg') })).toContain('brand');

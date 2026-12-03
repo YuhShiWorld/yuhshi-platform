@@ -21,7 +21,7 @@ import { Page } from '../components/Chrome';
 import { Waiting } from '@yuhshi/ui';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
-// The Yuhshi and World tabs carry the photo and voice tools, so they load only when opened.
+// The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
 const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.YuhshiHome })));
 const WorldHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
@@ -51,7 +51,7 @@ const Username = lazy(() => import('./Username').then((m) => ({ default: m.Usern
 export interface Navigate {
   open(id: string): void;
   back(): void;
-  /** Goes to another tab's home, e.g. "Start a Yuhshi" at the end of a video set. */
+  /** Goes to another tab's home, e.g. "Start a YuhShi" at the end of a video set. */
   switchTo(tab: Tab): void;
 }
 
@@ -156,7 +156,7 @@ export function Shell() {
   const wide = useWide();
   const [notFound, setNotFound] = useState(() => platform.kind === 'web' && !screenForPath(platform.location.path()));
   const [state, setState] = useState<NavState>(() => {
-    // Continue where you left off: only when Yuhshi opens at its start, never over a link or typed address.
+    // Continue where you left off: only when YuhShi opens at its start, never over a link or typed address.
     const path = platform.location.path();
     const atStart = path === '/' || path === '/world' || path.startsWith('/signin');
     return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) : null) ?? navForPath(path) ?? initialNav();
@@ -178,7 +178,7 @@ export function Shell() {
   const here = current(state);
   // Page head: the browser tab says which screen this is (signed-in screens are never indexed).
   useEffect(() => {
-    platform.setTitle(notFound ? `${w.t('notFound.title')} · Yuhshi` : `${w.t(TITLE_KEYS[here]!)} · Yuhshi`);
+    platform.setTitle(notFound ? `${w.t('notFound.title')} · YuhShi` : `${w.t(TITLE_KEYS[here]!)} · YuhShi`);
   }, [here, notFound, platform, w, hidden]);
   useEffect(() => {
     if (notFound) return;

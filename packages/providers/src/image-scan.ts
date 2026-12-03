@@ -1,8 +1,8 @@
 /**
- * Yuhshi's own image scan (Master Blueprint L26; Yuhshi Image Upload Criteria Framework section 4).
- * Owner rule 2026-12-01: Yuhshi scans every picture itself. This interface is Yuhshi's scan service on its
+ * YuhShi's own image scan (Master Blueprint L26; YuhShi Image Upload Criteria Framework section 4).
+ * Owner rule 2026-12-01: YuhShi scans every picture itself. This interface is YuhShi's scan service on its
  * own servers (W5): open, licence-checked models and readers, and child-safety fingerprint matching run by
- * Yuhshi. No implementation may send a picture, or anything taken from it, outside Yuhshi.
+ * YuhShi. No implementation may send a picture, or anything taken from it, outside YuhShi.
  */
 export type ImageLabel =
   | 'nudity'

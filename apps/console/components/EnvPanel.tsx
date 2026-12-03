@@ -292,7 +292,7 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
           {unplugAsk ? (
             <>
               <p role="alert">
-                Unplug {c.name} {env === 'test' ? 'test' : 'live'}? Its keys are removed from Yuhshi and every country is switched off at once.
+                Unplug {c.name} {env === 'test' ? 'test' : 'live'}? Its keys are removed from YuhShi and every country is switched off at once.
               </p>
               <div className="row">
                 <button type="button" className="button danger" onClick={() => void unplug()} disabled={busy !== null} aria-busy={busy === 'unplug'}>

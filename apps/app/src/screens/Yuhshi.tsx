@@ -16,7 +16,7 @@ import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton,
 import type { Navigate } from './Shell';
 
 /**
- * The Yuhshi tab (Master Blueprint sections 7, 8, 9, 20; registers/exchanges.v1.json): ask for a Yuhshi, take your
+ * The YuhShi tab (Master Blueprint sections 7, 8, 9, 20; registers/exchanges.v1.json): ask for a YuhShi, take your
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
@@ -315,7 +315,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 own={t.by === 'me'}
                 canSave={t.by === 'me' || Boolean(t.saveOk)}
                 // The saved copy carries only the saver's own @username; the bridge runs from the person who asked for
-                // the Yuhshi to the person who accepted (owner, 2026-12-03).
+                // the YuhShi to the person who accepted (owner, 2026-12-03).
                 username={snap.me?.username ?? null}
                 codes={(x.role === 'asker' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
               />
@@ -519,7 +519,7 @@ export function WorldHome({ nav }: { nav: Navigate }) {
 
 const FEEDBACK = exchanges.feedback.options;
 
-/** Private feedback after a Yuhshi (section 20): only Yuhshi sees it; never a rating. */
+/** Private feedback after a YuhShi (section 20): only YuhShi sees it; never a rating. */
 function FeedbackBox({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const { w, session, snap } = useApp();
   const [chosen, setChosen] = useState<Set<string>>(new Set());

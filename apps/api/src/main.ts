@@ -19,7 +19,7 @@ const ff = await ffmpegBuild();
 if (production && !ff.allowed) throw new Error(ff.available ? `This FFmpeg build is not allowed (G10): built with ${ff.refused.join(', ')}. Use an LGPL build.` : 'FFmpeg is required for video turns (L27).');
 const db = url ? postgresDb(url) : await pgliteDb();
 await migrate(db);
-// Yuhshi's own image scan service (L26): every picture is checked on Yuhshi's servers, never by an outside service.
+// YuhShi's own image scan service (L26): every picture is checked on YuhShi's servers, never by an outside service.
 const imageScan = new YuhshiImageScanner(dbFingerprintStore(db));
 const awaiting = scanAwaiting(imageScan);
 if (production && awaiting.length) throw new Error(`The image scan service does not yet cover: ${awaiting.join(', ')} (registers/image-scan.v1.json, awaiting).`);

@@ -5,7 +5,7 @@ import { imageScan } from '@yuhshi/registers/scan';
 /**
  * Fingerprint lists in the database (Image Upload Criteria Framework, check 9). Holds fingerprints only, never
  * pictures, and never says whose picture matched. Lists are the child-protection bodies' (added when CruxOmni
- * Group's access is granted) and Yuhshi's own confirmed cases.
+ * Group's access is granted) and YuhShi's own confirmed cases.
  */
 export function dbFingerprintStore(db: Db): FingerprintStore {
   return {

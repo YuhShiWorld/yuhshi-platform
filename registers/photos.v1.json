@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Master Blueprint L26 and the Yuhshi Image Upload Criteria Framework (https://claude.ai/artifact/U7jNHVoKmig72JmHmmAX23, adapted 2026-12-01 from LynkOmni's). Owner rule 2026-12-01: Yuhshi scans every picture itself, on the phone and on its own servers; no picture is ever sent to an outside scanning service.",
+  "source": "Master Blueprint L26 and the YuhShi Image Upload Criteria Framework (https://claude.ai/artifact/U7jNHVoKmig72JmHmmAX23, adapted 2026-12-01 from LynkOmni's). Owner rule 2026-12-01: YuhShi scans every picture itself, on the phone and on its own servers; no picture is ever sent to an outside scanning service.",
   "kinds": {
     "profile": {
       "who": "member",
@@ -17,7 +17,7 @@
         512
       ],
       "count": 1,
-      "placeholder": "Yuhshi avatar or initials on the person's hue",
+      "placeholder": "YuhShi avatar or initials on the person's hue",
       "types": [
         "image/png",
         "image/jpeg",
@@ -25,7 +25,7 @@
       ]
     },
     "cover": {
-      "who": "member or Yuhshi Org",
+      "who": "member or YuhShi Org",
       "shape": "wide",
       "aspect": "3:1",
       "minSidePx": 600,
@@ -37,7 +37,7 @@
         1200
       ],
       "count": 1,
-      "placeholder": "Yuhshi cover, or the hue with an Orbit line",
+      "placeholder": "YuhShi cover, or the hue with an Orbit line",
       "safeArea": {
         "sides": 0.12,
         "topBottom": 0.18
@@ -49,7 +49,7 @@
       ]
     },
     "exchange": {
-      "who": "member, in a Yuhshi",
+      "who": "member, in a YuhShi",
       "shape": "portrait to landscape",
       "aspect": "3:4",
       "maxWideAspect": 1.3334,
@@ -63,7 +63,7 @@
         1280
       ],
       "count": 1,
-      "placeholder": "\"Checking\" until Yuhshi's own scan decides; only the two people in the exchange ever see it",
+      "placeholder": "\"Checking\" until YuhShi's own scan decides; only the two people in the exchange ever see it",
       "types": [
         "image/png",
         "image/jpeg",
@@ -71,7 +71,7 @@
       ]
     },
     "logo": {
-      "who": "Yuhshi Org",
+      "who": "YuhShi Org",
       "shape": "rounded square",
       "aspect": "1:1",
       "maxWideAspect": 4,
@@ -86,7 +86,7 @@
         512
       ],
       "count": 1,
-      "placeholder": "the Org's initials on its colour with its name beside it, never the Yuhshi emblem",
+      "placeholder": "the Org's initials on its colour with its name beside it, never the YuhShi emblem",
       "types": [
         "image/png",
         "image/jpeg",
@@ -94,7 +94,7 @@
       ]
     },
     "listing": {
-      "who": "seller, teacher, host or Yuhshi Org",
+      "who": "seller, teacher, host or YuhShi Org",
       "shape": "square",
       "aspect": "1:1",
       "minSidePx": 320,
@@ -140,9 +140,9 @@
   ],
   "metadata": "Location and device data are removed on the phone; the server removes any that remain before storing.",
   "checks": {
-    "scannedBy": "Yuhshi: on the phone (early hint, never decides) and on Yuhshi's own servers (decides). Never an outside service.",
-    "models": "Open models and readers under MIT, Apache 2.0 or BSD licences (G10), run on Yuhshi's servers; versions recorded.",
-    "childSafetyHashes": "Known child-abuse material matched by Yuhshi against fingerprint lists from the child-protection bodies that issue them (for example NCMEC, IWF); pictures are never sent to them.",
+    "scannedBy": "YuhShi: on the phone (early hint, never decides) and on YuhShi's own servers (decides). Never an outside service.",
+    "models": "Open models and readers under MIT, Apache 2.0 or BSD licences (G10), run on YuhShi's servers; versions recorded.",
+    "childSafetyHashes": "Known child-abuse material matched by YuhShi against fingerprint lists from the child-protection bodies that issue them (for example NCMEC, IWF); pictures are never sent to them.",
     "order": [
       "file-type",
       "hidden-content",
@@ -223,7 +223,7 @@
       }
     },
     "partnerDown": "the picture waits as Checking and is never shown unchecked",
-    "service": "Yuhshi's image scan service: its models, readers, thresholds and fingerprint lists are in registers/image-scan.v1.json (server only)."
+    "service": "YuhShi's image scan service: its models, readers, thresholds and fingerprint lists are in registers/image-scan.v1.json (server only)."
   },
   "accepted": {
     "types": [

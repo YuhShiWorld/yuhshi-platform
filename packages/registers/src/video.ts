@@ -1,4 +1,4 @@
-// Yuhshi Video (Master Blueprint L28): YuhGlints, YuhYarns and YuhLessons. Its own entry point so the app's first
+// YuhShi Video (Master Blueprint L28): YuhGlints, YuhYarns and YuhLessons. Its own entry point so the app's first
 // download stays small: video screens load it when they open.
 import videoRegister from '../../../registers/video.v1.json';
 

@@ -1,4 +1,4 @@
-# @yuhshi/api — the Yuhshi API
+# @yuhshi/api — the YuhShi API
 
 One modular monolith (Technical Architecture). Modules: platform, identity, sync so far; social, safety, economy and money follow. Modules talk through the event log, never through each other's tables.
 
@@ -17,7 +17,7 @@ Entry point: `src/main.ts` (`DATABASE_URL` for PostgreSQL; without it a temporar
 ## Safety risk assessment (S1)
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Account enumeration through sign-in | Members whose use of Yuhshi is private | Same answer for every email; no "account not found" |
+| Account enumeration through sign-in | Members whose use of YuhShi is private | Same answer for every email; no "account not found" |
 | Stolen database gives access | Every member | Only SHA-256 hashes of links and sessions are stored |
 | Sign-in email flooding | Anyone's inbox | 5 links per hour per address; links expire in 15 minutes and work once |
 | Devices forging stamps, payments, moderation or age checks | Everyone relying on fair stamps, money and safety | Devices may send only device-origin events; everything else refused as `forbidden` |
@@ -35,7 +35,7 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Gifts to or from someone under 18 | Children | Giver and recipient must both have passed the age check; receiving can only be turned on after it |
 | Unwanted gifts | Members who blocked someone or don't want gifts | Refused across a block either way; receiving is off until the member turns it on |
 | Overspending | Givers | Monthly limit (gentle $100 default for new accounts), raised limits wait 24 hours, cooling-off, self-pause of 1 to 12 months that can't be shortened, $1,000 a day and $2,000 unused, confirm from $20 |
-| Fraud and money laundering (self-gifting, linked accounts, shared device or card, circles, spikes, stolen cards) | Everyone, and Yuhshi's partners | Signals hold the gift for 60 days and send it to a person (`gift_reviews`); never refused by a machine alone; new-account limits |
+| Fraud and money laundering (self-gifting, linked accounts, shared device or card, circles, spikes, stolen cards) | Everyone, and YuhShi's partners | Signals hold the gift for 60 days and send it to a person (`gift_reviews`); never refused by a machine alone; new-account limits |
 | Asking for gifts | Members being pressured | Asking phrases flagged for a person to review (rule no-scams); never punished automatically |
 | Restricted accounts using Giving | Members a decision protects | Active limit, suspension or removal stops giving, receiving and buying |
 
@@ -43,26 +43,26 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
 | A photo gives away where someone lives | Members | Location and device data removed on the phone; the server then rebuilds every picture from its pixels as fresh WebP (W5), so no metadata, colour profile or hidden chunk can survive (earlier: JPEG APP1–APP15 and comments; WebP EXIF and XMP) before storing |
-| Sexual, violent or hateful pictures, or contact and payment details to move people off Yuhshi | Everyone who sees profiles | Scanned by Yuhshi itself before anyone else sees it (never an outside service); refused pictures deleted at once with the reason and rule; children, violence, weapons, drugs, brands, copies and doubt held for a person; never shown unchecked when the scan service is down |
-| Hidden or harmful files (SVG scripts, files with data after the picture, moving pictures, oversized decodes) | Everyone, and Yuhshi's servers | Type read from the bytes, never the name; data after the picture, animation and over 36 megapixels refused; size and shape checked per kind |
-| Child sexual abuse material | Children | Kept out of view at once, stored under a restricted key only as the law requires, sent to the urgent queue; the account can't add pictures while a person reviews; matched by Yuhshi against fingerprint lists, never by sending pictures out |
+| Sexual, violent or hateful pictures, or contact and payment details to move people off YuhShi | Everyone who sees profiles | Scanned by YuhShi itself before anyone else sees it (never an outside service); refused pictures deleted at once with the reason and rule; children, violence, weapons, drugs, brands, copies and doubt held for a person; never shown unchecked when the scan service is down |
+| Hidden or harmful files (SVG scripts, files with data after the picture, moving pictures, oversized decodes) | Everyone, and YuhShi's servers | Type read from the bytes, never the name; data after the picture, animation and over 36 megapixels refused; size and shape checked per kind |
+| Child sexual abuse material | Children | Kept out of view at once, stored under a restricted key only as the law requires, sent to the urgent queue; the account can't add pictures while a person reviews; matched by YuhShi against fingerprint lists, never by sending pictures out |
 | Stalking and scraping | Members | Seen by connected people by default (or everyone, or only me); never across a block; signed-in only, so never signed-out visitors, search engines or YuhAPI; `noindex, noimageindex`, `private, no-store` |
 | Probing whether someone has a photo | Members | A photo you may not see answers exactly like a missing one |
 | Old photos lingering | Members | Replaced, refused and removed pictures are deleted, file and row; photos never enter the event log |
 | Photos used for face recognition, matching or age checks | Members | Never: the scan returns labels only, and nothing else reads photos (registers/photos.v1.json `never`) |
 
-### Yuhshi's image scan service (L26, W5)
+### YuhShi's image scan service (L26, W5)
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Pictures or anything taken from them leave Yuhshi | Members | Every check runs inside Yuhshi's API (`@yuhshi/scan`): open models and readers shipped in their packages, nothing downloaded or sent at run time (tested with the network cut) |
+| Pictures or anything taken from them leave YuhShi | Members | Every check runs inside YuhShi's API (`@yuhshi/scan`): open models and readers shipped in their packages, nothing downloaded or sent at run time (tested with the network cut) |
 | Something inside the uploaded file survives (metadata, scripts, polyglot data, colour-profile tricks) | Members and viewers | Only clean WebP rebuilt from pixels is stored and served; the upload is kept privately until the scan decides, then deleted (or kept as received only as evidence where the law requires) |
 | Known child sexual abuse material uploaded again, resized or re-saved | Children | MD5, SHA-1 and PDQ fingerprints matched against lists before any other check (distance 31, PDQ quality 50); a match stops everything and goes to the urgent queue; NCMEC and IWF lists added once CruxOmni Group's access is granted (owner) |
 | A scan service failure shows pictures unchecked | Everyone | Never shown while Checking; an 8-second limit, then the picture waits and is scanned again every minute |
-| Phone numbers, payment handles or ID numbers written on a picture | Members pulled off Yuhshi, or exposing themselves | Text read with Tesseract on Yuhshi's server (words below 60% confidence ignored); phone, email, web addresses, other apps, cards (Luhn), IBAN, UPI, cashtags, SSN, Aadhaar and CPF found; the words are never stored or logged |
-| Fake official accounts using the Yuhshi emblem or logo | Members trusting a fake "Yuhshi" | Copies are compared on their drawn part against fingerprints of the official masters (any size, position or plain background); held for a person |
+| Phone numbers, payment handles or ID numbers written on a picture | Members pulled off YuhShi, or exposing themselves | Text read with Tesseract on YuhShi's server (words below 60% confidence ignored); phone, email, web addresses, other apps, cards (Luhn), IBAN, UPI, cashtags, SSN, Aadhaar and CPF found; the words are never stored or logged |
+| Fake official accounts using the YuhShi emblem or logo | Members trusting a fake "YuhShi" | Copies are compared on their drawn part against fingerprints of the official masters (any size, position or plain background); held for a person |
 | Sexual content | Everyone | Open model (NSFWJS MobileNetV2, MIT): clear cases refused, doubtful ones held for a person; thresholds tuned with the trust-and-safety partner before the launch gate |
 | Wrong refusals of ordinary pictures | Members | Only clear results refuse; doubt goes to a person; every decision records the checks and versions behind it (`scanned_by`) so it can be explained and appealed |
-| Checks Yuhshi cannot run yet (violence, weapons, gore, drugs, hate symbols, children in pictures, copied photos) | Everyone | Listed in `registers/image-scan.v1.json` (`awaiting`); production does not start while any label is uncovered (W5.2 adds the models) |
+| Checks YuhShi cannot run yet (violence, weapons, gore, drugs, hate symbols, children in pictures, copied photos) | Everyone | Listed in `registers/image-scan.v1.json` (`awaiting`); production does not start while any label is uncovered (W5.2 adds the models) |
 | Fingerprint lists exposing members | Members | Lists hold fingerprints only, never pictures or who uploaded them; only the register's lists are accepted, malformed values refused |
 
 
@@ -75,10 +75,10 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Law-enforcement or emergency requests leaking member data | Members, real names above all (L19) | Legal reviewers only; outcomes limited to disclosure with valid legal process, emergency disclosure, asking for process or refusing; every disclosure recorded |
 | Urgent mail waiting in a queue | People at risk | Words like child, threat, self-harm and emergency put mail in the urgent queue with a due time of at most 4 hours |
 | Reviewers deciding about themselves or seeing what their role does not need | Members, staff | Nobody sees or decides a case about themselves or one they filed; safety reviewers never open legal cases and the other way round |
-| Usernames posing as Yuhshi or a trademark | Members trusting a fake | Look-alike names wait for a person; a trademark claim can hold a username so nobody else can take it |
+| Usernames posing as YuhShi or a trademark | Members trusting a fake | Look-alike names wait for a person; a trademark claim can hold a username so nobody else can take it |
 | Case data kept too long | Senders, members | Each kind has a keeping period in `registers/cases.v1.json`; decided cases are deleted when it ends unless a decision, a withheld photo or a held name still needs them |
 
-## Safety risk assessment (S1): a Yuhshi, stamps and Mutual Yes (W6.1)
+## Safety risk assessment (S1): a YuhShi, stamps and Mutual Yes (W6.1)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Harmful or private pictures sent in a Yuhshi | Members | Exchange photos use the same intake as profile photos: type from the bytes, nothing hidden or moving, size and shape, a clean rebuild, then Yuhshi's own scan; the other person sees a photo only once it is shown; held and refused photos stay "Checking" for them |
+| Harmful or private pictures sent in a YuhShi | Members | Exchange photos use the same intake as profile photos: type from the bytes, nothing hidden or moving, size and shape, a clean rebuild, then YuhShi's own scan; the other person sees a photo only once it is shown; held and refused photos stay "Checking" for them |
 | Photos reaching anyone else | Members | Only the two people in the exchange can open a photo or voice note; never across a block; never in the event log, search, YuhAPI or public pages |
 | Voice notes carrying abuse | Members | Voice notes are reportable like everything else; only the two people can play them; kept under the 90-day media rule unless both keep them |
 | Files with hidden data | Members | Photos are rebuilt from pixels on the server; voice notes are recorded fresh on the phone and refused unless the bytes are WebM, Ogg or MP4 audio, within the size limit |
@@ -106,21 +106,21 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Harmful video sent in a Yuhshi | Members | A video stays "Checking" until frames sampled from it (the first, one a second and every scene change, up to 240) each pass Yuhshi's own image scan with the same labels and decisions as photos; any frame refused refuses the video and deletes it; any frame held holds it; the other person never sees a video before it is shown. Production does not start while the scan register still lists labels awaiting a model (W5.2) |
+| Harmful video sent in a YuhShi | Members | A video stays "Checking" until frames sampled from it (the first, one a second and every scene change, up to 240) each pass YuhShi's own image scan with the same labels and decisions as photos; any frame refused refuses the video and deletes it; any frame held holds it; the other person never sees a video before it is shown. Production does not start while the scan register still lists labels awaiting a model (W5.2) |
 | Child-safety material | Children, members | A child-safety match escalates: the file is kept out of view only as evidence, never removed by the 90-day rule, and the account's picture and video uploads pause until a person reviews |
 | Location or device data in a phone video | Members | The server keeps only a clean copy: the first picture and sound streams, with every tag, title, chapter, location, device and encoder name removed (tested with a video carrying a location) |
-| Malformed files attacking the server | Yuhshi, members | The type comes from the bytes (MP4 or WebM only); FFmpeg runs as a separate program with no shell, its own private folder, only local files allowed (no network or references to other files), a 60-second limit and an output size cap; nothing is encoded on the server |
+| Malformed files attacking the server | YuhShi, members | The type comes from the bytes (MP4 or WebM only); FFmpeg runs as a separate program with no shell, its own private folder, only local files allowed (no network or references to other files), a 60-second limit and an output size cap; nothing is encoded on the server |
 | Videos reaching anyone else | Members | Only the two people in the exchange can watch it, the owner while it is checked and the other person once shown; never across a block; never in the event log, search, YuhAPI or public pages |
-| Very long or heavy uploads | Members on slow data, Yuhshi | At most 3 minutes and 32 MB, 240 to 1920 px; the app makes videos smaller first (720p on Lite) and sends them through the outbox |
+| Very long or heavy uploads | Members on slow data, YuhShi | At most 3 minutes and 32 MB, 240 to 1920 px; the app makes videos smaller first (720p on Lite) and sends them through the outbox |
 | Sign language treated as silence | Deaf and hard-of-hearing members | A signed video turn is marked as signed for the other person, so the app never asks for sound or captions on it |
-| A copyleft program in the phone apps | Yuhshi | FFmpeg is LGPL, unchanged and server only (G10); the server refuses to start in production with a build that has GPL or non-free parts |
+| A copyleft program in the phone apps | YuhShi | FFmpeg is LGPL, unchanged and server only (G10); the server refuses to start in production with a build that has GPL or non-free parts |
 
 ## Safety risk assessment (S1): YuhGlints and YuhYarns (L28, W6)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Harmful videos reaching people | Members, children | Posting needs both names and the age check; every copy sent (the main and the smaller copy, which could show something else) is cleaned and its frames pass Yuhshi's own image scan before anyone else sees it; anything refused is removed with the Community Guideline named; anything held waits for a person |
-| A new or bought account flooding Everyone with harmful videos | Members | A person looks at the first 3 videos an account posts to Everyone on Yuhshi, including a video opened to Everyone later, before anyone else sees them |
+| Harmful videos reaching people | Members, children | Posting needs both names and the age check; every copy sent (the main and the smaller copy, which could show something else) is cleaned and its frames pass YuhShi's own image scan before anyone else sees it; anything refused is removed with the Community Guideline named; anything held waits for a person |
+| A new or bought account flooding Everyone with harmful videos | Members | A person looks at the first 3 videos an account posts to Everyone on YuhShi, including a video opened to Everyone later, before anyone else sees them |
 | Child-safety material | Children | A match is kept out of view only as evidence, the owner sees no tip-off, and the account's picture and video uploads pause until a person reviews |
 | Removing the wrong video | Creators | The owner sees why, can ask once for a person to look again, and the files are kept out of view for 30 days for that, then deleted |
 | Contact through comments (grooming, scams, unsolicited private messages) | Members, young adults | Comments need the age check, never open a private message, refuse phone numbers, addresses, other apps and payment details (also in titles and descriptions), follow the creator's choice (everyone, connected people or off), can be held for the creator's approval, and are never shown across a block |
@@ -129,13 +129,13 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Blocked people finding each other | Members | Blocks either way remove videos from sets, profiles, comments, keep-up lists and reactions |
 | Words in the permanent log | Members | Titles, descriptions, comments, reactions' targets and who someone keeps up with never enter the event log; deleting a video removes its files, words, comments, reactions and history at once |
 | Too much data on mobile data | Members on slow or paid data | The app shows each video's size first and asks for the smaller copy under Data Saver (the default); the server never sends a size the player did not ask for |
-| Malformed files attacking the server | Yuhshi | The same intake as video turns (type from the bytes, FFmpeg with no shell, private folder, local files only, time and size limits); files sent but never posted are deleted after 24 hours |
+| Malformed files attacking the server | YuhShi | The same intake as video turns (type from the bytes, FFmpeg with no shell, private folder, local files only, time and size limits); files sent but never posted are deleted after 24 hours |
 
 ## Safety risk assessment (S1): Even volume measurement (owner 2026-12-03)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A crafted sound file attacking the measurement | Yuhshi | Measured with the same locked-down FFmpeg as the frame check (file protocol only, demuxer named from the bytes, time and size limits); a file that can't be read is simply not turned down |
+| A crafted sound file attacking the measurement | YuhShi | Measured with the same locked-down FFmpeg as the frame check (file protocol only, demuxer named from the bytes, time and size limits); a file that can't be read is simply not turned down |
 | Keeping more than needed about a person's voice | Members | Only the file's overall level and a coarse level every half second (whole LUFS) are kept, on the file's own row, and go when the file goes |
 | Different players playing the same file at different levels | Viewers | One measure (@yuhshi/loudness) on the server, the web app and phones |
 
@@ -145,9 +145,9 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | --- | --- | --- |
 | Someone taking over an account with a stolen code (SIM swap, phished email) | Members | A phone or email code is never the only proof for recovery, payouts or a risky sign-in; codes work for 10 minutes and 5 tries; recovery by codes needs both the email and the phone code, then waits 24 hours while the account's own email is told and its devices can stop it |
 | Guessing passwords or codes | Members | Growing waits after 5 wrong tries (1, 5, 15, then 60 minutes), never a wipe; passwords of 15+ characters with common ones refused; one answer for a wrong password and for an account that does not exist |
-| Learning who uses Yuhshi, or someone's number | Members | Every start answers the same whether or not the account exists (decoy requests look real); phone numbers are sealed and found by a keyed hash; only the last two digits are shown, and only to the owner; numbers never enter the event log, are never searchable and never used to find contacts |
+| Learning who uses YuhShi, or someone's number | Members | Every start answers the same whether or not the account exists (decoy requests look real); phone numbers are sealed and found by a keyed hash; only the last two digits are shown, and only to the owner; numbers never enter the event log, are never searchable and never used to find contacts |
 | A copied database giving working passwords or codes | Members | Passwords kept only as Argon2id hashes; recovery and backup codes, sign-in codes and links only as SHA-256 hashes; where a code went is sealed and cleared once used |
-| Text-message cost and abuse | Yuhshi, members | At most 3 text codes a day per number; email offered first; text messages only for codes and chosen basic-phone features, never reminders or marketing |
+| Text-message cost and abuse | YuhShi, members | At most 3 text codes a day per number; email offered first; text messages only for codes and chosen basic-phone features, never reminders or marketing |
 | Getting locked out for good | Members | Every account keeps a passkey, a password or Google, Microsoft or Apple, plus a recovery code and 10 backup codes; the last strong way in cannot be removed; Can't sign in? offers another device, codes, Passport Friends, email and phone codes, or an ID check |
 | A recovery by the wrong person | Members | Passport Friends are only people who both keep in touch (never across a block), 2 of 3 must approve after Confirm it's you, any friend can say "not them"; waits of 24 or 72 hours with the owner warned; after any recovery every other device is signed out and 24 hours restrict changes to ways in, money and Passport Friends |
 | A friend pressured into approving | Members | The friend sees only who asked, never how or from where; approving needs Confirm it's you; saying "not them" ends the request at once |
@@ -156,7 +156,7 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Safety tools slowed down | Members in danger | Report, block, Leave, Quick hide, Get help now, stopping a recovery and pausing the account are never behind Confirm it's you or the restricted hours |
 | Minors signing up | Minors | The birth date is checked and never stored; under 18, the unfinished account is removed with nothing kept but that an account was made; contact still waits for the age check (L4) |
 | Money without receipts or a way back | Members | Buying, gifts and payouts need a confirmed email and a confirmed phone number; receipts go to the email |
-| ID details kept | Members | The identity partner (Incode, or Smile ID where it is switched on) checks the ID and a live selfie; Yuhshi compares the name on the ID with the account's real name in memory and keeps only yes or no; the real name is never sent to the partner; Yuhshi keeps no document, selfie, number or birth date, and clears the partner's reference once answered |
+| ID details kept | Members | The identity partner (Incode, or Smile ID where it is switched on) checks the ID and a live selfie; YuhShi compares the name on the ID with the account's real name in memory and keeps only yes or no; the real name is never sent to the partner; YuhShi keeps no document, selfie, number or birth date, and clears the partner's reference once answered |
 | A partner's session token or a forged result | Members | The partner's reference is sealed at rest (AES-GCM, key in the vault) and cleared once answered; Smile ID results count only from its signed callback, checked with the partner's key in constant time; unknown or finished requests are acknowledged and ignored |
 | Learning who has an account from a partner gap | Members | Whether the ID check is offered depends only on the country chosen on the device, before any account is looked up; a text or ID check that cannot be started for a real account answers exactly like an unknown account |
-| A code sent through an untested or wrong partner | Members, Yuhshi | Text messages and ID checks go only through partners switched on for the country after a passing test, in the provider directory's order (Infobip, then Africa's Talking, then Twilio); keys come from the vault each time; if one fails the next is tried; if none can send, the code is removed and the person is told plainly |
+| A code sent through an untested or wrong partner | Members, YuhShi | Text messages and ID checks go only through partners switched on for the country after a passing test, in the provider directory's order (Infobip, then Africa's Talking, then Twilio); keys come from the vault each time; if one fails the next is tried; if none can send, the code is removed and the person is told plainly |

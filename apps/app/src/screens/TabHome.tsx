@@ -9,7 +9,7 @@ const ICONS: Record<Exclude<Tab, 'profile'>, IconName> = { world: 'passport', di
 
 /**
  * A tab home before its features open: what will appear here, honestly. Where the person's country is not
- * open yet, the register's "country not open yet" state says so (Placeholder Framework, Yuhshi kinds).
+ * open yet, the register's "country not open yet" state says so (Placeholder Framework, YuhShi kinds).
  */
 export function TabHome({ tab, top }: { tab: Exclude<Tab, 'profile'>; top?: ReactNode }) {
   const { w, country } = useApp();

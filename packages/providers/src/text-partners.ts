@@ -30,7 +30,7 @@ async function answer(partner: string, res: { ok: boolean; status: number; json(
   try {
     return ((await res.json()) ?? {}) as Record<string, unknown>;
   } catch {
-    throw new TextNotSent(partner, 'The partner sent an answer Yuhshi could not read.');
+    throw new TextNotSent(partner, 'The partner sent an answer YuhShi could not read.');
   }
 }
 
@@ -94,7 +94,7 @@ export function twilioText(creds: { accountSid: string; authToken: string; messa
   };
 }
 
-/** The adapter for a connector id, or undefined when Yuhshi has none for it. */
+/** The adapter for a connector id, or undefined when YuhShi has none for it. */
 export function textPartner(connector: string, creds: Record<string, string>, fetch: PostFetch): TextMessageProvider | undefined {
   if (connector === 'infobip') return infobipText({ apiKey: creds.apiKey!, baseUrl: creds.baseUrl!, ...(creds.sender ? { sender: creds.sender } : {}) }, fetch);
   if (connector === 'africas-talking') return africasTalkingText({ username: creds.username!, apiKey: creds.apiKey! }, fetch);

@@ -10,7 +10,7 @@
     "test": "vitest run",
     "build": "tsc -p tsconfig.json --noEmit"
   },
-  "description": "Yuhshi database: migrations, append-only hash-chained event store, PostgreSQL and PGlite adapters.",
+  "description": "YuhShi database: migrations, append-only hash-chained event store, PostgreSQL and PGlite adapters.",
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
     "@yuhshi/contracts": "workspace:*",

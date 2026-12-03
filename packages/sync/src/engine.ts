@@ -8,7 +8,7 @@ export type WaitingChoice = 'send-first' | 'keep-locked' | 'discard';
 export type DraftChoice = 'keep' | 'clear';
 
 export interface SignOutCheck {
-  /** Changes not yet sent to Yuhshi. */
+  /** Changes not yet sent to YuhShi. */
   waiting: number;
   drafts: number;
   /** Plain words for the sign-out screen. */

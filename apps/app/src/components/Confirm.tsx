@@ -1,6 +1,6 @@
 /**
  * "Confirm it's you" (Sign-Up and Sign-In Framework): before a sensitive change, the person proves it is them with a
- * passkey, their password, or a code by email or text. Any screen calls `withConfirm(action)`: when Yuhshi answers
+ * passkey, their password, or a code by email or text. Any screen calls `withConfirm(action)`: when YuhShi answers
  * "confirmNeeded", this sheet opens, and the action runs again once confirmed. Never used for Report, Block, Leave,
  * Quick hide or Get help now.
  */
@@ -22,7 +22,7 @@ export function askConfirm(): Promise<boolean> {
   return new Promise((resolve) => (listener ? listener({ resolve }) : resolve(false)));
 }
 
-/** Runs an action; if Yuhshi asks for "Confirm it's you", asks the person, then runs it once more. */
+/** Runs an action; if YuhShi asks for "Confirm it's you", asks the person, then runs it once more. */
 export async function withConfirm<T>(run: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
   const first = await run();
   if (first.ok || first.code !== 'confirmNeeded') return first;

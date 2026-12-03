@@ -1,5 +1,5 @@
 /**
- * Storage in Settings: what Yuhshi keeps on this device against the storage register's budgets (lighter
+ * Storage in Settings: what YuhShi keeps on this device against the storage register's budgets (lighter
  * on Lite), and every change still waiting, with its honest status and, when needed, why and what to do.
  */
 import { useEffect, useState } from 'react';
@@ -77,7 +77,7 @@ export function Storage() {
                 {op.state === 'failed' ? (
                   <Text variant="body.secondary" tone="secondary">{w.t('storage.retrying')}</Text>
                 ) : op.message ? (
-                  // The reason Yuhshi gave, so the person knows what to do before trying again.
+                  // The reason YuhShi gave, so the person knows what to do before trying again.
                   <Text variant="body.secondary" tone="secondary">{op.message}</Text>
                 ) : null}
               </View>

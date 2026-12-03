@@ -1,6 +1,6 @@
 /**
  * Choose or change your username (Username and Handle Framework): the one handle box, checked on the device as you
- * type with the shared rules, then with Yuhshi for names already taken, with one reason and three suggestions.
+ * type with the shared rules, then with YuhShi for names already taken, with one reason and three suggestions.
  */
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';

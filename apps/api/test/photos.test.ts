@@ -1,4 +1,4 @@
-/** Profile and cover photos (L26, W4, W5): rebuilt clean, checked by Yuhshi before anyone sees them, who sees them, deleted when replaced. */
+/** Profile and cover photos (L26, W4, W5): rebuilt clean, checked by YuhShi before anyone sees them, who sees them, deleted when replaced. */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -330,7 +330,7 @@ describe('photos on the server', () => {
   });
 });
 
-describe('Yuhshi’s own scan service in the API', () => {
+describe('YuhShi’s own scan service in the API', () => {
   it('matches fingerprint lists kept in the database, and refuses unknown lists or malformed values', async () => {
     const scan = new YuhshiImageScanner(dbFingerprintStore(db));
     const real = await buildServer({
