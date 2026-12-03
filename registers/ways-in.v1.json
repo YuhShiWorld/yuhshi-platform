@@ -1,14 +1,17 @@
 {
  "version": 1,
- "source": "Yuhshi Outside Sign-In Framework (https://claude.ai/artifact/PTouQsh2NPysN5gfXuW8TC), fitted in its section 7; Master Blueprint L4, L14, L17, L19 (real name private, display name public). Every way into Yuhshi, in display order, with the same steps for all.",
+ "source": "Yuhshi Outside Sign-In Framework (https://claude.ai/artifact/PTouQsh2NPysN5gfXuW8TC), fitted in its section 7, and the Yuhshi Sign-Up and Sign-In Framework (https://claude.ai/artifact/V3ZHmradcmhjxqoV4RDMCw, approved 2026-12-03); Master Blueprint L4, L14, L17, L19 (real name private, display name public). Every way into Yuhshi, in display order, with the same steps for all.",
  "steps": [
-  "confirmed-email",
+  "confirmed-email-or-phone",
   "real-name-and-display-name",
   "username",
+  "keep-your-account-safe",
+  "passkey-or-password",
+  "recovery-codes",
   "age-check-before-contact"
  ],
  "phoneRequired": false,
- "textCodes": false,
+ "textCodes": true,
  "realName": {
   "required": true,
   "askedAtSignUp": true,
@@ -51,10 +54,56 @@
  },
  "own": [
   {
-   "id": "email-link",
+   "id": "email",
    "label": {
     "en": "Continue with email"
    },
+   "needsInternet": true,
+   "status": "live",
+   "proof": "link-and-6-digit-code"
+  },
+  {
+   "id": "phone",
+   "label": {
+    "en": "Continue with phone number"
+   },
+   "needsInternet": true,
+   "status": "live",
+   "proof": "6-digit-text-code"
+  },
+  {
+   "id": "passkey",
+   "label": {
+    "en": "Continue with passkey"
+   },
+   "signInOnly": true,
+   "needsInternet": false,
+   "status": "live"
+  },
+  {
+   "id": "other-device",
+   "label": {
+    "en": "Approve on another device"
+   },
+   "signInOnly": true,
+   "needsInternet": true,
+   "status": "live"
+  },
+  {
+   "id": "qr",
+   "label": {
+    "en": "Scan a QR code with your phone"
+   },
+   "signInOnly": true,
+   "needsInternet": true,
+   "status": "live"
+  },
+  {
+   "id": "password",
+   "label": {
+    "en": "Continue with password"
+   },
+   "signInOnly": true,
    "needsInternet": true,
    "status": "live"
   },
@@ -65,15 +114,6 @@
    },
    "signInOnly": true,
    "needsInternet": true,
-   "status": "live"
-  },
-  {
-   "id": "passkey",
-   "label": {
-    "en": "Continue with passkey"
-   },
-   "signInOnly": true,
-   "needsInternet": false,
    "status": "live"
   }
  ],
@@ -129,5 +169,168 @@
   "noProviderLoadBeforeTap": true,
   "autoJoinByEmail": false,
   "lastWayRemovable": false
+ },
+ "security": {
+  "source": "Yuhshi Sign-Up and Sign-In Framework, decisions A to F and the reminders table (owner, 2026-12-03)",
+  "codes": {
+   "digits": 6,
+   "minutes": 10,
+   "triesPerCode": 5,
+   "emailPerHour": 5,
+   "phonePerDay": 3,
+   "emailCarriesLinkAndCode": true,
+   "neverOnlyProofFor": [
+    "recovery",
+    "payouts",
+    "risky-sign-in"
+   ]
+  },
+  "phone": {
+   "optional": true,
+   "private": true,
+   "shownToOthers": false,
+   "searchable": false,
+   "usedToFindContacts": false,
+   "format": "E.164",
+   "kept": "sealed, with a keyed hash to find the account"
+  },
+  "password": {
+   "allowed": true,
+   "minLength": 15,
+   "maxLength": 128,
+   "hash": {
+    "algorithm": "argon2id",
+    "memoryKiB": 19456,
+    "iterations": 2,
+    "parallelism": 1
+   },
+   "refused": [
+    "common-password",
+    "contains-username-or-email",
+    "one-repeated-character"
+   ],
+   "commonList": "@zxcvbn-ts/language-common passwords-common (MIT), shipped with the API"
+  },
+  "everyAccountHas": [
+   "passkey",
+   "password",
+   "google",
+   "microsoft",
+   "apple"
+  ],
+  "wrongTries": {
+   "freeTries": 5,
+   "waitMinutes": [
+    1,
+    5,
+    15,
+    60
+   ],
+   "wipe": false
+  },
+  "recoveryCodes": {
+   "recoveryCode": 1,
+   "backupCodes": 10,
+   "shownOnce": true,
+   "keptAs": "hash"
+  },
+  "recovery": [
+   {
+    "id": "other-device",
+    "waitHours": 0
+   },
+   {
+    "id": "backup-code",
+    "waitHours": 0
+   },
+   {
+    "id": "recovery-code",
+    "waitHours": 0
+   },
+   {
+    "id": "passport-friends",
+    "waitHours": 24,
+    "friends": 3,
+    "approvalsNeeded": 2
+   },
+   {
+    "id": "email-and-phone-codes",
+    "waitHours": 24
+   },
+   {
+    "id": "id-check",
+    "waitHours": 72,
+    "kept": "yes or no only"
+   }
+  ],
+  "afterRecoveryRestrictedHours": 24,
+  "restrictedDuring": [
+   "change-email",
+   "change-phone",
+   "change-password",
+   "remove-passkey",
+   "remove-outside-sign-in",
+   "new-recovery-codes",
+   "payouts",
+   "delete-account",
+   "passport-friends"
+  ],
+  "rememberDevice": {
+   "days": 30,
+   "sharedPhoneHours": 12
+  },
+  "confirmItsYou": {
+   "minutes": 10,
+   "needs": [
+    "passkey",
+    "password",
+    "email-or-phone-code"
+   ],
+   "neverBefore": [
+    "report",
+    "block",
+    "leave",
+    "quick-hide",
+    "get-help-now"
+   ]
+  },
+  "approveOnAnotherDevice": {
+   "minutes": 5,
+   "codeDigits": 6
+  },
+  "moneyNeedsBothContacts": true,
+  "recentSignInsDays": 90,
+  "reminders": {
+   "fixLineAlways": true,
+   "profileCardDay": 3,
+   "notificationDays": [
+    14,
+    30
+   ],
+   "thenEveryDays": 60,
+   "alsoBefore": [
+    "first-purchase",
+    "first-gift",
+    "first-payout"
+   ],
+   "alsoAfter": [
+    "new-device-sign-in"
+   ],
+   "snoozeDays": 90,
+   "never": [
+    "during-an-exchange",
+    "during-a-live",
+    "quiet-hours",
+    "by-text-message",
+    "guilt-words",
+    "countdowns",
+    "red-badges"
+   ]
+  },
+  "noPicturePuzzles": true,
+  "staffConsole": [
+   "passkey",
+   "security-key"
+  ]
  }
 }

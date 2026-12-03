@@ -21,6 +21,9 @@ export interface EventSpec {
 
 export const eventCatalog = {
   'user.registered': { version: 1, origin: 'server', module: 'identity', description: 'A new account was created.' },
+  'security.changed': { version: 1, origin: 'server', module: 'identity', description: 'A way into the account changed (which kind only: never the number, address, password or code).' },
+  'recovery.started': { version: 1, origin: 'server', module: 'identity', description: 'Someone asked to get back into the account (the way only).' },
+  'recovery.completed': { version: 1, origin: 'server', module: 'identity', description: 'The account was recovered; 24 restricted hours began.' },
   'age.signal_recorded': { version: 1, origin: 'server', module: 'identity', description: "An age band from the phone's store signal was recorded; opens solo features only (never a birth date)." },
   'age.check_passed': { version: 1, origin: 'server', module: 'identity', description: 'The account passed one highly effective age check (L4); only adult yes, method and date are kept. Required before any match, exchange or message.' },
   'username.claimed': { version: 1, origin: 'server', module: 'identity', description: 'The server gave a free username or handle to its owner.' },

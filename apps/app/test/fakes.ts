@@ -96,6 +96,10 @@ export interface FakeApi {
   user: { userId: string; username: string | null; displayName: string | null };
   ops: Array<{ opId: string; type: string }>;
   outsideProviders: string[];
+  newAccount: boolean;
+  security: Record<string, unknown>;
+  confirmed: boolean;
+  frozen: boolean;
 }
 
 export function fakeApi(): FakeApi {
@@ -106,21 +110,78 @@ export function fakeApi(): FakeApi {
     user: { userId: 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W', username: 'ama', displayName: 'Ama' },
     ops: [],
     outsideProviders: [],
+    newAccount: false,
+    confirmed: false,
+    frozen: false,
+    security: {
+      email: { masked: 'a***@e***.com' },
+      phone: null,
+      password: { set: false, setAt: null },
+      passkeys: 0,
+      recoveryCodes: { set: true, backupLeft: 10 },
+      passportFriends: 0,
+      restrictedUntil: null,
+      signupComplete: true,
+      moneyReady: false,
+      missing: ['phone'],
+      reminder: { card: false, notify: false },
+      fixes: ['add-phone', 'add-passkey', 'choose-passport-friends'],
+      recentSignIns: [{ id: 'ses_1', deviceName: 'Test browser', method: 'email-code', at: '2026-12-01T10:00:00.000Z', active: true, current: true }],
+    },
     async handle(url, init) {
       const u = new URL(url);
       const method = init?.method ?? 'GET';
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       api.calls.push({ method, path: u.pathname + u.search, body });
       const p = u.pathname;
+      if (p === '/v1/recover/code') {
+        if (body.code !== 'ABCD-EFGH') return json(400, { ok: false, code: 'invalid', field: 'code', message: "That code didn't work." });
+        api.signedIn = true;
+        return json(200, { ok: true, userId: api.user.userId, sessionToken: 't', sessionId: 'ses_9', isNew: false, next: null, signupComplete: true });
+      }
       if (p === '/v1/auth/outside') return json(200, { ok: true, providers: api.outsideProviders.map((id) => ({ id })) });
-      if (p === '/v1/auth/email/start') return json(202, { ok: true });
+      if (p === '/v1/auth/email/start') return json(202, { ok: true, codeId: 'cod_1', channel: 'email' });
+      if (p === '/v1/auth/code/start') {
+        if (body.channel === 'phone' && String(body.to).replace(/\D/g, '').length < 8) return json(400, { ok: false, code: 'invalid', field: 'to', message: 'Enter your phone number with its country code.' });
+        return json(202, { ok: true, codeId: 'cod_1', last2: body.channel === 'phone' ? String(body.to).slice(-2) : null });
+      }
+      if (p === '/v1/auth/code/finish') {
+        if (body.code !== '123456') return json(400, { ok: false, code: 'invalid', field: 'code', message: "That code isn't right. Check it and try again." });
+        api.signedIn = true;
+        return json(200, { ok: true, userId: api.user.userId, sessionToken: 't', sessionId: 'ses_1', isNew: api.newAccount, next: null, signupComplete: !api.newAccount });
+      }
       if (p === '/v1/auth/email/finish') {
         if (body.token !== 'good') return json(400, { ok: false, code: 'invalid', message: 'expired' });
         api.signedIn = true;
         return json(200, { ok: true, userId: api.user.userId, sessionToken: 't', sessionId: 'ses_1', isNew: false, next: null });
       }
       if (!api.signedIn) return json(401, { ok: false, code: 'unauthenticated', message: 'Please sign in to continue.' });
-      if (p === '/v1/me') return json(200, { ok: true, ...api.user, namesSet: true, ageChecked: false });
+      if (p === '/v1/me') return json(200, { ok: true, ...api.user, namesSet: true, ageChecked: false, signupComplete: !api.newAccount });
+      if (p === '/v1/me/security') return json(200, { ok: true, ...api.security });
+      if (p === '/v1/me/security/reminder') return json(200, { ok: true });
+      if (p === '/v1/me/approvals') return json(200, { ok: true, approvals: [] });
+      if (p === '/v1/me/recovery' && method === 'GET') return json(200, { ok: true, requests: [] });
+      if (p === '/v1/me/recovery-asks') return json(200, { ok: true, asks: [] });
+      if (p === '/v1/auth/confirm/password') {
+        if (body.password !== 'correct horse battery staple') return json(401, { ok: false, code: 'unauthenticated', message: "That password didn't match." });
+        api.confirmed = true;
+        return json(200, { ok: true });
+      }
+      if (p.startsWith('/v1/me/approvals/')) {
+        if (!api.confirmed && body.decision !== 'decline') return json(403, { ok: false, code: 'confirmNeeded', message: "Confirm it's you first." });
+        return json(200, { ok: true });
+      }
+      if (p === '/v1/me/freeze') {
+        api.frozen = true;
+        api.signedIn = false;
+        return json(200, { ok: true });
+      }
+      if (p === '/v1/me/contacts/start') return json(202, { ok: true, codeId: 'cod_2' });
+      if (p === '/v1/me/contacts/finish') {
+        if (body.code !== '123456') return json(400, { ok: false, code: 'invalid', field: 'code', message: "That code isn't right." });
+        api.security = { ...api.security, phone: { last2: '78' }, missing: [], moneyReady: true, fixes: (api.security.fixes as string[]).filter((f) => f !== 'add-phone') };
+        return json(200, { ok: true });
+      }
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (p === '/v1/ops') {
         const ops = body.ops as Array<{ opId: string; type: string }>;

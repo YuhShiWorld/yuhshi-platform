@@ -138,3 +138,22 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | A crafted sound file attacking the measurement | Yuhshi | Measured with the same locked-down FFmpeg as the frame check (file protocol only, demuxer named from the bytes, time and size limits); a file that can't be read is simply not turned down |
 | Keeping more than needed about a person's voice | Members | Only the file's overall level and a coarse level every half second (whole LUFS) are kept, on the file's own row, and go when the file goes |
 | Different players playing the same file at different levels | Viewers | One measure (@yuhshi/loudness) on the server, the web app and phones |
+
+## Safety risk assessment (S1): sign-up, sign-in and recovery (Sign-Up and Sign-In Framework, owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Someone taking over an account with a stolen code (SIM swap, phished email) | Members | A phone or email code is never the only proof for recovery, payouts or a risky sign-in; codes work for 10 minutes and 5 tries; recovery by codes needs both the email and the phone code, then waits 24 hours while the account's own email is told and its devices can stop it |
+| Guessing passwords or codes | Members | Growing waits after 5 wrong tries (1, 5, 15, then 60 minutes), never a wipe; passwords of 15+ characters with common ones refused; one answer for a wrong password and for an account that does not exist |
+| Learning who uses Yuhshi, or someone's number | Members | Every start answers the same whether or not the account exists (decoy requests look real); phone numbers are sealed and found by a keyed hash; only the last two digits are shown, and only to the owner; numbers never enter the event log, are never searchable and never used to find contacts |
+| A copied database giving working passwords or codes | Members | Passwords kept only as Argon2id hashes; recovery and backup codes, sign-in codes and links only as SHA-256 hashes; where a code went is sealed and cleared once used |
+| Text-message cost and abuse | Yuhshi, members | At most 3 text codes a day per number; email offered first; text messages only for codes and chosen basic-phone features, never reminders or marketing |
+| Getting locked out for good | Members | Every account keeps a passkey, a password or Google, Microsoft or Apple, plus a recovery code and 10 backup codes; the last strong way in cannot be removed; Can't sign in? offers another device, codes, Passport Friends, email and phone codes, or an ID check |
+| A recovery by the wrong person | Members | Passport Friends are only people who both keep in touch (never across a block), 2 of 3 must approve after Confirm it's you, any friend can say "not them"; waits of 24 or 72 hours with the owner warned; after any recovery every other device is signed out and 24 hours restrict changes to ways in, money and Passport Friends |
+| A friend pressured into approving | Members | The friend sees only who asked, never how or from where; approving needs Confirm it's you; saying "not them" ends the request at once |
+| Someone else already inside | Members | "Someone else got into my account" signs out every device, stops every sign-in and cancels any recovery in progress, until the owner recovers; it is never behind Confirm it's you |
+| A new device let in by mistake or by a tricked person | Members | Approving needs the 6-digit code shown on the new device and Confirm it's you; requests end after 5 minutes; 5 wrong codes decline it; the new device learns nothing until approved |
+| Safety tools slowed down | Members in danger | Report, block, Leave, Quick hide, Get help now, stopping a recovery and pausing the account are never behind Confirm it's you or the restricted hours |
+| Minors signing up | Minors | The birth date is checked and never stored; under 18, the unfinished account is removed with nothing kept but that an account was made; contact still waits for the age check (L4) |
+| Money without receipts or a way back | Members | Buying, gifts and payouts need a confirmed email and a confirmed phone number; receipts go to the email |
+| ID details kept | Members | The identity partner compares the ID and selfie with the account's real name and answers only yes or no; Yuhshi keeps no document, selfie, number or birth date, and clears the partner's reference once answered |

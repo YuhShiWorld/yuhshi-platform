@@ -23,6 +23,7 @@ export * from './components/Choice';
 export * from './components/Check';
 export * from './components/Banner';
 export * from './components/HandleField';
+export * from './components/AccountField';
 export * from './components/NameLabel';
 export * from './components/PersonName';
 export * from './components/Skeleton';

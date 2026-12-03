@@ -279,7 +279,12 @@ describe('usernames (Username and Handle Framework)', () => {
     const unknown = await app.inject({ method: 'POST', url: '/v1/auth/username/start', payload: { username: 'nobody.here' } });
     expect(known.statusCode).toBe(202);
     expect(unknown.statusCode).toBe(202);
-    expect(known.json()).toEqual(unknown.json());
+    // Both answers look the same: a code id of the same shape, and the same words.
+    const { codeId: a, ...knownRest } = known.json();
+    const { codeId: b, ...unknownRest } = unknown.json();
+    expect(knownRest).toEqual(unknownRest);
+    expect(String(a)).toMatch(/^cod_/);
+    expect(String(b)).toMatch(/^cod_/);
     expect(mail.outbox.length).toBe(before + 1);
     expect(mail.last()!.to).toBe('ama@example.com');
   });

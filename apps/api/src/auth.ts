@@ -17,7 +17,7 @@ export function hashToken(token: string): string {
 export const SESSION_DAYS = 30;
 /** The sign-in cookie on app.yuhshi.com (storage register, L15). */
 export const SESSION_COOKIE = storage.sessionCookie.name;
-export type SignInMethod = 'email-link' | 'username' | 'passkey' | 'google' | 'microsoft' | 'apple';
+export type SignInMethod = 'email-link' | 'username' | 'passkey' | 'google' | 'microsoft' | 'apple' | 'email-code' | 'phone-code' | 'password' | 'other-device' | 'qr' | 'recovery';
 
 export interface Session {
   userId: string;
@@ -93,7 +93,8 @@ export async function requireSession(db: Db, now: Date, req: FastifyRequest, rep
     return null;
   }
   const rows = await db.query<{ user_id: string; id: string | null; method: SignInMethod }>(
-    'SELECT user_id, id, method FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2',
+    // A paused account ("someone else got in") has no working sessions until it is recovered.
+    'SELECT s.user_id, s.id, s.method FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2 AND u.frozen_at IS NULL',
     [hashToken(token), now.toISOString()],
   );
   if (!rows[0]) {

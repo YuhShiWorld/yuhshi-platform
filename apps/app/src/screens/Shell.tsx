@@ -88,7 +88,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
 function body(id: string, nav: Navigate): ReactNode {
   switch (id) {
     case 'tab.world':
-      return <WorldHome />;
+      return <WorldHome nav={nav} />;
     case 'tab.yuhshi':
       return <YuhshiHome nav={nav} />;
     case 'tab.discover':

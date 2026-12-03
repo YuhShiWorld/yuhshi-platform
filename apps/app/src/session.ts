@@ -18,7 +18,12 @@ export interface Me {
   country?: string | null;
   /** Languages the person shows for Shared language. */
   languages?: string[];
+  /** False while sign-up is still going (Sign-Up and Sign-In Framework): only the sign-up steps open. */
+  signupComplete?: boolean;
 }
+
+type MeData = { userId: string; username: string | null; displayName: string | null; ageChecked: boolean; country?: string | null; languages?: string[]; signupComplete?: boolean };
+const meFrom = (d: MeData): Me => ({ userId: d.userId, username: d.username, displayName: d.displayName, ageChecked: d.ageChecked, country: d.country ?? null, languages: d.languages ?? [], signupComplete: d.signupComplete !== false });
 
 export type SessionStatus = 'starting' | 'signed-out' | 'signed-in';
 
@@ -92,7 +97,7 @@ export class AppSession {
     });
     if (this.platform.kind === 'native' && !this.token) return this.set({ status: 'signed-out' });
     const res = await this.api.get<Me & { ok: true }>('/v1/me');
-    if (res.ok) return this.begin({ userId: res.data.userId, username: res.data.username, displayName: res.data.displayName, ageChecked: res.data.ageChecked, country: res.data.country ?? null, languages: res.data.languages ?? [] });
+    if (res.ok) return this.begin(meFrom(res.data));
     if (res.kind === 'offline' || res.kind === 'server') {
       const saved = await this.store.get<Me>('data', CURRENT);
       if (saved) return this.begin(saved);
@@ -107,7 +112,7 @@ export class AppSession {
       await this.platform.session.set(result.sessionToken);
     }
     const me = await this.api.get<Me & { ok: true }>('/v1/me');
-    await this.begin(me.ok ? { userId: me.data.userId, username: me.data.username, displayName: me.data.displayName, ageChecked: me.data.ageChecked, country: me.data.country ?? null, languages: me.data.languages ?? [] } : { userId: result.userId, username: null, displayName: null, ageChecked: false });
+    await this.begin(me.ok ? meFrom(me.data) : { userId: result.userId, username: null, displayName: null, ageChecked: false, signupComplete: (result as { signupComplete?: boolean }).signupComplete !== false });
   }
 
   private async begin(me: Me) {
@@ -143,7 +148,7 @@ export class AppSession {
   async refreshMe() {
     const r = await this.api.get<Me & { ok: true }>('/v1/me');
     if (!r.ok || !this.store) return;
-    const me: Me = { userId: r.data.userId, username: r.data.username, displayName: r.data.displayName, ageChecked: r.data.ageChecked, country: r.data.country ?? null, languages: r.data.languages ?? [] };
+    const me: Me = meFrom(r.data);
     await this.store.put('data', CURRENT, me);
     this.set({ me });
   }
