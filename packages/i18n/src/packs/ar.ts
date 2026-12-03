@@ -974,6 +974,8 @@ export const ar: Pack = {
   "video.manage": "إدارة",
   "video.manageTitle": "إدارة هذا الفيديو",
   "safety.chooseReason": "اختر سببًا",
+  "settings.appearance": "المظهر",
+  "jump.also.display": "داكن، فاتح، سمة، ليلي، المظهر، Lite، حجم النص, dark, light, theme",
   "video.downloadsMobile": "التنزيل على بيانات الجوال",
   "video.downloadsUsed": "تستخدم {used} من {limit}",
   "video.title": "الفيديوهات",

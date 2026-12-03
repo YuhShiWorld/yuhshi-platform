@@ -66,7 +66,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   settings: 'settings.title',
   'settings.video': 'video.settings',
   'settings.language': 'settings.language',
-  'settings.display': 'settings.display',
+  'settings.display': 'settings.appearance',
   'settings.security': 'settings.security',
   'settings.storage': 'settings.storage',
   'settings.safety': 'safety.title',

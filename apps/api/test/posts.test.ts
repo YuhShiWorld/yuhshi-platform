@@ -372,6 +372,25 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await db.query<{ saveable: boolean }>('SELECT saveable FROM video_posts WHERE id = $1', [second.id]))[0]!.saveable).toBe(true);
   });
 
+  it('makes a small still for Data Saver, shown only to people who may watch, and removed with the video', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const { id } = await postVideo(ama.sessionToken);
+    const still = (token: string) => app.inject({ url: `/v1/videos/${id}/still`, headers: auth(token) });
+    const mine = await still(ama.sessionToken);
+    expect(mine.statusCode).toBe(200);
+    expect(mine.headers['content-type']).toBe('image/jpeg');
+    expect(mine.rawPayload.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+    expect((await myVideos(ama.sessionToken))[0]!.still.bytes).toBe(mine.rawPayload.length);
+    expect((await still(kofi.sessionToken)).statusCode).toBe(404);
+    await app.jobs.checkVideoPosts();
+    await db.query("UPDATE video_posts SET status = 'posted' WHERE id = $1", [id]);
+    expect((await still(kofi.sessionToken)).statusCode).toBe(200);
+    await op(ama.sessionToken, 'video.deleted', id, {});
+    expect((await still(ama.sessionToken)).statusCode).toBe(404);
+    expect(files.keys().some((k) => k.endsWith('.still'))).toBe(false);
+  });
+
   it('records a Share Out of the creator\'s own posted video with only the platform, shape and parts', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const kofi = await member('kofi@example.com', 'kofi.boateng');

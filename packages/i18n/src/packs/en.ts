@@ -940,6 +940,8 @@ export const en = {
   "video.manage": "Manage",
   "video.manageTitle": "Manage this video",
   "safety.chooseReason": "Choose a reason",
+  "settings.appearance": "Appearance",
+  "jump.also.display": "dark, light, theme, night, appearance, Lite, text size",
   "video.downloadsMobile": "Download on mobile data",
   "video.downloadsUsed": "Using {used} of {limit}",
   "video.title": "Videos",

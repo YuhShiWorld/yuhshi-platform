@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, Platform, Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -55,6 +55,8 @@ export type Item = {
   captions?: Captions | null;
   /** Save to phone: whether the creator lets people save it (off by default). */
   saveable?: boolean;
+  /** A small still from the video, shown under Data Saver before it plays. */
+  still?: { bytes: number } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
@@ -424,12 +426,38 @@ function StagePlayer({ item, plan, label, onHandle }: { item: Item; plan: Return
   if (!go) {
     return (
       <View style={[fill, { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl }]} testID={`still-${item.id}`}>
-        <Text variant="body.secondary" color={cinema.inkSoft} align="center">{w.t('video.length', { seconds: item.seconds })}</Text>
+        {item.still ? <StillImage id={item.id} /> : null}
+        <Chip text={w.t('video.length', { seconds: item.seconds })} />
         <Button icon="video" label={w.t('video.play', { size: w.size(plan.bytes) })} onPress={() => setGo(true)} testID={`play-${item.id}`} />
       </View>
     );
   }
   return <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay={!plan.tapFirst} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />;
+}
+
+/**
+ * The video's still under Data Saver (owner 2026-12-03: a picture of the video, not a dark screen, before choosing to
+ * spend the data). A few KB; decorative, since the Play button says what it is and how big.
+ */
+function StillImage({ id }: { id: string }) {
+  const { platform } = useApp();
+  const [token, setToken] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (platform.kind === 'native') void platform.session.get().then(setToken);
+  }, [platform]);
+  if (failed) return null;
+  return (
+    <Image
+      source={{ uri: `${platform.apiBase}/v1/videos/${id}/still`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }}
+      resizeMode="contain"
+      onError={() => setFailed(true)}
+      accessible={false}
+      aria-hidden
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }}
+      testID={`still-image-${id}`}
+    />
+  );
 }
 
 /** A reaction as a tile with its own colour and icon; the chosen one is marked, and tapping it again takes it back. */

@@ -9,7 +9,7 @@ import { captionWords, cleanCaptions, lengthProblem, video, videoFormat, type Ca
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { intake, videoType, type Loudness, type VideoType } from '../video';
+import { intake, stillFrame, videoType, type Loudness, type VideoType } from '../video';
 import { playbackGainDb } from '@yuhshi/loudness';
 import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
@@ -33,7 +33,7 @@ type Op = { type: string; subject: string; payload: Record<string, unknown>; opI
 type Visibility = 'everyone' | 'connected' | 'only-me';
 type CommentSetting = 'everyone' | 'connected' | 'off';
 type Copy = { key: string; bytes: number; width: number; height: number; type: VideoType };
-type Copies = { main: Copy; small?: Copy };
+type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
 type Post = {
   id: string;
   owner_id: string;
@@ -128,7 +128,7 @@ async function removeVideo(tx: Tx, v: Post, now: Date, rule: string, reason: str
 }
 
 async function dropFiles(ctx: AppContext, copies: Copies) {
-  for (const c of [copies.main, copies.small]) if (c) await ctx.files.remove(c.key);
+  for (const c of [copies.main, copies.small, copies.still]) if (c) await ctx.files.remove(c.key);
 }
 
 /**
@@ -171,7 +171,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const cap = captionsFrom(payload.captions, main.seconds);
     if ('problem' in cap) return no('invalid', cap.problem);
     const copy = (u: Up): Copy => ({ key: u.storage_key, bytes: Number(u.bytes), width: u.width, height: u.height, type: u.content_type });
-    const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}) };
+    // The still made when the main copy was sent (if it could be made) goes with the post and is removed with it.
+    const still = await ctx.files.get(`${main.storage_key}.still`);
+    const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length } } : {}) };
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     await tx.query(
       `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable)
@@ -279,6 +281,7 @@ export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: numbe
     const stale = await ctx.db.query<{ id: string; storage_key: string }>('SELECT id, storage_key FROM video_uploads WHERE used_by IS NULL AND created_at < $1 LIMIT 200', [new Date(now.getTime() - P.uploadsClearedHours * 3600_000).toISOString()]);
     for (const u of stale) {
       await ctx.files.remove(u.storage_key);
+      await ctx.files.remove(`${u.storage_key}.still`);
       await ctx.db.query('DELETE FROM video_uploads WHERE id = $1', [u.id]);
     }
     const expired = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'removed' AND removed_at < $1 LIMIT 200", [new Date(now.getTime() - P.removedKeptDaysForALookAgain * DAY).toISOString()]);
@@ -374,6 +377,8 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     creator: creator ?? null,
     // Sizes let the app say how much data a video uses before it plays (Data Saver).
     copies: { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null },
+    // Data Saver shows this still (a few KB) before the video plays.
+    still: v.copies.still ? { bytes: v.copies.still.bytes } : null,
     comments: v.comments,
     openToRequests: v.open_to_requests,
     // Even volume: the turn-down every player applies, and the moment-to-moment levels for Even volume (never on music).
@@ -428,6 +433,10 @@ export function postsModule(ctx: AppContext) {
       const id = newId('file', now.getTime());
       const key = `videos/${userId}/${id}`;
       await ctx.files.put(key, seen.clean, type);
+      if (copy === 'main') {
+        const still = await stillFrame(seen.clean, type, seen.info);
+        if (still) await ctx.files.put(`${key}.still`, still, 'image/jpeg');
+      }
       await ctx.db.query(
         'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
         [id, userId, format, copy, key, type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString(), seen.loudness ? JSON.stringify(seen.loudness) : null],
@@ -446,6 +455,17 @@ export function postsModule(ctx: AppContext) {
       const file = await ctx.files.get(c.key);
       if (!file) return missing();
       return sendVideo(req, reply, file);
+    });
+
+    // The still before a Data Saver tap: the same people who may watch, nothing else.
+    app.get<{ Params: { id: string } }>('/v1/videos/:id/still', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.status === 'removed' || !v.copies.still || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
+      const file = await ctx.files.get(v.copies.still.key);
+      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      return reply.header('content-type', 'image/jpeg').header('cache-control', 'private, max-age=86400').header('x-content-type-options', 'nosniff').send(Buffer.from(file.bytes));
     });
 
     // Save to phone (registers/video.v1.json saveToPhone): the creator's own video, or one its creator lets people

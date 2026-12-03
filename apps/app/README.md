@@ -242,3 +242,14 @@ The same pattern now runs through Your videos, Post a video, captions and Report
 | The caption editor is a sheet with Add line and Save fixed at the bottom | Captions lost by closing the sheet | Close works like Cancel did before: nothing is saved until Save. |
 | Post a video: Post is fixed under the page | Posting by mistake | Post still needs a chosen video and every required choice; problems show right above the button. |
 | Report someone: the reasons open in a sheet | A reporter misses the urgent reasons or help | The sheet lists every reason with its hint, urgent ones first as before; the chosen reason, the urgent note and the help banner show on the form. The report still works offline. |
+
+## Safety risk assessment (S1): Appearance and the Data Saver still (owner 2026-12-03)
+
+What changed: light and dark is one tap from Profile (Appearance) and first in Settings, and Jump to finds it by "dark", "light", "theme" or "night". Under Data Saver on mobile data, a video now shows a small still (one JPEG, at most 480 px, a few KB) behind Play and its size, instead of a dark screen (registers/video.v1.json `withoutSmallCopy` already promised a still).
+
+| Risk | What we do |
+| --- | --- |
+| The still shows something the checks did not see | It is cut from the same clean main copy, at the 1-second mark (or a third of the way in), and the scan reads the first frame and one every second of that copy, so the still is one of the checked frames. |
+| The still reaches people who may not watch the video | `GET /v1/videos/:id/still` uses the same rule as the video itself: signed in, may see it, not removed, nobody blocked. Private cache only. |
+| The still outlives the video | It is removed with the video's files (deleted, removed, escalated, unused uploads cleared). Tested. |
+| The still costs data | A few KB against the video's hundreds; it is decorative (screen readers hear only Play and the size). |
