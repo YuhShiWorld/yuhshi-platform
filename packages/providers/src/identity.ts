@@ -7,8 +7,12 @@ export type IdentityOutcome = 'match' | 'no-match' | 'pending' | 'failed';
 
 export interface IdentityCheckProvider {
   readonly name: string;
-  start(input: { requestId: string; realName: string; returnUrl: string }): Promise<{ ref: string; url: string }>;
-  outcome(ref: string): Promise<IdentityOutcome>;
+  /** `country` narrows the ID types offered to the account's country, where the partner needs it. */
+  start(input: { requestId: string; realName: string; returnUrl: string; country?: string | null }): Promise<{ ref: string; url: string }>;
+  /** The real name is compared in memory with the name on the ID and never sent or kept. */
+  outcome(ref: string, realName: string): Promise<IdentityOutcome>;
+  /** Whether a partner is switched on for a country; absent means always available (test partner). */
+  available?(country: string | null): Promise<boolean>;
 }
 
 /** Test partner: every check is pending until the test sets its outcome. */
@@ -16,7 +20,7 @@ export class TestIdentityCheckProvider implements IdentityCheckProvider {
   readonly name = 'test';
   private outcomes = new Map<string, IdentityOutcome>();
   private n = 0;
-  async start(input: { requestId: string; realName: string; returnUrl: string }) {
+  async start(input: { requestId: string; realName: string; returnUrl: string; country?: string | null }) {
     const ref = `idc-${++this.n}`;
     this.outcomes.set(ref, 'pending');
     return { ref, url: `https://identity.test/check/${ref}?return=${encodeURIComponent(input.returnUrl)}` };
