@@ -4,7 +4,7 @@ import { SvgXml } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import * as MediaLibrary from 'expo-media-library';
 import { create } from '@yuhshi/registers';
-import { markLayout, markStyle, type Corner } from './mark';
+import { insideLayout, markLayout, markStyle, type Corner } from './mark';
 
 /**
  * Saves a photo with the still Orbit Mark on phones (L27): the photo and the mark are laid out off screen exactly as
@@ -54,8 +54,9 @@ export function SaveHost() {
   const pr = PixelRatio.get();
   const { width, height } = job.size;
   const L = markLayout(width, height, { corner: job.corner, rtl: job.rtl, withName: Boolean(job.username) });
-  // Phones can't read the pixels before drawing, so the mark uses the emblem made for light backgrounds with a soft halo.
+  // Phones can't read the pixels before drawing, so the mark uses the logo made for light backgrounds with a soft halo.
   const style = markStyle(1);
+  const I = insideLayout(width, height);
   const finish = (r: SaveResult) => {
     job.done(r);
     setJob(queue.current.shift() ?? null);
@@ -75,8 +76,11 @@ export function SaveHost() {
         <Image source={{ uri: job.uri, ...(job.headers ? { headers: job.headers } : {}) }} style={{ width: '100%', height: '100%' }} onLoad={() => void capture()} onError={() => finish('failed')} />
         {job.mark ? (
           <>
-            <View style={{ position: 'absolute', left: L.emblem.x / pr, top: L.emblem.y / pr }}>
-              <SvgXml xml={style.svg} width={L.emblem.width / pr} height={L.emblem.height / pr} />
+            <View style={{ position: 'absolute', left: I.logo.x / pr, top: I.logo.y / pr, opacity: I.opacity }}>
+              <SvgXml xml={style.svg} width={I.logo.width / pr} height={I.logo.height / pr} />
+            </View>
+            <View style={{ position: 'absolute', left: L.logo.x / pr, top: L.logo.y / pr }}>
+              <SvgXml xml={style.svg} width={L.logo.width / pr} height={L.logo.height / pr} />
             </View>
             {job.username ? (
               <Text

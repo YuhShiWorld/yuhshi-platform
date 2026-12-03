@@ -1,25 +1,55 @@
 /** Create and Save (L27): the still Orbit Mark's size, place and colour on saved photos. */
 import { describe, expect, it } from 'vitest';
-import { luma, markLayout, markStyle, savedName } from '../src/save/mark';
+import { insideLayout, luma, markLayout, markStyle, savedName } from '../src/save/mark';
 
-describe('the still Orbit Mark (L27, L22)', () => {
-  it('is 7% of the shorter side, never under 40 or over 120 px, inside the safe zone', () => {
-    expect(markLayout(1280, 960).emblem.height).toBe(67);
-    expect(markLayout(320, 427).emblem.height).toBe(40);
-    expect(markLayout(4000, 3000).emblem.height).toBe(120);
+describe('the Yuhshi mark on saved photos (L27, L22; owner 2026-12-02)', () => {
+  it('is the full logo, a quarter of the shorter side, never under 96 px wide, inside the safe zone', () => {
+    expect(markLayout(1280, 960).logo.width).toBe(250);
+    expect(markLayout(320, 427).logo.width).toBe(96);
+    expect(markLayout(4000, 3000).logo.width).toBe(360);
     const L = markLayout(1280, 960);
-    expect(L.emblem.x + L.emblem.width).toBeLessThanOrEqual(1280 - 38);
+    expect(L.logo.width / L.logo.height).toBeCloseTo(3.79, 1);
+    expect(L.logo.x + L.logo.width).toBeLessThanOrEqual(1280 - 38);
     expect(L.text.y).toBeLessThanOrEqual(960 - 38 + 1);
   });
   it('sits at the reading end: right in English, left in Arabic, and moves to the chosen corner', () => {
     expect(markLayout(1000, 1000).text.align).toBe('right');
-    expect(markLayout(1000, 1000, { rtl: true }).emblem.x).toBe(40);
-    expect(markLayout(1000, 1000, { corner: 'top-start' }).emblem.y).toBe(40);
+    expect(markLayout(1000, 1000, { rtl: true }).logo.x).toBe(40);
+    expect(markLayout(1000, 1000, { corner: 'top-start' }).logo.y).toBe(40);
   });
-  it('uses the emblem for the background under it, unchanged, and names the file without any personal detail', () => {
-    expect(markStyle(luma(250, 250, 250)).svg).toContain('#5141D7');
-    expect(markStyle(luma(10, 10, 20)).svg).toContain('#8577FF');
+  it('adds a faint full logo across the middle, so cropping the corner off never removes Yuhshi', () => {
+    const I = insideLayout(1200, 900);
+    expect(I.logo.width).toBe(450);
+    expect(I.logo.x + I.logo.width / 2).toBe(600);
+    expect(Math.abs(I.logo.y + I.logo.height / 2 - 450)).toBeLessThanOrEqual(1);
+    expect(I.opacity).toBeGreaterThan(0.08);
+    expect(I.opacity).toBeLessThan(0.25);
+    expect(insideLayout(200, 200).logo.width).toBeGreaterThanOrEqual(96 * 0.9);
+  });
+  it('uses the full logo for the background under it, unchanged, and names the file without any personal detail', () => {
+    const light = markStyle(luma(250, 250, 250)).svg;
+    const dark = markStyle(luma(10, 10, 20)).svg;
+    expect(light).toContain('#5141D7');
+    expect(dark).toContain('#8577FF');
+    // Full logo: the wordmark's ink is there too (dark ink on light, white on dark), never the emblem alone.
+    expect(light.length).toBeGreaterThan(dark.length * 0.5);
+    expect(light).toMatch(/viewBox="0 0 1193/);
     expect(markStyle(1).svg).not.toContain('<title>');
     expect(savedName('photo', new Date('2026-12-02T10:20:30Z'))).toBe('yuhshi-photo-20261202102030.jpg');
+  });
+});
+
+describe('the closing card (owner 2026-12-02)', () => {
+  it('plays the Yuhshi audio logo, and takes the logo apart only into its official drawings', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    // The owner's audio logo, prepared for the closing card (registers/create.v1.json mark.endCard.sound).
+    expect(readFileSync(join(__dirname, '..', 'public', 'sounds', 'closing.m4a')).length).toBeGreaterThan(10_000);
+    const { logoParts } = await import('../src/save/mark');
+    const p = logoParts();
+    expect(p.wings.map((x) => x.match(/fill="(#[0-9A-F]+)"/)![1])).toEqual(['#8577FF', '#F5B942', '#20C6B2']);
+    expect(p.head).toContain('#FF705E');
+    expect(p.dot).toContain('<circle');
+    expect(p.viewBox.width).toBeCloseTo(1193.32, 1);
   });
 });
