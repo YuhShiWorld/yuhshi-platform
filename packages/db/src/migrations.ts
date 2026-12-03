@@ -675,6 +675,22 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE media_items ADD COLUMN loudness jsonb;
     `,
   },
+  {
+    id: '025_captions',
+    sql: `
+      -- Captions and dual captions (registers/video.v1.json captions): up to two languages of timed lines, written by
+      -- the creator or made on the phone (marked machine-made). Kept with the video and removed with it.
+      ALTER TABLE video_posts ADD COLUMN captions jsonb;
+    `,
+  },
+  {
+    id: '026_save_to_phone',
+    sql: `
+      -- Save to phone for Glints and Yarns (registers/video.v1.json saveToPhone): others may save a video only when its
+      -- creator allows it. Off by default.
+      ALTER TABLE video_posts ADD COLUMN saveable boolean NOT NULL DEFAULT false;
+    `,
+  },
 
   {
     id: '025_sign_in_security',

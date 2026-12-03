@@ -457,7 +457,7 @@ function FeedbackBox({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 }
 
 /** Common languages people choose from for Shared language, named in the person's own language. */
-const LANGUAGE_CODES = ['af', 'am', 'ar', 'bn', 'de', 'en', 'es', 'fa', 'fil', 'fr', 'ha', 'hi', 'id', 'ig', 'it', 'ja', 'ko', 'mr', 'ms', 'nl', 'pl', 'pt', 'ru', 'so', 'sw', 'ta', 'te', 'th', 'tr', 'ur', 'vi', 'xh', 'yo', 'zh', 'zu'];
+export const LANGUAGE_CODES = ['af', 'am', 'ar', 'bn', 'de', 'en', 'es', 'fa', 'fil', 'fr', 'ha', 'hi', 'id', 'ig', 'it', 'ja', 'ko', 'mr', 'ms', 'nl', 'pl', 'pt', 'ru', 'so', 'sw', 'ta', 'te', 'th', 'tr', 'ur', 'vi', 'xh', 'yo', 'zh', 'zu'];
 
 function LanguagesPicker() {
   const { w, session, snap } = useApp();

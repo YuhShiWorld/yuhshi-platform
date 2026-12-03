@@ -7,12 +7,15 @@ import { useEvenVolume, type Level } from '../even-volume';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
-import { formatsFor, video, videoFormat, type VideoFormatId } from '@yuhshi/registers/video';
+import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { cinema, control, gradients, motion, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, PersonName, Row, Skeleton, Text, TextField, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsPanel, Locked, RadialMenu, radialFits, usePlayerState, type Handle, type RadialAction } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
+import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
+import { SaveVideoButton } from '../components/TurnMedia';
+import { canSaveVideo } from '../save/save-video';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { editVideo } from '../create/video/host';
@@ -45,6 +48,10 @@ export type Item = {
   mine?: { reaction: string | null; keepingUp: boolean };
   /** Even volume: how loud it is and the turn-down every player applies. */
   loudness?: Level | null;
+  /** Captions in up to two languages (registers/video.v1.json captions). */
+  captions?: Captions | null;
+  /** Save to phone: whether the creator lets people save it (off by default). */
+  saveable?: boolean;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
@@ -304,6 +311,7 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
           style={{ flexGrow: 1, minHeight: space.xxxl * 2 }}
           testID="video-surface"
         />
+        <CaptionLines captions={item.captions} time={playing.time} />
         <View style={{ gap: space.lg }}>
           <View style={{ flexDirection: short ? 'column' : railFirst ? 'row-reverse' : 'row', alignItems: short ? 'stretch' : 'flex-end', gap: space.lg }}>
             <View style={{ flex: short ? undefined : 1, gap: space.sm, paddingStart: space.xs }}>
@@ -328,7 +336,7 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
         </View>
       </ScrollView>}
 
-      {tools === 'controls' && handle ? <ControlsPanel handle={handle} solid={solid} onClose={() => setTools(null)} onLock={() => setTools('locked')} /> : null}
+      {tools === 'controls' && handle ? <ControlsPanel handle={handle} solid={solid} onClose={() => setTools(null)} onLock={() => setTools('locked')} captions={!item.captions ? 'none' : captionTracksFor(item.captions, w.lang).second ? 'two' : 'one'} /> : null}
       {tools === 'radial' ? <RadialMenu actions={radial} solid={solid} onList={() => setSheet('more')} onClose={() => setTools(null)} /> : null}
       {tools === 'locked' ? <Locked onUnlock={() => setTools(null)} /> : null}
 
@@ -353,6 +361,14 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
         <BottomSheet title={w.t('video.more')} onClose={() => setSheet(null)} testID="sheet-more">
           {hidden ? <Banner tone="success" icon="check" message={hidden} testID="video-hidden" /> : null}
           <DownloadButton item={item} who={who} />
+          {item.saveable && canSaveVideo() ? (
+            <View style={{ gap: space.xs }}>
+              <SaveVideoButton fullWidth uri={`${platform.apiBase}/v1/videos/${item.id}/save`} username={item.creator?.username ?? null} codes={[]} testID="video-save-phone" />
+              <Text variant="meta.footnote" tone="secondary">{w.t('video.saveWithMark')}</Text>
+            </View>
+          ) : (
+            <Text variant="meta.footnote" tone="secondary" testID="video-save-off">{item.saveable ? w.t('save.videoCant') : w.t('video.saveOff', { name: who })}</Text>
+          )}
           <Row
             icon="hide"
             title={w.t('video.notThis')}
@@ -608,7 +624,7 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
   );
 }
 
-type Chosen = { blob: Blob; type: string; seconds: number };
+type Chosen = { blob: Blob; type: string; seconds: number; uri: string | null };
 
 /** Post a Glint or a Yarn: choose and edit on the phone, pick who sees it (no default), then send and post. */
 export function PostVideo({ nav }: { nav: Navigate }) {
@@ -621,11 +637,15 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
   const [hold, setHold] = useState(false);
   const [music, setMusic] = useState(false);
+  const [captions, setCaptions] = useState<Captions | null>(null);
+  const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
+  const [writing, setWriting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [posted, setPosted] = useState(false);
   const offline = snap.connection === 'offline';
+  const fileSource = useFileSource(chosen?.blob ?? null, chosen?.uri ?? null);
   const fits = chosen ? (formatsFor(chosen.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[]) : [];
 
   async function choose() {
@@ -645,7 +665,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const seconds = edited === 'as-chosen' ? (Platform.OS === 'web' || !a.duration ? await secondsOf(blob) : a.duration / 1000) : edited.seconds;
     const type = edited === 'as-chosen' ? ([a.mimeType, blob.type].find((t) => t === 'video/mp4' || t === 'video/webm') ?? 'application/octet-stream') : 'video/mp4';
     const can = formatsFor(seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
-    setChosen({ blob, type, seconds });
+    setChosen({ blob, type, seconds, uri: edited === 'as-chosen' ? a.uri : null });
+    setCaptions(null);
     setFormat(can[0] ?? null);
     if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('yarns').maxSeconds }));
   }
@@ -665,7 +686,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
+      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
@@ -761,6 +782,37 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          <Section title={w.t('captions.title')} hint={w.t('captions.hint')}>
+            <Padded>
+              <View style={{ gap: space.md, paddingVertical: space.md }}>
+                {writing && fileSource ? (
+                  <CaptionEditor
+                    source={fileSource}
+                    seconds={chosen.seconds}
+                    lang={w.lang}
+                    value={captions}
+                    onSave={(c) => {
+                      setCaptions(c);
+                      setWriting(false);
+                    }}
+                    onCancel={() => setWriting(false)}
+                  />
+                ) : (
+                  <>
+                    <Text variant="body.secondary" tone="secondary" testID="post-captions-state">{captions ? w.tn('captions.lines', captionCount(captions)) : w.t('captions.noneYet')}</Text>
+                    <Button variant="secondary" icon="captions" label={captions ? w.t('captions.change') : w.t('captions.write')} disabled={!fileSource} onPress={() => setWriting(true)} testID="post-captions" />
+                  </>
+                )}
+              </View>
+            </Padded>
+          </Section>
+          <Section title={w.t('video.saveTitle')}>
+            <Padded>
+              <View style={{ paddingVertical: space.md }}>
+                <Check flush label={w.t('video.letSave')} hint={w.t('video.letSaveHint')} checked={saveable} onChange={setSaveable} testID="post-saveable" />
+              </View>
+            </Padded>
+          </Section>
           <Section title={w.t('video.soundTitle')}>
             <Padded>
               <View style={{ paddingVertical: space.md }}>
@@ -782,7 +834,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   );
 }
 
-type Mine = Item & { visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
+type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
 
 /** The creator's own videos: honest statuses, who sees each, comments to approve and private totals from 5. */
 export function MyVideos({ nav }: { nav: Navigate }) {
@@ -888,6 +940,8 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
           <Button size="sm" variant="secondary" label={v.commentsWaiting ? w.tn('video.commentsWaiting', v.commentsWaiting) : comments ? w.t('video.hideComments') : w.t('video.comments')} onPress={() => setComments((c) => !c)} testID={`mine-comments-${v.id}`} />
         ) : null}
         {comments ? <Comments videoId={v.id} owner /> : null}
+        {v.status === 'posted' || v.status === 'submitted' ? <MineCaptions v={v} reload={reload} /> : null}
+        {v.status === 'posted' || v.status === 'submitted' ? <MineSave v={v} /> : null}
         {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>
@@ -912,6 +966,71 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
         )}
       </View>
     </Card>
+  );
+}
+
+/** Save to phone from Your videos: the creator's own copy with the Yuhshi mark, and whether others may save it. */
+function MineSave({ v }: { v: Mine }) {
+  const { w, session, snap, platform } = useApp();
+  const [saveable, setSaveable] = useState(v.saveable === true);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <View style={{ gap: space.sm }}>
+      {canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}/v1/videos/${v.id}/save`} username={snap.me?.username ?? null} codes={[]} testID={`mine-save-${v.id}`} /> : null}
+      <Check
+        flush
+        label={w.t('video.letSave')}
+        hint={w.t('video.letSaveHint')}
+        checked={saveable}
+        onChange={async (on) => {
+          setSaveable(on);
+          setNote(null);
+          const r = await session.api.post(`/v1/me/videos/${v.id}/settings`, { saveable: on });
+          if (!r.ok) {
+            setSaveable(!on);
+            setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+          }
+        }}
+        testID={`mine-saveable-${v.id}`}
+      />
+      {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+    </View>
+  );
+}
+
+/** The creator writes or changes captions on a posted video, timed against the posted copy. */
+function MineCaptions({ v, reload }: { v: Mine; reload: () => void }) {
+  const { w, session, platform } = useApp();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (platform.kind === 'native') void platform.session.get().then(setToken);
+  }, [platform]);
+  const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${v.id}/file?copy=main`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, v.id, token]);
+  if (!open) {
+    return <Button size="sm" variant="secondary" icon="captions" label={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => setOpen(true)} testID={`mine-captions-${v.id}`} />;
+  }
+  return (
+    <CaptionEditor
+      source={source}
+      seconds={v.seconds}
+      lang={v.captions?.tracks[0]?.lang ?? w.lang}
+      value={v.captions ?? null}
+      busy={busy}
+      problem={problem}
+      onCancel={() => setOpen(false)}
+      onSave={async (c) => {
+        setBusy(true);
+        setProblem(null);
+        const r = await session.api.post(`/v1/me/videos/${v.id}/captions`, { captions: c });
+        setBusy(false);
+        if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+        setOpen(false);
+        reload();
+      }}
+    />
   );
 }
 
@@ -963,6 +1082,14 @@ export function VideoSettings() {
               thumbColor={colors.background.card}
               testID="even-volume"
             />
+          </View>
+        </Padded>
+      </Section>
+      <Section title={w.t('captions.title')} hint={w.t('captions.settingsHint')}>
+        <Padded>
+          <View style={{ paddingVertical: space.md }}>
+            <Check flush label={w.t('captions.show')} hint={w.t('captions.showHint')} checked={prefs.captions} onChange={(captions) => setPrefs({ captions })} testID="captions-on" />
+            {prefs.captions ? <Check flush label={w.t('captions.dual')} hint={w.t('captions.dualHint')} checked={prefs.dualCaptions} onChange={(dualCaptions) => setPrefs({ dualCaptions })} testID="captions-dual" /> : null}
           </View>
         </Padded>
       </Section>

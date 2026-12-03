@@ -1,5 +1,5 @@
 /**
- * Phones save videos with the moving Orbit Mark through the Yuhshi encoder module (L27), which arrives with phone
+ * Phones save videos with the Yuhshi mark through the Yuhshi encoder module (L27), which arrives with phone
  * builds on real devices. Until then the Save button is not shown on phones, so there is no dead end.
  */
 export type SaveVideoResult = 'saved' | 'unsupported' | 'failed';
