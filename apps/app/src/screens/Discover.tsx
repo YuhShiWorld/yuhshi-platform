@@ -8,8 +8,8 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
-import { cinema, control, gradients, motion, parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, PersonName, Row, Skeleton, Text, TextField, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { control, gradients, motion, parts, radius, space } from '@yuhshi/tokens';
+import { Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, PersonName, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, type CinemaColors, type IconName } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsPanel, Locked, RadialMenu, radialFits, usePlayerState, type Handle, type RadialAction } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -192,6 +192,7 @@ type Sheet = 'react' | 'talk' | 'more' | null;
 
 /** The set's place as dots: watched, this one (longer, teal) and still to come. Spoken as "Video 3 of 20". */
 function SetDots({ at, total, dots = true }: { at: number; total: number; dots?: boolean }) {
+  const cinema = useCinema();
   const { w } = useApp();
   const shown = Math.min(total, 7);
   const first = Math.max(0, Math.min(at - 3, total - shown));
@@ -213,6 +214,7 @@ const brandTeal = gradients.signature.stops[gradients.signature.stops.length - 1
  * More, and every action is a labelled button (no gesture-only action).
  */
 function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: Item; at: number; total: number; nav: Navigate; onNext: () => void; onPrevious: () => void; onLeave: () => void }) {
+  const cinema = useCinema();
   const { w, session, snap, prefs, platform, lite } = useApp();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -225,6 +227,7 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
   const [tools, setTools] = useState<'controls' | 'radial' | 'locked' | null>(null);
   const playing = usePlayerState(handle);
   const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
+  const [go, setGo] = useState(!plan.tapFirst);
   const who = nameOf(item.creator, w.t('video.someone'));
   const me = snap.me?.userId ?? '';
   const solid = lite;
@@ -277,9 +280,9 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
   return (
     <View style={{ flex: 1, backgroundColor: cinema.background }} testID={`watch-${item.id}`}>
       <AmbientGlow id={item.id} on={!lite} />
-      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} onHandle={setHandle} />
-      <View pointerEvents="none" style={[fill, scrim('top')]} />
-      <View pointerEvents="none" style={[fill, scrim('bottom')]} />
+      <StagePlayer item={item} plan={plan} go={go} label={item.title ?? w.t('video.untitled', { name: who })} onHandle={setHandle} />
+      <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} />
+      <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} />
 
       {/* Over the video: one scrolling column, so nothing is ever cut off at large text or on short screens. */}
       {tools ? null : <ScrollView pointerEvents="box-none" style={fill} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.md, gap: space.lg }}>
@@ -287,7 +290,7 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
           <GlassButton icon="back" solid={solid} accessibilityLabel={w.t('video.leave')} onPress={onLeave} testID="video-leave" />
           <View style={{ flex: 1, alignItems: 'center' }}>
             {narrow ? null : (
-              <View style={[glassPill(solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
+              <View style={[glassPill(cinema, solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
                 <SetDots at={at} total={total} />
               </View>
             )}
@@ -301,21 +304,32 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
         </View>
         {narrow ? (
           <View style={{ alignItems: 'center' }}>
-            <View style={[glassPill(solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
+            <View style={[glassPill(cinema, solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
               <SetDots at={at} total={total} dots={false} />
             </View>
           </View>
         ) : null}
         {/* The open video between the top and bottom controls: tap for the controls, press and hold for quick actions
             (both are also buttons). */}
-        <Pressable
-          accessible={false}
-          disabled={!handle}
-          onPress={() => setTools('controls')}
-          onLongPress={() => (radialFits(width, height) ? setTools('radial') : setSheet('more'))}
-          style={{ flexGrow: 1, minHeight: space.xxxl * 2 }}
-          testID="video-surface"
-        />
+        {/* Data Saver: the length and Play sit in the open middle of this layer, which covers the whole screen, so the
+            tap always reaches them (underneath it, the layer swallowed it and the video never started). */}
+        {go ? (
+          <Pressable
+            accessible={false}
+            disabled={!handle}
+            onPress={() => setTools('controls')}
+            onLongPress={() => (radialFits(width, height) ? setTools('radial') : setSheet('more'))}
+            style={{ flexGrow: 1, minHeight: space.xxxl * 2 }}
+            testID="video-surface"
+          />
+        ) : (
+          <View style={{ flexGrow: 1, minHeight: space.xxxl * 2, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="video-waiting">
+            <Chip text={w.t('video.length', { seconds: item.seconds })} />
+            <View style={{ alignSelf: 'center' }}>
+              <Button icon="video" label={w.t('video.play', { size: w.size(plan.bytes) })} onPress={() => setGo(true)} testID={`play-${item.id}`} />
+            </View>
+          </View>
+        )}
         {/* Before a Data Saver tap there is nothing playing yet: no captions over the still, its length and Play. */}
         {handle ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
         <View style={{ gap: space.lg }}>
@@ -405,14 +419,15 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
 
 const fill = { position: 'absolute' as const, top: 0, bottom: 0, start: 0, end: 0 };
 /** Scrims keep words and controls readable over any picture (contrast guard). */
-function scrim(where: 'top' | 'bottom'): object {
+function scrim(cinema: CinemaColors, where: 'top' | 'bottom'): object {
   if (Platform.OS === 'web') return { backgroundImage: where === 'top' ? cinema.scrimTopImage : cinema.scrimBottomImage };
   return where === 'top' ? { bottom: undefined, height: 120, backgroundColor: cinema.scrimTopTint } : { top: undefined, height: 320, backgroundColor: cinema.scrimBottomTint };
 }
-function glassPill(solid: boolean): object {
+function glassPill(cinema: CinemaColors, solid: boolean): object {
   return [{ borderRadius: radius.full, borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: solid ? cinema.glassSolid : cinema.glass }, solid ? null : { backdropFilter: `blur(${parts.glass.blur}px)` }];
 }
 function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
+  const cinema = useCinema();
   return (
     <View style={{ borderRadius: parts.chip.radius, paddingHorizontal: space.sm + 2, paddingVertical: space.xxs + 1, backgroundColor: tint ? cinema.tealGlass : cinema.glass, borderWidth: 1, borderColor: tint ? cinema.tealGlassBorder : cinema.glassBorder }}>
       <Text variant="label.control" color={cinema.ink}>{text}</Text>
@@ -421,21 +436,13 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
 }
 
 /** The video on the stage: fills the screen in its own shape on the cinematic background; Data Saver waits for a tap. */
-function StagePlayer({ item, plan, label, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onHandle: (h: Handle | null) => void }) {
-  const { w } = useApp();
-  const [go, setGo] = useState(!plan.tapFirst);
+function StagePlayer({ item, plan, go, label, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; go: boolean; label: string; onHandle: (h: Handle | null) => void }) {
+  // Data Saver: only the still until the person taps Play, which sits in the controls layer above (see Watch). The
+  // tap is the go-ahead, so the video then starts at once.
   if (!go) {
-    return (
-      <View style={[fill, { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl }]} testID={`still-${item.id}`}>
-        {item.still ? <StillImage id={item.id} /> : null}
-        <Chip text={w.t('video.length', { seconds: item.seconds })} />
-        <View style={{ alignSelf: 'center' }}>
-          <Button icon="video" label={w.t('video.play', { size: w.size(plan.bytes) })} onPress={() => setGo(true)} testID={`play-${item.id}`} />
-        </View>
-      </View>
-    );
+    return <View pointerEvents="none" style={fill} testID={`still-${item.id}`}>{item.still ? <StillImage id={item.id} /> : null}</View>;
   }
-  return <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay={!plan.tapFirst} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />;
+  return <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />;
 }
 
 /**
@@ -474,6 +481,7 @@ function ReactionTile({ kind, on, onPress }: { kind: string; on: boolean; onPres
 
 /** The stamp a reaction lands with: Yuhshi's passport-stamp motion (scale and settle), a still stamp with reduced motion. */
 function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDone: () => void }) {
+  const cinema = useCinema();
   const { w } = useApp();
   const [scale] = useState(() => new Animated.Value(reduced ? 1 : 1.6));
   useEffect(() => {
@@ -493,6 +501,7 @@ function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDo
 
 /** A sheet from the bottom over the stage: the page's own colours, rounded top, a Close button, scrolls when long. */
 function BottomSheet({ title, onClose, children, testID }: { title: string; onClose: () => void; children: ReactNode; testID?: string }) {
+  const cinema = useCinema();
   const { w } = useApp();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -517,6 +526,7 @@ function BottomSheet({ title, onClose, children, testID }: { title: string; onCl
 
 /** The end of a set: calm, all dots filled, the choices, and a gentle word late at night. */
 function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDifferent, onYuhshi, onDone }: { set: SetView; busy: boolean; offline: boolean; others: string[]; place: string | null; onAgain: () => void; onCountry: (c: string) => void; onDifferent: () => void; onYuhshi: () => void; onDone: () => void }) {
+  const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
   const { edge } = useSpacing();
@@ -573,7 +583,7 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
       </View>
     );
   }
-  return <Playing id={id} copy={copy} label={label} style={box} autoPlay={!tapFirst} loudness={loudness} />;
+  return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
 function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
@@ -591,6 +601,11 @@ function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain', 
   });
   useEvenVolume(player, loudness);
   const view = useRef<VideoView>(null);
+  // Start again once the view is on screen: on the web the player drops a play() that comes before its video
+  // element exists (the setup above runs first), so videos never started there. Calling it twice is harmless.
+  useEffect(() => {
+    if (autoPlay) player.play();
+  }, [player, autoPlay]);
   useEffect(() => {
     onHandle?.({ player, view: view.current });
     return () => onHandle?.(null);

@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  brand, fusion, cinema, gradients, toCssGradient, themes, typography, fontFamily, type ColorTheme,
+  brand, fusion, cinema, cinemaLight, gradients, toCssGradient, themes, typography, fontFamily, type ColorTheme,
   space, radius, touchTarget, iconSize, borderWidth, motion, control, parts,
 } from '../src/index';
 
@@ -31,6 +31,7 @@ const staticVars: string[] = [
   ...Object.entries(brand).map(([k, v]) => `  --yh-${kebab(k)}: ${v};`),
   ...Object.entries(fusion).map(([k, v]) => `  --yh-fusion-${k}: ${v};`),
   ...Object.entries(cinema).map(([k, v]) => `  --yh-cinema-${kebab(k)}: ${v};`),
+  ...Object.entries(cinemaLight).map(([k, v]) => `  --yh-cinema-light-${kebab(k)}: ${v};`),
   ...Object.entries(gradients).map(([k, g]) => `  --yh-gradient-${kebab(k)}: ${toCssGradient(g)};`),
   ...Object.entries(space).map(([k, v]) => `  --yh-space-${k}: ${v / 16}rem;`),
   ...Object.entries(radius).map(([k, v]) => `  --yh-radius-${k}: ${v}px;`),

@@ -9,8 +9,8 @@ import { Platform, View } from 'react-native';
 import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video';
 import type { WordKey } from '@yuhshi/i18n';
 import { captionTracksFor, cleanCaptions, cueAt, readingSeconds, video, type CaptionProblem, type Captions } from '@yuhshi/registers/video';
-import { cinema, parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, Text, TextField, useTheme } from '@yuhshi/ui';
+import { parts, radius, space } from '@yuhshi/tokens';
+import { Banner, Button, Choice, Text, TextField, useCinema, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { usePlayerState } from './watch-tools';
@@ -69,6 +69,7 @@ export function captionCount(c: Captions | null | undefined): number {
  * Nothing is sent until the person saves; `onSave` receives tidy captions, or null to remove them.
  */
 export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, busy = false, problem: outside = null }: { source: VideoSource; seconds: number; lang: string; value: Captions | null; onSave: (c: Captions | null) => void; onCancel: () => void; busy?: boolean; problem?: string | null }) {
+  const cinema = useCinema();
   const { w, snap } = useApp();
   const { colors } = useTheme();
   const nameOf = useLanguageName();
@@ -207,6 +208,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
  * never covers Leave, Report or the safety buttons.
  */
 export function CaptionLines({ captions, time, testID = 'video-captions' }: { captions: Captions | null | undefined; time: number; testID?: string }) {
+  const cinema = useCinema();
   const { w, prefs } = useApp();
   if (!prefs.captions || !captions) return null;
   const { first, second } = captionTracksFor(captions, w.lang);
