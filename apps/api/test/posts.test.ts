@@ -346,6 +346,32 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await db.query<{ captions: unknown }>('SELECT captions FROM video_posts WHERE id = $1', [id]))[0]!.captions).toBeNull();
   });
 
+  it('lets creators save their own videos, and others only when the creator allows it (off by default)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const { id } = await postVideo(ama.sessionToken);
+    const save = (token: string) => app.inject({ url: `/v1/videos/${id}/save`, headers: auth(token) });
+    // The creator can save while it is still being checked; nobody else can see it yet.
+    expect((await save(ama.sessionToken)).statusCode).toBe(200);
+    expect((await save(kofi.sessionToken)).statusCode).toBe(404);
+    await app.jobs.checkVideoPosts();
+    await db.query("UPDATE video_posts SET status = 'posted' WHERE id = $1", [id]);
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ saveable: false });
+    // Off by default: a viewer who may watch it still can't save it.
+    const refused = await save(kofi.sessionToken);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().message).toMatch(/Download it for later/);
+    await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { saveable: true } });
+    expect((await save(kofi.sessionToken)).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { saveable: 'yes' } })).statusCode).toBe(422);
+    // Blocked people never can.
+    await op(ama.sessionToken, 'block.added', newId('block'), { username: 'kofi.boateng' });
+    expect((await save(kofi.sessionToken)).statusCode).toBe(404);
+    // Chosen at posting.
+    const second = await postVideo(ama.sessionToken, { saveable: true });
+    expect((await db.query<{ saveable: boolean }>('SELECT saveable FROM video_posts WHERE id = $1', [second.id]))[0]!.saveable).toBe(true);
+  });
+
   it('sends a video for a person to look at when it is opened to everyone for the first time', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const { id } = await postVideo(ama.sessionToken, { visibility: 'connected' });

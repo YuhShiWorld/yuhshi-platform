@@ -83,7 +83,7 @@ class FakeApi:
             ]})
         if path == '/v1/videos/sets':
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1'}
             return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': "You've seen this set", 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 item('V2', 'Frevo dancers in Recife', ('Ana Souza', 'ana.souza'), 'BR'),
@@ -101,7 +101,7 @@ class FakeApi:
         if path.startswith('/v1/videos/'):
             return body(201, {'ok': True, 'id': 'fil_1', 'seconds': 7, 'width': 270, 'height': 480, 'bytes': 54918, 'recorded': True})
         if path == '/v1/me/videos':
-            mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions'), 'captions': CAPTIONS if i == '2' else None}
+            mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions'), 'captions': CAPTIONS if i == '2' else None, 'saveable': i == '2'}
             return body(200, {'ok': True, 'items': [
                 mine('1', 'submitted', 'person', 'Akwaaba: how we welcome guests'),
                 mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'),
@@ -264,6 +264,8 @@ STATES = [
     ('discover-post-missing', '/discover/post', True, 'post-missing'),
     ('discover-post-music', '/discover/post', True, 'post-music'),
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
+    ('discover-post-saveable', '/discover/post', True, 'post-saveable'),
+    ('discover-mine-save', '/discover/mine', True, 'mine-save'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
@@ -600,7 +602,7 @@ def run():
                         page.get_by_test_id('video-next').click()
                         page.wait_for_timeout(150)
                     page.get_by_test_id('video-end').wait_for()
-                if setup in ('post-chosen', 'post-missing', 'post-music', 'post-captions', 'post-caption-start'):
+                if setup in ('post-chosen', 'post-missing', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
@@ -610,6 +612,13 @@ def run():
                 if setup == 'post-music':
                     page.get_by_test_id('post-music').scroll_into_view_if_needed()
                     page.get_by_test_id('post-music').click()
+                    page.wait_for_timeout(300)
+                if setup == 'post-saveable':
+                    page.get_by_test_id('post-saveable').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-saveable').click()
+                    page.wait_for_timeout(300)
+                if setup == 'mine-save':
+                    page.get_by_test_id('mine-saveable-vid_M2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'post-caption-start':
                     page.get_by_test_id('post-captions').scroll_into_view_if_needed()

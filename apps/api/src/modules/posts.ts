@@ -59,6 +59,7 @@ type Post = {
   loudness: Loudness | null;
   music: boolean;
   captions: Captions | null;
+  saveable: boolean;
 };
 
 export const VIDEO_OPS = new Set(['video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
@@ -172,9 +173,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}) };
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     await tx.query(
-      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions)
-       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
-      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null],
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
@@ -365,6 +366,8 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     loudness: { integrated: v.loudness?.integrated ?? null, gainDb: playbackGainDb(v.loudness?.integrated ?? null), shortTerm: v.music ? null : (v.loudness?.shortTerm ?? null), stepSeconds: v.loudness?.stepSeconds ?? 0.5, music: v.music },
     // Captions on by default (sets start muted); the app shows the first track and, for dual captions, the viewer's language.
     captions: v.captions ?? null,
+    // Save to phone: others may save only when the creator allows it (off by default).
+    saveable: v.saveable === true,
     postedAt: iso(v.posted_at),
     ...(mine ? { mine } : {}),
   };
@@ -428,6 +431,20 @@ export function postsModule(ctx: AppContext) {
       const c = req.query.copy === 'small' && v.copies.small ? v.copies.small : v.copies.main;
       const file = await ctx.files.get(c.key);
       if (!file) return missing();
+      return sendVideo(req, reply, file);
+    });
+
+    // Save to phone (registers/video.v1.json saveToPhone): the creator's own video, or one its creator lets people
+    // save, for the phone to paint with the Yuhshi mark. Never for blocked people, removed videos or anyone who may
+    // not watch it. Nothing about who saved it is kept.
+    app.get<{ Params: { id: string } }>('/v1/videos/:id/save', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
+      if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside Yuhshi.');
+      const file = await ctx.files.get(v.copies.main.key);
+      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
       return sendVideo(req, reply, file);
     });
 
@@ -623,15 +640,15 @@ export function postsModule(ctx: AppContext) {
     });
 
     // The creator's comment and request settings for a video (who may see it is a logged change: video.visibility_changed).
-    app.post<{ Params: { id: string }; Body: { comments?: unknown; holdComments?: unknown; openToRequests?: unknown } }>('/v1/me/videos/:id/settings', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { comments?: unknown; holdComments?: unknown; openToRequests?: unknown; saveable?: unknown } }>('/v1/me/videos/:id/settings', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || v.owner_id !== userId || v.status === 'deleted') return fail(reply, 'notFound', 'This video isn’t available.');
       const b = req.body ?? {};
       if (b.comments !== undefined && !COMMENTS.includes(b.comments as CommentSetting)) return fail(reply, 'invalid', 'Choose who can comment.', { field: 'comments' });
-      for (const k of ['holdComments', 'openToRequests'] as const) if (b[k] !== undefined && typeof b[k] !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: k });
-      await ctx.db.query('UPDATE video_posts SET comments = COALESCE($2, comments), hold_comments = COALESCE($3, hold_comments), open_to_requests = COALESCE($4, open_to_requests) WHERE id = $1', [v.id, b.comments ?? null, b.holdComments ?? null, b.openToRequests ?? null]);
+      for (const k of ['holdComments', 'openToRequests', 'saveable'] as const) if (b[k] !== undefined && typeof b[k] !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: k });
+      await ctx.db.query('UPDATE video_posts SET comments = COALESCE($2, comments), hold_comments = COALESCE($3, hold_comments), open_to_requests = COALESCE($4, open_to_requests), saveable = COALESCE($5, saveable) WHERE id = $1', [v.id, b.comments ?? null, b.holdComments ?? null, b.openToRequests ?? null, b.saveable ?? null]);
       return reply.send({ ok: true });
     });
 

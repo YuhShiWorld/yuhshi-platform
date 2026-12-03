@@ -683,6 +683,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE video_posts ADD COLUMN captions jsonb;
     `,
   },
+  {
+    id: '026_save_to_phone',
+    sql: `
+      -- Save to phone for Glints and Yarns (registers/video.v1.json saveToPhone): others may save a video only when its
+      -- creator allows it. Off by default.
+      ALTER TABLE video_posts ADD COLUMN saveable boolean NOT NULL DEFAULT false;
+    `,
+  },
 
 
 

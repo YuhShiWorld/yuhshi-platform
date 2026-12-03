@@ -439,6 +439,22 @@
   "sealedWith": "the account's lock key from Yuhshi, held in memory only while signed in",
   "onPhonesWhen": "phone builds run on real devices (app files through the Yuhshi file module); the web app keeps them in its offline database"
  },
+ "saveToPhone": {
+  "what": "Save to phone for YuhGlints and YuhYarns (L27, agreed with the owner 2026-12-03): a real file in the phone's gallery or the browser's downloads, separate from Download for later.",
+  "creator": "Creators save their own videos from Your videos at any time, posted or still being checked.",
+  "others": "Viewers may save a video only when its creator ticked \"Let people save this video\"; off by default, chosen when posting and changeable at any time in Your videos.",
+  "saveableByDefault": false,
+  "mark": "Always the Yuhshi mark (full logo by the Sequential Signature, then the 3-second closing with the audio logo) with the creator's @username, never off on videos; drawn on the phone at save time (L22, L27).",
+  "file": "A fresh MP4 painted frame by frame on the phone, so no location, device, account or tracking data is in it.",
+  "never": [
+   "blocked people",
+   "a video someone may not watch",
+   "a removed video",
+   "Lessons until YuhLearn sets its own rule",
+   "a video with another member unless that member said yes for it"
+  ],
+  "creatorSees": "nothing about who saved it; saving adds no counts"
+ },
  "history": {
   "days": 90,
   "usedFor": "recommendations only",
