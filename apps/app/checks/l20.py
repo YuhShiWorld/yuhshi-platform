@@ -248,6 +248,9 @@ STATES = [
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     ('discover-more', '/discover', True, 'video-more'),
+    ('discover-controls', '/discover', True, 'video-controls'),
+    ('discover-radial', '/discover', True, 'video-radial'),
+    ('discover-locked', '/discover', True, 'video-locked'),
     ('discover-download', '/discover', True, 'video-download'),
     ('discover-downloads', '/discover', True, 'video-downloads'),
     ('discover-post', '/discover/post', True, None),
@@ -528,7 +531,7 @@ def run():
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
                     page.wait_for_timeout(500)
-                if setup in ('video-set', 'video-comments', 'video-end', 'video-download', 'video-downloads', 'video-react', 'video-more'):
+                if setup in ('video-set', 'video-comments', 'video-end', 'video-download', 'video-downloads', 'video-react', 'video-more', 'video-controls', 'video-radial', 'video-locked'):
                     page.get_by_test_id('video-watch').click()
                     page.get_by_test_id('video-next').wait_for()
                     page.wait_for_timeout(400)
@@ -540,6 +543,22 @@ def run():
                     page.get_by_test_id('video-react').click()
                     page.get_by_test_id('sheet-react').wait_for()
                     page.wait_for_timeout(300)
+                if setup in ('video-controls', 'video-locked'):
+                    page.get_by_test_id('video-open-controls').click()
+                    page.get_by_test_id('video-controls').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'video-locked':
+                    page.get_by_test_id('video-lock').click()
+                    page.get_by_test_id('video-unlock').wait_for()
+                if setup == 'video-radial':
+                    box = page.get_by_test_id('video-surface').bounding_box()
+                    page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+                    page.mouse.down()
+                    page.wait_for_timeout(900)
+                    page.mouse.up()
+                    page.wait_for_timeout(400)
+                    if page.get_by_test_id('video-radial').count() == 0:
+                        page.get_by_test_id('sheet-more').wait_for()
                 if setup == 'video-more':
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('sheet-more').wait_for()
