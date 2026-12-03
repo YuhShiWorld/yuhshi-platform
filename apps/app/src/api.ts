@@ -9,6 +9,7 @@ export type ApiResult<T> =
 export interface Api {
   get<T>(path: string): Promise<ApiResult<T>>;
   post<T>(path: string, body?: unknown): Promise<ApiResult<T>>;
+  put<T>(path: string, body?: unknown): Promise<ApiResult<T>>;
   del<T>(path: string): Promise<ApiResult<T>>;
   /** Sends a file as itself (a video turn), not as JSON. */
   upload<T>(path: string, file: Blob, type: string): Promise<ApiResult<T>>;
@@ -48,6 +49,7 @@ export function createApi(opts: { base: string; fetch: typeof fetch; token: () =
   return {
     get: (path) => call('GET', path),
     post: (path, body) => call('POST', path, body ?? {}),
+    put: (path, body) => call('PUT', path, body ?? {}),
     del: (path) => call('DELETE', path),
     upload: (path, blob, type) => call('POST', path, undefined, { blob, type }),
   };

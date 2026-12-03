@@ -4,6 +4,7 @@ import { appendToStream } from '@yuhshi/db';
 import { appOrigin, cleanDeviceName, clearedSessionCookie, createSession, hashToken, randomToken, requestToken, requireSession, requireUser, sessionCookie } from '../auth';
 import { fail, type AppContext } from '../server';
 import { seal, unseal } from '../seal';
+import { issueCode } from './security';
 import { randomBytes } from 'node:crypto';
 
 /** Where to return after signing in: a path on Yuhshi only, never another site (gates that return, L16). */
@@ -20,19 +21,22 @@ const LINKS_PER_HOUR = 5;
 /**
  * Identity module (YuhID). Sign-in by one-time email link (by email or username) and passkeys (passkeys module).
  * Sessions are per device: people see their devices and can sign out of one or all.
- * No text-message codes (Master Blueprint L4). The same answer is given whether or not an
- * account exists, so nobody can learn who uses Yuhshi.
+ * Each email carries a link and a 6-digit code; phone numbers get a 6-digit text code (security module, owner
+ * 2026-12-03). The same answer is given whether or not an account exists, so nobody can learn who uses Yuhshi.
  */
 export function identityModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
-    /** Sends a one-time link, with a limit of 5 an hour per address. Returns false when the limit is reached. */
-    async function sendLink(email: string, next: string | null, shared = false): Promise<boolean> {
+    /**
+     * Sends one email with a one-time link and a 6-digit code (Sign-Up and Sign-In Framework, decision C), with a limit
+     * of 5 an hour per address. Returns the code's id, or null when the limit is reached.
+     */
+    async function sendLink(email: string, next: string | null, shared = false): Promise<string | null> {
       const now = ctx.now();
       const recent = await ctx.db.query<{ n: string | number }>(
         'SELECT count(*) AS n FROM email_links WHERE email = $1 AND expires_at > $2',
         [email, new Date(now.getTime() - 60 * 60 * 1000 + LINK_MINUTES * 60 * 1000).toISOString()],
       );
-      if (Number(recent[0]?.n ?? 0) >= LINKS_PER_HOUR) return false;
+      if (Number(recent[0]?.n ?? 0) >= LINKS_PER_HOUR) return null;
       const token = randomToken();
       await ctx.db.query('INSERT INTO email_links (token_hash, email, expires_at, next_path, shared) VALUES ($1, $2, $3, $4, $5)', [
         hashToken(token),
@@ -41,20 +45,16 @@ export function identityModule(ctx: AppContext) {
         next,
         shared,
       ]);
-      await ctx.providers.email.send({
-        from: 'no-reply',
-        to: email,
-        subject: 'Your Yuhshi sign-in link',
-        text: `Open this link within ${LINK_MINUTES} minutes to sign in to Yuhshi:\n\n${appOrigin(ctx.siteOrigin)}/signin#token=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
-      });
-      return true;
+      const sent = await issueCode(ctx, { purpose: 'sign-in', channel: 'email', target: email, userId: null, next, shared, linkToken: token });
+      return 'id' in sent ? sent.id : null;
     }
 
     app.post<{ Body: { email?: unknown; next?: unknown; shared?: unknown } }>('/v1/auth/email/start', async (req, reply) => {
       const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
       if (!EMAIL.test(email)) return fail(reply, 'invalid', 'Enter an email address like name@example.com.', { field: 'email' });
-      if (!(await sendLink(email, safeNext(req.body?.next), req.body?.shared === true))) return fail(reply, 'rateLimited', 'Too many sign-in emails. Wait a few minutes, then try again.', { retryAfter: 600 });
-      return reply.status(202).send({ ok: true, message: 'Check your email for a sign-in link.' });
+      const codeId = await sendLink(email, safeNext(req.body?.next), req.body?.shared === true);
+      if (!codeId) return fail(reply, 'rateLimited', 'Too many sign-in emails. Wait a few minutes, then try again.', { retryAfter: 600 });
+      return reply.status(202).send({ ok: true, codeId, channel: 'email', message: 'Check your email for a link and a 6-digit code.' });
     });
 
     // "Continue with username": the link goes to the account's email. The answer is the same
@@ -62,9 +62,22 @@ export function identityModule(ctx: AppContext) {
     app.post<{ Body: { username?: unknown; next?: unknown; shared?: unknown } }>('/v1/auth/username/start', async (req, reply) => {
       const name = normaliseUsername(typeof req.body?.username === 'string' ? req.body.username : '');
       if (!name) return fail(reply, 'invalid', 'Enter your username.', { field: 'username' });
-      const owner = (await ctx.db.query<{ email: string }>('SELECT u.email FROM usernames n JOIN users u ON u.id = n.owner_id WHERE n.name = $1', [name]))[0];
-      if (owner) await sendLink(owner.email, safeNext(req.body?.next), req.body?.shared === true);
-      return reply.status(202).send({ ok: true, message: 'If that username is yours, check your email for a sign-in link.' });
+      // The link and code go to the account's email, or by text message when it has only a phone number.
+      const owner = (await ctx.db.query<{ email: string | null; email_confirmed_at: string | null; phone_sealed: string | null; phone_confirmed_at: string | null }>(
+        "SELECT u.email, u.email_confirmed_at, u.phone_sealed, u.phone_confirmed_at FROM usernames n JOIN users u ON u.id = n.owner_id WHERE n.name = $1 AND n.status = 'current'",
+        [name],
+      ))[0];
+      let codeId: string | null = null;
+      let channel: 'email' | 'phone' = 'email';
+      if (owner?.email && owner.email_confirmed_at) codeId = await sendLink(owner.email, safeNext(req.body?.next), req.body?.shared === true);
+      else if (owner?.phone_sealed && owner.phone_confirmed_at) {
+        const phone = await unseal(ctx.vault, owner.phone_sealed);
+        const sent = phone ? await issueCode(ctx, { purpose: 'sign-in', channel: 'phone', target: phone, userId: null, next: safeNext(req.body?.next), shared: req.body?.shared === true }) : null;
+        codeId = sent && 'id' in sent ? sent.id : null;
+        channel = 'phone';
+      }
+      // A code id is always returned, so the answer looks the same whether or not the username exists.
+      return reply.status(202).send({ ok: true, codeId: codeId ?? newId('code', ctx.now().getTime()), channel, message: 'If that username is yours, we sent a code to the email or phone number on it.' });
     });
 
     app.post<{ Body: { token?: unknown; deviceName?: unknown; cookie?: unknown; shared?: unknown } }>('/v1/auth/email/finish', async (req, reply) => {
@@ -82,7 +95,8 @@ export function identityModule(ctx: AppContext) {
         if (!user) {
           user = { id: newId('user', now.getTime()) };
           isNew = true;
-          await tx.query('INSERT INTO users (id, email) VALUES ($1, $2)', [user.id, email]);
+          // The link proves the email: it is confirmed now (Sign-Up and Sign-In Framework).
+          await tx.query('INSERT INTO users (id, email, email_confirmed_at) VALUES ($1, $2, $3)', [user.id, email, now.toISOString()]);
           await appendToStream(tx, user.id, {
             id: newId('event', now.getTime()),
             type: 'user.registered',
@@ -92,6 +106,7 @@ export function identityModule(ctx: AppContext) {
             payload: { method: 'email-link' },
           });
         }
+        if (!isNew) await tx.query('UPDATE users SET email_confirmed_at = COALESCE(email_confirmed_at, $2) WHERE id = $1', [user.id, now.toISOString()]);
         const shared = links[0]!.shared === true || req.body?.shared === true;
         const created = await createSession(tx, { userId: user.id, method: 'email-link', deviceName: cleanDeviceName(req.body?.deviceName), now, shared });
         return { userId: user.id, sessionToken: created.token, sessionId: created.sessionId, isNew, next: links[0]!.next_path ?? null, shared };
@@ -169,11 +184,11 @@ export function identityModule(ctx: AppContext) {
     app.get('/v1/me', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const me = (await ctx.db.query<{ age_checked_at: string | null; name: string | null; display_name: string | null; real_name: string | null; country: string | null; languages: string[] }>(
-        "SELECT u.age_checked_at, u.display_name, u.real_name, u.country, u.languages, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",
+      const me = (await ctx.db.query<{ age_checked_at: string | null; name: string | null; display_name: string | null; real_name: string | null; country: string | null; languages: string[]; signup_completed_at: string | null }>(
+        "SELECT u.age_checked_at, u.display_name, u.real_name, u.country, u.languages, u.signup_completed_at, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",
         [userId],
       ))[0];
-      return reply.send({ ok: true, userId, username: me?.name ?? null, displayName: me?.display_name ?? null, namesSet: Boolean(me?.real_name && me?.display_name), ageChecked: Boolean(me?.age_checked_at), country: me?.country ?? null, languages: me?.languages ?? [] });
+      return reply.send({ ok: true, userId, username: me?.name ?? null, displayName: me?.display_name ?? null, namesSet: Boolean(me?.real_name && me?.display_name), ageChecked: Boolean(me?.age_checked_at), country: me?.country ?? null, languages: me?.languages ?? [], signupComplete: Boolean(me?.signup_completed_at) });
     });
   };
 }

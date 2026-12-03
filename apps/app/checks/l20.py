@@ -44,7 +44,9 @@ def serve():
 
 
 class FakeApi:
-    def __init__(self, signed_in=True, security_fails=False, age='needed', picture='avatar'):
+    def __init__(self, signed_in=True, security_fails=False, age='needed', picture='avatar', signup=False, security='some'):
+        self.signup = signup
+        self.security = security
         self.picture = picture
         self.signed_in = signed_in
         self.security_fails = security_fails
@@ -58,7 +60,22 @@ class FakeApi:
         if path == '/v1/auth/outside':
             return body(200, {'ok': True, 'providers': [{'id': 'google'}, {'id': 'microsoft'}, {'id': 'apple'}]})
         if path == '/v1/auth/email/start':
-            return body(202, {'ok': True})
+            return body(202, {'ok': True, 'codeId': 'cod_1', 'channel': 'email'})
+        if path == '/v1/auth/code/start':
+            to = json.loads(req.post_data or '{}').get('to', '')
+            return body(202, {'ok': True, 'codeId': 'cod_1', 'last2': to[-2:] if '@' not in to else None})
+        if path == '/v1/auth/code/finish':
+            return body(400, {'ok': False, 'code': 'invalid', 'field': 'code', 'message': "That code isn't right. Check it and try again. 4 tries left."})
+        if path == '/v1/auth/password':
+            return body(401, {'ok': False, 'code': 'unauthenticated', 'message': "That didn't match. Check them and try again, or use \"Can't sign in?\"."})
+        if path == '/v1/auth/approve/start':
+            return body(201, {'ok': True, 'id': 'apr_1', 'poll': 'poll_secret', 'code': '482913', 'qrUrl': 'https://yuhshi.com/settings/security#approve=apr_1&code=482913'})
+        if path == '/v1/auth/approve/poll':
+            return body(200, {'ok': True, 'status': 'waiting'})
+        if path == '/v1/recover/start':
+            return body(202, {'ok': True, 'id': 'rcv_1', 'secret': 'rcv_secret', 'method': 'passport-friends', 'status': 'waiting-approvals', 'approvalsNeeded': 2})
+        if path == '/v1/recover/status':
+            return body(200, {'ok': True, 'status': 'waiting-approvals', 'readyAt': None, 'approvals': 1})
         if path == '/v1/auth/passkey/options':
             return body(503, {'ok': False, 'code': 'unavailable', 'message': 'x'})
         if path == '/v1/legal/notices':
@@ -66,7 +83,38 @@ class FakeApi:
         if not self.signed_in:
             return body(401, {'ok': False, 'code': 'unauthenticated', 'message': 'Please sign in to continue.'})
         if path == '/v1/me':
-            return body(200, {'ok': True, 'userId': USER, 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': self.age == 'done', 'country': None if self.picture == 'no-country' else 'NG'})
+            return body(200, {'ok': True, 'userId': USER, 'username': None if self.signup else 'ama.mensah', 'displayName': None if self.signup else 'Ama Mensah', 'namesSet': not self.signup, 'ageChecked': self.age == 'done', 'country': None if self.picture == 'no-country' else 'NG', 'signupComplete': not self.signup})
+        if path == '/v1/me/security':
+            full = self.security == 'full'
+            return body(200, {'ok': True, 'email': {'masked': 'a***@e***.com'}, 'phone': {'last2': '78'} if full else None, 'password': {'set': full, 'setAt': '2026-11-30T10:00:00.000Z' if full else None},
+                              'passkeys': 1, 'recoveryCodes': {'set': True, 'backupLeft': 7 if full else 10}, 'passportFriends': 3 if full else 0, 'restrictedUntil': '2026-12-04T10:00:00.000Z' if full else None,
+                              'signupComplete': not self.signup, 'moneyReady': full, 'missing': [] if full else ['phone'], 'reminder': {'card': self.security == 'reminder', 'notify': self.security == 'reminder'},
+                              'fixes': [] if full else ['add-phone', 'choose-passport-friends'],
+                              'recentSignIns': [{'id': 'ses_1', 'deviceName': 'Chrome on Android', 'method': 'email-code', 'at': '2026-12-01T10:00:00.000Z', 'active': True, 'current': True},
+                                                {'id': 'ses_2', 'deviceName': 'Safari on iOS with a very long device name that wraps', 'method': 'qr', 'at': '2026-11-20T10:00:00.000Z', 'active': False, 'current': False}]})
+        if path == '/v1/me/approvals' and req.method == 'GET':
+            return body(200, {'ok': True, 'approvals': [{'id': 'apr_2', 'deviceName': 'Firefox on Windows', 'askedAt': '2026-12-03T09:00:00.000Z'}] if self.security == 'full' else []})
+        if path.startswith('/v1/me/approvals/'):
+            return body(403, {'ok': False, 'code': 'confirmNeeded', 'message': "Confirm it's you first."})
+        if path == '/v1/me/recovery' and req.method == 'GET':
+            return body(200, {'ok': True, 'requests': [{'id': 'rcv_2', 'method': 'passport-friends', 'status': 'waiting', 'askedAt': '2026-12-02T09:00:00.000Z', 'readyAt': None}] if self.security == 'full' else []})
+        if path == '/v1/me/recovery-asks':
+            return body(200, {'ok': True, 'asks': [{'id': 'rcv_3', 'person': {'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username'}, 'approvedByYou': False}] if self.security == 'full' else []})
+        if path == '/v1/me/recovery-friends':
+            return body(200, {'ok': True, 'friends': []})
+        if path == '/v1/me/recovery-codes':
+            return body(200, {'ok': True, 'recoveryCode': 'KQ7MP-4XN2R-H8WTB-3CVJD', 'backupCodes': ['7KQM-4XNR', 'H8WT-B3CV', 'JD2P-9LQX', 'M4RT-6YHB', 'C8NV-2KWP', 'X5QJ-7DLM', 'P3HB-9RTK', 'W6CX-4NVQ', 'L2YM-8JDP', 'T9KR-5BWH']})
+        if path in ('/v1/me/password', '/v1/me/contacts/later', '/v1/me/security/reminder', '/v1/me/signup/finish'):
+            return body(200, {'ok': True})
+        if path == '/v1/me/contacts/start':
+            return body(202, {'ok': True, 'codeId': 'cod_2'})
+        if path == '/v1/me/signup/birth-date':
+            d = json.loads(req.post_data or '{}').get('date', '')
+            if d.startswith('201'):
+                return body(403, {'ok': False, 'code': 'forbidden', 'adult': False, 'message': 'Yuhshi is for adults (18 and over). Nothing you entered has been kept.'})
+            return body(200, {'ok': True, 'adult': True})
+        if path == '/v1/usernames':
+            return body(200, {'ok': True, 'username': json.loads(req.post_data or '{}').get('username'), 'changed': True})
         if path == '/v1/exchanges':
             p = lambda name, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + name, 'displayName': user[0], 'username': user[1], 'country': country}
             base = {'length': 'classic', 'matching': 'explore-unknown', 'prompt': None, 'dueAt': '2026-12-05T10:00:00.000Z', 'turns': [], 'next': None, 'keepInTouch': {'mine': False, 'mutual': False}}
@@ -208,6 +256,27 @@ STATES = [
     ('signin', '/signin', False, None),
     ('signin-check', '/signin', False, 'email'),
     ('signin-language', '/signin', False, 'language'),
+    ('signin-code-wrong', '/signin', False, 'code-wrong'),
+    ('signin-phone', '/signin', False, 'phone'),
+    ('signin-password', '/signin', False, 'password'),
+    ('signin-device', '/signin', False, 'device'),
+    ('signin-qr', '/signin', False, 'qr'),
+    ('recover', '/recover', False, None),
+    ('recover-waiting', '/recover', False, 'recover-friends'),
+    ('signup-language', '/welcome', 'signup', None),
+    ('signup-birth', '/welcome', 'signup', 'signup-birth'),
+    ('signup-under18', '/welcome', 'signup', 'signup-under18'),
+    ('signup-safe', '/welcome', 'signup', 'signup-safe'),
+    ('signup-way', '/welcome', 'signup', 'signup-way'),
+    ('signup-codes', '/welcome', 'signup', 'signup-codes'),
+    ('signup-agree', '/welcome', 'signup', 'signup-agree'),
+    ('security-full', '/settings/security', 'full', None),
+    ('security-codes', '/settings/security', 'full', 'security-codes'),
+    ('security-confirm', '/settings/security', 'full', 'security-confirm'),
+    ('security-pause', '/settings/security', 'full', 'security-pause'),
+    ('security-add-phone', '/settings/security', True, 'security-add-phone'),
+    ('profile-reminder', '/profile', 'reminder', None),
+    ('world-reminder', '/world', 'reminder', None),
     ('world', '/world', True, None),
     ('profile', '/profile', True, None),
     ('settings', '/settings', True, None),
@@ -353,8 +422,8 @@ CHECK = r"""
     }
   }
   // Nothing may cover the tab bar: the middle of every tab must belong to the tab bar.
-  // Quick hide covers everything on purpose, the tab bar included.
-  for (const tab of document.querySelector('[data-testid="neutral-screen"]') ? [] : document.querySelectorAll('[data-testid="tab-bar"] [role="tab"]')) {
+  // Quick hide covers everything on purpose, the tab bar included, and so does an open modal dialog ("Confirm it's you").
+  for (const tab of document.querySelector('[data-testid="neutral-screen"], [role="dialog"][aria-modal="true"]') ? [] : document.querySelectorAll('[data-testid="tab-bar"] [role="tab"]')) {
     const q = tab.getBoundingClientRect();
     const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
     if (hit && !hit.closest('[data-testid="tab-bar"]')) problems.push('covers the tab bar: ' + (hit.textContent || hit.tagName).trim().slice(0, 30));
@@ -428,7 +497,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country'}.get(setup or '', 'avatar'))
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup == 'seed':
@@ -446,6 +515,87 @@ def run():
                     page.get_by_test_id('email').fill('ama@example.com')
                     page.get_by_test_id('continue-email').click()
                     page.wait_for_timeout(500)
+                if setup == 'code-wrong':
+                    page.get_by_test_id('email').fill('ama@example.com')
+                    page.get_by_test_id('continue-email').click()
+                    page.wait_for_timeout(400)
+                    page.get_by_test_id('code').fill('111111')
+                    page.get_by_test_id('code-continue').click()
+                    page.wait_for_timeout(400)
+                if setup == 'phone':
+                    page.get_by_test_id('channel-phone').click()
+                    page.wait_for_timeout(200)
+                if setup == 'password':
+                    page.get_by_test_id('continue-password').click()
+                    page.wait_for_timeout(300)
+                    page.get_by_test_id('password-who').fill('someone.with.a.long.username')
+                    page.get_by_test_id('password').fill('wrong password here')
+                    page.get_by_test_id('password-continue').click()
+                    page.wait_for_timeout(400)
+                if setup == 'device':
+                    page.get_by_test_id('continue-other-device').click()
+                    page.wait_for_timeout(300)
+                    page.get_by_test_id('device-who').fill('ama.mensah')
+                    page.get_by_test_id('device-ask').click()
+                    page.wait_for_timeout(500)
+                if setup == 'qr':
+                    page.get_by_test_id('continue-qr').click()
+                    page.wait_for_timeout(600)
+                if setup == 'recover-friends':
+                    page.get_by_role('radio').nth(2).click()
+                    page.get_by_test_id('recover-who').fill('ama.mensah')
+                    page.get_by_test_id('recover-start').click()
+                    page.wait_for_timeout(600)
+                if setup and setup.startswith('signup-'):
+                    order = ['signup-birth', 'signup-safe', 'signup-way', 'signup-codes', 'signup-agree']
+                    target = 'signup-safe' if setup == 'signup-under18' else setup
+                    page.get_by_test_id('signup-next').click()
+                    page.wait_for_timeout(300)
+                    if setup == 'signup-under18':
+                        page.get_by_test_id('birth-day').fill('4')
+                        page.get_by_test_id('birth-month').fill('7')
+                        page.get_by_test_id('birth-year').fill('2012')
+                        page.get_by_test_id('signup-next').click()
+                        page.wait_for_timeout(400)
+                    elif order.index(target) > 0:
+                        page.get_by_test_id('birth-day').fill('4')
+                        page.get_by_test_id('birth-month').fill('7')
+                        page.get_by_test_id('birth-year').fill('1996')
+                        page.get_by_test_id('signup-next').click()
+                        page.wait_for_timeout(300)
+                        page.get_by_test_id('real-name').fill('Ama Serwaa Mensah')
+                        page.get_by_test_id('signup-next').click()
+                        page.wait_for_timeout(300)
+                        page.locator('input[data-testid="signup-username"]').fill('serwaa.m')
+                        page.wait_for_timeout(900)
+                        page.get_by_test_id('signup-next').click()
+                        page.wait_for_timeout(300)
+                        page.get_by_test_id('display-name').fill('Ama')
+                        page.get_by_test_id('signup-next').click()
+                        page.wait_for_timeout(400)
+                        if order.index(target) > 1:
+                            page.get_by_test_id('safe-later').click()
+                            page.wait_for_timeout(300)
+                        if order.index(target) > 2:
+                            page.get_by_test_id('signup-password').fill('river lantern copper meadow')
+                            page.get_by_test_id('signup-password-save').click()
+                            page.wait_for_timeout(600)
+                        if order.index(target) > 3:
+                            page.get_by_test_id('codes-saved').click()
+                            page.get_by_test_id('signup-next').click()
+                            page.wait_for_timeout(300)
+                if setup == 'security-codes':
+                    page.get_by_test_id('codes-new').click()
+                    page.wait_for_timeout(500)
+                if setup == 'security-confirm':
+                    page.get_by_test_id('approve-apr_2').click()
+                    page.wait_for_timeout(600)
+                if setup == 'security-pause':
+                    page.get_by_test_id('pause').click()
+                    page.wait_for_timeout(300)
+                if setup == 'security-add-phone':
+                    page.get_by_test_id('fix-add-phone').click()
+                    page.wait_for_timeout(300)
                 if setup == 'username':
                     page.get_by_test_id('handle').fill('amamensah')
                     page.wait_for_timeout(900)

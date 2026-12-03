@@ -35,6 +35,10 @@ export const idPrefixes = {
   case: 'cas',
   video: 'vid',
   comment: 'cmt',
+  /** A 6-digit sign-in or confirm code (only its hash is kept). */
+  code: 'cod',
+  /** A request to get back into an account. */
+  recovery: 'rcv',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

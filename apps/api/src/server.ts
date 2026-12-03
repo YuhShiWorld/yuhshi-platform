@@ -14,6 +14,8 @@ import { picturesModule } from './modules/pictures';
 import { namesModule } from './modules/names';
 import { connectionsModule } from './modules/connections';
 import { passkeysModule } from './modules/passkeys';
+import { securityModule } from './modules/security';
+import { recoveryModule } from './modules/recovery';
 import { outsideModule } from './modules/outside';
 import { expireMedia, mediaModule } from './modules/media';
 import { rescanPhotos } from './modules/photos';
@@ -122,6 +124,8 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(platformModule(ctx));
   await app.register(identityModule(ctx));
   await app.register(passkeysModule(ctx));
+  await app.register(securityModule(ctx));
+  await app.register(recoveryModule(ctx));
   await app.register(outsideModule(ctx));
   await app.register(mediaModule(ctx));
   await app.register(usernamesModule(ctx));
