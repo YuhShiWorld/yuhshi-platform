@@ -11,6 +11,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exchanges } from '@yuhshi/registers';
+import { measure, type Measurement } from '@yuhshi/loudness';
 
 const V = exchanges.video;
 export type VideoType = 'video/mp4' | 'video/webm';
@@ -50,8 +51,10 @@ const demuxer = (t: VideoType) => (t === 'video/mp4' ? 'mov' : 'matroska');
 const SAFE_IN = ['-protocol_whitelist', 'file', '-hide_banner', '-v', 'error'];
 
 export type VideoInfo = { seconds: number; width: number; height: number; sound: boolean };
+/** Even volume: what the server keeps about how loud a file is (registers/video.v1.json loudness). */
+export type Loudness = Pick<Measurement, 'integrated' | 'shortTerm' | 'stepSeconds'>;
 export type Intake =
-  | { ok: true; info: VideoInfo; clean: Uint8Array }
+  | { ok: true; info: VideoInfo; clean: Uint8Array; loudness: Loudness | null }
   | { ok: false; reason: 'unreadable' | 'too-long' | 'too-small' | 'too-large' };
 
 /**
@@ -94,7 +97,9 @@ export async function intake(bytes: Uint8Array, type: VideoType, limits: IntakeL
     } catch {
       return { ok: false, reason: 'unreadable' };
     }
-    return { ok: true, info: { seconds, width, height, sound }, clean: new Uint8Array(await readFile(out)) };
+    // Even volume: measured once here from the clean copy, the same way the app measures (ITU-R BS.1770-4).
+    const loudness = sound ? await loudnessOf(out, seconds, type === 'video/mp4' ? 'mov' : 'matroska') : null;
+    return { ok: true, info: { seconds, width, height, sound }, clean: new Uint8Array(await readFile(out)), loudness };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -129,6 +134,43 @@ export async function sampleFrames(clean: Uint8Array, type: VideoType, info: { w
     const frames: Frame[] = [];
     for (let at = 0; at + size <= raw.length; at += size) frames.push({ data: new Uint8Array(raw.subarray(at, at + size)), width, height });
     return frames;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+const RATE = 24000;
+
+/** Decodes a file's sound (at most two channels) and measures it; null when there is none or it can't be read. */
+async function loudnessOf(path: string, seconds: number, format?: string): Promise<Loudness | null> {
+  try {
+    const bytes = Math.ceil((seconds + 2) * RATE * 2 * 4);
+    const raw = await run(FFMPEG, ['-nostdin', ...SAFE_IN, ...(format ? ['-f', format] : []), '-i', path, '-vn', '-map', '0:a:0', '-ac', '2', '-ar', String(RATE), '-f', 'f32le', 'pipe:1'], bytes + 1024 * 1024);
+    const all = new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.length / 4));
+    const n = Math.floor(all.length / 2);
+    const left = new Float32Array(n);
+    const right = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      left[i] = all[2 * i]!;
+      right[i] = all[2 * i + 1]!;
+    }
+    const m = measure([left, right], RATE);
+    return { integrated: m.integrated, shortTerm: m.shortTerm, stepSeconds: m.stepSeconds };
+  } catch {
+    return null;
+  }
+}
+
+/** Even volume for a sound file that has no video intake (voice notes); null when it can't be read. */
+export async function audioLoudness(bytes: Uint8Array, type: string, seconds: number): Promise<Loudness | null> {
+  // The demuxer is named from the type read from the bytes, never guessed by FFmpeg.
+  const format = { 'audio/webm': 'matroska', 'audio/ogg': 'ogg', 'audio/mp4': 'mov' }[type];
+  if (!format) return null;
+  const dir = await mkdtemp(join(tmpdir(), 'yuhshi-sound-'));
+  try {
+    const src = join(dir, 'in');
+    await writeFile(src, bytes, { mode: 0o600 });
+    return await loudnessOf(src, seconds, format);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

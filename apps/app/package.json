@@ -19,6 +19,7 @@
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/i18n": "workspace:*",
     "@yuhshi/icons": "workspace:*",
+    "@yuhshi/loudness": "workspace:*",
     "@yuhshi/registers": "workspace:*",
     "@yuhshi/sync": "workspace:*",
     "@yuhshi/tokens": "workspace:*",

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { useEvenVolume, volumeAt, type Level } from '../even-volume';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, type RecordingOptions } from 'expo-audio';
 import type { WordKey } from '@yuhshi/i18n';
@@ -195,13 +196,18 @@ export function TurnPhoto({ exchangeId, photo, canSave, own, username }: { excha
 }
 
 /** A voice note in a turn: play and pause, read as words for screen readers. */
-export function TurnVoice({ exchangeId, id }: { exchangeId: string; id: string }) {
-  const { w, platform } = useApp();
+export function TurnVoice({ exchangeId, id, loudness = null }: { exchangeId: string; id: string; loudness?: Level | null }) {
+  const { w, platform, prefs } = useApp();
   const headers = useAuthHeaders();
   const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/exchanges/${exchangeId}/voice/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers]);
   const player = useAudioPlayer(source);
   const status = useAudioPlayerStatus(player);
   const playing = status.playing;
+  // Even volume: a loud voice note never startles the other person.
+  const volume = volumeAt(loudness, status.currentTime ?? 0, prefs.evenVolume !== false);
+  useEffect(() => {
+    player.volume = volume;
+  }, [player, volume]);
   return (
     <Button
       size="sm"
@@ -265,7 +271,7 @@ export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
   );
 }
 
-type VideoState = { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean };
+type VideoState = { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null };
 
 /** A video in a turn: the player once Yuhshi has shown it, otherwise an honest "Checking"; sign language said in words. */
 export function TurnVideo({ exchangeId, video, own, canSave, username, codes }: { exchangeId: string; video: VideoState; own?: boolean; canSave?: boolean; username?: string | null; codes?: string[] }) {
@@ -287,14 +293,14 @@ export function TurnVideo({ exchangeId, video, own, canSave, username, codes }: 
   return (
     <View style={{ gap: space.xs }}>
       {signed}
-      <TurnVideoPlayer exchangeId={exchangeId} id={video.id} aspect={video.aspect ?? 9 / 16} label={video.signed ? `${w.t('turn.videoLabel')}, ${w.t('turn.signed')}` : w.t('turn.videoLabel')} />
+      <TurnVideoPlayer exchangeId={exchangeId} id={video.id} loudness={video.loudness ?? null} aspect={video.aspect ?? 9 / 16} label={video.signed ? `${w.t('turn.videoLabel')}, ${w.t('turn.signed')}` : w.t('turn.videoLabel')} />
       {own && video.status === 'checking' ? <Text variant="meta.footnote" tone="secondary">{w.t('turn.videoChecking')}</Text> : null}
       {canSave && video.status === 'shown' && canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}/v1/exchanges/${exchangeId}/video/${video.id}`} username={username ?? null} codes={codes ?? []} /> : null}
     </View>
   );
 }
 
-function TurnVideoPlayer({ exchangeId, id, label, aspect }: { exchangeId: string; id: string; label: string; aspect: number }) {
+function TurnVideoPlayer({ exchangeId, id, label, aspect, loudness }: { exchangeId: string; id: string; label: string; aspect: number; loudness: Level | null }) {
   const { platform } = useApp();
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
@@ -304,6 +310,7 @@ function TurnVideoPlayer({ exchangeId, id, label, aspect }: { exchangeId: string
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
   });
+  useEvenVolume(player, loudness);
   return (
     <VideoView
       player={player}

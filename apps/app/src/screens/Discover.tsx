@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Switch, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { useEvenVolume, type Level } from '../even-volume';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
@@ -38,6 +39,8 @@ export type Item = {
   copies: Copies;
   comments: 'everyone' | 'connected' | 'off';
   mine?: { reaction: string | null; keepingUp: boolean };
+  /** Even volume: how loud it is and the turn-down every player applies. */
+  loudness?: Level | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
@@ -191,7 +194,7 @@ function WatchCard({ item, nav }: { item: Item; nav: Navigate }) {
     <Card testID={`watch-${item.id}`}>
       <View style={{ gap: parts.card.gap }}>
         <Text variant="label.control" tone="secondary">{formatName(w, item.format, false)}</Text>
-        <Player id={item.id} copy={plan.copy} bytes={plan.bytes} tapFirst={plan.tapFirst} aspect={item.aspect} seconds={item.seconds} label={item.title ?? w.t('video.untitled', { name: who })} />
+        <Player id={item.id} copy={plan.copy} bytes={plan.bytes} tapFirst={plan.tapFirst} aspect={item.aspect} seconds={item.seconds} label={item.title ?? w.t('video.untitled', { name: who })} loudness={item.loudness ?? null} />
         {item.title ? <Text variant="heading.card">{item.title}</Text> : null}
         {item.description ? <Text variant="body.primary">{item.description}</Text> : null}
         <View style={{ gap: space.xxs }}>
@@ -274,7 +277,7 @@ function WatchCard({ item, nav }: { item: Item; nav: Navigate }) {
  * The video itself, in its own shape. Starts muted and never plays the next one; under Data Saver on mobile data it
  * waits for a tap, with the size said first.
  */
-export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, compact = false }: { id: string; copy: 'main' | 'small'; bytes: number; tapFirst: boolean; aspect: number; seconds: number; label: string; compact?: boolean }) {
+export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loudness = null, compact = false }: { id: string; copy: 'main' | 'small'; bytes: number; tapFirst: boolean; aspect: number; seconds: number; label: string; loudness?: Level | null; compact?: boolean }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [go, setGo] = useState(!tapFirst);
@@ -293,10 +296,10 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, comp
       </View>
     );
   }
-  return <Playing id={id} copy={copy} label={label} style={box} autoPlay={!tapFirst} />;
+  return <Playing id={id} copy={copy} label={label} style={box} autoPlay={!tapFirst} loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean }) {
+function Playing({ id, copy, label, style, autoPlay, loudness }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; loudness: Level | null }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
@@ -309,6 +312,7 @@ function Playing({ id, copy, label, style, autoPlay }: { id: string; copy: 'main
     p.muted = true;
     if (autoPlay) p.play();
   });
+  useEvenVolume(player, loudness);
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} testID={`video-player-${id}`} style={style} />;
 }
 
@@ -383,6 +387,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [visibility, setVisibility] = useState<'everyone' | 'connected' | 'only-me' | null>(null);
   const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
   const [hold, setHold] = useState(false);
+  const [music, setMusic] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -427,7 +432,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
+      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
@@ -523,6 +528,13 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          <Section title={w.t('video.soundTitle')}>
+            <Padded>
+              <View style={{ paddingVertical: space.md }}>
+                <Check flush label={w.t('video.music')} hint={w.t('video.musicHint')} checked={music} onChange={setMusic} testID="post-music" />
+              </View>
+            </Padded>
+          </Section>
         </>
       ) : null}
       <Padded>
@@ -606,7 +618,7 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
         <Text variant="body.secondary" tone="secondary">{`${formatName(w, v.format, false)} · ${w.t('video.length', { seconds: v.seconds })} · ${statusWord}`}</Text>
         {v.stage ? <Text variant="body.secondary" tone="secondary" testID={`stage-${v.id}`}>{w.t(`video.note.${v.stage}` as WordKey)}</Text> : null}
         {v.status === 'posted' || v.status === 'submitted' ? (
-          <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} />
+          <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} loudness={v.loudness ?? null} />
         ) : null}
         {v.mayAskAgain ? (
           <Button
@@ -704,6 +716,22 @@ export function VideoSettings() {
           testID="video-quality"
           options={video.quality.settings.map((s) => ({ value: s.id as Quality, label: w.t(`video.quality.${s.id}` as WordKey), hint: w.t(`video.quality.${s.id}.hint` as WordKey, { mb: mbPerMinute(s.id as Quality, true), wifi: mbPerMinute(s.id as Quality, false) }) }))}
         />
+      </Section>
+      <Section title={w.t('video.evenVolume')} hint={w.t('video.evenVolumeHint')}>
+        <Padded>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+            <Text variant="body.primary" style={{ flex: 1 }}>{w.t('video.evenVolumeSwitch')}</Text>
+            <Switch
+              value={prefs.evenVolume}
+              onValueChange={(evenVolume) => setPrefs({ evenVolume })}
+              accessibilityLabel={w.t('video.evenVolumeSwitch')}
+              accessibilityRole="switch"
+              trackColor={{ false: colors.border.control, true: colors.brand.fill }}
+              thumbColor={colors.background.card}
+              testID="even-volume"
+            />
+          </View>
+        </Padded>
       </Section>
       {downloadsSupported() ? (
         <Section title={w.t('video.downloads')} hint={w.t('video.downloadsHint', { days: video.downloads.expiresAfterDaysUnopened })}>
@@ -852,7 +880,7 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
           }
           const sealed = await sealer.sealBytes(new Uint8Array(await res.arrayBuffer()));
           const now = new Date().toISOString();
-          await addDownload({ id: item.id, ownerId: me, format: item.format, title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: now, openedAt: now }, sealed);
+          await addDownload({ id: item.id, ownerId: me, format: item.format, title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: now, openedAt: now, loudness: item.loudness ?? null }, sealed);
           setState('done');
         }}
         testID="download"
@@ -932,13 +960,14 @@ function LocalPlayer({ d }: { d: Download }) {
   if (failed) return <Text variant="body.secondary" tone="secondary">{w.t('video.downloadLocked')}</Text>;
   if (!uri) return <Skeleton shape="list" />;
   const style = { width: '100%' as const, maxWidth: Math.round(Math.min(480, height * 0.6) * d.aspect), aspectRatio: d.aspect, alignSelf: 'flex-start' as const, borderRadius: radius.md, backgroundColor: colors.background.secondary, overflow: 'hidden' as const };
-  return <LocalVideo uri={uri} label={d.title ?? w.t('video.untitled', { name: d.creator })} style={style} />;
+  return <LocalVideo uri={uri} label={d.title ?? w.t('video.untitled', { name: d.creator })} style={style} loudness={d.loudness ?? null} />;
 }
 
-function LocalVideo({ uri, label, style }: { uri: string; label: string; style: object }) {
+function LocalVideo({ uri, label, style, loudness }: { uri: string; label: string; style: object; loudness: Level | null }) {
   const player = useVideoPlayer({ uri }, (p) => {
     p.loop = false;
     p.muted = true;
   });
+  useEvenVolume(player, loudness);
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
 }

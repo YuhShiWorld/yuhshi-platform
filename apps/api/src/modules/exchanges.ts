@@ -10,7 +10,8 @@ import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { sizeFor } from '@yuhshi/scan';
 import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 import type { OpResult } from './sync';
-import { intake, videoType } from '../video';
+import { audioLoudness, intake, videoType } from '../video';
+import { playbackGainDb } from '@yuhshi/loudness';
 
 /**
  * A Yuhshi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
@@ -59,6 +60,10 @@ export function audioType(b: Uint8Array): string | null {
   if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'audio/mp4';
   return null;
 }
+
+/** Even volume for a player: the turn-down, and the moment-to-moment levels. */
+const loudnessView = (l: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null) =>
+  l ? { integrated: l.integrated, gainDb: playbackGainDb(l.integrated), shortTerm: l.shortTerm, stepSeconds: l.stepSeconds, music: false } : null;
 
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const refused = (opId: string, code: string, message: string): OpResult => ({ opId, state: 'failed', code, message });
@@ -379,10 +384,10 @@ export function exchangesModule(ctx: AppContext) {
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
         const turns = blocked
           ? []
-          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean }>(
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean; video_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null }>(
               `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
-                      t.video_id, v.status AS video_status, v.seconds, v.width, v.height, t.signed
-                 FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id LEFT JOIN media_items v ON v.id = t.video_id
+                      t.video_id, v.status AS video_status, v.seconds, v.width, v.height, t.signed, v.loudness AS video_loudness, a.loudness AS voice_loudness
+                 FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id LEFT JOIN media_items v ON v.id = t.video_id LEFT JOIN media_items a ON a.id = t.media_id
                 WHERE t.exchange_id = $1 ORDER BY t.created_at`,
               [x.id],
             );
@@ -414,10 +419,10 @@ export function exchangesModule(ctx: AppContext) {
             at: iso(t.created_at),
             // The other person sees a photo only once Yuhshi's scan has shown it; held or refused stays "checking" for them.
             photo: t.photo_id ? { id: t.photo_id, status: t.photo_status === 'shown' ? 'shown' : t.user_id === userId ? (t.photo_status === 'refused' ? 'refused' : 'checking') : 'checking' } : null,
-            voice: t.media_id ? { id: t.media_id } : null,
+            voice: t.media_id ? { id: t.media_id, loudness: loudnessView(t.voice_loudness) } : null,
             // A video, like a photo, reaches the other person only once Yuhshi's scan of its frames has shown it.
             video: t.video_id
-              ? { id: t.video_id, status: t.video_status === 'shown' ? 'shown' : t.user_id === userId ? (t.video_status === 'refused' ? 'refused' : 'checking') : 'checking', seconds: t.seconds === null ? null : Math.round(t.seconds), aspect: t.width && t.height ? Math.round((t.width / t.height) * 1000) / 1000 : null, signed: t.signed }
+              ? { id: t.video_id, status: t.video_status === 'shown' ? 'shown' : t.user_id === userId ? (t.video_status === 'refused' ? 'refused' : 'checking') : 'checking', seconds: t.seconds === null ? null : Math.round(t.seconds), aspect: t.width && t.height ? Math.round((t.width / t.height) * 1000) / 1000 : null, signed: t.signed, loudness: loudnessView(t.video_loudness) }
               : null,
             // Whether the other person may save this turn's photo (the sender decides, L27).
             saveOk: t.save_ok,
@@ -501,9 +506,11 @@ export function exchangesModule(ctx: AppContext) {
       const id = newId('media', now.getTime());
       const key = `media/${x.id}/${id}`;
       await ctx.files.put(key, raw, type);
+      // Even volume: voice notes are measured too, so a loud one never startles the other person.
+      const loudness = await audioLoudness(raw, type, VOICE.maxSeconds);
       await ctx.db.query(
-        'INSERT INTO media_items (id, exchange_id, owner_id, participants, storage_key, bytes, stored_at, content_type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-        [id, x.id, userId, [x.asker_id, x.partner_id], key, raw.length, now.toISOString(), type],
+        'INSERT INTO media_items (id, exchange_id, owner_id, participants, storage_key, bytes, stored_at, content_type, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+        [id, x.id, userId, [x.asker_id, x.partner_id], key, raw.length, now.toISOString(), type, loudness ? JSON.stringify(loudness) : null],
       );
       return reply.status(201).send({ ok: true, id });
     });
@@ -549,9 +556,9 @@ export function exchangesModule(ctx: AppContext) {
       // Only the clean copy is kept: nothing from the uploaded file but its picture and sound.
       await ctx.files.put(key, seen.clean, type);
       await ctx.db.query(
-        `INSERT INTO media_items (id, exchange_id, owner_id, participants, storage_key, bytes, stored_at, content_type, kind, status, seconds, width, height)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'video', 'checking', $9, $10, $11)`,
-        [id, x.id, userId, [x.asker_id, x.partner_id], key, seen.clean.length, now.toISOString(), type, seen.info.seconds, seen.info.width, seen.info.height],
+        `INSERT INTO media_items (id, exchange_id, owner_id, participants, storage_key, bytes, stored_at, content_type, kind, status, seconds, width, height, loudness)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'video', 'checking', $9, $10, $11, $12)`,
+        [id, x.id, userId, [x.asker_id, x.partner_id], key, seen.clean.length, now.toISOString(), type, seen.info.seconds, seen.info.width, seen.info.height, seen.loudness ? JSON.stringify(seen.loudness) : null],
       );
       return reply.status(202).send({ ok: true, id, status: 'checking', seconds: Math.round(seen.info.seconds) });
     });

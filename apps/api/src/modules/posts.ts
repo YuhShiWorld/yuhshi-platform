@@ -8,7 +8,8 @@ import { lengthProblem, video, videoFormat, type VideoFormatId } from '@yuhshi/r
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { intake, videoType, type VideoType } from '../video';
+import { intake, videoType, type Loudness, type VideoType } from '../video';
+import { playbackGainDb } from '@yuhshi/loudness';
 import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
 import { activeLimit, blockedEitherWay } from './safety';
@@ -55,6 +56,8 @@ type Post = {
   created_at: string | Date;
   posted_at: string | Date | null;
   removed_at: string | Date | null;
+  loudness: Loudness | null;
+  music: boolean;
 };
 
 export const VIDEO_OPS = new Set(['video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
@@ -132,7 +135,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (offPlatform(`${title}\n${description}`)) return no('invalid', 'Titles and descriptions can’t share phone numbers, addresses, other apps or payment details. People meet you on Yuhshi.');
     const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
     if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
-    type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number };
+    type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number; loudness: Loudness | null };
     const upload = async (id: unknown, copy: 'main' | 'small') =>
       typeof id === 'string'
         ? ((await tx.query<Up>('SELECT * FROM video_uploads WHERE id = $1 AND owner_id = $2 AND copy = $3 AND format = $4 AND used_by IS NULL', [id, userId, copy, format]))[0] ?? null)
@@ -147,9 +150,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}) };
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     await tx.query(
-      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at)
-       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
-      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString()],
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
@@ -336,6 +339,8 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     copies: { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null },
     comments: v.comments,
     openToRequests: v.open_to_requests,
+    // Even volume: the turn-down every player applies, and the moment-to-moment levels for Even volume (never on music).
+    loudness: { integrated: v.loudness?.integrated ?? null, gainDb: playbackGainDb(v.loudness?.integrated ?? null), shortTerm: v.music ? null : (v.loudness?.shortTerm ?? null), stepSeconds: v.loudness?.stepSeconds ?? 0.5, music: v.music },
     postedAt: iso(v.posted_at),
     ...(mine ? { mine } : {}),
   };
@@ -383,8 +388,8 @@ export function postsModule(ctx: AppContext) {
       const key = `videos/${userId}/${id}`;
       await ctx.files.put(key, seen.clean, type);
       await ctx.db.query(
-        'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
-        [id, userId, format, copy, key, type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString()],
+        'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
+        [id, userId, format, copy, key, type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString(), seen.loudness ? JSON.stringify(seen.loudness) : null],
       );
       return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length });
     });

@@ -83,7 +83,7 @@ class FakeApi:
             ]})
         if path == '/v1/videos/sets':
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}}
             return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': "You've seen this set", 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 item('V2', 'Frevo dancers in Recife', ('Ana Souza', 'ana.souza'), 'BR'),
@@ -251,9 +251,11 @@ STATES = [
     ('discover-post', '/discover/post', True, None),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
     ('discover-post-missing', '/discover/post', True, 'post-missing'),
+    ('discover-post-music', '/discover/post', True, 'post-music'),
     ('discover-mine', '/discover/mine', True, None),
     ('discover-mine-end', '/discover/mine', True, 'scroll-end'),
     ('settings-video', '/settings/video', True, None),
+    ('settings-video-end', '/settings/video', True, 'scroll-end'),
     ('yuhshi', '/yuhshi', True, None),
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
@@ -548,12 +550,16 @@ def run():
                         page.get_by_test_id('video-next').click()
                         page.wait_for_timeout(150)
                     page.get_by_test_id('video-end').wait_for()
-                if setup in ('post-chosen', 'post-missing'):
+                if setup in ('post-chosen', 'post-missing', 'post-music'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
                     page.get_by_test_id('video-editor-as-is').click()
                     page.get_by_test_id('post-format').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'post-music':
+                    page.get_by_test_id('post-music').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-music').click()
                     page.wait_for_timeout(300)
                 if setup == 'post-missing':
                     page.get_by_test_id('post-send').click()

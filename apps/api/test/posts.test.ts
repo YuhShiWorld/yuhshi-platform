@@ -124,6 +124,11 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await upload(ama.sessionToken, 'glint.mp4', 'lessons')).json()).toMatchObject({ ok: false, message: 'YuhLessons come with YuhLearn.' });
     const main = (await upload(ama.sessionToken, 'glint.mp4')).json();
     expect(main).toMatchObject({ ok: true, seconds: 6, width: 360, height: 640 });
+    // Even volume: measured at intake (ITU-R BS.1770-4); a quiet video is never turned up.
+    const measured = (await db.query<{ loudness: { integrated: number; shortTerm: number[] } }>('SELECT loudness FROM video_uploads WHERE id = $1', [main.id]))[0]!.loudness;
+    expect(measured.integrated).toBeGreaterThan(-26);
+    expect(measured.integrated).toBeLessThan(-16);
+    expect(measured.shortTerm.length).toBeGreaterThanOrEqual(11);
     expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id })).toMatchObject({ state: 'failed', message: 'Choose who can see this video.' });
     expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'everyone', title: 'WhatsApp me on +234 803 000 0000' })).toMatchObject({ state: 'failed', code: 'invalid' });
     // Someone else's file can't be posted.
@@ -150,6 +155,7 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ status: 'posted', stage: null });
     expect(JSON.stringify(await readStream(db, id))).toContain('video.posted');
     const set = await setFor(ana.sessionToken);
+    expect(set.items[0].loudness).toMatchObject({ gainDb: 0, music: false });
     expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: true, end: { words: "You've seen this set" } });
     expect(set.items).toEqual([expect.objectContaining({ id, title: 'Jollof at home', creator: expect.objectContaining({ username: 'ama.mensah' }), copies: { main: expect.objectContaining({ height: 360 }), small: null } })]);
     const part = await app.inject({ url: `/v1/videos/${id}/file`, headers: { ...auth(ana.sessionToken), range: 'bytes=0-99' } });
@@ -301,6 +307,19 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(fans[3]!.sessionToken) })).statusCode).toBe(404);
     expect((await db.query('SELECT 1 FROM video_reactions WHERE video_id = $1', [id])).length).toBe(0);
     expect(await avail()).toEqual([]);
+  });
+
+  it('turns a loud video down to -14 LUFS for every player, and keeps music out of Even volume', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const up = (await upload(ama.sessionToken, 'glint-loud.mp4')).json();
+    const id = newId('video');
+    expect(await op(ama.sessionToken, 'video.submitted', id, { format: 'glints', upload: up.id, visibility: 'only-me', music: true })).toMatchObject({ state: 'delivered' });
+    await app.jobs.checkVideoPosts();
+    const v = (await myVideos(ama.sessionToken))[0]!;
+    expect(v.loudness.integrated).toBeGreaterThan(-10);
+    expect(v.loudness.gainDb).toBeCloseTo(-14 - v.loudness.integrated, 1);
+    expect(v.loudness.gainDb).toBeLessThan(0);
+    expect(v.loudness).toMatchObject({ music: true, shortTerm: null });
   });
 
   it('sends a video for a person to look at when it is opened to everyone for the first time', async () => {

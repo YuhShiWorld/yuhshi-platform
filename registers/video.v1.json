@@ -562,5 +562,57 @@
   "smallCopyMaxSidePx": 854,
   "minSidePx": 240,
   "maxSidePx": 1920
+ },
+ "loudness": {
+  "name": "Even volume",
+  "plainWord": "Even volume",
+  "internal": "loudness normalisation",
+  "what": "every video and voice note plays at the same comfortable level, so none is suddenly loud; the creator's file is never changed for playback",
+  "standard": "ITU-R BS.1770-4 integrated loudness (K-weighting, 400 ms blocks every 100 ms, absolute gate -70 LUFS, relative gate -10 LU)",
+  "targetLufs": -14,
+  "absoluteGateLufs": -70,
+  "turnDownOnly": true,
+  "turnDownOnlyWhy": "quieter sounds stay as their creator made them; turning them up would also raise their noise",
+  "measuredAt": "when the file reaches Yuhshi, by the server, with the frame check (no extra upload or download)",
+  "appliesTo": [
+   "glints",
+   "yarns",
+   "lessons",
+   "video turns",
+   "voice notes",
+   "downloads for later"
+  ],
+  "shortTermStepSeconds": 0.5,
+  "evenVolume": {
+   "setting": "Even volume, in Settings > Videos",
+   "default": true,
+   "what": "also brings sudden loud moments down gently while a video plays",
+   "thresholdLu": 3,
+   "ratio": 0.6,
+   "maxCutDb": 9,
+   "never": [
+    "music the creator marked as music",
+    "turning anything up"
+   ]
+  },
+  "export": {
+   "what": "saved and shared files: the video's own sound turned down to the target (never up) in the file itself",
+   "targetLufs": -14,
+   "turnDownOnly": true
+  },
+  "closing": {
+   "what": "Yuhshi's audio logo after a saved or shared video: a little under the video's level, never above its mastered level",
+   "underVideoLu": 2,
+   "minLufs": -26,
+   "maxLufs": -17,
+   "silentVideoLufs": -17
+  },
+  "enhancements": [
+   "one measure everywhere: the server, the web app and phones use the same BS.1770 code",
+   "music marked by its creator keeps its dynamics",
+   "the person can turn the moment-to-moment part off; the overall turn-down is always on",
+   "nothing is stored about how loud a person's voice is beyond the video's own numbers, which go when the video goes"
+  ],
+  "source": "owner, 2026-12-03"
  }
 }

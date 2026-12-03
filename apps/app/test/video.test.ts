@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { create } from '@yuhshi/registers';
 import { fitToLimit, isUntouched, movePart, outputTime, playLength, redoVideo, removePart, splitAt, startVideoEdit, trimPart, undoVideo, videoHistoryOf, changeVideo } from '../src/create/video/timeline';
 import { places, signatureBounds, signaturePose, slots } from '../src/create/video/signature';
-import { closingGain } from '../src/create/video/encode';
+import { exportGains } from '../src/create/video/encode';
 import { stretch } from '../src/create/video/encode';
 
 describe('the video edit (L27)', () => {
@@ -129,15 +129,24 @@ describe('the sound at other speeds', () => {
   });
 });
 
-describe('the closing sound matched to the video (owner 2026-12-03)', () => {
-  const sr = 8000;
-  const tone = (amp: number, seconds: number) => Float32Array.from({ length: sr * seconds }, (_, i) => amp * Math.sin((2 * Math.PI * 440 * i) / sr));
-  it('plays a little under the video, never louder than mastered, and at a set level when the video is silent', () => {
+describe('Even volume in saved files, and the closing sound matched to the video (owner 2026-12-03)', () => {
+  const sr = 16000;
+  const tone = (amp: number, seconds: number) => Float32Array.from({ length: sr * seconds }, (_, i) => amp * Math.sin((2 * Math.PI * 997 * i) / sr));
+  const db = (g: number) => Math.round(20 * Math.log10(g) * 10) / 10;
+  it('turns a loud video down to -14 LUFS, never a quiet one up, and sets the closing 2 LU under it within its limits', () => {
+    // A 0.1 sine is -23 LUFS and is left alone; the closing (a 0.5 sine, -9 LUFS) follows it down to -25.
     const closing = tone(0.5, 2);
-    const quiet = closingGain([tone(0.2, 10)], closing, sr, 10);
-    expect(20 * Math.log10((0.5 * quiet) / 0.2)).toBeCloseTo(-3, 1);
-    expect(closingGain([tone(0.9, 10)], closing, sr, 10)).toBe(1);
-    expect(closingGain(null, closing, sr, 10)).toBe(create.mark.endCard.sound.match.silentVideoGain);
-    expect(closingGain([new Float32Array(sr * 10)], closing, sr, 10)).toBe(create.mark.endCard.sound.match.silentVideoGain);
+    const quiet = exportGains([tone(0.1, 10)], closing, sr, 10);
+    expect(quiet.video).toBe(1);
+    expect(db(quiet.closing)).toBeCloseTo(-16, 0);
+    // A loud video (about -9 LUFS) is turned down 5 dB; the closing sits at its mastered ceiling, -17.
+    const loud = exportGains([tone(0.5, 10)], closing, sr, 10);
+    expect(db(loud.video)).toBeCloseTo(-5, 0);
+    expect(db(loud.closing)).toBeCloseTo(-8, 0);
+    // No sound in the video: the set level.
+    expect(db(exportGains(null, closing, sr, 10).closing)).toBeCloseTo(-8, 0);
+    expect(db(exportGains([new Float32Array(sr * 10)], closing, sr, 10).closing)).toBeCloseTo(-8, 0);
+    // Never quieter than -26 LUFS, even after a whisper-quiet video.
+    expect(db(exportGains([tone(0.005, 10)], closing, sr, 10).closing)).toBeCloseTo(-17, 0);
   });
 });

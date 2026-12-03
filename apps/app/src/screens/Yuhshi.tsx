@@ -9,6 +9,7 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 import { TabHome } from './TabHome';
+import type { Level } from '../even-volume';
 import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
 
@@ -17,7 +18,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean } | null; saveOk?: boolean };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -304,7 +305,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 testID={`save-ok-${x.id}-${t.step}`}
               />
             ) : null}
-            {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} /> : null}
+            {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} loudness={t.voice.loudness ?? null} /> : null}
             {t.video ? (
               <TurnVideo
                 exchangeId={x.id}

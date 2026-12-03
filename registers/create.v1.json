@@ -47,15 +47,8 @@
      "chime": 1.9
     },
     "rights": "before launch: a signed release from the woman who voices \"You-she\", assigning all rights to CruxOmni Group; if any part came from an AI voice tool, its terms must allow commercial use as a brand sound",
-    "match": {
-     "what": "the closing sound plays matched to the video's own loudness, a little under it, so it never jumps out (owner, 2026-12-03)",
-     "underVideoDb": -3,
-     "gateDb": -50,
-     "maxGain": 1.0,
-     "minGain": 0.18,
-     "silentVideoGain": 0.6
-    },
-    "status": "LOCKED as final by the owner, 2026-12-03: changing the audio logo needs the owner's approval"
+    "status": "LOCKED as final by the owner, 2026-12-03: changing the audio logo needs the owner's approval",
+    "level": "Even volume (registers/video.v1.json loudness.closing): measured to ITU-R BS.1770-4, 2 LU under the video after its turn-down, between -26 and -17 LUFS (its mastered level); -17 LUFS after a video with no sound"
    }
   },
   "logo": {

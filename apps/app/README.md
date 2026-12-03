@@ -149,3 +149,13 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | A removed or deleted video staying on phones | Creators, members | Each time Discover opens online, Yuhshi says which downloads the person may still watch; the rest go at once (deleted, removed, visibility changed, blocked) |
 | Unexpected data costs | Members on mobile data | Wi-Fi only by default, size on the button before anything downloads; mobile data only by the person's choice in Settings > Videos |
 | Filling the phone | Members on small phones | 200 MB (50 MB on Lite) from the storage register, said in Settings > Videos; removed 30 days after last watched; Clear space removes them; waiting work is never touched |
+
+## Safety risk assessment (S1): Even volume (owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A sudden loud video or voice note hurting ears or startling someone | Viewers, members with hearing aids | Every video and voice note is measured when it reaches Yuhshi (ITU-R BS.1770-4) and turned down to -14 LUFS in every player; with Even volume on (the default) sudden loud moments are softened too |
+| Quiet speech made worse by turning it up | Viewers | Nothing is ever turned up, so noise and hiss are never raised |
+| Music losing what makes it music | Creators | "Mainly music" on posting keeps the moment-to-moment part off; the overall turn-down still applies |
+| A saved or shared file blasting on another app | Viewers outside Yuhshi | Saved and shared files are turned down to -14 LUFS in the file; the audio logo sits 2 LU under the video, between -26 and -17 LUFS |
+| A person who needs the full dynamics | Members | The moment-to-moment part can be turned off in Settings > Videos; the creator's own file is never changed for playback |
