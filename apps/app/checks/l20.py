@@ -246,6 +246,8 @@ STATES = [
     ('discover-set', '/discover', True, 'video-set'),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-end', '/discover', True, 'video-end'),
+    ('discover-react', '/discover', True, 'video-react'),
+    ('discover-more', '/discover', True, 'video-more'),
     ('discover-download', '/discover', True, 'video-download'),
     ('discover-downloads', '/discover', True, 'video-downloads'),
     ('discover-post', '/discover/post', True, None),
@@ -526,7 +528,7 @@ def run():
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
                     page.wait_for_timeout(500)
-                if setup in ('video-set', 'video-comments', 'video-end', 'video-download', 'video-downloads'):
+                if setup in ('video-set', 'video-comments', 'video-end', 'video-download', 'video-downloads', 'video-react', 'video-more'):
                     page.get_by_test_id('video-watch').click()
                     page.get_by_test_id('video-next').wait_for()
                     page.wait_for_timeout(400)
@@ -534,12 +536,22 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-send-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup == 'video-react':
+                    page.get_by_test_id('video-react').click()
+                    page.get_by_test_id('sheet-react').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'video-more':
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('sheet-more').wait_for()
+                    page.wait_for_timeout(300)
                 if setup in ('video-download', 'video-downloads'):
+                    page.get_by_test_id('video-more').click()
                     page.get_by_test_id('download').click()
                     page.get_by_test_id('downloaded').wait_for()
                     page.get_by_test_id('downloaded').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-downloads':
+                    page.get_by_test_id('sheet-close').click()
                     page.get_by_test_id('video-leave').click()
                     page.get_by_test_id('downloads').wait_for()
                     page.get_by_test_id('watch-download-vid_V1').click()

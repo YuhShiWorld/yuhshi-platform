@@ -27,3 +27,4 @@ export * from './components/NameLabel';
 export * from './components/PersonName';
 export * from './components/Skeleton';
 export * from './components/Logo';
+export * from './components/GlassButton';

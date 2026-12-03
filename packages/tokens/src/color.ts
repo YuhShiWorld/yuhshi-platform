@@ -61,6 +61,16 @@ export const cinema = {
   scrim: 'rgba(23, 25, 42, 0.88)',
   ink: '#FFFFFF',
   inkSoft: 'rgba(255, 255, 255, 0.82)',
+  /** Dims the stage behind a sheet. */
+  veil: 'rgba(23, 25, 42, 0.35)',
+  /** Living Teal as a see-through chip (the country chip over video). */
+  tealGlass: 'rgba(32, 198, 178, 0.28)',
+  tealGlassBorder: 'rgba(32, 198, 178, 0.6)',
+  /** Scrims over the top and bottom of a video (web); phones use the plain tints below them. */
+  scrimTopImage: 'linear-gradient(180deg, rgba(23, 25, 42, 0.55) 0%, rgba(23, 25, 42, 0) 22%)',
+  scrimBottomImage: 'linear-gradient(0deg, rgba(23, 25, 42, 0.88) 0%, rgba(23, 25, 42, 0.53) 22%, rgba(23, 25, 42, 0) 48%)',
+  scrimTopTint: 'rgba(23, 25, 42, 0.33)',
+  scrimBottomTint: 'rgba(23, 25, 42, 0.6)',
 } as const;
 
 /** Functional state fills (§16.9). Never the only signal — pair with label or icon. */
