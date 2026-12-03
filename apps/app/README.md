@@ -191,3 +191,16 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Viewers who don't want them | Viewers | Captions and the second line each turn off in the player and in Settings > Videos; the choice stays on the phone |
 
 Accessibility: every editor control is a labelled button or field (keyboard, screen reader, 200% text, right to left). Checked with `checks/l20.py` (discover-captions, discover-post-captions, discover-post-caption-start, discover-mine-captions, discover-controls, settings-video).
+
+## Safety risk assessment (S1): Save to phone for YuhGlints and YuhYarns (L27, registers/video.v1.json saveToPhone)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A creator's video copied and reposted elsewhere as someone else's | Creators | Others can save only when the creator ticks "Let people save this video" (off by default, changeable any time); every saved file carries the Yuhshi mark with the creator's @username and the closing, never off; reposts can be reported through copyright (W4 cases) |
+| Saving by people who shouldn't have the video | Creators, people in the video | The server hands the file only to the creator or, when allowed, to someone who may watch it: never blocked people, removed videos, "Only me" or connected-only videos to others |
+| Hidden data in saved files (location, device, account) | Creators, viewers | The phone paints a fresh MP4 frame by frame; nothing but the visible mark goes in it |
+| Creators feeling watched or ranked by saves | Creators, viewers | Saving adds no counts and nothing is kept about who saved |
+| Confusing Save to phone with Download for later | Viewers | Two labelled buttons with a line under each; when saving is off, More says so and points to Download for later |
+| Phones without the encoder | Viewers | The Save button shows only where saving works, so there is no dead end |
+
+Checked with `checks/l20.py` (discover-more, discover-post-saveable, discover-mine-save) and by eye at 360 and 1280, light, dark, Arabic and 200% text.

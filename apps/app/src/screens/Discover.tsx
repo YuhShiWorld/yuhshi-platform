@@ -14,6 +14,8 @@ import { useStage } from '../stage';
 import { AmbientGlow, ControlsPanel, Locked, RadialMenu, radialFits, usePlayerState, type Handle, type RadialAction } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
+import { SaveVideoButton } from '../components/TurnMedia';
+import { canSaveVideo } from '../save/save-video';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { editVideo } from '../create/video/host';
@@ -48,6 +50,8 @@ export type Item = {
   loudness?: Level | null;
   /** Captions in up to two languages (registers/video.v1.json captions). */
   captions?: Captions | null;
+  /** Save to phone: whether the creator lets people save it (off by default). */
+  saveable?: boolean;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
@@ -357,6 +361,14 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
         <BottomSheet title={w.t('video.more')} onClose={() => setSheet(null)} testID="sheet-more">
           {hidden ? <Banner tone="success" icon="check" message={hidden} testID="video-hidden" /> : null}
           <DownloadButton item={item} who={who} />
+          {item.saveable && canSaveVideo() ? (
+            <View style={{ gap: space.xs }}>
+              <SaveVideoButton fullWidth uri={`${platform.apiBase}/v1/videos/${item.id}/save`} username={item.creator?.username ?? null} codes={[]} testID="video-save-phone" />
+              <Text variant="meta.footnote" tone="secondary">{w.t('video.saveWithMark')}</Text>
+            </View>
+          ) : (
+            <Text variant="meta.footnote" tone="secondary" testID="video-save-off">{item.saveable ? w.t('save.videoCant') : w.t('video.saveOff', { name: who })}</Text>
+          )}
           <Row
             icon="hide"
             title={w.t('video.notThis')}
@@ -626,6 +638,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [hold, setHold] = useState(false);
   const [music, setMusic] = useState(false);
   const [captions, setCaptions] = useState<Captions | null>(null);
+  const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
   const [writing, setWriting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
@@ -673,7 +686,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
+      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
@@ -793,6 +806,13 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          <Section title={w.t('video.saveTitle')}>
+            <Padded>
+              <View style={{ paddingVertical: space.md }}>
+                <Check flush label={w.t('video.letSave')} hint={w.t('video.letSaveHint')} checked={saveable} onChange={setSaveable} testID="post-saveable" />
+              </View>
+            </Padded>
+          </Section>
           <Section title={w.t('video.soundTitle')}>
             <Padded>
               <View style={{ paddingVertical: space.md }}>
@@ -814,7 +834,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   );
 }
 
-type Mine = Item & { visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
+type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
 
 /** The creator's own videos: honest statuses, who sees each, comments to approve and private totals from 5. */
 export function MyVideos({ nav }: { nav: Navigate }) {
@@ -921,6 +941,7 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
         ) : null}
         {comments ? <Comments videoId={v.id} owner /> : null}
         {v.status === 'posted' || v.status === 'submitted' ? <MineCaptions v={v} reload={reload} /> : null}
+        {v.status === 'posted' || v.status === 'submitted' ? <MineSave v={v} /> : null}
         {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>
@@ -945,6 +966,35 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
         )}
       </View>
     </Card>
+  );
+}
+
+/** Save to phone from Your videos: the creator's own copy with the Yuhshi mark, and whether others may save it. */
+function MineSave({ v }: { v: Mine }) {
+  const { w, session, snap, platform } = useApp();
+  const [saveable, setSaveable] = useState(v.saveable === true);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <View style={{ gap: space.sm }}>
+      {canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}/v1/videos/${v.id}/save`} username={snap.me?.username ?? null} codes={[]} testID={`mine-save-${v.id}`} /> : null}
+      <Check
+        flush
+        label={w.t('video.letSave')}
+        hint={w.t('video.letSaveHint')}
+        checked={saveable}
+        onChange={async (on) => {
+          setSaveable(on);
+          setNote(null);
+          const r = await session.api.post(`/v1/me/videos/${v.id}/settings`, { saveable: on });
+          if (!r.ok) {
+            setSaveable(!on);
+            setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+          }
+        }}
+        testID={`mine-saveable-${v.id}`}
+      />
+      {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+    </View>
   );
 }
 
