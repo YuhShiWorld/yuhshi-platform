@@ -60,3 +60,96 @@ export function dataEstimateMb(seconds: number, rendition: RenditionId): number 
 export function setEstimateMb(lengths: readonly number[], rendition: RenditionId): number {
   return Math.ceil(lengths.reduce((n, s) => n + dataEstimateMb(s, rendition), 0));
 }
+
+// Captions and dual captions (registers/video.v1.json captions). Shared by the server, which checks them, and the
+// app, which writes and shows them, so both read the same limits.
+const C = videoRegister.captions;
+
+/** One caption line: from `s` to `e` seconds into the video. */
+export type Cue = { s: number; e: number; t: string };
+export type CaptionTrack = { lang: string; made: 'creator' | 'machine'; cues: Cue[] };
+/** The first track is the video's own language; a second track, if any, is another language with the same purpose. */
+export type Captions = { tracks: CaptionTrack[] };
+
+export type CaptionProblem = 'shape' | 'language' | 'too-many' | 'empty' | 'too-long-line' | 'timing' | 'overlap' | 'past-end';
+
+const LANG = /^[a-z]{2,3}(-[A-Z][a-z]{3})?$/;
+
+/**
+ * Checks and tidies captions for a video of `seconds`: at most two tracks in different languages, each line short
+ * enough to read in two lines, shown long enough to read and never past the end, in order without overlaps.
+ * Returns the tidy copy (times rounded to tenths, words trimmed) or why it can't be used.
+ */
+export function cleanCaptions(input: unknown, seconds: number): { ok: true; captions: Captions } | { ok: false; problem: CaptionProblem } {
+  const no = (problem: CaptionProblem) => ({ ok: false as const, problem });
+  if (!input || typeof input !== 'object' || !Array.isArray((input as { tracks?: unknown }).tracks)) return no('shape');
+  const raw = (input as { tracks: unknown[] }).tracks;
+  if (raw.length === 0) return no('empty');
+  if (raw.length > C.tracks) return no('too-many');
+  const tracks: CaptionTrack[] = [];
+  const langs = new Set<string>();
+  for (const t of raw) {
+    if (!t || typeof t !== 'object') return no('shape');
+    const { lang, made, cues } = t as { lang?: unknown; made?: unknown; cues?: unknown };
+    if (typeof lang !== 'string' || !LANG.test(lang) || langs.has(lang)) return no('language');
+    langs.add(lang);
+    if (made !== 'creator' && made !== 'machine') return no('shape');
+    if (!Array.isArray(cues)) return no('shape');
+    if (cues.length === 0) return no('empty');
+    if (cues.length > C.maxCues) return no('too-many');
+    const tidy: Cue[] = [];
+    for (const c of cues) {
+      if (!c || typeof c !== 'object') return no('shape');
+      const { s, e, t: words } = c as { s?: unknown; e?: unknown; t?: unknown };
+      if (typeof s !== 'number' || typeof e !== 'number' || !Number.isFinite(s) || !Number.isFinite(e) || typeof words !== 'string') return no('shape');
+      const text = words.replace(/\s+/g, ' ').trim();
+      if (!text) return no('empty');
+      if ([...text].length > C.maxCueChars) return no('too-long-line');
+      const cue = { s: Math.round(s * 10) / 10, e: Math.round(e * 10) / 10, t: text };
+      if (cue.s < 0 || cue.e - cue.s < C.minCueSeconds - 1e-9 || cue.e - cue.s > C.maxCueSeconds + 1e-9) return no('timing');
+      if (cue.e > seconds + 0.5) return no('past-end');
+      const before = tidy[tidy.length - 1];
+      if (before && cue.s < before.e - 1e-9) return no('overlap');
+      tidy.push(cue);
+    }
+    tracks.push({ lang, made, cues: tidy });
+  }
+  return { ok: true, captions: { tracks } };
+}
+
+/** All the words in captions, for the text check. */
+export function captionWords(c: Captions): string {
+  return c.tracks.flatMap((t) => t.cues.map((x) => x.t)).join('\n');
+}
+
+/** The line showing at `time`, or null between lines. */
+export function cueAt(track: CaptionTrack | null | undefined, time: number): Cue | null {
+  if (!track) return null;
+  return track.cues.find((c) => time >= c.s && time < c.e) ?? null;
+}
+
+/** The video's own line and, for dual captions, the line in the viewer's language when there is one. */
+export function captionTracksFor(c: Captions | null | undefined, viewerLang: string): { first: CaptionTrack | null; second: CaptionTrack | null } {
+  const first = c?.tracks[0] ?? null;
+  const base = (l: string) => l.split('-')[0];
+  const second = first && base(first.lang) !== base(viewerLang) ? (c!.tracks.find((t) => t !== first && base(t.lang) === base(viewerLang)) ?? null) : null;
+  return { first, second };
+}
+
+/** How long a new line should stay by default: long enough to read, within the register's limits. */
+export function readingSeconds(text: string): number {
+  const n = [...text.trim()].length;
+  return Math.min(C.maxCueSeconds, Math.max(C.minCueSeconds * 2, Math.round((n / C.readingCharsPerSecond) * 10) / 10));
+}
+
+/** Captions as WebVTT, for a captions file beside a saved or shared video (Share Out improvement). */
+export function toVtt(track: CaptionTrack): string {
+  const stamp = (x: number) => {
+    const ms = Math.round(x * 1000);
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`;
+  };
+  return ['WEBVTT', '', ...track.cues.flatMap((c) => [`${stamp(c.s)} --> ${stamp(c.e)}`, c.t.replace(/-->/g, '→'), ''])].join('\n');
+}

@@ -675,6 +675,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE media_items ADD COLUMN loudness jsonb;
     `,
   },
+  {
+    id: '025_captions',
+    sql: `
+      -- Captions and dual captions (registers/video.v1.json captions): up to two languages of timed lines, written by
+      -- the creator or made on the phone (marked machine-made). Kept with the video and removed with it.
+      ALTER TABLE video_posts ADD COLUMN captions jsonb;
+    `,
+  },
 
 
 

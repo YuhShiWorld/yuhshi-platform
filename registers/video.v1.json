@@ -351,6 +351,28 @@
   "sound": "the creator's own voice and sounds, Yuhshi's own sound library, and licensed music only once the music licences exist; music not cleared for sharing out is never exported (L22)",
   "checks": "frames, covers and on-screen text through Yuhshi's own image scan (as video turns); speech turned to text and checked against the advisor-reviewed word lists; a person reviews the first public videos of a new account, anything held, anything reported"
  },
+ "captions": {
+  "what": "Captions on every Glint and Yarn, on by default because sets start muted (sections 1 and 22), with dual captions: the original line and, beneath it, the viewer's own language (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
+  "made": [
+   "creator",
+   "machine"
+  ],
+  "rule": "Written by the creator while watching their video, or made on the phone and marked machine-made until the creator checks them; translated lines are marked the same way. Nothing is sent to an outside caption or translation service (L9, Lean Free); Language Bridge models on the phone fill the second line once they ship, and until then the second line shows only when the creator wrote it.",
+  "tracks": 2,
+  "maxCues": 400,
+  "maxCueChars": 84,
+  "maxLineChars": 42,
+  "minCueSeconds": 0.8,
+  "maxCueSeconds": 7,
+  "readingCharsPerSecond": 15,
+  "checks": "the same text check as titles and comments (no phone numbers, addresses, other apps or payment details); captions are part of the video, so a report covers them",
+  "never": [
+   "covering the safety, Leave or Report buttons",
+   "showing a translation as if the creator said it: machine lines are labelled",
+   "flashing or moving words"
+  ],
+  "viewer": "Captions and the second line can each be turned off in the player and in Settings > Videos; the choice is kept on the phone."
+ },
  "visibility": {
   "options": [
    "everyone",

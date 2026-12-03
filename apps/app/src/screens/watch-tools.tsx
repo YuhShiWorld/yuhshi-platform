@@ -22,7 +22,8 @@ export function usePlayerState(handle: Handle | null) {
   useEffect(() => {
     if (!handle) return;
     const p = handle.player;
-    if (!p.timeUpdateEventInterval) p.timeUpdateEventInterval = 0.5;
+    // A quarter second keeps captions in step with the words.
+    if (!p.timeUpdateEventInterval || p.timeUpdateEventInterval > 0.25) p.timeUpdateEventInterval = 0.25;
     const subs = [
       p.addListener?.('timeUpdate', () => tick((n) => n + 1)),
       p.addListener?.('playingChange', () => tick((n) => n + 1)),
@@ -44,7 +45,7 @@ const clock = (s: number) => {
  * panel with the time, the seek bar (also adjustable with a screen reader), speed, sound, Even volume, picture in
  * picture and lock.
  */
-export function ControlsPanel({ handle, solid, onClose, onLock }: { handle: Handle; solid: boolean; onClose: () => void; onLock: () => void }) {
+export function ControlsPanel({ handle, solid, onClose, onLock, captions = 'none' }: { handle: Handle; solid: boolean; onClose: () => void; onLock: () => void; captions?: 'none' | 'one' | 'two' }) {
   const { w, prefs, setPrefs } = useApp();
   const insets = useSafeAreaInsets();
   const { edge } = useSpacing();
@@ -106,6 +107,8 @@ export function ControlsPanel({ handle, solid, onClose, onLock }: { handle: Hand
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: space.md }}>
             <GlassButton icon={s.muted ? 'sound-off' : 'sound'} solid={solid} selected={!s.muted} label={s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn')} accessibilityLabel={s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff')} onPress={() => { p.muted = !s.muted; }} testID="video-sound" />
+            {captions !== 'none' ? <GlassButton icon="captions" solid={solid} selected={prefs.captions} label={w.t('captions.short')} accessibilityLabel={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-switch" /> : null}
+            {captions === 'two' && prefs.captions ? <GlassButton icon="translate" solid={solid} selected={prefs.dualCaptions} label={w.t('captions.dualShort')} accessibilityLabel={prefs.dualCaptions ? w.t('captions.dualOff') : w.t('captions.dualOn')} onPress={() => setPrefs({ dualCaptions: !prefs.dualCaptions })} testID="video-dual-switch" /> : null}
             <GlassButton icon="settings" solid={solid} selected={prefs.evenVolume} label={w.t('video.evenVolume')} accessibilityLabel={w.t('video.evenVolumeSwitch')} onPress={() => setPrefs({ evenVolume: !prefs.evenVolume })} testID="video-even" />
             {pip ? <GlassButton icon="picture-in-picture" solid={solid} label={w.t('video.controls.pip')} accessibilityLabel={w.t('video.controls.pipLong')} onPress={() => void handle.view?.startPictureInPicture().catch(() => undefined)} testID="video-pip" /> : null}
             <GlassButton icon="lock" solid={solid} label={w.t('video.controls.lock')} accessibilityLabel={w.t('video.controls.lockLong')} onPress={onLock} testID="video-lock" />

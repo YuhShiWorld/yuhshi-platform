@@ -105,3 +105,42 @@ describe('rule "video" (L28)', () => {
     expect(universal.rules.map((r) => r.id)).toContain('video');
   });
 });
+
+import { captionTracksFor, cleanCaptions, cueAt, readingSeconds, toVtt } from '../src/video';
+
+describe('captions and dual captions', () => {
+  const track = (lang: string, cues: { s: number; e: number; t: string }[], made: 'creator' | 'machine' = 'creator') => ({ lang, made, cues });
+  it('accepts tidy captions and rounds times', () => {
+    const r = cleanCaptions({ tracks: [track('en', [{ s: 0.04, e: 2.01, t: '  Hello   from Lagos ' }, { s: 2.5, e: 5, t: 'Market day' }])] }, 10);
+    expect(r).toEqual({ ok: true, captions: { tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Hello from Lagos' }, { s: 2.5, e: 5, t: 'Market day' }] }] } });
+  });
+  it('refuses overlaps, lines past the end, lines too short or long to read, and too many tracks', () => {
+    expect(cleanCaptions({ tracks: [track('en', [{ s: 0, e: 3, t: 'a' }, { s: 2, e: 4, t: 'b' }])] }, 10)).toEqual({ ok: false, problem: 'overlap' });
+    expect(cleanCaptions({ tracks: [track('en', [{ s: 8, e: 12, t: 'a' }])] }, 10)).toEqual({ ok: false, problem: 'past-end' });
+    expect(cleanCaptions({ tracks: [track('en', [{ s: 0, e: 0.3, t: 'a' }])] }, 10)).toEqual({ ok: false, problem: 'timing' });
+    expect(cleanCaptions({ tracks: [track('en', [{ s: 0, e: 9, t: 'a' }])] }, 10)).toEqual({ ok: false, problem: 'timing' });
+    expect(cleanCaptions({ tracks: [track('en', [{ s: 0, e: 2, t: 'x'.repeat(video.captions.maxCueChars + 1) }])] }, 10)).toEqual({ ok: false, problem: 'too-long-line' });
+    expect(cleanCaptions({ tracks: [track('en', [{ s: 0, e: 2, t: 'a' }]), track('en', [{ s: 0, e: 2, t: 'b' }])] }, 10)).toEqual({ ok: false, problem: 'language' });
+    expect(cleanCaptions({ tracks: [track('en', [{ s: 0, e: 2, t: 'a' }]), track('fr', [{ s: 0, e: 2, t: 'b' }]), track('yo', [{ s: 0, e: 2, t: 'c' }])] }, 10)).toEqual({ ok: false, problem: 'too-many' });
+    expect(cleanCaptions({ tracks: [] }, 10)).toEqual({ ok: false, problem: 'empty' });
+    expect(cleanCaptions('nope', 10)).toEqual({ ok: false, problem: 'shape' });
+  });
+  it('shows the second line only in the viewer’s language and never repeats the first', () => {
+    const c = { tracks: [track('yo', [{ s: 0, e: 2, t: 'Ẹ káàbọ̀' }]), track('en', [{ s: 0, e: 2, t: 'Welcome' }])] };
+    expect(captionTracksFor(c, 'en').second?.lang).toBe('en');
+    expect(captionTracksFor(c, 'yo').second).toBeNull();
+    expect(captionTracksFor(c, 'fr').second).toBeNull();
+    expect(cueAt(c.tracks[0], 1)?.t).toBe('Ẹ káàbọ̀');
+    expect(cueAt(c.tracks[0], 2)).toBeNull();
+  });
+  it('gives a reading time within the limits and writes WebVTT', () => {
+    expect(readingSeconds('Hi')).toBeGreaterThanOrEqual(video.captions.minCueSeconds);
+    expect(readingSeconds('x'.repeat(500))).toBe(video.captions.maxCueSeconds);
+    expect(toVtt(track('en', [{ s: 1.5, e: 3, t: 'A --> B' }]))).toBe('WEBVTT\n\n00:00:01.500 --> 00:00:03.000\nA → B\n');
+  });
+  it('keeps captions on by default, made without outside services', () => {
+    expect(video.sets.captionsOnByDefault).toBe(true);
+    expect(video.captions.tracks).toBe(2);
+    expect(video.captions.rule).toMatch(/Nothing is sent to an outside caption or translation service/);
+  });
+});
