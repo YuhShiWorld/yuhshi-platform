@@ -316,7 +316,8 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
           style={{ flexGrow: 1, minHeight: space.xxxl * 2 }}
           testID="video-surface"
         />
-        <CaptionLines captions={item.captions} time={playing.time} />
+        {/* Before a Data Saver tap there is nothing playing yet: no captions over the still, its length and Play. */}
+        {handle ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
         <View style={{ gap: space.lg }}>
           <View style={{ flexDirection: short ? 'column' : railFirst ? 'row-reverse' : 'row', alignItems: short ? 'stretch' : 'flex-end', gap: space.lg }}>
             <View style={{ flex: short ? undefined : 1, gap: space.sm, paddingStart: space.xs }}>
@@ -428,7 +429,9 @@ function StagePlayer({ item, plan, label, onHandle }: { item: Item; plan: Return
       <View style={[fill, { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl }]} testID={`still-${item.id}`}>
         {item.still ? <StillImage id={item.id} /> : null}
         <Chip text={w.t('video.length', { seconds: item.seconds })} />
-        <Button icon="video" label={w.t('video.play', { size: w.size(plan.bytes) })} onPress={() => setGo(true)} testID={`play-${item.id}`} />
+        <View style={{ alignSelf: 'center' }}>
+          <Button icon="video" label={w.t('video.play', { size: w.size(plan.bytes) })} onPress={() => setGo(true)} testID={`play-${item.id}`} />
+        </View>
       </View>
     );
   }
