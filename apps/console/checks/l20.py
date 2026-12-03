@@ -69,6 +69,13 @@ LEGAL_CASES = [
 ]
 
 
+VIDEOS = [
+    {'id': 'vid_1', 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', 'description': 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.', 'country': 'NG', 'visibility': 'everyone', 'why': 'held', 'rule': 'adults-only', 'submittedAt': '2026-12-02T08:00:00.000Z'},
+    {'id': 'vid_2', 'format': 'yarns', 'seconds': 170, 'aspect': 1.778, 'title': None, 'description': None, 'country': 'BR', 'visibility': 'everyone', 'why': 'first-public', 'rule': None, 'submittedAt': '2026-12-02T09:00:00.000Z'},
+    {'id': 'vid_3', 'format': 'glints', 'seconds': 12, 'aspect': 0.563, 'title': 'Frevo', 'description': None, 'country': 'BR', 'visibility': 'connected', 'why': 'look-again', 'rule': 'no-sexual-content', 'submittedAt': '2026-12-01T09:00:00.000Z'},
+]
+
+
 def handler(state):
     def handle(route):
         url = route.request.url
@@ -94,13 +101,17 @@ def handler(state):
             return send(200, {'ok': True, 'items': APPEALS})
         if '/internal/v1/cases' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'cases-empty' else (LEGAL_CASES if 'role=legal' in url else SAFETY_CASES)})
+        if url.endswith('/internal/v1/videos/review'):
+            return send(200, {'ok': True, 'items': [] if state == 'videos-empty' else VIDEOS})
+        if '/internal/v1/videos/' in url and url.endswith('/file'):
+            return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'review-video.mp4'), 'rb').read())
         if '/decide' in url:
             return send(200, {'ok': True})
         return send(404, {'ok': False, 'code': 'notFound', 'message': 'There is nothing here.'})
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -136,6 +147,15 @@ with sync_playwright() as p:
             if state in ('cases', 'cases-empty', 'legal', 'legal-missing'):
                 page.get_by_role('tab', name='Legal' if state.startswith('legal') else 'Cases').click()
                 page.wait_for_timeout(400)
+            if state and state.startswith('videos'):
+                page.get_by_role('tab', name='Videos').click()
+                page.wait_for_timeout(400)
+            if state in ('videos-watch', 'videos-missing'):
+                page.get_by_role('button', name='Watch the video').nth(1).click()
+                page.wait_for_timeout(500)
+            if state == 'videos-missing':
+                page.locator('li.card').nth(1).get_by_role('button', name='Remove it').click()
+                page.wait_for_timeout(200)
             if state == 'legal-missing':
                 page.get_by_role('button', name='Decide').first.click()
                 page.wait_for_timeout(200)

@@ -192,3 +192,4 @@ input:not([type='checkbox']):not([type='radio']), select, textarea { inline-size
 @media (max-width: 22rem) { .logo-solo .logo-full.logo-light { display: block !important; } .logo-solo .logo-full { block-size: 28px; } }
 @media (max-width: 22rem) and (prefers-color-scheme: dark) { .logo-solo .logo-full.logo-light { display: none !important; } .logo-solo .logo-full.logo-dark { display: block !important; } }
 
+.review-video { display: block; inline-size: 100%; max-inline-size: 22.5rem; max-block-size: 60vh; background: var(--yh-background-secondary); border-radius: var(--yh-card-radius); }

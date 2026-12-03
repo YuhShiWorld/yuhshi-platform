@@ -8,6 +8,10 @@ export interface Sealer {
   seal(plain: string): Promise<string>;
   /** The original text, or null when the key is wrong or the sealed text was changed. */
   open(sealed: string): Promise<string | null>;
+  /** Files (a video downloaded for later): version byte, 12-byte nonce, then the sealed bytes. */
+  sealBytes(plain: Uint8Array): Promise<Uint8Array>;
+  /** The original bytes, or null when the key is wrong or the file was changed. */
+  openBytes(sealed: Uint8Array): Promise<Uint8Array | null>;
 }
 
 function fromB64url(s: string): Uint8Array {
@@ -57,6 +61,23 @@ export function aesGcmSealer(keyB64url: string, random: (n: number) => Uint8Arra
       const nonce = random(12);
       const body = await (await get()).encrypt(nonce, new TextEncoder().encode(plain));
       return `s1.${toB64url(nonce)}.${toB64url(body)}`;
+    },
+    async sealBytes(plain) {
+      const nonce = random(12);
+      const body = await (await get()).encrypt(nonce, plain);
+      const out = new Uint8Array(13 + body.length);
+      out[0] = 1;
+      out.set(nonce, 1);
+      out.set(body, 13);
+      return out;
+    },
+    async openBytes(sealed) {
+      if (sealed.length < 29 || sealed[0] !== 1) return null;
+      try {
+        return await (await get()).decrypt(sealed.subarray(1, 13), sealed.subarray(13));
+      } catch {
+        return null;
+      }
     },
     async open(sealed) {
       const [v, nonce, body] = sealed.split('.');

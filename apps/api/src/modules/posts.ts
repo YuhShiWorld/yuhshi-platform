@@ -3,6 +3,7 @@ import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { labelsForText } from '@yuhshi/scan';
+import { safety } from '@yuhshi/registers';
 import { lengthProblem, video, videoFormat, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -499,6 +500,21 @@ export function postsModule(ctx: AppContext) {
       return reply.send({ ok: true, recorded: !paused });
     });
 
+    // Download for later: which downloaded videos this person may still watch. The app removes the rest at once
+    // (the creator deleted it, a check or a person removed it, its visibility changed or a block came between them).
+    app.post<{ Body: { ids?: unknown } }>('/v1/videos/available', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const ids = Array.isArray(req.body?.ids) ? (req.body.ids as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 500) : null;
+      if (!ids) return fail(reply, 'invalid', 'Send the videos to check.', { field: 'ids' });
+      const available: string[] = [];
+      for (const id of ids) {
+        const v = await postFor(ctx.db, id);
+        if (v && v.status === 'posted' && (await maySee(ctx.db, userId, v))) available.push(v.id);
+      }
+      return reply.send({ ok: true, available });
+    });
+
     // Not interested: a video or a creator leaves this person's sets, silently.
     app.post<{ Body: { target?: unknown } }>('/v1/videos/hide', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
@@ -572,6 +588,8 @@ export function postsModule(ctx: AppContext) {
             holdComments: v.hold_comments,
             ...ownerStatus(v),
             mayAskAgain: v.status === 'removed' && !v.appealed,
+            // The Community Guideline a removed video breaks, never what a held one was held for.
+            rule: v.status === 'removed' ? v.rule : null,
             commentsWaiting: waiting.get(v.id) ?? 0,
             // Private totals only from 5, so nobody can be picked out; never who reacted.
             reactions: total >= FROM ? { total, kinds: Object.fromEntries(mine.filter((r) => r.n >= FROM).map((r) => [r.kind, r.n])) } : null,
@@ -655,7 +673,8 @@ export function postsModule(ctx: AppContext) {
     app.get('/internal/v1/videos/review', async (req, reply) => {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');
       if (!staffId) return reply;
-      const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status IN ('review', 'held') ORDER BY (status = 'held') DESC, created_at LIMIT 100");
+      // Never a reviewer's own video; held ones (a check flagged them) first, then the oldest.
+      const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status IN ('review', 'held') AND owner_id <> $1 ORDER BY (status = 'held') DESC, created_at LIMIT 100", [staffId]);
       return reply.send({
         ok: true,
         items: rows.map((v) => ({
@@ -685,9 +704,10 @@ export function postsModule(ctx: AppContext) {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');
       if (!staffId) return reply;
       const v = await postFor(ctx.db, req.params.id);
-      if (!v || !['review', 'held'].includes(v.status)) return fail(reply, 'notFound', 'This video isn’t waiting for a review.');
+      if (!v || !['review', 'held'].includes(v.status) || v.owner_id === staffId) return fail(reply, 'notFound', 'This video isn’t waiting for a review.');
       const outcome = req.body?.outcome;
-      const rule = typeof req.body?.rule === 'string' && /^[a-z0-9.-]{2,80}$/.test(req.body.rule) ? req.body.rule : null;
+      // The rule comes from the translated Community Guidelines list, so the creator reads it in their language.
+      const rule = typeof req.body?.rule === 'string' && safety.guidelines.some((g) => g.id === req.body.rule) ? req.body.rule : null;
       if (outcome !== 'post' && outcome !== 'remove') return fail(reply, 'invalid', 'Choose post or remove.', { field: 'outcome' });
       if (outcome === 'remove' && !rule) return fail(reply, 'invalid', 'Choose the Community Guideline it breaks.', { field: 'rule' });
       const now = ctx.now();
