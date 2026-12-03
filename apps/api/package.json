@@ -16,6 +16,7 @@
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/db": "workspace:*",
     "@yuhshi/geo": "workspace:*",
+    "@yuhshi/loudness": "workspace:*",
     "@yuhshi/providers": "workspace:*",
     "@yuhshi/registers": "workspace:*",
     "@yuhshi/scan": "workspace:*",

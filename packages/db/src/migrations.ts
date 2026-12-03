@@ -664,6 +664,17 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN video_history_paused boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    id: '024_loudness',
+    sql: `
+      -- Even volume (registers/video.v1.json loudness): how loud each video and voice note is, measured once when it
+      -- arrives (ITU-R BS.1770-4), so every player can play it at the same level. Removed with the file.
+      ALTER TABLE video_uploads ADD COLUMN loudness jsonb;
+      ALTER TABLE video_posts ADD COLUMN loudness jsonb;
+      ALTER TABLE video_posts ADD COLUMN music boolean NOT NULL DEFAULT false;
+      ALTER TABLE media_items ADD COLUMN loudness jsonb;
+    `,
+  },
 
 
 
