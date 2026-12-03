@@ -229,8 +229,8 @@ describe('rule "storage" (Cookies Framework, L15)', () => {
 
 describe('rule "navigation" (Navigation Framework, L16)', () => {
   const byId = new Map(navigation.screens.map((s) => [s.id, s]));
-  it('has exactly the five tabs in blueprint order, each with a tab home', () => {
-    expect(navigation.tabs).toEqual(['world', 'discover', 'yuhshi', 'phrasebook', 'profile']);
+  it('has exactly the bottom bar tabs (owner, 2026-12-03), each with a tab home', () => {
+    expect(navigation.tabs).toEqual(['home', 'keepups', 'discover', 'profile']);
     for (const t of navigation.tabs) expect(byId.get(`tab.${t}`)?.kind).toBe('tab-home');
   });
   it('gives every screen a kind, back rule, title in every language and an existing parent', () => {

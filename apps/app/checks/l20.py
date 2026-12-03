@@ -12,6 +12,7 @@ import json
 import os
 import socketserver
 import sys
+from urllib.parse import urlparse
 import threading
 from functools import partial
 
@@ -42,6 +43,20 @@ def serve():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
+
+FREE_POINT = """([x0, x1]) => {
+  // A point on the open video (not under a control), so a tap or a hold reaches the gesture surface.
+  const s = document.querySelector('[data-testid="video-surface"]');
+  if (!s) return null;
+  const r = s.getBoundingClientRect();
+  for (let fy = 0.3; fy <= 0.8; fy += 0.05)
+    for (let fx = x0; fx <= x1; fx += 0.05) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      const el = document.elementFromPoint(x, y);
+      if (el && s.contains(el)) return [x, y];
+    }
+  return null;
+}"""
 
 class FakeApi:
     def __init__(self, signed_in=True, security_fails=False, age='needed', picture='avatar', signup=False, security='some'):
@@ -130,9 +145,15 @@ class FakeApi:
                 {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US')},
             ]})
         if path == '/v1/videos/sets':
+            yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
             item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}}
-            return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': "You've seen this set", 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
+            if yarns:
+                y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
+                return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
+                    y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
+                ]}})
+            return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 item('V2', 'Frevo dancers in Recife', ('Ana Souza', 'ana.souza'), 'BR'),
                 item('V3', None, ('Priya', 'priya.k'), 'IN'),
@@ -323,13 +344,24 @@ STATES = [
     ('editor-blur', '/yuhshi', True, 'editor-blur'),
     ('discover', '/discover', True, None),
     ('discover-set', '/discover', True, 'video-set'),
-    ('discover-data-saver', '/discover', True, 'video-data-saver'),
+    ('discover-guide', '/discover', True, 'video-guide'),
+    ('discover-hidden', '/discover', True, 'video-hidden'),
+    ('discover-yarns', '/discover', True, 'section-yarns'),
+    ('discover-go', '/discover', True, 'section-go'),
+    ('discover-lessons', '/discover', True, 'section-lessons'),
+    ('discover-start', '/discover', True, 'start-menu'),
+    ('discover-start-locked', '/discover', True, 'start-locked'),
+    ('discover-search', '/discover', True, 'search-country'),
+    ('home', '/home', True, None),
+    ('keepups', '/keepups', True, None),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     ('discover-more', '/discover', True, 'video-more'),
+    ('discover-share', '/discover', True, 'video-share'),
+    ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
-    ('discover-radial', '/discover', True, 'video-radial'),
+    ('discover-circle', '/discover', True, 'video-circle'),
     ('discover-locked', '/discover', True, 'video-locked'),
     ('discover-download', '/discover', True, 'video-download'),
     ('discover-downloads', '/discover', True, 'video-downloads'),
@@ -498,7 +530,7 @@ def run():
             combos = [(360, 'light', 'en', 1), (360, 'light', 'en', 2), (390, 'dark', 'ar', 1), (768, 'light', 'en', 1), (1280, 'dark', 'en', 1)]
         only = os.environ.get('L20_ONLY')
         if only:
-            combos = [c for c in combos if f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(only) >= 0]
+            combos = [c for c in combos if any(f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(o) >= 0 for o in only.split(','))]
         states = [st for st in STATES if not os.environ.get('L20_STATES') or any(st[0].startswith(x) for x in os.environ['L20_STATES'].split(','))]
         for width, scheme, lang, zoom in combos:
             for name, path, signed, setup in states:
@@ -511,6 +543,8 @@ def run():
                 api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country'}.get(setup or '', 'avatar'))
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
+                if setup != 'video-guide':
+                    page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true }));")
                 if setup == 'seed':
                     page.goto(base + '/signin')
                     page.evaluate(SEED_OUTBOX, [USER])
@@ -712,16 +746,34 @@ def run():
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
                     page.wait_for_timeout(500)
-                if setup == 'video-data-saver':
-                    # Mobile data with Data Saver: the still and the size come first, nothing plays until a tap.
-                    page.add_init_script("Object.defineProperty(navigator, 'connection', { value: { type: 'cellular', saveData: true, addEventListener() {}, removeEventListener() {} } })")
-                    page.reload()
-                    page.get_by_test_id('video-watch').click()
-                    page.get_by_test_id('still-image-vid_V1').wait_for()
+                if setup and (setup.startswith('video-') or setup.startswith('section-') or setup in ('start-menu', 'start-locked', 'search-country')) and setup != 'video-guide' and path == '/discover':
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.wait_for_timeout(400)
+                if setup == 'video-guide':
+                    page.get_by_test_id('viewer-guide').wait_for()
+                if setup == 'video-hidden':
+                    spot = page.evaluate(FREE_POINT, [0.1, 0.9])
+                    if spot:
+                        page.mouse.click(*spot)
+                        page.wait_for_timeout(80)
+                        page.mouse.click(*spot)
+                    else:
+                        # No open video to tap (very little room): the keyboard's H does the same.
+                        page.keyboard.press('h')
+                    page.get_by_test_id('viewer-show').wait_for()
+                if setup and setup.startswith('section-'):
+                    page.get_by_test_id(setup).click()
                     page.wait_for_timeout(600)
-                if setup in ('video-set', 'video-comments', 'video-end', 'video-download', 'video-downloads', 'video-react', 'video-more', 'video-controls', 'video-radial', 'video-locked', 'video-captions'):
-                    page.get_by_test_id('video-watch').click()
-                    page.get_by_test_id('video-next').wait_for()
+                if setup in ('start-menu', 'start-locked'):
+                    page.get_by_test_id('tab-create').click()
+                    page.get_by_test_id('start-glints').wait_for()
+                    page.wait_for_timeout(500)
+                if setup == 'start-locked':
+                    page.get_by_test_id('start-go').click()
+                    page.get_by_test_id('start-locked').wait_for()
+                if setup == 'search-country':
+                    page.get_by_test_id('viewer-search').click()
+                    page.get_by_test_id('jump-query').fill('Bra' if lang == 'en' else 'البر')
                     page.wait_for_timeout(400)
                 if setup == 'video-captions':
                     page.get_by_test_id('video-captions').wait_for()
@@ -745,21 +797,34 @@ def run():
                     page.get_by_test_id('sheet-react').wait_for()
                     page.wait_for_timeout(300)
                 if setup in ('video-controls', 'video-locked'):
+                    page.get_by_test_id('video-more').click()
                     page.get_by_test_id('video-open-controls').click()
                     page.get_by_test_id('video-controls').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'video-locked':
                     page.get_by_test_id('video-lock').click()
                     page.get_by_test_id('video-unlock').wait_for()
-                if setup == 'video-radial':
-                    box = page.get_by_test_id('video-surface').bounding_box()
-                    page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+                if setup == 'video-circle':
+                    spot = page.evaluate(FREE_POINT, [0.35, 0.65])
+                    if not spot:
+                        # No open video in the middle (very little room): the same controls from More.
+                        page.get_by_test_id('video-more').click()
+                        page.get_by_test_id('video-open-controls').click()
+                        spot = [5, 5]
+                    x, y = spot
+                    page.mouse.move(x, y)
                     page.mouse.down()
                     page.wait_for_timeout(900)
                     page.mouse.up()
+                    page.get_by_test_id('video-controls').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'video-share':
+                    page.get_by_test_id('video-share').click()
+                    page.get_by_test_id('share-sheet-vid_V1').wait_for()
                     page.wait_for_timeout(400)
-                    if page.get_by_test_id('video-radial').count() == 0:
-                        page.get_by_test_id('sheet-more').wait_for()
+                if setup == 'video-keeping':
+                    page.get_by_test_id('keep-up').click()
+                    page.wait_for_timeout(300)
                 if setup == 'video-more':
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('sheet-more').wait_for()
@@ -771,16 +836,13 @@ def run():
                     page.get_by_test_id('downloaded').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-downloads':
-                    page.get_by_test_id('sheet-close').click()
-                    page.get_by_test_id('video-leave').click()
+                    page.goto(base + '/settings/video')
                     page.get_by_test_id('downloads').wait_for()
                     page.get_by_test_id('watch-download-vid_V1').click()
                     page.wait_for_timeout(800)
                     page.get_by_test_id('downloads').scroll_into_view_if_needed()
                 if setup == 'video-end':
-                    for _ in range(3):
-                        page.get_by_test_id('video-next').click()
-                        page.wait_for_timeout(150)
+                    page.get_by_test_id('tab-end-set').click()
                     page.get_by_test_id('video-end').wait_for()
                 if setup in ('post-chosen', 'post-missing', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable'):
                     with page.expect_file_chooser() as fc:

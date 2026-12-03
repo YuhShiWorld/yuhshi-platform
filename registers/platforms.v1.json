@@ -46,6 +46,6 @@
   { "id": "anywhere", "name": "Somewhere else", "group": "other", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" }
  ],
  "events": {
-  "video.shared_out": "a member made a file of their own video for another platform; records the platform, shape and number of parts only, never where it was posted or who saw it"
+  "video.shared_out": "a member made a file of their own video, or of a video whose creator lets people save it (with the creator's @username under the mark), for another platform; records the platform, shape and number of parts only, never where it was posted or who saw it"
  }
 }

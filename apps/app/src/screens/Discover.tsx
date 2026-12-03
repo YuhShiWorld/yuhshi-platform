@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Image, Platform, Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -8,14 +8,14 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
-import { control, gradients, motion, parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, PersonName, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, type CinemaColors, type IconName } from '@yuhshi/ui';
+import { brand, cinemaDark, control, gradients, iconSize, motion, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, OnVideo, PersonName, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName } from '@yuhshi/ui';
 import { useStage } from '../stage';
-import { AmbientGlow, ControlsPanel, Locked, RadialMenu, radialFits, usePlayerState, type Handle, type RadialAction } from './watch-tools';
+import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
-import { SaveVideoButton } from '../components/TurnMedia';
-import { canSaveVideo } from '../save/save-video';
+import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
+import { canSaveVideo, saveVideo } from '../save/save-video';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
@@ -28,6 +28,8 @@ import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload
 import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
+import { requestWatch, setViewer, takePostFormat, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
+import { buzz } from '../haptics';
 
 /**
  * YuhGlints and YuhYarns in Discover (Master Blueprint L28; registers/video.v1.json). Videos come in sets that end:
@@ -73,165 +75,350 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
   return c?.displayName ?? c?.username ?? fallback;
 }
 
-export function DiscoverHome({ nav }: { nav: Navigate }) {
-  const { w, session, snap, country, prefs } = useApp();
-  const [format, setFormat] = useState<Format>('glints');
-  const [set, setSet] = useState<SetView | null>(null);
-  const [at, setAt] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [place, setPlace] = useState<string | null>(null);
-  const offline = snap.connection === 'offline';
+const REACTION_ICONS: Record<string, IconName> = { 'learned-something': 'learn', 'made-me-smile': 'sunrise', 'want-to-visit': 'map', beautiful: 'sky', 'thank-you': 'stamp' };
+type Sheet = 'react' | 'talk' | 'share' | 'more' | null;
 
-  async function load(kind: SetKind, where?: string) {
-    setBusy(true);
-    setProblem(null);
-    const q = `format=${format}&kind=${kind}${where ? `&country=${where}` : ''}`;
-    const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?${q}`);
-    setBusy(false);
-    if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
-    setSet(r.data.set);
-    setAt(0);
-  }
-  // Watched once moved past: recorded only for making sets (history can be paused in Video settings).
-  const next = () => {
-    const item = set?.items[at];
-    if (item) void session.api.post(`/v1/videos/${item.id}/seen`);
-    setAt((n) => n + 1);
-  };
-  const item = set?.items[at] ?? null;
-  const ended = set !== null && at >= set.items.length;
-  const others = Object.keys((countries as { countries: Record<string, unknown> }).countries).filter((c) => c !== country);
-  // Premium Fusion: a set plays on the stage, over the whole app, until the person leaves it.
-  useStage(
-    set !== null && set.items.length > 0 ? (
-      ended ? (
-        <SetEnd
-          set={set}
-          busy={busy}
-          offline={offline}
-          others={others}
-          place={place}
-          onAgain={() => void load('fresh')}
-          onCountry={(c) => {
-            setPlace(c);
-            void load('country', c);
-          }}
-          onDifferent={() => void load('different')}
-          onYuhshi={() => {
-            setSet(null);
-            nav.switchTo('yuhshi');
-          }}
-          onDone={() => setSet(null)}
-        />
-      ) : item ? (
-        <Watch key={item.id} item={item} at={at} total={set.items.length} nav={nav} onNext={next} onPrevious={() => setAt((n) => n - 1)} onLeave={() => setSet(null)} />
-      ) : null
-    ) : null,
-  );
-  if (!canMeet(country)) return <TabHome tab="discover" />;
+type Section = 'discover' | 'go' | 'yarns' | 'glints' | 'lessons';
+const SECTIONS: Section[] = ['discover', 'go', 'yarns', 'glints', 'lessons'];
+const SECTION_ICONS: Record<Section, IconName> = { discover: 'discover', go: 'live', yarns: 'video', glints: 'sunrise', lessons: 'learn' };
+type Place = { set: SetView | null; at: number; busy: boolean; problem: string | null };
+const EMPTY_PLACE: Place = { set: null, at: 0, busy: false, problem: null };
 
-  return (
-    <Page testID="discover">
-      {set === null ? (
-        <Section title={w.t('video.title')} hint={w.t('video.line')}>
-          <Padded>
-            <View style={{ gap: space.xl, paddingVertical: space.md }}>
-              <Choice<Format>
-                label={w.t('video.which')}
-                flush
-                value={format}
-                onChange={setFormat}
-                testID="video-format"
-                options={FORMATS.map((f) => ({ value: f, label: formatName(w, f), hint: w.t(`video.about.${f}` as WordKey, { size: (video.sets.size as Record<string, number>)[f]! }) }))}
-              />
-              <DataNote nav={nav} />
-              {problem ? <Banner tone="warning" icon="offline" message={problem} testID="video-problem" /> : null}
-              <View style={{ gap: space.md }}>
-                <Button fullWidth label={w.t('video.watch')} loading={busy} disabled={offline} onPress={() => void load('fresh')} testID="video-watch" />
-                <Button fullWidth variant="secondary" label={w.t('video.keepUpSet')} disabled={offline || busy} onPress={() => void load('keep-up')} testID="video-watch-keep-up" />
-                {offline ? <Text variant="meta.footnote" tone="secondary" testID="video-offline">{w.t('video.offline')}</Text> : null}
-              </View>
-            </View>
-          </Padded>
-          <Downloaded />
-          <Row icon="add" title={w.t('video.post')} detail={w.t('video.postDetail')} onPress={() => nav.open('discover.post')} testID="open-post" />
-          <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
-          <Row icon="settings" title={w.t('video.quality')} detail={w.t(`video.quality.${prefs.videoQuality}` as WordKey)} onPress={() => nav.open('settings.video')} testID="open-video-settings" />
-        </Section>
-      ) : null}
-      {set !== null && set.items.length === 0 ? (
-        <Padded>
-          <View style={{ gap: space.md, paddingVertical: space.md }} testID="video-empty">
-            <Text variant="body.secondary" tone="secondary">{w.t('video.empty')}</Text>
-            <Button variant="secondary" label={w.t('video.post')} onPress={() => nav.open('discover.post')} />
-          </View>
-        </Padded>
-      ) : null}
-    </Page>
-  );
+/** The section's name at the top (Discover, YuhGo, YuhYarns, YuhGlints, YuhLessons): names are never translated (L1). */
+function sectionTitle(w: ReturnType<typeof useApp>['w'], s: Section): string {
+  if (s === 'discover') return w.t('tabs.discover');
+  if (s === 'go') return 'YuhGo';
+  return videoFormat(s).name;
+}
+/** The short link for a section (Discover, Go, Yarns, Glints, Lessons). */
+function sectionLink(w: ReturnType<typeof useApp>['w'], s: Section): string {
+  if (s === 'discover') return w.t('tabs.discover');
+  return { go: 'Go', yarns: 'Yarns', glints: 'Glints', lessons: 'Lessons' }[s];
+}
+/** The four links beside the title: the section you are in gives its place to Discover (owner, 2026-12-03). */
+function linksFor(s: Section): Section[] {
+  const base: Section[] = ['go', 'yarns', 'glints', 'lessons'];
+  return s === 'discover' ? base : base.map((x) => (x === s ? 'discover' : x));
 }
 
-/** The Data Saver line under the format choice, with the way to change it. */
-function DataNote({ nav }: { nav: Navigate }) {
-  const { w, prefs, platform } = useApp();
-  const metered = platform.meteredData();
+/**
+ * Watch (owner, 2026-12-03): the video viewer is the whole tab. The video fills the screen and plays at once with
+ * sound; the section's name sits top left with the other four as links and the search circle at the end; swipes,
+ * holds and taps work the player (every one also a button); the set still ends and nothing plays on by itself. Each
+ * section remembers where you were.
+ */
+export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }) {
+  const cinema = useCinema();
+  const { w, session, snap, country } = useApp();
+  const [section, setSection] = useState<Section>('discover');
+  const [places, setPlaces] = useState<Record<Section, Place>>(() => Object.fromEntries(SECTIONS.map((s) => [s, EMPTY_PLACE])) as Record<Section, Place>);
+  const [pick, setPick] = useState<string | null>(null);
+  const offline = snap.connection === 'offline';
+  const update = useCallback((s: Section, p: Partial<Place>) => setPlaces((old) => ({ ...old, [s]: { ...old[s], ...p } })), []);
+  const fetchSet = useCallback((format: Format, kind: SetKind, where?: string) => session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${where ? `&country=${where}` : ''}`), [session]);
+
+  const load = useCallback(
+    async (s: Section, kind: SetKind, where?: string) => {
+      if (s === 'go' || s === 'lessons') return;
+      update(s, { busy: true, problem: null });
+      const formats: Format[] = s === 'discover' ? ['glints', 'yarns'] : [s];
+      const got = await Promise.all(formats.map((f) => fetchSet(f, kind, where)));
+      const ok = got.filter((r): r is Extract<typeof r, { ok: true }> => r.ok).map((r) => r.data.set);
+      if (!ok.length) {
+        const r = got[0]!;
+        return update(s, { busy: false, problem: !r.ok && r.kind === 'offline' ? w.t('video.needsConnection') : (!r.ok && r.message) || w.t('common.somethingWrong') });
+      }
+      // Discover mixes both: two Glints, then a Yarn, and so on.
+      const [g = [], y = []] = s === 'discover' ? [ok.find((x) => x.format === 'glints')?.items ?? [], ok.find((x) => x.format === 'yarns')?.items ?? []] : [ok[0]!.items, []];
+      const items: Item[] = [];
+      for (let i = 0, j = 0; i < g.length || j < y.length; ) {
+        if (i < g.length) items.push(g[i++]!);
+        if (i < g.length) items.push(g[i++]!);
+        if (j < y.length) items.push(y[j++]!);
+      }
+      const seen = new Set<string>();
+      const unique = items.filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
+      const set: SetView = { format: ok[0]!.format, kind, size: ok.reduce((n, x) => n + x.size, 0), items: unique, countries: Math.max(...ok.map((x) => x.countries)), complete: ok.every((x) => x.complete) };
+      update(s, { busy: false, set, at: 0 });
+    },
+    [fetchSet, update, w],
+  );
+
+  const place = places[section];
+  const item = place.set?.items[place.at] ?? null;
+  const ended = place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
+
+  // A section opens playing: its first set loads as soon as you get there.
+  useEffect(() => {
+    if (!active || !canMeet(country) || offline || place.set || place.busy || place.problem) return;
+    void load(section, 'fresh');
+  }, [active, country, offline, place.set, place.busy, place.problem, section, load]);
+
+  useWatchRequests(
+    useCallback(
+      (r: WatchRequest) => {
+        setSection('discover');
+        if (r.kind === 'keep-up') void load('discover', 'keep-up');
+        else {
+          setPick(r.country);
+          void load('discover', 'country', r.country);
+        }
+      },
+      [load],
+    ),
+  );
+
+  const endSet = useCallback(() => {
+    const set = places[section].set;
+    if (!set) return;
+    buzz();
+    update(section, { at: set.items.length });
+  }, [places, section, update]);
+  useEffect(() => {
+    setViewer(active && item !== null && !ended, endSet);
+    return () => setViewer(false, null);
+  }, [active, item, ended, endSet]);
+
+  if (!canMeet(country)) return <TabHome tab="discover" />;
+
+  const next = () => {
+    if (item) void session.api.post(`/v1/videos/${item.id}/seen`);
+    const set = place.set!;
+    if (place.at + 1 >= set.items.length) buzz();
+    update(section, { at: Math.min(place.at + 1, set.items.length) });
+  };
+  const previous = () => update(section, { at: Math.max(0, place.at - 1) });
+  const others = Object.keys((countries as { countries: Record<string, unknown> }).countries).filter((c) => c !== country);
+  const top = (onSection: (s: Section) => void) => <SectionBar section={section} onSection={onSection} onSearch={nav.search} />;
+
+  if (item && !ended && place.set) {
+    return <Watch key={`${section}-${item.id}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} top={top(setSection)} />;
+  }
   return (
-    <View style={{ gap: space.xs }} testID="video-data-note">
-      <Text variant="body.secondary" tone="secondary">
-        {w.t(`video.quality.${prefs.videoQuality}.now` as WordKey, { mb: mbPerMinute(prefs.videoQuality, true) })}
-        {metered ? ` ${w.t('video.onMobileData')}` : ''}
-      </Text>
-      <Button size="sm" variant="secondary" label={w.t('video.change')} onPress={() => nav.open('settings.video')} testID="video-change-quality" />
+    <View style={{ flex: 1, backgroundColor: cinema.background }} testID="discover">
+      {top(setSection)}
+      {ended && place.set ? (
+        <SetEnd
+          set={place.set}
+          busy={place.busy}
+          offline={offline}
+          others={others}
+          place={pick}
+          onAgain={() => void load(section, 'fresh')}
+          onCountry={(c) => {
+            setPick(c);
+            void load(section, 'country', c);
+          }}
+          onDifferent={() => void load(section, 'different')}
+          onYuhshi={() => nav.open('home.yuhshi')}
+          onDone={() => nav.switchTo('home')}
+        />
+      ) : (
+        // Scrolls when the words need more room than the screen has (very large text, small phones).
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+          <ViewerEmpty section={section} place={place} offline={offline} onRetry={() => { update(section, { problem: null }); }} onPost={() => nav.open('discover.post')} />
+        </ScrollView>
+      )}
     </View>
   );
 }
 
-const REACTION_ICONS: Record<string, IconName> = { 'learned-something': 'learn', 'made-me-smile': 'sunrise', 'want-to-visit': 'map', beautiful: 'sky', 'thank-you': 'stamp' };
-type Sheet = 'react' | 'talk' | 'more' | null;
+/** The viewer's top: the section's name on the start side, the other four as links, and the search circle. */
+function SectionBar({ section, onSection, onSearch }: { section: Section; onSection: (s: Section) => void; onSearch: () => void }) {
+  const cinema = useCinema();
+  const { w } = useApp();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Large text or a narrow screen (browser zoom included): the links become icons, named for screen readers.
+  const big = PixelRatio.getFontScale() > 1.3 || width < 340;
+  const { edge } = useSpacing();
+  const links = linksFor(section);
+  return (
+    <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: edge, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs }} testID="viewer-top">
+      <Text variant="heading.section" color={cinema.ink} accessibilityRole="header" style={{ flexGrow: 1, flexShrink: 0 }} testID="viewer-section">
+        {sectionTitle(w, section)}
+      </Text>
+      {/* Very little room: the links and the search circle wrap onto a second line instead of running off the screen. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space.xs, flexShrink: 1, marginStart: 'auto' }}>
+        <View accessibilityRole="tablist" accessibilityLabel={w.t('viewer.sections')} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
+          {links.map((s, k) => (
+            <Pressable
+              key={s}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: false }}
+              accessibilityLabel={w.t('viewer.tab', { name: sectionLink(w, s), n: k + 1, of: links.length })}
+              onPress={() => onSection(s)}
+              testID={`section-${s}`}
+              style={({ pressed }) => ({ minWidth: touchTarget.min, minHeight: touchTarget.min, paddingHorizontal: space.xxs, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+            >
+              <View>
+                <Icon name={SECTION_ICONS[s]} color={cinema.ink} size={iconSize.sm} />
+                {s === 'go' ? <View accessibilityLabel={w.t('viewer.liveDot')} style={{ position: 'absolute', top: -2, end: -4, width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse }} /> : null}
+              </View>
+              {big ? null : <Text variant="meta.footnote" color={cinema.ink} align="center">{sectionLink(w, s)}</Text>}
+            </Pressable>
+          ))}
+        </View>
+        <GlassButton icon="search" size={touchTarget.min} accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="viewer-search" />
+      </View>
+    </View>
+  );
+}
 
-/** The set's place as dots: watched, this one (longer, teal) and still to come. Spoken as "Video 3 of 20". */
-function SetDots({ at, total, dots = true }: { at: number; total: number; dots?: boolean }) {
+/** A section with nothing to play: loading, a problem, an empty set, or YuhGo and YuhLessons before they exist. */
+function ViewerEmpty({ section, place, offline, onRetry, onPost }: { section: Section; place: Place; offline: boolean; onRetry: () => void; onPost: () => void }) {
+  const cinema = useCinema();
+  const { w } = useApp();
+  const { edge } = useSpacing();
+  const box = { flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const, padding: edge, gap: space.md };
+  if (section === 'go') {
+    return (
+      <View style={box} testID="viewer-go">
+        <View style={{ width: space.huge, height: space.huge, borderRadius: radius.full, borderWidth: 3, borderColor: brand.pulse, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="live" color={cinema.ink} />
+        </View>
+        <Text variant="heading.card" color={cinema.ink} align="center">{w.t('viewer.go.empty')}</Text>
+        <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('viewer.go.plans')}</Text>
+      </View>
+    );
+  }
+  if (section === 'lessons') {
+    return (
+      <View style={box} testID="viewer-lessons">
+        <Icon name="learn" color={cinema.ink} />
+        <Text variant="body.primary" color={cinema.ink} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('viewer.lessons.empty')}</Text>
+      </View>
+    );
+  }
+  if (offline && !place.set) {
+    return (
+      <View style={box} testID="video-offline">
+        <Icon name="offline" color={cinema.ink} />
+        <Text variant="body.primary" color={cinema.ink} align="center">{w.t('video.offline')}</Text>
+      </View>
+    );
+  }
+  if (place.problem) {
+    return (
+      <View style={box} testID="video-problem">
+        <Text variant="body.primary" color={cinema.ink} align="center">{place.problem}</Text>
+        <Button label={w.t('common.tryAgain')} onPress={onRetry} testID="video-retry" />
+      </View>
+    );
+  }
+  if (place.set && place.set.items.length === 0) {
+    return (
+      <View style={box} testID="video-empty">
+        <Text variant="body.primary" color={cinema.ink} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('video.empty')}</Text>
+        <Button variant="secondary" label={w.t('video.post')} onPress={onPost} testID="video-empty-post" />
+      </View>
+    );
+  }
+  return (
+    <View style={box} testID="video-loading">
+      <Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />
+    </View>
+  );
+}
+
+/** The set's place, upright above React (owner, 2026-12-03): dots top to bottom and "3 / 20" under them. */
+function SetPill({ at, total, tight }: { at: number; total: number; tight: boolean }) {
   const cinema = useCinema();
   const { w } = useApp();
   const shown = Math.min(total, 7);
   const first = Math.max(0, Math.min(at - 3, total - shown));
   return (
-    <View accessible accessibilityLabel={w.t('video.position', { n: Math.min(at + 1, total), of: total })} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-      {!dots ? null : Array.from({ length: shown }, (_, k) => {
+    <View
+      accessible
+      accessibilityLabel={w.t('video.position', { n: Math.min(at + 1, total), of: total })}
+      style={{ alignItems: 'center', gap: space.xs, paddingVertical: space.sm, paddingHorizontal: space.xs, minWidth: parts.rail.button, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: cinema.glassStrong }}
+      testID="video-set-pill"
+    >
+      {tight ? null : Array.from({ length: shown }, (_, k) => {
         const n = first + k;
-        return <View key={n} style={{ width: n === at ? space.lg : space.sm - 2, height: space.sm - 2, borderRadius: radius.full, backgroundColor: n === at ? brandTeal : n < at ? cinema.ink : cinema.glassBorder }} />;
+        return <View key={n} style={{ width: space.sm - 2, height: n === at ? space.lg : space.sm - 2, borderRadius: radius.full, backgroundColor: n === at ? brandTeal : n < at ? cinema.ink : cinema.glassBorder }} />;
       })}
-      <Text variant="label.control" color={cinema.ink} style={dots ? { marginStart: space.xs } : undefined}>{w.t('video.count', { n: Math.min(at + 1, total), of: total })}</Text>
+      <Text variant="label.control" color={cinema.ink} align="center">{w.t('video.count', { n: Math.min(at + 1, total), of: total })}</Text>
     </View>
   );
 }
 const brandTeal = gradients.signature.stops[gradients.signature.stops.length - 1]!;
 
+/** Swipe and hold distances, in points. */
+const SWIPE = 56;
+const HOLD_MS = 450;
+const DOUBLE_MS = 260;
+/** iPhone and iPad browsers do not let a page change the volume, only sound on or off. */
+const fixedVolume = Platform.OS === 'web' && typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
+/** Once sound was allowed in this visit (a tap), later videos start with sound too. */
+let soundUnlocked = Platform.OS !== 'web';
+
 /**
- * One video in a set, on the stage (Premium Fusion): the video fills the screen, glass controls over it, the action
- * rail on one side (mirrored in right-to-left), and Next only on a tap (no auto-advance). Report is one tap away in
- * More, and every action is a labelled button (no gesture-only action).
+ * One video in a set, filling the viewer. Plays at once with sound (owner, 2026-12-03). Gestures: swipe left or
+ * right for next or previous (mirrored in right-to-left), up or down for volume, hold right or left to fast-forward
+ * or rewind, hold the middle for the controls circle, tap to pause or play, double tap to hide or show everything.
+ * Every gesture is also a button; when everything is hidden, More (with Report) and Show stay one tap away.
  */
-function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: Item; at: number; total: number; nav: Navigate; onNext: () => void; onPrevious: () => void; onLeave: () => void }) {
-  const cinema = useCinema();
-  const { w, session, snap, prefs, platform, lite } = useApp();
-  const insets = useSafeAreaInsets();
+function Watch({ item, at, total, nav, active, onNext, onPrevious, top }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; top: ReactNode }) {
+  const { edge } = useSpacing();
+  // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
+  const themed = useCinema();
+  const cinema = cinemaDark;
+  const { w, session, snap, prefs, setPrefs, platform, lite } = useApp();
   const reduced = useReducedMotion();
   const [reaction, setReaction] = useState(item.mine?.reaction ?? null);
   const [keeping, setKeeping] = useState(item.mine?.keepingUp ?? false);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [hidden, setHidden] = useState<string | null>(null);
+  const [hiddenNote, setHiddenNote] = useState<string | null>(null);
   const [stamp, setStamp] = useState<string | null>(null);
   const [handle, setHandle] = useState<Handle | null>(null);
-  const [tools, setTools] = useState<'controls' | 'radial' | 'locked' | null>(null);
+  const [tools, setTools] = useState<'controls' | 'locked' | null>(null);
+  const [chrome, setChrome] = useState(true);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [tip, setTip] = useState(() => prefs.videoQuality !== 'data-saver' && takeSaverTip());
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const playing = usePlayerState(handle);
   const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
-  const [go, setGo] = useState(!plan.tapFirst);
   const who = nameOf(item.creator, w.t('video.someone'));
   const me = snap.me?.userId ?? '';
   const solid = lite;
-  const last = at + 1 >= total;
+  const authHeaders = useAuthHeaders();
+  const { rtl } = useTheme();
+  const { height } = useWindowDimensions();
+  const tight = height < 680 || PixelRatio.getFontScale() > 1.3 || (size.width > 0 && size.width < 300);
+  // Very little room (small phones, browser zoom, very large text): the rail lies in a row under the details and the
+  // Data Saver tip shrinks to one button.
+  const cramped = size.height > 0 && (size.height < 480 || size.width < 300);
+  // Wide screens: the details, rail and line gather around the video in the middle instead of the far edges.
+  const column = size.width >= 768 ? Math.min(size.width, Math.max(560, Math.round(size.height * item.aspect) + 200)) : undefined;
+  const railFirst = (prefs.playerHand === 'left' && !rtl) || (prefs.playerHand === 'right' && rtl);
+  const captionMode = !item.captions ? 'none' : captionTracksFor(item.captions, w.lang).second ? 'two' : 'one';
+
+  // Leaving the tab pauses; coming back plays again.
+  useEffect(() => {
+    if (!handle) return;
+    if (active) handle.player.play();
+    else handle.player.pause();
+  }, [active, handle]);
+
+  // Short words over the video; longer ones (saving, a reason something can't be done) stay long enough to read.
+  const [flashFor, setFlashFor] = useState(900);
+  const say = useCallback((text: string, ms = 900) => {
+    setFlashFor(ms);
+    setFlash(text);
+  }, []);
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), flashFor);
+    return () => clearTimeout(t);
+  }, [flash, flashFor]);
+  useEffect(() => {
+    if (!tip) return;
+    const t = setTimeout(() => setTip(false), 10_000);
+    return () => clearTimeout(t);
+  }, [tip]);
+
   const react = (k: string) => {
     const kind = k === reaction ? null : k;
     setReaction(kind);
@@ -239,128 +426,272 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
     setSheet(null);
     if (kind) setStamp(kind);
   };
-  const { height } = useWindowDimensions();
-  const short = height < 640;
-  const { width } = useWindowDimensions();
-  const narrow = width < 300;
-  const { rtl } = useTheme();
-  // The rail on the side of the holding hand: "auto" is the end side (mirrored in right-to-left).
-  const railFirst = (prefs.playerHand === 'left' && !rtl) || (prefs.playerHand === 'right' && rtl);
-  const radial: RadialAction[] = [
-    { key: 'react', icon: 'stamp', label: w.t('video.rail.react'), onPress: () => setSheet('react') },
-    ...(item.comments === 'off' ? [] : [{ key: 'talk', icon: 'text' as const, label: w.t('video.rail.talk'), onPress: () => setSheet('talk') }]),
-    { key: 'controls', icon: 'speed', label: w.t('video.controls.short'), onPress: () => setTools('controls') },
-    { key: 'download', icon: 'download', label: w.t('video.radial.save'), onPress: () => setSheet('more') },
-    { key: 'hide', icon: 'hide', label: w.t('video.radial.notThis'), onPress: () => setSheet('more') },
-    { key: 'report', icon: 'report', label: w.t('video.report'), onPress: () => { onLeave(); nav.open('settings.safety.report'); } },
-  ];
-  const rail = (
-    <>
-      <GlassButton icon="stamp" solid={solid} size={parts.rail.button} selected={reaction !== null} label={w.t('video.rail.react')} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
-      {item.comments === 'off' ? null : <GlassButton icon="text" solid={solid} size={parts.rail.button} label={w.t('video.rail.talk')} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
-      {item.creator ? (
-        <GlassButton
-          icon="friends"
-          solid={solid}
-          size={parts.rail.button}
-          selected={keeping}
-          label={keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
-          accessibilityLabel={keeping ? w.t('video.keepingUp') : w.t('video.keepUp')}
-          onPress={() => {
-            const on = !keeping;
-            setKeeping(on);
-            void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator: item.creator!.userId }, 'essential');
-          }}
-          testID="keep-up"
-        />
-      ) : null}
-      <GlassButton icon="more" solid={solid} size={parts.rail.button} label={w.t('video.rail.more')} accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
-    </>
+  const togglePlay = () => {
+    if (!handle) return;
+    if (playing.playing) handle.player.pause();
+    else handle.player.play();
+    say(playing.playing ? w.t('video.controls.pause') : w.t('video.controls.play'));
+  };
+  const setVolume = (v: number) => {
+    if (!handle) return;
+    const p = handle.player;
+    if (fixedVolume) {
+      p.muted = v <= 0;
+      return say(p.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn'));
+    }
+    const level = Math.max(0, Math.min(1, v));
+    p.volume = level;
+    p.muted = level === 0;
+    say(w.t('viewer.volume', { n: Math.round(level * 100) }));
+  };
+  const unmute = () => {
+    soundUnlocked = true;
+    setBlocked(false);
+    if (handle) {
+      handle.player.muted = false;
+      handle.player.play();
+    }
+  };
+
+  // The gesture surface: one responder under the controls, which keep their own taps.
+  const g = useRef({ x0: 0, y0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, vol0: 1, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
+  const endHold = () => {
+    const s = g.current;
+    if (s.timer) clearTimeout(s.timer);
+    s.timer = null;
+    if (s.rw) clearInterval(s.rw);
+    s.rw = null;
+    if (!handle) return;
+    if (s.hold === 'ff') handle.player.playbackRate = s.rate0;
+    if (s.hold === 'rw' && s.wasPlaying) handle.player.play();
+  };
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (e) => {
+          const s = g.current;
+          s.x0 = e.nativeEvent.locationX;
+          s.y0 = e.nativeEvent.pageY;
+          s.t0 = Date.now();
+          s.moved = false;
+          s.hold = null;
+          s.vol0 = handle?.player.muted ? 0 : (handle?.player.volume ?? 1);
+          s.timer = setTimeout(() => {
+            if (!handle || s.moved) return;
+            const share = size.width ? s.x0 / size.width : 0.5;
+            if (share > 0.7) {
+              s.hold = 'ff';
+              s.rate0 = handle.player.playbackRate;
+              handle.player.playbackRate = 2;
+              say(w.t('viewer.ff'));
+            } else if (share < 0.3) {
+              s.hold = 'rw';
+              s.wasPlaying = handle.player.playing;
+              handle.player.pause();
+              s.rw = setInterval(() => handle.player.seekBy(-0.5), 250);
+              say(w.t('viewer.rw'));
+            } else {
+              s.hold = 'circle';
+              buzz();
+              setChrome(true);
+              setTools('controls');
+            }
+          }, HOLD_MS);
+        },
+        onPanResponderMove: (_e, gs) => {
+          const s = g.current;
+          if (Math.abs(gs.dx) > 10 || Math.abs(gs.dy) > 10) {
+            if (!s.moved && s.timer && !s.hold) clearTimeout(s.timer);
+            s.moved = true;
+          }
+          // Up or down: the volume follows the finger (a full screen height is the whole range).
+          if (!s.hold && Math.abs(gs.dy) > Math.abs(gs.dx) && Math.abs(gs.dy) > 24 && !fixedVolume) setVolume(s.vol0 - gs.dy / Math.max(240, size.height * 0.6));
+        },
+        onPanResponderRelease: (_e, gs) => {
+          const s = g.current;
+          const held = s.hold;
+          endHold();
+          s.hold = null;
+          if (held) return;
+          if (s.moved) {
+            if (Math.abs(gs.dx) > Math.abs(gs.dy) && Math.abs(gs.dx) > SWIPE) {
+              // Swipe toward the reading start for the next video (left in left-to-right, right in Arabic).
+              const forward = rtl ? gs.dx > 0 : gs.dx < 0;
+              if (forward) onNext();
+              else if (at > 0) onPrevious();
+            } else if (fixedVolume && Math.abs(gs.dy) > SWIPE) setVolume(gs.dy < 0 ? 1 : 0);
+            return;
+          }
+          // A tap: once pauses or plays, twice hides or shows everything.
+          const now = Date.now();
+          if (s.tapTimer && now - s.lastTap < DOUBLE_MS) {
+            clearTimeout(s.tapTimer);
+            s.tapTimer = null;
+            setChrome((c) => !c);
+            return;
+          }
+          s.lastTap = now;
+          s.tapTimer = setTimeout(() => {
+            s.tapTimer = null;
+            if (blocked) unmute();
+            else togglePlay();
+          }, DOUBLE_MS);
+        },
+        onPanResponderTerminate: () => {
+          endHold();
+          g.current.hold = null;
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [handle, size, rtl, at, playing.playing, blocked, w],
   );
+
+  // Keyboards (web): Space pauses or plays, arrows move between videos and change the volume, H hides or shows.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || !active || sheet || tools) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === ' ') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) onNext();
+      else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') && at > 0) onPrevious();
+      else if (e.key === 'h' || e.key === 'H') setChrome((c) => !c);
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        setVolume((handle?.player.muted ? 0 : (handle?.player.volume ?? 1)) + (e.key === 'ArrowUp' ? 0.1 : -0.1));
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  const share = playing.length > 0 ? Math.min(1, playing.time / playing.length) : 0;
+  // A sheet or the controls cover the viewer: the details and buttons under them step aside so nothing shows through.
+  const covered = sheet !== null || tools !== null;
+  const railButton = cramped ? touchTarget.min : parts.rail.button;
+  const mineVideo = item.creator !== null && item.creator.userId === me;
+  const keepUp = () => {
+    const on = !keeping;
+    setKeeping(on);
+    void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator: item.creator!.userId }, 'essential');
+  };
+  // Save to phone, straight from the rail: the copy is made on the phone with the YuhShi mark, its progress said over the video.
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (!item.saveable && !mineVideo) return say(w.t('video.saveOff', { name: who }), 4000);
+    if (!canSaveVideo()) return say(w.t('save.videoCant'), 4000);
+    if (saving) return;
+    setSaving(true);
+    say(w.t('save.making', { percent: 0 }), 60_000);
+    const r = await saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], rtl: w.dir === 'rtl', lite, onProgress: (k) => say(w.t('save.making', { percent: Math.round(k * 100) }), 60_000) });
+    setSaving(false);
+    say(w.t(r === 'saved' ? 'save.videoSaved' : r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), 3000);
+  };
+  // The rail, top to bottom (owner, 2026-12-03): the set pill, React, Comments, Share out, Save to phone, More.
+  // Solid white icons with no words on them; each is named for screen readers and as a tooltip on the web.
+  const rail = (
+    <View style={cramped ? { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.xs } : { alignItems: 'center', gap: space.xs }} testID="video-rail">
+      <SetPill at={at} total={total} tight={tight || cramped} />
+      <RailButton icon="rail-react" selected={reaction !== null} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
+      {item.comments === 'off' ? null : <RailButton icon="rail-comments" accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
+      <RailButton icon="rail-share" accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOff', { name: who }), 4000))} testID="video-share" />
+      <RailButton icon="rail-save" accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} testID="video-save" />
+      <RailButton icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
+    </View>
+  );
+  // Very little room: the rail lies in rows under the details, with the smallest comfortable buttons.
+  const railBox = rail;
   return (
-    <View style={{ flex: 1, backgroundColor: cinema.background }} testID={`watch-${item.id}`}>
+    <View style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden' }} testID={`watch-${item.id}`} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       <AmbientGlow id={item.id} on={!lite} />
-      <StagePlayer item={item} plan={plan} go={go} label={item.title ?? w.t('video.untitled', { name: who })} onHandle={setHandle} />
-      <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} />
-      <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} />
+      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} sound={soundUnlocked} onBlocked={() => setBlocked(true)} onHandle={setHandle} />
+      {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
+      {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} /> : null}
+      <View style={fill} {...responder.panHandlers} accessible={false} testID="video-surface" />
 
-      {/* Over the video: one scrolling column, so nothing is ever cut off at large text or on short screens. */}
-      {tools ? null : <ScrollView pointerEvents="box-none" style={fill} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.md, gap: space.lg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <GlassButton icon="back" solid={solid} accessibilityLabel={w.t('video.leave')} onPress={onLeave} testID="video-leave" />
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            {narrow ? null : (
-              <View style={[glassPill(cinema, solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
-                <SetDots at={at} total={total} />
+      <OnVideo>
+      {covered ? null : chrome ? (
+        <View pointerEvents="box-none" style={[fill, { justifyContent: 'space-between' }]}>
+          <View pointerEvents="box-none" style={{ gap: space.sm, flexShrink: 0 }}>
+            {top}
+            {tip && !cramped ? (
+              <View style={{ marginHorizontal: edge, padding: space.md, gap: space.sm, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, maxWidth: parts.page.readingWidth, alignSelf: 'center' }} accessibilityLiveRegion="polite" testID="viewer-saver-tip">
+                <Text variant="body.secondary" color={cinema.ink}>{w.t('viewer.saverTip')}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                  <Button size="sm" label={w.t('viewer.saverTurnOn')} onPress={() => { setPrefs({ videoQuality: 'data-saver' }); setTip(false); say(w.t('viewer.saverOn')); }} testID="viewer-saver-on" />
+                  <Button size="sm" variant="secondary" label={w.t('viewer.saverNotNow')} onPress={() => setTip(false)} testID="viewer-saver-later" />
+                </View>
               </View>
-            )}
-          </View>
-          {handle ? (
-            <>
-              <GlassButton icon={playing.muted ? 'sound-off' : 'sound'} solid={solid} selected={!playing.muted} accessibilityLabel={playing.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff')} onPress={() => { handle.player.muted = !playing.muted; }} testID="video-sound-top" />
-              <GlassButton icon="speed" solid={solid} accessibilityLabel={w.t('video.controls.open')} onPress={() => setTools('controls')} testID="video-open-controls" />
-            </>
-          ) : null}
-        </View>
-        {narrow ? (
-          <View style={{ alignItems: 'center' }}>
-            <View style={[glassPill(cinema, solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
-              <SetDots at={at} total={total} dots={false} />
-            </View>
-          </View>
-        ) : null}
-        {/* The open video between the top and bottom controls: tap for the controls, press and hold for quick actions
-            (both are also buttons). */}
-        {/* Data Saver: the length and Play sit in the open middle of this layer, which covers the whole screen, so the
-            tap always reaches them (underneath it, the layer swallowed it and the video never started). */}
-        {go ? (
-          <Pressable
-            accessible={false}
-            disabled={!handle}
-            onPress={() => setTools('controls')}
-            onLongPress={() => (radialFits(width, height) ? setTools('radial') : setSheet('more'))}
-            style={{ flexGrow: 1, minHeight: space.xxxl * 2 }}
-            testID="video-surface"
-          />
-        ) : (
-          <View style={{ flexGrow: 1, minHeight: space.xxxl * 2, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="video-waiting">
-            <Chip text={w.t('video.length', { seconds: item.seconds })} />
-            <View style={{ alignSelf: 'center' }}>
-              <Button icon="video" label={w.t('video.play', { size: w.size(plan.bytes) })} onPress={() => setGo(true)} testID={`play-${item.id}`} />
-            </View>
-          </View>
-        )}
-        {/* Before a Data Saver tap there is nothing playing yet: no captions over the still, its length and Play. */}
-        {handle ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
-        <View style={{ gap: space.lg }}>
-          <View style={{ flexDirection: short ? 'column' : railFirst ? 'row-reverse' : 'row', alignItems: short ? 'stretch' : 'flex-end', gap: space.lg }}>
-            <View style={{ flex: short ? undefined : 1, gap: space.sm, paddingStart: space.xs }}>
-              <PersonName displayName={item.creator?.displayName ?? null} username={item.creator?.username ?? null} fallback={w.t('video.someone')} color={cinema.ink} colorSoft={cinema.inkSoft} />
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-                <Chip text={formatName(w, item.format, false)} />
-                {item.country ? <Chip text={w.country(item.country)} tint /> : null}
+            ) : null}
+            {blocked ? (
+              <View style={{ alignItems: 'center' }}>
+                <Button size="sm" icon="sound" label={w.t('viewer.tapForSound')} onPress={unmute} testID="viewer-tap-sound" />
               </View>
-              {item.title ? <Text variant="body.primary" color={cinema.ink} >{item.title}</Text> : null}
-            </View>
-            {/* The action rail: on the side of the holding hand (mirrored in right-to-left); a row on short screens. */}
-            <View style={{ flexDirection: short ? 'row' : 'column', flexWrap: 'wrap', justifyContent: short ? 'space-around' : 'flex-start', alignItems: 'center', gap: parts.rail.gap }} testID="video-rail">
-              {rail}
-            </View>
+            ) : null}
           </View>
-          <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center' }}>
-            {at > 0 ? <GlassButton icon="back" solid={solid} accessibilityLabel={w.t('video.previous')} onPress={onPrevious} testID="video-previous" /> : null}
-            <View style={{ flex: 1 }}>
-              <Button fullWidth label={last ? w.t('video.finish') : w.t('video.next')} onPress={onNext} testID="video-next" />
+          <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
+            {/* The rail on the side of the holding hand; captions and the details share the other side, low down. */}
+            <View pointerEvents="box-none" style={{ flexDirection: cramped ? 'column' : railFirst ? 'row-reverse' : 'row', alignItems: cramped ? 'stretch' : 'flex-end', gap: cramped ? space.xs : space.md, paddingHorizontal: edge, flexShrink: 1, minHeight: 0 }}>
+              <ScrollView style={[cramped ? { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' } : { flex: 1 }, { minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
+              {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
+              <View style={{ gap: space.xs }}>
+                {/* Keep up sits beside the name (owner, 2026-12-03, like Follow on Facebook Reels). */}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs }}>
+                  <View style={{ flexShrink: 1, minWidth: 0 }}>
+                    <PersonName displayName={item.creator?.displayName ?? null} username={item.creator?.username ?? null} fallback={w.t('video.someone')} color={cinema.ink} colorSoft={cinema.inkSoft} />
+                  </View>
+                  {item.creator && !mineVideo ? (
+                    <Button size="sm" variant="secondary" icon={keeping ? 'check' : undefined} label={keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')} accessibilityLabel={keeping ? w.t('video.keepingUpName', { name: who }) : w.t('video.keepUpWith', { name: who })} onPress={keepUp} testID="keep-up" />
+                  ) : null}
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+                  <Chip text={formatName(w, item.format, false)} />
+                  {item.country ? <Chip text={w.country(item.country)} tint /> : null}
+                </View>
+                {item.title ? <Text variant="body.primary" color={cinema.ink}>{item.title}</Text> : null}
+                {item.description ? <Text variant="body.secondary" color={cinema.inkSoft}>{item.description}</Text> : null}
+              </View>
+              </ScrollView>
+              {railBox}
             </View>
+            <Progress handle={handle} time={playing.time} length={playing.length} share={share} />
           </View>
         </View>
-      </ScrollView>}
+      ) : (
+        // Everything hidden (double tap): Show and More (with Report) stay one tap away.
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: space.md, end: space.md, flexDirection: 'row', gap: space.sm }}>
+          <GlassButton icon="show" solid={solid} accessibilityLabel={w.t('viewer.show')} onPress={() => setChrome(true)} testID="viewer-show" />
+          <GlassButton icon="more" solid={solid} accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more-hidden" />
+        </View>
+      )}
 
-      {tools === 'controls' && handle ? <ControlsPanel handle={handle} solid={solid} onClose={() => setTools(null)} onLock={() => setTools('locked')} captions={!item.captions ? 'none' : captionTracksFor(item.captions, w.lang).second ? 'two' : 'one'} /> : null}
-      {tools === 'radial' ? <RadialMenu actions={radial} solid={solid} onList={() => setSheet('more')} onClose={() => setTools(null)} /> : null}
+      {chrome && tip && cramped && !covered ? (
+        // Very little room: the Data Saver tip floats over the video for its few seconds instead of pushing the details away.
+        <View pointerEvents="box-none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.xs, marginHorizontal: edge, padding: space.sm, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} accessibilityLiveRegion="polite" testID="viewer-saver-tip">
+            <Button size="sm" label={w.t('viewer.saverTurnOnLong')} onPress={() => { setPrefs({ videoQuality: 'data-saver' }); setTip(false); say(w.t('viewer.saverOn')); }} testID="viewer-saver-on" />
+            <GlassButton icon="close" solid={solid} size={touchTarget.min} accessibilityLabel={w.t('viewer.saverNotNow')} onPress={() => setTip(false)} testID="viewer-saver-later" />
+          </View>
+        </View>
+      ) : null}
+
+      {flash ? (
+        <View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={{ paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.full, backgroundColor: cinema.glassStrong }} accessibilityLiveRegion="polite" testID="viewer-flash">
+            <Text variant="label.control" color={cinema.ink}>{flash}</Text>
+          </View>
+        </View>
+      ) : null}
+      </OnVideo>
+
+      {tools === 'controls' && handle ? <ControlsCircle handle={handle} solid={solid} onClose={() => setTools(null)} onLock={() => setTools('locked')} captions={captionMode} /> : null}
       {tools === 'locked' ? <Locked onUnlock={() => setTools(null)} /> : null}
-
       {stamp ? <Stamp kind={stamp} reduced={reduced} onDone={() => setStamp(null)} /> : null}
+      {prefs.gestureGuideSeen ? null : <GestureGuide onDone={() => setPrefs({ gestureGuideSeen: true })} />}
 
       {sheet === 'react' ? (
         <BottomSheet title={w.t('video.reactTitle')} onClose={() => setSheet(null)} testID="sheet-react">
@@ -377,24 +708,23 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
           <Comments videoId={item.id} owner={false} />
         </BottomSheet>
       ) : null}
+      <ShareOutSheet id={item.id} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} />
       {sheet === 'more' ? (
         <BottomSheet title={w.t('video.more')} onClose={() => setSheet(null)} testID="sheet-more">
-          {hidden ? <Banner tone="success" icon="check" message={hidden} testID="video-hidden" /> : null}
+          {hiddenNote ? <Banner tone="success" icon="check" message={hiddenNote} testID="video-hidden" /> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Button size="sm" variant="secondary" icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); onPrevious(); }} testID="video-previous" />
+            <Button size="sm" variant="secondary" icon="forward" label={w.t('video.next')} onPress={() => { setSheet(null); onNext(); }} testID="video-next" />
+            <Button size="sm" variant="secondary" icon="speed" label={w.t('viewer.circle')} onPress={() => { setSheet(null); setTools('controls'); }} testID="video-open-controls" />
+          </View>
+          {captionMode !== 'none' ? <Row icon="captions" title={prefs.captions ? w.t('viewer.captionsOff') : w.t('viewer.captionsOn')} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" /> : null}
           <DownloadButton item={item} who={who} />
-          {item.saveable && canSaveVideo() ? (
-            <View style={{ gap: space.xs }}>
-              <SaveVideoButton fullWidth uri={`${platform.apiBase}/v1/videos/${item.id}/save`} username={item.creator?.username ?? null} codes={[]} testID="video-save-phone" />
-              <Text variant="meta.footnote" tone="secondary">{w.t('video.saveWithMark')}</Text>
-            </View>
-          ) : (
-            <Text variant="meta.footnote" tone="secondary" testID="video-save-off">{item.saveable ? w.t('save.videoCant') : w.t('video.saveOff', { name: who })}</Text>
-          )}
           <Row
             icon="hide"
             title={w.t('video.notThis')}
             onPress={async () => {
               const r = await session.api.post('/v1/videos/hide', { target: item.id });
-              setHidden(r.ok ? w.t('video.hiddenVideo') : w.t('video.needsConnection'));
+              setHiddenNote(r.ok ? w.t('video.hiddenVideo') : w.t('video.needsConnection'));
             }}
             testID="video-not-this"
           />
@@ -404,19 +734,90 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
               title={w.t('video.notCreator', { name: who })}
               onPress={async () => {
                 const r = await session.api.post('/v1/videos/hide', { target: item.creator!.userId });
-                setHidden(r.ok ? w.t('video.hiddenCreator', { name: who }) : w.t('video.needsConnection'));
+                setHiddenNote(r.ok ? w.t('video.hiddenCreator', { name: who }) : w.t('video.needsConnection'));
               }}
               testID="video-not-creator"
             />
           ) : null}
-          <Row icon="settings" title={w.t('video.quality')} detail={w.t(`video.quality.${prefs.videoQuality}` as WordKey)} onPress={() => { onLeave(); nav.open('settings.video'); }} testID="video-settings-from-player" />
-          <Row icon="report" title={w.t('video.report')} onPress={() => { onLeave(); nav.open('settings.safety.report'); }} testID="video-report" />
+          <Row icon="settings" title={w.t('video.quality')} detail={w.t(`video.quality.${prefs.videoQuality}` as WordKey)} onPress={() => nav.open('settings.video')} testID="video-settings-from-player" />
+          <Row icon="report" title={w.t('video.report')} onPress={() => nav.open('settings.safety.report')} testID="video-report" />
         </BottomSheet>
       ) : null}
     </View>
   );
 }
 
+/**
+ * The video's line (owner, 2026-12-03): just above the bottom bar, like TikTok's; it stays while playing or paused
+ * and hides only with everything else. Drag or tap along it to move; screen readers adjust it 10 s at a time.
+ */
+function Progress({ handle, time, length, share }: { handle: Handle | null; time: number; length: number; share: number }) {
+  const { edge } = useSpacing();
+  const cinema = useCinema();
+  const { w } = useApp();
+  const [width, setWidth] = useState(0);
+  const seekTo = (x: number) => {
+    if (!handle || !width || !length) return;
+    handle.player.currentTime = Math.max(0, Math.min(1, x / width)) * length;
+  };
+  const responder = useMemo(
+    () => PanResponder.create({ onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderGrant: (e) => seekTo(e.nativeEvent.locationX), onPanResponderMove: (e) => seekTo(e.nativeEvent.locationX) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [handle, width, length],
+  );
+  const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+  return (
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={w.t('viewer.progress')}
+      accessibilityValue={{ text: `${clock(time)} / ${clock(length)}` }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => handle?.player.seekBy(e.nativeEvent.actionName === 'increment' ? 10 : -10)}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ height: space.xl, justifyContent: 'center', paddingHorizontal: edge, direction: 'ltr' }}
+      testID="video-progress"
+      {...responder.panHandlers}
+    >
+      <View pointerEvents="none" style={{ height: space.xs, borderRadius: radius.full, backgroundColor: cinema.glassBorder }}>
+        <View style={[{ width: `${share * 100}%`, height: space.xs, borderRadius: radius.full, backgroundColor: brand.human }, Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature) } as object) : null]} />
+        <View style={{ position: 'absolute', left: `${share * 100}%`, top: -space.xs, width: space.md, height: space.md, marginLeft: -space.sm, borderRadius: radius.full, backgroundColor: cinema.ink }} />
+      </View>
+    </View>
+  );
+}
+
+/** The first time the viewer opens: how the gestures work, in four lines. Also under "What's this?". */
+function GestureGuide({ onDone }: { onDone: () => void }) {
+  const cinema = useCinema();
+  const { w } = useApp();
+  const { edge } = useSpacing();
+  const lines: [IconName, WordKey][] = [
+    ['forward', 'viewer.hint.swipeSide'],
+    ['sound', 'viewer.hint.swipeUp'],
+    ['speed', 'viewer.hint.hold'],
+    ['play', 'viewer.hint.tap'],
+  ];
+  return (
+    <View style={[fill, { backgroundColor: cinema.veil, justifyContent: 'center', padding: edge }]} accessibilityViewIsModal testID="viewer-guide">
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+        <View style={{ alignSelf: 'center', width: '100%', maxWidth: parts.page.readingWidth, borderRadius: parts.card.radius, padding: parts.card.padding, gap: space.md, backgroundColor: cinema.glassSolid }}>
+          <Text variant="heading.card" color={cinema.ink} accessibilityRole="header">{w.t('viewer.hint.title')}</Text>
+          {lines.map(([icon, key]) => (
+            <View key={key} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
+              <Icon name={icon} color={cinema.ink} />
+              <Text variant="body.primary" color={cinema.ink} style={{ flex: 1 }}>{w.t(key)}</Text>
+            </View>
+          ))}
+          <Button fullWidth label={w.t('viewer.hint.ok')} onPress={onDone} testID="viewer-guide-ok" />
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** The side panel's width on wide screens. */
+const SIDE_PANEL = 420;
 const fill = { position: 'absolute' as const, top: 0, bottom: 0, start: 0, end: 0 };
 /** Scrims keep words and controls readable over any picture (contrast guard). */
 function scrim(cinema: CinemaColors, where: 'top' | 'bottom'): object {
@@ -435,14 +836,17 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
   );
 }
 
-/** The video on the stage: fills the screen in its own shape on the cinematic background; Data Saver waits for a tap. */
-function StagePlayer({ item, plan, go, label, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; go: boolean; label: string; onHandle: (h: Handle | null) => void }) {
-  // Data Saver: only the still until the person taps Play, which sits in the controls layer above (see Watch). The
-  // tap is the go-ahead, so the video then starts at once.
-  if (!go) {
-    return <View pointerEvents="none" style={fill} testID={`still-${item.id}`}>{item.still ? <StillImage id={item.id} /> : null}</View>;
-  }
-  return <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />;
+/**
+ * The video in the viewer: fills it in its own shape, with its still underneath while it loads. Plays at once with
+ * sound (owner, 2026-12-03); where the browser refuses sound before a first tap, it plays muted and says so.
+ */
+function StagePlayer({ item, plan, label, sound, onBlocked, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; sound: boolean; onBlocked: () => void; onHandle: (h: Handle | null) => void }) {
+  return (
+    <>
+      {item.still ? <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} /></View> : null}
+      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay sound={sound} onBlocked={onBlocked} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />
+    </>
+  );
 }
 
 /**
@@ -505,18 +909,25 @@ function BottomSheet({ title, onClose, children, testID }: { title: string; onCl
   const { w } = useApp();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const wide = width >= 1024;
+  const small = width < 300 || height < 480;
   const { edge } = useSpacing();
   return (
     <View style={fill} testID={testID}>
       <View onTouchEnd={onClose} style={[fill, { backgroundColor: cinema.veil }]} />
-      <View accessibilityViewIsModal style={{ position: 'absolute', start: 0, end: 0, bottom: 0, maxHeight: height * 0.78, borderTopLeftRadius: parts.cinema.sheetRadius, borderTopRightRadius: parts.cinema.sheetRadius, backgroundColor: colors.background.card, paddingBottom: insets.bottom }}>
+      {/* Wide screens: a panel at the side, so the video stays in view beside the comments or details. */}
+      <View accessibilityViewIsModal style={wide ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: SIDE_PANEL, borderTopStartRadius: parts.cinema.sheetRadius, borderBottomStartRadius: parts.cinema.sheetRadius, backgroundColor: colors.background.card } : { position: 'absolute', start: 0, end: 0, bottom: 0, maxHeight: small ? '100%' : '86%', borderTopLeftRadius: parts.cinema.sheetRadius, borderTopRightRadius: parts.cinema.sheetRadius, backgroundColor: colors.background.card, paddingBottom: insets.bottom }}>
         <View style={{ alignItems: 'center', paddingTop: space.sm }}>
           <View style={{ width: space.xxxl + space.sm, height: space.xs + 1, borderRadius: radius.full, backgroundColor: colors.border.default }} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm }}>
-          <Text variant="heading.card" style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }} accessibilityRole="header">{title}</Text>
-          <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onClose} testID="sheet-close" />
+          <Text variant="heading.card" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} accessibilityRole="header">{title}</Text>
+          {small ? (
+            <GlassButton icon="close" solid size={touchTarget.min} accessibilityLabel={w.t('common.close')} onPress={onClose} testID="sheet-close" />
+          ) : (
+            <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onClose} testID="sheet-close" />
+          )}
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.lg, gap: space.md }}>{children}</ScrollView>
       </View>
@@ -533,7 +944,7 @@ function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDiffe
   const hour = new Date().getHours();
   const late = hour >= 22 || hour < 5;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: cinema.background }} contentContainerStyle={{ paddingTop: insets.top + space.xxxl, paddingBottom: insets.bottom + space.xxl, paddingHorizontal: edge, gap: space.lg, maxWidth: parts.page.readingWidth, width: '100%', alignSelf: 'center' }} testID="video-end">
+    <ScrollView style={{ flex: 1, backgroundColor: cinema.background }} contentContainerStyle={{ paddingTop: space.xl, paddingBottom: space.xxl, paddingHorizontal: edge, gap: space.lg, maxWidth: parts.page.readingWidth, width: '100%', alignSelf: 'center' }} testID="video-end">
       <View style={{ alignItems: 'center', gap: space.md }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs, maxWidth: 240 }} accessible accessibilityLabel={w.t('video.position', { n: set.items.length, of: set.items.length })}>
           {set.items.map((v) => <View key={v.id} style={{ width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brandTeal }} />)}
@@ -586,17 +997,18 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
+function Playing({ id, copy, label, style, autoPlay, sound = false, onBlocked, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; sound?: boolean; onBlocked?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${id}/file?copy=${copy}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, id, copy, token]);
-  // Muted until the person turns the sound on; never loops and never moves on by itself.
+  // In the viewer it plays with sound at once (owner, 2026-12-03); elsewhere muted until the person turns it on.
+  // Never loops and never moves on by itself.
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
-    p.muted = true;
+    p.muted = !sound;
     if (autoPlay) p.play();
   });
   useEvenVolume(player, loudness);
@@ -605,7 +1017,18 @@ function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain', 
   // element exists (the setup above runs first), so videos never started there. Calling it twice is harmless.
   useEffect(() => {
     if (autoPlay) player.play();
-  }, [player, autoPlay]);
+    if (!autoPlay || !sound || Platform.OS !== 'web') return;
+    // Browsers refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound".
+    const t = setTimeout(() => {
+      if (!player.playing) {
+        player.muted = true;
+        player.play();
+        onBlocked?.();
+      }
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player, autoPlay, sound]);
   useEffect(() => {
     onHandle?.({ player, view: view.current });
     return () => onHandle?.(null);
@@ -680,6 +1103,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const { w, session, snap, lite } = useApp();
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [format, setFormat] = useState<Format | null>(null);
+  // From the ＋ menu: Start a YuhGlint or a YuhYarn opens with that one wanted (it is still offered only when the
+  // video's length fits it).
+  const [wanted] = useState(() => takePostFormat());
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<'everyone' | 'connected' | 'only-me' | null>(null);
@@ -716,7 +1142,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const can = formatsFor(seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
     setChosen({ blob, type, seconds, uri: edited === 'as-chosen' ? a.uri : null });
     setCaptions(null);
-    setFormat(can[0] ?? null);
+    setFormat(wanted && can.includes(wanted) ? wanted : (can[0] ?? null));
     if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('yarns').maxSeconds }));
   }
 
@@ -1051,6 +1477,17 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
  * with the YuhShi mark and the closing, then handed to the phone's share sheet. Nothing is posted by YuhShi.
  */
 function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () => void }) {
+  const { snap } = useApp();
+  return <ShareOutSheet id={v.id} seconds={v.seconds} captions={v.captions ?? null} credit={snap.me?.username ?? null} own open={open} onClose={onClose} />;
+}
+
+/**
+ * Share Out (L22): a video made in the chosen platform's shape and length with the YuhShi mark and the closing, then
+ * handed to the phone's share sheet. Your own videos, and other people's when they let people save them (owner,
+ * 2026-12-03); then their @username always stays under the mark. Nothing is posted by YuhShi.
+ */
+function ShareOutSheet({ id, seconds, captions, credit, own, open, onClose }: { id: string; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void }) {
+  const v = { id, seconds, captions };
   const { w, session, snap, platform, lite } = useApp();
   const list = platformsFor(snap.me?.country ?? null);
   const [chosen, setChosen] = useState<string>(list[0]?.id ?? 'anywhere');
@@ -1077,7 +1514,7 @@ function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () =
           uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
           ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
           platform: p,
-          username: username ? (snap.me?.username ?? null) : null,
+          username: username || !own ? credit : null,
           captions: v.captions ?? null,
           burnCaptions: burn,
           viewerLang: w.lang,
@@ -1115,7 +1552,7 @@ function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () =
           return { value: x.id, label: name(x), hint: [w.t(`share.shape.${x.shape}` as WordKey), n > 1 ? w.tn('share.parts', n) : null].filter(Boolean).join(' · ') };
         })}
       />
-      <Check flush label={w.t('share.username')} hint={w.t('share.usernameHint')} checked={username} onChange={setUsername} testID={`share-username-${v.id}`} />
+      {own ? <Check flush label={w.t('share.username')} hint={w.t('share.usernameHint')} checked={username} onChange={setUsername} testID={`share-username-${v.id}`} /> : <Text variant="meta.footnote" tone="secondary">{w.t('share.creditNote', { name: credit ? handleText(credit) : w.t('video.someone') })}</Text>}
       {v.captions ? <Check flush label={w.t('share.captions')} hint={w.t('share.captionsHint')} checked={burn} onChange={setBurn} testID={`share-captions-${v.id}`} /> : null}
       <Text variant="meta.footnote" tone="secondary">{w.t('share.markNote')}</Text>
       {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'failed'} message={note.text} testID={`share-note-${v.id}`} /> : null}
@@ -1325,6 +1762,8 @@ export function VideoSettings() {
           </View>
         </Padded>
       </Section>
+      {/* Downloads for later live with the video settings now that Watch is the viewer itself. */}
+      <Downloaded />
       <Section title={w.t('video.keepingUpWith')} hint={w.t('video.keepingUpWithHint')}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
@@ -1332,6 +1771,63 @@ export function VideoSettings() {
               <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text>
             ) : keeping.length === 0 ? (
               <Text variant="body.secondary" tone="secondary">{w.t('video.keepingNone')}</Text>
+            ) : (
+              keeping.map((c) => (
+                <View key={c.userId} style={{ gap: space.xs }}>
+                  <PersonName displayName={c.displayName} username={c.username} fallback={w.t('video.someone')} />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    label={w.t('video.stopKeepingUp')}
+                    onPress={async () => {
+                      await session.queue('keep_up.stopped', me, { creator: c.userId }, 'essential');
+                      setKeeping((l) => (l ?? []).filter((x) => x.userId !== c.userId));
+                    }}
+                    testID={`stop-${c.userId}`}
+                  />
+                </View>
+              ))
+            )}
+          </View>
+        </Padded>
+      </Section>
+    </Page>
+  );
+}
+
+/**
+ * Keep ups (owner, 2026-12-03): the second button of the bottom bar. The people you keep up with (private: only you
+ * see the list) and a set of their new videos.
+ */
+export function KeepUps({ nav }: { nav: Navigate }) {
+  const { w, session, snap } = useApp();
+  const [keeping, setKeeping] = useState<Creator[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void session.api.get<{ keepingUpWith: Creator[] }>('/v1/me/keep-up').then((k) => (k.ok ? setKeeping(k.data.keepingUpWith) : setFailed(true)));
+  }, [session]);
+  const me = snap.me?.userId ?? '';
+  const offline = snap.connection === 'offline';
+  return (
+    <Page testID="keepups">
+      <Section title={w.t('tabs.keepups')} hint={w.t('keepups.hint')}>
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <Button
+              fullWidth
+              icon="video"
+              label={w.t('keepups.watch')}
+              disabled={offline || !keeping?.length}
+              onPress={() => {
+                requestWatch({ kind: 'keep-up' });
+                nav.switchTo('discover');
+              }}
+              testID="keepups-watch"
+            />
+            {keeping === null ? (
+              failed ? <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text> : <Skeleton shape="list" rows={3} />
+            ) : keeping.length === 0 ? (
+              <Text variant="body.secondary" tone="secondary" testID="keepups-none">{w.t('video.keepingNone')}</Text>
             ) : (
               keeping.map((c) => (
                 <View key={c.userId} style={{ gap: space.xs }}>

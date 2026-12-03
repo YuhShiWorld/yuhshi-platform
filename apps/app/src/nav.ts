@@ -5,8 +5,11 @@
  */
 import { navigation } from '@yuhshi/registers';
 
-/** The five tabs in blueprint order (§44); the register's rule test holds them to exactly these. */
-export type Tab = 'world' | 'discover' | 'yuhshi' | 'phrasebook' | 'profile';
+/**
+ * The bottom bar (owner, 2026-12-03, replacing the five tabs of §44): Home, Keep ups, the ＋ Start a menu (an
+ * action, not a tab), Watch and Profile. The register's rule test holds the tabs to exactly these.
+ */
+export type Tab = 'home' | 'keepups' | 'discover' | 'profile';
 export const TABS = navigation.tabs as readonly Tab[];
 
 export interface AppScreen {
@@ -38,7 +41,7 @@ export interface NavState {
   stacks: Record<Tab, string[]>;
 }
 
-export function initialNav(tab: Tab = 'world'): NavState {
+export function initialNav(tab: Tab = 'home'): NavState {
   return { tab, stacks: Object.fromEntries(TABS.map((t) => [t, [tabHome(t)]])) as Record<Tab, string[]> };
 }
 
@@ -88,7 +91,7 @@ export function switchTab(state: NavState, tab: Tab): NavState {
 /** The screen for an address, or null for an address the app does not have ("not found", never a blank page). */
 export function screenForPath(path: string): AppScreen | null {
   const clean = path.replace(/\/+$/, '') || '/';
-  if (clean === '/') return screen(tabHome('world'));
+  if (clean === '/') return screen(tabHome('home'));
   for (const s of SCREENS.values()) if (s.path === clean) return s;
   return null;
 }

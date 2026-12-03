@@ -10,8 +10,11 @@ import { caseNumber } from '../src/screens/Legal';
 afterEach(cleanup);
 
 describe('navigation (L16)', () => {
-  it('has the five tabs, and every app screen has an address that leads back to its tab home', () => {
-    expect(TABS).toEqual(['world', 'discover', 'yuhshi', 'phrasebook', 'profile']);
+  it('has the bottom bar tabs, and every app screen has an address that leads back to its tab home', () => {
+    expect(TABS).toEqual(['home', 'keepups', 'discover', 'profile']);
+    // YuhShi exchanges, the passport and the Phrasebook are sections of Home (owner, 2026-12-03).
+    expect(chainTo('home.yuhshi')).toEqual(['tab.home', 'home.yuhshi']);
+    expect(screenForPath('/world')?.id).toBe('home.passport');
     const paths = navigation.screens.filter((s) => 'path' in s).map((s) => (s as { path: string }).path);
     expect(new Set(paths).size).toBe(paths.length);
     expect(chainTo('settings.security')).toEqual(['tab.profile', 'settings', 'settings.security']);
@@ -28,8 +31,8 @@ describe('navigation (L16)', () => {
 
   it('keeps each tab where you left it, and the active tab again goes to its top', () => {
     let s = open(initialNav(), 'settings.display');
-    s = switchTab(s, 'world');
-    expect(current(s)).toBe('tab.world');
+    s = switchTab(s, 'home');
+    expect(current(s)).toBe('tab.home');
     s = switchTab(s, 'profile');
     expect(current(s)).toBe('settings.display');
     s = switchTab(s, 'profile');
@@ -50,7 +53,7 @@ describe('navigation (L16)', () => {
 
   it('never shows a blank page for an unknown address', () => {
     expect(screenForPath('/nope')).toBeNull();
-    expect(screenForPath('/')?.id).toBe('tab.world');
+    expect(screenForPath('/')?.id).toBe('tab.home');
     expect(screenForPath('/settings/')?.id).toBe('settings');
   });
 });
@@ -83,7 +86,7 @@ async function signedInApp(path = '/world') {
 }
 
 describe('the app (W3)', () => {
-  it('signs in with a 6-digit email code and lands on the five tabs', async () => {
+  it('signs in with a 6-digit email code and lands on Watch with the bottom bar', async () => {
     const api = fakeApi();
     const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
@@ -105,7 +108,8 @@ describe('the app (W3)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByTestId('tab-bar');
-    for (const t of ['World', 'Discover', 'YuhShi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['Home', 'Keep ups', 'Watch', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start something new' })).toBeTruthy();
     expect(api.calls.filter((c) => c.path === '/v1/auth/code/finish').at(-1)?.body).toMatchObject({ codeId: 'cod_1', code: '123456', cookie: true, deviceName: 'Test browser' });
     await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email'));
   });
@@ -119,8 +123,9 @@ describe('the app (W3)', () => {
     device.pathNow = '/signin';
     render(<App platform={device} />);
     await screen.findByTestId('tab-bar');
-    for (const t of ['World', 'Discover', 'YuhShi', 'Phrasebook', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
-    expect(device.pathNow).toBe('/world');
+    for (const t of ['Home', 'Keep ups', 'Watch', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    // Signing in lands on Watch (owner, 2026-12-03).
+    expect(device.pathNow).toBe('/discover');
     expect(api.calls.find((c) => c.path === '/v1/auth/email/finish')?.body).toMatchObject({ token: 'good', cookie: true, deviceName: 'Test browser' });
   });
 
@@ -248,7 +253,7 @@ describe('the app (W3)', () => {
     render(<App platform={device} />);
     await screen.findByTestId('screen-settings.display');
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-    fireEvent.change(await screen.findByLabelText('Screen name'), { target: { value: 'secur' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Search YuhShi' }), { target: { value: 'secur' } });
     fireEvent.click(await screen.findByTestId('jump-settings.security'));
     await screen.findByTestId('screen-settings.security');
     expect(screen.queryByTestId('jump')).toBeNull();
@@ -285,9 +290,13 @@ describe('the app (W3)', () => {
 
   it('shows each tab honestly: what will appear, and that the country is not open yet', async () => {
     await signedInApp();
+    // Home holds the passport and the Phrasebook (owner, 2026-12-03).
+    fireEvent.click(screen.getByRole('tab', { name: 'Home' }));
+    fireEvent.click(await screen.findByTestId('open-passport'));
     expect(await screen.findByText('Your passport to 195 countries')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Phrasebook' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Home' }));
+    fireEvent.click(await screen.findByTestId('open-phrasebook'));
     expect(await screen.findByText('Your phrasebook')).toBeTruthy();
   });
 
@@ -349,7 +358,7 @@ describe('the app (W3)', () => {
     const { device } = await signedInApp('/settings/language');
     fireEvent.click(await screen.findByRole('radio', { name: /العربية/ }));
     await waitFor(() => expect(device.langApplied.at(-1)).toEqual({ lang: 'ar', dir: 'rtl' }));
-    expect(await screen.findByRole('tab', { name: 'العالم' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'الرئيسية' })).toBeTruthy();
     expect(document.querySelector('[dir="rtl"]')).toBeTruthy();
   });
 

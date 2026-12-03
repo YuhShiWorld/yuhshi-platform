@@ -184,11 +184,12 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     return { payload: { format, visibility } };
   }
 
-  // Share Out (L22): only the creator's own video, once it has passed the checks. Only the platform, shape and
-  // number of parts are kept; never where it went or who saw it.
+  // Share Out (L22): the creator's own video, or someone else's that they let people save (owner, 2026-12-03), once
+  // it has passed the checks. Only the platform, shape and number of parts are kept; never where it went or who saw it.
   if (type === 'video.shared_out') {
     const v = await postFor(tx, subject);
-    if (!v || v.owner_id !== userId || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
+    if (!v || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
+    if (v.owner_id !== userId && !v.saveable) return no('forbidden', 'The creator keeps this video in YuhShi, so it can’t be shared out.');
     if (v.status !== 'posted') return no('forbidden', 'You can share this video once YuhShi’s checks are done.');
     const platform = platformById(String(payload.platform ?? ''));
     if (!platform) return no('invalid', 'Choose where to share it.');

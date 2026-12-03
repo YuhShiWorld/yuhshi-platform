@@ -121,9 +121,22 @@ export const parts = {
    */
   glass: { blur: 16, fillAlpha: 0.42, borderAlpha: 0.18, radius: radius.full, size: touchTarget.comfortable },
   /** The floating tab bar on phones: inset from the edges, rounded, glass over the page. */
-  navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68 },
+  navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68, createWidth: 56, createHeight: 40 },
+  /** The ＋ Start a menu (owner, 2026-12-03): a tile per thing to start, the YuhShi one largest. */
+  start: { tileRadius: radius.xl, tileMinHeight: 96, heroMinHeight: 120, gap: space.sm, tagRadius: radius.full },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
-  rail: { button: 52, gap: space.md + space.xxs, edge: space.sm + space.xxs },
+  rail: {
+    button: 52,
+    gap: space.md + space.xxs,
+    edge: space.sm + space.xxs,
+    /**
+     * Icon-only actions over the video (owner, 2026-12-03, like the TikTok rail): solid white icons, no circle and no
+     * word, with a soft Universe shadow so they stay clear over bright pictures. The word is still read out.
+     */
+    icon: 32,
+    iconShadow: 'drop-shadow(0px 1px 2px rgba(23, 25, 42, 0.65)) drop-shadow(0px 0px 6px rgba(23, 25, 42, 0.35))',
+    textShadow: { textShadowColor: 'rgba(23, 25, 42, 0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  },
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */
   cinema: { scrimTop: 0.55, scrimBottom: 0.88, sheetRadius: 28 },
   /**

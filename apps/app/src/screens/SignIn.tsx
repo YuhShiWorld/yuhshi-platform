@@ -82,7 +82,7 @@ export function SignIn() {
     if (!data.shared && !shared) app.rememberSignIn(way);
     const next = data.next ?? returnTo.current;
     // A new account continues with the sign-up steps; they open on their own once signed in.
-    platform.location.replace(data.signupComplete === false ? '/welcome' : next && next.startsWith('/') && !next.startsWith('//') ? next : '/world');
+    platform.location.replace(data.signupComplete === false ? '/welcome' : next && next.startsWith('/') && !next.startsWith('//') ? next : '/discover'); // Signing in lands on Watch (owner, 2026-12-03)
     await session.signedIn(data);
   }
 

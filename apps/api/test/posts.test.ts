@@ -156,7 +156,7 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(JSON.stringify(await readStream(db, id))).toContain('video.posted');
     const set = await setFor(ana.sessionToken);
     expect(set.items[0].loudness).toMatchObject({ gainDb: 0, music: false });
-    expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: true, end: { words: "You've seen this set" } });
+    expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: false, end: { words: 'Set finished' } });
     expect(set.items).toEqual([expect.objectContaining({ id, title: 'Jollof at home', creator: expect.objectContaining({ username: 'ama.mensah' }), copies: { main: expect.objectContaining({ height: 360 }), small: null } })]);
     const part = await app.inject({ url: `/v1/videos/${id}/file`, headers: { ...auth(ana.sessionToken), range: 'bytes=0-99' } });
     expect(part.statusCode).toBe(206);
@@ -391,18 +391,21 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(files.keys().some((k) => k.endsWith('.still'))).toBe(false);
   });
 
-  it('records a Share Out of the creator\'s own posted video with only the platform, shape and parts', async () => {
+  it('records a Share Out of a posted video (the creator\'s own, or one they let people save) with only the platform, shape and parts', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const kofi = await member('kofi@example.com', 'kofi.boateng');
     const { id } = await postVideo(ama.sessionToken);
     expect(await op(ama.sessionToken, 'video.shared_out', id, { platform: 'whatsapp-status', parts: 1 })).toMatchObject({ state: 'failed', code: 'forbidden' });
     await app.jobs.checkVideoPosts();
     await db.query("UPDATE video_posts SET status = 'posted' WHERE id = $1", [id]);
-    expect(await op(kofi.sessionToken, 'video.shared_out', id, { platform: 'whatsapp-status', parts: 1 })).toMatchObject({ state: 'failed', code: 'notFound' });
+    expect(await op(kofi.sessionToken, 'video.shared_out', id, { platform: 'whatsapp-status', parts: 1 })).toMatchObject({ state: 'failed', code: 'forbidden' });
     expect(await op(ama.sessionToken, 'video.shared_out', id, { platform: 'myspace', parts: 1 })).toMatchObject({ state: 'failed', code: 'invalid' });
     expect(await op(ama.sessionToken, 'video.shared_out', id, { platform: 'whatsapp-status', parts: 1, where: '+234 803 555 0101' })).toMatchObject({ state: 'delivered' });
+    // Once Ama lets people save it, Kofi may share it out too (her @username stays under the mark on the phone).
+    await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { saveable: true } });
+    expect(await op(kofi.sessionToken, 'video.shared_out', id, { platform: 'whatsapp-status', parts: 1 })).toMatchObject({ state: 'delivered' });
     const rows = await db.query<{ payload: Record<string, unknown> }>("SELECT payload FROM events WHERE type = 'video.shared_out'");
-    expect(rows.map((r) => r.payload)).toEqual([{ platform: 'whatsapp-status', shape: 'tall', parts: 1 }]);
+    expect(rows.map((r) => r.payload)).toEqual([{ platform: 'whatsapp-status', shape: 'tall', parts: 1 }, { platform: 'whatsapp-status', shape: 'tall', parts: 1 }]);
   });
 
   it('sends a video for a person to look at when it is opened to everyone for the first time', async () => {

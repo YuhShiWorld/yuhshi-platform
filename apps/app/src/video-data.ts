@@ -16,9 +16,8 @@ export function playPlan(c: Copies, o: { quality: Quality; metered: boolean; lit
   // The largest copy within the limit; otherwise the smallest there is (and then always a tap first on mobile data).
   const fits = copies.find((x) => x.height <= limit);
   const pick = fits ?? copies[copies.length - 1]!;
-  const asks = 'asksOnMobileData' in s && s.asksOnMobileData === true;
-  const tapFirst = (o.metered && (s.stillFirstOnMobileData || asks || !fits)) || (o.lite && !fits);
-  return { copy: pick.copy, bytes: pick.bytes, tapFirst };
+  // Nothing waits for a tap (owner, 2026-12-03: videos play at once with sound; Data Saver only picks the smaller copy).
+  return { copy: pick.copy, bytes: pick.bytes, tapFirst: s.stillFirstOnMobileData === true };
 }
 
 /** About how many megabytes a minute a setting uses at most on mobile data, from the register's sizes. */
