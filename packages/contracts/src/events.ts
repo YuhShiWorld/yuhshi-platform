@@ -52,6 +52,7 @@ export const eventCatalog = {
   'video.reacted': { version: 1, origin: 'device', module: 'social', description: 'A person gave or took back a private reaction to a video. Logged in their own account only: the creator sees totals from 5, never who or a public count.' },
   'video.commented': { version: 1, origin: 'device', module: 'social', description: 'A person commented on a video. The words stay with the video under its rules; the log records only that a comment was made.' },
   'keep_up.started': { version: 1, origin: 'device', module: 'social', description: "A person chose to keep up with someone's videos. Logged in their own account only: private both ways, no public list or number." },
+  'video.shared_out': { version: 1, origin: 'device', module: 'social', description: 'A member made a file of their own video for another platform (Share Out, L22). Records the platform, shape and number of parts only, never where it was posted or who saw it.' },
   'keep_up.stopped': { version: 1, origin: 'device', module: 'social', description: "A person stopped keeping up with someone's videos, silently." },
   'stamp.awarded': { version: 1, origin: 'server', module: 'social', description: 'A passport stamp was awarded after validation.' },
   'phrase.saved': { version: 1, origin: 'device', module: 'social', description: 'A phrase was saved to the phrasebook.' },

@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "source": "Master Blueprint L22; Share Out: Yuhshi Social Sharing Framework (https://claude.ai/artifact/Q7rRHGkahUwNQB3DiF8Edz). Limits read from each platform's help pages and current guides on 2026-12-03; where sources disagree the shorter limit is used, so a share never fails.",
+ "checked": "2026-12-03",
+ "rules": {
+  "what": "A member shares only what they made. Yuhshi makes the file on the phone in the platform's shape and length, with the Yuhshi mark and the closing, then hands it to the phone's share sheet or saves it. Nothing is posted without the member's tap, and nothing is read back.",
+  "onlyOwn": true,
+  "markAlways": true,
+  "usernameDefault": true,
+  "neverOnInAppPlayback": true,
+  "metadata": "the file is painted fresh on the phone, so no location, device or account data is in it",
+  "longerThanAllowed": "split into parts of equal length, each within the limit, shared together",
+  "shapeChange": "close shapes are cropped from the middle; far shapes keep the whole picture over a soft blurred fill; never squashed or letterboxed in black",
+  "cropWhenWithin": 0.15,
+  "music": "music not cleared for other platforms is never exported (L22)",
+  "direct": "Posting straight to a connected account needs each platform's app review in CruxOmni Group's name (owner item 9); until a platform's review passes, its way is the phone's share sheet"
+ },
+ "shapes": {
+  "tall": { "width": 9, "height": 16 },
+  "portrait": { "width": 4, "height": 5 },
+  "square": { "width": 1, "height": 1 },
+  "wide": { "width": 16, "height": 9 },
+  "original": null
+ },
+ "safeZones": {
+  "what": "Share of the height kept clear of the platform's own buttons and names, so burned-in captions never sit under them",
+  "tall": { "top": 0.12, "bottom": 0.22 },
+  "portrait": { "top": 0.06, "bottom": 0.12 },
+  "square": { "top": 0.05, "bottom": 0.1 },
+  "wide": { "top": 0.05, "bottom": 0.1 },
+  "original": { "top": 0.05, "bottom": 0.1 }
+ },
+ "platforms": [
+  { "id": "tiktok", "name": "TikTok", "group": "short-video", "shape": "tall", "maxSeconds": 600, "ways": ["sheet"], "direct": "awaiting-review", "notIn": ["IN"], "notInWhy": { "IN": "blocked by the Government of India since 2020" } },
+  { "id": "instagram-reels", "name": "Instagram Reels", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "instagram-stories", "name": "Instagram Stories", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "youtube-shorts", "name": "YouTube Shorts", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "facebook-reels", "name": "Facebook Reels", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "whatsapp-status", "name": "WhatsApp Status", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "none" },
+  { "id": "whatsapp-chat", "name": "WhatsApp chats", "group": "chats", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" },
+  { "id": "snapchat-spotlight", "name": "Snapchat Spotlight", "group": "short-video", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "snapchat-story", "name": "Snapchat Stories", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "x", "name": "X", "group": "social", "shape": "original", "maxSeconds": 140, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "linkedin", "name": "LinkedIn", "group": "social", "shape": "square", "maxSeconds": 600, "ways": ["sheet"], "direct": "awaiting-review" },
+  { "id": "telegram", "name": "Telegram", "group": "chats", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" },
+  { "id": "anywhere", "name": "Somewhere else", "group": "other", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" }
+ ],
+ "events": {
+  "video.shared_out": "a member made a file of their own video for another platform; records the platform, shape and number of parts only, never where it was posted or who saw it"
+ }
+}

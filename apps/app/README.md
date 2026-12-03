@@ -204,3 +204,19 @@ Accessibility: every editor control is a labelled button or field (keyboard, scr
 | Phones without the encoder | Viewers | The Save button shows only where saving works, so there is no dead end |
 
 Checked with `checks/l20.py` (discover-more, discover-post-saveable, discover-mine-save) and by eye at 360 and 1280, light, dark, Arabic and 200% text.
+
+## Safety risk assessment (S1): Share Out for YuhGlints and YuhYarns (L22, registers/platforms.v1.json)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Someone shares a video that isn't theirs | Creators, people in videos | Share out appears only on the member's own posted videos in Your videos; the server records a share only for the creator's own video that passed the checks |
+| A shared file carries location, device or account data | The member | The phone paints a fresh MP4 frame by frame; only the visible mark goes in |
+| The video is passed off as someone else's, or loses where it came from | Creators | The Yuhshi mark (Sequential Signature and the closing) is always on; @username on by default, off only for that share |
+| Yuhshi posting or reading anything on another platform | Members | Yuhshi never posts for the member and reads nothing back; the file goes to the phone's share sheet or the member's downloads; direct posting waits for each platform's review and stays off until then |
+| Tracking where people share | Members | The log keeps only the platform, shape and number of parts, never where it was posted or who saw it |
+| Burned-in captions covering the platform's buttons or the Yuhshi mark | Viewers elsewhere | Captions stay above the platform's safe zone and the mark's bottom places, keep to the middle column or drop the second language for that moment rather than cover the mark |
+| A video too long for a platform failing to post | Members | Split into equal parts within that platform's limit, named in order; limits from the register, using the shorter figure where sources disagree |
+| Platforms not available in a country | Members | Platforms carry where they aren't available (TikTok in India), and the list follows the account country |
+| Phones without the encoder | Members | Share out shows only where files can be made, so there is no dead end |
+
+Checked with `checks/l20.py` (discover-mine-share, discover-mine-shared) and real files made in Chromium and read with ffprobe: square with the blurred fill, the original shape, burned-in captions clear of the mark, the closing. Looked at by eye at 360 and 1280, light, dark, Arabic and 200% text.
