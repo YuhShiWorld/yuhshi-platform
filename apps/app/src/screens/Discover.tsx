@@ -13,6 +13,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { editVideo } from '../create/video/host';
 import { mbPerMinute, playPlan, type Copies, type Quality } from '../video-data';
 import { secondsOf } from '../video-length';
+import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload, removeDownload, tidyDownloads, type Download } from '../downloads';
 import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
@@ -107,6 +108,7 @@ export function DiscoverHome({ nav }: { nav: Navigate }) {
               </View>
             </View>
           </Padded>
+          <Downloaded />
           <Row icon="add" title={w.t('video.post')} detail={w.t('video.postDetail')} onPress={() => nav.open('discover.post')} testID="open-post" />
           <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
           <Row icon="settings" title={w.t('video.quality')} detail={w.t(`video.quality.${prefs.videoQuality}` as WordKey)} onPress={() => nav.open('settings.video')} testID="open-video-settings" />
@@ -213,6 +215,7 @@ function WatchCard({ item, nav }: { item: Item; nav: Navigate }) {
             <Text variant="meta.footnote" tone="secondary">{w.t('video.keepUpPrivate', { name: who })}</Text>
           </View>
         ) : null}
+        <DownloadButton item={item} who={who} />
         <Text variant={control.label}>{w.t('video.react')}</Text>
         <Choice<string>
           label={w.t('video.react')}
@@ -669,7 +672,11 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
 
 /** Video settings: Data Saver, Balanced or High; viewing history (see, pause, clear); people you keep up with. */
 export function VideoSettings() {
-  const { w, prefs, setPrefs, session, snap } = useApp();
+  const { w, prefs, setPrefs, session, snap, lite } = useApp();
+  const [used, setUsed] = useState(0);
+  useEffect(() => {
+    if (downloadsSupported() && snap.me) void bytesUsed(snap.me.userId).then(setUsed);
+  }, [snap.me]);
   const { colors } = useTheme();
   const [paused, setPaused] = useState<boolean | null>(null);
   const [seen, setSeen] = useState<Item[] | null>(null);
@@ -698,6 +705,27 @@ export function VideoSettings() {
           options={video.quality.settings.map((s) => ({ value: s.id as Quality, label: w.t(`video.quality.${s.id}` as WordKey), hint: w.t(`video.quality.${s.id}.hint` as WordKey, { mb: mbPerMinute(s.id as Quality, true), wifi: mbPerMinute(s.id as Quality, false) }) }))}
         />
       </Section>
+      {downloadsSupported() ? (
+        <Section title={w.t('video.downloads')} hint={w.t('video.downloadsHint', { days: video.downloads.expiresAfterDaysUnopened })}>
+          <Padded>
+            <View style={{ gap: space.md, paddingVertical: space.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <Text variant="body.primary" style={{ flex: 1 }}>{w.t('video.downloadsMobile')}</Text>
+                <Switch
+                  value={prefs.downloadsOnMobileData}
+                  onValueChange={(downloadsOnMobileData) => setPrefs({ downloadsOnMobileData })}
+                  accessibilityLabel={w.t('video.downloadsMobile')}
+                  accessibilityRole="switch"
+                  trackColor={{ false: colors.border.control, true: colors.brand.fill }}
+                  thumbColor={colors.background.card}
+                  testID="downloads-mobile"
+                />
+              </View>
+              <Text variant="body.secondary" tone="secondary" testID="downloads-used">{w.t('video.downloadsUsed', { used: w.size(used), limit: w.size((lite ? video.downloads.spaceMb.lite : video.downloads.spaceMb.free) * 1024 * 1024) })}</Text>
+            </View>
+          </Padded>
+        </Section>
+      ) : null}
       <Section title={w.t('video.history')} hint={w.t('video.historyHint', { days: video.history.days })}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
@@ -770,4 +798,147 @@ export function VideoSettings() {
       </Section>
     </Page>
   );
+}
+
+const DL = video.downloads;
+
+/** The copy a download keeps: at most 720p on the free plans (1080p downloads are a Plus extra). */
+function downloadCopy(c: Copies): { copy: 'main' | 'small'; bytes: number } | null {
+  if (c.main.height <= DL.freeMaxHeight) return { copy: 'main', bytes: c.main.bytes };
+  if (c.small && c.small.height <= DL.freeMaxHeight) return { copy: 'small', bytes: c.small.bytes };
+  return null;
+}
+
+/** Download for later: size first, Wi-Fi only unless the person allows mobile data, sealed for this account. */
+function DownloadButton({ item, who }: { item: Item; who: string }) {
+  const { w, session, snap, platform, prefs, lite } = useApp();
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [note, setNote] = useState<string | null>(null);
+  const me = snap.me?.userId ?? '';
+  useEffect(() => {
+    if (downloadsSupported() && me) void listDownloads(me).then((l) => l.some((d) => d.id === item.id) && setState('done'));
+  }, [item.id, me]);
+  if (!downloadsSupported()) return null;
+  const pick = downloadCopy(item.copies);
+  if (!pick) return null;
+  const waitWifi = platform.meteredData() && !prefs.downloadsOnMobileData;
+  if (state === 'done') {
+    return (
+      <View style={{ gap: space.xs }}>
+        <Text variant="body.secondary" tone="secondary" testID="downloaded">{w.t('video.downloaded')}</Text>
+        <Button size="sm" variant="secondary" icon="delete" label={w.t('video.removeDownload')} onPress={async () => { await removeDownload(item.id); setState('idle'); setNote(null); }} testID="download-remove" />
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: space.xs }}>
+      <Button
+        size="sm"
+        variant="secondary"
+        icon="download"
+        label={w.t('video.download', { size: w.size(pick.bytes) })}
+        loading={state === 'busy'}
+        disabled={waitWifi || snap.connection === 'offline'}
+        onPress={async () => {
+          const limit = (lite ? DL.spaceMb.lite : DL.spaceMb.free) * 1024 * 1024;
+          if ((await bytesUsed(me)) + pick.bytes > limit) return setNote(w.t('video.downloadFull', { size: w.size(limit) }));
+          setState('busy');
+          setNote(null);
+          const sealer = await session.fileSealer();
+          const res = sealer ? await fetch(`${platform.apiBase}/v1/videos/${item.id}/file?copy=${pick.copy}`, { credentials: 'same-origin' }).catch(() => null) : null;
+          if (!sealer || !res?.ok) {
+            setState('idle');
+            return setNote(w.t('video.needsConnection'));
+          }
+          const sealed = await sealer.sealBytes(new Uint8Array(await res.arrayBuffer()));
+          const now = new Date().toISOString();
+          await addDownload({ id: item.id, ownerId: me, format: item.format, title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: now, openedAt: now }, sealed);
+          setState('done');
+        }}
+        testID="download"
+      />
+      <Text variant="meta.footnote" tone="secondary">{waitWifi ? w.t('video.downloadWifi') : w.t('video.downloadHint', { days: DL.expiresAfterDaysUnopened })}</Text>
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+    </View>
+  );
+}
+
+/** Downloaded for later, on Discover: watch offline, remove; tidied by the 30-day rule and against Yuhshi when online. */
+function Downloaded() {
+  const { w, session, snap } = useApp();
+  const [list, setList] = useState<Download[]>([]);
+  const [watching, setWatching] = useState<string | null>(null);
+  const me = snap.me?.userId ?? '';
+  const online = snap.connection !== 'offline';
+  const load = useCallback(async () => {
+    if (!downloadsSupported() || !me) return;
+    const now = new Date();
+    let available: string[] | undefined;
+    const ids = (await listDownloads(me)).map((d) => d.id);
+    if (online && ids.length) {
+      const r = await session.api.post<{ available: string[] }>('/v1/videos/available', { ids });
+      if (r.ok) available = r.data.available;
+    }
+    await tidyDownloads(me, now, available);
+    setList(await listDownloads(me));
+  }, [me, online, session]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  if (!list.length) return null;
+  return (
+    <View testID="downloads">
+      <Padded>
+        <Text variant={control.label} style={{ paddingTop: space.md }}>{w.t('video.downloads')}</Text>
+      </Padded>
+      {list.map((d) => (
+        <Padded key={d.id}>
+          <View style={{ gap: space.xs, paddingVertical: space.sm }}>
+            <Text variant="body.primary">{d.title ?? w.t('video.untitled', { name: d.creator })}</Text>
+            <Text variant="meta.footnote" tone="secondary">{`${formatName(w, d.format, false)} · ${w.t('video.length', { seconds: d.seconds })} · ${w.size(d.bytes)}`}</Text>
+            {watching === d.id ? <LocalPlayer d={d} /> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {watching !== d.id ? <Button size="sm" icon="video" label={w.t('video.watchDownload')} onPress={() => setWatching(d.id)} testID={`watch-download-${d.id}`} /> : null}
+              <Button size="sm" variant="secondary" icon="delete" label={w.t('video.removeDownload')} onPress={async () => { await removeDownload(d.id); void load(); }} testID={`remove-download-${d.id}`} />
+            </View>
+          </View>
+        </Padded>
+      ))}
+    </View>
+  );
+}
+
+/** A download opened from its sealed copy, in memory only for as long as it plays. */
+function LocalPlayer({ d }: { d: Download }) {
+  const { w, session } = useApp();
+  const { colors } = useTheme();
+  const { height } = useWindowDimensions();
+  const [uri, setUri] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let url: string | null = null;
+    void (async () => {
+      const sealer = await session.fileSealer();
+      const sealed = await readDownload(d.id);
+      const plain = sealer && sealed ? await sealer.openBytes(sealed) : null;
+      if (!plain) return setFailed(true);
+      url = URL.createObjectURL(new Blob([plain as BlobPart], { type: 'video/mp4' }));
+      setUri(url);
+    })();
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [d.id, session]);
+  if (failed) return <Text variant="body.secondary" tone="secondary">{w.t('video.downloadLocked')}</Text>;
+  if (!uri) return <Skeleton shape="list" />;
+  const style = { width: '100%' as const, maxWidth: Math.round(Math.min(480, height * 0.6) * d.aspect), aspectRatio: d.aspect, alignSelf: 'flex-start' as const, borderRadius: radius.md, backgroundColor: colors.background.secondary, overflow: 'hidden' as const };
+  return <LocalVideo uri={uri} label={d.title ?? w.t('video.untitled', { name: d.creator })} style={style} />;
+}
+
+function LocalVideo({ uri, label, style }: { uri: string; label: string; style: object }) {
+  const player = useVideoPlayer({ uri }, (p) => {
+    p.loop = false;
+    p.muted = true;
+  });
+  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
 }

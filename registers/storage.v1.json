@@ -2,8 +2,8 @@
  "version": 1,
  "source": "Yuhshi Cookies Framework (https://claude.ai/artifact/F1SdZzkKvxJ5NFZLPuFFh6); Master Blueprint L15. Everything Yuhshi keeps on a device. Not listed means not allowed.",
  "totals": {
-  "budget": 1258291200,
-  "budgetLite": 314572800
+  "budget": 1468006400,
+  "budgetLite": 367001600
  },
  "cookieHosts": [
   "app.yuhshi.com"
@@ -344,6 +344,35 @@
    "sharedDevice": "cleared at sign-out"
   },
   {
+   "name": "yuh_video_downloads",
+   "where": "offline-database",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "app",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "YuhGlints and YuhYarns you chose to download for later, sealed so they open only inside Yuhshi, for your account."
+   },
+   "keepsFor": "30 days after you last opened it; removed sooner when the creator deletes it or it is no longer shown to you",
+   "sizeBudget": 209715200,
+   "sizeBudgetLite": 52428800,
+   "clearedWhen": [
+    "expiry",
+    "clear-space",
+    "sign-out",
+    "account-deletion"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
    "name": "yuh_prefs",
    "where": "local-storage",
    "platforms": [
@@ -584,6 +613,15 @@
    "change": {
     "en": "Added: a photo you save to your phone, held only while it is added to your gallery."
    }
+  },
+  {
+   "date": "2026-12-02",
+   "items": [
+    "yuh_video_downloads"
+   ],
+   "change": {
+    "en": "Added: videos you download for later, sealed so they open only inside Yuhshi."
+   }
   }
  ],
  "sharedPhone": {
@@ -591,5 +629,6 @@
   "sessionHours": 12,
   "cookie": "ends when the browser closes (no Max-Age)",
   "remembered": "nothing: no last-used way in; settings and waiting work handled as at any shared-phone sign-out"
- }
+ },
+ "totalsNote": "Downloads for later (yuh_video_downloads, added 2026-12-02) raised the totals by their own budget: they use space only when a person chooses to download, and are removed after 30 days unopened."
 }

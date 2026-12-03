@@ -17,9 +17,11 @@ export interface Prefs {
   mediaOnWeak: boolean;
   /** Video data (L28): Data Saver for anyone who has not chosen. */
   videoQuality: 'data-saver' | 'balanced' | 'high';
+  /** Download for later on mobile data too (off: downloads wait for Wi-Fi). */
+  downloadsOnMobileData: boolean;
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver' };
+export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver', downloadsOnMobileData: false };
 
 export interface DeviceSettings {
   lang: string;
