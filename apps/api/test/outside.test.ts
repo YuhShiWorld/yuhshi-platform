@@ -242,8 +242,13 @@ describe('outside sign-in (L17)', () => {
     const token = sessionFrom(res)!;
     expect((await app.inject({ url: '/v1/me/names/prefill', headers: auth(token) })).json().realName).toBe('Nia Bello');
     expect((await app.inject({ url: '/v1/me/outside', headers: auth(token) })).json().connected).toMatchObject([{ provider: 'apple', label: 'Continue with Apple' }]);
+    // Removing it is a sensitive change: another strong way in first, then Confirm it's you.
+    expect((await app.inject({ method: 'DELETE', url: '/v1/me/outside/apple', headers: auth(token) })).json().code).toBe('confirmNeeded');
+    const password = 'kola nuts under a harmattan moon';
+    await app.inject({ method: 'PUT', url: '/v1/me/password', headers: auth(token), payload: { password } });
+    expect((await app.inject({ method: 'POST', url: '/v1/auth/confirm/password', headers: auth(token), payload: { password } })).statusCode).toBe(200);
     const removed = (await app.inject({ method: 'DELETE', url: '/v1/me/outside/apple', headers: auth(token) })).json();
-    expect(removed.message).toMatch(/email link/);
+    expect(removed.message).toMatch(/other ways in/);
     expect(revokeCalls[0]!.get('token')).toBe('apple-refresh-secret');
     expect(await db.query('SELECT * FROM outside_accounts')).toHaveLength(0);
     const types = (await db.query<{ type: string }>('SELECT type FROM events ORDER BY seq')).map((e) => e.type);

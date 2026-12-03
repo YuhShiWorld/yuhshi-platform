@@ -19,6 +19,9 @@ import { AppSession } from './session';
 import { AppProvider, useApp } from './context';
 // Signed-out screens load only for people who are signed out.
 const SignIn = lazy(() => import('./screens/SignIn').then((m) => ({ default: m.SignIn })));
+// Sign-up steps load only while a new account is being set up.
+const SignUp = lazy(() => import('./screens/SignUp').then((m) => ({ default: m.SignUp })));
+import { ConfirmHost } from './components/Confirm';
 import { Shell } from './screens/Shell';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 import { SaveHost } from './save/save';
@@ -79,6 +82,10 @@ function Root({ ready }: { ready: boolean }) {
       <Suspense fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
         <SignIn />
       </Suspense>
+    ) : snap.me?.signupComplete === false ? (
+      <Suspense fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
+        <SignUp />
+      </Suspense>
     ) : (
       <Shell />
     );
@@ -92,6 +99,7 @@ function Root({ ready }: { ready: boolean }) {
       </View>
       {hidden ? <NeutralScreen /> : null}
       {snap.status === 'signed-in' ? <SaveHost /> : null}
+      {snap.status === 'signed-in' ? <ConfirmHost /> : null}
     </View>
   );
 }

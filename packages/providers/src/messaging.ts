@@ -1,8 +1,8 @@
 /**
- * Text messages only for features people choose on basic phones (Master Blueprint L14, P-F):
- * never for sign-in codes, never for marketing.
+ * Text messages only for features people choose on basic phones (Master Blueprint L14, P-F) and, since the owner's
+ * decision of 2026-12-03 (Sign-Up and Sign-In Framework), for 6-digit sign-in codes. Never for marketing or reminders.
  */
-export type TextPurpose = 'basic-phone-reply' | 'basic-phone-alert';
+export type TextPurpose = 'basic-phone-reply' | 'basic-phone-alert' | 'sign-in-code';
 
 export interface TextMessageProvider {
   readonly name: string;

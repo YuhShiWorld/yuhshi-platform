@@ -508,6 +508,34 @@
    "sharedDevice": "never kept on a shared device"
   },
   {
+   "name": "yuh_recovery_wait",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "sign-in",
+   "kind": "essential",
+   "purpose": {
+    "en": "While you wait to get back into your account (Passport Friends, email and phone codes, or an ID check), remembers that request on this device so you can finish it. It holds a one-time number, never your email, phone number or codes."
+   },
+   "keepsFor": "until the request finishes or ends, at most 7 days",
+   "sizeBudget": 256,
+   "sizeBudgetLite": 256,
+   "clearedWhen": [
+    "request-finished",
+    "request-ended",
+    "clear-my-settings"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "kept only for the person waiting; ended on Clear my settings"
+  },
+  {
    "name": "yuh_last_place",
    "where": "local-storage",
    "platforms": [
@@ -621,6 +649,15 @@
    ],
    "change": {
     "en": "Added: videos you download for later, sealed so they open only inside Yuhshi."
+   }
+  },
+  {
+   "date": "2026-12-03",
+   "items": [
+    "yuh_recovery_wait"
+   ],
+   "change": {
+    "en": "Added: a request to get back into your account, kept while you wait so you can finish it on this device."
    }
   }
  ],
