@@ -47,6 +47,22 @@ export const dark = {
   brand: '#8577FF',
 } as const;
 
+/**
+ * Premium Fusion viewing colours (owner, 2026-12-03: "transform how Yuhshi looks while maintaining its colors"). No
+ * new colours: the cinematic backdrop is the dark background, glass is the Universe ink and white at set strengths,
+ * and the solid fallback is the dark card. Text and icons on glass are white.
+ */
+export const cinema = {
+  background: dark.background,
+  glass: 'rgba(23, 25, 42, 0.42)',
+  glassStrong: 'rgba(23, 25, 42, 0.72)',
+  glassBorder: 'rgba(255, 255, 255, 0.18)',
+  glassSolid: dark.card,
+  scrim: 'rgba(23, 25, 42, 0.88)',
+  ink: '#FFFFFF',
+  inkSoft: 'rgba(255, 255, 255, 0.82)',
+} as const;
+
 /** Functional state fills (§16.9). Never the only signal — pair with label or icon. */
 export const state = {
   success: '#16A34A',
