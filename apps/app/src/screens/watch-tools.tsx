@@ -8,8 +8,8 @@ import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
 import { isPictureInPictureSupported } from 'expo-video';
-import { brand, cinema, gradients, parts, radius, space, toCssGradient } from '@yuhshi/tokens';
-import { Button, GlassButton, Icon, Text, useSpacing, type IconName } from '@yuhshi/ui';
+import { brand, gradients, parts, radius, space, toCssGradient } from '@yuhshi/tokens';
+import { Button, GlassButton, Icon, Text, useCinema, useSpacing, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
@@ -46,6 +46,7 @@ const clock = (s: number) => {
  * picture and lock.
  */
 export function ControlsPanel({ handle, solid, onClose, onLock, captions = 'none' }: { handle: Handle; solid: boolean; onClose: () => void; onLock: () => void; captions?: 'none' | 'one' | 'two' }) {
+  const cinema = useCinema();
   const { w, prefs, setPrefs } = useApp();
   const insets = useSafeAreaInsets();
   const { edge } = useSpacing();
@@ -120,6 +121,7 @@ export function ControlsPanel({ handle, solid, onClose, onLock, captions = 'none
 }
 
 function GlyphIcon({ name }: { name: IconName }) {
+  const cinema = useCinema();
   // The play and pause glyph on the gradient button: white, larger than a rail icon.
   return <Icon name={name} color={cinema.ink} size={32} />;
 }
@@ -131,6 +133,7 @@ export type RadialAction = { key: string; icon: IconName; label: string; onPress
  * the radial gives way to that list where there is no room for a circle (small screens, large text).
  */
 export function RadialMenu({ actions, solid, onList, onClose }: { actions: RadialAction[]; solid: boolean; onList: () => void; onClose: () => void }) {
+  const cinema = useCinema();
   const { w } = useApp();
   const { width, height } = useWindowDimensions();
   const r = Math.max(104, Math.min(150, Math.min(width, height) * 0.32));

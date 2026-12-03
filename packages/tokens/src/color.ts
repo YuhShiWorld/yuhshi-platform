@@ -49,10 +49,12 @@ export const dark = {
 
 /**
  * Premium Fusion viewing colours (owner, 2026-12-03: "transform how Yuhshi looks while maintaining its colors"). No
- * new colours: the cinematic backdrop is the dark background, glass is the Universe ink and white at set strengths,
- * and the solid fallback is the dark card. Text and icons on glass are white.
+ * new colours: glass is the Universe ink and white at set strengths, and the solid fallback is the theme's card.
+ * Viewing follows the person's theme (owner, 2026-12-03: "Everything should be shown in their respective themes"):
+ * `cinemaDark` in the dark theme, `cinemaLight` in the light theme. Pick one with `cinemaFor(scheme)` (`useCinema()`
+ * in `@yuhshi/ui`). Ink on glass keeps at least 4.5:1 over any video because the glass and scrims are strong enough.
  */
-export const cinema = {
+export const cinemaDark = {
   background: dark.background,
   glass: 'rgba(23, 25, 42, 0.42)',
   glassStrong: 'rgba(23, 25, 42, 0.72)',
@@ -74,6 +76,36 @@ export const cinema = {
   /** The Fusion midpoint as a soft light (radial menu centre). */
   glow: 'rgba(120, 96, 232, 0.45)',
 } as const;
+
+export type CinemaColors = { readonly [K in keyof typeof cinemaDark]: string };
+
+/** Light-theme viewing: soft canvas around the video, white glass with Universe text over it. */
+export const cinemaLight: CinemaColors = {
+  background: neutral.softCanvas,
+  glass: 'rgba(255, 255, 255, 0.78)',
+  glassStrong: 'rgba(255, 255, 255, 0.9)',
+  glassBorder: 'rgba(37, 40, 58, 0.16)',
+  glassSolid: neutral.white,
+  scrim: 'rgba(255, 255, 255, 0.9)',
+  ink: '#17192A',
+  inkSoft: '#555B6E',
+  veil: 'rgba(37, 40, 58, 0.28)',
+  tealGlass: 'rgba(255, 255, 255, 0.8)',
+  tealGlassBorder: 'rgba(20, 126, 113, 0.7)',
+  scrimTopImage: 'linear-gradient(180deg, rgba(246, 247, 251, 0.9) 0%, rgba(246, 247, 251, 0) 24%)',
+  scrimBottomImage: 'linear-gradient(0deg, rgba(246, 247, 251, 0.96) 0%, rgba(246, 247, 251, 0.82) 24%, rgba(246, 247, 251, 0) 50%)',
+  scrimTopTint: 'rgba(246, 247, 251, 0.7)',
+  scrimBottomTint: 'rgba(246, 247, 251, 0.86)',
+  glow: 'rgba(120, 96, 232, 0.3)',
+};
+
+/** The viewing colours for a theme. */
+export function cinemaFor(scheme: 'light' | 'dark'): CinemaColors {
+  return scheme === 'dark' ? cinemaDark : cinemaLight;
+}
+
+/** Dark viewing colours, for what is always drawn on video itself (saved and shared files). Screens use `cinemaFor`. */
+export const cinema = cinemaDark;
 
 /** Functional state fills (§16.9). Never the only signal — pair with label or icon. */
 export const state = {
