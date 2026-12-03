@@ -16,6 +16,8 @@ import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton } from '../components/TurnMedia';
 import { canSaveVideo } from '../save/save-video';
+import { canShareOut, shareOut } from '../save/share-out';
+import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { editVideo } from '../create/video/host';
@@ -942,6 +944,7 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
         {comments ? <Comments videoId={v.id} owner /> : null}
         {v.status === 'posted' || v.status === 'submitted' ? <MineCaptions v={v} reload={reload} /> : null}
         {v.status === 'posted' || v.status === 'submitted' ? <MineSave v={v} /> : null}
+        {v.status === 'posted' && canShareOut() ? <MineShare v={v} /> : null}
         {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>
@@ -966,6 +969,85 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
         )}
       </View>
     </Card>
+  );
+}
+
+/**
+ * Share Out (L22) from Your videos: the creator's own posted video, made in the chosen platform's shape and length
+ * with the Yuhshi mark and the closing, then handed to the phone's share sheet. Nothing is posted by Yuhshi.
+ */
+function MineShare({ v }: { v: Mine }) {
+  const { w, session, snap, platform, lite } = useApp();
+  const [open, setOpen] = useState(false);
+  const list = platformsFor(snap.me?.country ?? null);
+  const [chosen, setChosen] = useState<string>(list[0]?.id ?? 'anywhere');
+  const [username, setUsername] = useState(true);
+  const [burn, setBurn] = useState(true);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [note, setNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (platform.kind === 'native') void platform.session.get().then(setToken);
+  }, [platform]);
+  const name = (p: (typeof list)[number]) => (p.id === 'anywhere' ? w.t('share.anywhere') : p.id === 'whatsapp-chat' ? w.t('share.whatsappChats') : p.name);
+  if (!open) {
+    return <Button size="sm" variant="secondary" icon="share" label={w.t('share.button')} onPress={() => setOpen(true)} testID={`mine-share-${v.id}`} />;
+  }
+  const p = list.find((x) => x.id === chosen) ?? list[0]!;
+  return (
+    <View style={{ gap: space.md }} testID={`share-panel-${v.id}`}>
+      <Text variant="label.control">{w.t('share.where')}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t('share.whereHint')}</Text>
+      <Choice<string>
+        label={w.t('share.where')}
+        flush
+        value={chosen}
+        onChange={(x) => {
+          setChosen(x);
+          setNote(null);
+        }}
+        testID={`share-platform-${v.id}`}
+        options={list.map((x) => {
+          const n = partsFor(v.seconds, x.maxSeconds).length;
+          return { value: x.id, label: name(x), hint: [w.t(`share.shape.${x.shape}` as WordKey), n > 1 ? w.tn('share.parts', n) : null].filter(Boolean).join(' · ') };
+        })}
+      />
+      <Check flush label={w.t('share.username')} hint={w.t('share.usernameHint')} checked={username} onChange={setUsername} testID={`share-username-${v.id}`} />
+      {v.captions ? <Check flush label={w.t('share.captions')} hint={w.t('share.captionsHint')} checked={burn} onChange={setBurn} testID={`share-captions-${v.id}`} /> : null}
+      <Text variant="meta.footnote" tone="secondary">{w.t('share.markNote')}</Text>
+      {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'failed'} message={note.text} testID={`share-note-${v.id}`} /> : null}
+      {busy !== null ? <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`share-making-${v.id}`}>{w.t('share.making', { percent: busy })}</Text> : null}
+      <Button
+        fullWidth
+        icon="share"
+        label={w.t('share.go', { platform: name(p) })}
+        loading={busy !== null}
+        onPress={async () => {
+          setBusy(0);
+          setNote(null);
+          const r = await shareOut({
+            uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
+            ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
+            platform: p,
+            username: username ? (snap.me?.username ?? null) : null,
+            captions: v.captions ?? null,
+            burnCaptions: burn,
+            viewerLang: w.lang,
+            rtl: w.dir === 'rtl',
+            lite,
+            onProgress: (k) => setBusy(Math.round(k * 100)),
+          });
+          setBusy(null);
+          if (r.state === 'shared' || r.state === 'saved') {
+            void session.queue('video.shared_out', v.id, { platform: p.id, parts: r.parts }, 'essential');
+            setNote({ tone: 'success', text: r.state === 'shared' ? w.tn('share.shared', r.parts) : w.tn('share.saved', r.parts, { platform: name(p) }) });
+          } else if (r.state === 'cancelled') setNote(null);
+          else setNote({ tone: 'warning', text: r.state === 'unsupported' ? w.t('save.videoCant') : w.t('save.videoFailed') });
+        }}
+        testID={`share-go-${v.id}`}
+      />
+      <Button fullWidth variant="secondary" label={w.t('common.close')} onPress={() => setOpen(false)} testID={`share-close-${v.id}`} />
+    </View>
   );
 }
 

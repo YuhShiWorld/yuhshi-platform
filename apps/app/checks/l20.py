@@ -137,7 +137,7 @@ class FakeApi:
                 item('V2', 'Frevo dancers in Recife', ('Ana Souza', 'ana.souza'), 'BR'),
                 item('V3', None, ('Priya', 'priya.k'), 'IN'),
             ]}})
-        if path.startswith('/v1/videos/') and path.endswith('/file'):
+        if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
             return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'comments': [
@@ -335,6 +335,8 @@ STATES = [
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
     ('discover-post-saveable', '/discover/post', True, 'post-saveable'),
     ('discover-mine-save', '/discover/mine', True, 'mine-save'),
+    ('discover-mine-share', '/discover/mine', True, 'mine-share'),
+    ('discover-mine-shared', '/discover/mine', True, 'mine-shared'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
@@ -766,6 +768,17 @@ def run():
                 if setup == 'post-saveable':
                     page.get_by_test_id('post-saveable').scroll_into_view_if_needed()
                     page.get_by_test_id('post-saveable').click()
+                    page.wait_for_timeout(300)
+                if setup in ('mine-share', 'mine-shared'):
+                    page.get_by_test_id('mine-share-vid_M2').scroll_into_view_if_needed()
+                    page.get_by_test_id('mine-share-vid_M2').click()
+                    page.get_by_test_id('share-panel-vid_M2').wait_for()
+                    page.get_by_test_id('share-go-vid_M2').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'mine-shared':
+                    page.get_by_test_id('share-go-vid_M2').click()
+                    page.get_by_test_id('share-note-vid_M2').wait_for(timeout=90000)
+                    page.get_by_test_id('share-note-vid_M2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'mine-save':
                     page.get_by_test_id('mine-saveable-vid_M2').scroll_into_view_if_needed()

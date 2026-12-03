@@ -1,7 +1,7 @@
 import { createFile, DataStream, Endianness, MP4BoxBuffer, type Movie, type Sample } from 'mp4box';
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { create } from '@yuhshi/registers';
-import { FramePainter, loadLogos, outputSize, type MarkDraw } from './paint';
+import { FramePainter, loadLogos, outputSize, type BurnCaptions, type Layout, type MarkDraw } from './paint';
 import { measure, exportPlan } from '@yuhshi/loudness';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
@@ -217,10 +217,10 @@ async function closingSound(sampleRate: number): Promise<Float32Array | null> {
 export async function renderVideo(
   src: Read,
   e: VideoEdit,
-  opts: { lite: boolean; mark?: (MarkDraw & { address: boolean }) | null; onProgress?: Progress },
+  opts: { lite: boolean; mark?: (MarkDraw & { address: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null },
 ): Promise<{ blob: Blob; seconds: number } | Problem> {
   const { info, video } = src;
-  const size = outputSize(info.width, info.height, OUT.shortSidePx);
+  const size = opts.out ?? outputSize(info.width, info.height, OUT.shortSidePx);
   const kbps = opts.lite ? OUT.videoKbpsLite : OUT.videoKbps;
   const venc = await videoEncoderConfig(size.width, size.height, kbps * 1000);
   if (!venc) return 'unsupported';
@@ -254,7 +254,8 @@ export async function renderVideo(
   let failed = false;
   const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: () => (failed = true) });
   encoder.configure(venc.config);
-  const painter = new FramePainter(size.width, size.height);
+  const painter = new FramePainter(size.width, size.height, opts.layout);
+  if (opts.captions) painter.burnCaptions(opts.captions);
   const images = opts.mark ? await loadLogos() : undefined;
   const total = playLength(e) + tail;
   const step = 1 / OUT.fps;
