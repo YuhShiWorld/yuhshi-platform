@@ -315,7 +315,10 @@ describe('the app (W3)', () => {
     expect(await screen.findByText('Add their username.')).toBeTruthy();
     expect(screen.getByText("Choose what's happening.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Who are you reporting?'), { target: { value: '@kofi.b' } });
-    fireEvent.click(screen.getByRole('radio', { name: /Someone may hurt themselves/ }));
+    fireEvent.click(screen.getByTestId('report-why'));
+    fireEvent.click(await screen.findByRole('radio', { name: /Someone may hurt themselves/ }));
+    // The reasons sheet closes on a choice and the form shows the chosen reason.
+    await waitFor(() => expect(screen.queryByTestId('report-reasons')).toBeNull());
     expect(screen.getByText('We look at this first, day and night.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     expect(await screen.findByTestId('report-sent')).toBeTruthy();

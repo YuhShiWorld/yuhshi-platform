@@ -12,6 +12,7 @@ import { captionTracksFor, cleanCaptions, cueAt, readingSeconds, video, type Cap
 import { cinema, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Text, TextField, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { AppSheet } from '../components/AppSheet';
 import { usePlayerState } from './watch-tools';
 import { LANGUAGE_CODES } from './Yuhshi';
 
@@ -120,7 +121,25 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
     onSave(r.captions);
   };
 
+  // A sheet (owner 2026-12-03): the video and the line being written at the top, the lines below, and
+  // Add line and Save fixed at the bottom so they are never scrolled away.
   return (
+    <AppSheet
+      open
+      title={w.t('captions.title')}
+      onClose={onCancel}
+      testID="caption-sheet"
+      footer={
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <View style={{ flexGrow: 1, flexBasis: 220 }}>
+            <Button fullWidth variant="secondary" icon="add" label={w.t('captions.add', { time: clock(now) })} onPress={add} testID="caption-add" />
+          </View>
+          <View style={{ flexGrow: 1, flexBasis: 220 }}>
+            <Button fullWidth label={w.t('captions.save')} loading={busy} onPress={save} testID="caption-save" />
+          </View>
+        </View>
+      }
+    >
     <View style={{ gap: space.lg }} testID="caption-editor">
       <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: cinema.background, aspectRatio: 16 / 9, maxHeight: 280, width: '100%' }}>
         <VideoView player={player} nativeControls contentFit="contain" style={{ width: '100%', height: '100%' }} accessibilityLabel={w.t('captions.preview')} testID="caption-preview" />
@@ -141,7 +160,6 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
 
       <View style={{ gap: space.sm }}>
         <TextField label={w.t('captions.lineHere', { time: clock(now) })} hint={w.t('captions.lineHint', { language: nameOf(lang), chars: C.maxCueChars })} multiline numberOfLines={4} value={draft} onChangeText={setDraft} maxLength={C.maxCueChars} testID="caption-draft" />
-        <Button icon="add" label={w.t('captions.add', { time: clock(now) })} onPress={add} testID="caption-add" />
       </View>
 
       {problem || outside ? <Banner tone="warning" icon="failed" message={(problem ?? outside)!} testID="caption-problem" /> : null}
@@ -178,11 +196,8 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
         ))}
       </View>
 
-      <View style={{ gap: space.sm }}>
-        <Button fullWidth label={w.t('captions.save')} loading={busy} onPress={save} testID="caption-save" />
-        <Button fullWidth variant="secondary" label={w.t('common.cancel')} onPress={onCancel} testID="caption-cancel" />
-      </View>
     </View>
+    </AppSheet>
   );
 }
 

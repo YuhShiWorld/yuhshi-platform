@@ -126,4 +126,10 @@ export const parts = {
   rail: { button: 52, gap: space.md + space.xxs, edge: space.sm + space.xxs },
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */
   cinema: { scrimTop: 0.55, scrimBottom: 0.88, sheetRadius: 28 },
+  /**
+   * Pull-up sheets (owner, 2026-12-03): extras such as attachments, cards, emoji, platform lists and video actions
+   * sit one tap away in a sheet, so the main action (Send, Post, Save) always stays in view. One part for every
+   * sheet in the app, console and site.
+   */
+  sheet: { radius: 28, handleWidth: 40, handleHeight: 5, maxHeight: 0.86, fullScreenFontScale: 1.5, gap: space.md },
 } as const;

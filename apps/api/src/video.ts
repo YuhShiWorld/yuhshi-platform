@@ -107,6 +107,26 @@ export async function intake(bytes: Uint8Array, type: VideoType, limits: IntakeL
 
 export type Frame = { data: Uint8Array; width: number; height: number };
 
+/** The still a Data Saver viewer sees before choosing to play (registers/video.v1.json withoutSmallCopy): one upright
+ * JPEG from the clean copy, a second in (or a third of the way for very short videos), the longer side at most 480 px.
+ * Made from the same checked file, so it never shows anything the video doesn't. Null when it can't be made. */
+export async function stillFrame(clean: Uint8Array, type: VideoType, info: { width: number; height: number; seconds: number }): Promise<Uint8Array | null> {
+  const dir = await mkdtemp(join(tmpdir(), 'yuhshi-still-'));
+  try {
+    const src = join(dir, 'in');
+    await writeFile(src, clean, { mode: 0o600 });
+    const scale = Math.min(1, 480 / Math.max(info.width, info.height));
+    const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
+    const at = Math.min(1, info.seconds / 3).toFixed(2);
+    const out = await run(FFMPEG, ['-nostdin', ...SAFE_IN, '-f', demuxer(type), '-ss', at, '-i', src, '-an', '-frames:v', '1', '-vf', `scale=${even(info.width)}:${even(info.height)}`, '-q:v', '5', '-f', 'mjpeg', 'pipe:1'], 2 * 1024 * 1024);
+    return out.length > 100 ? new Uint8Array(out) : null;
+  } catch {
+    return null;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 /** The scan size: the longer side at most `frames.sidePx`, both sides even, upright. */
 export function frameSize(width: number, height: number): { width: number; height: number } {
   const scale = Math.min(1, V.frames.sidePx / Math.max(width, height));

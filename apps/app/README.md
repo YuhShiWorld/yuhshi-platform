@@ -220,3 +220,36 @@ Checked with `checks/l20.py` (discover-more, discover-post-saveable, discover-mi
 | Phones without the encoder | Members | Share out shows only where files can be made, so there is no dead end |
 
 Checked with `checks/l20.py` (discover-mine-share, discover-mine-shared) and real files made in Chromium and read with ffprobe: square with the blurred fill, the original shape, burned-in captions clear of the mark, the closing. Looked at by eye at 360 and 1280, light, dark, Arabic and 200% text.
+
+## Safety risk assessment (S1): pull-up sheets and the compact turn composer (owner 2026-12-03)
+
+What changed: writing a turn is now the words, then one line with Attach, Cards and Send. Photo, voice note and video are in an Attach sheet, the 12 cards in a Cards sheet; what was added shows as a chip with a way to take it off. The "answer by" date sits by the exchange title. The sheet is one shared part (`parts.sheet`, `Sheet` in `@yuhshi/ui`). No new data, no new sharing, no new people can see anything.
+
+| Risk | What we do |
+| --- | --- |
+| Something attached by mistake is sent | Every added item shows as a chip above Send; one tap takes it off. The signed and "let them save" choices still show whenever a photo or video is added. |
+| A sheet traps keyboard or screen-reader users | The sheet is a dialog with a title and a Close button first; Escape, the back button and tapping outside close it. Focus returns to the composer. |
+| A sheet hides the safety tools | Report, Block and Leave stay on the exchange, outside any sheet. The sheet only holds optional extras. |
+| Large text or small phones cut the sheet or push Send away | The sheet takes the full screen at 150% text and scrolls; on narrow rows Attach and Cards become labelled icons so Send stays on the same line. L20 checks the composer, both sheets and a chosen card at every size, light and dark, Arabic and 200% text. |
+| Offline | Attach is off while offline (the photo, voice and video uploads need a connection); words and cards still queue and send later, as before. |
+
+The same pattern now runs through Your videos, Post a video, captions and Report someone (same PR):
+
+| Change | Risk | What we do |
+| --- | --- | --- |
+| Your videos: Who can see it, captions, Share out, saving and Delete are in a Manage sheet; the card shows who can see the video in its first line | A creator can't find who sees their video | The first line of every card says who can see it; Manage is one tap away and the choice is first in the sheet. |
+| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, Yuhshi posts nothing). |
+| The caption editor is a sheet with Add line and Save fixed at the bottom | Captions lost by closing the sheet | Close works like Cancel did before: nothing is saved until Save. |
+| Post a video: Post is fixed under the page | Posting by mistake | Post still needs a chosen video and every required choice; problems show right above the button. |
+| Report someone: the reasons open in a sheet | A reporter misses the urgent reasons or help | The sheet lists every reason with its hint, urgent ones first as before; the chosen reason, the urgent note and the help banner show on the form. The report still works offline. |
+
+## Safety risk assessment (S1): Appearance and the Data Saver still (owner 2026-12-03)
+
+What changed: light and dark is one tap from Profile (Appearance) and first in Settings, and Jump to finds it by "dark", "light", "theme" or "night". Under Data Saver on mobile data, a video now shows a small still (one JPEG, at most 480 px, a few KB) behind Play and its size, instead of a dark screen (registers/video.v1.json `withoutSmallCopy` already promised a still).
+
+| Risk | What we do |
+| --- | --- |
+| The still shows something the checks did not see | It is cut from the same clean main copy, at the 1-second mark (or a third of the way in), and the scan reads the first frame and one every second of that copy, so the still is one of the checked frames. |
+| The still reaches people who may not watch the video | `GET /v1/videos/:id/still` uses the same rule as the video itself: signed in, may see it, not removed, nobody blocked. Private cache only. |
+| The still outlives the video | It is removed with the video's files (deleted, removed, escalated, unused uploads cleared). Tested. |
+| The still costs data | A few KB against the video's hundreds; it is decorative (screen readers hear only Play and the size). |

@@ -29,3 +29,4 @@ export * from './components/PersonName';
 export * from './components/Skeleton';
 export * from './components/Logo';
 export * from './components/GlassButton';
+export * from './components/Sheet';

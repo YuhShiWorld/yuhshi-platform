@@ -57,7 +57,13 @@ function useAuthHeaders(): Record<string, string> | undefined {
   return token ? { authorization: `Bearer ${token}` } : undefined;
 }
 
-export function PhotoButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (id: string) => void }) {
+/**
+ * The media tools of a turn. With `start`, the tool has no button of its own: the turn's Attach sheet starts it
+ * (owner 2026-12-03: extras live one tap away in a sheet, so Send stays in view). Its notes still show in the turn.
+ */
+export type StartRef = { current: (() => void) | null };
+
+export function PhotoButton({ exchangeId, onAdded, start }: { exchangeId: string; onAdded: (id: string) => void; start?: StartRef }) {
   const { w, session, snap } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -81,15 +87,17 @@ export function PhotoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     onAdded(r.data.id);
     setNote(r.data.status === 'shown' ? w.t('turn.photoAdded') : w.t('turn.photoChecking'));
   }
+  if (start) start.current = offline ? null : () => void pick();
+  if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />
+      {start ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );
 }
 
-export function VoiceButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (id: string) => void }) {
+export function VoiceButton({ exchangeId, onAdded, start: startRef }: { exchangeId: string; onAdded: (id: string) => void; start?: StartRef }) {
   const { w, session, snap } = useApp();
   const recorder = useAudioRecorder(VOICE_OPTIONS);
   const state = useAudioRecorderState(recorder, 250);
@@ -124,10 +132,14 @@ export function VoiceButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds, state.isRecording]);
 
+  if (startRef) startRef.current = offline ? null : () => void start();
+  if (startRef && !state.isRecording && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
       {state.isRecording ? (
         <Button size="sm" variant="primary" icon="check" label={w.t('turn.stopVoice', { seconds })} onPress={() => void stop()} testID={`voice-stop-${exchangeId}`} />
+      ) : startRef ? (
+        busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.voiceSending')}</Text> : null
       ) : (
         <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.recordVoice')} loading={busy} disabled={offline} onPress={() => void start()} testID={`voice-${exchangeId}`} />
       )}
@@ -232,7 +244,7 @@ export function TurnVoice({ exchangeId, id, loudness = null }: { exchangeId: str
  * sent as the file itself with its size said first, then checked by Yuhshi frame by frame before the other
  * person sees it. A person may mark it as sign language.
  */
-export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void }) {
+export function VideoButton({ exchangeId, onAdded, start }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void; start?: StartRef }) {
   const { w, session, snap, lite } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -263,9 +275,11 @@ export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     onAdded({ id: r.data.id, seconds: r.data.seconds });
     setNote(w.t('turn.videoAdded', { seconds: r.data.seconds }));
   }
+  if (start) start.current = offline ? null : () => void pick();
+  if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />
+      {start ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );

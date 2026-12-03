@@ -25,6 +25,9 @@ export function useJumpKeys(open: () => void) {
   }, [open]);
 }
 
+/** Other words people use for a screen (owner 2026-12-03: someone typing "dark" finds Appearance). */
+const ALSO: Partial<Record<string, WordKey>> = { 'settings.display': 'jump.also.display' };
+
 /** Lower case without accents, so "securite" finds "Sécurité". */
 function fold(s: string): string {
   return s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
@@ -39,7 +42,7 @@ export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordK
     () =>
       jumpTargets()
         .filter((s) => titles[s.id])
-        .map((s) => ({ id: s.id, title: w.t(titles[s.id]!), english: s.title, where: s.parent && titles[s.parent] ? w.t(titles[s.parent]!) : null })),
+        .map((s) => ({ id: s.id, title: w.t(titles[s.id]!), english: s.title, also: ALSO[s.id] ? w.t(ALSO[s.id]!) : '', where: s.parent && titles[s.parent] ? w.t(titles[s.parent]!) : null })),
     [titles, w],
   );
   const found = useMemo(() => {
@@ -47,7 +50,7 @@ export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordK
     if (!q) return all;
     // Names that start with the words come first, then names that contain them (also the English name, for Latin keyboards).
     const starts = all.filter((s) => fold(s.title).startsWith(q));
-    const has = all.filter((s) => !starts.includes(s) && (fold(s.title).includes(q) || fold(s.english).includes(q) || (s.where && fold(s.where).includes(q))));
+    const has = all.filter((s) => !starts.includes(s) && (fold(s.title).includes(q) || fold(s.english).includes(q) || fold(s.also).includes(q) || (s.where && fold(s.where).includes(q))));
     return [...starts, ...has];
   }, [all, query]);
   useEffect(() => setActive(0), [query]);

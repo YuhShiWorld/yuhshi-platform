@@ -131,12 +131,14 @@ class FakeApi:
             ]})
         if path == '/v1/videos/sets':
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1'}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}}
             return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': "You've seen this set", 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 item('V2', 'Frevo dancers in Recife', ('Ana Souza', 'ana.souza'), 'BR'),
                 item('V3', None, ('Priya', 'priya.k'), 'IN'),
             ]}})
+        if path.startswith('/v1/videos/') and path.endswith('/still'):
+            return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
@@ -296,6 +298,7 @@ STATES = [
     ('report-errors', '/settings/safety/report', True, 'report-empty'),
     ('report-urgent', '/settings/safety/report', True, 'report'),
     ('report-sent', '/settings/safety/report', True, 'report-send'),
+    ('report-reasons', '/settings/safety/report', True, 'report-pick'),
     ('blocked', '/settings/safety/blocked', True, None),
     ('blocked-confirm', '/settings/safety/blocked', True, 'unblock'),
     ('my-reports', '/settings/safety/reports', True, None),
@@ -312,6 +315,7 @@ STATES = [
     ('legal-sent', '/settings/safety/legal', True, 'legal-send'),
     ('counter-open', '/settings/safety/decisions', True, 'counter'),
     ('jump', '/settings', True, 'jump'),
+    ('jump-dark', '/settings', True, 'jump-dark'),
     ('editor', '/yuhshi', True, 'editor'),
     ('editor-light', '/yuhshi', True, 'editor-light'),
     ('editor-filters', '/yuhshi', True, 'editor-filters'),
@@ -319,6 +323,7 @@ STATES = [
     ('editor-blur', '/yuhshi', True, 'editor-blur'),
     ('discover', '/discover', True, None),
     ('discover-set', '/discover', True, 'video-set'),
+    ('discover-data-saver', '/discover', True, 'video-data-saver'),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
@@ -335,6 +340,7 @@ STATES = [
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
     ('discover-post-saveable', '/discover/post', True, 'post-saveable'),
     ('discover-mine-save', '/discover/mine', True, 'mine-save'),
+    ('discover-mine-manage', '/discover/mine', True, 'mine-manage'),
     ('discover-mine-share', '/discover/mine', True, 'mine-share'),
     ('discover-mine-shared', '/discover/mine', True, 'mine-shared'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
@@ -348,6 +354,9 @@ STATES = [
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
     ('yuhshi-video', '/yuhshi', True, 'video-added'),
+    ('yuhshi-attach', '/yuhshi', True, 'turn-attach'),
+    ('yuhshi-cards', '/yuhshi', True, 'turn-cards'),
+    ('yuhshi-card-chosen', '/yuhshi', True, 'turn-card-chosen'),
     ('yuhshi-video-save', '/yuhshi', True, 'video-save'),
     ('video-editor', '/yuhshi', True, 'video-editor'),
     ('video-editor-cant', '/yuhshi', True, 'video-cant'),
@@ -609,8 +618,16 @@ def run():
                     page.wait_for_timeout(300)
                 if setup in ('report', 'report-send'):
                     page.get_by_test_id('report-username').fill('@kofi.b')
+                    page.get_by_test_id('report-why').click()
+                    page.get_by_test_id('report-reasons').wait_for()
                     page.get_by_role('radio', name='Someone may hurt themselves', exact=False).first.click() if lang == 'en' else page.get_by_role('radio').nth(3).click()
                     page.wait_for_timeout(200)
+                if setup in ('report', 'report-send'):
+                    page.get_by_test_id('report-reasons').wait_for(state='detached')
+                if setup == 'report-pick':
+                    page.get_by_test_id('report-why').click()
+                    page.get_by_test_id('report-reasons').wait_for()
+                    page.wait_for_timeout(500)
                 if setup == 'report-send':
                     page.get_by_test_id('report-send').click()
                     page.wait_for_timeout(500)
@@ -695,6 +712,13 @@ def run():
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
                     page.wait_for_timeout(500)
+                if setup == 'video-data-saver':
+                    # Mobile data with Data Saver: the still and the size come first, nothing plays until a tap.
+                    page.add_init_script("Object.defineProperty(navigator, 'connection', { value: { type: 'cellular', saveData: true, addEventListener() {}, removeEventListener() {} } })")
+                    page.reload()
+                    page.get_by_test_id('video-watch').click()
+                    page.get_by_test_id('still-image-vid_V1').wait_for()
+                    page.wait_for_timeout(600)
                 if setup in ('video-set', 'video-comments', 'video-end', 'video-download', 'video-downloads', 'video-react', 'video-more', 'video-controls', 'video-radial', 'video-locked', 'video-captions'):
                     page.get_by_test_id('video-watch').click()
                     page.get_by_test_id('video-next').wait_for()
@@ -702,8 +726,12 @@ def run():
                 if setup == 'video-captions':
                     page.get_by_test_id('video-captions').wait_for()
                     page.wait_for_timeout(300)
+                if setup in ('mine-captions', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage'):
+                    page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
+                    page.get_by_test_id('mine-manage-vid_M2').click()
+                    page.get_by_test_id('mine-sheet-vid_M2').wait_for()
+                    page.wait_for_timeout(500)
                 if setup == 'mine-captions':
-                    page.get_by_test_id('mine-captions-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-captions-vid_M2').click()
                     page.get_by_test_id('caption-line-0').wait_for()
                     page.get_by_test_id('caption-line-0').scroll_into_view_if_needed()
@@ -770,7 +798,6 @@ def run():
                     page.get_by_test_id('post-saveable').click()
                     page.wait_for_timeout(300)
                 if setup in ('mine-share', 'mine-shared'):
-                    page.get_by_test_id('mine-share-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-share-vid_M2').click()
                     page.get_by_test_id('share-panel-vid_M2').wait_for()
                     page.get_by_test_id('share-go-vid_M2').scroll_into_view_if_needed()
@@ -803,6 +830,8 @@ def run():
                     page.get_by_test_id('post-visibility-missing').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-cant':
+                    page.get_by_test_id('attach-xch_2').click()
+                    page.get_by_test_id('video-xch_2').wait_for()
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('video-xch_2').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
@@ -814,6 +843,8 @@ def run():
                     page.get_by_text('Saved with the moving Yuhshi mark' if lang == 'en' else 'حُفظ مع علامة Yuhshi').wait_for(timeout=30000)
                     page.wait_for_timeout(200)
                 if setup == 'video-added':
+                    page.get_by_test_id('attach-xch_2').click()
+                    page.get_by_test_id('video-xch_2').wait_for()
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('video-xch_2').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
@@ -822,8 +853,24 @@ def run():
                     page.get_by_test_id('signed-new-xch_2').wait_for()
                     page.get_by_test_id('signed-new-xch_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
+                if setup in ('turn-attach', 'turn-cards', 'turn-card-chosen'):
+                    page.get_by_test_id('composer-xch_2').scroll_into_view_if_needed()
+                    page.get_by_test_id('cards-xch_2' if setup != 'turn-attach' else 'attach-xch_2').click()
+                    page.get_by_test_id('cards-sheet-xch_2' if setup != 'turn-attach' else 'attach-sheet-xch_2').wait_for()
+                    page.wait_for_timeout(500)
+                if setup == 'turn-card-chosen':
+                    page.get_by_test_id('card-what-does-that-mean').click()
+                    page.get_by_test_id('chip-card-xch_2').wait_for()
+                    page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
+                    page.wait_for_timeout(500)
                 if setup == 'turn-empty':
                     page.get_by_test_id('turn-send-xch_2').click()
+                    page.wait_for_timeout(200)
+                if setup == 'jump-dark':
+                    page.keyboard.press('Control+k')
+                    page.wait_for_timeout(300)
+                    page.get_by_test_id('jump-query').fill('dark')
+                    page.get_by_text('Appearance' if lang == 'en' else 'المظهر').first.wait_for()
                     page.wait_for_timeout(200)
                 if setup in ('jump', 'jump-none'):
                     page.keyboard.press('Control+k')

@@ -272,10 +272,10 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
 }
 
 /** Scrolling page body, centred and never wider than reading width. */
-export function Page({ children, testID }: { children: ReactNode; testID?: string }) {
+export function Page({ children, testID, footer }: { children: ReactNode; testID?: string; footer?: ReactNode }) {
   const { colors } = useTheme();
   const { edge } = useSpacing();
-  return (
+  const scroll = (
     <ScrollView
       testID={testID}
       style={{ flex: 1, backgroundColor: colors.background.main }}
@@ -284,6 +284,16 @@ export function Page({ children, testID }: { children: ReactNode; testID?: strin
     >
       <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: parts.page.sectionGap }}>{children}</View>
     </ScrollView>
+  );
+  if (!footer) return scroll;
+  // A page's main action stays in view under the scrolling part (owner 2026-12-03: Post is never scrolled away).
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background.main }}>
+      {scroll}
+      <View style={{ borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, paddingHorizontal: edge, paddingVertical: space.md }} testID={testID ? `${testID}-footer` : undefined}>
+        <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: space.sm }}>{footer}</View>
+      </View>
+    </View>
   );
 }
 
