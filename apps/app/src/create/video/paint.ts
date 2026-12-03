@@ -1,4 +1,4 @@
-import { brand, cinema, fusion, themes } from '@yuhshi/tokens';
+import { brand, cinema, fusion, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
 import { drawFinish, drawText } from '../render';
@@ -35,15 +35,70 @@ void main() { vec4 c = texture2D(tex, v); gl_FragColor = vec4(clamp(m * c.rgb + 
 
 export interface MarkDraw {
   username: string | null;
-  /** Both people's country codes on a Yuhshi, e.g. ['NG', 'BR']. */
+  /**
+   * Both people's country codes on a Yuhshi, e.g. ['NG', 'BR']: the person who asked for the Yuhshi first, the person
+   * who accepted second. The bridge runs from the first to the second (owner, 2026-12-03).
+   */
   codes?: string[];
+  /**
+   * The saver's own profile picture for the Creator Label when they show initials (Yuhshi's default): the initials
+   * and their colour. A photo or Yuhshi avatar comes as an image in LogoImages.picture instead.
+   */
+  picture?: { initials: string; hue: string; onHue?: string };
+  /** The saver's own photo or Yuhshi avatar (a same-origin or data address); loaded once into LogoImages.picture. */
+  pictureUri?: string | null;
   rtl: boolean;
   reduced: boolean;
   /** How long the video plays (without the end card): one loop of the mark takes this long. */
   seconds?: number;
 }
 
-export type LogoImages = { light: HTMLImageElement; dark: HTMLImageElement; parts: { wings: HTMLImageElement[]; head: HTMLImageElement; word: HTMLImageElement; dot: HTMLImageElement } };
+export type LogoImages = {
+  light: HTMLImageElement;
+  dark: HTMLImageElement;
+  parts: { wings: HTMLImageElement[]; head: HTMLImageElement; word: HTMLImageElement; dot: HTMLImageElement };
+  /** Country flags for the closing card, by code (flag-icons, MIT, 4:3). A missing flag is left out, never guessed. */
+  flags?: Record<string, HTMLImageElement>;
+  /** The saver's own photo or Yuhshi avatar for the Creator Label, from Yuhshi's own copy (same origin). */
+  picture?: HTMLImageElement;
+};
+
+/** Where the closing card's flags load from: the flag-icons 4:3 set served with the app. */
+export const FLAG_BASE = '/flags/4x3/';
+
+/** Loads the flags the closing card needs; a flag that fails to load is simply not drawn. */
+export async function loadFlags(codes: string[], base = FLAG_BASE): Promise<Record<string, HTMLImageElement>> {
+  const out: Record<string, HTMLImageElement> = {};
+  await Promise.all(
+    [...new Set(codes.map((c) => c.toUpperCase()))].filter((c) => /^[A-Z]{2}$/.test(c)).map(
+      (c) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            out[c] = img;
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = `${base}${c.toLowerCase()}.svg`;
+        }),
+    ),
+  );
+  return out;
+}
+
+/** Loads the saver's own picture for the Creator Label; any failure falls back to their initials, never a blank. */
+export function loadPicture(uri: string | null | undefined): Promise<HTMLImageElement | undefined> {
+  if (!uri) return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    const img = new Image();
+    // Never a picture that would lock the canvas: the mark reads the picture under it to choose light or dark.
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(undefined);
+    img.src = uri;
+  });
+}
+
 
 /** Loads the official full logo files once, and the dark logo's parts for the closing animation. */
 let logos: Promise<LogoImages> | null = null;
@@ -270,7 +325,11 @@ export class FramePainter {
 
   private drawMark(t: number, mark: MarkDraw, images: LogoImages) {
     const { ctx, width: w, height: h } = this;
-    const lines = [mark.username ? `@${mark.username}` : null, mark.codes?.length ? mark.codes.join(' · ') : null].filter((l): l is string => !!l);
+    // Under the logo: the @username; on a Yuhshi, the two flags (asker first) joined by a small bridge, never letters
+    // (owner, 2026-12-03). A video that is only the creator's carries only the @username.
+    const pair = (mark.codes?.length ?? 0) >= 2 && images.flags ? mark.codes!.slice(0, 2).map((c) => images.flags![c.toUpperCase()]) : null;
+    const flagsRow = pair && pair.every(Boolean) ? (pair as HTMLImageElement[]) : null;
+    const lines = [mark.username ? `@${mark.username}` : null, flagsRow ? ' ' : null].filter((l): l is string => !!l);
     const lw = logoWidth(w, h);
     const lh = lw / (images.dark.naturalWidth / images.dark.naturalHeight || 3.79);
     const size = Math.max(12, Math.round(lh * 0.42));
@@ -308,7 +367,45 @@ export class FramePainter {
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.text.primary;
     ctx.shadowBlur = Math.round(size * 0.5);
-    lines.forEach((line, i) => ctx.fillText(line, pose.x, top + lh + size * 1.15 + i * size * 1.3));
+    if (mark.username) ctx.fillText(`@${mark.username}`, pose.x, top + lh + size * 1.15);
+    if (flagsRow) {
+      // Two small flag cards and three amber dots arcing between them, the closing card's bridge in miniature.
+      const fh = size * 0.95;
+      const fw = fh * (4 / 3);
+      const gap = fh * 1.6;
+      const cy = top + lh + size * 0.78 + (mark.username ? size * 1.3 : 0);
+      const order = mark.rtl ? [...flagsRow].reverse() : flagsRow;
+      const xs = [pose.x - gap / 2 - fw / 2, pose.x + gap / 2 + fw / 2];
+      ctx.shadowBlur = Math.round(size * 0.4);
+      order.forEach((img, i) => {
+        const x = xs[i]! - fw / 2;
+        const y = cy - fh / 2;
+        const r = fh * 0.16;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + fw, y, x + fw, y + fh, r);
+        ctx.arcTo(x + fw, y + fh, x, y + fh, r);
+        ctx.arcTo(x, y + fh, x, y, r);
+        ctx.arcTo(x, y, x + fw, y, r);
+        ctx.closePath();
+        ctx.fillStyle = brand.universe;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.clip();
+        ctx.drawImage(img, x, y, fw, fh);
+        ctx.restore();
+      });
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = brand.horizon;
+      [0.25, 0.5, 0.75].forEach((u) => {
+        const x = pose.x - gap / 2 + gap * u;
+        const y = cy - fh * 0.55 * 4 * u * (1 - u);
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1.2, fh * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
     ctx.restore();
     ctx.globalAlpha = 1;
   }
@@ -317,12 +414,12 @@ export class FramePainter {
    * The closing card (owner 2026-12-02): the Yuhshi logo assembles itself. The three wings fly in on curved paths
    * from three sides, the head rises into place like a sun, the wordmark is drawn on from left to right under a
    * sweep of Fusion light and its i-dot drops in last, echoing the head; then the logo takes one breath and the
-   * creator's @username, country codes and yuhshi.com/@username rise beneath it. Timed to the audio logo: the
+   * creator's Creator Label (and on a Yuhshi the two flags) rise beneath it. Timed to the audio logo: the
    * wordmark is written as the voice says "You-she", and the i-dot lands and the logo breathes with the chime. Every part is the official
    * drawing and the last frame is the exact logo. Reduced motion: everything fades in together, nothing moves.
    * `k` runs from 0 to 1 over the closing card's seconds.
    */
-  endCard(k: number, mark: MarkDraw & { address: boolean }, images: LogoImages) {
+  endCard(k: number, mark: MarkDraw, images: LogoImages) {
     const { ctx, width: w, height: h } = this;
     const C = create.mark.endCard;
     const t = k * C.seconds;
@@ -335,7 +432,7 @@ export class FramePainter {
     const unit = lw / LOGO_W;
     const lh = LOGO_H * unit;
     const lx = (w - lw) / 2;
-    // The logo and the lines under it are centred as one group.
+    // The logo keeps its approved place; the creator's lines sit under it by closingSpacing.
     const ly = h / 2 - lh * 1.15;
     const ease = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
     const span = (from: number, dur: number) => (t - from) / dur;
@@ -400,37 +497,315 @@ export class FramePainter {
     }
     part(images.parts.dot, span(1.6, 0.35), { x: 0, y: -260, tilt: 0, scale: 0.5 }, { x: 1169, y: 75 });
     ctx.restore();
-    // The creator's lines rise in close beneath the logo, set like the mark on the video: @username and the codes in
-    // one size, the address smaller.
-    const lines = mark.reduced ? Math.min(1, t / 0.5) : ease(span(2.0, 0.5));
-    if (lines > 0) {
-      ctx.save();
-      ctx.globalAlpha = lines;
-      const rise = mark.reduced ? 0 : (1 - lines) * lh * 0.15;
-      ctx.textAlign = 'center';
-      ctx.fillStyle = themes.dark.text.primary;
-      const size = Math.max(14, Math.round(lh * 0.36));
-      ctx.font = `600 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
-      let y = ly + lh + size * 1.2 + rise;
-      const step = size * 1.25;
-      if (mark.username) {
-        ctx.fillText(`@${mark.username}`, w / 2, y);
-        y += step;
-      }
-      if (mark.codes?.length) {
-        ctx.fillText(mark.codes.join(' · '), w / 2, y);
-        y += step;
-      }
-      if (mark.address && mark.username) {
-        ctx.font = `500 ${Math.round(size * 0.72)}px Figtree, "Noto Sans", sans-serif`;
-        ctx.fillStyle = themes.dark.text.secondary;
-        ctx.fillText(`yuhshi.com/@${mark.username}`, w / 2, y + size * 0.1);
-      }
-      ctx.restore();
+    // Under the logo (owner, 2026-12-03): the saver's Creator Label (profile picture and @username); on a Yuhshi, the
+    // two flags joined by the Yuhshi bridge: a dotted amber arc that a coral spark (the i-dot's coral) crosses from the
+    // asker's flag to the accepter's, landing with one soft ring.
+    const S = closingSpacing(lh, short);
+    const top = ly + lh + S.gapLogo;
+    const both = (mark.codes?.length ?? 0) >= 2 ? mark.codes!.slice(0, 2) : null;
+    // Only the username of the person saving shows, on their own copy (owner, 2026-12-03): on a Yuhshi each person's
+    // saved video carries their own @username; the two people are shown only by their flags, no country names. A video
+    // that is only theirs closes with the logo and their Creator Label alone (owner, 2026-12-03).
+    let rowTop = top;
+    if (mark.username) {
+      this.closingName(t, mark, mark.username, { cx: w / 2, top, height: S.name, maxWidth: w * 0.88, mirror: mark.rtl, ...(images.picture ? { picture: images.picture } : {}) });
+      rowTop = top + S.name + S.gapName;
     }
+    if (both) this.closingBridge(t, mark, both, images.flags ?? {}, { top: rowTop, flag: S.flag, width: w });
     ctx.globalAlpha = 1;
     return this.canvas;
   }
+
+  /**
+   * The Creator Label (owner, 2026-12-03): the saver's own profile picture, exactly as they chose it in Yuhshi (their
+   * photo, their Yuhshi avatar or their initials), in a round frame with a Fusion ring, a thin divider, then their
+   * @username, in a capsule outlined in Fusion light running indigo, violet, teal to amber. The capsule rises in,
+   * its outline draws itself round from the picture, the picture turns in, and the name is written on under the
+   * same Fusion light that wrote the wordmark. The logo is never redrawn.
+   */
+  private closingName(t: number, mark: MarkDraw, username: string, at: { cx: number; top: number; height: number; maxWidth: number; mirror: boolean; picture?: HTMLImageElement; delay?: number }) {
+    const { ctx } = this;
+    const d = at.delay ?? 0;
+    const name = `@${username}`;
+    const P = at.height;
+    let size = P * 0.4;
+    const font = () => `700 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    const inset = P * 0.11;
+    const pic = P - inset * 2;
+    const gap = P * 0.26;
+    const lead = inset + pic + gap * 2;
+    const pad = P * 0.5;
+    ctx.font = font();
+    let nw = ctx.measureText(name).width;
+    if (lead + nw + pad > at.maxWidth) {
+      size *= (at.maxWidth - lead - pad) / nw;
+      ctx.font = font();
+      nw = ctx.measureText(name).width;
+    }
+    // Any username fits (3 to 30 characters): the label's height, picture, divider and place never change; only the
+    // name's size steps down when a long name would pass 88% of the width, and a short name keeps a balanced label.
+    const width = Math.max(lead + nw + pad, P * 3.6);
+    const x = at.cx - width / 2;
+    const y = at.top;
+    const r = P / 2;
+    const reduced = mark.reduced;
+    const rtl = at.mirror;
+    const fade = reduced ? Math.min(1, t / 0.5) : 1;
+    const rise = reduced ? 1 : closingEase((t - 2.0 - d) / 0.4);
+    if (rise <= 0 || fade <= 0) return;
+    const outline = reduced ? 1 : closingEase((t - 2.05 - d) / 0.45);
+    const write = reduced ? 1 : closingEase((t - 2.2 - d) / 0.45);
+    // The name sits centred in the space after the divider.
+    const room = width - lead - pad * 0.6;
+    const nameOffset = Math.max(0, (room - nw) / 2);
+    ctx.save();
+    ctx.globalAlpha = fade * Math.min(1, rise * 1.6);
+    ctx.translate(0, reduced ? 0 : (1 - rise) * P * 0.35);
+    // The outline starts at the picture's end and runs round, so it grows out of the picture.
+    const capsule = () => {
+      ctx.beginPath();
+      if (!rtl) {
+        ctx.moveTo(x, y + r);
+        ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+        ctx.lineTo(x + width - r, y);
+        ctx.arc(x + width - r, y + r, r, Math.PI * 1.5, Math.PI * 2.5);
+        ctx.lineTo(x + r, y + P);
+        ctx.arc(x + r, y + r, r, Math.PI * 0.5, Math.PI);
+      } else {
+        ctx.moveTo(x + width, y + r);
+        ctx.arc(x + width - r, y + r, r, 0, -Math.PI * 0.5, true);
+        ctx.lineTo(x + r, y);
+        ctx.arc(x + r, y + r, r, -Math.PI * 0.5, -Math.PI * 1.5, true);
+        ctx.lineTo(x + width - r, y + P);
+        ctx.arc(x + width - r, y + r, r, Math.PI * 0.5, 0, true);
+      }
+    };
+    capsule();
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fill();
+    const g = ctx.createLinearGradient(x, 0, x + width, 0);
+    const stops = [fusion.indigo, fusion.violet, fusion.teal, brand.horizon];
+    (rtl ? [...stops].reverse() : stops).forEach((c, i) => g.addColorStop(i / 3, c));
+    const length = 2 * (width - 2 * r) + 2 * Math.PI * r;
+    ctx.lineWidth = Math.max(2, P * 0.05);
+    ctx.strokeStyle = g;
+    ctx.setLineDash([length * outline, length]);
+    capsule();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // The profile picture, turning in like a coin, in a thin Fusion ring.
+    const pcx = rtl ? x + width - inset - pic / 2 : x + inset + pic / 2;
+    const pcy = y + P / 2;
+    const turn = reduced ? 1 : closingEase((t - 2.08 - d) / 0.4);
+    if (turn > 0) {
+      ctx.save();
+      ctx.translate(pcx, pcy);
+      ctx.scale(Math.max(0.001, turn), 1);
+      const ring = Math.max(1.5, pic * 0.06);
+      const rg = ctx.createLinearGradient(-pic / 2, -pic / 2, pic / 2, pic / 2);
+      rg.addColorStop(0, fusion.indigo);
+      rg.addColorStop(0.5, fusion.violet);
+      rg.addColorStop(1, fusion.teal);
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(0, 0, pic / 2, 0, Math.PI * 2);
+      ctx.fill();
+      const inner = pic / 2 - ring;
+      ctx.beginPath();
+      ctx.arc(0, 0, inner, 0, Math.PI * 2);
+      ctx.clip();
+      if (at.picture) {
+        // Cover the circle with the middle of the picture, never stretched.
+        const iw = at.picture.naturalWidth || at.picture.width || 1;
+        const ih = at.picture.naturalHeight || at.picture.height || 1;
+        const k = (inner * 2) / Math.min(iw, ih);
+        ctx.drawImage(at.picture, (-iw * k) / 2, (-ih * k) / 2, iw * k, ih * k);
+      } else {
+        // Initials, the Yuhshi default picture: on the person's own colour.
+        const hue = mark.picture?.hue ?? brand.spirit;
+        ctx.fillStyle = hue;
+        ctx.fillRect(-inner, -inner, inner * 2, inner * 2);
+        ctx.fillStyle = mark.picture?.onHue ?? '#FFFFFF';
+        ctx.font = `700 ${inner * 0.95}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((mark.picture?.initials ?? username.slice(0, 1)).toUpperCase(), 0, inner * 0.06);
+      }
+      ctx.restore();
+    }
+    // The thin divider.
+    const dvx = rtl ? x + width - lead + gap : x + lead - gap;
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    const dh = P * 0.46 * Math.min(1, outline * 1.5);
+    ctx.fillRect(dvx - 0.75, pcy - dh / 2, 1.5, dh);
+    // The name, written on from the picture's side; the letters at the writing edge are lit violet to teal.
+    if (write > 0) {
+      const tx0 = rtl ? x + width - lead - nameOffset - nw : x + lead + nameOffset;
+      const edge = rtl ? tx0 + nw * (1 - write) : tx0 + nw * write;
+      const draw = (fill: string | CanvasGradient) => {
+        ctx.font = font();
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.direction = 'ltr';
+        ctx.fillStyle = fill;
+        ctx.fillText(name, tx0, pcy + size * 0.04);
+      };
+      const clip = (a: number, b: number) => {
+        ctx.beginPath();
+        ctx.rect(Math.min(a, b), y, Math.abs(b - a) + 1, P);
+        ctx.clip();
+      };
+      ctx.save();
+      clip(rtl ? tx0 + nw : tx0, edge);
+      draw(themes.dark.text.primary);
+      ctx.restore();
+      if (!reduced && write < 1) {
+        const band = P * 0.9;
+        const from = rtl ? edge + band : edge - band;
+        const lg = ctx.createLinearGradient(from, 0, edge, 0);
+        lg.addColorStop(0, themes.dark.text.primary);
+        lg.addColorStop(0.5, fusion.violet);
+        lg.addColorStop(1, fusion.teal);
+        ctx.save();
+        clip(rtl ? tx0 + nw : tx0, edge);
+        clip(from, edge);
+        draw(lg);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  /** A flag as a small rounded card with a soft light edge, drawn whole (4:3), never cropped or recoloured. */
+  private flagCard(img: HTMLImageElement | undefined, cx: number, cy: number, height: number, flip: number) {
+    if (!img) return;
+    const { ctx } = this;
+    const fw = height * (4 / 3);
+    const r = height * 0.16;
+    ctx.save();
+    ctx.translate(cx, cy);
+    // It turns in like a passport page being opened: only its width changes.
+    ctx.scale(Math.max(0.001, flip), 1);
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(-fw / 2 + r, -height / 2);
+      ctx.arcTo(fw / 2, -height / 2, fw / 2, height / 2, r);
+      ctx.arcTo(fw / 2, height / 2, -fw / 2, height / 2, r);
+      ctx.arcTo(-fw / 2, height / 2, -fw / 2, -height / 2, r);
+      ctx.arcTo(-fw / 2, -height / 2, fw / 2, -height / 2, r);
+      ctx.closePath();
+    };
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = height * 0.25;
+    ctx.shadowOffsetY = height * 0.06;
+    path();
+    ctx.fillStyle = brand.universe;
+    ctx.fill();
+    ctx.shadowColor = 'rgba(0,0,0,0)';
+    ctx.save();
+    path();
+    ctx.clip();
+    ctx.drawImage(img, -fw / 2, -height / 2, fw, height);
+    ctx.restore();
+    path();
+    ctx.lineWidth = Math.max(1, height * 0.035);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * A Yuhshi: the two flags only, no country names (owner, 2026-12-03): the asker's first, the accepter's second, and
+   * the Yuhshi bridge between them.
+   */
+  private closingBridge(t: number, mark: MarkDraw, codes: string[], flags: Record<string, HTMLImageElement>, at: { top: number; flag: number; width: number }) {
+    const { ctx } = this;
+    const w = at.width;
+    const reduced = mark.reduced;
+    // The two flags sit at 30% and 70% across; in right-to-left reading the asker's is on the right.
+    const cxs = [w * 0.3, w * 0.7];
+    if (mark.rtl) cxs.reverse();
+    const fy = at.top + at.flag / 2;
+    codes.forEach((code, i) => {
+      const from = 2.3 + i * 0.1;
+      const p = reduced ? Math.min(1, t / 0.5) : closingEase((t - from) / 0.4);
+      if (p <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p * 1.4);
+      this.flagCard(flags[code.toUpperCase()], cxs[i]!, fy, at.flag, reduced ? 1 : p);
+      ctx.restore();
+    });
+    // The bridge: a dotted amber arc from the asker's flag to the accepter's, then the coral spark crosses it that way.
+    const fw = at.flag * (4 / 3);
+    const x1 = Math.min(...cxs) + fw / 2 + at.flag * 0.22;
+    const x2 = Math.max(...cxs) - fw / 2 - at.flag * 0.22;
+    const lift = at.flag * 0.9;
+    const point = (u: number) => {
+      // A quadratic arc rising to `lift` above the flags' middle.
+      const x = x1 + (x2 - x1) * u;
+      const y = fy - lift * 4 * u * (1 - u);
+      return { x, y };
+    };
+    const draw = reduced ? Math.min(1, t / 0.5) : closingEase((t - 2.42) / 0.3);
+    if (draw <= 0) return;
+    const dots = Math.max(7, Math.round((x2 - x1) / (at.flag * 0.3)));
+    const dr = Math.max(2, at.flag * 0.07);
+    ctx.save();
+    ctx.fillStyle = brand.horizon;
+    for (let i = 0; i <= dots; i++) {
+      const u = i / dots;
+      const shown = reduced ? draw : Math.min(1, Math.max(0, (draw * (dots + 2) - i) / 2));
+      if (shown <= 0) continue;
+      const { x, y } = point(mark.rtl ? 1 - u : u);
+      // The dots are a little smaller towards the ends, so the arc reads as rising and falling.
+      const k = 0.65 + 0.35 * Math.sin(Math.PI * u);
+      ctx.globalAlpha = shown * 0.9;
+      ctx.beginPath();
+      ctx.arc(x, y, dr * k, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    const cross = reduced ? 1 : closingEase((t - 2.5) / 0.35);
+    if (cross <= 0) return;
+    const at2 = point(mark.rtl ? 1 - cross : cross);
+    const sr = at.flag * 0.14;
+    ctx.save();
+    ctx.globalAlpha = reduced ? draw : 1;
+    ctx.shadowColor = brand.pulse;
+    ctx.shadowBlur = reduced ? 0 : sr * 2.5;
+    ctx.fillStyle = brand.pulse;
+    ctx.beginPath();
+    ctx.arc(at2.x, at2.y, sr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // One soft ring where it lands, never repeated.
+    if (!reduced) {
+      const ring = (t - 2.84) / 0.16;
+      if (ring > 0 && ring < 1) {
+        ctx.save();
+        ctx.globalAlpha = 0.6 * (1 - ring);
+        ctx.strokeStyle = brand.pulse;
+        ctx.lineWidth = Math.max(1.5, sr * 0.35);
+        ctx.beginPath();
+        ctx.arc(at2.x, at2.y, sr * (1 + ring * 2.2), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+}
+
+const closingEase = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
+
+/**
+ * The closing card's spacing under the logo (owner, 2026-12-03). The card is laid out like the app on a 360-point
+ * phone, one point being the video's short side ÷ 360, so the gap under the logo is the standard spacing step
+ * `space.lg` (16 points) from the logo's lowest point to the Creator Label (owner: "reduce the gap a little ... apply
+ * the standard spacing"). The label is 0.66 of the logo's height; on a Yuhshi the flags sit 0.45 below it, 0.56 high.
+ */
+export function closingSpacing(lh: number, short: number) {
+  const pt = short / 360;
+  return { gapLogo: space.lg * pt, name: lh * 0.66, gapName: lh * 0.45, flag: lh * 0.56 };
 }
 
 /** The logo's drawing size (viewBox), for placing its parts. */

@@ -45,47 +45,50 @@ describe('the video edit (L27)', () => {
   });
 });
 
-describe('the Yuhshi Sequential Signature V2.0 (owner 2026-12-02)', () => {
+describe('the Yuhshi Sequential Signature V2.0 (owner 2026-12-02 and 2026-12-03)', () => {
   const W = 720;
   const H = 1280;
   const box = (seconds: number) => ({ width: W, height: H, block: { width: 187, height: 90 }, seconds });
 
-  it('uses 2 places up to 15 s, 3 up to 30 s, 6 up to a minute, then six a minute plus the rest', () => {
+  it('uses 2 places up to 30 s, 3 up to a minute, then 3 a minute plus 2 or 3 for the rest (owner 2026-12-03)', () => {
     const count = (s: number) => places(s).length;
-    expect([count(5), count(8), count(15), count(16), count(25), count(30), count(31), count(45), count(60)]).toEqual([2, 2, 2, 3, 3, 3, 6, 6, 6]);
-    expect([count(75), count(90), count(120), count(135), count(150), count(180), count(600)]).toEqual([8, 9, 12, 14, 15, 18, 60]);
-    expect(places(60)).toEqual(['bottom-left', 'middle-right', 'top-right', 'top-left', 'middle-left', 'bottom-right']);
+    expect([count(5), count(15), count(30), count(31), count(45), count(60)]).toEqual([2, 2, 2, 3, 3, 3]);
+    expect([count(75), count(90), count(91), count(120), count(135), count(150), count(151), count(180), count(600)]).toEqual([5, 5, 6, 6, 8, 8, 9, 9, 30]);
+    expect(places(120)).toEqual(['bottom-left', 'middle-right', 'top-right', 'top-left', 'middle-left', 'bottom-right']);
     // The order keeps going round the six.
-    expect(places(75).slice(6)).toEqual(['bottom-left', 'middle-right']);
-    // Each full minute is 10 s a place; what is left over shares its own time equally.
-    const t = slots(75);
-    expect(t[5]).toMatchObject({ start: 50, end: 60 });
-    expect(t[6]).toMatchObject({ start: 60, end: 67.5 });
-    expect(t[7]).toMatchObject({ start: 67.5, end: 75 });
+    expect(places(150).slice(6)).toEqual(['bottom-left', 'middle-right']);
+    expect(places(90)).toEqual(['bottom-left', 'middle-right', 'top-right', 'top-left', 'middle-left']);
+    // The video's time is shared equally: from 30 s up, never less than 10 s a place nor more than 20 s.
+    expect(slots(90).map((x) => x.end - x.start)).toEqual([18, 18, 18, 18, 18]);
     expect(slots(8).map((x) => x.end - x.start)).toEqual([4, 4]);
-    expect(slots(30).map((x) => x.end - x.start)).toEqual([10, 10, 10]);
+    for (let s = 30; s <= 600; s += 1) {
+      const each = s / count(s);
+      expect(each).toBeGreaterThanOrEqual(10);
+      expect(each).toBeLessThanOrEqual(20 + 1e-9);
+    }
   });
 
   it('is at bottom left, then middle right, then top right', () => {
-    const b = box(30);
-    const one = signaturePose(5, b);
-    const two = signaturePose(15, b);
-    const three = signaturePose(25, b);
+    const b = box(60);
+    const one = signaturePose(10, b);
+    const two = signaturePose(30, b);
+    const three = signaturePose(50, b);
     expect(one.x).toBeLessThan(W / 2);
     expect(one.y).toBeGreaterThan(H * 0.8);
     expect(two.x).toBeGreaterThan(W / 2);
     expect(two.y).toBe(H / 2);
     expect(three.x).toBe(two.x);
     expect(three.y).toBeLessThan(H * 0.2);
-    // A 45 s video carries on round: top left, middle left, bottom right.
-    const later = [37, 30 + 7.5 + 7, 45 - 1].map((x) => signaturePose(x, box(45)));
+    // A 2 minute video carries on round: top left, middle left, bottom right.
+    const later = [70, 90, 110].map((x) => signaturePose(x, box(120)));
     expect(later[0]!.x).toBeLessThan(W / 2);
     expect(later[2]!.x).toBeGreaterThan(W / 2);
     expect(later[2]!.y).toBeGreaterThan(H * 0.8);
   });
 
   it('fades out over 400 ms, is invisible for 150 ms and fades in over 500 ms, never sliding', () => {
-    const b = box(30);
+    // 20 s: two places of 10 s, so the change is at 10 s.
+    const b = box(20);
     expect(signaturePose(0, b).opacity).toBe(0);
     expect(signaturePose(0.25, b).opacity).toBeCloseTo(0.5);
     expect(signaturePose(9.5, b).opacity).toBe(1);
@@ -97,7 +100,7 @@ describe('the Yuhshi Sequential Signature V2.0 (owner 2026-12-02)', () => {
     expect(signaturePose(9.8, b).x).toBe(signaturePose(5, b).x);
     expect(signaturePose(10.4, b).x).toBe(signaturePose(15, b).x);
     // No fade out at the end of the last place: the closing card follows.
-    expect(signaturePose(29.9, b).opacity).toBe(1);
+    expect(signaturePose(19.9, b).opacity).toBe(1);
   });
 
   it('stays inside the picture on every shape', () => {

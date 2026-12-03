@@ -2,12 +2,13 @@ import { create } from '@yuhshi/registers';
 
 /**
  * The Yuhshi Sequential Signature on saved videos (owner 2026-12-02 and 2026-12-03): the full logo shows in one place
- * at a time and moves by fading, never sliding. Every full minute uses six places in order (bottom left, middle right,
- * top right, top left, middle left, bottom right), 10 seconds each. What is left over uses 2 places up to 15 seconds,
- * 3 up to 30 and 6 up to a minute, sharing its time equally; the order keeps going round the six. So 8 s is 2
- * places, 25 s is 3, 45 s is 6, 1:15 is 6 + 2, 1:30 is 6 + 3 and 2:00 is 6 + 6. The video's length never counts the
- * closing card. At every change it fades out over 400 ms, stays invisible for 150 ms and fades in over 500 ms at
- * the next place; it fades in over 500 ms at the very start. Never more than one at a time.
+ * at a time and moves by fading, never sliding. A video gets 3 places for every full minute, then 2 more for up to
+ * 30 seconds left over or 3 more for over 30 seconds: so up to 30 s is 2 places, up to 1:00 is 3, up to 1:30 is 5,
+ * up to 2:00 is 6 and up to 2:30 is 8. The places follow the order bottom left, middle right, top right, top left,
+ * middle left, bottom right and keep going round it. The video's time is shared equally between its places, so the
+ * logo rests about 10 to 20 seconds in each (six places a minute was too quick and distracting). The video's length
+ * never counts the closing card. At every change it fades out over 400 ms, stays invisible for 150 ms and fades in
+ * over 500 ms at the next place; it fades in over 500 ms at the very start. Never more than one at a time.
  */
 const S = create.mark.signature;
 
@@ -33,23 +34,26 @@ export interface SignatureBox {
 
 export type Slot = { place: Place; start: number; end: number };
 
-/** Every place the logo takes in a video of this length, with when it is there. */
-export function slots(seconds: number): Slot[] {
+/** How many places the logo takes in a video of this length. */
+export function placeCount(seconds: number): number {
   const minute = S.minuteSeconds;
-  const out: Slot[] = [];
-  const add = (count: number, from: number, length: number) => {
-    for (let i = 0; i < count; i++) {
-      out.push({ place: S.cycle[out.length % S.cycle.length] as Place, start: from + (i * length) / count, end: from + ((i + 1) * length) / count });
-    }
-  };
-  // Full minutes first (a video of exactly one or two minutes is all full minutes), then what is left over.
-  let full = Math.floor(seconds / minute);
+  const full = Math.floor(seconds / minute + 1e-9);
   let rest = seconds - full * minute;
-  if (rest < 1e-6 && full > 0) rest = 0;
-  if (full === 0 && rest === 0) return [{ place: S.cycle[0] as Place, start: 0, end: 0 }];
-  for (let m = 0; m < full; m++) add(S.cycle.length, m * minute, minute);
-  if (rest > 0) add(S.remainder.find((r) => rest <= r.upToSeconds + 1e-6)!.places, full * minute, rest);
-  return out;
+  if (rest < 1e-6) rest = 0;
+  if (full === 0 && rest === 0) return 1;
+  const extra = rest > 0 ? S.remainder.find((r) => rest <= r.upToSeconds + 1e-6)!.places : 0;
+  return full * S.placesPerMinute + extra;
+}
+
+/** Every place the logo takes in a video of this length, with when it is there: the time is shared equally. */
+export function slots(seconds: number): Slot[] {
+  if (seconds <= 0) return [{ place: S.cycle[0] as Place, start: 0, end: 0 }];
+  const count = placeCount(seconds);
+  return Array.from({ length: count }, (_, i) => ({
+    place: S.cycle[i % S.cycle.length] as Place,
+    start: (i * seconds) / count,
+    end: ((i + 1) * seconds) / count,
+  }));
 }
 
 /** The places for a video of this length, in order. */

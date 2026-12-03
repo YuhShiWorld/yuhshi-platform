@@ -9,7 +9,9 @@ export interface SaveVideoRequest {
   username: string | null;
   codes?: string[];
   rtl: boolean;
-  address?: boolean;
+  /** The saver's own profile picture for the Creator Label: photo or Yuhshi avatar address, else initials. */
+  pictureUri?: string | null;
+  picture?: { initials: string; hue: string; onHue?: string };
   lite: boolean;
   onProgress?: (k: number) => void;
 }
