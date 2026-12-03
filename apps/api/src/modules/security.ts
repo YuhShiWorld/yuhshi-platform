@@ -37,6 +37,7 @@ type Purpose = 'sign-in' | 'add-contact' | 'confirm' | 'recover';
 
 interface UserRow {
   id: string;
+  country: string | null;
   email: string | null;
   email_confirmed_at: string | null;
   phone_hash: string | null;
@@ -69,6 +70,14 @@ const event = async (db: Db, userId: string, type: string, payload: Record<strin
     payload,
   } as never);
 
+/** No text-message partner could send a code (none switched on for the country, or every one refused). */
+export class TextUnavailable extends Error {
+  readonly statusCode = 503;
+  constructor(readonly cause: unknown) {
+    super('No text-message partner could send the code.');
+  }
+}
+
 /**
  * Sends a 6-digit code (Sign-Up and Sign-In Framework, decision B and C). Email codes come in the same email as the
  * sign-in link; text codes are at most 3 a day per number. Only hashes of the code and of where it went are kept.
@@ -100,7 +109,13 @@ export async function issueCode(
     recover: 'to get back into your Yuhshi account',
   };
   if (input.channel === 'phone') {
-    await ctx.providers.textMessages.send({ to: input.target, purpose: 'sign-in-code', text: `${code} is your Yuhshi code ${why[input.purpose]}. It works for ${minutes} minutes. Never share it: Yuhshi never asks for it.` });
+    try {
+      await ctx.providers.textMessages.send({ to: input.target, purpose: 'sign-in-code', text: `${code} is your Yuhshi code ${why[input.purpose]}. It works for ${minutes} minutes. Never share it: Yuhshi never asks for it.` });
+    } catch (err) {
+      // No partner could send it: the code is removed, so nothing waits for a message that never came.
+      await ctx.db.query('DELETE FROM sign_in_codes WHERE id = $1', [id]);
+      throw new TextUnavailable(err);
+    }
   } else {
     const link = input.linkToken ? `\n\nOr open this link within ${minutes} minutes:\n${appOrigin(ctx.siteOrigin)}/signin#token=${input.linkToken}` : '';
     await ctx.providers.email.send({

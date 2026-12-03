@@ -72,7 +72,8 @@ export function identityModule(ctx: AppContext) {
       if (owner?.email && owner.email_confirmed_at) codeId = await sendLink(owner.email, safeNext(req.body?.next), req.body?.shared === true);
       else if (owner?.phone_sealed && owner.phone_confirmed_at) {
         const phone = await unseal(ctx.vault, owner.phone_sealed);
-        const sent = phone ? await issueCode(ctx, { purpose: 'sign-in', channel: 'phone', target: phone, userId: null, next: safeNext(req.body?.next), shared: req.body?.shared === true }) : null;
+        // A text that could not be sent answers like an unknown username, so nothing about the account shows.
+        const sent = phone ? await issueCode(ctx, { purpose: 'sign-in', channel: 'phone', target: phone, userId: null, next: safeNext(req.body?.next), shared: req.body?.shared === true }).catch(() => null) : null;
         codeId = sent && 'id' in sent ? sent.id : null;
         channel = 'phone';
       }

@@ -20,7 +20,7 @@ interface Wait { id: string; secret: string; method: Way; readyAt?: string | nul
 const MAX = 440;
 
 export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean; onSignedIn: (d: SignedInData) => void; onOtherDevice: () => void }) {
-  const { w, session, platform, snap } = useApp();
+  const { w, session, platform, snap, country } = useApp();
   const offline = snap.connection === 'offline';
   const [way, setWay] = useState<Way>('code');
   const [who, setWho] = useState('');
@@ -69,7 +69,7 @@ export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean
     if (!who.trim()) return setError(w.t('device.whoMissing'));
     setBusy('start');
     setError(undefined);
-    const r = await session.api.post<{ id: string; secret: string; readyAt?: string; url?: string | null; emailCodeId?: string; phoneCodeId?: string }>('/v1/recover/start', { identifier: who, method: way });
+    const r = await session.api.post<{ id: string; secret: string; readyAt?: string; url?: string | null; emailCodeId?: string; phoneCodeId?: string }>('/v1/recover/start', { identifier: who, method: way, ...(country ? { country } : {}) });
     setBusy(null);
     if (!r.ok) return failed(r);
     keep({ id: r.data.id, secret: r.data.secret, method: way, readyAt: r.data.readyAt ?? null, ...(r.data.emailCodeId ? { emailCodeId: r.data.emailCodeId, phoneCodeId: r.data.phoneCodeId } : {}) });

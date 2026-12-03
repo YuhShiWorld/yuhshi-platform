@@ -47,6 +47,7 @@ export const NEXT_WORDS: Record<NextStep, string> = {
 export const ROLE_WORDS: Record<string, string> = {
   'age-check': 'Age check',
   'seller-check': 'Seller check',
+  'identity-check': 'ID check to get back in',
   payments: 'Payments',
   payouts: 'Payouts',
   'local-payment-methods': 'Local ways to pay',

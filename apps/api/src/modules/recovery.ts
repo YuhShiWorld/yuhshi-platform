@@ -5,6 +5,9 @@ import { appOrigin, cleanDeviceName, hashToken, randomToken, requireSession } fr
 import { fail, type AppContext } from '../server';
 import { SECURITY, cleanCode, codeHash, requireConfirmed, requireNotRestricted, sameHash, sixDigits, waitLeft, waitWords, wrongTry, rightTry } from '../sign-in';
 import { accountPhone, findAccount, issueCode, signedIn, takeCode } from './security';
+import { IdentityCheckError } from '@yuhshi/providers';
+import { callbackPath, NoPartner, smilePartner } from '../partners';
+import { seal, unseal } from '../seal';
 
 type Method = 'backup-code' | 'recovery-code' | 'passport-friends' | 'email-and-phone-codes' | 'id-check';
 
@@ -80,9 +83,16 @@ export function recoveryModule(ctx: AppContext) {
     });
 
     // The ways that wait: Passport Friends, email and phone codes together, or an ID check.
-    app.post<{ Body: { identifier?: unknown; method?: unknown } }>('/v1/recover/start', async (req, reply) => {
+    app.post<{ Body: { identifier?: unknown; method?: unknown; country?: unknown } }>('/v1/recover/start', async (req, reply) => {
       const method = req.body?.method;
       if (method !== 'passport-friends' && method !== 'email-and-phone-codes' && method !== 'id-check') return fail(reply, 'invalid', 'Choose a way to get back in.', { field: 'method' });
+      // Whether the ID check is offered depends only on the country chosen on this device, never on the account, so
+      // the answer says nothing about whether an account exists.
+      if (method === 'id-check') {
+        const here = typeof req.body?.country === 'string' && /^[A-Za-z]{2}$/.test(req.body.country) ? req.body.country.toUpperCase() : null;
+        const partner = ctx.providers.identityCheck;
+        if (!partner || (partner.available && !(await partner.available(here)))) return fail(reply, 'unavailable', 'The ID check is not available in your country yet. Try another way back in.');
+      }
       const found = await findAccount(ctx, req.body?.identifier);
       const now = ctx.now();
       if (!found) return reply.status(202).send({ ok: true, ...decoy(), method, status: method === 'passport-friends' ? 'waiting-approvals' : 'waiting-codes' });
@@ -99,18 +109,31 @@ export function recoveryModule(ctx: AppContext) {
         if (!phone || !u.email || !u.email_confirmed_at) return reply.status(202).send({ ok: true, ...decoy(), method, status: 'waiting-codes' });
         const r = await startRequest(u.id, method, 'waiting', null);
         const e = await issueCode(ctx, { purpose: 'recover', channel: 'email', target: u.email, userId: u.id });
-        const p = await issueCode(ctx, { purpose: 'recover', channel: 'phone', target: phone, userId: u.id });
+        // A text that could not be sent answers like an unknown account (no partner here says nothing about the person).
+        const p = await issueCode(ctx, { purpose: 'recover', channel: 'phone', target: phone, userId: u.id }).catch(() => null);
+        if (!p) {
+          await ctx.db.query("UPDATE recovery_requests SET status = 'cancelled', ended_at = $2 WHERE id = $1", [r.id, ctx.now().toISOString()]);
+          return reply.status(202).send({ ok: true, ...decoy(), method, status: 'waiting-codes' });
+        }
         if ('limit' in e || 'limit' in p) return fail(reply, 'rateLimited', 'Too many codes for now. Try again tomorrow, or try another way.');
         return reply.status(202).send({ ok: true, ...r, method, status: 'waiting-codes', emailCodeId: e.id, phoneCodeId: p.id });
       }
       // ID check through the identity partner: only yes or no comes back, compared with the account's real name.
-      const partner = ctx.providers.identityCheck;
-      if (!partner) return fail(reply, 'unavailable', 'The ID check is not available yet. Try another way.');
+      const partner = ctx.providers.identityCheck!;
       const realName = (await ctx.db.query<{ real_name: string | null }>('SELECT real_name FROM users WHERE id = $1', [u.id]))[0]?.real_name;
       if (!realName) return reply.status(202).send({ ok: true, ...decoy(), method, status: 'id-check', url: null });
       const r = await startRequest(u.id, method, 'waiting', null);
-      const started = await partner.start({ requestId: r.id, realName, returnUrl: `${appOrigin(ctx.siteOrigin)}/recover#id=${r.id}` });
-      await ctx.db.query('UPDATE recovery_requests SET partner_ref = $2 WHERE id = $1', [r.id, started.ref]);
+      let started: { ref: string; url: string };
+      try {
+        started = await partner.start({ requestId: r.id, realName, returnUrl: `${appOrigin(ctx.siteOrigin)}/recover#id=${r.id}`, country: u.country ?? null });
+      } catch (err) {
+        if (!(err instanceof NoPartner || err instanceof IdentityCheckError)) throw err;
+        // The same answer an unknown account gets, so a partner gap in the account's own country reveals nothing.
+        await ctx.db.query("UPDATE recovery_requests SET status = 'cancelled', ended_at = $2 WHERE id = $1", [r.id, ctx.now().toISOString()]);
+        return reply.status(202).send({ ok: true, ...decoy(), method, status: 'id-check', url: null });
+      }
+      // The partner's reference can hold a session token, so it is kept sealed (G5).
+      await ctx.db.query('UPDATE recovery_requests SET partner_ref = $2 WHERE id = $1', [r.id, await seal(ctx.vault, started.ref)]);
       return reply.status(202).send({ ok: true, ...r, method, status: 'id-check', url: started.url, readyAt: new Date(now.getTime() + waitHours('id-check') * 3600_000).toISOString() });
     });
 
@@ -137,14 +160,32 @@ export function recoveryModule(ctx: AppContext) {
 
     async function refreshIdCheck(r: RequestRow) {
       if (r.method !== 'id-check' || r.ready_at || r.status !== 'waiting' || !r.partner_ref) return;
-      const outcome = await ctx.providers.identityCheck?.outcome(r.partner_ref);
+      const realName = (await ctx.db.query<{ real_name: string | null }>('SELECT real_name FROM users WHERE id = $1', [r.user_id]))[0]?.real_name ?? '';
+      const ref = await unseal(ctx.vault, r.partner_ref);
+      const outcome = r.partner_outcome ?? (ref ? await ctx.providers.identityCheck?.outcome(ref, realName) : 'failed');
       if (outcome === 'match') {
         // Yes: the person matches the account. Only that yes is kept, then 72 hours from the request.
-        await ctx.db.query('UPDATE recovery_requests SET ready_at = $2, partner_ref = NULL WHERE id = $1', [r.id, new Date(new Date(r.created_at).getTime() + waitHours('id-check') * 3600_000).toISOString()]);
+        await ctx.db.query('UPDATE recovery_requests SET ready_at = $2, partner_ref = NULL, partner_outcome = NULL WHERE id = $1', [r.id, new Date(new Date(r.created_at).getTime() + waitHours('id-check') * 3600_000).toISOString()]);
       } else if (outcome === 'no-match' || outcome === 'failed') {
-        await ctx.db.query("UPDATE recovery_requests SET status = 'refused', ended_at = $2, partner_ref = NULL WHERE id = $1", [r.id, ctx.now().toISOString()]);
+        await ctx.db.query("UPDATE recovery_requests SET status = 'refused', ended_at = $2, partner_ref = NULL, partner_outcome = NULL WHERE id = $1", [r.id, ctx.now().toISOString()]);
       }
     }
+
+    // Smile ID sends each result to Yuhshi's callback. Only a signed callback counts; the name on the ID is compared
+    // with the account's real name here and dropped, and only yes or no is kept until the request is checked.
+    app.post<{ Body: Record<string, unknown> }>(callbackPath('smile-id'), async (req, reply) => {
+      const smile = await smilePartner({ db: ctx.db, vault: ctx.vault, environment: ctx.environment, fetch: ctx.fetch, siteOrigin: ctx.siteOrigin });
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      if (!smile) return reply.status(404).send({ ok: false });
+      if (!(await smile.verifyCallback(body))) return reply.status(401).send({ ok: false });
+      const id = smile.callbackRef(body);
+      const r = id ? (await ctx.db.query<RequestRow>("SELECT * FROM recovery_requests WHERE id = $1 AND method = 'id-check' AND status = 'waiting'", [id]))[0] : undefined;
+      // Unknown or finished requests are acknowledged and ignored, so the partner does not keep retrying.
+      if (!r) return reply.send({ ok: true });
+      const realName = (await ctx.db.query<{ real_name: string | null }>('SELECT real_name FROM users WHERE id = $1', [r.user_id]))[0]?.real_name ?? '';
+      await ctx.db.query('UPDATE recovery_requests SET partner_outcome = $2 WHERE id = $1', [r.id, smile.callbackOutcome(body, realName)]);
+      return reply.send({ ok: true });
+    });
 
     app.post<{ Body: { id?: unknown; secret?: unknown; deviceName?: unknown; cookie?: unknown } }>('/v1/recover/finish', async (req, reply) => {
       const now = ctx.now();
@@ -365,6 +406,7 @@ interface RequestRow {
   secret_hash: string;
   ready_at: string | null;
   partner_ref: string | null;
+  partner_outcome: 'match' | 'no-match' | 'failed' | null;
   approvals: string[];
   created_at: string;
 }

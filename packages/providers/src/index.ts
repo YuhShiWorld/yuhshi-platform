@@ -7,6 +7,8 @@ export * from './connection-tests';
 export * from './files';
 export * from './image-scan';
 export * from './identity';
+export * from './text-partners';
+export * from './identity-partners';
 
 import type { EmailProvider } from './email';
 import type { AgeCheckProvider } from './age';

@@ -25,7 +25,8 @@
    "id": "incode",
    "name": "Incode",
    "roles": [
-    "age-check"
+    "age-check",
+    "identity-check"
    ],
    "status": "chosen",
    "countries": [
@@ -230,6 +231,18 @@
      "id": "clientId",
      "label": "Client ID",
      "secret": false
+    },
+    {
+     "id": "baseUrl",
+     "label": "API base URL",
+     "secret": false,
+     "hint": "From Incode for your region, e.g. https://demo-api.incodesmile.com"
+    },
+    {
+     "id": "flowId",
+     "label": "Flow ID",
+     "secret": false,
+     "hint": "The ID and selfie flow made for Yuhshi on the Incode dashboard"
     }
    ],
    "fieldsConfirmed": false,
@@ -245,7 +258,8 @@
    "name": "Smile ID",
    "roles": [
     "age-check",
-    "seller-check"
+    "seller-check",
+    "identity-check"
    ],
    "status": "chosen",
    "countries": [
@@ -323,7 +337,36 @@
    "apply": "https://usesmileid.com/pricing",
    "docs": "https://docs.usesmileid.com",
    "test": "manual",
-   "coverage": "listed"
+   "coverage": "listed",
+   "identityCheck": {
+    "idTypes": [
+     {
+      "country": "NG",
+      "id_type": "NIN_V2",
+      "verification_method": "biometric_kyc"
+     },
+     {
+      "country": "NG",
+      "id_type": "PASSPORT",
+      "verification_method": "doc_verification"
+     },
+     {
+      "country": "ZA",
+      "id_type": "NATIONAL_ID",
+      "verification_method": "biometric_kyc"
+     },
+     {
+      "country": "ZA",
+      "id_type": "PASSPORT",
+      "verification_method": "doc_verification"
+     }
+    ],
+    "passCodes": [
+     "1020",
+     "0810"
+    ],
+    "confirm": "ID types and passing result codes (1020 Biometric KYC exact match, 0810 document verified) to be confirmed in the Smile ID sandbox before live; the Connections test before live covers it."
+   }
   },
   {
    "id": "dlocal",
