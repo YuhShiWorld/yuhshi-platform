@@ -11,6 +11,7 @@ import { useApp } from '../context';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
+import { StageHost } from '../stage';
 import { VideoEditorHost } from '../create/video/host';
 import { ConnectionBanner, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { TabHome } from './TabHome';
@@ -164,7 +165,8 @@ export function Shell() {
   // While the photo editor is open, it is the whole screen: the tabs step aside so nothing behind it can be reached.
   const [editingPhoto, setEditingPhoto] = useState(false);
   const [editingVideo, setEditingVideo] = useState(false);
-  const editing = editingPhoto || editingVideo;
+  const [staged, setStaged] = useState(false);
+  const editing = editingPhoto || editingVideo || staged;
   const openJump = useCallback(() => setJumping(true), []);
   useJumpKeys(openJump);
   const visited = useRef(new Set<Tab>([state.tab]));
@@ -274,7 +276,7 @@ export function Shell() {
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: colors.background.main }}>
       {editing ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} />}
-      <View style={{ flex: 1 }} accessibilityRole="main" role="main">
+      <View style={{ flex: 1 }} accessibilityRole="main" role="main" aria-hidden={staged}>
         {notFound ? <NotFound onHome={() => chooseTab('world')} onBack={() => { setNotFound(false); }} /> : null}
         {TABS.filter((t) => visited.current.has(t)).map(frame)}
         {jumping ? (
@@ -291,6 +293,7 @@ export function Shell() {
         ) : null}
       </View>
       {/* The photo and video editors cover the whole app, tab bar included, until Done or Cancel. */}
+      <StageHost onOpen={setStaged} />
       <EditorHost onOpen={setEditingPhoto} />
       <VideoEditorHost onOpen={setEditingVideo} />
     </View>

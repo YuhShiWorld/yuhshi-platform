@@ -159,3 +159,13 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Music losing what makes it music | Creators | "Mainly music" on posting keeps the moment-to-moment part off; the overall turn-down still applies |
 | A saved or shared file blasting on another app | Viewers outside Yuhshi | Saved and shared files are turned down to -14 LUFS in the file; the audio logo sits 2 LU under the video, between -26 and -17 LUFS |
 | A person who needs the full dynamics | Members | The moment-to-moment part can be turned off in Settings > Videos; the creator's own file is never changed for playback |
+
+## Safety risk assessment (S1): Premium Fusion player (owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Endless watching | Viewers | Sets still end; Next is a tap, never automatic; the end card offers a stop and, late at night, says so kindly |
+| Safety hidden behind fading controls | Viewers | Report is always one tap away in More; Leave is always on screen; every action is a labelled button, never a gesture alone |
+| Words unreadable over bright video | Viewers, low vision | Scrims over the top and bottom (contrast guard); the stage is always in the dark theme; glass turns solid on Lite |
+| Reactions turning into popularity | Creators | Reactions stay private; the stamp shows only to the person who reacted; no counts anywhere on the player |
+| Motion sickness | Viewers | The stamp only scales when motion is allowed; with reduced motion it simply appears |
