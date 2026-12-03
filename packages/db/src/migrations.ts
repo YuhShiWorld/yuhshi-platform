@@ -693,7 +693,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
   },
 
   {
-    id: '025_sign_in_security',
+    id: '027_sign_in_security',
     sql: `
       -- Sign-Up and Sign-In Framework (owner, 2026-12-03). Email or phone, each confirmed with a 6-digit code; the other
       -- asked as a second way back in (Do later allowed). Phone numbers are sealed (AES-GCM, key in the vault) and found
