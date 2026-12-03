@@ -271,7 +271,8 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     const v = (await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/voice`, headers: auth(ama.sessionToken), payload: { data: webm } })).json();
     expect(v).toMatchObject({ ok: true, id: expect.stringMatching(/^med_/) });
     expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', voice: v.id })).toMatchObject({ state: 'delivered' });
-    expect((await mine(ana.sessionToken))[0]!.turns[0].voice).toEqual({ id: v.id });
+    // A voice note that can't be decoded is simply not turned down (Even volume).
+    expect((await mine(ana.sessionToken))[0]!.turns[0].voice).toEqual({ id: v.id, loudness: null });
     const got = await app.inject({ url: `/v1/exchanges/${a}/voice/${v.id}`, headers: auth(ana.sessionToken) });
     expect(got.headers['content-type']).toBe('audio/webm');
     clock = new Date(clock.getTime() + 91 * 24 * 3600_000);
