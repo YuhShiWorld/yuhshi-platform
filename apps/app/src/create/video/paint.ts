@@ -1,4 +1,4 @@
-import { brand, fusion, themes } from '@yuhshi/tokens';
+import { brand, fusion, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
 import { drawFinish, drawText } from '../render';
@@ -371,7 +371,7 @@ export class FramePainter {
     // Under the logo (owner, 2026-12-03): the saver's Creator Label (profile picture and @username); on a Yuhshi, the
     // two flags joined by the Yuhshi bridge: a dotted amber arc that a coral spark (the i-dot's coral) crosses from the
     // asker's flag to the accepter's, landing with one soft ring.
-    const S = closingSpacing(lh);
+    const S = closingSpacing(lh, short);
     const top = ly + lh + S.gapLogo;
     const both = (mark.codes?.length ?? 0) >= 2 ? mark.codes!.slice(0, 2) : null;
     // Only the username of the person saving shows, on their own copy (owner, 2026-12-03): on a Yuhshi each person's
@@ -669,12 +669,14 @@ export class FramePainter {
 const closingEase = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
 
 /**
- * The closing card's spacing under the logo, in shares of the logo's height (owner, 2026-12-03): the @username sits
- * in its Creator Label 0.4 below the logo, the label 0.66 high; on a Yuhshi the flags sit 0.45 below
- * it, 0.56 high.
+ * The closing card's spacing under the logo (owner, 2026-12-03). The card is laid out like the app on a 360-point
+ * phone, one point being the video's short side ÷ 360, so the gap under the logo is the standard spacing step
+ * `space.lg` (16 points) from the logo's lowest point to the Creator Label (owner: "reduce the gap a little ... apply
+ * the standard spacing"). The label is 0.66 of the logo's height; on a Yuhshi the flags sit 0.45 below it, 0.56 high.
  */
-export function closingSpacing(lh: number) {
-  return { gapLogo: lh * 0.4, name: lh * 0.66, gapName: lh * 0.45, flag: lh * 0.56 };
+export function closingSpacing(lh: number, short: number) {
+  const pt = short / 360;
+  return { gapLogo: space.lg * pt, name: lh * 0.66, gapName: lh * 0.45, flag: lh * 0.56 };
 }
 
 /** The logo's drawing size (viewBox), for placing its parts. */
