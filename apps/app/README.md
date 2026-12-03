@@ -169,3 +169,12 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 | Words unreadable over bright video | Viewers, low vision | Scrims over the top and bottom (contrast guard); the stage is always in the dark theme; glass turns solid on Lite |
 | Reactions turning into popularity | Creators | Reactions stay private; the stamp shows only to the person who reacted; no counts anywhere on the player |
 | Motion sickness | Viewers | The stamp only scales when motion is allowed; with reduced motion it simply appears |
+
+## Safety risk assessment (S1): player controls, quick actions and ambient glow (owner 2026-12-03)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A gesture-only action people can't find or perform | Viewers using a screen reader, keyboard or one hand | Every control is a labelled button: Playback controls and Sound in the top bar; the press-and-hold radial repeats More, which always has the list; where the circle does not fit, holding opens the list |
+| Pocket or child taps changing things | Viewers | Lock leaves a single Unlock button; nothing else responds |
+| Ambient glow revealing anything | Viewers | Colours are read from a tiny 8×8 copy on the device once a second and never kept or sent; off on Lite; no glow if the frame can't be read |
+| Speed changes making voices hard to follow | Viewers | Pitch is kept at every speed; the speed resets with each video |

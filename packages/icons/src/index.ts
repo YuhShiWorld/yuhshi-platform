@@ -68,6 +68,14 @@ export type IconName =
   | 'edit'
   | 'delete'
   | 'filter'
+  | 'play'
+  | 'pause'
+  | 'sound'
+  | 'sound-off'
+  | 'speed'
+  | 'picture-in-picture'
+  | 'skip-back'
+  | 'skip-forward'
   ;
 
 export interface IconEntry { group: string; svg: string; active?: string; mirrorInRtl: boolean }
@@ -406,6 +414,46 @@ export const icons: Record<IconName, IconEntry> = {
   "filter": {
     "group": "ui",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Filter\"><title>Filter</title><path d=\"M4 5.5h16l-6 7.5v5.5l-4 2v-7.5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "play": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Play\"><title>Play</title><path d=\"M7.5 5.5v13l10.5-6.5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "pause": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Pause\"><title>Pause</title><path d=\"M8.5 5.5v13M15.5 5.5v13\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sound": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sound\"><title>Sound</title><path d=\"M4 9.5h3.5L12 5.5v13l-4.5-4H4z\"/><path d=\"M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sound-off": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sound off\"><title>Sound off</title><path d=\"M4 9.5h3.5L12 5.5v13l-4.5-4H4z\"/><path d=\"M16 9.5l5 5M21 9.5l-5 5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "speed": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Speed\"><title>Speed</title><path d=\"M4.5 17.5a8 8 0 1 1 15 0\"/><path d=\"M12 14l4-4.5\"/><circle cx=\"12\" cy=\"14\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "picture-in-picture": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Picture in picture\"><title>Picture in picture</title><path d=\"M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z\"/><path d=\"M13 11.5h5v4h-5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "skip-back": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Skip back\"><title>Skip back</title><path d=\"M6.2 8A7 7 0 1 1 5 12\"/><path d=\"M5.5 4.5V8.5h4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "skip-forward": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Skip forward\"><title>Skip forward</title><path d=\"M17.8 8A7 7 0 1 0 19 12\"/><path d=\"M18.5 4.5V8.5h-4\"/></svg>",
     "mirrorInRtl": false
   }
 };

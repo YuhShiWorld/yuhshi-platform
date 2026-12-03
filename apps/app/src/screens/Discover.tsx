@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, Platform, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Platform, Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -11,6 +11,7 @@ import { formatsFor, video, videoFormat, type VideoFormatId } from '@yuhshi/regi
 import { cinema, control, gradients, motion, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, PersonName, Row, Skeleton, Text, TextField, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useStage } from '../stage';
+import { AmbientGlow, ControlsPanel, Locked, RadialMenu, radialFits, usePlayerState, type Handle, type RadialAction } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -208,6 +209,9 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
   const [sheet, setSheet] = useState<Sheet>(null);
   const [hidden, setHidden] = useState<string | null>(null);
   const [stamp, setStamp] = useState<string | null>(null);
+  const [handle, setHandle] = useState<Handle | null>(null);
+  const [tools, setTools] = useState<'controls' | 'radial' | 'locked' | null>(null);
+  const playing = usePlayerState(handle);
   const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
   const who = nameOf(item.creator, w.t('video.someone'));
   const me = snap.me?.userId ?? '';
@@ -222,7 +226,19 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
   };
   const { height } = useWindowDimensions();
   const short = height < 640;
-  const narrow = useWindowDimensions().width < 300;
+  const { width } = useWindowDimensions();
+  const narrow = width < 300;
+  const { rtl } = useTheme();
+  // The rail on the side of the holding hand: "auto" is the end side (mirrored in right-to-left).
+  const railFirst = (prefs.playerHand === 'left' && !rtl) || (prefs.playerHand === 'right' && rtl);
+  const radial: RadialAction[] = [
+    { key: 'react', icon: 'stamp', label: w.t('video.rail.react'), onPress: () => setSheet('react') },
+    ...(item.comments === 'off' ? [] : [{ key: 'talk', icon: 'text' as const, label: w.t('video.rail.talk'), onPress: () => setSheet('talk') }]),
+    { key: 'controls', icon: 'speed', label: w.t('video.controls.short'), onPress: () => setTools('controls') },
+    { key: 'download', icon: 'download', label: w.t('video.radial.save'), onPress: () => setSheet('more') },
+    { key: 'hide', icon: 'hide', label: w.t('video.radial.notThis'), onPress: () => setSheet('more') },
+    { key: 'report', icon: 'report', label: w.t('video.report'), onPress: () => { onLeave(); nav.open('settings.safety.report'); } },
+  ];
   const rail = (
     <>
       <GlassButton icon="stamp" solid={solid} size={parts.rail.button} selected={reaction !== null} label={w.t('video.rail.react')} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
@@ -248,22 +264,48 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
   );
   return (
     <View style={{ flex: 1, backgroundColor: cinema.background }} testID={`watch-${item.id}`}>
-      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} />
+      <AmbientGlow id={item.id} on={!lite} />
+      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} onHandle={setHandle} />
       <View pointerEvents="none" style={[fill, scrim('top')]} />
       <View pointerEvents="none" style={[fill, scrim('bottom')]} />
 
       {/* Over the video: one scrolling column, so nothing is ever cut off at large text or on short screens. */}
-      <ScrollView pointerEvents="box-none" style={fill} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.md, gap: space.lg }}>
+      {tools ? null : <ScrollView pointerEvents="box-none" style={fill} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.md, gap: space.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <GlassButton icon="back" solid={solid} accessibilityLabel={w.t('video.leave')} onPress={onLeave} testID="video-leave" />
-          <View style={{ flex: 1, alignItems: 'center', paddingEnd: parts.glass.size }}>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            {narrow ? null : (
+              <View style={[glassPill(solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
+                <SetDots at={at} total={total} />
+              </View>
+            )}
+          </View>
+          {handle ? (
+            <>
+              <GlassButton icon={playing.muted ? 'sound-off' : 'sound'} solid={solid} selected={!playing.muted} accessibilityLabel={playing.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff')} onPress={() => { handle.player.muted = !playing.muted; }} testID="video-sound-top" />
+              <GlassButton icon="speed" solid={solid} accessibilityLabel={w.t('video.controls.open')} onPress={() => setTools('controls')} testID="video-open-controls" />
+            </>
+          ) : null}
+        </View>
+        {narrow ? (
+          <View style={{ alignItems: 'center' }}>
             <View style={[glassPill(solid), { paddingHorizontal: space.md, minHeight: space.xxxl, justifyContent: 'center', maxWidth: '100%' }]}>
-              <SetDots at={at} total={total} dots={!narrow} />
+              <SetDots at={at} total={total} dots={false} />
             </View>
           </View>
-        </View>
+        ) : null}
+        {/* The open video between the top and bottom controls: tap for the controls, press and hold for quick actions
+            (both are also buttons). */}
+        <Pressable
+          accessible={false}
+          disabled={!handle}
+          onPress={() => setTools('controls')}
+          onLongPress={() => (radialFits(width, height) ? setTools('radial') : setSheet('more'))}
+          style={{ flexGrow: 1, minHeight: space.xxxl * 2 }}
+          testID="video-surface"
+        />
         <View style={{ gap: space.lg }}>
-          <View style={{ flexDirection: short ? 'column' : 'row', alignItems: short ? 'stretch' : 'flex-end', gap: space.lg }}>
+          <View style={{ flexDirection: short ? 'column' : railFirst ? 'row-reverse' : 'row', alignItems: short ? 'stretch' : 'flex-end', gap: space.lg }}>
             <View style={{ flex: short ? undefined : 1, gap: space.sm, paddingStart: space.xs }}>
               <PersonName displayName={item.creator?.displayName ?? null} username={item.creator?.username ?? null} fallback={w.t('video.someone')} color={cinema.ink} colorSoft={cinema.inkSoft} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
@@ -284,7 +326,11 @@ function Watch({ item, at, total, nav, onNext, onPrevious, onLeave }: { item: It
             </View>
           </View>
         </View>
-      </ScrollView>
+      </ScrollView>}
+
+      {tools === 'controls' && handle ? <ControlsPanel handle={handle} solid={solid} onClose={() => setTools(null)} onLock={() => setTools('locked')} /> : null}
+      {tools === 'radial' ? <RadialMenu actions={radial} solid={solid} onList={() => setSheet('more')} onClose={() => setTools(null)} /> : null}
+      {tools === 'locked' ? <Locked onUnlock={() => setTools(null)} /> : null}
 
       {stamp ? <Stamp kind={stamp} reduced={reduced} onDone={() => setStamp(null)} /> : null}
 
@@ -353,7 +399,7 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
 }
 
 /** The video on the stage: fills the screen in its own shape on the cinematic background; Data Saver waits for a tap. */
-function StagePlayer({ item, plan, label }: { item: Item; plan: ReturnType<typeof playPlan>; label: string }) {
+function StagePlayer({ item, plan, label, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onHandle: (h: Handle | null) => void }) {
   const { w } = useApp();
   const [go, setGo] = useState(!plan.tapFirst);
   if (!go) {
@@ -364,7 +410,7 @@ function StagePlayer({ item, plan, label }: { item: Item; plan: ReturnType<typeo
       </View>
     );
   }
-  return <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay={!plan.tapFirst} loudness={item.loudness ?? null} fit="contain" />;
+  return <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay={!plan.tapFirst} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />;
 }
 
 /** A reaction as a tile with its own colour and icon; the chosen one is marked, and tapping it again takes it back. */
@@ -480,7 +526,7 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay={!tapFirst} loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain' }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; loudness: Level | null; fit?: 'contain' | 'cover' }) {
+function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
@@ -494,7 +540,13 @@ function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain' }
     if (autoPlay) p.play();
   });
   useEvenVolume(player, loudness);
-  return <VideoView player={player} nativeControls contentFit={fit} accessibilityLabel={label} testID={`video-player-${id}`} style={style} />;
+  const view = useRef<VideoView>(null);
+  useEffect(() => {
+    onHandle?.({ player, view: view.current });
+    return () => onHandle?.(null);
+  }, [player, onHandle]);
+  // On the stage Yuhshi's own controls take over (onHandle); elsewhere the platform's controls.
+  return <VideoView ref={view} player={player} nativeControls={!onHandle} allowsPictureInPicture contentFit={fit} accessibilityLabel={label} testID={`video-player-${id}`} style={style} />;
 }
 
 type Comment = { id: string; words: string; status: 'shown' | 'waiting'; at: string; person: Creator | null; mine: boolean };
@@ -912,6 +964,22 @@ export function VideoSettings() {
               testID="even-volume"
             />
           </View>
+        </Padded>
+      </Section>
+      <Section title={w.t('video.hand')} hint={w.t('video.handHint')}>
+        <Padded>
+          <Choice<'auto' | 'left' | 'right'>
+            label={w.t('video.hand')}
+            flush
+            value={prefs.playerHand}
+            onChange={(playerHand) => setPrefs({ playerHand })}
+            options={[
+              { value: 'auto', label: w.t('video.hand.auto') },
+              { value: 'left', label: w.t('video.hand.left') },
+              { value: 'right', label: w.t('video.hand.right') },
+            ]}
+            testID="player-hand"
+          />
         </Padded>
       </Section>
       {downloadsSupported() ? (

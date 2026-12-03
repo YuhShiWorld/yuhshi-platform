@@ -21,9 +21,11 @@ export interface Prefs {
   downloadsOnMobileData: boolean;
   /** Even volume: also bring sudden loud moments down while a video plays (on by default; the overall turn-down is always on). */
   evenVolume: boolean;
+  /** Which side the player's actions sit on: auto (the end side, mirrored in right-to-left), left or right. */
+  playerHand: 'auto' | 'left' | 'right';
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver', downloadsOnMobileData: false, evenVolume: true };
+export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto' };
 
 export interface DeviceSettings {
   lang: string;
