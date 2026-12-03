@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { create } from '@yuhshi/registers';
 import { fitToLimit, isUntouched, movePart, outputTime, playLength, redoVideo, removePart, splitAt, startVideoEdit, trimPart, undoVideo, videoHistoryOf, changeVideo } from '../src/create/video/timeline';
-import { glideBounds, orbitPose } from '../src/create/video/orbit';
-import { markLayout } from '../src/save/mark';
+import { places, signatureBounds, signaturePose, slots } from '../src/create/video/signature';
+import { closingGain } from '../src/create/video/encode';
 import { stretch } from '../src/create/video/encode';
 
 describe('the video edit (L27)', () => {
@@ -45,51 +45,68 @@ describe('the video edit (L27)', () => {
   });
 });
 
-describe('the moving Orbit Mark (L22)', () => {
+describe('the Yuhshi Sequential Signature V2.0 (owner 2026-12-02)', () => {
   const W = 720;
   const H = 1280;
-  const L = markLayout(W, H, { withName: true });
+  const box = (seconds: number) => ({ width: W, height: H, block: { width: 187, height: 90 }, seconds });
 
-  it('keeps the locked timing: a glide every 7 seconds with an 8-degree bank', () => {
-    expect(create.mark.motion.glideEverySeconds).toBe(7);
-    expect(create.mark.motion.bankDegrees).toBe(8);
-    const tilts = Array.from({ length: 200 }, (_, i) => orbitPose(7 + (i / 200) * create.mark.motion.glideSeconds, L, W, H).tilt);
-    expect(Math.max(...tilts)).toBeCloseTo(8, 1);
-    expect(Math.min(...tilts)).toBeGreaterThanOrEqual(0);
-    // Mid-glide it has moved and leaves a trail; well before 7 s it rests where the still mark would be.
-    const mid = orbitPose(7.8, L, W, H);
-    expect(mid.trail.length).toBeGreaterThan(0);
-    const rest = orbitPose(4, L, W, H);
-    expect(rest.trail).toHaveLength(0);
-    expect(rest.x).toBeCloseTo(L.emblem.x + L.emblem.width / 2);
-    expect(Math.abs(rest.scale - 1)).toBeLessThanOrEqual(create.mark.motion.breathScale);
-    // Back at rest after the glide.
-    const after = orbitPose(7 + create.mark.motion.glideSeconds + 0.01, L, W, H);
-    expect(after.x).toBeCloseTo(rest.x);
+  it('uses 2 places up to 15 s, 3 up to 30 s, 6 up to a minute, then six a minute plus the rest', () => {
+    const count = (s: number) => places(s).length;
+    expect([count(5), count(8), count(15), count(16), count(25), count(30), count(31), count(45), count(60)]).toEqual([2, 2, 2, 3, 3, 3, 6, 6, 6]);
+    expect([count(75), count(90), count(120), count(135), count(150), count(180), count(600)]).toEqual([8, 9, 12, 14, 15, 18, 60]);
+    expect(places(60)).toEqual(['bottom-left', 'middle-right', 'top-right', 'top-left', 'middle-left', 'bottom-right']);
+    // The order keeps going round the six.
+    expect(places(75).slice(6)).toEqual(['bottom-left', 'middle-right']);
+    // Each full minute is 10 s a place; what is left over shares its own time equally.
+    const t = slots(75);
+    expect(t[5]).toMatchObject({ start: 50, end: 60 });
+    expect(t[6]).toMatchObject({ start: 60, end: 67.5 });
+    expect(t[7]).toMatchObject({ start: 67.5, end: 75 });
+    expect(slots(8).map((x) => x.end - x.start)).toEqual([4, 4]);
+    expect(slots(30).map((x) => x.end - x.start)).toEqual([10, 10, 10]);
   });
 
-  it('never leaves the picture during a glide, on every shape and both reading directions', () => {
+  it('is at bottom left, then middle right, then top right', () => {
+    const b = box(30);
+    const one = signaturePose(5, b);
+    const two = signaturePose(15, b);
+    const three = signaturePose(25, b);
+    expect(one.x).toBeLessThan(W / 2);
+    expect(one.y).toBeGreaterThan(H * 0.8);
+    expect(two.x).toBeGreaterThan(W / 2);
+    expect(two.y).toBe(H / 2);
+    expect(three.x).toBe(two.x);
+    expect(three.y).toBeLessThan(H * 0.2);
+    // A 45 s video carries on round: top left, middle left, bottom right.
+    const later = [37, 30 + 7.5 + 7, 45 - 1].map((x) => signaturePose(x, box(45)));
+    expect(later[0]!.x).toBeLessThan(W / 2);
+    expect(later[2]!.x).toBeGreaterThan(W / 2);
+    expect(later[2]!.y).toBeGreaterThan(H * 0.8);
+  });
+
+  it('fades out over 400 ms, is invisible for 150 ms and fades in over 500 ms, never sliding', () => {
+    const b = box(30);
+    expect(signaturePose(0, b).opacity).toBe(0);
+    expect(signaturePose(0.25, b).opacity).toBeCloseTo(0.5);
+    expect(signaturePose(9.5, b).opacity).toBe(1);
+    expect(signaturePose(9.8, b).opacity).toBeCloseTo(0.5);
+    expect(signaturePose(10.05, b).opacity).toBe(0);
+    expect(signaturePose(10.4, b).opacity).toBeCloseTo(0.5);
+    expect(signaturePose(10.65, b).opacity).toBe(1);
+    // While fading it never moves: the place changes only while it is invisible.
+    expect(signaturePose(9.8, b).x).toBe(signaturePose(5, b).x);
+    expect(signaturePose(10.4, b).x).toBe(signaturePose(15, b).x);
+    // No fade out at the end of the last place: the closing card follows.
+    expect(signaturePose(29.9, b).opacity).toBe(1);
+  });
+
+  it('stays inside the picture on every shape', () => {
     for (const [w, h] of [[720, 1280], [1280, 720], [720, 720], [480, 640]] as const) {
-      for (const rtl of [false, true]) {
-        const lay = markLayout(w, h, { rtl, withName: true });
-        const b = glideBounds(lay, w, h);
-        expect(b.left).toBeGreaterThanOrEqual(0);
-        expect(b.top).toBeGreaterThanOrEqual(0);
-        expect(b.right).toBeLessThanOrEqual(w);
-        expect(b.bottom).toBeLessThanOrEqual(h);
-      }
-    }
-  });
-
-  it('unfolds from nothing, and with reduced motion only fades in and stays still', () => {
-    expect(orbitPose(0, L, W, H).opacity).toBe(0);
-    expect(orbitPose(create.mark.motion.unfoldSeconds, L, W, H).opacity).toBe(1);
-    for (const t of [0.4, 3, 7.8, 14.5]) {
-      const p = orbitPose(t, L, W, H, true);
-      expect(p.tilt).toBe(0);
-      expect(p.scale).toBe(1);
-      expect(p.trail).toHaveLength(0);
-      expect(p.x).toBeCloseTo(L.emblem.x + L.emblem.width / 2);
+      const r = signatureBounds({ width: w, height: h, block: { width: Math.max(96, Math.min(w, h) * 0.26), height: 80 }, seconds: 30 });
+      expect(r.left).toBeGreaterThanOrEqual(0);
+      expect(r.top).toBeGreaterThanOrEqual(0);
+      expect(r.right).toBeLessThanOrEqual(w);
+      expect(r.bottom).toBeLessThanOrEqual(h);
     }
   });
 });
@@ -109,5 +126,18 @@ describe('the sound at other speeds', () => {
       // Still about 440 cycles a second.
       expect(Math.abs(crossings(out.subarray(4096, out.length - 4096)) - 440)).toBeLessThan(25);
     }
+  });
+});
+
+describe('the closing sound matched to the video (owner 2026-12-03)', () => {
+  const sr = 8000;
+  const tone = (amp: number, seconds: number) => Float32Array.from({ length: sr * seconds }, (_, i) => amp * Math.sin((2 * Math.PI * 440 * i) / sr));
+  it('plays a little under the video, never louder than mastered, and at a set level when the video is silent', () => {
+    const closing = tone(0.5, 2);
+    const quiet = closingGain([tone(0.2, 10)], closing, sr, 10);
+    expect(20 * Math.log10((0.5 * quiet) / 0.2)).toBeCloseTo(-3, 1);
+    expect(closingGain([tone(0.9, 10)], closing, sr, 10)).toBe(1);
+    expect(closingGain(null, closing, sr, 10)).toBe(create.mark.endCard.sound.match.silentVideoGain);
+    expect(closingGain([new Float32Array(sr * 10)], closing, sr, 10)).toBe(create.mark.endCard.sound.match.silentVideoGain);
   });
 });

@@ -2,10 +2,7 @@
  "version": 1,
  "source": "Master Blueprint L27 Create and Save (owner, 2026-12-02); Yuhshi Create and Save: Editor and Downloads Framework (https://claude.ai/artifact/MRSCq2GtHQgWB6otsx1wnZ); L22 Orbit Mark.",
  "mark": {
-  "emblem": "the locked Yuhshi emblem from @yuhshi/brand, never redrawn, recoloured or mirrored",
-  "sizeOfShorterSide": 0.07,
-  "minPx": 40,
-  "maxPx": 120,
+  "emblem": "the full Yuhshi logo (emblem and wordmark) from @yuhshi/brand on everything that leaves Yuhshi, so people can see where it comes from; never the emblem alone, never redrawn, recoloured or mirrored (owner, 2026-12-02)",
   "safeZoneOfShorterSide": 0.04,
   "minMarginPx": 16,
   "corners": [
@@ -15,44 +12,105 @@
    "top-start"
   ],
   "defaultCorner": "bottom-end",
-  "username": "@username under the emblem, the person's own handle; hidden only on photos that are only theirs",
+  "username": "@username under the logo, the person's own handle; hidden only on photos that are only theirs",
   "variants": {
-   "light-background": "emblem-light",
-   "dark-background": "emblem-dark"
+   "light-background": "logo-light",
+   "dark-background": "logo-dark"
   },
   "lumaThreshold": 0.55,
-  "photos": "still mark on by default; the person may switch it off only for a photo that is only theirs (owner, 2026-12-02)",
-  "videos": "moving Orbit Mark and end card on every save, never off (L22)",
-  "motion": {
-   "locked": "L22: only position, size, tilt and opacity move; the emblem's shapes and colours never change; a curved clockwise glide every 7 s with an 8-degree bank and the Fusion trail; @username under it; a reduced-motion version.",
-   "glideEverySeconds": 7,
-   "bankDegrees": 8,
-   "unfoldSeconds": 0.8,
-   "glideSeconds": 1.6,
-   "glideRadiusOfMark": 0.6,
-   "breathScale": 0.03,
-   "breathSeconds": 3.2,
-   "trail": [
-    "#5141D7",
-    "#7860E8",
-    "#20C6B2"
-   ],
-   "reducedMotion": "fade in, then still: no glide, no breath, no trail",
-   "until": "the timings other than the locked ones are the master session's renderer defaults until the logo session's Orbit Mark animation file arrives (owner item 8); then that file sets them"
-  },
+  "photos": "the full logo with @username in the corner and a faint full logo across the middle; on by default; the person may switch both off only for a photo that is only theirs (owner, 2026-12-02)",
+  "videos": "the full logo by the Sequential Signature (six places a minute round the picture) and the closing card, on every save, never off; cropping any side or cutting the closing card can't remove it (owner, 2026-12-03)",
   "endCard": {
-   "seconds": 2,
+   "seconds": 3,
    "shows": [
-    "the emblem in a passport-stamp ring",
+    "the full logo assembling itself: the three wings fly in on curved paths, the head rises like a sun, the wordmark is drawn on under a sweep of Fusion light and its i-dot drops in last; then one breath",
     "@username",
     "the exchange's country codes when it is a Yuhshi",
     "yuhshi.com/@username, which the person can hide"
    ],
-   "until": "a plain layout from the locked emblem and tokens until the logo session's passport-stamp end card arrives (owner item 8)",
+   "until": "the closing animation and its audio logo were approved by the owner on 2026-12-03; the logo session may only refine timing with the owner's approval",
    "never": [
     "a count of anything",
     "the gift's value",
     "a real name"
+   ],
+   "frame": "none: no dashed or stamp frame round the logo (owner, 2026-12-02)",
+   "reducedMotion": "everything fades in together; nothing moves",
+   "sound": {
+    "what": "the Yuhshi audio logo v3 (owner, 2026-12-03): a short sparkle as the wings arrive, a woman's warm voice saying \"You-she\" as the wordmark is written, and a delicate chime as the i-dot lands and the logo breathes",
+    "web": "/sounds/closing.m4a",
+    "master": "the owner's recording yuhshi_audio_logo_v3.wav (3.5 s), mixed to mono, its trailing silence trimmed to 2.45 s, high-passed at 70 Hz and set to -17 LUFS (as loud as its -1.5 dBTP peak allows) with the owner's own timing kept",
+    "startSeconds": 0.4,
+    "cues": {
+     "sparkle": 0.4,
+     "voice": 0.85,
+     "chime": 1.9
+    },
+    "rights": "before launch: a signed release from the woman who voices \"You-she\", assigning all rights to CruxOmni Group; if any part came from an AI voice tool, its terms must allow commercial use as a brand sound",
+    "match": {
+     "what": "the closing sound plays matched to the video's own loudness, a little under it, so it never jumps out (owner, 2026-12-03)",
+     "underVideoDb": -3,
+     "gateDb": -50,
+     "maxGain": 1.0,
+     "minGain": 0.18,
+     "silentVideoGain": 0.6
+    },
+    "status": "LOCKED as final by the owner, 2026-12-03: changing the audio logo needs the owner's approval"
+   }
+  },
+  "logo": {
+   "widthOfShorterSide": 0.26,
+   "minWidthPx": 96,
+   "maxWidthPx": 360,
+   "why": "the full logo only from 96 px wide (logo rule); 26% of the shorter side keeps the wordmark readable on phones"
+  },
+  "inside": {
+   "what": "a faint full logo across the middle of every saved photo, so cropping the corner off never removes Yuhshi (owner, 2026-12-02)",
+   "widthOfShorterSide": 0.5,
+   "minWidthPx": 96,
+   "opacity": 0.16,
+   "variants": "logo-light or logo-dark for the middle of the picture",
+   "noUsername": true,
+   "never": "over the whole picture or in a repeated pattern"
+  },
+  "signature": {
+   "name": "Yuhshi Sequential Signature V2.0",
+   "source": "owner, 2026-12-02 (replaces the moving Orbit Mark's glide and drift)",
+   "rule": "the full logo in one place at a time; each full minute uses the six places in order (bottom left, middle right, top right, top left, middle left, bottom right), 10 seconds each; what is left over uses 2 places up to 15 seconds, 3 up to 30 seconds and 6 up to a minute, sharing its time equally; the order keeps going round the six; the length never counts the closing card (owner, 2026-12-03)",
+   "fadeOutMs": 400,
+   "invisibleMs": 150,
+   "fadeInMs": 500,
+   "insetOfWidth": 0.05,
+   "insetOfHeight": 0.05,
+   "never": [
+    "sliding",
+    "bouncing",
+    "rotating",
+    "two marks at once"
+   ],
+   "reducedMotion": "the same: it only fades, never moves",
+   "cycle": [
+    "bottom-left",
+    "middle-right",
+    "top-right",
+    "top-left",
+    "middle-left",
+    "bottom-right"
+   ],
+   "minuteSeconds": 60,
+   "remainder": [
+    {
+     "upToSeconds": 15,
+     "places": 2
+    },
+    {
+     "upToSeconds": 30,
+     "places": 3
+    },
+    {
+     "upToSeconds": 60,
+     "places": 6
+    }
    ]
   }
  },

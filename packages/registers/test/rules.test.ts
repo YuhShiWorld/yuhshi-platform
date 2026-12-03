@@ -777,10 +777,10 @@ describe('rule "exchanges" (sections 6 to 9, 14, 20; L4, G9)', () => {
 
 describe('rule "create" (L27, L22)', () => {
   it('moves the mark on videos only as L22 locks it, with a reduced-motion version, and keeps every video tool free', () => {
-    expect(create.mark.motion.glideEverySeconds).toBe(7);
-    expect(create.mark.motion.bankDegrees).toBe(8);
-    expect(create.mark.motion.locked).toMatch(/only position, size, tilt and opacity/);
-    expect(create.mark.motion.reducedMotion).toMatch(/no glide/);
+    // Owner 2026-12-02: the Sequential Signature V2.0.
+    expect(create.mark.signature.cycle).toEqual(['bottom-left', 'middle-right', 'top-right', 'top-left', 'middle-left', 'bottom-right']);
+    expect(create.mark.signature.remainder.map((r) => [r.upToSeconds, r.places])).toEqual([[15, 2], [30, 3], [60, 6]]);
+    expect([create.mark.signature.fadeOutMs, create.mark.signature.invisibleMs, create.mark.signature.fadeInMs]).toEqual([400, 150, 500]);
     expect(create.mark.videos).toMatch(/never off/);
     expect(create.mark.endCard.never).toEqual(expect.arrayContaining(['a count of anything', 'a real name']));
     expect(create.editor.video.speeds[0]).toBe(0.5);
@@ -788,8 +788,12 @@ describe('rule "create" (L27, L22)', () => {
     expect(create.editor.video.maxSeconds).toBe(Math.max(...exchanges.lengths.map((l) => l.seconds)));
     expect(create.editor.video.where.web).toMatch(/BSD-3-Clause.*MIT/);
   });
-  it('keeps the Orbit Mark at the locked size and lets only a person’s own photo go without it', () => {
-    expect([create.mark.sizeOfShorterSide, create.mark.minPx, create.mark.maxPx]).toEqual([0.07, 40, 120]);
+  it('uses the full logo, never under 96 px wide, inside photos too, and lets only a person’s own photo go without it', () => {
+    expect(create.mark.variants).toEqual({ 'light-background': 'logo-light', 'dark-background': 'logo-dark' });
+    expect(create.mark.logo.minWidthPx).toBeGreaterThanOrEqual(96);
+    expect(create.mark.inside.minWidthPx).toBeGreaterThanOrEqual(96);
+    expect(create.mark.inside.opacity).toBeGreaterThan(0.08);
+    expect(create.mark.inside.opacity).toBeLessThan(0.25);
     expect(create.mark.photos).toMatch(/only theirs/);
     expect(create.mark.videos).toMatch(/never off/);
     expect(create.save.never).toEqual(expect.arrayContaining(['location', 'device', 'account id', 'hidden tracking']));

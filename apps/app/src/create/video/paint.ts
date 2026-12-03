@@ -1,11 +1,9 @@
 import { brand, fusion, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
-import * as emblemLight from '@yuhshi/brand/svg/emblem-light';
-import * as emblemDark from '@yuhshi/brand/svg/emblem-dark';
 import { editColour } from '../color';
 import { drawFinish, drawText } from '../render';
-import { luma, markLayout, type MarkLayout } from '../../save/mark';
-import { orbitPose } from './orbit';
+import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
+import { signaturePose } from './signature';
 import type { VideoEdit } from './timeline';
 
 /**
@@ -23,20 +21,29 @@ export interface MarkDraw {
   codes?: string[];
   rtl: boolean;
   reduced: boolean;
+  /** How long the video plays (without the end card): one loop of the mark takes this long. */
+  seconds?: number;
 }
 
-/** Loads the official emblem files once, as pictures ready to draw. */
-let emblems: Promise<{ light: HTMLImageElement; dark: HTMLImageElement }> | null = null;
-export function loadEmblems() {
+export type LogoImages = { light: HTMLImageElement; dark: HTMLImageElement; parts: { wings: HTMLImageElement[]; head: HTMLImageElement; word: HTMLImageElement; dot: HTMLImageElement } };
+
+/** Loads the official full logo files once, and the dark logo's parts for the closing animation. */
+let logos: Promise<LogoImages> | null = null;
+export function loadLogos() {
   const load = (svg: string) =>
     new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/ role="img" aria-label="[^"]*"/, '').replace(/<title>[^<]*<\/title>/, ''))}`;
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     });
-  emblems ??= Promise.all([load(emblemLight.svg), load(emblemDark.svg)]).then(([light, dark]) => ({ light, dark }));
-  return emblems;
+  const P = logoParts();
+  logos ??= Promise.all([load(logoSvgs.light), load(logoSvgs.dark), ...P.wings.map(load), load(P.head), load(P.word), load(P.dot)]).then(([light, dark, w1, w2, w3, head, word, dot]) => ({
+    light: light!,
+    dark: dark!,
+    parts: { wings: [w1!, w2!, w3!], head: head!, word: word!, dot: dot! },
+  }));
+  return logos;
 }
 
 export class FramePainter {
@@ -48,6 +55,7 @@ export class FramePainter {
   private readonly loc: { m: WebGLUniformLocation; o: WebGLUniformLocation; uv: number };
   private rotation = -1;
   private onLight = true;
+  private place = -1;
   private frames = 0;
 
   constructor(
@@ -111,7 +119,7 @@ export class FramePainter {
   }
 
   /** Draws a frame of the original (a VideoFrame or a playing video) with the edit; `t` is its time in the result. */
-  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'texts'>, t: number, mark?: MarkDraw | null, markImages?: { light: HTMLImageElement; dark: HTMLImageElement }) {
+  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'texts'>, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
     const gl = this.gl;
     this.turn(rotation);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -121,6 +129,8 @@ export class FramePainter {
     gl.uniform3f(this.loc.o, m[4]!, m[9]!, m[14]!);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     const { ctx, width: w, height: h } = this;
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
     ctx.drawImage(this.glCanvas, 0, 0);
     drawFinish(ctx, w, h, overlay, edit.light.vignette);
     for (const x of edit.texts) drawText(ctx, x, w, h);
@@ -129,13 +139,23 @@ export class FramePainter {
     return this.canvas;
   }
 
-  private drawMark(t: number, mark: MarkDraw, images: { light: HTMLImageElement; dark: HTMLImageElement }) {
+  private drawMark(t: number, mark: MarkDraw, images: LogoImages) {
     const { ctx, width: w, height: h } = this;
     const lines = [mark.username ? `@${mark.username}` : null, mark.codes?.length ? mark.codes.join(' · ') : null].filter((l): l is string => !!l);
-    const L = markLayout(w, h, { rtl: mark.rtl, withName: lines.length > 0 });
-    // The emblem and name colours follow the picture under the mark, read again every second.
-    if (this.frames % 30 === 0) {
-      const px = ctx.getImageData(L.sample.x, L.sample.y, L.sample.width, L.sample.height).data;
+    const lw = logoWidth(w, h);
+    const lh = lw / (images.dark.naturalWidth / images.dark.naturalHeight || 3.79);
+    const size = Math.max(12, Math.round(lh * 0.42));
+    const block = { width: lw, height: lh + lines.length * size * 1.3 };
+    const pose = signaturePose(t, { width: w, height: h, block, seconds: mark.seconds ?? 0 });
+    const top = pose.y - block.height / 2;
+    // The logo and name colours follow the picture under the logo, read about once a second; a margin on either side
+    // of the threshold keeps it from flicking between the two versions.
+    // Read again at each new place, so the right version is chosen before it fades in there.
+    if (this.frames % 30 === 0 || pose.place !== this.place) {
+      this.place = pose.place;
+      const x = Math.max(0, Math.round(pose.x - lw / 2));
+      const y = Math.max(0, Math.round(top));
+      const px = ctx.getImageData(x, y, Math.max(1, Math.min(w - x, Math.round(lw))), Math.max(1, Math.min(h - y, Math.round(block.height)))).data;
       let r = 0, g = 0, b = 0;
       for (let i = 0; i < px.length; i += 4) {
         r += px[i]!;
@@ -143,83 +163,150 @@ export class FramePainter {
         b += px[i + 2]!;
       }
       const n = px.length / 4 || 1;
-      this.onLight = luma(r / n, g / n, b / n) >= create.mark.lumaThreshold;
+      const l = luma(r / n, g / n, b / n);
+      const T = create.mark.lumaThreshold;
+      if (this.frames === 0 || pose.opacity < 0.05 || l >= T + 0.06) this.onLight = l >= T;
+      if (l < T - 0.06) this.onLight = false;
     }
-    const pose = orbitPose(t, L, w, h, mark.reduced);
     const img = this.onLight ? images.light : images.dark;
     const theme = this.onLight ? themes.light : themes.dark;
-    // The Fusion trail: fading dots of Indigo, Violet and Teal behind the glide.
-    pose.trail.forEach((p, i) => {
-      ctx.globalAlpha = 0.35 * (1 - i / pose.trail.length);
-      ctx.fillStyle = [fusion.indigo, fusion.violet, fusion.teal][i % 3]!;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, L.emblem.height * (0.16 - i * 0.02), 0, Math.PI * 2);
-      ctx.fill();
-    });
     ctx.save();
     ctx.globalAlpha = pose.opacity;
-    ctx.translate(pose.x, pose.y);
-    ctx.rotate((pose.tilt * Math.PI) / 180);
-    ctx.scale(pose.scale, pose.scale);
     ctx.shadowColor = theme.background.main;
-    ctx.shadowBlur = Math.round(L.emblem.height * 0.12);
-    ctx.drawImage(img, -L.emblem.width / 2, -L.emblem.height / 2, L.emblem.width, L.emblem.height);
-    ctx.restore();
-    ctx.globalAlpha = Math.min(1, pose.opacity);
-    ctx.font = `600 ${L.text.size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
-    ctx.textAlign = L.text.align;
+    ctx.shadowBlur = Math.round(lh * 0.25);
+    ctx.drawImage(img, pose.x - lw / 2, top, lw, lh);
+    ctx.font = `600 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    ctx.textAlign = 'center';
     ctx.fillStyle = theme.text.primary;
-    lines.forEach((line, i) => ctx.fillText(line, L.text.x, L.text.y + i * L.text.size * 1.2));
+    ctx.shadowBlur = Math.round(size * 0.5);
+    lines.forEach((line, i) => ctx.fillText(line, pose.x, top + lh + size * 1.15 + i * size * 1.3));
+    ctx.restore();
     ctx.globalAlpha = 1;
   }
 
-  /** The end card: the emblem in a passport-stamp ring, @username, country codes and yuhshi.com/@username. */
-  endCard(k: number, mark: MarkDraw & { address: boolean }, images: { light: HTMLImageElement; dark: HTMLImageElement }) {
+  /**
+   * The closing card (owner 2026-12-02): the Yuhshi logo assembles itself. The three wings fly in on curved paths
+   * from three sides, the head rises into place like a sun, the wordmark is drawn on from left to right under a
+   * sweep of Fusion light and its i-dot drops in last, echoing the head; then the logo takes one breath and the
+   * creator's @username, country codes and yuhshi.com/@username rise beneath it. Timed to the audio logo: the
+   * wordmark is written as the voice says "You-she", and the i-dot lands and the logo breathes with the chime. Every part is the official
+   * drawing and the last frame is the exact logo. Reduced motion: everything fades in together, nothing moves.
+   * `k` runs from 0 to 1 over the closing card's seconds.
+   */
+  endCard(k: number, mark: MarkDraw & { address: boolean }, images: LogoImages) {
     const { ctx, width: w, height: h } = this;
+    const C = create.mark.endCard;
+    const t = k * C.seconds;
     const short = Math.min(w, h);
     ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
     ctx.fillStyle = brand.universe;
     ctx.fillRect(0, 0, w, h);
-    const fade = mark.reduced ? 1 : Math.min(1, k * 3);
-    ctx.globalAlpha = fade;
-    const cx = w / 2;
-    const cy = h / 2 - short * 0.08;
-    const ring = short * 0.2;
-    const g = ctx.createLinearGradient(cx - ring, cy - ring, cx + ring, cy + ring);
-    g.addColorStop(0, fusion.indigo);
-    g.addColorStop(0.5, fusion.violet);
-    g.addColorStop(1, fusion.teal);
-    ctx.strokeStyle = g;
-    ctx.lineWidth = Math.max(2, short * 0.012);
-    ctx.setLineDash([short * 0.03, short * 0.018]);
-    ctx.beginPath();
-    ctx.arc(cx, cy, ring, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    const eh = ring * 1.05;
-    const ew = eh * (images.dark.naturalWidth / images.dark.naturalHeight || 1);
-    const s = mark.reduced ? 1 : 0.9 + 0.1 * Math.min(1, k * 2);
-    ctx.drawImage(images.dark, cx - (ew * s) / 2, cy - (eh * s) / 2, ew * s, eh * s);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = themes.dark.text.primary;
-    const size = Math.max(14, Math.round(short * 0.045));
-    ctx.font = `700 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
-    let y = cy + ring + size * 1.8;
-    if (mark.username) {
-      ctx.fillText(`@${mark.username}`, cx, y);
-      y += size * 1.4;
+    const lw = short * 0.66;
+    const unit = lw / LOGO_W;
+    const lh = LOGO_H * unit;
+    const lx = (w - lw) / 2;
+    // The logo and the lines under it are centred as one group.
+    const ly = h / 2 - lh * 1.15;
+    const ease = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
+    const span = (from: number, dur: number) => (t - from) / dur;
+    // The breath after the logo is complete.
+    const breath = mark.reduced ? 1 : 1 + 0.03 * Math.sin(Math.min(1, Math.max(0, span(1.95, 0.6))) * Math.PI);
+    ctx.save();
+    ctx.translate(w / 2, ly + lh / 2);
+    ctx.scale(breath, breath);
+    ctx.translate(-w / 2, -(ly + lh / 2));
+    const part = (img: HTMLImageElement, p: number, from: { x: number; y: number; tilt: number; scale?: number }, pivot: { x: number; y: number }) => {
+      if (mark.reduced) {
+        ctx.globalAlpha = Math.min(1, t / 0.5);
+        ctx.drawImage(img, lx, ly, lw, lh);
+        return;
+      }
+      if (p <= 0) return;
+      const e = ease(p);
+      const px = lx + pivot.x * unit;
+      const py = ly + pivot.y * unit;
+      // A curved path: the side offset eases in faster than the lift, so each part arcs into place.
+      const dx = from.x * unit * (1 - e);
+      const dy = from.y * unit * (1 - ease(p * 0.85));
+      const sc = (from.scale ?? 1) + (1 - (from.scale ?? 1)) * e;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p * 2.5);
+      ctx.translate(px + dx, py + dy);
+      ctx.rotate(((from.tilt * (1 - e)) * Math.PI) / 180);
+      ctx.scale(sc, sc);
+      ctx.translate(-px, -py);
+      ctx.drawImage(img, lx, ly, lw, lh);
+      ctx.restore();
+    };
+    const [w1, w2, w3] = images.parts.wings;
+    part(w1!, span(0, 0.6), { x: -420, y: 160, tilt: -28 }, { x: 110, y: 150 });
+    part(w2!, span(0.12, 0.6), { x: 420, y: -200, tilt: 24 }, { x: 295, y: 160 });
+    part(w3!, span(0.24, 0.6), { x: 80, y: 420, tilt: -18 }, { x: 255, y: 205 });
+    part(images.parts.head, span(0.55, 0.5), { x: 0, y: 220, tilt: 0, scale: 0.4 }, { x: 222, y: 42 });
+    // The wordmark is drawn on from left to right, under a moving band of Fusion light.
+    const reveal = mark.reduced ? 1 : ease(span(0.85, 0.6));
+    if (reveal > 0) {
+      const wx = lx + 480 * unit;
+      const ww = (LOGO_W - 480) * unit;
+      ctx.save();
+      ctx.globalAlpha = mark.reduced ? Math.min(1, t / 0.5) : 1;
+      ctx.beginPath();
+      ctx.rect(wx, ly, ww * reveal, lh);
+      ctx.clip();
+      ctx.drawImage(images.parts.word, lx, ly, lw, lh);
+      if (!mark.reduced && reveal < 1) {
+        const bx = wx + ww * reveal;
+        const g = ctx.createLinearGradient(bx - lh, 0, bx, 0);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.5, fusion.violet);
+        g.addColorStop(1, fusion.teal);
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = g;
+        ctx.fillRect(bx - lh, ly, lh, lh);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
     }
-    ctx.font = `500 ${Math.round(size * 0.75)}px Figtree, "Noto Sans", sans-serif`;
-    ctx.fillStyle = themes.dark.text.secondary;
-    if (mark.codes?.length) {
-      ctx.fillText(mark.codes.join(' · '), cx, y);
-      y += size * 1.2;
+    part(images.parts.dot, span(1.6, 0.35), { x: 0, y: -260, tilt: 0, scale: 0.5 }, { x: 1169, y: 75 });
+    ctx.restore();
+    // The creator's lines rise in close beneath the logo, set like the mark on the video: @username and the codes in
+    // one size, the address smaller.
+    const lines = mark.reduced ? Math.min(1, t / 0.5) : ease(span(2.0, 0.5));
+    if (lines > 0) {
+      ctx.save();
+      ctx.globalAlpha = lines;
+      const rise = mark.reduced ? 0 : (1 - lines) * lh * 0.15;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = themes.dark.text.primary;
+      const size = Math.max(14, Math.round(lh * 0.36));
+      ctx.font = `600 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+      let y = ly + lh + size * 1.2 + rise;
+      const step = size * 1.25;
+      if (mark.username) {
+        ctx.fillText(`@${mark.username}`, w / 2, y);
+        y += step;
+      }
+      if (mark.codes?.length) {
+        ctx.fillText(mark.codes.join(' · '), w / 2, y);
+        y += step;
+      }
+      if (mark.address && mark.username) {
+        ctx.font = `500 ${Math.round(size * 0.72)}px Figtree, "Noto Sans", sans-serif`;
+        ctx.fillStyle = themes.dark.text.secondary;
+        ctx.fillText(`yuhshi.com/@${mark.username}`, w / 2, y + size * 0.1);
+      }
+      ctx.restore();
     }
-    if (mark.address && mark.username) ctx.fillText(`yuhshi.com/@${mark.username}`, cx, y);
     ctx.globalAlpha = 1;
     return this.canvas;
   }
 }
+
+/** The logo's drawing size (viewBox), for placing its parts. */
+const LOGO_W = 1193.32;
+const LOGO_H = 315;
 
 /** The output size: the shorter side at most `short` pixels, both sides even, never larger than the original. */
 export function outputSize(width: number, height: number, short: number): { width: number; height: number } {

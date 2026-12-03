@@ -1,7 +1,7 @@
 import { createFile, DataStream, Endianness, MP4BoxBuffer, type Movie, type Sample } from 'mp4box';
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { create } from '@yuhshi/registers';
-import { FramePainter, loadEmblems, outputSize, type MarkDraw } from './paint';
+import { FramePainter, loadLogos, outputSize, type MarkDraw } from './paint';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
 export { FramePainter, outputSize };
@@ -184,6 +184,51 @@ export function editedSound(audio: AudioBuffer, e: VideoEdit, tailSeconds: numbe
 const wait = () => new Promise((r) => setTimeout(r, 0));
 
 /**
+ * How loud the closing sound plays: matched to the video's own sound so it never jumps out after it (owner
+ * 2026-12-03). Both are measured as the loudness of their sounding parts (quiet gaps left out, like a loudness meter
+ * does) and the closing is set a little under the video. Never louder than its mastered level, never so quiet it
+ * disappears; a video without sound gets the register's level for silent videos.
+ */
+export function closingGain(sound: Float32Array[] | null, closing: Float32Array, sr: number, seconds: number): number {
+  const S = create.mark.endCard.sound.match;
+  const level = (data: Float32Array, end: number) => {
+    const block = Math.round(sr * 0.4);
+    const rms: number[] = [];
+    for (let i = 0; i + block <= Math.min(end, data.length); i += Math.round(block / 4)) {
+      let sum = 0;
+      for (let j = i; j < i + block; j++) sum += data[j]! * data[j]!;
+      rms.push(Math.sqrt(sum / block));
+    }
+    const loud = rms.filter((r) => r > 10 ** (S.gateDb / 20));
+    if (!loud.length) return 0;
+    // Relative gate: only blocks within 10 dB of the average count, as loudness meters do.
+    const mean = Math.sqrt(loud.reduce((n, r) => n + r * r, 0) / loud.length);
+    const kept = loud.filter((r) => r > mean * 10 ** (-10 / 20));
+    return Math.sqrt(kept.reduce((n, r) => n + r * r, 0) / kept.length);
+  };
+  const own = level(closing, closing.length);
+  if (!own) return S.silentVideoGain;
+  const mono = sound ? sound[0]!.map((v, i) => (sound.length > 1 ? (v + sound[1]![i]!) / 2 : v)) : null;
+  const video = mono ? level(mono, Math.round(seconds * sr)) : 0;
+  if (!video) return S.silentVideoGain;
+  const g = (video / own) * 10 ** (S.underVideoDb / 20);
+  return Math.min(S.maxGain, Math.max(S.minGain, g));
+}
+
+/** The closing card's sound, decoded at the video's sample rate (mono), or null when it can't be loaded. */
+async function closingSound(sampleRate: number): Promise<Float32Array | null> {
+  try {
+    const res = await fetch(create.mark.endCard.sound.web);
+    if (!res.ok) return null;
+    const ctx = new OfflineAudioContext(1, 1, sampleRate);
+    const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+    return buf.getChannelData(0).slice();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Renders the edit to a fresh MP4. With `mark`, the moving Orbit Mark is drawn on every frame and the end card is
  * added (saving, L22); without it the video is clean (sending: in-app playback never shows the mark).
  */
@@ -198,12 +243,27 @@ export async function renderVideo(
   const venc = await videoEncoderConfig(size.width, size.height, kbps * 1000);
   if (!venc) return 'unsupported';
   const tail = opts.mark ? create.mark.endCard.seconds : 0;
-  const sound = e.sound && src.audio ? editedSound(src.audio, e, tail) : null;
-  const aenc = sound ? await audioEncoderConfig(sound.length, src.audio!.sampleRate) : null;
+  const sr = src.audio?.sampleRate ?? 48000;
+  let sound = e.sound && src.audio ? editedSound(src.audio, e, tail) : null;
+  // The closing card's sound (Yuhshi's sonic stamp, and the spoken name once it is recorded) plays over it, also
+  // when the video itself has no sound.
+  if (opts.mark) {
+    const closing = await closingSound(sr);
+    if (closing) {
+      const length = Math.round((playLength(e) + tail) * sr);
+      const gain = closingGain(sound, closing, sr, playLength(e));
+      if (!sound) sound = [new Float32Array(length)];
+      const at = Math.round((playLength(e) + create.mark.endCard.sound.startSeconds) * sr);
+      for (const ch of sound) {
+        for (let i = 0; i < closing.length && at + i < ch.length; i++) ch[at + i] = Math.max(-1, Math.min(1, ch[at + i]! + closing[i]! * gain));
+      }
+    }
+  }
+  const aenc = sound ? await audioEncoderConfig(sound.length, sr) : null;
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: venc.mux, width: size.width, height: size.height },
-    ...(aenc ? { audio: { codec: aenc.mux, numberOfChannels: sound!.length, sampleRate: src.audio!.sampleRate } } : {}),
+    ...(aenc ? { audio: { codec: aenc.mux, numberOfChannels: sound!.length, sampleRate: sr } } : {}),
     fastStart: 'in-memory',
     firstTimestampBehavior: 'offset',
   });
@@ -211,7 +271,7 @@ export async function renderVideo(
   const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: () => (failed = true) });
   encoder.configure(venc.config);
   const painter = new FramePainter(size.width, size.height);
-  const images = opts.mark ? await loadEmblems() : undefined;
+  const images = opts.mark ? await loadLogos() : undefined;
   const total = playLength(e) + tail;
   const step = 1 / OUT.fps;
   let next = 0;
@@ -239,7 +299,7 @@ export async function renderVideo(
           const out = (before + (t - part.start)) / e.speed;
           // At most 30 frames a second: faster speeds skip frames, slower ones hold them longer.
           if (out >= next - step / 4) {
-            encode(painter.paint(frame, info.rotation, e, out, opts.mark, images), out);
+            encode(painter.paint(frame, info.rotation, e, out, opts.mark ? { ...opts.mark, seconds: playLength(e) } : null, images), out);
             next = Math.max(next, out - step / 4) + step;
             opts.onProgress?.(Math.min(0.99, out / total));
           }
@@ -273,7 +333,6 @@ export async function renderVideo(
   if (aenc && sound && !failed) {
     const audioEncoder = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: () => (failed = true) });
     audioEncoder.configure(aenc.config);
-    const sr = src.audio!.sampleRate;
     const block = 1024;
     for (let at = 0; at < sound[0]!.length && !failed; at += block) {
       const n = Math.min(block, sound[0]!.length - at);

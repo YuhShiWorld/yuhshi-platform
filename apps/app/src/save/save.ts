@@ -1,9 +1,9 @@
 import { create } from '@yuhshi/registers';
-import { luma, markLayout, markStyle, savedName, type Corner } from './mark';
+import { insideLayout, luma, markLayout, markStyle, savedName, type Corner } from './mark';
 
 /**
- * Saves a photo with the still Orbit Mark (web): drawn on a canvas from Yuhshi's copy and downloaded as a fresh
- * JPEG, so no location, device or account data can be in the file (L27).
+ * Saves a photo with the Yuhshi mark (web): the full logo and @username in the corner and a faint full logo across the
+ * middle, drawn on a canvas from Yuhshi's copy and downloaded as a fresh JPEG, so no location, device or account data can be in the file (L27).
  */
 export type SaveResult = 'saved' | 'denied' | 'failed';
 export interface SaveRequest {
@@ -37,28 +37,42 @@ export async function savePhoto(req: SaveRequest): Promise<SaveResult> {
     if (!ctx) return 'failed';
     ctx.drawImage(bitmap, 0, 0, width, height);
     if (req.mark) {
+      const average = (box: { x: number; y: number; width: number; height: number }) => {
+        const px = ctx.getImageData(box.x, box.y, box.width, box.height).data;
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          r += px[i]!;
+          g += px[i + 1]!;
+          b += px[i + 2]!;
+        }
+        const n = px.length / 4 || 1;
+        return luma(r / n, g / n, b / n);
+      };
+      const picture = async (svg: string) => {
+        const img = new Image();
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        await img.decode();
+        return img;
+      };
+      // Both places are read from the photo before anything is drawn on it.
       const L = markLayout(width, height, { corner: req.corner, rtl: req.rtl, withName: Boolean(req.username) });
-      const px = ctx.getImageData(L.sample.x, L.sample.y, L.sample.width, L.sample.height).data;
-      let r = 0, g = 0, b = 0;
-      for (let i = 0; i < px.length; i += 4) {
-        r += px[i]!;
-        g += px[i + 1]!;
-        b += px[i + 2]!;
-      }
-      const n = px.length / 4 || 1;
-      const style = markStyle(luma(r / n, g / n, b / n));
-      const img = new Image();
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(style.svg)}`;
-      await img.decode();
-      ctx.shadowColor = withAlpha(style.halo, 0.6);
-      ctx.shadowBlur = Math.round(L.emblem.height * 0.12);
-      ctx.drawImage(img, L.emblem.x, L.emblem.y, L.emblem.width, L.emblem.height);
+      const I = insideLayout(width, height);
+      const corner = markStyle(average(L.sample));
+      const inside = markStyle(average(I.sample));
+      // The faint logo across the middle: seen, never over the picture.
+      ctx.globalAlpha = I.opacity;
+      ctx.drawImage(await picture(inside.svg), I.logo.x, I.logo.y, I.logo.width, I.logo.height);
+      ctx.globalAlpha = 1;
+      ctx.shadowColor = withAlpha(corner.halo, 0.6);
+      ctx.shadowBlur = Math.round(L.logo.height * 0.2);
+      ctx.drawImage(await picture(corner.svg), L.logo.x, L.logo.y, L.logo.width, L.logo.height);
       if (req.username) {
         ctx.font = `600 ${L.text.size}px Figtree, "Noto Sans", sans-serif`;
         ctx.textAlign = L.text.align;
-        ctx.fillStyle = style.ink;
+        ctx.fillStyle = corner.ink;
         ctx.fillText(`@${req.username}`, L.text.x, L.text.y);
       }
+      ctx.shadowBlur = 0;
     }
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, create.save.photo.format, create.save.photo.quality));
     if (!blob) return 'failed';
