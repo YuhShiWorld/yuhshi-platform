@@ -12,22 +12,24 @@
    "top-start"
   ],
   "defaultCorner": "bottom-end",
-  "username": "@username under the logo, the person's own handle; hidden only on photos that are only theirs",
+  "username": "@username under the logo, the person's own handle; hidden only on photos that are only theirs. On a Yuhshi video the moving mark adds both people's flags (asker first) joined by a small amber bridge, never country letters; a video that is only the creator's carries only the @username (owner, 2026-12-03)",
   "variants": {
    "light-background": "logo-light",
    "dark-background": "logo-dark"
   },
   "lumaThreshold": 0.55,
   "photos": "the full logo with @username in the corner and a faint full logo across the middle; on by default; the person may switch both off only for a photo that is only theirs (owner, 2026-12-02)",
-  "videos": "the full logo by the Sequential Signature (six places a minute round the picture) and the closing card, on every save, never off; cropping any side or cutting the closing card can't remove it (owner, 2026-12-03)",
+  "videos": "the full logo by the Sequential Signature (3 places a minute round the picture, resting about 10 to 20 seconds in each) and the closing card, on every save, never off; cropping any side or cutting the closing card can't remove it (owner, 2026-12-03)",
   "endCard": {
    "seconds": 3,
    "shows": [
     "the full logo assembling itself: the three wings fly in on curved paths, the head rises like a sun, the wordmark is drawn on under a sweep of Fusion light and its i-dot drops in last; then one breath",
-    "@username",
-    "the exchange's country codes when it is a Yuhshi",
-    "yuhshi.com/@username, which the person can hide"
+    "the Creator Label (owner, 2026-12-03): the saver's own profile picture, added automatically as they chose it in Yuhshi (photo, Yuhshi avatar or initials), in a round frame with a Fusion ring, a thin divider and their @username, in a capsule outlined in Fusion light (indigo, violet, teal, amber); any username from 3 to 30 characters fits: the label's height, picture and place never change, only a long name's size steps down",
+    "a video that is only the creator's: nothing more, no flag or country (owner, 2026-12-03)",
+    "on a Yuhshi: only the saving person's own Creator Label (each person's saved copy carries their own name, never the other person's); under it the two flags only, no country names: the person who asked for the Yuhshi first (on the left in left-to-right languages), the person who accepted second, joined by the Yuhshi bridge (a dotted amber arc that a coral spark crosses from the asker's flag to the accepter's, landing with one soft ring)",
+    "no profile link (owner, 2026-12-03)"
    ],
+   "flags": "flag-icons (MIT), 4:3, drawn whole in a small rounded card, never cropped or recoloured; a missing flag is left out, never replaced by letters",
    "until": "the closing animation and its audio logo were approved by the owner on 2026-12-03; the logo session may only refine timing with the owner's approval",
    "never": [
     "a count of anything",
@@ -69,7 +71,7 @@
   "signature": {
    "name": "Yuhshi Sequential Signature V2.0",
    "source": "owner, 2026-12-02 (replaces the moving Orbit Mark's glide and drift)",
-   "rule": "the full logo in one place at a time; each full minute uses the six places in order (bottom left, middle right, top right, top left, middle left, bottom right), 10 seconds each; what is left over uses 2 places up to 15 seconds, 3 up to 30 seconds and 6 up to a minute, sharing its time equally; the order keeps going round the six; the length never counts the closing card (owner, 2026-12-03)",
+   "rule": "the full logo in one place at a time; 3 places for every full minute, then 2 more for up to 30 seconds left over or 3 more for over 30 seconds (up to 30 s: 2; up to 1 min: 3; up to 1:30: 5; up to 2 min: 6; up to 2:30: 8); the places follow the order bottom left, middle right, top right, top left, middle left, bottom right and keep going round it; the video's time is shared equally between its places, so the logo rests about 10 to 20 seconds in each (15 to 20 from 2 minutes); the length never counts the closing card (owner, 2026-12-03, replacing six places a minute as too quick and distracting)",
    "fadeOutMs": 400,
    "invisibleMs": 150,
    "fadeInMs": 500,
@@ -91,18 +93,15 @@
     "bottom-right"
    ],
    "minuteSeconds": 60,
+   "placesPerMinute": 3,
    "remainder": [
     {
-     "upToSeconds": 15,
+     "upToSeconds": 30,
      "places": 2
     },
     {
-     "upToSeconds": 30,
-     "places": 3
-    },
-    {
      "upToSeconds": 60,
-     "places": 6
+     "places": 3
     }
    ]
   }

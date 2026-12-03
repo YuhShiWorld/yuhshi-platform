@@ -1,7 +1,7 @@
 import { createFile, DataStream, Endianness, MP4BoxBuffer, type Movie, type Sample } from 'mp4box';
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { create } from '@yuhshi/registers';
-import { FramePainter, loadLogos, outputSize, type BurnCaptions, type Layout, type MarkDraw } from './paint';
+import { FramePainter, loadFlags, loadLogos, loadPicture, outputSize, type BurnCaptions, type Layout, type MarkDraw } from './paint';
 import { measure, exportPlan } from '@yuhshi/loudness';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
@@ -217,7 +217,7 @@ async function closingSound(sampleRate: number): Promise<Float32Array | null> {
 export async function renderVideo(
   src: Read,
   e: VideoEdit,
-  opts: { lite: boolean; mark?: (MarkDraw & { address: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null },
+  opts: { lite: boolean; mark?: (MarkDraw & { address?: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null },
 ): Promise<{ blob: Blob; seconds: number } | Problem> {
   const { info, video } = src;
   const size = opts.out ?? outputSize(info.width, info.height, OUT.shortSidePx);
@@ -256,7 +256,18 @@ export async function renderVideo(
   encoder.configure(venc.config);
   const painter = new FramePainter(size.width, size.height, opts.layout);
   if (opts.captions) painter.burnCaptions(opts.captions);
-  const images = opts.mark ? await loadLogos() : undefined;
+  // The logo, the flags (both people's, on a Yuhshi only) and the
+  // saver's own profile picture for the Creator Label.
+  const images = opts.mark
+    ? await (async () => {
+        const picture = await loadPicture(opts.mark!.pictureUri);
+        return {
+          ...(await loadLogos()),
+          flags: await loadFlags(opts.mark!.codes ?? []),
+          ...(picture ? { picture } : {}),
+        };
+      })()
+    : undefined;
   const total = playLength(e) + tail;
   const step = 1 / OUT.fps;
   let next = 0;
