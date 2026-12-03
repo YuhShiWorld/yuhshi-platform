@@ -140,7 +140,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
       </View>
 
       <View style={{ gap: space.sm }}>
-        <TextField label={w.t('captions.lineHere', { time: clock(now) })} hint={w.t('captions.lineHint', { language: nameOf(lang), chars: C.maxCueChars })} multiline numberOfLines={3} value={draft} onChangeText={setDraft} maxLength={C.maxCueChars} testID="caption-draft" />
+        <TextField label={w.t('captions.lineHere', { time: clock(now) })} hint={w.t('captions.lineHint', { language: nameOf(lang), chars: C.maxCueChars })} multiline numberOfLines={4} value={draft} onChangeText={setDraft} maxLength={C.maxCueChars} testID="caption-draft" />
         <Button icon="add" label={w.t('captions.add', { time: clock(now) })} onPress={add} testID="caption-add" />
       </View>
 
@@ -164,10 +164,10 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
         <Text variant="label.control">{w.tn('captions.lines', lines.length)}</Text>
         {lines.length === 0 ? <Text variant="body.secondary" tone="secondary">{w.t('captions.none')}</Text> : null}
         {lines.map((l, i) => (
-          <View key={`${l.s}`} style={{ gap: space.sm, padding: parts.card.padding, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border.default }} testID={`caption-line-${i}`}>
+          <View key={`${l.s}`} style={{ gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderColor: colors.border.default }} testID={`caption-line-${i}`}>
             <Text variant="meta.footnote" tone="secondary" style={{ direction: 'ltr' }}>{`${clock(l.s)} – ${clock(l.e)}`}</Text>
-            <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang) })} multiline numberOfLines={3} value={l.t} onChangeText={(t) => setLines(lines.map((x, k) => (k === i ? { ...x, t } : x)))} maxLength={C.maxCueChars} testID={`caption-text-${i}`} />
-            {lang2 ? <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang2) })} multiline numberOfLines={3} value={l.t2} onChangeText={(t2) => setLines(lines.map((x, k) => (k === i ? { ...x, t2 } : x)))} maxLength={C.maxCueChars} testID={`caption-second-${i}`} /> : null}
+            <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang) })} multiline numberOfLines={4} value={l.t} onChangeText={(t) => setLines(lines.map((x, k) => (k === i ? { ...x, t } : x)))} maxLength={C.maxCueChars} testID={`caption-text-${i}`} />
+            {lang2 ? <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang2) })} multiline numberOfLines={4} value={l.t2} onChangeText={(t2) => setLines(lines.map((x, k) => (k === i ? { ...x, t2 } : x)))} maxLength={C.maxCueChars} testID={`caption-second-${i}`} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button size="sm" variant="secondary" label={w.t('captions.shorter')} onPress={() => nudge(i, -0.5)} testID={`caption-shorter-${i}`} />
               <Button size="sm" variant="secondary" label={w.t('captions.longer')} onPress={() => nudge(i, 0.5)} testID={`caption-longer-${i}`} />
