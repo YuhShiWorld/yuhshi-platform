@@ -19,6 +19,7 @@ import { canSaveVideo } from '../save/save-video';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
+import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { editVideo } from '../create/video/host';
 import { mbPerMinute, playPlan, type Copies, type Quality } from '../video-data';
@@ -709,7 +710,16 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     );
   }
   return (
-    <Page testID="post-video">
+    <Page
+      testID="post-video"
+      footer={
+        <>
+          {problem ? <Banner tone="warning" icon="failed" message={problem} testID="post-problem" /> : null}
+          {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
+          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={offline || !chosen || !fits.length} onPress={() => void post()} testID="post-send" />
+        </>
+      }
+    >
       {snap.me && !snap.me.ageChecked ? (
         <Padded>
           <Banner tone="info" icon="safety" message={w.t('video.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="post-age" />
@@ -826,10 +836,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
       ) : null}
       <Padded>
         <View style={{ gap: space.md, paddingVertical: space.md }}>
-          {problem ? <Banner tone="warning" icon="failed" message={problem} testID="post-problem" /> : null}
           <Text variant="meta.footnote" tone="secondary">{w.t('video.checksNote')}</Text>
-          {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
-          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={offline || !chosen || !fits.length} onPress={() => void post()} testID="post-send" />
         </View>
       </Padded>
     </Page>
@@ -897,16 +904,21 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
   const [comments, setComments] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // One sheet at a time (owner 2026-12-03): Manage holds the settings; captions and Share out open their own.
+  const [sheet, setSheet] = useState<'manage' | 'captions' | 'share' | null>(null);
   const statusWord = w.t(`video.status.${v.status}` as WordKey);
+  const live = v.status === 'posted' || v.status === 'submitted';
+  const switchTo = (next: 'captions' | 'share') => {
+    setSheet(null);
+    setTimeout(() => setSheet(next), 0);
+  };
   return (
     <Card testID={`mine-${v.id}`}>
       <View style={{ gap: parts.card.gap }}>
         <Text variant="heading.card">{v.title ?? w.t('video.untitledMine', { format: formatName(w, v.format, false) })}</Text>
-        <Text variant="body.secondary" tone="secondary">{`${formatName(w, v.format, false)} · ${w.t('video.length', { seconds: v.seconds })} · ${statusWord}`}</Text>
+        <Text variant="body.secondary" tone="secondary">{[formatName(w, v.format, false), w.t('video.length', { seconds: v.seconds }), statusWord, w.t(`video.visibility.${visibility}` as WordKey)].join(' · ')}</Text>
         {v.stage ? <Text variant="body.secondary" tone="secondary" testID={`stage-${v.id}`}>{w.t(`video.note.${v.stage}` as WordKey)}</Text> : null}
-        {v.status === 'posted' || v.status === 'submitted' ? (
-          <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} loudness={v.loudness ?? null} />
-        ) : null}
+        {live ? <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} loudness={v.loudness ?? null} /> : null}
         {v.mayAskAgain ? (
           <Button
             size="sm"
@@ -919,6 +931,29 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
             testID={`look-again-${v.id}`}
           />
         ) : null}
+        <Text variant="body.secondary" tone="secondary" testID={`reactions-${v.id}`}>
+          {v.reactions
+            ? [w.tn('video.reactionsTotal', v.reactions.total), ...Object.entries(v.reactions.kinds).map(([k, n]) => `${w.t(`video.reaction.${k}` as WordKey)}: ${w.number(n)}`)].join(' · ')
+            : w.t('video.reactionsFew', { n: video.reactions.creatorTotalsFrom })}
+        </Text>
+        {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {v.status === 'posted' ? (
+            <Button size="sm" variant="secondary" label={v.commentsWaiting ? w.tn('video.commentsWaiting', v.commentsWaiting) : comments ? w.t('video.hideComments') : w.t('video.comments')} onPress={() => setComments((c) => !c)} testID={`mine-comments-${v.id}`} />
+          ) : null}
+          <Button size="sm" variant="secondary" icon="settings" label={w.t('video.manage')} onPress={() => setSheet('manage')} testID={`mine-manage-${v.id}`} />
+        </View>
+        {comments ? <Comments videoId={v.id} owner /> : null}
+      </View>
+      <AppSheet
+        open={sheet === 'manage'}
+        title={w.t('video.manageTitle')}
+        onClose={() => {
+          setSheet(null);
+          setDeleting(false);
+        }}
+        testID={`mine-sheet-${v.id}`}
+      >
         {v.status !== 'requires-attention' ? <Text variant={control.label}>{w.t('video.whoSees')}</Text> : null}
         {v.status !== 'requires-attention' ? (
           <Choice<'everyone' | 'connected' | 'only-me'>
@@ -933,19 +968,9 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
             options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
           />
         ) : null}
-        <Text variant="body.secondary" tone="secondary" testID={`reactions-${v.id}`}>
-          {v.reactions
-            ? [w.tn('video.reactionsTotal', v.reactions.total), ...Object.entries(v.reactions.kinds).map(([k, n]) => `${w.t(`video.reaction.${k}` as WordKey)}: ${w.number(n)}`)].join(' · ')
-            : w.t('video.reactionsFew', { n: video.reactions.creatorTotalsFrom })}
-        </Text>
-        {v.status === 'posted' ? (
-          <Button size="sm" variant="secondary" label={v.commentsWaiting ? w.tn('video.commentsWaiting', v.commentsWaiting) : comments ? w.t('video.hideComments') : w.t('video.comments')} onPress={() => setComments((c) => !c)} testID={`mine-comments-${v.id}`} />
-        ) : null}
-        {comments ? <Comments videoId={v.id} owner /> : null}
-        {v.status === 'posted' || v.status === 'submitted' ? <MineCaptions v={v} reload={reload} /> : null}
-        {v.status === 'posted' || v.status === 'submitted' ? <MineSave v={v} /> : null}
-        {v.status === 'posted' && canShareOut() ? <MineShare v={v} /> : null}
-        {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+        {live ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
+        {v.status === 'posted' && canShareOut() ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
+        {live ? <MineSave v={v} /> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>
             <Text variant="body.primary">{w.t('video.deleteSure')}</Text>
@@ -957,6 +982,7 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
                 onPress={async () => {
                   await session.queue('video.deleted', v.id, {}, 'essential');
                   setDeleting(false);
+                  setSheet(null);
                   reload();
                 }}
                 testID={`delete-yes-${v.id}`}
@@ -965,9 +991,11 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
             </View>
           </View>
         ) : (
-          <Button size="sm" variant="secondary" icon="delete" label={w.t('video.delete')} onPress={() => setDeleting(true)} testID={`delete-${v.id}`} />
+          <Button size="sm" variant="destructive" icon="delete" label={w.t('video.delete')} onPress={() => setDeleting(true)} testID={`delete-${v.id}`} />
         )}
-      </View>
+      </AppSheet>
+      {sheet === 'captions' ? <MineCaptions v={v} reload={reload} onClose={() => setSheet(null)} /> : null}
+      <MineShare v={v} open={sheet === 'share'} onClose={() => setSheet(null)} />
     </Card>
   );
 }
@@ -976,9 +1004,8 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
  * Share Out (L22) from Your videos: the creator's own posted video, made in the chosen platform's shape and length
  * with the Yuhshi mark and the closing, then handed to the phone's share sheet. Nothing is posted by Yuhshi.
  */
-function MineShare({ v }: { v: Mine }) {
+function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () => void }) {
   const { w, session, snap, platform, lite } = useApp();
-  const [open, setOpen] = useState(false);
   const list = platformsFor(snap.me?.country ?? null);
   const [chosen, setChosen] = useState<string>(list[0]?.id ?? 'anywhere');
   const [username, setUsername] = useState(true);
@@ -990,11 +1017,41 @@ function MineShare({ v }: { v: Mine }) {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   const name = (p: (typeof list)[number]) => (p.id === 'anywhere' ? w.t('share.anywhere') : p.id === 'whatsapp-chat' ? w.t('share.whatsappChats') : p.name);
-  if (!open) {
-    return <Button size="sm" variant="secondary" icon="share" label={w.t('share.button')} onPress={() => setOpen(true)} testID={`mine-share-${v.id}`} />;
-  }
   const p = list.find((x) => x.id === chosen) ?? list[0]!;
+  const go = (
+    <Button
+      fullWidth
+      icon="share"
+      label={w.t('share.go', { platform: name(p) })}
+      loading={busy !== null}
+      onPress={async () => {
+        setBusy(0);
+        setNote(null);
+        const r = await shareOut({
+          uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
+          ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
+          platform: p,
+          username: username ? (snap.me?.username ?? null) : null,
+          captions: v.captions ?? null,
+          burnCaptions: burn,
+          viewerLang: w.lang,
+          rtl: w.dir === 'rtl',
+          lite,
+          onProgress: (k) => setBusy(Math.round(k * 100)),
+        });
+        setBusy(null);
+        if (r.state === 'shared' || r.state === 'saved') {
+          void session.queue('video.shared_out', v.id, { platform: p.id, parts: r.parts }, 'essential');
+          setNote({ tone: 'success', text: r.state === 'shared' ? w.tn('share.shared', r.parts) : w.tn('share.saved', r.parts, { platform: name(p) }) });
+        } else if (r.state === 'cancelled') setNote(null);
+        else setNote({ tone: 'warning', text: r.state === 'unsupported' ? w.t('save.videoCant') : w.t('save.videoFailed') });
+      }}
+      testID={`share-go-${v.id}`}
+    />
+  );
+  // Its own sheet: the platforms scroll, Make it stays at the bottom (owner 2026-12-03).
   return (
+    <AppSheet open={open} title={w.t('share.button')} onClose={onClose} footer={go} testID={`share-sheet-${v.id}`}>
     <View style={{ gap: space.md }} testID={`share-panel-${v.id}`}>
       <Text variant="label.control">{w.t('share.where')}</Text>
       <Text variant="meta.footnote" tone="secondary">{w.t('share.whereHint')}</Text>
@@ -1017,37 +1074,8 @@ function MineShare({ v }: { v: Mine }) {
       <Text variant="meta.footnote" tone="secondary">{w.t('share.markNote')}</Text>
       {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'failed'} message={note.text} testID={`share-note-${v.id}`} /> : null}
       {busy !== null ? <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`share-making-${v.id}`}>{w.t('share.making', { percent: busy })}</Text> : null}
-      <Button
-        fullWidth
-        icon="share"
-        label={w.t('share.go', { platform: name(p) })}
-        loading={busy !== null}
-        onPress={async () => {
-          setBusy(0);
-          setNote(null);
-          const r = await shareOut({
-            uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
-            ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
-            platform: p,
-            username: username ? (snap.me?.username ?? null) : null,
-            captions: v.captions ?? null,
-            burnCaptions: burn,
-            viewerLang: w.lang,
-            rtl: w.dir === 'rtl',
-            lite,
-            onProgress: (k) => setBusy(Math.round(k * 100)),
-          });
-          setBusy(null);
-          if (r.state === 'shared' || r.state === 'saved') {
-            void session.queue('video.shared_out', v.id, { platform: p.id, parts: r.parts }, 'essential');
-            setNote({ tone: 'success', text: r.state === 'shared' ? w.tn('share.shared', r.parts) : w.tn('share.saved', r.parts, { platform: name(p) }) });
-          } else if (r.state === 'cancelled') setNote(null);
-          else setNote({ tone: 'warning', text: r.state === 'unsupported' ? w.t('save.videoCant') : w.t('save.videoFailed') });
-        }}
-        testID={`share-go-${v.id}`}
-      />
-      <Button fullWidth variant="secondary" label={w.t('common.close')} onPress={() => setOpen(false)} testID={`share-close-${v.id}`} />
     </View>
+    </AppSheet>
   );
 }
 
@@ -1081,9 +1109,8 @@ function MineSave({ v }: { v: Mine }) {
 }
 
 /** The creator writes or changes captions on a posted video, timed against the posted copy. */
-function MineCaptions({ v, reload }: { v: Mine; reload: () => void }) {
+function MineCaptions({ v, reload, onClose }: { v: Mine; reload: () => void; onClose: () => void }) {
   const { w, session, platform } = useApp();
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -1091,9 +1118,6 @@ function MineCaptions({ v, reload }: { v: Mine; reload: () => void }) {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${v.id}/file?copy=main`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, v.id, token]);
-  if (!open) {
-    return <Button size="sm" variant="secondary" icon="captions" label={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => setOpen(true)} testID={`mine-captions-${v.id}`} />;
-  }
   return (
     <CaptionEditor
       source={source}
@@ -1102,14 +1126,14 @@ function MineCaptions({ v, reload }: { v: Mine; reload: () => void }) {
       value={v.captions ?? null}
       busy={busy}
       problem={problem}
-      onCancel={() => setOpen(false)}
+      onCancel={onClose}
       onSave={async (c) => {
         setBusy(true);
         setProblem(null);
         const r = await session.api.post(`/v1/me/videos/${v.id}/captions`, { captions: c });
         setBusy(false);
         if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
-        setOpen(false);
+        onClose();
         reload();
       }}
     />

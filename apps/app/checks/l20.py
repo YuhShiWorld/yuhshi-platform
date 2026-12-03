@@ -296,6 +296,7 @@ STATES = [
     ('report-errors', '/settings/safety/report', True, 'report-empty'),
     ('report-urgent', '/settings/safety/report', True, 'report'),
     ('report-sent', '/settings/safety/report', True, 'report-send'),
+    ('report-reasons', '/settings/safety/report', True, 'report-pick'),
     ('blocked', '/settings/safety/blocked', True, None),
     ('blocked-confirm', '/settings/safety/blocked', True, 'unblock'),
     ('my-reports', '/settings/safety/reports', True, None),
@@ -335,6 +336,7 @@ STATES = [
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
     ('discover-post-saveable', '/discover/post', True, 'post-saveable'),
     ('discover-mine-save', '/discover/mine', True, 'mine-save'),
+    ('discover-mine-manage', '/discover/mine', True, 'mine-manage'),
     ('discover-mine-share', '/discover/mine', True, 'mine-share'),
     ('discover-mine-shared', '/discover/mine', True, 'mine-shared'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
@@ -612,8 +614,16 @@ def run():
                     page.wait_for_timeout(300)
                 if setup in ('report', 'report-send'):
                     page.get_by_test_id('report-username').fill('@kofi.b')
+                    page.get_by_test_id('report-why').click()
+                    page.get_by_test_id('report-reasons').wait_for()
                     page.get_by_role('radio', name='Someone may hurt themselves', exact=False).first.click() if lang == 'en' else page.get_by_role('radio').nth(3).click()
                     page.wait_for_timeout(200)
+                if setup in ('report', 'report-send'):
+                    page.get_by_test_id('report-reasons').wait_for(state='detached')
+                if setup == 'report-pick':
+                    page.get_by_test_id('report-why').click()
+                    page.get_by_test_id('report-reasons').wait_for()
+                    page.wait_for_timeout(500)
                 if setup == 'report-send':
                     page.get_by_test_id('report-send').click()
                     page.wait_for_timeout(500)
@@ -705,8 +715,12 @@ def run():
                 if setup == 'video-captions':
                     page.get_by_test_id('video-captions').wait_for()
                     page.wait_for_timeout(300)
+                if setup in ('mine-captions', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage'):
+                    page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
+                    page.get_by_test_id('mine-manage-vid_M2').click()
+                    page.get_by_test_id('mine-sheet-vid_M2').wait_for()
+                    page.wait_for_timeout(500)
                 if setup == 'mine-captions':
-                    page.get_by_test_id('mine-captions-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-captions-vid_M2').click()
                     page.get_by_test_id('caption-line-0').wait_for()
                     page.get_by_test_id('caption-line-0').scroll_into_view_if_needed()
@@ -773,7 +787,6 @@ def run():
                     page.get_by_test_id('post-saveable').click()
                     page.wait_for_timeout(300)
                 if setup in ('mine-share', 'mine-shared'):
-                    page.get_by_test_id('mine-share-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-share-vid_M2').click()
                     page.get_by_test_id('share-panel-vid_M2').wait_for()
                     page.get_by_test_id('share-go-vid_M2').scroll_into_view_if_needed()

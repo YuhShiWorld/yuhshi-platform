@@ -11,6 +11,7 @@ import { reportReason, safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, EmptyState, HandleField, Row, Skeleton, Text, TextField, Waiting, handleText } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { CounterNoticeBox } from './Legal';
 import type { Navigate } from './Shell';
@@ -43,6 +44,7 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
   const [username, setUsername] = useState('');
   const [reason, setReason] = useState<ReasonId | null>(null);
+  const [picking, setPicking] = useState(false);
   const [note, setNote] = useState('');
   const [alsoBlock, setAlsoBlock] = useState<'yes' | 'no'>('yes');
   const [errors, setErrors] = useState<{ who?: string; why?: string; note?: string }>({});
@@ -95,14 +97,24 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
             status={errors.who ? { state: 'problem', message: errors.who } : { state: 'idle' }}
             testID="report-username"
           />
-          <Choice
-            label={w.t('safety.why')}
-            value={reason}
-            onChange={setReason}
-            options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey), hint: w.t(`safety.hint.${r.id}` as WordKey) }))}
-            testID="report-reason"
-            flush
-          />
+          {/* The reasons open in a sheet (owner 2026-12-03), so the form stays short and Send stays near. */}
+          <View style={{ gap: space.xs }}>
+            <Text variant="label.control">{w.t('safety.why')}</Text>
+            <Row icon="report" title={reason ? w.t(`safety.reason.${reason}` as WordKey) : w.t('safety.chooseReason')} detail={reason ? w.t(`safety.hint.${reason}` as WordKey) : undefined} onPress={() => setPicking(true)} testID="report-why" />
+          </View>
+          <AppSheet open={picking} title={w.t('safety.why')} onClose={() => setPicking(false)} testID="report-reasons">
+            <Choice
+              label={w.t('safety.why')}
+              value={reason}
+              onChange={(r) => {
+                setReason(r);
+                setPicking(false);
+              }}
+              options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey), hint: w.t(`safety.hint.${r.id}` as WordKey) }))}
+              testID="report-reason"
+              flush
+            />
+          </AppSheet>
           {errors.why ? <Banner tone="warning" icon="failed" message={errors.why} testID="report-why-error" /> : null}
           {chosen?.queue === 'urgent' ? <Banner tone="info" icon="safety" message={w.t('safety.urgentNote')} testID="report-urgent" /> : null}
           {reason === 'self-harm' || reason === 'threat' ? (

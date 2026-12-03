@@ -232,3 +232,13 @@ What changed: writing a turn is now the words, then one line with Attach, Cards 
 | A sheet hides the safety tools | Report, Block and Leave stay on the exchange, outside any sheet. The sheet only holds optional extras. |
 | Large text or small phones cut the sheet or push Send away | The sheet takes the full screen at 150% text and scrolls; on narrow rows Attach and Cards become labelled icons so Send stays on the same line. L20 checks the composer, both sheets and a chosen card at every size, light and dark, Arabic and 200% text. |
 | Offline | Attach is off while offline (the photo, voice and video uploads need a connection); words and cards still queue and send later, as before. |
+
+The same pattern now runs through Your videos, Post a video, captions and Report someone (same PR):
+
+| Change | Risk | What we do |
+| --- | --- | --- |
+| Your videos: Who can see it, captions, Share out, saving and Delete are in a Manage sheet; the card shows who can see the video in its first line | A creator can't find who sees their video | The first line of every card says who can see it; Manage is one tap away and the choice is first in the sheet. |
+| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, Yuhshi posts nothing). |
+| The caption editor is a sheet with Add line and Save fixed at the bottom | Captions lost by closing the sheet | Close works like Cancel did before: nothing is saved until Save. |
+| Post a video: Post is fixed under the page | Posting by mistake | Post still needs a chosen video and every required choice; problems show right above the button. |
+| Report someone: the reasons open in a sheet | A reporter misses the urgent reasons or help | The sheet lists every reason with its hint, urgent ones first as before; the chosen reason, the urgent note and the help banner show on the form. The report still works offline. |
