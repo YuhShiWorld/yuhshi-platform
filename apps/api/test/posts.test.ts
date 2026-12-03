@@ -322,6 +322,30 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(v.loudness).toMatchObject({ music: true, shortTerm: null });
   });
 
+  it('keeps captions in two languages with the video, checked like titles, and lets the creator change them', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const captions = { tracks: [{ lang: 'yo', made: 'creator', cues: [{ s: 0, e: 2, t: 'Ẹ káàbọ̀' }] }, { lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Welcome' }] }] };
+    const bad = { tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Call me on +234 803 555 0101' }] }] };
+    const up = (await upload(ama.sessionToken, 'glint.mp4')).json();
+    expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: up.id, visibility: 'only-me', captions: bad })).toMatchObject({ state: 'failed', code: 'invalid' });
+    expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: up.id, visibility: 'only-me', captions: { tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 0.2, t: 'Hi' }] }] } })).toMatchObject({ state: 'failed', message: expect.stringMatching(/seconds/) });
+    const { id } = await postVideo(ama.sessionToken, { captions });
+    await app.jobs.checkVideoPosts();
+    expect((await myVideos(ama.sessionToken))[0]!.captions).toEqual(captions);
+    const change = (c: unknown) => app.inject({ method: 'POST', url: `/v1/me/videos/${id}/captions`, headers: auth(ama.sessionToken), payload: { captions: c } });
+    expect((await change(bad)).statusCode).toBe(422);
+    expect((await change({ tracks: [captions.tracks[0]] })).json()).toMatchObject({ ok: true });
+    expect((await myVideos(ama.sessionToken))[0]!.captions.tracks).toHaveLength(1);
+    // Only the creator changes them.
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/captions`, headers: auth(kofi.sessionToken), payload: { captions: null } })).statusCode).toBe(404);
+    expect((await change(null)).json()).toMatchObject({ ok: true, captions: null });
+    // Deleting the video takes its captions with it.
+    await change(captions);
+    await op(ama.sessionToken, 'video.deleted', id, {});
+    expect((await db.query<{ captions: unknown }>('SELECT captions FROM video_posts WHERE id = $1', [id]))[0]!.captions).toBeNull();
+  });
+
   it('sends a video for a person to look at when it is opened to everyone for the first time', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const { id } = await postVideo(ama.sessionToken, { visibility: 'connected' });

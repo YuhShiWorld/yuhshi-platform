@@ -4,7 +4,7 @@ import { appendToStream, type Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { labelsForText } from '@yuhshi/scan';
 import { safety } from '@yuhshi/registers';
-import { lengthProblem, video, videoFormat, type VideoFormatId } from '@yuhshi/registers/video';
+import { captionWords, cleanCaptions, lengthProblem, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -58,6 +58,7 @@ type Post = {
   removed_at: string | Date | null;
   loudness: Loudness | null;
   music: boolean;
+  captions: Captions | null;
 };
 
 export const VIDEO_OPS = new Set(['video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
@@ -72,6 +73,25 @@ const FROM = video.reactions.creatorTotalsFrom;
 const KEEP_UP_FROM = video.keepUp.privateTotalFrom;
 const iso = (d: string | Date | null) => (d === null ? null : new Date(d).toISOString());
 const refused = (opId: string, code: string, message: string): OpResult => ({ opId, state: 'failed', code, message });
+const CAP = video.captions;
+const CAPTION_WORDS: Record<CaptionProblem, string> = {
+  shape: 'These captions couldn’t be read. Write them again.',
+  language: 'Use each caption language once.',
+  'too-many': `Use at most ${CAP.tracks} languages and ${CAP.maxCues} lines.`,
+  empty: 'Every caption line needs words.',
+  'too-long-line': `Keep each caption line under ${CAP.maxCueChars} characters.`,
+  timing: `Show each caption line for ${CAP.minCueSeconds} to ${CAP.maxCueSeconds} seconds.`,
+  overlap: 'Caption lines can’t overlap.',
+  'past-end': 'A caption line runs past the end of the video.',
+};
+/** Captions checked against the register and the same text check as titles; null when there are none. */
+function captionsFrom(input: unknown, seconds: number): { captions: Captions | null } | { problem: string } {
+  if (input === undefined || input === null) return { captions: null };
+  const r = cleanCaptions(input, seconds);
+  if (!r.ok) return { problem: CAPTION_WORDS[r.problem] };
+  if (offPlatform(captionWords(r.captions))) return { problem: 'Captions can’t share phone numbers, addresses, other apps or payment details. People meet you on Yuhshi.' };
+  return { captions: r.captions };
+}
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 
 async function postFor(db: Db, id: string): Promise<Post | null> {
@@ -146,13 +166,15 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (payload.small && (!small || Math.abs(small.seconds - main.seconds) > 1)) return no('invalid', 'The smaller copy of this video doesn’t match. Send it again from the app.');
     const length = lengthProblem(format as VideoFormatId, main.seconds);
     if (length) return no('invalid', length.reason === 'too-short' ? `Make it at least ${length.limit} seconds.` : `Keep it under ${length.limit} seconds.`);
+    const cap = captionsFrom(payload.captions, main.seconds);
+    if ('problem' in cap) return no('invalid', cap.problem);
     const copy = (u: Up): Copy => ({ key: u.storage_key, bytes: Number(u.bytes), width: u.width, height: u.height, type: u.content_type });
     const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}) };
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     await tx.query(
-      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music)
-       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
-      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true],
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
@@ -164,7 +186,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (type === 'video.deleted') {
       // Gone for everyone: files, comments, reactions and anyone's history of it; downloads go at their next sync.
       await dropFiles(ctx, v.copies);
-      await tx.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL WHERE id = $1", [v.id, now.toISOString()]);
+      await tx.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL, captions = NULL WHERE id = $1", [v.id, now.toISOString()]);
       for (const t of ['video_comments', 'video_reactions', 'video_views']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
       await tx.query('DELETE FROM video_hidden WHERE target = $1', [v.id]);
       return { payload: {} };
@@ -247,7 +269,7 @@ export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: numbe
     const expired = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'removed' AND removed_at < $1 LIMIT 200", [new Date(now.getTime() - P.removedKeptDaysForALookAgain * DAY).toISOString()]);
     for (const v of expired) {
       await dropFiles(ctx, v.copies);
-      await ctx.db.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL WHERE id = $1", [v.id, now.toISOString()]);
+      await ctx.db.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL, captions = NULL WHERE id = $1", [v.id, now.toISOString()]);
     }
     return { checked, waiting: await waiting() };
   } finally {
@@ -341,6 +363,8 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     openToRequests: v.open_to_requests,
     // Even volume: the turn-down every player applies, and the moment-to-moment levels for Even volume (never on music).
     loudness: { integrated: v.loudness?.integrated ?? null, gainDb: playbackGainDb(v.loudness?.integrated ?? null), shortTerm: v.music ? null : (v.loudness?.shortTerm ?? null), stepSeconds: v.loudness?.stepSeconds ?? 0.5, music: v.music },
+    // Captions on by default (sets start muted); the app shows the first track and, for dual captions, the viewer's language.
+    captions: v.captions ?? null,
     postedAt: iso(v.posted_at),
     ...(mine ? { mine } : {}),
   };
@@ -609,6 +633,19 @@ export function postsModule(ctx: AppContext) {
       for (const k of ['holdComments', 'openToRequests'] as const) if (b[k] !== undefined && typeof b[k] !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: k });
       await ctx.db.query('UPDATE video_posts SET comments = COALESCE($2, comments), hold_comments = COALESCE($3, hold_comments), open_to_requests = COALESCE($4, open_to_requests) WHERE id = $1', [v.id, b.comments ?? null, b.holdComments ?? null, b.openToRequests ?? null]);
       return reply.send({ ok: true });
+    });
+
+    // The creator writes or changes captions after posting (null removes them). Same checks as at posting.
+    app.post<{ Params: { id: string }; Body: { captions?: unknown } }>('/v1/me/videos/:id/captions', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.owner_id !== userId || v.status === 'deleted') return fail(reply, 'notFound', 'This video isn’t available.');
+      if (v.status === 'removed') return fail(reply, 'forbidden', 'This video was removed. Ask for a person to look again first.');
+      const cap = captionsFrom(req.body?.captions ?? null, v.seconds);
+      if ('problem' in cap) return fail(reply, 'invalid', cap.problem, { field: 'captions' });
+      await ctx.db.query('UPDATE video_posts SET captions = $2 WHERE id = $1', [v.id, cap.captions ? JSON.stringify(cap.captions) : null]);
+      return reply.send({ ok: true, captions: cap.captions });
     });
 
     // Ask once for a person to look again at a removed video (kept out of view for 30 days for this).
