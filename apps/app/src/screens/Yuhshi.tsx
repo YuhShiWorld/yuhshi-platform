@@ -312,8 +312,10 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 video={t.video}
                 own={t.by === 'me'}
                 canSave={t.by === 'me' || Boolean(t.saveOk)}
-                username={t.by === 'me' ? (snap.me?.username ?? null) : (x.partner?.username ?? null)}
-                codes={(t.by === 'me' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
+                // The saved copy carries only the saver's own @username; the bridge runs from the person who asked for
+                // the Yuhshi to the person who accepted (owner, 2026-12-03).
+                username={snap.me?.username ?? null}
+                codes={(x.role === 'asker' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
               />
             ) : null}
           </View>

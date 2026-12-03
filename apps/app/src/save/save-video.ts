@@ -12,7 +12,9 @@ export interface SaveVideoRequest {
   username: string | null;
   codes?: string[];
   rtl: boolean;
-  address?: boolean;
+  /** The saver's own profile picture for the Creator Label: photo or Yuhshi avatar address, else initials. */
+  pictureUri?: string | null;
+  picture?: { initials: string; hue: string; onHue?: string };
   lite: boolean;
   onProgress?: (k: number) => void;
 }
@@ -35,7 +37,7 @@ export async function saveVideo(req: SaveVideoRequest): Promise<SaveVideoResult>
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const out = await renderVideo(read, startVideoEdit(read.info.seconds), {
       lite: req.lite,
-      mark: { username: req.username, ...(req.codes ? { codes: req.codes } : {}), rtl: req.rtl, reduced, address: req.address ?? true },
+      mark: { username: req.username, ...(req.codes ? { codes: req.codes } : {}), rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
       ...(req.onProgress ? { onProgress: req.onProgress } : {}),
     });
     if (typeof out === 'string') return out === 'unsupported' ? 'unsupported' : 'failed';

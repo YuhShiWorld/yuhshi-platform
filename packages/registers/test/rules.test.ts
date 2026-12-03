@@ -779,7 +779,8 @@ describe('rule "create" (L27, L22)', () => {
   it('moves the mark on videos only as L22 locks it, with a reduced-motion version, and keeps every video tool free', () => {
     // Owner 2026-12-02: the Sequential Signature V2.0.
     expect(create.mark.signature.cycle).toEqual(['bottom-left', 'middle-right', 'top-right', 'top-left', 'middle-left', 'bottom-right']);
-    expect(create.mark.signature.remainder.map((r) => [r.upToSeconds, r.places])).toEqual([[15, 2], [30, 3], [60, 6]]);
+    expect(create.mark.signature.placesPerMinute).toBe(3);
+    expect(create.mark.signature.remainder.map((r) => [r.upToSeconds, r.places])).toEqual([[30, 2], [60, 3]]);
     expect([create.mark.signature.fadeOutMs, create.mark.signature.invisibleMs, create.mark.signature.fadeInMs]).toEqual([400, 150, 500]);
     expect(create.mark.videos).toMatch(/never off/);
     expect(create.mark.endCard.never).toEqual(expect.arrayContaining(['a count of anything', 'a real name']));

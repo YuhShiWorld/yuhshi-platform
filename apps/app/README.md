@@ -134,7 +134,7 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| Yuhshi content passed off as someone else's, or its source cropped away | Creators, Yuhshi | Photos carry the full logo and @username in a corner plus a faint full logo (16%) across the middle; videos carry the full logo through the Sequential Signature (six places a minute round the picture, fading between them) and the closing card; cropping a side or cutting the closing can't remove it |
+| Yuhshi content passed off as someone else's, or its source cropped away | Creators, Yuhshi | Photos carry the full logo and @username in a corner plus a faint full logo (16%) across the middle; videos carry the full logo through the Sequential Signature (3 places a minute round the picture, resting about 10 to 20 seconds in each, fading between them) and the closing card; cropping a side or cutting the closing can't remove it |
 | The mark hiding what matters in a photo | Creators | The middle logo is faint (16%) and drawn in the light or dark version for the picture under it; a person may switch both off only for a photo of only themselves saved to their own phone, never when sharing out |
 | A loud sound at the end of every video | Viewers | The audio logo is matched to the video's own loudness, a little under it, and never louder than its mastered level |
 | Motion sensitivity | Viewers | The mark never slides, bounces or rotates; it only fades; with reduced motion the closing animation fades in without moving |
