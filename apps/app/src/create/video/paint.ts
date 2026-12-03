@@ -1,14 +1,32 @@
-import { brand, fusion, space, themes } from '@yuhshi/tokens';
+import { brand, cinema, fusion, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
 import { drawFinish, drawText } from '../render';
 import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
 import { signaturePose } from './signature';
 import type { VideoEdit } from './timeline';
+import { cueAt, type CaptionTrack } from '@yuhshi/registers/video';
+
+/** How the picture goes into a different shape (Share Out, L22): cropped from the middle or kept whole over a blur. */
+export interface Layout {
+  fit: 'same' | 'crop' | 'fill';
+  /** The picture's own upright size. */
+  source: { width: number; height: number };
+}
+
+/** Captions burned into a shared file, above the platform's own buttons (Share Out improvement). */
+export interface BurnCaptions {
+  first: CaptionTrack | null;
+  second: CaptionTrack | null;
+  /** Share of the height kept clear at the bottom. */
+  bottom: number;
+  /** Seconds of the original at the start of this file. */
+  offset: number;
+}
 
 /**
  * Paints one video frame (web, L27): the colour matrix on the graphics card (WebGL), then on a 2D canvas the filter's
- * overlay, the vignette, the text and, when saving, the moving Orbit Mark. The editor's preview, the video that is
+ * overlay, the vignette, the text, burned-in captions when sharing and, when saving or sharing, the Yuhshi mark. The editor's preview, the video that is
  * sent and the saved video all go through this one painter, so they match.
  */
 const VERT = `attribute vec2 p; attribute vec2 uv; varying vec2 v; void main() { v = uv; gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -112,14 +130,32 @@ export class FramePainter {
   private onLight = true;
   private place = -1;
   private frames = 0;
+  /** Where the picture lands on the output, and (for a blurred fill) where its cover copy lands. */
+  private readonly box: { x: number; y: number; w: number; h: number } | null = null;
+  private readonly cover: { x: number; y: number; w: number; h: number } | null = null;
+  private captions: BurnCaptions | null = null;
 
   constructor(
     readonly width: number,
     readonly height: number,
+    layout?: Layout,
   ) {
+    // The picture is coloured at its own shape; the 2D canvas then places it in the output's shape.
+    let gw = width;
+    let gh = height;
+    if (layout && layout.fit !== 'same') {
+      const a = layout.source.width / layout.source.height;
+      const contain = width / height > a ? { w: height * a, h: height } : { w: width, h: width / a };
+      const coverBox = width / height > a ? { w: width, h: width / a } : { w: height * a, h: height };
+      const box = layout.fit === 'crop' ? coverBox : contain;
+      gw = Math.max(2, Math.round(box.w));
+      gh = Math.max(2, Math.round(box.h));
+      this.box = { x: (width - box.w) / 2, y: (height - box.h) / 2, w: box.w, h: box.h };
+      if (layout.fit === 'fill') this.cover = { x: (width - coverBox.w) / 2, y: (height - coverBox.h) / 2, w: coverBox.w, h: coverBox.h };
+    }
     this.glCanvas = document.createElement('canvas');
-    this.glCanvas.width = width;
-    this.glCanvas.height = height;
+    this.glCanvas.width = gw;
+    this.glCanvas.height = gh;
     const gl = this.glCanvas.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
     if (!gl) throw new Error('webgl');
     this.gl = gl;
@@ -148,7 +184,7 @@ export class FramePainter {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.viewport(0, 0, width, height);
+    gl.viewport(0, 0, gw, gh);
     this.canvas = document.createElement('canvas');
     this.canvas.width = width;
     this.canvas.height = height;
@@ -186,12 +222,105 @@ export class FramePainter {
     const { ctx, width: w, height: h } = this;
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
-    ctx.drawImage(this.glCanvas, 0, 0);
+    if (!this.box) ctx.drawImage(this.glCanvas, 0, 0);
+    else {
+      if (this.cover) {
+        // A soft, darker copy of the same picture fills the space around it: never black bars, never squashed.
+        ctx.save();
+        ctx.filter = `blur(${Math.round(Math.min(w, h) * 0.04)}px) brightness(0.62)`;
+        ctx.drawImage(this.glCanvas, this.cover.x, this.cover.y, this.cover.w, this.cover.h);
+        ctx.restore();
+      }
+      ctx.drawImage(this.glCanvas, this.box.x, this.box.y, this.box.w, this.box.h);
+    }
     drawFinish(ctx, w, h, overlay, edit.light.vignette);
     for (const x of edit.texts) drawText(ctx, x, w, h);
+    if (this.captions) this.drawCaptions(t + this.captions.offset, mark?.username ?? null);
     if (mark && markImages) this.drawMark(t, mark, markImages);
     this.frames += 1;
     return this.canvas;
+  }
+
+  /** Burns captions into the frames from now on (null stops). */
+  burnCaptions(c: BurnCaptions | null) {
+    this.captions = c;
+  }
+
+  /**
+   * The caption lines at `time` seconds of the original: the video's own line, then the second language, smaller.
+   * Always above the platform's own buttons and the mark's bottom places. The mark's places are all at the left or
+   * right edge (locked), so captions that would reach a middle place keep to the column between the places.
+   */
+  private drawCaptions(time: number, username: string | null) {
+    const c = this.captions!;
+    const all = [cueAt(c.first, time)?.t, cueAt(c.second, time)?.t].filter((x): x is string => !!x);
+    if (!all.length) return;
+    const { ctx, width: w, height: h } = this;
+    const S = create.mark.signature;
+    const lw = logoWidth(w, h);
+    const logoH = lw / 3.79;
+    const markBlock = logoH + Math.max(12, Math.round(logoH * 0.42)) * 1.3;
+    const middle = { top: h / 2 - markBlock / 2, bottom: h / 2 + markBlock / 2 };
+    // The mark is as wide as the logo or its @username line, whichever is wider.
+    ctx.font = `600 ${Math.max(12, Math.round(logoH * 0.42))}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    const markWidth = Math.max(lw, username ? ctx.measureText(`@${username}`).width : 0);
+    const base = Math.max(14, Math.round(Math.min(w, h) * 0.042));
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const layout = (size: number, max: number, lines: string[] = all) => {
+      const font = (soft: boolean) => `${soft ? 500 : 600} ${soft ? Math.round(size * 0.86) : size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+      const rows: { text: string; soft: boolean }[] = [];
+      lines.forEach((line, i) => {
+        ctx.font = font(i > 0);
+        let row = '';
+        for (const word of line.split(' ')) {
+          const next = row ? `${row} ${word}` : word;
+          if (ctx.measureText(next).width > max && row) {
+            rows.push({ text: row, soft: i > 0 });
+            row = word;
+          } else row = next;
+        }
+        if (row) rows.push({ text: row, soft: i > 0 });
+      });
+      const lh = size * 1.28;
+      const pad = { x: size * 0.6, y: size * 0.4 };
+      const bottom = Math.min(h * (1 - c.bottom), h * (1 - S.insetOfHeight) - markBlock - size * 0.5);
+      const top = bottom - rows.length * lh - pad.y * 2;
+      return { size, font, rows, lh, pad, bottom, top, clear: top >= middle.bottom + size * 0.5 || bottom <= middle.top };
+    };
+    // Full width first, then a little smaller, then the column between the mark's side places.
+    // Full width first, a little smaller, then without the second language for this moment, then the column between
+    // the mark's side places. Captions never cover the mark.
+    const side = w * S.insetOfWidth + markWidth;
+    const small = Math.round(base * 0.78);
+    const tries = [
+      () => layout(base, w * 0.86),
+      () => layout(Math.round(base * 0.88), w * 0.86),
+      () => layout(small, w * 0.86),
+      () => layout(small, w * 0.86, all.slice(0, 1)),
+      () => layout(small, Math.max(w * 0.3, w - side * 2 - base), all.slice(0, 1)),
+    ];
+    let L = tries[0]!();
+    for (const t of tries) {
+      L = t();
+      if (L.clear) break;
+    }
+    let wide = 0;
+    for (const r of L.rows) {
+      ctx.font = L.font(r.soft);
+      wide = Math.max(wide, ctx.measureText(r.text).width);
+    }
+    ctx.fillStyle = cinema.scrim;
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - wide / 2 - L.pad.x, L.top, wide + L.pad.x * 2, L.bottom - L.top, L.size * 0.5);
+    ctx.fill();
+    L.rows.forEach((r, i) => {
+      ctx.font = L.font(r.soft);
+      ctx.fillStyle = r.soft ? cinema.inkSoft : cinema.ink;
+      ctx.fillText(r.text, w / 2, L.top + L.pad.y + L.lh * (i + 0.78));
+    });
+    ctx.restore();
   }
 
   private drawMark(t: number, mark: MarkDraw, images: LogoImages) {

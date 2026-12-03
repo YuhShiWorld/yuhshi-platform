@@ -1,0 +1,92 @@
+import { create } from '@yuhshi/registers';
+import { fitFor, partsFor, platforms, shapeSize, type Platform, type ShapeId } from '@yuhshi/registers/platforms';
+import type { Captions } from '@yuhshi/registers/video';
+import { startVideoEdit } from '../create/video/timeline';
+import { canSaveVideo } from './save-video';
+
+/**
+ * Share Out on the web (Master Blueprint L22): the member's own video made again on the phone in the platform's
+ * shape and length, each part with the Yuhshi mark and the closing, then handed to the phone's share sheet (or saved
+ * where there is none). The file is painted fresh, so no location, device or account data is in it. Nothing is posted
+ * by Yuhshi and nothing is read back.
+ */
+export type ShareOutResult = { state: 'shared' | 'saved' | 'cancelled'; parts: number } | { state: 'unsupported' | 'failed'; parts: 0 };
+
+export interface ShareOutRequest {
+  uri: string;
+  headers?: Record<string, string>;
+  platform: Platform;
+  /** The creator's @username under the mark (on by default; off for this share only). */
+  username: string | null;
+  captions: Captions | null;
+  burnCaptions: boolean;
+  viewerLang: string;
+  rtl: boolean;
+  lite: boolean;
+  onProgress?: (k: number) => void;
+}
+
+export const canShareOut = canSaveVideo;
+
+export function shareFileName(platform: string, part: number, parts: number, at: Date = new Date()): string {
+  const stamp = at.toISOString().slice(0, 19).replace(/[-:T]/g, '');
+  return `yuhshi-${platform}-${stamp}${parts > 1 ? `-part${part}of${parts}` : ''}.mp4`;
+}
+
+export async function shareOut(req: ShareOutRequest): Promise<ShareOutResult> {
+  if (!canShareOut()) return { state: 'unsupported', parts: 0 };
+  try {
+    const res = await fetch(req.uri, { credentials: 'same-origin', ...(req.headers ? { headers: req.headers } : {}) });
+    if (!res.ok) return { state: 'failed', parts: 0 };
+    const { readOriginal, renderVideo } = await import('../create/video/encode');
+    const read = await readOriginal(await res.blob());
+    if (typeof read === 'string') return { state: read === 'unsupported' ? 'unsupported' : 'failed', parts: 0 };
+    const info = read.info;
+    const shape = req.platform.shape as ShapeId;
+    const out = shapeSize(shape, info, create.editor.video.output.shortSidePx);
+    const layout = { fit: fitFor(info, out), source: { width: info.width, height: info.height } };
+    const parts = partsFor(info.seconds, req.platform.maxSeconds);
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Dual captions travel too: the video's own line, and the second language when the creator wrote one.
+    const burn = req.burnCaptions && req.captions?.tracks[0] ? req.captions : null;
+    const files: File[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i]!;
+      const base = startVideoEdit(info.seconds);
+      const edit = { ...base, parts: [{ id: `share${i}`, start: part.start, end: part.end }] };
+      const made = await renderVideo(read, edit, {
+        lite: req.lite,
+        out,
+        layout,
+        captions: burn ? { first: burn.tracks[0]!, second: burn.tracks[1] ?? null, bottom: platforms.safeZones[shape].bottom, offset: part.start } : null,
+        mark: { username: req.username, rtl: req.rtl, reduced, address: true },
+        onProgress: (k) => req.onProgress?.((i + k) / parts.length),
+      });
+      if (typeof made === 'string') return { state: made === 'unsupported' ? 'unsupported' : 'failed', parts: 0 };
+      files.push(new File([made.blob], shareFileName(req.platform.id, i + 1, parts.length), { type: 'video/mp4' }));
+    }
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (nav.share && nav.canShare?.({ files })) {
+      try {
+        await nav.share({ files });
+        return { state: 'shared', parts: files.length };
+      } catch (e) {
+        if ((e as { name?: string })?.name === 'AbortError') return { state: 'cancelled', parts: files.length };
+        // The share sheet refused (for example inside another app's frame): fall back to saving.
+      }
+    }
+    for (const f of files) {
+      const url = URL.createObjectURL(f);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    }
+    return { state: 'saved', parts: files.length };
+  } catch {
+    return { state: 'failed', parts: 0 };
+  }
+}

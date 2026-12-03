@@ -4,6 +4,7 @@ import { appendToStream, type Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { labelsForText } from '@yuhshi/scan';
 import { safety } from '@yuhshi/registers';
+import { platformById } from '@yuhshi/registers/platforms';
 import { captionWords, cleanCaptions, lengthProblem, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -62,7 +63,7 @@ type Post = {
   saveable: boolean;
 };
 
-export const VIDEO_OPS = new Set(['video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
+export const VIDEO_OPS = new Set(['video.shared_out', 'video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
 
 const P = video.posting;
 const DAY = 24 * 3600_000;
@@ -179,6 +180,19 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
+  }
+
+  // Share Out (L22): only the creator's own video, once it has passed the checks. Only the platform, shape and
+  // number of parts are kept; never where it went or who saw it.
+  if (type === 'video.shared_out') {
+    const v = await postFor(tx, subject);
+    if (!v || v.owner_id !== userId || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
+    if (v.status !== 'posted') return no('forbidden', 'You can share this video once Yuhshi’s checks are done.');
+    const platform = platformById(String(payload.platform ?? ''));
+    if (!platform) return no('invalid', 'Choose where to share it.');
+    const parts = Number(payload.parts);
+    if (!Number.isInteger(parts) || parts < 1 || parts > 20) return no('invalid', 'This share has no valid number of parts.');
+    return { payload: { platform: platform.id, shape: platform.shape, parts } };
   }
 
   if (type === 'video.visibility_changed' || type === 'video.deleted') {
