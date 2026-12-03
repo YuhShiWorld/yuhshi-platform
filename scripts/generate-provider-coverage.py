@@ -4,7 +4,7 @@ L21 phase 2 (owner: "Find every service provider in every country ... so I only 
 builds registers/coverage.v1.json, the provider directory for all 195 countries, and widens each connector in
 registers/connectors.v1.json to the countries its partner says it serves.
 
-Every country gets, for every per-country slot, either the partners that can serve it (in the order Yuhshi
+Every country gets, for every per-country slot, either the partners that can serve it (in the order YuhShi
 would use them) or a gap with a written reason. Sources and how sure we are sit beside each partner, so the
 master session can re-check them before a sales call. Run from the repo root:
 
@@ -34,7 +34,7 @@ SERVABLE = [c for c in ALL if c not in EXCLUDED]
 AFRICA = "DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split()
 assert len(AFRICA) == 54
 
-# Where each partner says it serves (only countries among Yuhshi's 195).
+# Where each partner says it serves (only countries among YuhShi's 195).
 STRIPE_BUSINESS = "AU AT BE BR BG CA HR CY CZ DK EE FI FR DE GR HU IN IE IT JP LV LI LT LU MY MT MX NL NZ NO PL PT RO SG SK SI ES SE CH TH AE GB US".split()
 DLOCAL = "AR BO BR CL CO CR DO EC SV GT HN MX NI PA PY PE UY VE ZA NG GH KE TZ UG RW CI SN CM EG MA IN BD ID TH VN PH MY CN TR PK".split()
 FLUTTERWAVE = "BF CM CI EG ET GH KE MW NG RW SN SL ZA TZ UG ZM".split()
@@ -97,7 +97,7 @@ NEW_CONNECTORS = [
     },
 ]
 
-# Order Yuhshi uses partners in, per slot (founding choices from partners.v1.json come first in their countries).
+# Order YuhShi uses partners in, per slot (founding choices from partners.v1.json come first in their countries).
 partners_reg = json.loads((ROOT / "registers/partners.v1.json").read_text())
 founding_primary = {}
 for role in partners_reg["roles"]:
@@ -153,12 +153,12 @@ coverage = {
     "version": 1,
     "checked": CHECKED,
     "source": "L21 phase 2 (owner request 2026-12-01). Built by scripts/generate-provider-coverage.py from each partner's published coverage; 'how sure' says whether a country list came from the partner itself, from a partner's worldwide claim, or from a secondary source to confirm on the sales call.",
-    "rule": "Every one of the 195 countries has, for every slot, partners in the order Yuhshi uses them or a gap with a written reason. Partners are switched on per country only on the Connections page, after a passing test (L21). Founding Exchange choices (D4) come first in their countries.",
+    "rule": "Every one of the 195 countries has, for every slot, partners in the order YuhShi uses them or a gap with a written reason. Partners are switched on per country only on the Connections page, after a passing test (L21). Founding Exchange choices (D4) come first in their countries.",
     "slots": {
         "age-check": "Age check before first contact (L4)",
         "seller-check": "Seller identity check before the first order (L18, D1)",
         "identity-check": "ID check to get back into an account (Sign-Up and Sign-In Framework, decision F)",
-        "card-payments": "Buyers pay by card through Yuhshi's own payment account",
+        "card-payments": "Buyers pay by card through YuhShi's own payment account",
         "local-payment-methods": "Local ways to pay: mobile money, bank transfer, wallets, instant payments",
         "payouts": "Paying sellers into a local bank account or wallet",
         "text-messages": "Text messages for chosen basic-phone features (L9, L14) and 6-digit sign-in codes (owner, 2026-12-03)",

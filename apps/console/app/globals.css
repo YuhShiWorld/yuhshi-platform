@@ -1,4 +1,4 @@
-/* Yuhshi staff console. Colours, type, spacing and motion come from @yuhshi/tokens (tokens.css).
+/* YuhShi staff console. Colours, type, spacing and motion come from @yuhshi/tokens (tokens.css).
    Logical properties only, so right-to-left works; rem sizes, so 200% text reflows. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }

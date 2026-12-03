@@ -2,7 +2,7 @@
   "name": "@yuhshi/app",
   "version": "0.1.0",
   "private": true,
-  "description": "The Yuhshi app (W3): one codebase for Android, iOS, Lite and the web app at app.yuhshi.com. Five tabs, sign-in, Settings (language and country, display, security, storage) and the offline engine on every platform.",
+  "description": "The YuhShi app (W3): one codebase for Android, iOS, Lite and the web app at app.yuhshi.com. Five tabs, sign-in, Settings (language and country, display, security, storage) and the offline engine on every platform.",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",

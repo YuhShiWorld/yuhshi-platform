@@ -22,7 +22,7 @@ import { scanVideo } from './videos';
  * sets that end, Keep up with, private reactions and comments. Every setting is read from registers/video.v1.json.
  *
  * A video is sent as files first (the copies made on the phone), read and cleaned on the server, then posted with
- * a `video.submitted` change. It stays Submitted until each copy's frames have passed Yuhshi's own image scan and,
+ * a `video.submitted` change. It stays Submitted until each copy's frames have passed YuhShi's own image scan and,
  * for a new account's first 3 videos to Everyone and anything a check holds, a person has looked at it. Titles,
  * descriptions, comments and reactions stay with the video under its rules: the permanent log keeps only that
  * something happened. Keep up with and reactions are logged in the person's own stream, so a creator never reads
@@ -91,7 +91,7 @@ function captionsFrom(input: unknown, seconds: number): { captions: Captions | n
   if (input === undefined || input === null) return { captions: null };
   const r = cleanCaptions(input, seconds);
   if (!r.ok) return { problem: CAPTION_WORDS[r.problem] };
-  if (offPlatform(captionWords(r.captions))) return { problem: 'Captions can’t share phone numbers, addresses, other apps or payment details. People meet you on Yuhshi.' };
+  if (offPlatform(captionWords(r.captions))) return { problem: 'Captions can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.' };
   return { captions: r.captions };
 }
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
@@ -154,7 +154,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const description = typeof payload.description === 'string' ? payload.description.trim() : '';
     if ([...title].length > P.titleMaxChars) return no('invalid', `Keep the title under ${P.titleMaxChars} characters.`);
     if ([...description].length > P.descriptionMaxChars) return no('invalid', `Keep the description under ${P.descriptionMaxChars} characters.`);
-    if (offPlatform(`${title}\n${description}`)) return no('invalid', 'Titles and descriptions can’t share phone numbers, addresses, other apps or payment details. People meet you on Yuhshi.');
+    if (offPlatform(`${title}\n${description}`)) return no('invalid', 'Titles and descriptions can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.');
     const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
     if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
     type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number; loudness: Loudness | null };
@@ -189,7 +189,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
   if (type === 'video.shared_out') {
     const v = await postFor(tx, subject);
     if (!v || v.owner_id !== userId || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
-    if (v.status !== 'posted') return no('forbidden', 'You can share this video once Yuhshi’s checks are done.');
+    if (v.status !== 'posted') return no('forbidden', 'You can share this video once YuhShi’s checks are done.');
     const platform = platformById(String(payload.platform ?? ''));
     if (!platform) return no('invalid', 'Choose where to share it.');
     const parts = Number(payload.parts);
@@ -241,7 +241,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!words) return no('invalid', 'Write a comment first.');
     if ([...words].length > P.commentMaxChars) return no('invalid', `Keep comments under ${P.commentMaxChars} characters.`);
     // Comments never open a private conversation (no unsolicited DMs): no numbers, addresses, other apps or payment details.
-    if (offPlatform(words)) return no('invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. To talk, start a Yuhshi.');
+    if (offPlatform(words)) return no('invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. To talk, start a YuhShi.');
     const status = !own && v.hold_comments ? 'waiting' : 'shown';
     await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at) VALUES ($1, $2, $3, $4, $5, $6)', [subject, v.id, userId, words, status, now.toISOString()]);
     return { payload: { video: v.id } };
@@ -264,7 +264,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
 let running = false;
 
 /**
- * The video post check: each copy's frames through Yuhshi's own image scan, then posted, held for a person, or
+ * The video post check: each copy's frames through YuhShi's own image scan, then posted, held for a person, or
  * removed. Also clears files sent but never posted, and removed videos' files once the time to ask for a look again
  * has passed.
  */
@@ -469,14 +469,14 @@ export function postsModule(ctx: AppContext) {
     });
 
     // Save to phone (registers/video.v1.json saveToPhone): the creator's own video, or one its creator lets people
-    // save, for the phone to paint with the Yuhshi mark. Never for blocked people, removed videos or anyone who may
+    // save, for the phone to paint with the YuhShi mark. Never for blocked people, removed videos or anyone who may
     // not watch it. Nothing about who saved it is kept.
     app.get<{ Params: { id: string } }>('/v1/videos/:id/save', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
-      if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside Yuhshi.');
+      if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside YuhShi.');
       const file = await ctx.files.get(v.copies.main.key);
       if (!file) return fail(reply, 'notFound', 'There is nothing here.');
       return sendVideo(req, reply, file);

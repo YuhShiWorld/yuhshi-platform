@@ -1,5 +1,5 @@
 /**
- * The Yuhshi app (W3). Settings are read before the first screen, so the language, direction and theme
+ * The YuhShi app (W3). Settings are read before the first screen, so the language, direction and theme
  * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';

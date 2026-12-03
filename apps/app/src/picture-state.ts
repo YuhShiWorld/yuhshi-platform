@@ -1,6 +1,6 @@
 /**
  * This person's picture (L26): what they chose, their avatar parts, their photo's status and who sees it.
- * Kept on the phone for offline starts and refreshed from Yuhshi when online. No picker code here, so the
+ * Kept on the phone for offline starts and refreshed from YuhShi when online. No picker code here, so the
  * Profile tab stays light; the picture screens load on first open.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -23,7 +23,7 @@ const empty: MyPicture = {
   coverUse: avatars.cover.defaultChoice as CoverUse, cover: null, coverPhoto: null, coverWho: photos.visibility.default as Who, coverVersion: 0,
 };
 
-/** This person's picture: kept on the phone for offline starts, refreshed from Yuhshi when online. */
+/** This person's picture: kept on the phone for offline starts, refreshed from YuhShi when online. */
 export function useMyPicture() {
   const { session, snap } = useApp();
   const [pic, setPic] = useState<MyPicture>(empty);
@@ -88,7 +88,7 @@ export function useMyAvatarPicture(pic: MyPicture) {
   }, [platform]);
   return useMemo(() => {
     if (pic.use === 'photo' && pic.photo === 'shown' && snap.me) {
-      // Yuhshi keeps each photo at several sizes; Lite asks for its smaller one (photos register).
+      // YuhShi keeps each photo at several sizes; Lite asks for its smaller one (photos register).
       const uri = `${platform.apiBase}/v1/people/${snap.me.userId}/photos/profile?v=${pic.photoVersion}&w=${lite ? photos.kinds.profile.maxSidePxLite : photos.kinds.profile.maxSidePx}`;
       return { kind: 'photo' as const, uri, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) };
     }

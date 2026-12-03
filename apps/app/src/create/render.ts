@@ -6,7 +6,7 @@ import { TEXT_STYLES } from './text-styles';
 /**
  * Draws an edit on the web (L27): turn and flip, straighten, crop, colour matrix, the filter's soft overlay, vignette,
  * blurred areas and text, in that order. The same order is used on phones (render.native.tsx), so the preview, the
- * saved photo and what Yuhshi checks all match.
+ * saved photo and what YuhShi checks all match.
  */
 export type Source = ImageBitmap | HTMLImageElement | HTMLCanvasElement;
 

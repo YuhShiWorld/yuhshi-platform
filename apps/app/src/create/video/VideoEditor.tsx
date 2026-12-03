@@ -30,7 +30,7 @@ import {
 } from './timeline';
 
 /**
- * The video editor (L27, W6.4), web: parts (trim, split, remove, reorder), speed, the same light and Yuhshi filters as
+ * The video editor (L27, W6.4), web: parts (trim, split, remove, reorder), speed, the same light and YuhShi filters as
  * photos, text, and sound. Every control is a button, so it works by touch, keyboard and screen reader, at 200% text
  * and right to left. The preview is painted by the same painter as the result. Nothing is sent until Done.
  */

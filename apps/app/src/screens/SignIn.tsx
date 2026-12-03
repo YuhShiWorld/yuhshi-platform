@@ -98,7 +98,7 @@ export function SignIn() {
   };
   useEffect(() => {
     const key = titles[step.kind];
-    platform.setTitle(key ? `${w.t(key)} · Yuhshi` : w.t('signIn.title'));
+    platform.setTitle(key ? `${w.t(key)} · YuhShi` : w.t('signIn.title'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platform, step.kind, w]);
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { insideLayout, luma, markLayout, markStyle, savedName } from '../src/save/mark';
 
-describe('the Yuhshi mark on saved photos (L27, L22; owner 2026-12-02)', () => {
+describe('the YuhShi mark on saved photos (L27, L22; owner 2026-12-02)', () => {
   it('is the full logo, a quarter of the shorter side, never under 96 px wide, inside the safe zone', () => {
     expect(markLayout(1280, 960).logo.width).toBe(250);
     expect(markLayout(320, 427).logo.width).toBe(96);
@@ -17,7 +17,7 @@ describe('the Yuhshi mark on saved photos (L27, L22; owner 2026-12-02)', () => {
     expect(markLayout(1000, 1000, { rtl: true }).logo.x).toBe(40);
     expect(markLayout(1000, 1000, { corner: 'top-start' }).logo.y).toBe(40);
   });
-  it('adds a faint full logo across the middle, so cropping the corner off never removes Yuhshi', () => {
+  it('adds a faint full logo across the middle, so cropping the corner off never removes YuhShi', () => {
     const I = insideLayout(1200, 900);
     expect(I.logo.width).toBe(450);
     expect(I.logo.x + I.logo.width / 2).toBe(600);
@@ -40,7 +40,7 @@ describe('the Yuhshi mark on saved photos (L27, L22; owner 2026-12-02)', () => {
 });
 
 describe('the closing card (owner 2026-12-02)', () => {
-  it('plays the Yuhshi audio logo, and takes the logo apart only into its official drawings', async () => {
+  it('plays the YuhShi audio logo, and takes the logo apart only into its official drawings', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     // The owner's audio logo, prepared for the closing card (registers/create.v1.json mark.endCard.sound).

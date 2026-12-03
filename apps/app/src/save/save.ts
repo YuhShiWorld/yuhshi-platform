@@ -2,8 +2,8 @@ import { create } from '@yuhshi/registers';
 import { insideLayout, luma, markLayout, markStyle, savedName, type Corner } from './mark';
 
 /**
- * Saves a photo with the Yuhshi mark (web): the full logo and @username in the corner and a faint full logo across the
- * middle, drawn on a canvas from Yuhshi's copy and downloaded as a fresh JPEG, so no location, device or account data can be in the file (L27).
+ * Saves a photo with the YuhShi mark (web): the full logo and @username in the corner and a faint full logo across the
+ * middle, drawn on a canvas from YuhShi's copy and downloaded as a fresh JPEG, so no location, device or account data can be in the file (L27).
  */
 export type SaveResult = 'saved' | 'denied' | 'failed';
 export interface SaveRequest {

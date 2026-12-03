@@ -26,7 +26,7 @@ export interface BurnCaptions {
 
 /**
  * Paints one video frame (web, L27): the colour matrix on the graphics card (WebGL), then on a 2D canvas the filter's
- * overlay, the vignette, the text, burned-in captions when sharing and, when saving or sharing, the Yuhshi mark. The editor's preview, the video that is
+ * overlay, the vignette, the text, burned-in captions when sharing and, when saving or sharing, the YuhShi mark. The editor's preview, the video that is
  * sent and the saved video all go through this one painter, so they match.
  */
 const VERT = `attribute vec2 p; attribute vec2 uv; varying vec2 v; void main() { v = uv; gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -36,16 +36,16 @@ void main() { vec4 c = texture2D(tex, v); gl_FragColor = vec4(clamp(m * c.rgb + 
 export interface MarkDraw {
   username: string | null;
   /**
-   * Both people's country codes on a Yuhshi, e.g. ['NG', 'BR']: the person who asked for the Yuhshi first, the person
+   * Both people's country codes on a YuhShi, e.g. ['NG', 'BR']: the person who asked for the YuhShi first, the person
    * who accepted second. The bridge runs from the first to the second (owner, 2026-12-03).
    */
   codes?: string[];
   /**
-   * The saver's own profile picture for the Creator Label when they show initials (Yuhshi's default): the initials
-   * and their colour. A photo or Yuhshi avatar comes as an image in LogoImages.picture instead.
+   * The saver's own profile picture for the Creator Label when they show initials (YuhShi's default): the initials
+   * and their colour. A photo or YuhShi avatar comes as an image in LogoImages.picture instead.
    */
   picture?: { initials: string; hue: string; onHue?: string };
-  /** The saver's own photo or Yuhshi avatar (a same-origin or data address); loaded once into LogoImages.picture. */
+  /** The saver's own photo or YuhShi avatar (a same-origin or data address); loaded once into LogoImages.picture. */
   pictureUri?: string | null;
   rtl: boolean;
   reduced: boolean;
@@ -59,7 +59,7 @@ export type LogoImages = {
   parts: { wings: HTMLImageElement[]; head: HTMLImageElement; word: HTMLImageElement; dot: HTMLImageElement };
   /** Country flags for the closing card, by code (flag-icons, MIT, 4:3). A missing flag is left out, never guessed. */
   flags?: Record<string, HTMLImageElement>;
-  /** The saver's own photo or Yuhshi avatar for the Creator Label, from Yuhshi's own copy (same origin). */
+  /** The saver's own photo or YuhShi avatar for the Creator Label, from YuhShi's own copy (same origin). */
   picture?: HTMLImageElement;
 };
 
@@ -325,7 +325,7 @@ export class FramePainter {
 
   private drawMark(t: number, mark: MarkDraw, images: LogoImages) {
     const { ctx, width: w, height: h } = this;
-    // Under the logo: the @username; on a Yuhshi, the two flags (asker first) joined by a small bridge, never letters
+    // Under the logo: the @username; on a YuhShi, the two flags (asker first) joined by a small bridge, never letters
     // (owner, 2026-12-03). A video that is only the creator's carries only the @username.
     const pair = (mark.codes?.length ?? 0) >= 2 && images.flags ? mark.codes!.slice(0, 2).map((c) => images.flags![c.toUpperCase()]) : null;
     const flagsRow = pair && pair.every(Boolean) ? (pair as HTMLImageElement[]) : null;
@@ -411,10 +411,10 @@ export class FramePainter {
   }
 
   /**
-   * The closing card (owner 2026-12-02): the Yuhshi logo assembles itself. The three wings fly in on curved paths
+   * The closing card (owner 2026-12-02): the YuhShi logo assembles itself. The three wings fly in on curved paths
    * from three sides, the head rises into place like a sun, the wordmark is drawn on from left to right under a
    * sweep of Fusion light and its i-dot drops in last, echoing the head; then the logo takes one breath and the
-   * creator's Creator Label (and on a Yuhshi the two flags) rise beneath it. Timed to the audio logo: the
+   * creator's Creator Label (and on a YuhShi the two flags) rise beneath it. Timed to the audio logo: the
    * wordmark is written as the voice says "You-she", and the i-dot lands and the logo breathes with the chime. Every part is the official
    * drawing and the last frame is the exact logo. Reduced motion: everything fades in together, nothing moves.
    * `k` runs from 0 to 1 over the closing card's seconds.
@@ -497,13 +497,13 @@ export class FramePainter {
     }
     part(images.parts.dot, span(1.6, 0.35), { x: 0, y: -260, tilt: 0, scale: 0.5 }, { x: 1169, y: 75 });
     ctx.restore();
-    // Under the logo (owner, 2026-12-03): the saver's Creator Label (profile picture and @username); on a Yuhshi, the
-    // two flags joined by the Yuhshi bridge: a dotted amber arc that a coral spark (the i-dot's coral) crosses from the
+    // Under the logo (owner, 2026-12-03): the saver's Creator Label (profile picture and @username); on a YuhShi, the
+    // two flags joined by the YuhShi bridge: a dotted amber arc that a coral spark (the i-dot's coral) crosses from the
     // asker's flag to the accepter's, landing with one soft ring.
     const S = closingSpacing(lh, short);
     const top = ly + lh + S.gapLogo;
     const both = (mark.codes?.length ?? 0) >= 2 ? mark.codes!.slice(0, 2) : null;
-    // Only the username of the person saving shows, on their own copy (owner, 2026-12-03): on a Yuhshi each person's
+    // Only the username of the person saving shows, on their own copy (owner, 2026-12-03): on a YuhShi each person's
     // saved video carries their own @username; the two people are shown only by their flags, no country names. A video
     // that is only theirs closes with the logo and their Creator Label alone (owner, 2026-12-03).
     let rowTop = top;
@@ -517,8 +517,8 @@ export class FramePainter {
   }
 
   /**
-   * The Creator Label (owner, 2026-12-03): the saver's own profile picture, exactly as they chose it in Yuhshi (their
-   * photo, their Yuhshi avatar or their initials), in a round frame with a Fusion ring, a thin divider, then their
+   * The Creator Label (owner, 2026-12-03): the saver's own profile picture, exactly as they chose it in YuhShi (their
+   * photo, their YuhShi avatar or their initials), in a round frame with a Fusion ring, a thin divider, then their
    * @username, in a capsule outlined in Fusion light running indigo, violet, teal to amber. The capsule rises in,
    * its outline draws itself round from the picture, the picture turns in, and the name is written on under the
    * same Fusion light that wrote the wordmark. The logo is never redrawn.
@@ -621,7 +621,7 @@ export class FramePainter {
         const k = (inner * 2) / Math.min(iw, ih);
         ctx.drawImage(at.picture, (-iw * k) / 2, (-ih * k) / 2, iw * k, ih * k);
       } else {
-        // Initials, the Yuhshi default picture: on the person's own colour.
+        // Initials, the YuhShi default picture: on the person's own colour.
         const hue = mark.picture?.hue ?? brand.spirit;
         ctx.fillStyle = hue;
         ctx.fillRect(-inner, -inner, inner * 2, inner * 2);
@@ -715,8 +715,8 @@ export class FramePainter {
   }
 
   /**
-   * A Yuhshi: the two flags only, no country names (owner, 2026-12-03): the asker's first, the accepter's second, and
-   * the Yuhshi bridge between them.
+   * A YuhShi: the two flags only, no country names (owner, 2026-12-03): the asker's first, the accepter's second, and
+   * the YuhShi bridge between them.
    */
   private closingBridge(t: number, mark: MarkDraw, codes: string[], flags: Record<string, HTMLImageElement>, at: { top: number; flag: number; width: number }) {
     const { ctx } = this;
@@ -801,7 +801,7 @@ const closingEase = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
  * The closing card's spacing under the logo (owner, 2026-12-03). The card is laid out like the app on a 360-point
  * phone, one point being the video's short side ÷ 360, so the gap under the logo is the standard spacing step
  * `space.lg` (16 points) from the logo's lowest point to the Creator Label (owner: "reduce the gap a little ... apply
- * the standard spacing"). The label is 0.66 of the logo's height; on a Yuhshi the flags sit 0.45 below it, 0.56 high.
+ * the standard spacing"). The label is 0.66 of the logo's height; on a YuhShi the flags sit 0.45 below it, 0.56 high.
  */
 export function closingSpacing(lh: number, short: number) {
   const pt = short / 360;

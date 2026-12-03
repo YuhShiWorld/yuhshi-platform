@@ -111,7 +111,7 @@ class FakeApi:
         if path == '/v1/me/signup/birth-date':
             d = json.loads(req.post_data or '{}').get('date', '')
             if d.startswith('201'):
-                return body(403, {'ok': False, 'code': 'forbidden', 'adult': False, 'message': 'Yuhshi is for adults (18 and over). Nothing you entered has been kept.'})
+                return body(403, {'ok': False, 'code': 'forbidden', 'adult': False, 'message': 'YuhShi is for adults (18 and over). Nothing you entered has been kept.'})
             return body(200, {'ok': True, 'adult': True})
         if path == '/v1/usernames':
             return body(200, {'ok': True, 'username': json.loads(req.post_data or '{}').get('username'), 'changed': True})
@@ -840,7 +840,7 @@ def run():
                 if setup == 'video-save':
                     page.get_by_test_id('exchange-xch_3').get_by_test_id('save-video').scroll_into_view_if_needed()
                     page.get_by_test_id('exchange-xch_3').get_by_test_id('save-video').click()
-                    page.get_by_text('Saved with the moving Yuhshi mark' if lang == 'en' else 'حُفظ مع علامة Yuhshi').wait_for(timeout=30000)
+                    page.get_by_text('Saved with the moving YuhShi mark' if lang == 'en' else 'حُفظ مع علامة YuhShi').wait_for(timeout=30000)
                     page.wait_for_timeout(200)
                 if setup == 'video-added':
                     page.get_by_test_id('attach-xch_2').click()

@@ -1,6 +1,6 @@
 # @yuhshi/contracts
 
-The shared definitions every Yuhshi workstream builds against, so sessions working in parallel fit together.
+The shared definitions every YuhShi workstream builds against, so sessions working in parallel fit together.
 
 | Module | What it fixes |
 | --- | --- |

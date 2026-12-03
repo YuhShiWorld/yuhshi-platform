@@ -13,10 +13,10 @@ export function PublicPage({ pageId, lang, title, className, children }: { pageI
         Skip to content
       </a>
       <header className="top" data-part="top-bar">
-        <a href={href('home', lang)} aria-label="Yuhshi, Home">
+        <a href={href('home', lang)} aria-label="YuhShi, Home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-            <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
+            <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={36} />
           </picture>
         </a>
       </header>

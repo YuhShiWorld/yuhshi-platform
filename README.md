@@ -1,8 +1,8 @@
-# Yuhshi
+# YuhShi
 
 **Don't collect followers. Collect the world.**
 
-Monorepo for the Yuhshi human exchange network. The Yuhshi Master Blueprint (Consolidated Edition 1.0) is the strategic reference; the Technical Architecture doc is the engineering reference.
+Monorepo for the YuhShi human exchange network. The YuhShi Master Blueprint (Consolidated Edition 1.0) is the strategic reference; the Technical Architecture doc is the engineering reference.
 
 ## Layout
 

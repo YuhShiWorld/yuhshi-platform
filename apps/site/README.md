@@ -1,6 +1,6 @@
 # @yuhshi/site — pre-launch website
 
-Homepage, facts page, "Bring Yuhshi to my country" pledge and waitlist. Every title, description, address, breadcrumb, footer link and structured-data block is built from `@yuhshi/registers`; the tagline and copyright line come from `@yuhshi/contracts`.
+Homepage, facts page, "Bring YuhShi to my country" pledge and waitlist. Every title, description, address, breadcrumb, footer link and structured-data block is built from `@yuhshi/registers`; the tagline and copyright line come from `@yuhshi/contracts`.
 
 Addresses: every language sits in a fixed path prefix (`/en/...`); `/` is the x-default and sends people to their language (only English is live). `pnpm --filter @yuhshi/site dev`.
 

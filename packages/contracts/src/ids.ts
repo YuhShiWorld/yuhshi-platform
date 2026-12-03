@@ -1,5 +1,5 @@
 /**
- * Yuhshi IDs: `<prefix>_<ULID>`, e.g. `usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W`.
+ * YuhShi IDs: `<prefix>_<ULID>`, e.g. `usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W`.
  * The ULID part sorts by creation time and is created on the device, so records made
  * offline already have their final ID (no renaming at sync). The prefix says what it is.
  * Countries use ISO 3166-1 alpha-2 codes (`@yuhshi/geo`), currencies ISO 4217.

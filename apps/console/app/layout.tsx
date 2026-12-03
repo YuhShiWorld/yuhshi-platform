@@ -16,7 +16,7 @@ const figtree = localFont({
 
 // Staff only: never indexed, never followed (L13), nothing cached.
 export const metadata: Metadata = {
-  title: 'Yuhshi staff',
+  title: 'YuhShi staff',
   robots: { index: false, follow: false, nocache: true },
   icons: { icon: [{ url: '/staff/yuhshi-favicon-light.svg', type: 'image/svg+xml', media: '(prefers-color-scheme: light)' }, { url: '/staff/yuhshi-favicon-dark.svg', type: 'image/svg+xml', media: '(prefers-color-scheme: dark)' }, { url: '/staff/favicon.ico' }] },
 };

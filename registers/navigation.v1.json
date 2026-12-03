@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "Yuhshi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
+ "source": "YuhShi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
  "tabs": [
   "world",
   "discover",
@@ -146,7 +146,7 @@
    "tab": "yuhshi",
    "parent": null,
    "title": {
-    "en": "Yuhshi"
+    "en": "YuhShi"
    },
    "back": "none",
    "needs": [
@@ -735,7 +735,7 @@
  },
  "continue": {
   "minutes": 30,
-  "what": "Opening Yuhshi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
+  "what": "Opening YuhShi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
   "never": [
    "settings.safety",
    "settings.age-check",

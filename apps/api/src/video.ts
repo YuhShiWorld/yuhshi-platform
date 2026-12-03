@@ -1,9 +1,9 @@
 /**
- * Video turns on Yuhshi's server (Master Blueprint L27, Create and Save Framework "Video check"; G10).
+ * Video turns on YuhShi's server (Master Blueprint L27, Create and Save Framework "Video check"; G10).
  *
  * FFmpeg is used here only, unchanged, as a separate program built without GPL or non-free parts: it reads a
  * video, copies its picture and sound into a clean file (no location, device or other hidden data) and samples
- * frames for Yuhshi's own image scan. Nothing is encoded on the server. Every run has its own private folder,
+ * frames for YuhShi's own image scan. Nothing is encoded on the server. Every run has its own private folder,
  * reads only local files (no network or other protocols), has a time limit and is never given a shell.
  */
 import { execFile } from 'node:child_process';

@@ -1,4 +1,4 @@
-/** What each person shows as their picture (L26): photo, Yuhshi avatar or initials, chosen offline through the outbox. */
+/** What each person shows as their picture (L26): photo, YuhShi avatar or initials, chosen offline through the outbox. */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -132,7 +132,7 @@ describe('the picture a person shows', () => {
     expect((await picture(ama, kofi)).json().shows).toBe('initials');
   });
 
-  it('covers: none by default, a Yuhshi cover for everyone signed in, the cover photo only for allowed viewers', async () => {
+  it('covers: none by default, a YuhShi cover for everyone signed in, the cover photo only for allowed viewers', async () => {
     const ama = await member('ama@example.com', 'ama.m');
     const kofi = await member('kofi@example.com', 'kofi.b');
     expect((await picture(kofi, ama)).json().cover).toMatchObject({ shows: 'none', spec: null });

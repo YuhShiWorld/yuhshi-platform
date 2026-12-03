@@ -1,5 +1,5 @@
 /**
- * Calls to the Yuhshi API. The web sends the sign-in cookie (same origin) with "Yuhshi-Request: 1";
+ * Calls to the YuhShi API. The web sends the sign-in cookie (same origin) with "Yuhshi-Request: 1";
  * phones send their session as a Bearer token. Every failure becomes plain words, never a code.
  */
 export type ApiResult<T> =

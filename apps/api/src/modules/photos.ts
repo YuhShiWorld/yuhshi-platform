@@ -12,10 +12,10 @@ import { inspect, sizeProblem } from '../pictures';
 import { cleanRebuild, decode, sizeFor, type Pixels } from '@yuhshi/scan';
 
 /**
- * Profile and cover photos (Master Blueprint L26, W4; Yuhshi Image Upload Criteria Framework). The phone crops,
+ * Profile and cover photos (Master Blueprint L26, W4; YuhShi Image Upload Criteria Framework). The phone crops,
  * shrinks and removes location and device data; the server reads the type from the bytes, refuses hidden or
  * moving content and wrong sizes, rebuilds the picture from its pixels as clean WebP at each kept size (nothing
- * from the uploaded file survives), and has Yuhshi's own scan service check it before anyone else sees it
+ * from the uploaded file survives), and has YuhShi's own scan service check it before anyone else sees it
  * (never an outside service). The upload itself is kept privately only until the scan decides. It deletes replaced and refused pictures, and
  * decides who may see each one. Photos never reach signed-out visitors,
  * search engines or YuhAPI, are never used to match, rank, recognise faces or check age, and never enter
@@ -23,7 +23,7 @@ import { cleanRebuild, decode, sizeFor, type Pixels } from '@yuhshi/scan';
  */
 export type Kind = keyof typeof photos.kinds;
 type Visibility = (typeof photos.visibility.options)[number];
-/** Members upload these two; Org logos, Org covers and listing pictures arrive with Yuhshi Org and listings (W8). */
+/** Members upload these two; Org logos, Org covers and listing pictures arrive with YuhShi Org and listings (W8). */
 type MemberKind = 'profile' | 'cover';
 const KINDS: MemberKind[] = ['profile', 'cover'];
 const LABELS = photos.checks.labels as Record<ImageLabel, { outcome: 'refuse' | 'review'; rule: string }>;
@@ -144,7 +144,7 @@ export async function rescanPhotos(ctx: AppContext): Promise<{ scanned: number; 
 
 /**
  * Every member picture comes in here (L26; Image Upload Criteria Framework): type from the bytes, nothing hidden or
- * moving, size and shape, a clean rebuild, then Yuhshi's own scan before anyone else sees it.
+ * moving, size and shape, a clean rebuild, then YuhShi's own scan before anyone else sees it.
  */
 export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, reply: FastifyReply, userId: string, kind: Kind, data: unknown, exchangeId: string | null = null) {
   if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });

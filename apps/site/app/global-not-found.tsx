@@ -15,7 +15,7 @@ const figtree = localFont({
   variable: '--font-figtree',
 });
 
-export const metadata: Metadata = { title: 'Page not found · Yuhshi', robots: { index: false, follow: true } };
+export const metadata: Metadata = { title: 'Page not found · YuhShi', robots: { index: false, follow: true } };
 
 /**
  * The "not found" screen for every unknown address (Navigation Framework L16): never a dead end. Back retraces the
@@ -28,10 +28,10 @@ export default function NotFound() {
     <html lang={lang} dir="ltr" className={figtree.variable}>
       <body>
         <header className="top" data-part="top-bar">
-          <a href={href('home', lang)} aria-label="Yuhshi, Home">
+          <a href={href('home', lang)} aria-label="YuhShi, Home">
             <picture>
               <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-              <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
+              <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={36} />
             </picture>
           </a>
         </header>

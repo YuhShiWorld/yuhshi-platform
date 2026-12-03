@@ -18,5 +18,5 @@ export const TAGLINE = 'The world, person to person.';
 
 /** The fixed copyright line; the year is the visitor's local year, never stored. */
 export function copyrightLine(year: number): string {
-  return `© ${year} CruxOmni Group. All rights reserved. Yuhshi is a product of CruxOmni Group.`;
+  return `© ${year} CruxOmni Group. All rights reserved. YuhShi is a product of CruxOmni Group.`;
 }

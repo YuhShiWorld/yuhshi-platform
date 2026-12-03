@@ -19,7 +19,7 @@ import { secondsOf } from '../video-length';
 /**
  * Photo, voice and video turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
  * re-encoded (nothing from the original file is kept); voice recorded mono at a low bitrate. Both are then
- * checked by Yuhshi, and only the two people in the exchange can open them.
+ * checked by YuhShi, and only the two people in the exchange can open them.
  */
 const VOICE = exchanges.voice;
 const VIDEO = exchanges.video;
@@ -47,7 +47,7 @@ async function base64Of(uri: string): Promise<string> {
   });
 }
 
-/** The way to ask Yuhshi for a file: the cookie on the web, the session on phones. */
+/** The way to ask YuhShi for a file: the cookie on the web, the session on phones. */
 function useAuthHeaders(): Record<string, string> | undefined {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
@@ -149,7 +149,7 @@ export function VoiceButton({ exchangeId, onAdded, start: startRef }: { exchange
 }
 
 /**
- * Save to phone (L27): Yuhshi's copy with the still Orbit Mark and the creator's @username. Only a person's own photo
+ * Save to phone (L27): YuhShi's copy with the still Orbit Mark and the creator's @username. Only a person's own photo
  * may go without the mark; someone else's is offered only when they allowed saving it.
  */
 export function SavePhotoButton({ uri, username, own }: { uri: string; username: string | null; own: boolean }) {
@@ -180,7 +180,7 @@ export function SavePhotoButton({ uri, username, own }: { uri: string; username:
   );
 }
 
-/** A photo in a turn: the picture once Yuhshi has shown it, otherwise an honest "Checking". */
+/** A photo in a turn: the picture once YuhShi has shown it, otherwise an honest "Checking". */
 export function TurnPhoto({ exchangeId, photo, canSave, own, username }: { exchangeId: string; photo: { id: string; status: 'shown' | 'checking' | 'refused' }; canSave?: boolean; own?: boolean; username?: string | null }) {
   const { w, platform, lite } = useApp();
   const { colors } = useTheme();
@@ -241,7 +241,7 @@ export function TurnVoice({ exchangeId, id, loudness = null }: { exchangeId: str
 
 /**
  * A video turn (W6.4, L27): chosen or recorded on the phone, made smaller there (720p on Lite, at most 1080p),
- * sent as the file itself with its size said first, then checked by Yuhshi frame by frame before the other
+ * sent as the file itself with its size said first, then checked by YuhShi frame by frame before the other
  * person sees it. A person may mark it as sign language.
  */
 export function VideoButton({ exchangeId, onAdded, start }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void; start?: StartRef }) {
@@ -287,7 +287,7 @@ export function VideoButton({ exchangeId, onAdded, start }: { exchangeId: string
 
 type VideoState = { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null };
 
-/** A video in a turn: the player once Yuhshi has shown it, otherwise an honest "Checking"; sign language said in words. */
+/** A video in a turn: the player once YuhShi has shown it, otherwise an honest "Checking"; sign language said in words. */
 export function TurnVideo({ exchangeId, video, own, canSave, username, codes }: { exchangeId: string; video: VideoState; own?: boolean; canSave?: boolean; username?: string | null; codes?: string[] }) {
   const { w, platform } = useApp();
   const { colors } = useTheme();
@@ -338,7 +338,7 @@ function TurnVideoPlayer({ exchangeId, id, label, aspect, loudness }: { exchange
   );
 }
 
-/** Save to phone for a video (L27): always with the Yuhshi mark and the closing; the progress is said in words. */
+/** Save to phone for a video (L27): always with the YuhShi mark and the closing; the progress is said in words. */
 export function SaveVideoButton({ uri, username, codes, testID = 'save-video', fullWidth = false }: { uri: string; username: string | null; codes: string[]; testID?: string; fullWidth?: boolean }) {
   const { w, lite } = useApp();
   const headers = useAuthHeaders();

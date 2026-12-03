@@ -1,5 +1,5 @@
 /**
- * The Yuhshi avatar (Master Blueprint L26), drawn on the phone as a tiny SVG from Yuhshi's own shapes:
+ * The YuhShi avatar (Master Blueprint L26), drawn on the phone as a tiny SVG from YuhShi's own shapes:
  * a round head in the person's colour, leaf-wings (never the locked logo's three wings or its emblem), an
  * Orbit ring, sparks, Human Spectrum backgrounds, the Fusion gradient and patterns. Glossy with round
  * gradients only (no lighting filters), flat on Lite. Every part comes from registers/avatars.v1.json.
@@ -73,7 +73,7 @@ export function avatarSvg(spec: AvatarSpec, opts: { lite?: boolean; id?: string 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${defs.join('')}</defs><g clip-path="url(#${id}c)">${art.join('')}</g></svg>`;
 }
 
-// ---------- Yuhshi cover (L26) ----------
+// ---------- YuhShi cover (L26) ----------
 
 
 export type CoverSpec = CoverParts;
@@ -84,7 +84,7 @@ export function surpriseCover(random: () => number = Math.random): CoverSpec {
 }
 
 /**
- * A Yuhshi cover (3:1), drawn on the phone: a base colour or the Fusion gradient, Orbit paths, sparks and a
+ * A YuhShi cover (3:1), drawn on the phone: a base colour or the Fusion gradient, Orbit paths, sparks and a
  * pattern. With no spec, the "none" cover: the person's colour with one soft Orbit line. Under 2 KB, flat on Lite.
  */
 export function coverSvg(spec: CoverSpec | null, opts: { lite?: boolean; hue?: string; id?: string } = {}): string {

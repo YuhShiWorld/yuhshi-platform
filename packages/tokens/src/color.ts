@@ -1,22 +1,22 @@
 /**
- * Yuhshi color primitives — Human Spectrum + Color Fusion.
- * Source of truth: Yuhshi Master Blueprint, Part XVI (Color) and §15.8 (Text colors).
+ * YuhShi color primitives — Human Spectrum + Color Fusion.
+ * Source of truth: YuhShi Master Blueprint, Part XVI (Color) and §15.8 (Text colors).
  * Do not change values without owner approval.
  */
 
 /** Official brand palette (§16.2). Use for fills, graphics and illustration. */
 export const brand = {
-  /** Yuhshi Spirit — Electric Indigo. Primary brand signature. */
+  /** YuhShi Spirit — Electric Indigo. Primary brand signature. */
   spirit: '#5141D7',
-  /** Yuhshi Human — Living Teal. Connection and exchange. */
+  /** YuhShi Human — Living Teal. Connection and exchange. */
   human: '#20C6B2',
-  /** Yuhshi Pulse — Warm Coral. Friendship and emotion. */
+  /** YuhShi Pulse — Warm Coral. Friendship and emotion. */
   pulse: '#FF705E',
-  /** Yuhshi Horizon — Discovery Amber. Missions and discovery. */
+  /** YuhShi Horizon — Discovery Amber. Missions and discovery. */
   horizon: '#F5B942',
-  /** Yuhshi Orbit — Global Blue. Languages and learning. */
+  /** YuhShi Orbit — Global Blue. Languages and learning. */
   orbit: '#4389F5',
-  /** Yuhshi Universe — Deep Neutral. Foundation. */
+  /** YuhShi Universe — Deep Neutral. Foundation. */
   universe: '#25283A',
 } as const;
 
@@ -48,7 +48,7 @@ export const dark = {
 } as const;
 
 /**
- * Premium Fusion viewing colours (owner, 2026-12-03: "transform how Yuhshi looks while maintaining its colors"). No
+ * Premium Fusion viewing colours (owner, 2026-12-03: "transform how YuhShi looks while maintaining its colors"). No
  * new colours: glass is the Universe ink and white at set strengths, and the solid fallback is the theme's card.
  * Viewing follows the person's theme (owner, 2026-12-03: "Everything should be shown in their respective themes"):
  * `cinemaDark` in the dark theme, `cinemaLight` in the light theme. Pick one with `cinemaFor(scheme)` (`useCinema()`

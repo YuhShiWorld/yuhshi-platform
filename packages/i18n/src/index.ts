@@ -12,7 +12,7 @@ export interface LanguageInfo {
   /** The language's own name, shown in the chooser so everyone can find theirs. */
   autonym: string;
   dir: Direction;
-  /** Reviewed by Yuhshi's paid language advisors (Master Blueprint §39, L6). Unreviewed packs show only in preview builds. */
+  /** Reviewed by YuhShi's paid language advisors (Master Blueprint §39, L6). Unreviewed packs show only in preview builds. */
   reviewed: boolean;
 }
 

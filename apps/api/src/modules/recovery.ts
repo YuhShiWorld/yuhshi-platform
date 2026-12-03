@@ -34,8 +34,8 @@ export function recoveryModule(ctx: AppContext) {
         await ctx.providers.email.send({
           from: 'no-reply',
           to: u.email,
-          subject: 'Someone is getting back into your Yuhshi account',
-          text: `Someone asked to get back into your Yuhshi account (${method.replace(/-/g, ' ')}).${when}\n\nIf this was you, there is nothing to do.\nIf it wasn't you, sign in and go to Settings › Security to stop it: ${appOrigin(ctx.siteOrigin)}/settings/security`,
+          subject: 'Someone is getting back into your YuhShi account',
+          text: `Someone asked to get back into your YuhShi account (${method.replace(/-/g, ' ')}).${when}\n\nIf this was you, there is nothing to do.\nIf it wasn't you, sign in and go to Settings › Security to stop it: ${appOrigin(ctx.siteOrigin)}/settings/security`,
         });
     }
 
@@ -171,7 +171,7 @@ export function recoveryModule(ctx: AppContext) {
       }
     }
 
-    // Smile ID sends each result to Yuhshi's callback. Only a signed callback counts; the name on the ID is compared
+    // Smile ID sends each result to YuhShi's callback. Only a signed callback counts; the name on the ID is compared
     // with the account's real name here and dropped, and only yes or no is kept until the request is checked.
     app.post<{ Body: Record<string, unknown> }>(callbackPath('smile-id'), async (req, reply) => {
       const smile = await smilePartner({ db: ctx.db, vault: ctx.vault, environment: ctx.environment, fetch: ctx.fetch, siteOrigin: ctx.siteOrigin });

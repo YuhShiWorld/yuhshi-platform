@@ -14,7 +14,7 @@ import { audioLoudness, intake, videoType } from '../video';
 import { playbackGainDb } from '@yuhshi/loudness';
 
 /**
- * A Yuhshi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
+ * A YuhShi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
  * Two people who both asked are paired, oldest first; turns go Share, Try, Switch, Connect without anyone
  * waiting live; the server confirms completion and awards stamps. Turn words never enter the event log.
  */
@@ -67,7 +67,7 @@ const loudnessView = (l: { integrated: number | null; shortTerm: number[]; stepS
 
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const refused = (opId: string, code: string, message: string): OpResult => ({ opId, state: 'failed', code, message });
-const unavailable = (opId: string) => refused(opId, 'notFound', "This Yuhshi isn't available.");
+const unavailable = (opId: string) => refused(opId, 'notFound', "This YuhShi isn't available.");
 
 /** Connected (L26 who-sees, and later messages): a completed exchange or a Mutual Yes, and not blocked. */
 export async function areConnected(db: Db, a: string, b: string): Promise<boolean> {
@@ -94,14 +94,14 @@ async function countryOf(db: Db, userId: string): Promise<string | null> {
 }
 
 /**
- * Applies a device change to a Yuhshi inside the sync transaction. Returns a refusal, or the payload to keep in the
+ * Applies a device change to a YuhShi inside the sync transaction. Returns a refusal, or the payload to keep in the
  * event log (turn words are stored in exchange_turns and left out of the log).
  */
 export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, op: Op): Promise<{ refused: OpResult } | { payload: Record<string, unknown> }> {
   const { type, subject, payload, opId } = op;
   const now = ctx.now();
   if (type === 'exchange.requested') {
-    if (!isId(subject, 'exchange')) return { refused: refused(opId, 'invalid', 'This Yuhshi has no valid ID.') };
+    if (!isId(subject, 'exchange')) return { refused: refused(opId, 'invalid', 'This YuhShi has no valid ID.') };
     const length = String(payload.length ?? 'classic');
     const matching = String(payload.matching ?? 'explore-unknown');
     const prompt = payload.prompt == null ? null : String(payload.prompt);
@@ -111,7 +111,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (!countryOpen(ctx, country)) return { refused: refused(opId, 'notOpenYet', 'Yuhshis open in your country soon. We will tell you when.') };
     const open = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM exchanges WHERE (asker_id = $1 OR partner_id = $1) AND status = ANY($2)`, [userId, OPEN]);
     if ((open[0]?.n ?? 0) >= M.maxOpenPerPerson) return { refused: refused(opId, 'rateLimited', `You have ${M.maxOpenPerPerson} Yuhshis going. Finish or leave one to start another.`) };
-    if ((await tx.query('SELECT 1 FROM exchanges WHERE id = $1', [subject])).length) return { refused: refused(opId, 'conflict', 'This Yuhshi already exists.') };
+    if ((await tx.query('SELECT 1 FROM exchanges WHERE id = $1', [subject])).length) return { refused: refused(opId, 'conflict', 'This YuhShi already exists.') };
     let askedTo: string | null = null;
     if (matching === 'passport-friends') {
       askedTo = typeof payload.to === 'string' ? payload.to : null;
@@ -187,7 +187,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
   }
 
   if (type === 'exchange.turn') {
-    if (x.status !== 'active') return { refused: refused(opId, 'conflict', x.status === 'completed' ? 'This Yuhshi is finished.' : "This Yuhshi isn't going any more.") };
+    if (x.status !== 'active') return { refused: refused(opId, 'conflict', x.status === 'completed' ? 'This YuhShi is finished.' : "This YuhShi isn't going any more.") };
     const step = String(payload.step ?? '');
     const role = x.asker_id === userId ? 'asker' : 'partner';
     const at = ORDER.findIndex(([r, s]) => r === role && s === step);
@@ -266,7 +266,7 @@ async function exchangeFor(db: Db, id: string): Promise<Row | null> {
   return r.merged_into ? exchangeFor(db, r.merged_into) : r;
 }
 
-/** The server confirms a completed Yuhshi and awards each person the stamp for the other's country, once. */
+/** The server confirms a completed YuhShi and awards each person the stamp for the other's country, once. */
 async function complete(ctx: AppContext, tx: Tx, x: Row, now: Date) {
   await tx.query("UPDATE exchanges SET status = 'completed', completed_at = $2 WHERE id = $1", [x.id, now.toISOString()]);
   await appendToStream(tx, x.id, { id: newId('event', now.getTime()), type: 'exchange.completed', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: x.id, payload: {} });
@@ -417,10 +417,10 @@ export function exchangesModule(ctx: AppContext) {
             words: t.words,
             card: t.card,
             at: iso(t.created_at),
-            // The other person sees a photo only once Yuhshi's scan has shown it; held or refused stays "checking" for them.
+            // The other person sees a photo only once YuhShi's scan has shown it; held or refused stays "checking" for them.
             photo: t.photo_id ? { id: t.photo_id, status: t.photo_status === 'shown' ? 'shown' : t.user_id === userId ? (t.photo_status === 'refused' ? 'refused' : 'checking') : 'checking' } : null,
             voice: t.media_id ? { id: t.media_id, loudness: loudnessView(t.voice_loudness) } : null,
-            // A video, like a photo, reaches the other person only once Yuhshi's scan of its frames has shown it.
+            // A video, like a photo, reaches the other person only once YuhShi's scan of its frames has shown it.
             video: t.video_id
               ? { id: t.video_id, status: t.video_status === 'shown' ? 'shown' : t.user_id === userId ? (t.video_status === 'refused' ? 'refused' : 'checking') : 'checking', seconds: t.seconds === null ? null : Math.round(t.seconds), aspect: t.width && t.height ? Math.round((t.width / t.height) * 1000) / 1000 : null, signed: t.signed, loudness: loudnessView(t.video_loudness) }
               : null,
@@ -470,7 +470,7 @@ export function exchangesModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const x = await participant(userId, req.params.id, true);
-      if (!x) return fail(reply, 'notFound', "This Yuhshi isn't available.");
+      if (!x) return fail(reply, 'notFound', "This YuhShi isn't available.");
       return uploadPicture(ctx, scanner, reply, userId, 'exchange', req.body?.data, x.id);
     });
 
@@ -496,7 +496,7 @@ export function exchangesModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const x = await participant(userId, req.params.id, true);
-      if (!x) return fail(reply, 'notFound', "This Yuhshi isn't available.");
+      if (!x) return fail(reply, 'notFound', "This YuhShi isn't available.");
       if (typeof req.body?.data !== 'string') return fail(reply, 'invalid', 'Record a voice note first.', { field: 'data' });
       const raw = Uint8Array.from(Buffer.from(req.body.data, 'base64'));
       const type = audioType(raw);
@@ -534,7 +534,7 @@ export function exchangesModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const x = await participant(userId, req.params.id, true);
-      if (!x) return fail(reply, 'notFound', "This Yuhshi isn't available.");
+      if (!x) return fail(reply, 'notFound', "This YuhShi isn't available.");
       if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
       if (!Buffer.isBuffer(req.body) || !req.body.length) return fail(reply, 'invalid', 'Record or choose a video first.', { field: 'data' });
       const raw = new Uint8Array(req.body);

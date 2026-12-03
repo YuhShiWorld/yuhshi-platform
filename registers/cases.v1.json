@@ -56,7 +56,7 @@
       "keptDays": 2555
     },
     "brand-report": {
-      "from": "the brand form (someone posing as Yuhshi, CruxOmni Group or another brand)",
+      "from": "the brand form (someone posing as YuhShi, CruxOmni Group or another brand)",
       "role": "safety",
       "dueHours": 48,
       "needs": ["where", "what", "email"],

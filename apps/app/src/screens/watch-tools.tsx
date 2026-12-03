@@ -192,7 +192,7 @@ export function AmbientGlow({ id, on }: { id: string; on: boolean }) {
           b += d[i + 2]!;
         }
         const n = d.length / 4;
-        // Halfway toward Spirit (#5141D7), so the glow always stays within Yuhshi's colours.
+        // Halfway toward Spirit (#5141D7), so the glow always stays within YuhShi's colours.
         setRgb([Math.round((r / n + 0x51) / 2), Math.round((g / n + 0x41) / 2), Math.round((b / n + 0xd7) / 2)]);
       } catch {
         clearInterval(t);

@@ -479,7 +479,7 @@ function ReactionTile({ kind, on, onPress }: { kind: string; on: boolean; onPres
   );
 }
 
-/** The stamp a reaction lands with: Yuhshi's passport-stamp motion (scale and settle), a still stamp with reduced motion. */
+/** The stamp a reaction lands with: YuhShi's passport-stamp motion (scale and settle), a still stamp with reduced motion. */
 function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDone: () => void }) {
   const cinema = useCinema();
   const { w } = useApp();
@@ -610,7 +610,7 @@ function Playing({ id, copy, label, style, autoPlay, loudness, fit = 'contain', 
     onHandle?.({ player, view: view.current });
     return () => onHandle?.(null);
   }, [player, onHandle]);
-  // On the stage Yuhshi's own controls take over (onHandle); elsewhere the platform's controls.
+  // On the stage YuhShi's own controls take over (onHandle); elsewhere the platform's controls.
   return <VideoView ref={view} player={player} nativeControls={!onHandle} allowsPictureInPicture contentFit={fit} accessibilityLabel={label} testID={`video-player-${id}`} style={style} />;
 }
 
@@ -1048,7 +1048,7 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
 
 /**
  * Share Out (L22) from Your videos: the creator's own posted video, made in the chosen platform's shape and length
- * with the Yuhshi mark and the closing, then handed to the phone's share sheet. Nothing is posted by Yuhshi.
+ * with the YuhShi mark and the closing, then handed to the phone's share sheet. Nothing is posted by YuhShi.
  */
 function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () => void }) {
   const { w, session, snap, platform, lite } = useApp();
@@ -1125,7 +1125,7 @@ function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () =
   );
 }
 
-/** Save to phone from Your videos: the creator's own copy with the Yuhshi mark, and whether others may save it. */
+/** Save to phone from Your videos: the creator's own copy with the YuhShi mark, and whether others may save it. */
 function MineSave({ v }: { v: Mine }) {
   const { w, session, snap, platform } = useApp();
   const [saveable, setSaveable] = useState(v.saveable === true);
@@ -1419,7 +1419,7 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
   );
 }
 
-/** Downloaded for later, on Discover: watch offline, remove; tidied by the 30-day rule and against Yuhshi when online. */
+/** Downloaded for later, on Discover: watch offline, remove; tidied by the 30-day rule and against YuhShi when online. */
 function Downloaded() {
   const { w, session, snap } = useApp();
   const [list, setList] = useState<Download[]>([]);

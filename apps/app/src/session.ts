@@ -1,7 +1,7 @@
 /**
  * The signed-in person on this device and their offline engine (W2). Opens signed in even with no
  * connection, sends waiting work whenever the connection allows, and brings back work they kept locked
- * on a shared phone once Yuhshi hands over their lock key.
+ * on a shared phone once YuhShi hands over their lock key.
  */
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { aesGcmSealer, httpSender, MemoryMediaFiles, MemoryStore, sizeOf, SyncEngine, TABLES, type Table, type LocalStore, type QueuedOp, type Sealer, type WaitingChoice, type DraftChoice } from '@yuhshi/sync';
@@ -86,7 +86,7 @@ export class AppSession {
     for (const cb of this.listeners) cb();
   }
 
-  /** Before the first signed-in screen: who is signed in on this device, from Yuhshi or, offline, from the device. */
+  /** Before the first signed-in screen: who is signed in on this device, from YuhShi or, offline, from the device. */
   async start(): Promise<void> {
     this.store = await this.platform.openStore();
     this.set({ storageTemporary: this.store instanceof MemoryStore });
@@ -125,7 +125,7 @@ export class AppSession {
     void this.sync();
   }
 
-  /** Locked work comes back only with the owner's key from Yuhshi; until then it stays sealed. */
+  /** Locked work comes back only with the owner's key from YuhShi; until then it stays sealed. */
   private async unlock() {
     if (!this.engine) return;
     if (!this.sealer) {
@@ -135,7 +135,7 @@ export class AppSession {
     await this.engine.start(this.sealer ?? undefined);
   }
 
-  /** The account's sealer for files kept on the device (Download for later); null until Yuhshi has handed over the key. */
+  /** The account's sealer for files kept on the device (Download for later); null until YuhShi has handed over the key. */
   async fileSealer(): Promise<Sealer | null> {
     if (!this.sealer && this.engine) {
       const key = await this.api.get<{ key: string }>('/v1/me/lock-key');
@@ -144,7 +144,7 @@ export class AppSession {
     return this.sealer;
   }
 
-  /** After a change to names or username: the latest from Yuhshi, kept for offline starts. */
+  /** After a change to names or username: the latest from YuhShi, kept for offline starts. */
   async refreshMe() {
     const r = await this.api.get<Me & { ok: true }>('/v1/me');
     if (!r.ok || !this.store) return;
@@ -238,7 +238,7 @@ export class AppSession {
 
   /**
    * Signs out on this device. Waiting work and drafts follow the person's choices (shared phones, L15).
-   * On the web the sign-in cookie can only be removed by Yuhshi, so signing out there needs a connection;
+   * On the web the sign-in cookie can only be removed by YuhShi, so signing out there needs a connection;
    * nothing on the device is touched until it can finish.
    */
   async signOut(choice: { waiting?: WaitingChoice; drafts?: DraftChoice }): Promise<{ ok: true } | { ok: false; reason: 'choose' | 'still-waiting' | 'offline' }> {

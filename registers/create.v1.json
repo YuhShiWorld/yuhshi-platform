@@ -1,8 +1,8 @@
 {
  "version": 1,
- "source": "Master Blueprint L27 Create and Save (owner, 2026-12-02); Yuhshi Create and Save: Editor and Downloads Framework (https://claude.ai/artifact/MRSCq2GtHQgWB6otsx1wnZ); L22 Orbit Mark.",
+ "source": "Master Blueprint L27 Create and Save (owner, 2026-12-02); YuhShi Create and Save: Editor and Downloads Framework (https://claude.ai/artifact/MRSCq2GtHQgWB6otsx1wnZ); L22 Orbit Mark.",
  "mark": {
-  "emblem": "the full Yuhshi logo (emblem and wordmark) from @yuhshi/brand on everything that leaves Yuhshi, so people can see where it comes from; never the emblem alone, never redrawn, recoloured or mirrored (owner, 2026-12-02)",
+  "emblem": "the full YuhShi logo (emblem and wordmark) from @yuhshi/brand on everything that leaves YuhShi, so people can see where it comes from; never the emblem alone, never redrawn, recoloured or mirrored (owner, 2026-12-02)",
   "safeZoneOfShorterSide": 0.04,
   "minMarginPx": 16,
   "corners": [
@@ -12,7 +12,7 @@
    "top-start"
   ],
   "defaultCorner": "bottom-end",
-  "username": "@username under the logo, the person's own handle; hidden only on photos that are only theirs. On a Yuhshi video the moving mark adds both people's flags (asker first) joined by a small amber bridge, never country letters; a video that is only the creator's carries only the @username (owner, 2026-12-03)",
+  "username": "@username under the logo, the person's own handle; hidden only on photos that are only theirs. On a YuhShi video the moving mark adds both people's flags (asker first) joined by a small amber bridge, never country letters; a video that is only the creator's carries only the @username (owner, 2026-12-03)",
   "variants": {
    "light-background": "logo-light",
    "dark-background": "logo-dark"
@@ -24,9 +24,9 @@
    "seconds": 3,
    "shows": [
     "the full logo assembling itself: the three wings fly in on curved paths, the head rises like a sun, the wordmark is drawn on under a sweep of Fusion light and its i-dot drops in last; then one breath",
-    "the Creator Label (owner, 2026-12-03): the saver's own profile picture, added automatically as they chose it in Yuhshi (photo, Yuhshi avatar or initials), in a round frame with a Fusion ring, a thin divider and their @username, in a capsule outlined in Fusion light (indigo, violet, teal, amber); any username from 3 to 30 characters fits: the label's height, picture and place never change, only a long name's size steps down",
+    "the Creator Label (owner, 2026-12-03): the saver's own profile picture, added automatically as they chose it in YuhShi (photo, YuhShi avatar or initials), in a round frame with a Fusion ring, a thin divider and their @username, in a capsule outlined in Fusion light (indigo, violet, teal, amber); any username from 3 to 30 characters fits: the label's height, picture and place never change, only a long name's size steps down",
     "a video that is only the creator's: nothing more, no flag or country (owner, 2026-12-03)",
-    "on a Yuhshi: only the saving person's own Creator Label (each person's saved copy carries their own name, never the other person's); under it the two flags only, no country names: the person who asked for the Yuhshi first (on the left in left-to-right languages), the person who accepted second, joined by the Yuhshi bridge (a dotted amber arc that a coral spark crosses from the asker's flag to the accepter's, landing with one soft ring)",
+    "on a YuhShi: only the saving person's own Creator Label (each person's saved copy carries their own name, never the other person's); under it the two flags only, no country names: the person who asked for the YuhShi first (on the left in left-to-right languages), the person who accepted second, joined by the YuhShi bridge (a dotted amber arc that a coral spark crosses from the asker's flag to the accepter's, landing with one soft ring)",
     "no profile link (owner, 2026-12-03)"
    ],
    "flags": "flag-icons (MIT), 4:3, drawn whole in a small rounded card, never cropped or recoloured; a missing flag is left out, never replaced by letters",
@@ -39,7 +39,7 @@
    "frame": "none: no dashed or stamp frame round the logo (owner, 2026-12-02)",
    "reducedMotion": "everything fades in together; nothing moves",
    "sound": {
-    "what": "the Yuhshi audio logo v3 (owner, 2026-12-03): a short sparkle as the wings arrive, a woman's warm voice saying \"You-she\" as the wordmark is written, and a delicate chime as the i-dot lands and the logo breathes",
+    "what": "the YuhShi audio logo v3 (owner, 2026-12-03): a short sparkle as the wings arrive, a woman's warm voice saying \"You-she\" as the wordmark is written, and a delicate chime as the i-dot lands and the logo breathes",
     "web": "/sounds/closing.m4a",
     "master": "the owner's recording yuhshi_audio_logo_v3.wav (3.5 s), mixed to mono, its trailing silence trimmed to 2.45 s, high-passed at 70 Hz and set to -17 LUFS (as loud as its -1.5 dBTP peak allows) with the owner's own timing kept",
     "startSeconds": 0.4,
@@ -60,7 +60,7 @@
    "why": "the full logo only from 96 px wide (logo rule); 26% of the shorter side keeps the wordmark readable on phones"
   },
   "inside": {
-   "what": "a faint full logo across the middle of every saved photo, so cropping the corner off never removes Yuhshi (owner, 2026-12-02)",
+   "what": "a faint full logo across the middle of every saved photo, so cropping the corner off never removes YuhShi (owner, 2026-12-02)",
    "widthOfShorterSide": 0.5,
    "minWidthPx": 96,
    "opacity": 0.16,
@@ -69,7 +69,7 @@
    "never": "over the whole picture or in a repeated pattern"
   },
   "signature": {
-   "name": "Yuhshi Sequential Signature V2.0",
+   "name": "YuhShi Sequential Signature V2.0",
    "source": "owner, 2026-12-02 (replaces the moving Orbit Mark's glide and drift)",
    "rule": "the full logo in one place at a time; 3 places for every full minute, then 2 more for up to 30 seconds left over or 3 more for over 30 seconds (up to 30 s: 2; up to 1 min: 3; up to 1:30: 5; up to 2 min: 6; up to 2:30: 8); the places follow the order bottom left, middle right, top right, top left, middle left, bottom right and keep going round it; the video's time is shared equally between its places, so the logo rests about 10 to 20 seconds in each (15 to 20 from 2 minutes); the length never counts the closing card (owner, 2026-12-03, replacing six places a minute as too quick and distracting)",
    "fadeOutMs": 400,
@@ -134,7 +134,7 @@
   }
  },
  "editor": {
-  "what": "One photo editor on the phone (L27): every change can be undone, nothing is sent until Done, the original on the phone is never changed; the result is checked by Yuhshi's own scan like any picture.",
+  "what": "One photo editor on the phone (L27): every change can be undone, nothing is sent until Done, the original on the phone is never changed; the result is checked by YuhShi's own scan like any picture.",
   "tools": [
    "crop",
    "light",
@@ -241,7 +241,7 @@
    "anything that hides the Orbit Mark"
   ],
   "video": {
-   "what": "The video editor (L27, W6.4): trim, split, remove and reorder parts, speed, the same light and Yuhshi filters as photos, captions as text, and sound kept or muted. Every change can be undone, nothing is sent until Done, the original on the phone is never changed; frames of the result are checked by Yuhshi's own scan.",
+   "what": "The video editor (L27, W6.4): trim, split, remove and reorder parts, speed, the same light and YuhShi filters as photos, captions as text, and sound kept or muted. Every change can be undone, nothing is sent until Done, the original on the phone is never changed; frames of the result are checked by YuhShi's own scan.",
    "tools": [
     "parts",
     "speed",
@@ -269,7 +269,7 @@
    },
    "where": {
     "web": "WebCodecs in the browser: mp4box.js reads (BSD-3-Clause), mp4-muxer writes (MIT)",
-    "phones": "the Yuhshi encoder module over the phone's own encoders, once phone builds run on real devices; until then a phone sends the video as chosen"
+    "phones": "the YuhShi encoder module over the phone's own encoders, once phone builds run on real devices; until then a phone sends the video as chosen"
    },
    "sound": "kept, sped up or slowed down with its pitch kept, or muted; never music that is not cleared for export (L22)"
   }

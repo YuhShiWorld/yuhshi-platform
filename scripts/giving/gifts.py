@@ -1,9 +1,9 @@
-"""Yuhshi Giving: gift art generator (approved 2026-12-01; Master Blueprint L25).
+"""YuhShi Giving: gift art generator (approved 2026-12-01; Master Blueprint L25).
 
 Run from the repo root: python3 scripts/giving/gifts.py [out-dir]
 CI reruns it and fails if any committed SVG differs. Changing the art needs the owner's approval.
 
-Every gift is drawn only from Yuhshi's own visual vocabulary (wings, heads,
+Every gift is drawn only from YuhShi's own visual vocabulary (wings, heads,
 orbits, sparks, passport stamps, globes) in the locked brand colours. The locked
 logo is never redrawn: wings here are a separate, simpler leaf-wing shape.
 Look: glossy 3D (owner, 2026-12-01): radial gradients, white gloss spots, soft shadow.
@@ -211,14 +211,14 @@ DESCRIBE = {
     "kinstellation": "Coral and teal heads joined into one constellation.",
     "fusorbit": "An orb swirling from indigo through violet to teal, circled by an orbit.",
     "spectrawing": "Three wings in indigo, violet and teal opening wide above a coral head.",
-    "orbiswave": "A blue globe with a wave of the six Yuhshi colours beneath it.",
-    "wingbloom": "A flower whose six petals are wings, one in each Yuhshi colour.",
+    "orbiswave": "A blue globe with a wave of the six YuhShi colours beneath it.",
+    "wingbloom": "A flower whose six petals are wings, one in each YuhShi colour.",
     "wingstep": "An indigo wing rising above four blue steps.",
     "ringburst": "An indigo ring bursting open into blue and amber light.",
     "orbitlift": "A coral head with blue wings lifting off along an orbit, leaving a blue trail.",
     "everhorizon": "An endless amber horizon line under an indigo sky with a rising sun.",
-    "worldlet": "A small floating world striped in the six Yuhshi colours, ringed and starlit.",
-    "wingalaxy": "A heart-shaped galaxy of wings in all six Yuhshi colours.",
+    "worldlet": "A small floating world striped in the six YuhShi colours, ringed and starlit.",
+    "wingalaxy": "A heart-shaped galaxy of wings in all six YuhShi colours.",
 }
 
 STYLE = ("<style>.m{transform-box:view-box;transform-origin:60px 60px;animation:u 3s cubic-bezier(.2,.8,.2,1)}"

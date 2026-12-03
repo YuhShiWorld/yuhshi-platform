@@ -57,7 +57,7 @@ describe('fixed words and internal names', () => {
   });
   it('keeps the tagline and copyright line exact', () => {
     expect(TAGLINE).toBe('The world, person to person.');
-    expect(copyrightLine(2026)).toBe('© 2026 CruxOmni Group. All rights reserved. Yuhshi is a product of CruxOmni Group.');
+    expect(copyrightLine(2026)).toBe('© 2026 CruxOmni Group. All rights reserved. YuhShi is a product of CruxOmni Group.');
   });
 });
 

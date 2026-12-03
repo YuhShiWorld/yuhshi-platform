@@ -2,9 +2,9 @@ import { Platform } from 'react-native';
 
 /**
  * Download for later (L28; registers/video.v1.json downloads; storage item yuh_video_downloads): videos kept inside
- * the app only, sealed with the account's lock key so they open only in Yuhshi and only for this account, with no
+ * the app only, sealed with the account's lock key so they open only in YuhShi and only for this account, with no
  * mark (they never leave the app; Save to phone is separate, L27). Removed 30 days after they were last opened,
- * at sign-out, and as soon as Yuhshi says the person may no longer watch them. The web app keeps them in its own
+ * at sign-out, and as soon as YuhShi says the person may no longer watch them. The web app keeps them in its own
  * offline database; phones keep them as app files once phone builds run on real devices.
  */
 import type { Level } from './even-volume';
@@ -98,7 +98,7 @@ export async function clearDownloads(): Promise<void> {
   });
 }
 
-/** Removes downloads unopened for 30 days, and (when Yuhshi answered) those the person may no longer watch. */
+/** Removes downloads unopened for 30 days, and (when YuhShi answered) those the person may no longer watch. */
 export async function tidyDownloads(ownerId: string, now: Date, available?: readonly string[]): Promise<number> {
   let removed = 0;
   for (const d of await listDownloads(ownerId)) {

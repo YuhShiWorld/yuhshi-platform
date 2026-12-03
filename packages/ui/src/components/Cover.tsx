@@ -4,7 +4,7 @@ import { parts } from '@yuhshi/tokens';
 import { coverSvg, type CoverSpec } from '../avatar-art';
 
 export interface CoverProps {
-  /** What the person chose and the viewer may see (L26): a cover photo, a Yuhshi cover, or none. */
+  /** What the person chose and the viewer may see (L26): a cover photo, a YuhShi cover, or none. */
   picture: { kind: 'photo'; uri: string; headers?: Record<string, string> } | { kind: 'yuhshi'; spec: CoverSpec } | { kind: 'none' };
   /** The person's colour, for the "none" cover. */
   hue?: string;

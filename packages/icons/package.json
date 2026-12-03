@@ -1,7 +1,7 @@
 {
   "name": "@yuhshi/icons",
   "version": "1.0.0",
-  "description": "Yuhshi UI icons, synced from YuhshiWorld/yuhshi-icons (source of truth). Do not edit src/index.ts by hand: run scripts/sync-icons.sh.",
+  "description": "YuhShi UI icons, synced from YuhshiWorld/yuhshi-icons (source of truth). Do not edit src/index.ts by hand: run scripts/sync-icons.sh.",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",

@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 
 /**
- * The event log is Yuhshi's source of truth (Technical Architecture, Framework V1).
+ * The event log is YuhShi's source of truth (Technical Architecture, Framework V1).
  * Every change is an event; each event carries the hash of the one before it, so nothing
  * changes quietly. Corrections are new events, never edits. Event types are a versioned
  * contract: changing a payload means a new version, old versions stay readable.
@@ -35,11 +35,11 @@ export const eventCatalog = {
   'names.set': { version: 1, origin: 'server', module: 'identity', description: 'A person set or changed their display name or real name. The payload says which, never the real name itself.' },
   'username.changed': { version: 1, origin: 'server', module: 'identity', description: 'A username changed (at most once every 30 days); the old one stays reserved to the same owner and redirects.' },
   'profile.updated': { version: 1, origin: 'device', module: 'identity', description: 'The person changed their own profile.' },
-  'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a Yuhshi (exchange).' },
+  'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a YuhShi (exchange).' },
   'exchange.accepted': { version: 1, origin: 'device', module: 'social', description: 'The other person said yes.' },
-  'exchange.turn': { version: 1, origin: 'device', module: 'social', description: 'A person took a turn in a Yuhshi (share or try). The words stay in the exchange, kept 90 days (G9); the log records only which step.' },
-  'exchange.feedback': { version: 1, origin: 'device', module: 'social', description: 'A person gave private feedback after a Yuhshi. Written to their own stream only, never with the choices: the other person never sees it.' },
-  'exchange.matched': { version: 1, origin: 'server', module: 'social', description: 'Two people who both asked for a Yuhshi were paired (registers/exchanges.v1.json).' },
+  'exchange.turn': { version: 1, origin: 'device', module: 'social', description: 'A person took a turn in a YuhShi (share or try). The words stay in the exchange, kept 90 days (G9); the log records only which step.' },
+  'exchange.feedback': { version: 1, origin: 'device', module: 'social', description: 'A person gave private feedback after a YuhShi. Written to their own stream only, never with the choices: the other person never sees it.' },
+  'exchange.matched': { version: 1, origin: 'server', module: 'social', description: 'Two people who both asked for a YuhShi were paired (registers/exchanges.v1.json).' },
   'exchange.expired': { version: 1, origin: 'server', module: 'social', description: 'A request was not paired in time, or an exchange had no turn in time; it ended without blame.' },
   'exchange.left': { version: 1, origin: 'device', module: 'social', description: 'A person left an exchange.' },
   'exchange.completed': { version: 1, origin: 'server', module: 'social', description: 'The server confirmed a qualifying exchange.' },
@@ -48,7 +48,7 @@ export const eventCatalog = {
   'media.saved': { version: 1, origin: 'server', module: 'social', description: 'A person in an exchange chose to keep a photo, voice note or video beyond 90 days (G9). Kept only when everyone in it saves it.' },
   'exchange.media_expired': { version: 1, origin: 'server', module: 'social', description: 'Exchange media was deleted from servers after 90 days because it was not saved by both people (G9).' },
   'video.submitted': { version: 1, origin: 'device', module: 'social', description: 'A person posted a Glint, Yarn or Lesson (L28); it is checked before anyone sees it. Records the format and who may see it, never the title, words, captions or the video.' },
-  'video.posted': { version: 1, origin: 'server', module: 'social', description: "A video passed Yuhshi's own checks (and a person's review where needed) and became visible to the people its owner chose." },
+  'video.posted': { version: 1, origin: 'server', module: 'social', description: "A video passed YuhShi's own checks (and a person's review where needed) and became visible to the people its owner chose." },
   'video.visibility_changed': { version: 1, origin: 'device', module: 'social', description: 'The owner changed who may see a video (everyone, connected people or only me).' },
   'video.deleted': { version: 1, origin: 'device', module: 'social', description: "The owner deleted a video; it leaves viewers' sets and downloads at their next sync." },
   'video.removed': { version: 1, origin: 'server', module: 'safety', description: 'A video was refused by the checks or removed by a decision, with the rule; the owner may appeal.' },
@@ -59,8 +59,8 @@ export const eventCatalog = {
   'keep_up.stopped': { version: 1, origin: 'device', module: 'social', description: "A person stopped keeping up with someone's videos, silently." },
   'stamp.awarded': { version: 1, origin: 'server', module: 'social', description: 'A passport stamp was awarded after validation.' },
   'phrase.saved': { version: 1, origin: 'device', module: 'social', description: 'A phrase was saved to the phrasebook.' },
-  'profile.cover_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose their cover (photo, Yuhshi cover or none) and their Yuhshi cover parts. Never the photo itself (L26).' },
-  'profile.picture_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose what others see as their picture (photo, Yuhshi avatar or initials) and their avatar parts. Never the photo itself (L26).' },
+  'profile.cover_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose their cover (photo, YuhShi cover or none) and their YuhShi cover parts. Never the photo itself (L26).' },
+  'profile.picture_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose what others see as their picture (photo, YuhShi avatar or initials) and their avatar parts. Never the photo itself (L26).' },
   'report.filed': { version: 1, origin: 'device', module: 'safety', description: 'A person reported a person or something they shared; it is hidden from the reporter at once and goes to the urgent or standard queue by reason.' },
   'block.added': { version: 1, origin: 'device', module: 'safety', description: 'A person blocked someone. Silent: the blocked person is never told.' },
   'block.removed': { version: 1, origin: 'device', module: 'safety', description: 'A person unblocked someone.' },
@@ -70,13 +70,13 @@ export const eventCatalog = {
   'listing.published': { version: 1, origin: 'server', module: 'economy', description: 'A listing passed review and went live.' },
   'order.placed': { version: 1, origin: 'server', module: 'economy', description: 'An order was placed.' },
   'order.accepted': { version: 1, origin: 'server', module: 'economy', description: 'The seller accepted an order.' },
-  'order.delivered': { version: 1, origin: 'server', module: 'economy', description: 'An order or one of its stages was delivered inside Yuhshi.' },
+  'order.delivered': { version: 1, origin: 'server', module: 'economy', description: 'An order or one of its stages was delivered inside YuhShi.' },
   'order.late': { version: 1, origin: 'server', module: 'economy', description: 'An order passed its promised time; both sides were told what happens next.' },
   'order.received': { version: 1, origin: 'server', module: 'economy', description: 'The buyer confirmed receipt, or the review window ended with no problem raised.' },
   'order.disputed': { version: 1, origin: 'server', module: 'economy', description: 'The buyer reported a problem with an order.' },
   'order.cancelled': { version: 1, origin: 'server', module: 'economy', description: 'An order was cancelled.' },
   'payment.released': { version: 1, origin: 'server', module: 'money', description: 'The payment partner released held money to the seller after receipt.' },
-  'refund.sent': { version: 1, origin: 'server', module: 'money', description: "A refund was paid from held money or the seller's earnings, never Yuhshi's own." },
+  'refund.sent': { version: 1, origin: 'server', module: 'money', description: "A refund was paid from held money or the seller's earnings, never YuhShi's own." },
   'payment.confirmed': { version: 1, origin: 'server', module: 'money', description: 'The payments provider confirmed a payment.' },
   'ledger.posted': { version: 1, origin: 'server', module: 'money', description: 'A balanced double-entry posting was recorded.' },
   'payout.sent': { version: 1, origin: 'server', module: 'money', description: 'A payout left through the payments provider.' },
@@ -90,7 +90,7 @@ export const eventCatalog = {
   'payout.requested': { version: 1, origin: 'server', module: 'money', description: "A recipient asked the payout partner to pay out earnings; the fee and whether it is the month's free payout were shown first." },
   'payout.paid': { version: 1, origin: 'server', module: 'money', description: 'The payout partner confirmed the money arrived.' },
   'payout.failed': { version: 1, origin: 'server', module: 'money', description: 'The payout partner could not pay; earnings stay held and the recipient is told what to fix.' },
-  'pledge.received': { version: 1, origin: 'server', module: 'platform', description: 'A Bring Yuhshi to my country pledge was received.' },
+  'pledge.received': { version: 1, origin: 'server', module: 'platform', description: 'A Bring YuhShi to my country pledge was received.' },
 } as const satisfies Record<string, EventSpec>;
 
 export type EventType = keyof typeof eventCatalog;

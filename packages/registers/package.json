@@ -1,7 +1,7 @@
 {
   "name": "@yuhshi/registers",
   "version": "0.1.0",
-  "description": "Yuhshi registers as code: names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, company profile, and the universal rules that guard them.",
+  "description": "YuhShi registers as code: names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, company profile, and the universal rules that guard them.",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",

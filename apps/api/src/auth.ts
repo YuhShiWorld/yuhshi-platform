@@ -89,7 +89,7 @@ export async function requireSession(db: Db, now: Date, req: FastifyRequest, rep
     return null;
   }
   if (viaCookie && req.method !== 'GET' && req.headers['yuhshi-request'] !== '1') {
-    await fail(reply, 'forbidden', 'This request did not come from the Yuhshi app.');
+    await fail(reply, 'forbidden', 'This request did not come from the YuhShi app.');
     return null;
   }
   const rows = await db.query<{ user_id: string; id: string | null; method: SignInMethod }>(

@@ -146,5 +146,5 @@ export function partnerIdentityCheck(p: PartnerContext): IdentityCheckProvider {
   };
 }
 
-/** Where a partner's callback for Yuhshi lands (connectors register `webhookBase`). */
+/** Where a partner's callback for YuhShi lands (connectors register `webhookBase`). */
 export const callbackPath = (connector: string) => new URL(`${connectors.webhookBase}/${connector}`).pathname;

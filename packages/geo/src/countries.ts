@@ -1,5 +1,5 @@
 /**
- * Yuhshi country register (Framework V1, Geo): the 195 countries of the passport (bp 6):
+ * YuhShi country register (Framework V1, Geo): the 195 countries of the passport (bp 6):
  * 193 United Nations member states and 2 UN observer states, each by its ISO 3166-1 alpha-2 code.
  * The code is the stable identifier everywhere. English names are a fallback; screens show
  * names in the reader's language through Intl.DisplayNames. Edge cases (naming, disputed areas,

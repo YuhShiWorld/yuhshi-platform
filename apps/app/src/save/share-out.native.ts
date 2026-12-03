@@ -2,7 +2,7 @@ import type { Captions } from '@yuhshi/registers/video';
 import type { Platform } from '@yuhshi/registers/platforms';
 
 /**
- * Phones make Share Out files through the Yuhshi encoder module (L27), which arrives with phone builds on real
+ * Phones make Share Out files through the YuhShi encoder module (L27), which arrives with phone builds on real
  * devices. Until then Share out is not shown on phones, so there is no dead end.
  */
 export type ShareOutResult = { state: 'shared' | 'saved' | 'cancelled'; parts: number } | { state: 'unsupported' | 'failed'; parts: 0 };
