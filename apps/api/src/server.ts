@@ -16,6 +16,7 @@ import { connectionsModule } from './modules/connections';
 import { passkeysModule } from './modules/passkeys';
 import { securityModule } from './modules/security';
 import { recoveryModule } from './modules/recovery';
+import { TextUnavailable } from './modules/security';
 import { outsideModule } from './modules/outside';
 import { expireMedia, mediaModule } from './modules/media';
 import { rescanPhotos } from './modules/photos';
@@ -116,6 +117,10 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown }, _req, reply) => {
     if (err.validation || err.statusCode === 400) return fail(reply, 'invalid', 'Something in the request is not right. Check it and try again.');
     if (err.statusCode === 413) return fail(reply, 'invalid', 'That is too large to send in one go.');
+    if (err.name === 'TextUnavailable' || err instanceof TextUnavailable) {
+      app.log.warn({ cause: String((err as TextUnavailable).cause) }, 'text message not sent');
+      return fail(reply, 'unavailable', "We couldn't send a text message to that number right now. Use your email instead, or try again later.");
+    }
     app.log.error(err);
     return fail(reply, 'internal', 'Something went wrong on our side. Please try again.');
   });

@@ -791,6 +791,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '028_identity_partner_result',
+    sql: `
+      -- Real ID-check partners (Sign-Up and Sign-In Framework, decision F): a partner that answers by callback leaves
+      -- only yes or no here, already compared with the account's real name. The partner's reference is kept sealed.
+      ALTER TABLE recovery_requests ADD COLUMN partner_outcome text CHECK (partner_outcome IN ('match', 'no-match', 'failed'));
+    `,
+  },
 
 ];
 

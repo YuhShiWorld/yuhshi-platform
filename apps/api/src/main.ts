@@ -1,6 +1,7 @@
 /** Starts the API. DATABASE_URL selects PostgreSQL; without it a temporary in-memory database is used (laptop only). */
 import { migrate, pgliteDb, postgresDb } from '@yuhshi/db';
-import { TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { partnerIdentityCheck, partnerTextMessages } from './partners';
 import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
 import { dbFingerprintStore } from './fingerprint-store';
 import { buildServer } from './server';
@@ -22,11 +23,27 @@ await migrate(db);
 const imageScan = new YuhshiImageScanner(dbFingerprintStore(db));
 const awaiting = scanAwaiting(imageScan);
 if (production && awaiting.length) throw new Error(`The image scan service does not yet cover: ${awaiting.join(', ')} (registers/image-scan.v1.json, awaiting).`);
+const siteOrigin = process.env.SITE_ORIGIN ?? 'https://yuhshi.com';
+const environment: 'test' | 'live' = process.env.YUHSHI_PARTNER_ENV === 'live' ? 'live' : 'test';
+// One vault for the keys pasted on the Connections page and for the partners that use them (Google Secret Manager
+// replaces the memory vault with the Google Cloud set-up, L5).
+const vault = new MemoryVault();
+// Text messages and the ID check go through the partners switched on per country when YUHSHI_PARTNERS=on (L21);
+// otherwise, on a laptop, through the test partners.
+const partners = process.env.YUHSHI_PARTNERS === 'on' ? { db, vault, environment, fetch: (u: string, i?: RequestInit) => fetch(u, i), siteOrigin } : null;
 const app = await buildServer({
   db,
-  providers: { email: new TestEmailProvider(), ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), identityCheck: new TestIdentityCheckProvider(), imageScan },
-  siteOrigin: process.env.SITE_ORIGIN ?? 'https://yuhshi.com',
-  environment: process.env.YUHSHI_PARTNER_ENV === 'live' ? 'live' : 'test',
+  vault,
+  providers: {
+    email: new TestEmailProvider(),
+    ageCheck: new TestAgeCheckProvider(),
+    payments: new TestPaymentsProvider(),
+    textMessages: partners ? partnerTextMessages(partners) : new TestTextMessageProvider(),
+    identityCheck: partners ? partnerIdentityCheck(partners) : new TestIdentityCheckProvider(),
+    imageScan,
+  },
+  siteOrigin,
+  environment,
   ownerUserIds: (process.env.YUHSHI_OWNER_USER_IDS ?? '').split(',').filter(Boolean),
   logger: true,
 });

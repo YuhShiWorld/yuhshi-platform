@@ -120,6 +120,7 @@ def ordered(country, slot_role, candidates):
 SLOTS = {
     "age-check": ("age-check", ["incode", "smile-id"], None),
     "seller-check": ("age-check", ["incode", "smile-id"], None),
+    "identity-check": ("identity-check", ["incode", "smile-id"], None),
     "card-payments": ("payments", ["stripe"], None),
     "local-payment-methods": ("payments", ["flutterwave", "paystack", "mpesa-daraja", "dlocal", "xendit", "razorpay"], "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."),
     "payouts": ("payments", ["flutterwave", "paystack", "mpesa-daraja", "dlocal", "xendit", "razorpay"], "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."),
@@ -156,10 +157,11 @@ coverage = {
     "slots": {
         "age-check": "Age check before first contact (L4)",
         "seller-check": "Seller identity check before the first order (L18, D1)",
+        "identity-check": "ID check to get back into an account (Sign-Up and Sign-In Framework, decision F)",
         "card-payments": "Buyers pay by card through Yuhshi's own payment account",
         "local-payment-methods": "Local ways to pay: mobile money, bank transfer, wallets, instant payments",
         "payouts": "Paying sellers into a local bank account or wallet",
-        "text-messages": "Text messages for chosen basic-phone features (L9, L14); never sign-in codes",
+        "text-messages": "Text messages for chosen basic-phone features (L9, L14) and 6-digit sign-in codes (owner, 2026-12-03)",
         "ussd": "USSD menus for basic phones (L9)",
     },
     "companyWide": {
