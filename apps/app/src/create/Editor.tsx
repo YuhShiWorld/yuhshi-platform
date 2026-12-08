@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { create } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
-import { Button, Choice, Text, useTheme } from '@yuhshi/ui';
+import { Button, Choice, Text, useCinema, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { CONTENT_MAX, Padded, TopBar, useWide } from '../components/Chrome';
 import type { FilterId, Light } from './color';
@@ -25,6 +25,7 @@ let nextId = 0;
 export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; onDone: (base64: string) => void; onCancel: () => void }) {
   const { w, lite } = useApp();
   const { colors } = useTheme();
+  const cinema = useCinema();
   // On wide screens the picture sits beside the controls, so both stay in view.
   const wide = useWide();
   const [h, setH] = useState<History>(() => historyOf(startEdit(use)));
@@ -47,7 +48,7 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
   }
 
   return (
-    <View role="dialog" aria-modal aria-label={w.t('editor.title')} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.background.main }} testID="editor">
+    <View role="dialog" aria-modal aria-label={w.t('editor.title')} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: cinema.background }} testID="editor">
       <TopBar title={w.t('editor.title')} back={{ label: w.t('common.cancel'), onPress: onCancel }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: parts.page.edge }}>
         <View style={{ width: '100%', maxWidth: wide ? CONTENT_MAX * 1.6 : CONTENT_MAX, alignSelf: 'center', gap: space.lg, paddingTop: space.md, flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start' }}>

@@ -6,7 +6,13 @@ import { brand, dark, fusion, neutral, state, text, textSafe } from './color';
 
 export interface ColorTheme {
   name: 'light' | 'dark';
-  background: { main: string; secondary: string; card: string };
+  /**
+   * `canvas` is the page behind cards in clean mode (Hybrid Premium Layout V1, owner 2026-12-08): the soft canvas in
+   * light, the main dark background in dark. `main` stays for full-bleed surfaces such as sheets and editors.
+   */
+  background: { main: string; secondary: string; card: string; canvas: string };
+  /** Card lift: a whisper of shadow in light, none in dark (the border carries the edge). */
+  elevation: { card: string };
   border: {
     /** Separators and outlines (decorative). */
     default: string;
@@ -36,7 +42,8 @@ const WHITE = neutral.white;
 
 export const lightTheme: ColorTheme = {
   name: 'light',
-  background: { main: neutral.white, secondary: neutral.softCanvas, card: neutral.white },
+  background: { main: neutral.white, secondary: neutral.softCanvas, card: neutral.white, canvas: neutral.softCanvas },
+  elevation: { card: '0px 2px 8px rgba(23, 25, 42, 0.05)' },
   border: { default: neutral.borderGrey, subtle: neutral.cloudGrey, control: text.light.muted },
   text: { ...text.light },
   brand: { fill: brand.spirit, onFill: WHITE, text: brand.spirit },
@@ -55,7 +62,8 @@ export const lightTheme: ColorTheme = {
 
 export const darkTheme: ColorTheme = {
   name: 'dark',
-  background: { main: dark.background, secondary: dark.surface, card: dark.card },
+  background: { main: dark.background, secondary: dark.surface, card: dark.card, canvas: dark.background },
+  elevation: { card: 'none' },
   border: { default: dark.border, subtle: dark.border, control: text.dark.muted },
   text: { ...text.dark },
   brand: { fill: dark.brand, onFill: INK, text: text.dark.link },

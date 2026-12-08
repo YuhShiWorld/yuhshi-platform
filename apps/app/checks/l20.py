@@ -130,6 +130,10 @@ class FakeApi:
             return body(200, {'ok': True, 'adult': True})
         if path == '/v1/usernames':
             return body(200, {'ok': True, 'username': json.loads(req.post_data or '{}').get('username'), 'changed': True})
+        if path == '/v1/exchanges' and self.picture == 'home-new':
+            return body(200, {'ok': True, 'exchanges': []})
+        if path == '/v1/me/keep-up' and self.picture == 'home-new':
+            return body(200, {'ok': True, 'withYou': 0, 'keepingUpWith': []})
         if path == '/v1/exchanges':
             p = lambda name, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + name, 'displayName': user[0], 'username': user[1], 'country': country}
             base = {'length': 'classic', 'matching': 'explore-unknown', 'prompt': None, 'dueAt': '2026-12-05T10:00:00.000Z', 'turns': [], 'next': None, 'keepInTouch': {'mine': False, 'mutual': False}}
@@ -192,7 +196,7 @@ class FakeApi:
         if path == '/v1/friends':
             return body(200, {'ok': True, 'friends': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}]})
         if path == '/v1/passport':
-            return body(200, {'ok': True, 'stamps': [] if self.picture == 'no-stamps' else [{'country': 'BR', 'kind': 'cultural-exchange', 'awardedAt': '2026-11-20T10:00:00.000Z'}, {'country': 'ZA', 'kind': 'cultural-exchange', 'awardedAt': '2026-12-01T10:00:00.000Z'}]})
+            return body(200, {'ok': True, 'stamps': [] if self.picture in ('no-stamps', 'home-new') else [{'country': 'BR', 'kind': 'cultural-exchange', 'awardedAt': '2026-11-20T10:00:00.000Z'}, {'country': 'ZA', 'kind': 'cultural-exchange', 'awardedAt': '2026-12-01T10:00:00.000Z'}]})
         if path == '/v1/me/lock-key':
             return body(200, {'ok': True, 'key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA'})
         if path == '/v1/ops':
@@ -353,6 +357,7 @@ STATES = [
     ('discover-start-locked', '/discover', True, 'start-locked'),
     ('discover-search', '/discover', True, 'search-country'),
     ('home', '/home', True, None),
+    ('home-new', '/home', True, 'home-new'),
     ('keepups', '/keepups', True, None),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-end', '/discover', True, 'video-end'),
@@ -533,7 +538,9 @@ def run():
         only = os.environ.get('L20_ONLY')
         if only:
             combos = [c for c in combos if any(f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(o) >= 0 for o in only.split(','))]
-        states = [st for st in STATES if not os.environ.get('L20_STATES') or any(st[0].startswith(x) for x in os.environ['L20_STATES'].split(','))]
+        # L20_STATES takes name prefixes; with L20_EXACT=1 whole names only (to split a full run across processes).
+        exact = os.environ.get('L20_EXACT') == '1'
+        states = [st for st in STATES if not os.environ.get('L20_STATES') or any((st[0] == x) if exact else st[0].startswith(x) for x in os.environ['L20_STATES'].split(','))]
         for width, scheme, lang, zoom in combos:
             for name, path, signed, setup in states:
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
@@ -542,7 +549,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new'}.get(setup or '', 'avatar'))
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':

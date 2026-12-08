@@ -91,7 +91,7 @@ function Root({ ready }: { ready: boolean }) {
     );
   return (
     // The whole app reads in the language's direction; on the web this is also set on <html dir>.
-    <View style={{ flex: 1, backgroundColor: colors.background.main }} {...{ dir: w.dir, lang: w.lang }}>
+    <View style={{ flex: 1, backgroundColor: colors.background.canvas }} {...{ dir: w.dir, lang: w.lang }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
       <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>

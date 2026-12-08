@@ -54,8 +54,15 @@ export const dark = {
  * `cinemaDark` in the dark theme, `cinemaLight` in the light theme. Pick one with `cinemaFor(scheme)` (`useCinema()`
  * in `@yuhshi/ui`). Ink on glass keeps at least 4.5:1 over any video because the glass and scrims are strong enough.
  */
+/**
+ * Universe Night (owner, 2026-12-08, Hybrid Premium Layout V1): the deeper shade of the official dark navy behind
+ * video, live, exchanges and the camera in the dark theme, so pictures keep their colour depth. Not a new brand colour:
+ * Deep Universe (#25283A) darkened, used only as the immersive stage.
+ */
+export const stage = { night: '#0E0F17' } as const;
+
 export const cinemaDark = {
-  background: dark.background,
+  background: stage.night,
   glass: 'rgba(23, 25, 42, 0.42)',
   glassStrong: 'rgba(23, 25, 42, 0.72)',
   glassBorder: 'rgba(255, 255, 255, 0.18)',

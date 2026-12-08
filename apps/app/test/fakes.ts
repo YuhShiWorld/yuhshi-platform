@@ -100,6 +100,10 @@ export interface FakeApi {
   security: Record<string, unknown>;
   confirmed: boolean;
   frozen: boolean;
+  /** Home's data: passport stamps, YuhShis and the people kept up with. */
+  stamps: Array<{ country: string; kind: string; awardedAt: string }>;
+  exchanges: unknown[];
+  keeping: Array<{ userId: string; displayName: string | null; username: string | null }>;
 }
 
 export function fakeApi(): FakeApi {
@@ -112,6 +116,9 @@ export function fakeApi(): FakeApi {
     outsideProviders: [],
     newAccount: false,
     confirmed: false,
+    stamps: [],
+    exchanges: [],
+    keeping: [],
     frozen: false,
     security: {
       email: { masked: 'a***@e***.com' },
@@ -182,6 +189,9 @@ export function fakeApi(): FakeApi {
         api.security = { ...api.security, phone: { last2: '78' }, missing: [], moneyReady: true, fixes: (api.security.fixes as string[]).filter((f) => f !== 'add-phone') };
         return json(200, { ok: true });
       }
+      if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
+      if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
+      if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (p === '/v1/ops') {
         const ops = body.ops as Array<{ opId: string; type: string }>;

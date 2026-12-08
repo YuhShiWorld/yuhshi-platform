@@ -26,6 +26,20 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 - `EXPO_PUBLIC_API_ORIGIN`: API address for phone builds (default `https://app.yuhshi.com`).
 - `EXPO_PUBLIC_PREVIEW=1`: preview builds also offer language packs still being reviewed.
 
+## Look: Hybrid Premium Layout V1 (owner, 2026-12-08)
+
+Two moods, one language. Clean mode (Home, Keep ups, Profile, Settings): titled sections are cards on the soft canvas (`background.canvas`, `elevation.card`). Immersive mode (Watch, live, exchanges, camera and editors): the stage (`cinema.background`, Universe Night in dark), solid glass with Data Saver on and on Lite. Taps press in (`pressStyle`), and the change between moods is eased over 280 ms (`moodStyle`), none of it with reduced motion. Flags are YuhShi's own (`Flag` in `@yuhshi/ui`).
+
+## Safety risk assessment (S1): Home (Hybrid Premium Layout V1, 2026-12-08)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Home showing someone's details to others | Members | Home is only ever seen by its owner; partners appear by display name and country only, never real names, usernames of strangers or locations |
+| A passport count turning into pressure or ranking | Members | "N of 195 countries" is shown only to the owner, with no levels, percentages, streaks or comparisons; every country's flag the same size and shape |
+| Invented content on an empty Home | Members | Empty parts say what comes next ("Your first stamp comes with your first YuhShi"); nothing is made up and no sample people are shown |
+| Keep ups list seen over a shoulder | Members | The list stays private to its owner (as on Keep ups) and Quick hide covers Home like every screen |
+| A flag standing in for a name, or a contested flag | Members, every country | Flags are decorative and always beside the country's written name; one set for all 195 countries from a single source (flag-icons, MIT) |
+
 ## Safety risk assessment (S1): Get help now and Age check (W4.4)
 
 | Risk | Who could be hurt | What stops it |

@@ -7,7 +7,7 @@ import { PixelRatio, Platform as RNPlatform, Pressable, ScrollView, View, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, Icon, IconButton, Text, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
+import { Banner, cardLift, Icon, IconButton, Text, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { endViewerSet, useViewerPlaying } from '../viewer-bus';
@@ -150,7 +150,7 @@ export function TopBar({
     <View
       style={{
         paddingTop: insets.top,
-        backgroundColor: colors.background.main,
+        backgroundColor: colors.background.canvas,
         borderBottomWidth: borderWidth.hairline,
         borderBottomColor: colors.border.subtle,
       }}
@@ -276,7 +276,7 @@ export function TabBar({ tabs, active, onChoose, onCreate }: { tabs: readonly Ta
       testID="tab-bar"
       style={
         wide
-          ? { width: space.giant + space.huge, paddingTop: insets.top + space.lg, gap: space.xs, borderEndWidth: borderWidth.hairline, borderEndColor: colors.border.subtle, backgroundColor: colors.background.main }
+          ? { width: space.giant + space.huge, paddingTop: insets.top + space.lg, gap: space.xs, borderEndWidth: borderWidth.hairline, borderEndColor: colors.border.subtle, backgroundColor: colors.background.canvas }
           : {
               // Premium Fusion: a floating bar inset from the edges (the compact edge on small screens), solid so it
               // stays readable and fast on every phone.
@@ -315,7 +315,7 @@ export function Page({ children, testID, footer }: { children: ReactNode; testID
   const scroll = (
     <ScrollView
       testID={testID}
-      style={{ flex: 1, backgroundColor: colors.background.main }}
+      style={{ flex: 1, backgroundColor: colors.background.canvas }}
       contentContainerStyle={{ flexGrow: 1, paddingVertical: edge }}
       keyboardShouldPersistTaps="handled"
     >
@@ -325,7 +325,7 @@ export function Page({ children, testID, footer }: { children: ReactNode; testID
   if (!footer) return scroll;
   // A page's main action stays in view under the scrolling part (owner 2026-12-03: Post is never scrolled away).
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background.main }}>
+    <View style={{ flex: 1, backgroundColor: colors.background.canvas }}>
       {scroll}
       <View style={{ borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, paddingHorizontal: edge, paddingVertical: space.md }} testID={testID ? `${testID}-footer` : undefined}>
         <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: space.sm }}>{footer}</View>
@@ -334,19 +334,52 @@ export function Page({ children, testID, footer }: { children: ReactNode; testID
   );
 }
 
-/** A titled group of rows. */
-export function Section({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
+/**
+ * A titled group of rows: the title on the page, the rows in one card (Hybrid Premium Layout V1, owner 2026-12-08).
+ * The card hides its last row's divider so its own edge is the only line.
+ */
+export function Section({ title, hint, children, flat = false }: { title?: string; hint?: string; children: ReactNode; flat?: boolean }) {
   const { colors } = useTheme();
-  const { edge } = useSpacing();
+  const { edge, compact } = useSpacing();
+  // `flat`: the children are cards already (a list of YuhShis), so they sit straight on the canvas, never a card
+  // inside a card.
+  if (flat) {
+    return (
+      <View style={{ gap: space.sm }}>
+        {title ? (
+          <View style={{ paddingHorizontal: edge, gap: space.xxs }}>
+            <Text variant="heading.card" accessibilityRole="header">{title}</Text>
+            {hint ? <Text variant="body.secondary" tone="secondary">{hint}</Text> : null}
+          </View>
+        ) : null}
+        <View>{children}</View>
+      </View>
+    );
+  }
   return (
-    <View style={{ gap: space.xs }}>
+    <View style={{ gap: space.sm }}>
       {title ? (
         <View style={{ paddingHorizontal: edge, gap: space.xxs }}>
-          <Text variant="heading.card">{title}</Text>
+          <Text variant="heading.card" accessibilityRole="header">{title}</Text>
           {hint ? <Text variant="body.secondary" tone="secondary">{hint}</Text> : null}
         </View>
       ) : null}
-      <View style={{ borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle }}>{children}</View>
+      <View
+        style={{
+          // Very little room (the compact rule): the card spans the width, so long words such as country names
+          // keep one line instead of breaking.
+          marginHorizontal: compact ? 0 : edge,
+          backgroundColor: colors.background.card,
+          borderRadius: parts.card.radius,
+          borderWidth: parts.card.border,
+          borderColor: colors.border.subtle,
+          overflow: 'hidden',
+          ...cardLift(colors.elevation.card),
+        }}
+        {...({ dataSet: { part: 'card' } } as object)}
+      >
+        <View style={{ marginBottom: -borderWidth.hairline }}>{children}</View>
+      </View>
     </View>
   );
 }

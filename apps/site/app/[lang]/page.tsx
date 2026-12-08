@@ -1,4 +1,4 @@
-import { countriesAlphabetical, countryFlag } from '@yuhshi/geo';
+import { countriesAlphabetical } from '@yuhshi/geo';
 import type { Metadata } from 'next';
 import { href } from '@yuhshi/registers';
 import { PledgeForm } from '../../components/PledgeForm';
@@ -27,7 +27,8 @@ const promises = [
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  const countries = countriesAlphabetical(lang).map((c) => ({ code: c.code, name: c.name, flag: countryFlag(c.code) }));
+  // Names only in the list (owner, 2026-12-08: no emoji flags; a list box cannot show YuhShi's own flags).
+  const countries = countriesAlphabetical(lang).map((c) => ({ code: c.code, name: c.name }));
   return (
     <>
       <a className="skip" href="#main">

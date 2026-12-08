@@ -7,7 +7,7 @@ body {
   font-size: var(--yh-type-body-primary-size);
   line-height: var(--yh-type-body-primary-line-height);
   color: var(--yh-text-primary);
-  background: var(--yh-background-main);
+  background: var(--yh-background-canvas);
 }
 img { max-width: 100%; height: auto; display: block; }
 h1, h2, h3 { margin: 0; color: var(--yh-text-primary); }
@@ -22,7 +22,7 @@ p { margin: 0; }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--yh-space-lg); padding: var(--yh-space-lg) var(--yh-page-edge-fluid); }
 main > section { padding: clamp(2.5rem, 8vw, 5rem) var(--yh-page-edge-fluid); display: grid; gap: var(--yh-page-section-gap); }
-.band { background: var(--yh-background-secondary); }
+.band { background: var(--yh-background-card); border-block: 1px solid var(--yh-border-subtle); }
 
 .hero { position: relative; overflow: hidden; }
 .eyebrow { color: var(--yh-connection-text); font-weight: 600; font-size: var(--yh-type-label-control-size); letter-spacing: 0.02em; }
@@ -42,7 +42,7 @@ button.primary[disabled] { opacity: 0.6; cursor: progress; }
 a.secondary { color: var(--yh-brand-text); border: var(--yh-control-border) solid var(--yh-border-control); }
 
 .steps, .promises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-.steps li, .promises li { background: var(--yh-background-card); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); padding: var(--yh-card-padding-fluid); display: grid; gap: var(--yh-space-sm); align-content: start; }
+.steps li, .promises li { background: var(--yh-background-card); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); padding: var(--yh-card-padding-fluid); display: grid; gap: var(--yh-space-sm); align-content: start; }
 .steps p, .promises p { color: var(--yh-text-secondary); }
 .num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--yh-connection-fill); color: var(--yh-connection-on-fill); font-weight: 700; }
 
@@ -103,13 +103,13 @@ select, input[type='email'] {
 
 /* Navigation Framework L16: smooth, calm page changes; none with reduced motion. */
 @view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--yh-mood-duration); animation-timing-function: var(--yh-ease-mode); }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
 
 .store-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-space-lg); }
-.store-item { border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); padding: var(--yh-card-padding-fluid); display: grid; gap: var(--yh-space-sm); background: var(--yh-background-card); }
+.store-item { border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); padding: var(--yh-card-padding-fluid); display: grid; gap: var(--yh-space-sm); background: var(--yh-background-card); }
 .store-item h3 code { font-size: inherit; overflow-wrap: normal; }
 .store-item p { color: var(--yh-text-secondary); }
 .store-item dl { display: grid; gap: var(--yh-space-xxs) var(--yh-space-lg); grid-template-columns: minmax(7rem, max-content) 1fr; margin: 0; font-size: var(--yh-type-body-secondary-size); }
@@ -122,3 +122,9 @@ select, input[type='email'] {
 @media (max-width: 30rem) { .facts dl, .store-item dl { grid-template-columns: 1fr; } }
 /* Very narrow screens (a small phone at 200% text): sections give their width to the words. */
 
+
+/* Hybrid Premium Layout V1 (owner, 2026-12-08): every tappable part presses in gently on the micro curve. */
+@media (prefers-reduced-motion: no-preference) {
+  a.primary, button.primary, a.secondary, .store-item a { transition: transform var(--yh-press-duration) var(--yh-ease-micro), background-color var(--yh-press-duration) var(--yh-ease-micro); }
+  a.primary:active, button.primary:active, a.secondary:active { transform: scale(var(--yh-press-scale)); }
+}

@@ -56,7 +56,20 @@ export const motion = {
   expressive: 400,
   /** Fusion Moment and passport milestones only (E3). */
   celebration: 900,
+  /** The press-in of a tap (Hybrid Premium Layout V1). */
+  press: 150,
   reduced: 0,
+} as const;
+
+/**
+ * Motion curves (Hybrid Premium Layout V1, owner 2026-12-08). `micro` for taps and small feedback; `mode` for screen
+ * changes and the move between clean and immersive mode. `bezier` holds the same curves as numbers for native
+ * animation.
+ */
+export const easing = {
+  micro: 'cubic-bezier(0.2, 0, 0, 1)',
+  mode: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  bezier: { micro: [0.2, 0, 0, 1], mode: [0.22, 1, 0.36, 1] },
 } as const;
 
 /**
@@ -87,8 +100,18 @@ export const control = {
  */
 export const parts = {
   control,
-  /** Cards and grouped panels. */
+  /** Cards and grouped panels; a titled section is one card of rows (Hybrid Premium Layout V1). */
   card: { radius: radius.card, padding: space.lg, gap: space.sm, border: borderWidth.hairline },
+  /** Hero panels and media on clean screens (the Start card, Passport, video tiles): a step rounder than cards. */
+  hero: { radius: radius.xl, padding: space.xl, gap: space.md },
+  /** The press-in of every tappable part: a slight scale for a tactile feel, never with reduced motion. */
+  press: { scale: 0.96, duration: motion.press },
+  /**
+   * Two moods, one language (owner, 2026-12-08): clean mode for browsing and reading, immersive mode for video,
+   * live, exchanges and the camera. The change between them takes `duration` on the mode curve; instant with
+   * reduced motion.
+   */
+  mood: { duration: motion.screen },
   /** Notices, banners and status messages. */
   notice: { radius: radius.lg, paddingBlock: space.md, paddingInline: space.lg, gap: space.sm, accent: 4 },
   /** Status chips and pills ("All sent", "Live", "Needs a second approval"). */

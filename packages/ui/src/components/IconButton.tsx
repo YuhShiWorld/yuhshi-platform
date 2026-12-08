@@ -2,6 +2,7 @@ import { Pressable } from 'react-native';
 import { radius, touchTarget } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { pressStyle, useReducedMotion } from '../motion';
 
 export interface IconButtonProps {
   icon: IconName;
@@ -16,6 +17,7 @@ export interface IconButtonProps {
 
 export function IconButton({ icon, accessibilityLabel, onPress, color, disabled = false, selected = false, testID }: IconButtonProps) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
@@ -34,6 +36,7 @@ export function IconButton({ icon, accessibilityLabel, onPress, color, disabled 
         justifyContent: 'center',
         backgroundColor: pressed ? colors.background.secondary : 'transparent',
         opacity: disabled ? 0.45 : 1,
+        ...pressStyle(pressed, reduced, !disabled),
       })}
     >
       <Icon name={icon} color={color ?? (selected ? colors.brand.text : colors.text.primary)} selected={selected} />

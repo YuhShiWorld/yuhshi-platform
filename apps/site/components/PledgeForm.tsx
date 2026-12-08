@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 
 interface Props {
-  countries: Array<{ code: string; name: string; flag: string }>;
+  countries: Array<{ code: string; name: string }>;
 }
 
 type Status =
@@ -56,7 +56,7 @@ export function PledgeForm({ countries }: Props) {
           </option>
           {countries.map((c) => (
             <option key={c.code} value={c.code}>
-              {c.flag} {c.name}
+              {c.name}
             </option>
           ))}
         </select>

@@ -416,7 +416,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top }: { item
   const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
   const who = nameOf(item.creator, w.t('video.someone'));
   const me = snap.me?.userId ?? '';
-  const solid = lite;
+  // Solid glass (owner, 2026-12-08): on Lite and low-end phones, and with Data Saver on, controls are tinted solid
+  // instead of blurred, which costs less and reads the same.
+  const solid = lite || prefs.videoQuality === 'data-saver';
   const authHeaders = useAuthHeaders();
   const { rtl } = useTheme();
   const { height } = useWindowDimensions();
