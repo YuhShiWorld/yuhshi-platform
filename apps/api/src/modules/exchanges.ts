@@ -108,9 +108,9 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (!LENGTHS.has(length) || !LIVE_MATCHING.has(matching) || (prompt && !PROMPTS.has(prompt))) return { refused: refused(opId, 'invalid', 'Choose a length and a way to meet from the list.') };
     const country = await countryOf(tx, userId);
     if (!country) return { refused: { opId, state: 'needs-attention', code: 'countryNeeded', message: 'Choose the country you live in first, in Language and country.' } };
-    if (!countryOpen(ctx, country)) return { refused: refused(opId, 'notOpenYet', 'Yuhshis open in your country soon. We will tell you when.') };
+    if (!countryOpen(ctx, country)) return { refused: refused(opId, 'notOpenYet', 'YuhShis open in your country soon. We will tell you when.') };
     const open = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM exchanges WHERE (asker_id = $1 OR partner_id = $1) AND status = ANY($2)`, [userId, OPEN]);
-    if ((open[0]?.n ?? 0) >= M.maxOpenPerPerson) return { refused: refused(opId, 'rateLimited', `You have ${M.maxOpenPerPerson} Yuhshis going. Finish or leave one to start another.`) };
+    if ((open[0]?.n ?? 0) >= M.maxOpenPerPerson) return { refused: refused(opId, 'rateLimited', `You have ${M.maxOpenPerPerson} YuhShis going. Finish or leave one to start another.`) };
     if ((await tx.query('SELECT 1 FROM exchanges WHERE id = $1', [subject])).length) return { refused: refused(opId, 'conflict', 'This YuhShi already exists.') };
     let askedTo: string | null = null;
     if (matching === 'passport-friends') {
@@ -181,7 +181,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
 
   if (type === 'exchange.accepted') {
     if (x.status !== 'asked' || x.asked_to !== userId) return { refused: unavailable(opId) };
-    if (!countryOpen(ctx, await countryOf(tx, userId))) return { refused: refused(opId, 'notOpenYet', 'Yuhshis open in your country soon. We will tell you when.') };
+    if (!countryOpen(ctx, await countryOf(tx, userId))) return { refused: refused(opId, 'notOpenYet', 'YuhShis open in your country soon. We will tell you when.') };
     await tx.query("UPDATE exchanges SET status = 'active', partner_id = $2, matched_at = $3, due_at = $4 WHERE id = $1", [x.id, userId, now.toISOString(), new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
     return { payload: {} };
   }
