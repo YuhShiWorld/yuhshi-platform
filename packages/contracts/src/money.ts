@@ -207,3 +207,29 @@ export const ecosystemNames = {
   partners: { affiliate: 'YuhPartners Affiliate', reseller: 'YuhPartners Reseller', integration: 'YuhPartners Integration' },
   insights: { trends: 'YuhInsights Trends' },
 } as const;
+
+/**
+ * YuhPlug (Apps), where members find, buy and manage apps from outside developers (owner, 2026-12-08: name
+ * "YuhPlug", reviews option A, design "Approve"). The developer's share is ecosystemPrices.dev.appSales.
+ */
+export const yuhplugRules = {
+  kinds: ['mini-app', 'connected-app', 'business-tool'],
+  /** Star average shown only from this many reviews ("New" before), by members who used the app at least a day. */
+  starsFromReviews: 10,
+  reviewMinUseDays: 1,
+  /** Refunds on purchases; automatic when an app is switched off for breaking the rules. */
+  refundDays: 14,
+  /** An app not opened for 90 days loses its access, with a warning 7 days before. */
+  unusedAccessDays: 90,
+  unusedWarningDays: 7,
+  /** Trial reminder before the first charge. */
+  trialReminderDays: 3,
+  /** Paid with money only: bonus YuhPoints never pay for apps, so YuhShi never pays developers itself. */
+  bonusPointsAccepted: false,
+  /** Bands B to D follow the developer's Band A price unless the developer sets their own. */
+  bandPricesFollow: true,
+  /** Never reachable by any app. */
+  neverReachable: ['exchanges', 'messages', 'yuhchat', 'calls', 'contacts', 'location', 'payment-details', 'ranking-and-matching'],
+  /** Ranking is never sold; editors' picks are always labelled. */
+  paidRanking: false,
+} as const;
