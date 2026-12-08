@@ -8,7 +8,7 @@ describe('the YuhShi mark on saved photos (L27, L22; owner 2026-12-02)', () => {
     expect(markLayout(320, 427).logo.width).toBe(96);
     expect(markLayout(4000, 3000).logo.width).toBe(360);
     const L = markLayout(1280, 960);
-    expect(L.logo.width / L.logo.height).toBeCloseTo(3.79, 1);
+    expect(L.logo.width / L.logo.height).toBeCloseTo(3.88, 1);
     expect(L.logo.x + L.logo.width).toBeLessThanOrEqual(1280 - 38);
     expect(L.text.y).toBeLessThanOrEqual(960 - 38 + 1);
   });
@@ -33,7 +33,7 @@ describe('the YuhShi mark on saved photos (L27, L22; owner 2026-12-02)', () => {
     expect(dark).toContain('#8577FF');
     // Full logo: the wordmark's ink is there too (dark ink on light, white on dark), never the emblem alone.
     expect(light.length).toBeGreaterThan(dark.length * 0.5);
-    expect(light).toMatch(/viewBox="0 0 1193/);
+    expect(light).toMatch(/viewBox="0 0 1222/);
     expect(markStyle(1).svg).not.toContain('<title>');
     expect(savedName('photo', new Date('2026-12-02T10:20:30Z'))).toBe('yuhshi-photo-20261202102030.jpg');
   });
@@ -50,6 +50,6 @@ describe('the closing card (owner 2026-12-02)', () => {
     expect(p.wings.map((x) => x.match(/fill="(#[0-9A-F]+)"/)![1])).toEqual(['#8577FF', '#F5B942', '#20C6B2']);
     expect(p.head).toContain('#FF705E');
     expect(p.dot).toContain('<circle');
-    expect(p.viewBox.width).toBeCloseTo(1193.32, 1);
+    expect(p.viewBox.width).toBeCloseTo(1222.07, 1);
   });
 });
