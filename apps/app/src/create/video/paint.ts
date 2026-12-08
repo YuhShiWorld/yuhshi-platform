@@ -808,9 +808,8 @@ export function closingSpacing(lh: number, short: number) {
   return { gapLogo: space.lg * pt, name: lh * 0.66, gapName: lh * 0.45, flag: lh * 0.56 };
 }
 
-/** The logo's drawing size (viewBox), for placing its parts. */
-const LOGO_W = 1193.32;
-const LOGO_H = 315;
+/** The logo's drawing size (viewBox), for placing its parts: read from the official master, so it follows the logo. */
+const { width: LOGO_W, height: LOGO_H } = logoParts().viewBox;
 
 /** The output size: the shorter side at most `short` pixels, both sides even, never larger than the original. */
 export function outputSize(width: number, height: number, short: number): { width: number; height: number } {
