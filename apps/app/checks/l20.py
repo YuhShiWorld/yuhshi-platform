@@ -559,6 +559,11 @@ def run():
         # L20_STATES takes name prefixes; with L20_EXACT=1 whole names only (to split a full run across processes).
         exact = os.environ.get('L20_EXACT') == '1'
         states = [st for st in STATES if not os.environ.get('L20_STATES') or any((st[0] == x) if exact else st[0].startswith(x) for x in os.environ['L20_STATES'].split(','))]
+        # L20_SHARD=i/n: this run checks every n-th state from i, so CI can share the states across n machines.
+        shard = os.environ.get('L20_SHARD')
+        if shard:
+            i, n = (int(v) for v in shard.split('/'))
+            states = states[i::n]
         for width, scheme, lang, zoom in combos:
             for name, path, signed, setup in states:
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
