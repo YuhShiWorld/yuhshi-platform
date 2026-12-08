@@ -39,7 +39,7 @@
    "frame": "none: no dashed or stamp frame round the logo (owner, 2026-12-02)",
    "reducedMotion": "everything fades in together; nothing moves",
    "sound": {
-    "what": "the YuhShi audio logo v3 (owner, 2026-12-03): a short sparkle as the wings arrive, a woman's warm voice saying \"You-she\" as the wordmark is written, and a delicate chime as the i-dot lands and the logo breathes",
+    "what": "the YuhShi audio logo v3 (owner, 2026-12-03): a short sparkle as the wings arrive, a woman's warm voice saying \"You-She\" as the wordmark is written, and a delicate chime as the i-dot lands and the logo breathes",
     "web": "/sounds/closing.m4a",
     "master": "the owner's recording yuhshi_audio_logo_v3.wav (3.5 s), mixed to mono, its trailing silence trimmed to 2.45 s, high-passed at 70 Hz and set to -17 LUFS (as loud as its -1.5 dBTP peak allows) with the owner's own timing kept",
     "startSeconds": 0.4,
@@ -48,7 +48,7 @@
      "voice": 0.85,
      "chime": 1.9
     },
-    "rights": "before launch: a signed release from the woman who voices \"You-she\", assigning all rights to CruxOmni Group; if any part came from an AI voice tool, its terms must allow commercial use as a brand sound",
+    "rights": "before launch: a signed release from the woman who voices \"You-She\", assigning all rights to CruxOmni Group; if any part came from an AI voice tool, its terms must allow commercial use as a brand sound",
     "status": "LOCKED as final by the owner, 2026-12-03: changing the audio logo needs the owner's approval",
     "level": "Even volume (registers/video.v1.json loudness.closing): measured to ITU-R BS.1770-4, 2 LU under the video after its turn-down, between -26 and -17 LUFS (its mastered level); -17 LUFS after a video with no sound"
    }

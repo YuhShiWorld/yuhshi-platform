@@ -18,6 +18,8 @@ describe('rule "names"', () => {
       expect(n.description.endsWith('.'), n.name).toBe(true);
       expect(n.spoken.respelling.length, n.name).toBeGreaterThan(0);
       expect(n.spoken.ipa, n.name).toMatch(/^\/.+\/$/);
+      // Each spoken part starts with a capital, like the name itself: "You-She", "You-Work" (owner, 2026-12-08).
+      for (const part of n.spoken.respelling.replace(/^a /, '').split(/[- ]/)) expect(part[0], `${n.name}: "${n.spoken.respelling}"`).toBe(part[0]!.toUpperCase());
     }
   });
   it('each plain word belongs to one name only', () => {
@@ -39,6 +41,9 @@ describe('rule "names"', () => {
 });
 
 describe('rule "title-case" (owner, 2026-12-08)', () => {
+  it('says the platform name "You-She", with a capital S like the name', () => {
+    expect(names.platform.spoken.respelling).toBe('You-She');
+  });
   it('knows the rule: important words capitalised, small joining words small unless first or last', () => {
     expect(titleCaseProblems('World Exchange Day')).toEqual([]);
     expect(titleCaseProblems('Safety and Trust')).toEqual([]);

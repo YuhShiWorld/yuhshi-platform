@@ -416,7 +416,7 @@ export class FramePainter {
    * from three sides, the head rises into place like a sun, the wordmark is drawn on from left to right under a
    * sweep of Fusion light and its i-dot drops in last, echoing the head; then the logo takes one breath and the
    * creator's Creator Label (and on a YuhShi the two flags) rise beneath it. Timed to the audio logo: the
-   * wordmark is written as the voice says "You-she", and the i-dot lands and the logo breathes with the chime. Every part is the official
+   * wordmark is written as the voice says "You-She", and the i-dot lands and the logo breathes with the chime. Every part is the official
    * drawing and the last frame is the exact logo. Reduced motion: everything fades in together, nothing moves.
    * `k` runs from 0 to 1 over the closing card's seconds.
    */
