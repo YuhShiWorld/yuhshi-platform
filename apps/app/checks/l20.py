@@ -376,6 +376,8 @@ STATES = [
     ('discover-search', '/discover', True, 'search-country'),
     ('home', '/home', True, None),
     ('home-new', '/home', True, 'home-new'),
+    # Scrolled past the greeting: the top bar's title shows again (decision 11).
+    ('home-scrolled', '/home', True, 'scroll-end'),
     ('keepups', '/keepups', True, None),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-end', '/discover', True, 'video-end'),

@@ -14,7 +14,8 @@ import { EditorHost } from '../create/host';
 import { StartMenu, type StartChoice } from '../components/StartMenu';
 import { appOpened, presetPostFormat, requestWatch } from '../viewer-bus';
 import { VideoEditorHost } from '../create/video/host';
-import { ConnectionBanner, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
+import { ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
+import { setImmersive } from '../mood';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
 import { NotFound } from './NotFound';
@@ -178,6 +179,11 @@ export function Shell() {
     return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) ?? initialNav('discover') : null) ?? navForPath(path) ?? initialNav('discover');
   });
   const [jumping, setJumping] = useState(false);
+  // Which tabs' top screens show a large greeting in place of the bar's title (decision 11, 2026-12-08).
+  const [titleHidden, setTitleHidden] = useState<Partial<Record<Tab, boolean>>>({});
+  const titleSetters = useRef<Partial<Record<Tab, (hidden: boolean) => void>>>({});
+  const titleSetter = (t: Tab) =>
+    (titleSetters.current[t] ??= (hidden: boolean) => setTitleHidden((old) => (old[t] === hidden ? old : { ...old, [t]: hidden })));
   // While the photo editor is open, it is the whole screen: the tabs step aside so nothing behind it can be reached.
   const [editingPhoto, setEditingPhoto] = useState(false);
   const [editingVideo, setEditingVideo] = useState(false);
@@ -188,6 +194,12 @@ export function Shell() {
   const openJump = useCallback(() => setJumping(true), []);
   useJumpKeys(openJump);
   const visited = useRef(new Set<Tab>([state.tab]));
+  // Watch is the immersive mood: the status bar and the browser's theme colour follow it (decision 15).
+  const watching = state.tab === 'discover' && !notFound;
+  useEffect(() => {
+    setImmersive(watching);
+    return () => setImmersive(false);
+  }, [watching]);
   // Back inside the app replaces the address instead of adding one, so the browser's Back stays honest.
   const replaceNext = useRef(false);
   visited.current.add(state.tab);
@@ -294,6 +306,7 @@ export function Shell() {
       <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
         <TopBar
           title={title}
+          titleHidden={!!titleHidden[tab] && stack.length === 1}
           back={backTo ? { label: backTo, onPress: nav.back } : undefined}
           onSync={() => nav.open('settings.storage')}
           onQuickHide={() => setHidden(true)}
@@ -312,7 +325,9 @@ export function Shell() {
         />
         <ConnectionBannerSlot />
         <View style={{ flex: 1 }}>
-          <Suspense fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>
+          <LargeTitleContext.Provider value={titleSetter(tab)}>
+            <Suspense fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>
+          </LargeTitleContext.Provider>
         </View>
       </View>
     );

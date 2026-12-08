@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo', '@yuhshi/contracts', '@yuhshi/registers'],
+  transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo', '@yuhshi/contracts', '@yuhshi/registers', '@yuhshi/icons'],
   poweredByHeader: false,
   // One "not found" screen with Back and Home for every unknown address (Navigation Framework L16).
   experimental: { globalNotFound: true },

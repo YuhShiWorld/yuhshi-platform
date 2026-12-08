@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../src/App';
 import { partOfDay, passportCountries, waitingFor } from '../src/screens/Home';
+import { statusBarStyle } from '../src/mood';
 import type { ExchangeView } from '../src/screens/Yuhshi';
 import { fakeApi, fakeDevice } from './fakes';
 
@@ -80,5 +81,25 @@ describe('Home', () => {
     expect(await screen.findByTestId('home-keepups-none')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Waiting for you')).toBeNull());
     expect(screen.getByTestId('home-start-yuhshi')).toBeTruthy();
+  });
+
+  it('shows the greeting as the heading and the bar title only once the greeting scrolls away (decision 11)', async () => {
+    await home(() => undefined);
+    await screen.findByTestId('home-passport-empty');
+    const title = () => getComputedStyle(screen.getByTestId('screen-title')).opacity;
+    await waitFor(() => expect(title()).toBe('0'));
+    const page = screen.getByTestId('home');
+    Object.defineProperty(page, 'scrollTop', { value: 600, configurable: true });
+    fireEvent.scroll(page);
+    await waitFor(() => expect(title()).toBe('1'));
+  });
+});
+
+describe('status bar mood (decision 15)', () => {
+  it('shows light icons over the dark stage on Watch in both themes, and the theme\'s own elsewhere', () => {
+    expect(statusBarStyle('light', true)).toBe('light');
+    expect(statusBarStyle('dark', true)).toBe('light');
+    expect(statusBarStyle('light', false)).toBe('dark');
+    expect(statusBarStyle('dark', false)).toBe('light');
   });
 });
