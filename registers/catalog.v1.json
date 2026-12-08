@@ -315,6 +315,12 @@
    "page": "yuhdev"
   },
   {
+   "id": "yuhplug",
+   "name": "YuhPlug",
+   "kind": "service",
+   "page": "yuhplug"
+  },
+  {
    "id": "yuhapi",
    "name": "YuhAPI",
    "kind": "service",
