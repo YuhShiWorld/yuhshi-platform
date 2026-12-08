@@ -800,6 +800,20 @@ export const migrations: Array<{ id: string; sql: string }> = [
     `,
   },
 
+  {
+    id: '029_video_saves',
+    sql: `
+      -- Creator-only totals (owner, 2026-12-08): who saved a video to their phone, once each, so its creator can see how
+      -- many from 5 and never who. Gone with the video or the account.
+      CREATE TABLE video_saves (
+        video_id text        NOT NULL REFERENCES video_posts (id) ON DELETE CASCADE,
+        user_id  text        NOT NULL,
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (video_id, user_id)
+      );
+    `,
+  },
+
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

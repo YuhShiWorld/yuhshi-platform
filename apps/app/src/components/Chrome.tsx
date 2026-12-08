@@ -3,13 +3,14 @@
  * (bottom on phones, a side rail on wide screens), the honest sync status and the connection banner.
  */
 import type { ReactNode } from 'react';
-import { PixelRatio, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { PixelRatio, Platform as RNPlatform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { borderWidth, cinema, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
+import { borderWidth, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
 import { Banner, Icon, IconButton, Text, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
+import { endViewerSet, useViewerPlaying } from '../viewer-bus';
 
 /** Wide screens get a side rail and centred content (Navigation Framework: list and detail on big screens). */
 export const WIDE = 768;
@@ -129,12 +130,15 @@ export function TopBar({
   back,
   onSync,
   onQuickHide,
+  onSearch,
   crumbs,
 }: {
   title: string;
   back?: { label: string; onPress: () => void } | undefined;
   onSync?: (() => void) | undefined;
   onQuickHide?: (() => void) | undefined;
+  /** The search circle (owner, 2026-12-03): top right of every main screen. */
+  onSearch?: (() => void) | undefined;
   crumbs?: Crumb[] | undefined;
 }) {
   const { w } = useApp();
@@ -154,10 +158,12 @@ export function TopBar({
       {compact ? (
         /* Compact layout (below 360 CSS px: small phones, browser zoom, very large text): the controls keep one row
            and the title gets the full width under them, lined up with the page edge. Nothing ever drops under the title. */
+        /* Four controls do not fit on one row this narrow, so the search circle gives way (Search stays in Home and Watch). */
         <View style={{ width: '100%', paddingHorizontal: space.sm }}>
           <View style={{ minHeight: BACK_MIN, flexDirection: 'row', alignItems: 'center', columnGap: space.xs }}>
             {back ? <BackButton label={back.label} onPress={back.onPress} /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, marginStart: 'auto' }}>
+              {onSearch && (back ? 1 : 0) + (onSync ? 1 : 0) + (onQuickHide ? 1 : 0) < 3 ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
               {onSync ? <SyncPill onPress={onSync} /> : null}
               {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
             </View>
@@ -179,6 +185,7 @@ export function TopBar({
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, flexShrink: 0 }}>
+            {onSearch ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
             {onSync ? <SyncPill onPress={onSync} /> : null}
             {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
           </View>
@@ -188,17 +195,80 @@ export function TopBar({
   );
 }
 
-const TAB_ICONS: Record<Tab, IconName> = { world: 'world', discover: 'discover', yuhshi: 'yuhshi', phrasebook: 'phrasebook', profile: 'profile' };
+const TAB_ICONS: Record<Tab, IconName> = { home: 'home', keepups: 'friends', discover: 'video', profile: 'profile' };
 
-export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void }) {
+/**
+ * The bottom bar (owner, 2026-12-03): Home · Keep ups · ＋ · Watch · Profile. While a video plays, Watch becomes
+ * End set in the same place, so one spot always means in or out of videos. The ＋ opens the Start a menu. On wide
+ * screens the same five sit in the side rail.
+ */
+export function TabBar({ tabs, active, onChoose, onCreate }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const wide = useWide();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { edge } = useSpacing();
+  const playing = useViewerPlaying();
+  const slots = tabs.length + 1;
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
-  const compact = !wide && (width / tabs.length < space.giant || PixelRatio.getFontScale() > 1.6);
+  const compact = !wide && (width / slots < space.giant || PixelRatio.getFontScale() > 1.6);
+  const item = (t: Tab) => {
+    const ending = t === 'discover' && playing && active === 'discover';
+    const on = t === active && !ending;
+    const label = ending ? w.t('tabs.endSet') : w.t(t === 'discover' ? 'tabs.watch' : `tabs.${t}`);
+    return (
+      <Pressable
+        key={t}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        aria-selected={on}
+        accessibilityLabel={ending ? w.t('tabs.endSetLong') : label}
+        onPress={() => (ending ? endViewerSet() : onChoose(t))}
+        testID={ending ? 'tab-end-set' : `tab-${t}`}
+        style={({ pressed }) => ({
+          flex: wide ? undefined : 1,
+          minHeight: touchTarget.comfortable + space.md,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: space.xxs,
+          paddingVertical: space.xs,
+          paddingHorizontal: space.xxs,
+          minWidth: 0,
+          backgroundColor: pressed ? colors.background.secondary : 'transparent',
+        })}
+      >
+        <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? colors.background.secondary : 'transparent' }}>
+          <Icon name={ending ? 'end-set' : TAB_ICONS[t]} size={iconSize.md} selected={on} color={on || ending ? colors.brand.text : colors.text.secondary} />
+        </View>
+        {compact ? null : (
+          <Text variant="label.navigation" color={on || ending ? colors.brand.text : colors.text.secondary} align="center">
+            {label}
+          </Text>
+        )}
+      </Pressable>
+    );
+  };
+  const create = (
+    <Pressable
+      key="create"
+      accessibilityRole="button"
+      accessibilityLabel={w.t('tabs.createLong')}
+      onPress={onCreate}
+      testID="tab-create"
+      style={{ flex: wide ? undefined : 1, minHeight: touchTarget.comfortable + space.md, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, paddingHorizontal: space.xxs, minWidth: 0, width: wide ? parts.navBar.createWidth + space.lg : undefined, alignSelf: wide ? 'center' : undefined }}
+    >
+      <View
+        style={[
+          { width: '100%', maxWidth: parts.navBar.createWidth, height: parts.navBar.createHeight, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand.fill },
+          RNPlatform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature) } as object) : null,
+        ]}
+      >
+        <Icon name="add" size={iconSize.md} color={RNPlatform.OS === 'web' ? neutral.white : colors.brand.onFill} />
+      </View>
+    </Pressable>
+  );
+  const order = [...tabs.slice(0, 2).map(item), create, ...tabs.slice(2).map(item)];
   return (
     <View
       accessibilityRole="tablist"
@@ -211,6 +281,7 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
               // Premium Fusion: a floating bar inset from the edges (the compact edge on small screens), solid so it
               // stays readable and fast on every phone.
               flexDirection: 'row',
+              alignItems: 'center',
               marginHorizontal: Math.min(parts.navBar.inset, edge),
               marginBottom: insets.bottom + Math.min(parts.navBar.inset, edge),
               minHeight: parts.navBar.minHeight,
@@ -232,41 +303,7 @@ export function TabBar({ tabs, active, onChoose }: { tabs: readonly Tab[]; activ
           <Logo surface="app-header" height={space.xxxl} emblemOnly />
         </View>
       ) : null}
-      {tabs.map((t) => {
-        const on = t === active;
-        const label = w.t(`tabs.${t}`);
-        return (
-          <Pressable
-            key={t}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            aria-selected={on}
-            accessibilityLabel={label}
-            onPress={() => onChoose(t)}
-            testID={`tab-${t}`}
-            style={({ pressed }) => ({
-              flex: wide ? undefined : 1,
-              minHeight: touchTarget.comfortable + space.md,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: space.xxs,
-              paddingVertical: space.xs,
-              paddingHorizontal: space.xxs,
-              minWidth: 0,
-              backgroundColor: pressed ? colors.background.secondary : 'transparent',
-            })}
-          >
-            <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? colors.background.secondary : 'transparent' }}>
-              <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} color={on ? colors.brand.text : colors.text.secondary} />
-            </View>
-            {compact ? null : (
-              <Text variant="label.navigation" color={on ? colors.brand.text : colors.text.secondary} align="center">
-                {label}
-              </Text>
-            )}
-          </Pressable>
-        );
-      })}
+      {order}
     </View>
   );
 }

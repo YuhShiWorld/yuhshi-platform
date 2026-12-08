@@ -48,7 +48,7 @@ async function base64Of(uri: string): Promise<string> {
 }
 
 /** The way to ask YuhShi for a file: the cookie on the web, the session on phones. */
-function useAuthHeaders(): Record<string, string> | undefined {
+export function useAuthHeaders(): Record<string, string> | undefined {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {

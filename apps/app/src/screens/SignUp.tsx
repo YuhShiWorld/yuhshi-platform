@@ -164,7 +164,7 @@ export function SignUp() {
     setBusy(false);
     if (r.ok) {
       await session.refreshMe();
-      platform.location.replace('/world');
+      platform.location.replace('/discover'); // Signing up lands on Watch, playing (owner, 2026-12-03).
       return;
     }
     failed(r);

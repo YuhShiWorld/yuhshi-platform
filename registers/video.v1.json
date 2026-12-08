@@ -173,7 +173,7 @@
    "glints": 20,
    "yarns": 8
   },
-  "endWords": "You've seen this set",
+  "endWords": "Set finished",
   "atTheEnd": [
    "another-set",
    "another-country",
@@ -182,12 +182,17 @@
   ],
   "newSetOnlyOnTap": true,
   "autoAdvance": false,
-  "startsMuted": true,
+  "startsMuted": false,
   "captionsOnByDefault": true,
   "minCountries": 3,
   "minNewCreators": 1,
   "maxFromOneCreator": 2,
-  "setRule": "Several countries and creators in every set; at least one creator new to the viewer; already-popular accounts never take most of a set; all 195 countries equal. minCountries and maxFromOneCreator are the master session's starting values, to tune from real sets."
+  "setRule": "Several countries and creators in every set; at least one creator new to the viewer; already-popular accounts never take most of a set; all 195 countries equal. minCountries and maxFromOneCreator are the master session's starting values, to tune from real sets.",
+  "autoplay": {
+   "withSound": true,
+   "onOpen": true,
+   "what": "Owner, 2026-12-03 (replacing 'muted until tapped' and 'still first under Data Saver'): opening YuhShi, signing in or signing up lands on Watch with the video playing with sound, like YouTube Shorts. Nothing waits for a tap. Where a browser refuses sound before the first tap, the video plays muted with a 'Tap for sound' chip. Every open shows a short Data Saver tip that leads to Settings › Videos; Data Saver is a choice, never the default."
+  }
  },
  "quality": {
   "settings": [
@@ -195,9 +200,9 @@
     "id": "data-saver",
     "maxHeightOnMobileData": 360,
     "maxHeight": 720,
-    "stillFirstOnMobileData": true,
+    "stillFirstOnMobileData": false,
     "preloadNext": false,
-    "default": true
+    "default": false
    },
    {
     "id": "balanced",
@@ -205,7 +210,7 @@
     "maxHeight": 720,
     "stillFirstOnMobileData": false,
     "preloadNext": true,
-    "default": false
+    "default": true
    },
    {
     "id": "high",
@@ -213,8 +218,7 @@
     "maxHeight": 1080,
     "stillFirstOnMobileData": false,
     "preloadNext": true,
-    "default": false,
-    "asksOnMobileData": true
+    "default": false
    }
   ],
   "wifiOnlyHighOption": true,
@@ -226,7 +230,7 @@
    "coversOnTap": true,
    "listenOnly": true
   },
-  "rule": "Three plain settings instead of resolutions; Data Saver for anyone who has not chosen; never more than the next video preloaded, none on Data Saver."
+  "rule": "Three plain settings instead of resolutions; Balanced for anyone who has not chosen, Data Saver by choice (owner, 2026-12-03: a tip on every open, never a rule); videos never wait for a tap; never more than the next video preloaded, none on Data Saver."
  },
  "renditions": [
   {
@@ -352,7 +356,7 @@
   "checks": "frames, covers and on-screen text through YuhShi's own image scan (as video turns); speech turned to text and checked against the advisor-reviewed word lists; a person reviews the first public videos of a new account, anything held, anything reported"
  },
  "captions": {
-  "what": "Captions on every Glint and Yarn, on by default because sets start muted (sections 1 and 22), with dual captions: the original line and, beneath it, the viewer's own language (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
+  "what": "Captions on every Glint and Yarn, on by default and switched off from More while watching or in Settings › Videos (owner, 2026-12-03), with dual captions: the original line and, beneath it, the viewer's own language (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
   "made": [
    "creator",
    "machine"
@@ -583,7 +587,7 @@
    "main": "the video made on the phone, at most 1080p on its shorter side (720p unless the person chose higher on Wi-Fi)",
    "small": "a 360p copy made on the phone where its encoder can, so Data Saver never streams more than 360p on mobile data"
   },
-  "withoutSmallCopy": "a video without a 360p copy shows its still first on mobile data with Data Saver and plays only on a tap, with its size said",
+  "withoutSmallCopy": "a video without a 360p copy plays its main copy at once (owner, 2026-12-03: nothing waits for a tap); its still shows while it loads",
   "serverMakesSizes": "240p, Listen only and HLS are made by the preparation pipeline on Google Cloud (W1, OpenH264 inside the LGPL FFmpeg build); until then the phone's copies are served as they are",
   "statuses": {
    "checking": "submitted",

@@ -22,6 +22,8 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="profile" title={w.t('profile.namesRow')} detail={w.t('profile.namesHint')} onPress={() => nav.open('profile.names')} testID="open-names" />
         <Row icon="edit" title={w.t('profile.usernameRow')} detail={me?.username ? handleText(me.username) : w.t('profile.noUsername')} onPress={() => nav.open('profile.username')} testID="open-username" />
         {/* Light or dark is one tap from Profile (owner 2026-12-03: "I cannot find where to switch"). */}
+        {/* Your videos, now that Watch is the viewer itself (owner, 2026-12-03). */}
+        <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
         <Row icon="hue" title={w.t('settings.appearance')} detail={w.t(({ system: 'display.themeSystem', light: 'display.themeLight', dark: 'display.themeDark' } as const)[prefs.theme])} onPress={() => nav.open('settings.display')} testID="open-appearance" />
         <Row icon="settings" title={w.t('profile.settings')} detail={w.t('profile.settingsHint')} onPress={() => nav.open('settings')} testID="open-settings" />
       </Section>

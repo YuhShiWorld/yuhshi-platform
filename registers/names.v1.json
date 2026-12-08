@@ -36,6 +36,7 @@
     { "name": "YuhGlints", "kind": "service", "plainWord": "Short Videos", "description": "Quick videos up to 90 seconds, watched in sets that end.", "spoken": { "respelling": "You-glints", "ipa": "/ˈjuː.ɡlɪnts/" }, "mark": null, "similarGroup": "video" },
     { "name": "YuhYarns", "kind": "service", "plainWord": "Story Videos", "description": "Stories and talk up to 3 minutes, from people around the world.", "spoken": { "respelling": "You-yarns", "ipa": "/ˈjuː.jɑːnz/" }, "mark": null, "similarGroup": "video" },
     { "name": "YuhLessons", "kind": "service", "plainWord": "Video Lessons", "description": "Free lessons and tutorials up to 10 minutes, inside Learning.", "spoken": { "respelling": "You-lessons", "ipa": "/ˈjuː.lɛs.ənz/" }, "mark": null, "similarGroup": "video" },
+    { "name": "YuhGo", "kind": "service", "plainWord": "Live", "description": "Live videos on YuhShi, for YuhShi Plus and above, with replays and clips for everyone (owner, 2026-12-03; pending the lawyer's name search).", "spoken": { "respelling": "You-go", "ipa": "/ˈjuː.ɡoʊ/" }, "mark": null, "similarGroup": "video" },
 
     { "name": "YuhShi Solo", "kind": "plan", "plainWord": "Personal Plans", "description": "Free, Plus, Pro and Max for one person.", "spoken": { "respelling": "You-she solo", "ipa": "/ˈjuː.ʃi ˈsəʊ.ləʊ/" }, "mark": null },
     { "name": "YuhShi Home", "kind": "plan", "plainWord": "Household Plan", "description": "Plus for up to six adults in one home.", "spoken": { "respelling": "You-she home", "ipa": "/ˈjuː.ʃi həʊm/" }, "mark": null },

@@ -253,3 +253,27 @@ What changed: light and dark is one tap from Profile (Appearance) and first in S
 | The still reaches people who may not watch the video | `GET /v1/videos/:id/still` uses the same rule as the video itself: signed in, may see it, not removed, nobody blocked. Private cache only. |
 | The still outlives the video | It is removed with the video's files (deleted, removed, escalated, unused uploads cleared). Tested. |
 | The still costs data | A few KB against the video's hundreds; it is decorative (screen readers hear only Play and the size). |
+
+## Safety risk assessment (S1): the new bottom bar, Watch with sound and gestures, the Start a menu and Search (owner, 2026-12-03)
+
+What changed: the bottom bar is Home · Keep ups · ＋ · Watch (End set while a video plays) · Profile, replacing the five tabs. YuhShi exchanges, the passport and the Phrasebook are sections of Home. Opening YuhShi, signing in or signing up lands on Watch, playing with sound at once; Balanced is the default and Data Saver a choice offered by a tip on every open. Watch has five sections (Discover, Go, Yarns, Glints, Lessons) and gestures (swipes for next, previous and volume, holds for fast-forward, rewind and the controls circle, taps for pause and to hide everything). The ＋ opens Start a (YuhShi, YuhGo, YuhGlint, YuhYarn, YuhLesson). The search circle opens Search (screens and countries).
+
+| Risk | What we do |
+| --- | --- |
+| Sound starts unexpectedly in a quiet or unsafe place | It is the owner's decision; Even volume still turns loud videos down, the sound button and swipe down are one move away, and browsers that refuse sound get a muted start with "Tap for sound". |
+| Data costs on mobile data | Every open shows the Data Saver tip with Turn on; Data Saver plays the 360p copy. Nothing preloads beyond the next video, none on Data Saver. |
+| Endless watching | Sets still end ("Set finished"), nothing plays the next video by itself, a swipe is a deliberate choice, and the late-night line stays. End set is always in the bar. |
+| Safety tools hidden by full screen or a double tap | More (with Report) and Show stay one tap away when everything is hidden; Report, Block and Leave are unchanged on exchanges; Get help now is unchanged. |
+| Gestures nobody can use (screen readers, keyboards, motor needs) | Every gesture is also a button: Next and Previous in More, the controls circle in More, the line adjustable 10 s at a time, keyboard Space and arrows on the web. A first-time guide explains the gestures. |
+| Search exposes people | Search finds screens and countries only for now. People will join with the server's search, which never shows blocked people and never opens a message. |
+| Starting something not open to the person | YuhGo (Plus and above) and YuhLesson (teachers in YuhLearn) say so instead of opening; nothing is posted without the usual checks. |
+| Wrong tab after the change | Every old address still works (/world, /yuhshi, /phrasebook open their Home sections, /discover is Watch) and Back follows the new parents. |
+
+## Safety risk assessment (S1): the icon rail, Keep up beside the name, Share out and Save from the rail, creator-only totals and YuhGifts (owner, 2026-12-03 and 2026-12-08)
+
+- **What changed:** the rail is the set pill, React, Comments, YuhGifts (other people's videos only), Share out, Save to phone and More, as solid white icons with no words over the video (named for screen readers and as web tooltips). Keep up sits beside the creator's name. Everything drawn over a playing video is white on dark scrims in both themes (`OnVideo`); sheets and screens keep the theme.
+- **Creator-only totals:** on your own videos (Your videos > Watch with your totals) the numbers sit under React, Comments, Share out and Save, each only from 5 so nobody can be picked out, never who. Other people never receive them (`totals` comes only from `GET /v1/me/videos`). The locked rule "no public counts" is unchanged.
+- **Share out of other people's videos:** only when the creator lets people save the video, the same consent as Save to phone; their @username always stays under the mark and cannot be turned off. The server refuses it otherwise.
+- **Save from the rail:** says the progress and the result over the video; says the creator's choice when saving is off, and never saves a video the creator keeps in YuhShi.
+- **YuhGifts:** only on other people's YuhGlints and YuhYarns (contracts `giftPlaces`), never on your own, in exchanges, chats, messages or games. Giving is closed in every country until a lawyer signs that country's row, so the sheet shows the gifts (stills only, L25) and says honestly that giving is not open yet. Nothing can be bought or sent from it.
+- **Risks and checks:** pressure from counts (kept private, from 5); impersonation through Share Out (creator's @username always shown, consent required); gifts pressure (not open; W4 asking-for-gifts detection comes before opening). Checked in `checks/l20.py` (discover-share, discover-keeping, discover-gift, discover-mine-watch) at every width, light and dark, Arabic, 200% text and the smallest phones.

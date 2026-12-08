@@ -184,11 +184,12 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     return { payload: { format, visibility } };
   }
 
-  // Share Out (L22): only the creator's own video, once it has passed the checks. Only the platform, shape and
-  // number of parts are kept; never where it went or who saw it.
+  // Share Out (L22): the creator's own video, or someone else's that they let people save (owner, 2026-12-03), once
+  // it has passed the checks. Only the platform, shape and number of parts are kept; never where it went or who saw it.
   if (type === 'video.shared_out') {
     const v = await postFor(tx, subject);
-    if (!v || v.owner_id !== userId || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
+    if (!v || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
+    if (v.owner_id !== userId && !v.saveable) return no('forbidden', 'The creator keeps this video in YuhShi, so it can’t be shared out.');
     if (v.status !== 'posted') return no('forbidden', 'You can share this video once YuhShi’s checks are done.');
     const platform = platformById(String(payload.platform ?? ''));
     if (!platform) return no('invalid', 'Choose where to share it.');
@@ -204,7 +205,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       // Gone for everyone: files, comments, reactions and anyone's history of it; downloads go at their next sync.
       await dropFiles(ctx, v.copies);
       await tx.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL, captions = NULL WHERE id = $1", [v.id, now.toISOString()]);
-      for (const t of ['video_comments', 'video_reactions', 'video_views']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
+      for (const t of ['video_comments', 'video_reactions', 'video_views', 'video_saves']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
       await tx.query('DELETE FROM video_hidden WHERE target = $1', [v.id]);
       return { payload: {} };
     }
@@ -479,6 +480,8 @@ export function postsModule(ctx: AppContext) {
       if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside YuhShi.');
       const file = await ctx.files.get(v.copies.main.key);
       if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      // Counted once per person for the creator's private total; the creator's own saves are not counted.
+      if (v.owner_id !== userId) await ctx.db.query('INSERT INTO video_saves (video_id, user_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [v.id, userId, ctx.now().toISOString()]);
       return sendVideo(req, reply, file);
     });
 
@@ -652,6 +655,12 @@ export function postsModule(ctx: AppContext) {
       const reacts = await ctx.db.query<{ video_id: string; kind: string; n: number }>('SELECT video_id, kind, count(*)::int AS n FROM video_reactions WHERE video_id = ANY($1) GROUP BY video_id, kind', [ids]);
       const waiting = new Map((await ctx.db.query<{ video_id: string; n: number }>("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'waiting' GROUP BY video_id", [ids])).map((r) => [r.video_id, r.n]));
       const me = await people(ctx.db, [userId]);
+      // Creator-only totals under the viewer's icons (owner, 2026-12-08): each from 5, never who, never shown to others.
+      const countBy = async (sql: string) => new Map((await ctx.db.query<{ video_id: string; n: number }>(sql, [ids])).map((r) => [r.video_id, r.n]));
+      const shown = await countBy("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'shown' GROUP BY video_id");
+      const shares = await countBy("SELECT subject AS video_id, count(*)::int AS n FROM events WHERE type = 'video.shared_out' AND subject = ANY($1) GROUP BY subject");
+      const saves = await countBy('SELECT video_id, count(*)::int AS n FROM video_saves WHERE video_id = ANY($1) GROUP BY video_id');
+      const from = (n: number | undefined) => (n !== undefined && n >= FROM ? n : null);
       return reply.send({
         ok: true,
         items: rows.map((v) => {
@@ -668,6 +677,7 @@ export function postsModule(ctx: AppContext) {
             commentsWaiting: waiting.get(v.id) ?? 0,
             // Private totals only from 5, so nobody can be picked out; never who reacted.
             reactions: total >= FROM ? { total, kinds: Object.fromEntries(mine.filter((r) => r.n >= FROM).map((r) => [r.kind, r.n])) } : null,
+            totals: { reactions: from(total), comments: from(shown.get(v.id)), shares: from(shares.get(v.id)), saves: from(saves.get(v.id)) },
           };
         }),
       });
