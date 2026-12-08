@@ -1,5 +1,5 @@
 /**
- * usernames.v1 — Yuhshi Username and Handle Framework, sections 1–3.
+ * usernames.v1 — YuhShi Username and Handle Framework, sections 1–3.
  * The same check runs on the device (instant feedback) and on the server (the only one that
  * gives a name). Proved by the shared vectors in usernames.v1.vectors.json.
  */
@@ -51,8 +51,8 @@ const brandWords: readonly string[] = data.brandWords;
 const reserved = new Set<string>([...data.reserved, ...data.countryWords]);
 const endings = new Set<string>(data.endings);
 
-/** Other apps and payment services: a username may not point people off Yuhshi. */
-/** Other apps and payment services people use to take contact or money off Yuhshi (usernames and picture text). */
+/** Other apps and payment services: a username may not point people off YuhShi. */
+/** Other apps and payment services people use to take contact or money off YuhShi (usernames and picture text). */
 export const OFF_PLATFORM_APPS = ['whatsapp', 'telegram', 'snapchat', 'instagram', 'tiktok', 'wechat', 'paypal', 'venmo', 'cashapp', 'zelle', 'onlyfans', 'discord', 'skype', 'viber', 'signalapp', 'facebook', 'messenger'];
 
 /** Look-alike letters (section 2.5): a name that becomes a reserved word through these is held for review. */
@@ -117,7 +117,7 @@ export function checkUsername(input: string, blockedWords: readonly string[] = [
   return { ok: true, username: name };
 }
 
-/** Is this word one of Yuhshi's own reserved words (for tests and staff tools)? */
+/** Is this word one of YuhShi's own reserved words (for tests and staff tools)? */
 export function isReservedUsername(word: string): boolean {
   return isReservedForm(bare(normaliseUsername(word)));
 }

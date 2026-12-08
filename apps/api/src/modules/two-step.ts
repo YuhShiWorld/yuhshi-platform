@@ -199,7 +199,7 @@ export function twoStepModule(ctx: AppContext) {
       const secret = newTotpSecret();
       await ctx.db.query('UPDATE users SET totp_pending_sealed = $2 WHERE id = $1', [session.userId, await seal(ctx.vault, secret)]);
       // The app shows the username, never the real name or the email (L19).
-      const account = me?.name ? `@${me.name}` : 'Yuhshi';
+      const account = me?.name ? `@${me.name}` : 'YuhShi';
       return reply.send({ ok: true, secret, uri: otpauthUri(secret, account) });
     });
 
@@ -245,7 +245,7 @@ export function twoStepModule(ctx: AppContext) {
         session.userId,
       ]))[0];
       const existing = await ctx.db.query<KeyRow>('SELECT * FROM passkeys WHERE user_id = $1', [session.userId]);
-      const label = me?.name ? `@${me.name}` : 'Yuhshi';
+      const label = me?.name ? `@${me.name}` : 'YuhShi';
       const { challenge, options } = await ctx.webauthn.registrationOptions({ userId: session.userId, userName: label, displayName: label, exclude: existing.map(stored), securityKey: true });
       return reply.send({ ok: true, challengeId: await saveChallenge(session.userId, challenge, 'register'), options });
     });

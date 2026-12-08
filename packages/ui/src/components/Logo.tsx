@@ -21,15 +21,15 @@ export interface LogoProps {
   height: number;
   /** Always show the emblem (for example in a narrow side rail). */
   emblemOnly?: boolean;
-  /** Read aloud; "Yuhshi" by default. Empty for a logo that sits beside its name. */
+  /** Read aloud; "YuhShi" by default. Empty for a logo that sits beside its name. */
   label?: string;
 }
 
 /**
- * The official Yuhshi logo or emblem, never redrawn and never mirrored in right-to-left. The light file sits on
+ * The official YuhShi logo or emblem, never redrawn and never mirrored in right-to-left. The light file sits on
  * light screens and the dark file on dark ones; the drawing's edges sit on the ink, so spacing comes from the layout.
  */
-export function Logo({ surface, height, emblemOnly = false, label = 'Yuhshi' }: LogoProps) {
+export function Logo({ surface, height, emblemOnly = false, label = 'YuhShi' }: LogoProps) {
   const { scheme } = useTheme();
   const pick = logoAt(surface, scheme, height);
   const kind = emblemOnly || pick.kind !== 'logo' ? 'emblem' : 'logo';

@@ -1,6 +1,6 @@
 import { isCountryCode } from '@yuhshi/geo';
 
-/** A pledge: one email asking for Yuhshi in one country, and whether it should join the waitlist. */
+/** A pledge: one email asking for YuhShi in one country, and whether it should join the waitlist. */
 export interface Pledge {
   email: string;
   country: string;
@@ -27,7 +27,7 @@ export function validatePledge(input: { email?: unknown; country?: unknown; cons
     return { ok: false, field: 'country', message: 'Choose your country from the list.' };
   }
   if (input.consent !== true && input.consent !== 'on' && input.consent !== 'true') {
-    return { ok: false, field: 'consent', message: 'Tick the box so we can email you when Yuhshi opens.' };
+    return { ok: false, field: 'consent', message: 'Tick the box so we can email you when YuhShi opens.' };
   }
   return { ok: true, pledge: { email, country, waitlist: true } };
 }

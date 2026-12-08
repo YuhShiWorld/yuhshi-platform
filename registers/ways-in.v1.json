@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "Yuhshi Outside Sign-In Framework (https://claude.ai/artifact/PTouQsh2NPysN5gfXuW8TC), fitted in its section 7, and the Yuhshi Sign-Up and Sign-In Framework (https://claude.ai/artifact/V3ZHmradcmhjxqoV4RDMCw, approved 2026-12-03); Master Blueprint L4, L14, L17, L19 (real name private, display name public). Every way into Yuhshi, in display order, with the same steps for all.",
+ "source": "YuhShi Outside Sign-In Framework (https://claude.ai/artifact/PTouQsh2NPysN5gfXuW8TC), fitted in its section 7, and the YuhShi Sign-Up and Sign-In Framework (https://claude.ai/artifact/V3ZHmradcmhjxqoV4RDMCw, approved 2026-12-03); Master Blueprint L4, L14, L17, L19 (real name private, display name public). Every way into YuhShi, in display order, with the same steps for all.",
  "steps": [
   "confirmed-email-or-phone",
   "real-name-and-display-name",
@@ -171,7 +171,7 @@
   "lastWayRemovable": false
  },
  "security": {
-  "source": "Yuhshi Sign-Up and Sign-In Framework, decisions A to F and the reminders table (owner, 2026-12-03)",
+  "source": "YuhShi Sign-Up and Sign-In Framework, decisions A to F and the reminders table (owner, 2026-12-03)",
   "codes": {
    "digits": 6,
    "minutes": 10,

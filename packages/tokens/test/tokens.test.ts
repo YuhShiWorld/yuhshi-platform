@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AA, bestTextOn, brand, contrastRatio, darkTheme, lightTheme, textSafe, typography, typeScale,
+  AA, bestTextOn, brand, cinemaDark, contrastRatio, dark, darkTheme, easing, lightTheme, neutral, parts, stage, textSafe, typography, typeScale,
   type ColorTheme,
 } from '../src/index';
 
@@ -96,5 +96,35 @@ describe('layout tokens', () => {
   it('reduced motion means no movement', async () => {
     const { motion } = await import('../src/index');
     expect(motion.reduced).toBe(0);
+  });
+});
+
+describe('Hybrid Premium Layout V1 (owner, 2026-12-08)', () => {
+  it('puts cards on a soft canvas in light and on the main dark background in dark', () => {
+    expect(lightTheme.background.canvas).toBe(neutral.softCanvas);
+    expect(lightTheme.background.card).toBe(neutral.white);
+    expect(darkTheme.background.canvas).toBe(dark.background);
+    expect(darkTheme.elevation.card).toBe('none');
+    for (const t of [lightTheme, darkTheme]) {
+      expect(contrastRatio(t.text.primary, t.background.canvas)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.text.secondary, t.background.canvas)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps the immersive stage a deeper shade of the official navy, with readable ink', () => {
+    expect(stage.night).toBe('#0E0F17');
+    expect(cinemaDark.background).toBe(stage.night);
+    expect(contrastRatio('#FFFFFF', stage.night)).toBeGreaterThanOrEqual(7);
+  });
+
+  it('presses in gently on the micro curve and changes mood in 280 ms', () => {
+    expect(parts.press.scale).toBeGreaterThanOrEqual(0.94);
+    expect(parts.press.scale).toBeLessThan(1);
+    expect(parts.press.duration).toBe(150);
+    expect(parts.mood.duration).toBe(280);
+    expect(easing.micro).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect(easing.mode).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+    expect(parts.hero.radius).toBe(24);
+    expect(parts.card.radius).toBe(20);
   });
 });

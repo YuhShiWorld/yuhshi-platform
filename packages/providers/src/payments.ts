@@ -2,7 +2,7 @@ import type { Money } from '@yuhshi/contracts';
 
 /**
  * Payments through a licensed partner (Master Blueprint L4, G2, G3). A payment counts only when
- * the partner confirms it; Yuhshi never treats a request as paid.
+ * the partner confirms it; YuhShi never treats a request as paid.
  */
 export type PaymentStatus = 'requires-action' | 'processing' | 'succeeded' | 'failed' | 'refunded';
 

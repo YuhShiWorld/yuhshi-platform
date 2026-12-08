@@ -2,7 +2,7 @@
  * "Confirm it's you" (Sign-Up and Sign-In Framework; owner, 2026-12-03): before a critical change, the person proves
  * it is them with one of three choices, always all shown: a passkey, their password, or the two-step check (2FA). A
  * choice not set up yet says so, with "Set up in Security", instead of disappearing. A code by email or text is offered
- * only while none of the three is set up (decision (a)). Any screen calls `withConfirm(action)`: when Yuhshi answers
+ * only while none of the three is set up (decision (a)). Any screen calls `withConfirm(action)`: when YuhShi answers
  * "confirmNeeded", this sheet opens, and the action runs again once confirmed. Never used for Report, Block, Leave,
  * Quick hide or Get help now.
  */
@@ -32,7 +32,7 @@ export function onConfirmSetUp(open: (() => void) | null) {
   setUp = open;
 }
 
-/** Runs an action; if Yuhshi asks for "Confirm it's you", asks the person, then runs it once more. */
+/** Runs an action; if YuhShi asks for "Confirm it's you", asks the person, then runs it once more. */
 export async function withConfirm<T>(run: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
   const first = await run();
   if (first.ok || first.code !== 'confirmNeeded') return first;

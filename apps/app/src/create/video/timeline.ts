@@ -78,7 +78,7 @@ export function trimPart(e: VideoEdit, id: string, side: 'start' | 'end', by: nu
   };
 }
 
-/** Keeps the edited video within the longest Yuhshi (3 minutes) by shortening the last parts. */
+/** Keeps the edited video within the longest YuhShi (3 minutes) by shortening the last parts. */
 export function fitToLimit(e: VideoEdit): VideoEdit {
   let room = V.maxSeconds * e.speed;
   const parts: Part[] = [];

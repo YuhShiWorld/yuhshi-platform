@@ -5,7 +5,7 @@ import { PREVIEW } from '../../settings';
 
 /**
  * Opens the video editor over the whole app (L27, W6.4) and returns the finished video, "as-chosen" to send it
- * untouched, or null when the person cancels. Web only for now: phones edit through the Yuhshi encoder module once
+ * untouched, or null when the person cancels. Web only for now: phones edit through the YuhShi encoder module once
  * phone builds run on real devices, and until then send the video as chosen. Loads only the first time it opens.
  */
 const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m.VideoEditor })));

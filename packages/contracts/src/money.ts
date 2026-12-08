@@ -49,7 +49,7 @@ export function isBalanced(lines: readonly LedgerLine[]): boolean {
 
 /**
  * Account names: `<owner>:<purpose>`, e.g. `user:usr_…:wallet`, `yuhshi:fees`,
- * `provider:escrow`. User funds come only from customers' payments (never from Yuhshi).
+ * `provider:escrow`. User funds come only from customers' payments (never from YuhShi).
  */
 export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: string, ownerId?: string): string {
   return ownerId ? `${owner}:${ownerId}:${purpose}` : `${owner}:${purpose}`;

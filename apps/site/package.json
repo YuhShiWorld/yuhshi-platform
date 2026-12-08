@@ -1,7 +1,7 @@
 {
   "name": "@yuhshi/site",
   "version": "0.1.0",
-  "description": "Yuhshi pre-launch website: homepage, Bring Yuhshi to my country pledge, waitlist.",
+  "description": "YuhShi pre-launch website: homepage, Bring YuhShi to my country pledge, waitlist.",
   "private": true,
   "type": "module",
   "scripts": {

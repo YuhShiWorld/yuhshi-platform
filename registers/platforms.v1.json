@@ -1,9 +1,9 @@
 {
  "version": 1,
- "source": "Master Blueprint L22; Share Out: Yuhshi Social Sharing Framework (https://claude.ai/artifact/Q7rRHGkahUwNQB3DiF8Edz). Limits read from each platform's help pages and current guides on 2026-12-03; where sources disagree the shorter limit is used, so a share never fails.",
+ "source": "Master Blueprint L22; Share Out: YuhShi Social Sharing Framework (https://claude.ai/artifact/Q7rRHGkahUwNQB3DiF8Edz). Limits read from each platform's help pages and current guides on 2026-12-03; where sources disagree the shorter limit is used, so a share never fails.",
  "checked": "2026-12-03",
  "rules": {
-  "what": "A member shares only what they made. Yuhshi makes the file on the phone in the platform's shape and length, with the Yuhshi mark and the closing, then hands it to the phone's share sheet or saves it. Nothing is posted without the member's tap, and nothing is read back.",
+  "what": "A member shares only what they made. YuhShi makes the file on the phone in the platform's shape and length, with the YuhShi mark and the closing, then hands it to the phone's share sheet or saves it. Nothing is posted without the member's tap, and nothing is read back.",
   "onlyOwn": true,
   "markAlways": true,
   "usernameDefault": true,
@@ -46,6 +46,6 @@
   { "id": "anywhere", "name": "Somewhere else", "group": "other", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" }
  ],
  "events": {
-  "video.shared_out": "a member made a file of their own video for another platform; records the platform, shape and number of parts only, never where it was posted or who saw it"
+  "video.shared_out": "a member made a file of their own video, or of a video whose creator lets people save it (with the creator's @username under the mark), for another platform; records the platform, shape and number of parts only, never where it was posted or who saw it"
  }
 }

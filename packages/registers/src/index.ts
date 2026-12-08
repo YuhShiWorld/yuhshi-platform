@@ -190,7 +190,7 @@ export function countryPack(code: string): CountryPack {
   return { ...countries.defaults, ...own } as CountryPack;
 }
 
-/** Sign-in and sign-up buttons in display order: Yuhshi's own ways, then the separator, then outside providers (rule "ways-in"). */
+/** Sign-in and sign-up buttons in display order: YuhShi's own ways, then the separator, then outside providers (rule "ways-in"). */
 export function signInOptions(mode: 'sign-up' | 'sign-in', lang: Language = 'en'): Array<{ id: string; label: string; outside: boolean } | { separator: string }> {
   const label = (l: Record<string, string>) => l[lang] ?? l.en!;
   const own = waysIn.own.filter((w) => mode === 'sign-in' || !('signInOnly' in w && w.signInOnly)).map((w) => ({ id: w.id, label: label(w.label), outside: false }));
@@ -260,7 +260,7 @@ export function crisisCurrent(country: string, on: Date): boolean {
 /** Profile and cover photos (L26): sizes, who sees them, what never happens to them and the checks before anyone else sees one. */
 export { photos };
 
-/** Yuhshi avatar parts (L26): every part free, drawn on the phone. */
+/** YuhShi avatar parts (L26): every part free, drawn on the phone. */
 export { avatars };
 export type AvatarParts = { [K in keyof typeof avatars.parts]: (typeof avatars.parts)[K]['options'][number] };
 /** True when every avatar part is one of the register's options; the app and the server use the same check. */
@@ -271,7 +271,7 @@ export function isAvatarSpec(v: unknown): v is AvatarParts {
   return Object.keys(o).length === keys.length && keys.every((k) => (avatars.parts[k].options as readonly string[]).includes(o[k] as string));
 }
 export type CoverParts = { [K in keyof typeof avatars.cover.parts]: (typeof avatars.cover.parts)[K]['options'][number] };
-/** True when every Yuhshi cover part is one of the register's options. */
+/** True when every YuhShi cover part is one of the register's options. */
 export function isCoverSpec(v: unknown): v is CoverParts {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const o = v as Record<string, unknown>;
@@ -285,7 +285,7 @@ export const cases = casesRegister;
 export type CaseKind = keyof typeof casesRegister.kinds;
 
 import exchangesRegister from '../../../registers/exchanges.v1.json';
-/** A Yuhshi (exchange): lengths, turns, matching, prompts, cards, stamps and keeping (rule "exchanges"). */
+/** A YuhShi (exchange): lengths, turns, matching, prompts, cards, stamps and keeping (rule "exchanges"). */
 export const exchanges = exchangesRegister;
 export type ExchangeLength = (typeof exchangesRegister.lengths)[number]['id'];
 export type MatchingMode = (typeof exchangesRegister.matching.modes)[number]['id'];

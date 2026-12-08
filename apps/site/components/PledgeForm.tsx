@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 
 interface Props {
-  countries: Array<{ code: string; name: string; flag: string }>;
+  countries: Array<{ code: string; name: string }>;
 }
 
 type Status =
@@ -40,7 +40,7 @@ export function PledgeForm({ countries }: Props) {
     const name = countries.find((c) => c.code === status.country)?.name ?? status.country;
     return (
       <p className="notice success" role="status">
-        Your pledge for {name} is in. We will email you when Yuhshi opens there.
+        Your pledge for {name} is in. We will email you when YuhShi opens there.
       </p>
     );
   }
@@ -56,7 +56,7 @@ export function PledgeForm({ countries }: Props) {
           </option>
           {countries.map((c) => (
             <option key={c.code} value={c.code}>
-              {c.flag} {c.name}
+              {c.name}
             </option>
           ))}
         </select>
@@ -69,11 +69,11 @@ export function PledgeForm({ countries }: Props) {
       </div>
       <label className="check">
         <input type="checkbox" name="consent" required />
-        <span>Email me when Yuhshi opens in my country. No other emails, and I can stop at any time.</span>
+        <span>Email me when YuhShi opens in my country. No other emails, and I can stop at any time.</span>
       </label>
       {err?.field === 'consent' && <p className="error">{err.message}</p>}
       <button type="submit" className="primary" disabled={status.kind === 'sending'} aria-busy={status.kind === 'sending'}>
-        {status.kind === 'sending' ? 'Working' : 'Bring Yuhshi to my country'}
+        {status.kind === 'sending' ? 'Working' : 'Bring YuhShi to my country'}
       </button>
       <div id={`${id}-status`} aria-live="polite">
         {status.kind === 'notOpen' && <p className="notice">Sign-ups open soon. Nothing was saved yet; please come back shortly.</p>}

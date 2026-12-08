@@ -19,7 +19,7 @@ import { secondsOf } from '../video-length';
 /**
  * Photo, voice and video turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
  * re-encoded (nothing from the original file is kept); voice recorded mono at a low bitrate. Both are then
- * checked by Yuhshi, and only the two people in the exchange can open them.
+ * checked by YuhShi, and only the two people in the exchange can open them.
  */
 const VOICE = exchanges.voice;
 const VIDEO = exchanges.video;
@@ -47,8 +47,8 @@ async function base64Of(uri: string): Promise<string> {
   });
 }
 
-/** The way to ask Yuhshi for a file: the cookie on the web, the session on phones. */
-function useAuthHeaders(): Record<string, string> | undefined {
+/** The way to ask YuhShi for a file: the cookie on the web, the session on phones. */
+export function useAuthHeaders(): Record<string, string> | undefined {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
@@ -57,7 +57,13 @@ function useAuthHeaders(): Record<string, string> | undefined {
   return token ? { authorization: `Bearer ${token}` } : undefined;
 }
 
-export function PhotoButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (id: string) => void }) {
+/**
+ * The media tools of a turn. With `start`, the tool has no button of its own: the turn's Attach sheet starts it
+ * (owner 2026-12-03: extras live one tap away in a sheet, so Send stays in view). Its notes still show in the turn.
+ */
+export type StartRef = { current: (() => void) | null };
+
+export function PhotoButton({ exchangeId, onAdded, start }: { exchangeId: string; onAdded: (id: string) => void; start?: StartRef }) {
   const { w, session, snap } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -81,15 +87,17 @@ export function PhotoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     onAdded(r.data.id);
     setNote(r.data.status === 'shown' ? w.t('turn.photoAdded') : w.t('turn.photoChecking'));
   }
+  if (start) start.current = offline ? null : () => void pick();
+  if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />
+      {start ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );
 }
 
-export function VoiceButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (id: string) => void }) {
+export function VoiceButton({ exchangeId, onAdded, start: startRef }: { exchangeId: string; onAdded: (id: string) => void; start?: StartRef }) {
   const { w, session, snap } = useApp();
   const recorder = useAudioRecorder(VOICE_OPTIONS);
   const state = useAudioRecorderState(recorder, 250);
@@ -124,10 +132,14 @@ export function VoiceButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds, state.isRecording]);
 
+  if (startRef) startRef.current = offline ? null : () => void start();
+  if (startRef && !state.isRecording && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
       {state.isRecording ? (
         <Button size="sm" variant="primary" icon="check" label={w.t('turn.stopVoice', { seconds })} onPress={() => void stop()} testID={`voice-stop-${exchangeId}`} />
+      ) : startRef ? (
+        busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.voiceSending')}</Text> : null
       ) : (
         <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.recordVoice')} loading={busy} disabled={offline} onPress={() => void start()} testID={`voice-${exchangeId}`} />
       )}
@@ -137,7 +149,7 @@ export function VoiceButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
 }
 
 /**
- * Save to phone (L27): Yuhshi's copy with the still Orbit Mark and the creator's @username. Only a person's own photo
+ * Save to phone (L27): YuhShi's copy with the still Orbit Mark and the creator's @username. Only a person's own photo
  * may go without the mark; someone else's is offered only when they allowed saving it.
  */
 export function SavePhotoButton({ uri, username, own }: { uri: string; username: string | null; own: boolean }) {
@@ -168,7 +180,7 @@ export function SavePhotoButton({ uri, username, own }: { uri: string; username:
   );
 }
 
-/** A photo in a turn: the picture once Yuhshi has shown it, otherwise an honest "Checking". */
+/** A photo in a turn: the picture once YuhShi has shown it, otherwise an honest "Checking". */
 export function TurnPhoto({ exchangeId, photo, canSave, own, username }: { exchangeId: string; photo: { id: string; status: 'shown' | 'checking' | 'refused' }; canSave?: boolean; own?: boolean; username?: string | null }) {
   const { w, platform, lite } = useApp();
   const { colors } = useTheme();
@@ -229,10 +241,10 @@ export function TurnVoice({ exchangeId, id, loudness = null }: { exchangeId: str
 
 /**
  * A video turn (W6.4, L27): chosen or recorded on the phone, made smaller there (720p on Lite, at most 1080p),
- * sent as the file itself with its size said first, then checked by Yuhshi frame by frame before the other
+ * sent as the file itself with its size said first, then checked by YuhShi frame by frame before the other
  * person sees it. A person may mark it as sign language.
  */
-export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void }) {
+export function VideoButton({ exchangeId, onAdded, start }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void; start?: StartRef }) {
   const { w, session, snap, lite } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -263,9 +275,11 @@ export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
     onAdded({ id: r.data.id, seconds: r.data.seconds });
     setNote(w.t('turn.videoAdded', { seconds: r.data.seconds }));
   }
+  if (start) start.current = offline ? null : () => void pick();
+  if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />
+      {start ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );
@@ -273,7 +287,7 @@ export function VideoButton({ exchangeId, onAdded }: { exchangeId: string; onAdd
 
 type VideoState = { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null };
 
-/** A video in a turn: the player once Yuhshi has shown it, otherwise an honest "Checking"; sign language said in words. */
+/** A video in a turn: the player once YuhShi has shown it, otherwise an honest "Checking"; sign language said in words. */
 export function TurnVideo({ exchangeId, video, own, canSave, username, codes }: { exchangeId: string; video: VideoState; own?: boolean; canSave?: boolean; username?: string | null; codes?: string[] }) {
   const { w, platform } = useApp();
   const { colors } = useTheme();
@@ -324,7 +338,7 @@ function TurnVideoPlayer({ exchangeId, id, label, aspect, loudness }: { exchange
   );
 }
 
-/** Save to phone for a video (L27): always with the Yuhshi mark and the closing; the progress is said in words. */
+/** Save to phone for a video (L27): always with the YuhShi mark and the closing; the progress is said in words. */
 export function SaveVideoButton({ uri, username, codes, testID = 'save-video', fullWidth = false }: { uri: string; username: string | null; codes: string[]; testID?: string; fullWidth?: boolean }) {
   const { w, lite } = useApp();
   const headers = useAuthHeaders();

@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 /**
  * Picture codecs for the clean rebuild: Google Squoosh's libwebp, mozjpeg and PNG decoders and its resizer,
  * compiled to WebAssembly and published as @jsquash (Apache 2.0; libwebp and mozjpeg are BSD-style). They run
- * inside Yuhshi's server with no native libraries and nothing fetched at run time (G10).
+ * inside YuhShi's server with no native libraries and nothing fetched at run time (G10).
  */
 export interface Pixels {
   /** RGBA, 4 bytes a pixel, rows top to bottom. */

@@ -9,7 +9,7 @@ import { SECURITY, requireConfirmed } from '../sign-in';
 import { openTicket, twoStepNeeded } from '../two-step';
 import { randomBytes } from 'node:crypto';
 
-/** Where to return after signing in: a path on Yuhshi only, never another site (gates that return, L16). */
+/** Where to return after signing in: a path on YuhShi only, never another site (gates that return, L16). */
 export function safeNext(input: unknown): string | null {
   if (typeof input !== 'string' || input.length > 300) return null;
   if (!input.startsWith('/') || input.startsWith('//') || input.includes('\\') || /[\u0000-\u001f]/.test(input)) return null;
@@ -24,7 +24,7 @@ const LINKS_PER_HOUR = 5;
  * Identity module (YuhID). Sign-in by one-time email link (by email or username) and passkeys (passkeys module).
  * Sessions are per device: people see their devices and can sign out of one or all.
  * Each email carries a link and a 6-digit code; phone numbers get a 6-digit text code (security module, owner
- * 2026-12-03). The same answer is given whether or not an account exists, so nobody can learn who uses Yuhshi.
+ * 2026-12-03). The same answer is given whether or not an account exists, so nobody can learn who uses YuhShi.
  */
 export function identityModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {

@@ -33,7 +33,7 @@ export const radius = {
 /** Minimum touch target (WCAG 2.5.5 / platform guidelines). Never smaller, at any icon size. */
 export const touchTarget = { min: 44, comfortable: 48 } as const;
 
-/** Icon sizes (Yuhshi UI icons are drawn on a 24 grid). */
+/** Icon sizes (YuhShi UI icons are drawn on a 24 grid). */
 export const iconSize = { sm: 20, md: 24, lg: 28, xl: 32 } as const;
 
 /** Stroke width of control borders and focus rings. */
@@ -56,11 +56,24 @@ export const motion = {
   expressive: 400,
   /** Fusion Moment and passport milestones only (E3). */
   celebration: 900,
+  /** The press-in of a tap (Hybrid Premium Layout V1). */
+  press: 150,
   reduced: 0,
 } as const;
 
 /**
- * One control shape for the whole ecosystem (owner, 2026-12-01: "the same through the entire Yuhshi ecosystem").
+ * Motion curves (Hybrid Premium Layout V1, owner 2026-12-08). `micro` for taps and small feedback; `mode` for screen
+ * changes and the move between clean and immersive mode. `bezier` holds the same curves as numbers for native
+ * animation.
+ */
+export const easing = {
+  micro: 'cubic-bezier(0.2, 0, 0, 1)',
+  mode: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  bezier: { micro: [0.2, 0, 0, 1], mode: [0.22, 1, 0.36, 1] },
+} as const;
+
+/**
+ * One control shape for the whole ecosystem (owner, 2026-12-01: "the same through the entire YuhShi ecosystem").
  * Every button, text box, username box and select in the app, staff console and public site uses these values,
  * so a box and the buttons beside it always share height, corners and edge. A field is its label (label.control),
  * the box, then its hint or error (meta.footnote), one fieldGap apart; fields and buttons in a form are groupGap apart.
@@ -80,15 +93,25 @@ export const control = {
 } as const;
 
 /**
- * The one rule for every shared part of Yuhshi (owner, 2026-12-01: "Everything in the entire Yuhshi ecosystem should
+ * The one rule for every shared part of YuhShi (owner, 2026-12-01: "Everything in the entire YuhShi ecosystem should
  * be styled from one rule so everything is the same where applicable"). The app (@yuhshi/ui), the staff console and
  * the public site draw each part only from these values (CSS variables --yh-<part>-<value> on the web). A part that
  * appears in more than one place never gets its own corners, padding or spacing; tests refuse it.
  */
 export const parts = {
   control,
-  /** Cards and grouped panels. */
+  /** Cards and grouped panels; a titled section is one card of rows (Hybrid Premium Layout V1). */
   card: { radius: radius.card, padding: space.lg, gap: space.sm, border: borderWidth.hairline },
+  /** Hero panels and media on clean screens (the Start card, Passport, video tiles): a step rounder than cards. */
+  hero: { radius: radius.xl, padding: space.xl, gap: space.md },
+  /** The press-in of every tappable part: a slight scale for a tactile feel, never with reduced motion. */
+  press: { scale: 0.96, duration: motion.press },
+  /**
+   * Two moods, one language (owner, 2026-12-08): clean mode for browsing and reading, immersive mode for video,
+   * live, exchanges and the camera. The change between them takes `duration` on the mode curve; instant with
+   * reduced motion.
+   */
+  mood: { duration: motion.screen },
   /** Notices, banners and status messages. */
   notice: { radius: radius.lg, paddingBlock: space.md, paddingInline: space.lg, gap: space.sm, accent: 4 },
   /** Status chips and pills ("All sent", "Live", "Needs a second approval"). */
@@ -121,9 +144,28 @@ export const parts = {
    */
   glass: { blur: 16, fillAlpha: 0.42, borderAlpha: 0.18, radius: radius.full, size: touchTarget.comfortable },
   /** The floating tab bar on phones: inset from the edges, rounded, glass over the page. */
-  navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68 },
+  navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68, createWidth: 56, createHeight: 40 },
+  /** The ＋ Start a menu (owner, 2026-12-03): a tile per thing to start, the YuhShi one largest. */
+  start: { tileRadius: radius.xl, tileMinHeight: 96, heroMinHeight: 120, gap: space.sm, tagRadius: radius.full },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
-  rail: { button: 52, gap: space.md + space.xxs, edge: space.sm + space.xxs },
+  rail: {
+    button: 52,
+    gap: space.md + space.xxs,
+    edge: space.sm + space.xxs,
+    /**
+     * Icon-only actions over the video (owner, 2026-12-03, like the TikTok rail): solid white icons, no circle and no
+     * word, with a soft Universe shadow so they stay clear over bright pictures. The word is still read out.
+     */
+    icon: 32,
+    iconShadow: 'drop-shadow(0px 1px 2px rgba(23, 25, 42, 0.65)) drop-shadow(0px 0px 6px rgba(23, 25, 42, 0.35))',
+    textShadow: { textShadowColor: 'rgba(23, 25, 42, 0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  },
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */
   cinema: { scrimTop: 0.55, scrimBottom: 0.88, sheetRadius: 28 },
+  /**
+   * Pull-up sheets (owner, 2026-12-03): extras such as attachments, cards, emoji, platform lists and video actions
+   * sit one tap away in a sheet, so the main action (Send, Post, Save) always stays in view. One part for every
+   * sheet in the app, console and site.
+   */
+  sheet: { radius: 28, handleWidth: 40, handleHeight: 5, maxHeight: 0.86, fullScreenFontScale: 1.5, gap: space.md },
 } as const;

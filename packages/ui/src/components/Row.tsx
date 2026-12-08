@@ -10,6 +10,8 @@ export interface RowProps {
   title: string;
   detail?: string;
   icon?: IconName;
+  /** A picture at the start in place of the icon: an avatar or a flag (decorative; the title names it). */
+  leading?: ReactNode;
   /** Opens another screen: shows a forward arrow (mirrored right to left). */
   onPress?: () => void;
   /** Extra content on the trailing side, e.g. a status. */
@@ -19,12 +21,12 @@ export interface RowProps {
 }
 
 /** A list row for settings and lists: whole row is the touch target (≥ 48), with words never cut off. */
-export function Row({ title, detail, icon, onPress, trailing, accessibilityHint, testID }: RowProps) {
+export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, testID }: RowProps) {
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
   const body = (
     <>
-      {icon ? <Icon name={icon} size={iconSize.md} color={colors.text.secondary} /> : null}
+      {leading ?? (icon ? <Icon name={icon} size={iconSize.md} color={colors.text.secondary} /> : null)}
       {/* The text keeps at least half the row; at large text a trailing button moves under it instead of squeezing it.
           The small arrow stays beside the text, never on a line of its own. */}
       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, flexDirection: 'row', alignItems: 'center', gap: parts.row.gap }}>
@@ -34,7 +36,8 @@ export function Row({ title, detail, icon, onPress, trailing, accessibilityHint,
         </View>
         {onPress && !trailing ? <Icon name="forward" size={iconSize.sm} color={colors.text.muted} /> : null}
       </View>
-      {trailing}
+      {/* Never wider than the row: a pair of buttons wraps inside it on narrow screens and at large text. */}
+      {trailing ? <View style={{ maxWidth: '100%', flexShrink: 1 }}>{trailing}</View> : null}
       {onPress && trailing ? <Icon name="forward" size={iconSize.sm} color={colors.text.muted} /> : null}
     </>
   );

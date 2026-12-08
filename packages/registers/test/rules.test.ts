@@ -143,11 +143,11 @@ describe('rules "no-whatsapp" and "placeholders"', () => {
 
 describe('company profile and contacts', () => {
   it('keeps the fixed company words and Founding Exchange', () => {
-    expect(company.productOf).toBe('Yuhshi is a product of CruxOmni Group.');
+    expect(company.productOf).toBe('YuhShi is a product of CruxOmni Group.');
     expect(company.foundingExchange).toEqual(['NG', 'ZA', 'IN', 'PH', 'US', 'BR']);
     expect(company.adultsOnly).toBe(true);
   });
-  it('follows the CruxOmni Group email system (L14): 17 Yuhshi groups, shared company addresses, sending subdomains', () => {
+  it('follows the CruxOmni Group email system (L14): 17 YuhShi groups, shared company addresses, sending subdomains', () => {
     const c = contacts.contacts;
     expect(c.filter((x) => x.group === 'yuhshi')).toHaveLength(17);
     expect(c.filter((x) => x.kind === 'sending')).toHaveLength(9);
@@ -229,8 +229,8 @@ describe('rule "storage" (Cookies Framework, L15)', () => {
 
 describe('rule "navigation" (Navigation Framework, L16)', () => {
   const byId = new Map(navigation.screens.map((s) => [s.id, s]));
-  it('has exactly the five tabs in blueprint order, each with a tab home', () => {
-    expect(navigation.tabs).toEqual(['world', 'discover', 'yuhshi', 'phrasebook', 'profile']);
+  it('has exactly the bottom bar tabs (owner, 2026-12-03), each with a tab home', () => {
+    expect(navigation.tabs).toEqual(['home', 'keepups', 'discover', 'profile']);
     for (const t of navigation.tabs) expect(byId.get(`tab.${t}`)?.kind).toBe('tab-home');
   });
   it('gives every screen a kind, back rule, title in every language and an existing parent', () => {
@@ -310,7 +310,7 @@ describe('rule "countries" (country packs, G4, S4)', () => {
 });
 
 describe('rule "ways-in" (Outside Sign-In Framework, L17)', () => {
-  it("puts Yuhshi's own ways first, then or, then Google, Microsoft and Apple", () => {
+  it("puts YuhShi's own ways first, then or, then Google, Microsoft and Apple", () => {
     const up = signInOptions('sign-up');
     const sep = up.findIndex((o) => 'separator' in o);
     expect(up.slice(0, sep).every((o) => 'outside' in o && !o.outside)).toBe(true);
@@ -366,7 +366,7 @@ describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
   it('stays digital-only: no physical goods, shipping, address or location', () => {
     expect(orders.scope).toEqual({ digitalOnly: true, physicalGoods: false, shipping: false, addressAsked: false, preciseLocation: false });
   });
-  it('delivers every kind inside Yuhshi, from a named division', () => {
+  it('delivers every kind inside YuhShi, from a named division', () => {
     const ways = new Set(orders.deliveryWays.filter((w) => w.insideYuhshi).map((w) => w.id));
     expect(ways).toEqual(new Set(['instant', 'in-order', 'live']));
     for (const k of orders.kinds) {
@@ -378,12 +378,12 @@ describe('rule "orders" (Orders and Delivery Framework, L18)', () => {
     expect(orderKind('session').contact).toBe(true);
     expect(() => orderKind('groceries')).toThrow();
   });
-  it('counts an order as received only in Yuhshi, by the buyer or the review window', () => {
+  it('counts an order as received only in YuhShi, by the buyer or the review window', () => {
     expect(orders.steps.indexOf('received')).toBeLessThan(orders.steps.indexOf('paid-out'));
     expect(orders.receivedWhen).toEqual(['buyer-taps-received', 'review-window-ends-without-problem']);
     expect(orders.rules).toMatchObject({ orderNumberIssuedBy: 'yuhshi', stepsOnlyInYuhshi: true, outsideDelivery: false, outsideLinksRefused: true, contactDetailsRefused: true, ageCheckBeforeContactOrders: true });
   });
-  it('lets a licensed partner hold the money; Yuhshi never holds it, never refunds from its own money and adds no fee', () => {
+  it('lets a licensed partner hold the money; YuhShi never holds it, never refunds from its own money and adds no fee', () => {
     expect(orders.rules).toMatchObject({ moneyHeldBy: 'licensed-payment-partner', yuhshiHoldsFunds: false, releaseOn: 'received', refundsFromYuhshi: false, cashOrOutsidePayments: false, newFees: false });
     expect(orders.rules.refundsFrom).not.toContain('yuhshi');
   });
@@ -407,7 +407,7 @@ describe('founding partners (D4)', () => {
     expect(partnerFor('payments', 'NG')).toBe('Flutterwave');
     expect(partnerFor('payments', 'IN')).toBe('Razorpay Route');
   });
-  it('never lets Yuhshi hold money; text codes for sign-in since the owner allowed them (2026-12-03)', () => {
+  it('never lets YuhShi hold money; text codes for sign-in since the owner allowed them (2026-12-03)', () => {
     const pay = partners.roles.find((r) => r.id === 'payments')!;
     expect(pay).toMatchObject({ holdsMoney: 'partner', yuhshiHoldsFunds: false });
     expect(partners.roles.find((r) => r.id === 'text-and-ussd')).toMatchObject({ signInCodes: true });
@@ -680,7 +680,7 @@ describe('rule "crisis"', () => {
     expect(crisisCurrent('US', new Date(verified + (crisis.reviewEveryDays + 1) * 86_400_000))).toBe(false);
     expect(crisisCurrent('XX', new Date())).toBe(false);
   });
-  it('points to the directory where Yuhshi has no checked entry yet', () => {
+  it('points to the directory where YuhShi has no checked entry yet', () => {
     expect(crisis.directory.url).toMatch(/^https:\/\//);
     expect(crisisFor('FR')).toBeUndefined();
   });
@@ -715,7 +715,7 @@ describe('rule "photos"', () => {
     expect(photos.checks.labels.nudity.outcome).toBe('refuse');
     expect(photos.checks.labels.child.outcome).toBe('review');
   });
-  it('Yuhshi scans every picture itself, in the framework\'s order, and never sends one outside', () => {
+  it('YuhShi scans every picture itself, in the framework\'s order, and never sends one outside', () => {
     expect(photos.checks.scannedBy).toMatch(/Never an outside service/);
     expect(photos.never).toContain('sent to any outside service');
     expect(photos.checks.order).toEqual(['file-type', 'hidden-content', 'size-and-shape', 'clean-rebuild', 'private-data', 'content', 'hidden-text', 'brand-and-impersonation', 'copy', 'quality']);
@@ -791,7 +791,7 @@ describe('rule "exchanges" (sections 6 to 9, 14, 20; L4, G9)', () => {
     expect(exchanges.video.maxSeconds).toBe(Math.max(...exchanges.lengths.map((l) => l.seconds)));
     expect(exchanges.video.types).toEqual(['video/mp4', 'video/webm']);
     expect(exchanges.video.frames.everySeconds).toBeLessThanOrEqual(1);
-    expect(exchanges.video.frames.rule).toMatch(/Yuhshi's own image scan/);
+    expect(exchanges.video.frames.rule).toMatch(/YuhShi's own image scan/);
     expect(exchanges.video.ffmpeg.licence).toMatch(/^LGPL/);
     expect(exchanges.video.ffmpeg.refusedBuildFlags).toEqual(expect.arrayContaining(['--enable-gpl', '--enable-nonfree']));
   });

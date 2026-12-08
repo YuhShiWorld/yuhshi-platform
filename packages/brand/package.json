@@ -5,7 +5,7 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "description": "Yuhshi logo, emblem and wordmark masters (Master Blueprint 16.15) with the rule that picks the right one for each place and size. Synced from YuhshiWorld/yuhshi-icons by scripts/sync-brand.py.",
+  "description": "YuhShi logo, emblem and wordmark masters (Master Blueprint 16.15) with the rule that picks the right one for each place and size. Synced from YuhshiWorld/yuhshi-icons by scripts/sync-brand.py.",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -16,7 +16,7 @@
     "typescript": "^7.0.2",
     "vitest": "5.1.2"
   },
-  "yuhshiIconsCommit": "2bbebbad93030c645efbd5151d9a3a1960004f5c",
+  "yuhshiIconsCommit": "44c1769a74f3b70ef30daa73435ea519b63b9d05",
   "exports": {
     ".": "./src/index.ts",
     "./svg/logo-light": "./src/svg/logo-light.ts",

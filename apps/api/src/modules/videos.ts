@@ -6,7 +6,7 @@ import { decidePhoto } from './photos';
 
 /**
  * The video check (L27; Create and Save Framework "Video check"). A video turn is stored as a clean copy and
- * stays Checking until frames sampled from it (one a second and every scene change) have each passed Yuhshi's
+ * stays Checking until frames sampled from it (one a second and every scene change) have each passed YuhShi's
  * own image scan, with the same labels and decisions as photos: any frame refused refuses the video, any frame
  * held holds it, a child-safety match is escalated and kept only as evidence. The other person never sees a
  * video before it is shown. When the scan service is busy or down the video simply stays Checking and is
@@ -61,7 +61,7 @@ async function checkOne(ctx: AppContext, scanner: ImageScanner, row: Row): Promi
 }
 
 /**
- * Every sampled frame of a video through Yuhshi's own image scan, stopping at the first refusal or child-safety
+ * Every sampled frame of a video through YuhShi's own image scan, stopping at the first refusal or child-safety
  * match. Returns the labels found, or null when it must be tried again later (scan down, file unreadable).
  */
 export async function scanVideo(scanner: ImageScanner, bytes: Uint8Array, type: VideoType, size: { width: number; height: number }): Promise<ImageLabel[] | null> {

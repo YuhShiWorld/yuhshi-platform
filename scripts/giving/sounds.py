@@ -1,4 +1,4 @@
-"""Yuhshi sound family: the sonic stamp and one gift sound per collection (approved 2026-12-01).
+"""YuhShi sound family: the sonic stamp and one gift sound per collection (approved 2026-12-01).
 
 Run from the repo root: python3 scripts/giving/sounds.py [out-dir]   (needs numpy and ffmpeg)
 Writes AAC (.m4a) and Opus (.ogg) files; the WAV masters are identical on every run,
@@ -6,7 +6,7 @@ while AAC and Opus bytes may differ by ffmpeg version. Changing a sound needs th
 
 Every sound is built from the same two parts: a soft passport-stamp thump and a
 warm two-note chime a fifth apart (E and B). Collections vary the chime, never
-the stamp, so all of them are heard as Yuhshi. Peak level -3 dBFS, no sound
+the stamp, so all of them are heard as YuhShi. Peak level -3 dBFS, no sound
 longer than 2.5 s (tails included), gentle fade so nothing clicks.
 """
 import numpy as np, wave, os, subprocess, sys, tempfile

@@ -1,4 +1,4 @@
-/** A device and a Yuhshi API that live in memory, so the whole app can be driven in tests. */
+/** A device and a YuhShi API that live in memory, so the whole app can be driven in tests. */
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { MemoryStore } from '@yuhshi/sync';
 import type { Platform, PrefName } from '../src/platform';
@@ -102,6 +102,10 @@ export interface FakeApi {
   frozen: boolean;
   /** The two-step check (2FA) is on for the account: sign-ins without the trusted-device note get a ticket. */
   twoStepOn: boolean;
+  /** Home's data: passport stamps, YuhShis and the people kept up with. */
+  stamps: Array<{ country: string; kind: string; awardedAt: string }>;
+  exchanges: unknown[];
+  keeping: Array<{ userId: string; displayName: string | null; username: string | null }>;
 }
 
 export function fakeApi(): FakeApi {
@@ -115,6 +119,9 @@ export function fakeApi(): FakeApi {
     newAccount: false,
     confirmed: false,
     twoStepOn: false,
+    stamps: [],
+    exchanges: [],
+    keeping: [],
     frozen: false,
     security: {
       email: { masked: 'a***@e***.com' },
@@ -189,7 +196,7 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/me/two-step/app/start') {
         if (!api.confirmed) return json(403, { ok: false, code: 'confirmNeeded', message: "Confirm it's you first." });
-        return json(200, { ok: true, secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Yuhshi:%40ama?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Yuhshi' });
+        return json(200, { ok: true, secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/YuhShi:%40ama?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=YuhShi' });
       }
       if (p === '/v1/me/two-step/app/finish') {
         if (body.code !== '654321') return json(400, { ok: false, code: 'invalid', field: 'code', message: "That code didn't work." });
@@ -211,6 +218,9 @@ export function fakeApi(): FakeApi {
         api.security = { ...api.security, phone: { last2: '78' }, missing: [], moneyReady: true, fixes: (api.security.fixes as string[]).filter((f) => f !== 'add-phone') };
         return json(200, { ok: true });
       }
+      if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
+      if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
+      if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (p === '/v1/ops') {
         const ops = body.ops as Array<{ opId: string; type: string }>;

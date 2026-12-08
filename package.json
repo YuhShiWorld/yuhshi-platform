@@ -2,7 +2,7 @@
   "name": "yuhshi",
   "private": true,
   "version": "0.1.0",
-  "description": "Yuhshi monorepo — The world, person to person.",
+  "description": "YuhShi monorepo — The world, person to person.",
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "build": "pnpm -r build",

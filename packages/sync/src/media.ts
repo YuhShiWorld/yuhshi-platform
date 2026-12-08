@@ -37,7 +37,7 @@ export const MEDIA_WORDS = {
 /**
  * The media list for yuh_media (W2): photos, voice and video from exchanges and chats, kept small.
  * Deleted after 90 days unless both people saved it (G9). When space runs out, the oldest media already on
- * Yuhshi's servers makes room; media still waiting to upload never does.
+ * YuhShi's servers makes room; media still waiting to upload never does.
  */
 export class MediaCache {
   constructor(
@@ -92,7 +92,7 @@ export class MediaCache {
     if (m) await this.store.put('media', id, { ...m, savedByBoth: true });
   }
 
-  /** Makes room by removing the least recently opened media that is already safely on Yuhshi's servers. */
+  /** Makes room by removing the least recently opened media that is already safely on YuhShi's servers. */
   async clearSpace(bytes: number): Promise<number> {
     const candidates = (await this.everything()).filter((m) => !m.pendingUpload).sort((a, b) => (a.lastOpenedAt < b.lastOpenedAt ? -1 : 1));
     let freed = 0;

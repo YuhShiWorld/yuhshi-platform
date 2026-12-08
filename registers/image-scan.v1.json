@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "source": "Master Blueprint L26 and the Yuhshi Image Upload Criteria Framework (https://claude.ai/artifact/U7jNHVoKmig72JmHmmAX23), checks 4 to 9. Owner rule 2026-12-01: Yuhshi scans every picture itself; nothing is sent to an outside service. Server only: read through @yuhshi/registers/scan, never in the app's download.",
-  "where": "Yuhshi's own API servers (packages/scan). Pictures, text read from them and their fingerprints never leave Yuhshi.",
+  "source": "Master Blueprint L26 and the YuhShi Image Upload Criteria Framework (https://claude.ai/artifact/U7jNHVoKmig72JmHmmAX23), checks 4 to 9. Owner rule 2026-12-01: YuhShi scans every picture itself; nothing is sent to an outside service. Server only: read through @yuhshi/registers/scan, never in the app's download.",
+  "where": "YuhShi's own API servers (packages/scan). Pictures, text read from them and their fingerprints never leave YuhShi.",
   "rebuild": {
     "what": "Every accepted picture is decoded to pixels, turned upright and rebuilt as a fresh WebP at each kept size; nothing from the uploaded file is carried over. The upload itself is never stored, except as evidence where the law requires.",
     "format": "image/webp",
@@ -60,7 +60,7 @@
   },
   "brand": {
     "label": "brand",
-    "what": "Pictures that copy Yuhshi's emblem or logo are held for a person, so nobody looks like an official Yuhshi account.",
+    "what": "Pictures that copy YuhShi's emblem or logo are held for a person, so nobody looks like an official YuhShi account.",
     "pdqMaxDistance": 31,
     "fingerprints": [
       "30b8346c3c580c4ccc18c72ef33f330f3bcf13cf30cf4c678e437393f3309e38",
@@ -100,7 +100,7 @@
     ]
   },
   "timeoutMs": 8000,
-  "retry": "Pictures left Checking are scanned again every minute until Yuhshi's scan service answers.",
+  "retry": "Pictures left Checking are scanned again every minute until YuhShi's scan service answers.",
   "awaiting": {
     "gore": "open model to choose and evaluate (W5.2)",
     "violence": "open model to choose and evaluate (W5.2)",

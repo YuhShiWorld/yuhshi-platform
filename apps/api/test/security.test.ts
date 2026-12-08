@@ -291,7 +291,7 @@ describe("Can't sign in?", () => {
       await confirmWithPassword(f.sessionToken);
       await app.inject({ method: 'POST', url: `/v1/me/recovery-asks/${asks[0].id}`, headers: auth(f.sessionToken), payload: { decision: 'approve' } });
     }
-    expect(mail.outbox.some((m) => m.to === 'ama@example.com' && /getting back into your Yuhshi account/.test(m.subject))).toBe(true);
+    expect(mail.outbox.some((m) => m.to === 'ama@example.com' && /getting back into your YuhShi account/.test(m.subject))).toBe(true);
     const early = await app.inject({ method: 'POST', url: '/v1/recover/finish', payload: { id: asked.id, secret: asked.secret } });
     expect(early.statusCode).toBe(403);
     later(24);

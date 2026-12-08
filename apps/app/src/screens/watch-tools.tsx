@@ -3,13 +3,13 @@
  * Even volume, picture in picture, lock), the radial quick actions with a list alternative, and the ambient glow
  * around the video. Every control is a labelled button; nothing is gesture-only.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
 import { isPictureInPictureSupported } from 'expo-video';
-import { brand, cinema, gradients, parts, radius, space, toCssGradient } from '@yuhshi/tokens';
-import { Button, GlassButton, Icon, Text, useSpacing, type IconName } from '@yuhshi/ui';
+import { brand, gradients, neutral, parts, radius, space, toCssGradient } from '@yuhshi/tokens';
+import { Button, GlassButton, Icon, Text, useCinema, useSpacing, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
@@ -46,6 +46,7 @@ const clock = (s: number) => {
  * picture and lock.
  */
 export function ControlsPanel({ handle, solid, onClose, onLock, captions = 'none' }: { handle: Handle; solid: boolean; onClose: () => void; onLock: () => void; captions?: 'none' | 'one' | 'two' }) {
+  const cinema = useCinema();
   const { w, prefs, setPrefs } = useApp();
   const insets = useSafeAreaInsets();
   const { edge } = useSpacing();
@@ -120,8 +121,72 @@ export function ControlsPanel({ handle, solid, onClose, onLock, captions = 'none
 }
 
 function GlyphIcon({ name }: { name: IconName }) {
-  // The play and pause glyph on the gradient button: white, larger than a rail icon.
-  return <Icon name={name} color={cinema.ink} size={32} />;
+  const cinema = useCinema();
+  // The play and pause glyph on the gradient button: white in both themes (the gradient is the same), larger than a
+  // rail icon.
+  void cinema;
+  return <Icon name={name} color={neutral.white} size={32} />;
+}
+
+/**
+ * The controls circle (owner, 2026-12-03), opened by pressing and holding the middle of the video: pause or play in
+ * the middle, −10 s on the left and +10 s on the right, and speed, sound, Even volume, captions, small player and
+ * lock around it. Where a circle can't fit (small screens, large text) the same controls open as the panel list.
+ */
+export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none' }: { handle: Handle; solid: boolean; onClose: () => void; onLock: () => void; captions?: 'none' | 'one' | 'two' }) {
+  const cinema = useCinema();
+  const { w, prefs, setPrefs } = useApp();
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const s = usePlayerState(handle);
+  const p = handle.player;
+  if (box && !radialFits(box.width, box.height)) return <ControlsPanel handle={handle} solid={solid} onClose={onClose} onLock={onLock} captions={captions} />;
+  const pip = Platform.OS === 'web' ? typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && (document as { pictureInPictureEnabled?: boolean }).pictureInPictureEnabled === true : isPictureInPictureSupported();
+  const nextSpeed = SPEEDS[(SPEEDS.indexOf(s.rate as (typeof SPEEDS)[number]) + 1) % SPEEDS.length] ?? 1;
+  type Item = { key: string; angle: number; el: ReactElement };
+  const items: Item[] = [
+    { key: 'back10', angle: 180, el: <GlassButton icon="skip-back" solid={solid} label={w.t('video.controls.back10')} accessibilityLabel={w.t('video.controls.back10Long')} onPress={() => p.seekBy(-10)} testID="video-back10" /> },
+    { key: 'fwd10', angle: 0, el: <GlassButton icon="skip-forward" solid={solid} label={w.t('video.controls.fwd10')} accessibilityLabel={w.t('video.controls.fwd10Long')} onPress={() => p.seekBy(10)} testID="video-fwd10" /> },
+    { key: 'speed', angle: -135, el: <GlassButton icon="speed" solid={solid} label={`${s.rate}×`} accessibilityLabel={w.t('video.controls.speedValue', { n: String(nextSpeed) })} onPress={() => { p.preservesPitch = true; p.playbackRate = nextSpeed; }} testID="video-speed-next" /> },
+    { key: 'sound', angle: -90, el: <GlassButton icon={s.muted ? 'sound-off' : 'sound'} solid={solid} selected={!s.muted} label={s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn')} accessibilityLabel={s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff')} onPress={() => { p.muted = !s.muted; }} testID="video-sound" /> },
+    { key: 'even', angle: -45, el: <GlassButton icon="settings" solid={solid} selected={prefs.evenVolume} label={w.t('video.evenVolume')} accessibilityLabel={w.t('video.evenVolumeSwitch')} onPress={() => setPrefs({ evenVolume: !prefs.evenVolume })} testID="video-even" /> },
+    { key: 'lock', angle: 90, el: <GlassButton icon="lock" solid={solid} label={w.t('video.controls.lock')} accessibilityLabel={w.t('video.controls.lockLong')} onPress={onLock} testID="video-lock" /> },
+    ...(captions !== 'none' ? [{ key: 'captions', angle: 135, el: <GlassButton icon="captions" solid={solid} selected={prefs.captions} label={w.t('captions.short')} accessibilityLabel={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-switch" /> }] : []),
+    ...(pip ? [{ key: 'pip', angle: 45, el: <GlassButton icon="picture-in-picture" solid={solid} label={w.t('video.controls.pip')} accessibilityLabel={w.t('video.controls.pipLong')} onPress={() => void handle.view?.startPictureInPicture().catch(() => undefined)} testID="video-pip" /> }] : []),
+  ];
+  const size = parts.rail.button;
+  const cell = size * 2;
+  return (
+    <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-controls" accessibilityViewIsModal onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+      <Pressable accessibilityRole="button" accessibilityLabel={w.t('viewer.circleClose')} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.veil }} testID="video-controls-close" />
+      {box ? (() => {
+        const r = Math.max(112, Math.min(160, Math.min(box.width, box.height) * 0.34));
+        const cx = box.width / 2;
+        const cy = box.height / 2;
+        return (
+          <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')}>
+            <View pointerEvents="none" style={[{ position: 'absolute', left: cx - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: solid ? cinema.glassSolid : cinema.glass }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]} />
+            {items.map((it) => {
+              const a = (it.angle * Math.PI) / 180;
+              return (
+                <View key={it.key} style={{ position: 'absolute', left: cx + r * Math.cos(a) - cell / 2, top: cy + r * Math.sin(a) - size / 2 - space.sm, width: cell, alignItems: 'center' }}>
+                  {it.el}
+                </View>
+              );
+            })}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.playing ? w.t('video.controls.pause') : w.t('video.controls.play')}
+              onPress={() => (s.playing ? p.pause() : p.play())}
+              testID="video-playpause"
+              style={[{ position: 'absolute', left: cx - space.xxxl, top: cy - space.xxxl, width: space.xxxl * 2, height: space.xxxl * 2, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.spirit }, Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature), boxShadow: `0 0 48px 8px ${cinema.glow}` } as object) : null]}
+            >
+              <GlyphIcon name={s.playing ? 'pause' : 'play'} />
+            </Pressable>
+          </View>
+        );
+      })() : null}
+    </View>
+  );
 }
 
 export type RadialAction = { key: string; icon: IconName; label: string; onPress: () => void; danger?: boolean };
@@ -131,6 +196,7 @@ export type RadialAction = { key: string; icon: IconName; label: string; onPress
  * the radial gives way to that list where there is no room for a circle (small screens, large text).
  */
 export function RadialMenu({ actions, solid, onList, onClose }: { actions: RadialAction[]; solid: boolean; onList: () => void; onClose: () => void }) {
+  const cinema = useCinema();
   const { w } = useApp();
   const { width, height } = useWindowDimensions();
   const r = Math.max(104, Math.min(150, Math.min(width, height) * 0.32));
@@ -189,7 +255,7 @@ export function AmbientGlow({ id, on }: { id: string; on: boolean }) {
           b += d[i + 2]!;
         }
         const n = d.length / 4;
-        // Halfway toward Spirit (#5141D7), so the glow always stays within Yuhshi's colours.
+        // Halfway toward Spirit (#5141D7), so the glow always stays within YuhShi's colours.
         setRgb([Math.round((r / n + 0x51) / 2), Math.round((g / n + 0x41) / 2), Math.round((b / n + 0xd7) / 2)]);
       } catch {
         clearInterval(t);

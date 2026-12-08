@@ -13,7 +13,7 @@ describe('provider layer test partners', () => {
   });
   it('payments are idempotent by key and count only once confirmed', async () => {
     const p = new TestPaymentsProvider();
-    const input = { idempotencyKey: 'op_1', amount: { minor: 799, currency: 'USD' }, description: 'Yuhshi Plus', country: 'NG', returnUrl: 'https://yuhshi.com' };
+    const input = { idempotencyKey: 'op_1', amount: { minor: 799, currency: 'USD' }, description: 'YuhShi Plus', country: 'NG', returnUrl: 'https://yuhshi.com' };
     const a = await p.createIntent(input);
     const b = await p.createIntent(input);
     expect(b.ref).toBe(a.ref);

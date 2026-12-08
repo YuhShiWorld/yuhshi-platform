@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "YuhReach: Yuhshi Search Visibility Framework, registers; Placeholder and Footer Framework",
+ "source": "YuhReach: YuhShi Search Visibility Framework, registers; Placeholder and Footer Framework",
  "items": [
   {
    "id": "exchanges",
@@ -70,7 +70,7 @@
   },
   {
    "id": "yuhshi-day",
-   "label": "Yuhshi Day",
+   "label": "YuhShi Day",
    "kind": "feature",
    "page": "yuhshi-day"
   },
@@ -232,31 +232,31 @@
   },
   {
    "id": "yuhshi-solo",
-   "name": "Yuhshi Solo",
+   "name": "YuhShi Solo",
    "kind": "plan",
    "page": "yuhshi-solo"
   },
   {
    "id": "yuhshi-home",
-   "name": "Yuhshi Home",
+   "name": "YuhShi Home",
    "kind": "plan",
    "page": "yuhshi-home"
   },
   {
    "id": "yuhshi-org",
-   "name": "Yuhshi Org",
+   "name": "YuhShi Org",
    "kind": "plan",
    "page": "yuhshi-org"
   },
   {
    "id": "yuhshi-addon",
-   "name": "Yuhshi Addon",
+   "name": "YuhShi Addon",
    "kind": "plan",
    "page": "yuhshi-addon"
   },
   {
    "id": "yuhshi-lite",
-   "name": "Yuhshi Lite",
+   "name": "YuhShi Lite",
    "kind": "plan",
    "page": "yuhshi-lite"
   },
@@ -430,7 +430,7 @@
   },
   {
    "id": "a-yuhshi",
-   "name": "a Yuhshi",
+   "name": "a YuhShi",
    "kind": "signature",
    "page": "exchanges"
   },

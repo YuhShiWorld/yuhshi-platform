@@ -6,7 +6,7 @@ import { fail, type AppContext } from '../server';
 
 /**
  * The age check before first contact (Master Blueprint L4, S2). One highly effective check through a
- * licensed partner, paid by Yuhshi. Only adult yes, method and date are kept. Until it passes, no
+ * licensed partner, paid by YuhShi. Only adult yes, method and date are kept. Until it passes, no
  * match, exchange or message can start (see the sync gate).
  */
 export function ageModule(ctx: AppContext) {
@@ -69,7 +69,7 @@ export function ageModule(ctx: AppContext) {
       // Nothing is kept about a check that did not pass: no record that someone may be under 18 (L4, privacy).
       await ctx.db.query('DELETE FROM age_checks WHERE id = $1', [req.params.id]);
       if (outcome === 'not-adult') {
-        return reply.send({ ok: true, passed: false, status: 'not-passed', message: 'We could not confirm you are 18 or over. Yuhshi is for adults only, so meeting and messaging people stays closed.' });
+        return reply.send({ ok: true, passed: false, status: 'not-passed', message: 'We could not confirm you are 18 or over. YuhShi is for adults only, so meeting and messaging people stays closed.' });
       }
       return reply.send({ ok: true, passed: false, status: 'failed', message: 'The check did not finish. You can try again or choose another option.' });
     });

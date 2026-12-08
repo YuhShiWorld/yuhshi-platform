@@ -3,7 +3,7 @@ import { africasTalkingText, incodeIdentity, infobipText, namesMatch, smileIdent
 
 type Call = { url: string; method: string; headers: Record<string, string>; body?: string };
 
-/** A fake partner: answers each call in turn and remembers what Yuhshi sent. */
+/** A fake partner: answers each call in turn and remembers what YuhShi sent. */
 function partner(answers: Array<{ status?: number; json: unknown }>) {
   const calls: Call[] = [];
   const fetch = async (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
@@ -16,7 +16,7 @@ function partner(answers: Array<{ status?: number; json: unknown }>) {
 }
 
 describe('text-message partners (Sign-Up and Sign-In Framework, decision B)', () => {
-  const msg = { to: '+2348031234567', text: '123456 is your Yuhshi code to sign in to Yuhshi.', purpose: 'sign-in-code' as const };
+  const msg = { to: '+2348031234567', text: '123456 is your YuhShi code to sign in to YuhShi.', purpose: 'sign-in-code' as const };
 
   it('Infobip: one message to its own address with the App key, number without the plus', async () => {
     const p = partner([{ json: { messages: [{ messageId: 'ib-1', status: { groupName: 'PENDING' } }] } }]);

@@ -19,7 +19,7 @@ export const errorCodes = {
   notFound: { status: 404, retryable: false },
   conflict: { status: 409, retryable: false },
   rateLimited: { status: 429, retryable: true },
-  /** Yuhshi has not opened in this country yet: show the pledge, never a dead end. */
+  /** YuhShi has not opened in this country yet: show the pledge, never a dead end. */
   notOpenYet: { status: 403, retryable: false },
   /** The law (for example sanctions, G4) does not allow this here; neutral wording only. */
   unavailableByLaw: { status: 451, retryable: false },

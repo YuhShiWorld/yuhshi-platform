@@ -1,6 +1,6 @@
 /**
  * Your names (L19): the real name, private to its owner and used only where law or payments require it, and the
- * name people see. Checked on the device first with the same rules as the server, then saved by Yuhshi.
+ * name people see. Checked on the device first with the same rules as the server, then saved by YuhShi.
  */
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';

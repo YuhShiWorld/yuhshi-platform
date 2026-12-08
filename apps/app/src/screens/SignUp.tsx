@@ -46,7 +46,7 @@ export function SignUp() {
   const [under18, setUnder18] = useState(false);
 
   useEffect(() => {
-    platform.setTitle(`${w.t('signUp.title')} · Yuhshi`);
+    platform.setTitle(`${w.t('signUp.title')} · YuhShi`);
     void session.api.get<{ email: unknown; phone: unknown }>('/v1/me/security').then((r) => {
       if (r.ok) setHasEmail(Boolean(r.data.email));
     });
@@ -164,7 +164,7 @@ export function SignUp() {
     setBusy(false);
     if (r.ok) {
       await session.refreshMe();
-      platform.location.replace('/world');
+      platform.location.replace('/discover'); // Signing up lands on Watch, playing (owner, 2026-12-03).
       return;
     }
     failed(r);
@@ -334,7 +334,7 @@ export function SignUp() {
                 <Button
                   variant="secondary"
                   label={w.t('codes.copy')}
-                  onPress={() => void navigator.clipboard.writeText([`Yuhshi recovery code: ${codes.recoveryCode}`, 'Backup codes:', ...codes.backupCodes].join('\n')).catch(() => undefined)}
+                  onPress={() => void navigator.clipboard.writeText([`YuhShi recovery code: ${codes.recoveryCode}`, 'Backup codes:', ...codes.backupCodes].join('\n')).catch(() => undefined)}
                   testID="codes-copy"
                 />
               ) : null}

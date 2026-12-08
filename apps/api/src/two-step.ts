@@ -82,8 +82,8 @@ export function totpStep(secret: string, code: string, now: Date, lastStep: numb
 
 /** The address an authenticator app reads from the QR code. */
 export function otpauthUri(secret: string, account: string): string {
-  const label = encodeURIComponent(`Yuhshi:${account}`);
-  return `otpauth://totp/${label}?secret=${secret}&issuer=Yuhshi&algorithm=SHA1&digits=${TWO_STEP.totp.digits}&period=${TWO_STEP.totp.periodSeconds}`;
+  const label = encodeURIComponent(`YuhShi:${account}`);
+  return `otpauth://totp/${label}?secret=${secret}&issuer=YuhShi&algorithm=SHA1&digits=${TWO_STEP.totp.digits}&period=${TWO_STEP.totp.periodSeconds}`;
 }
 
 export interface TwoStepWays {

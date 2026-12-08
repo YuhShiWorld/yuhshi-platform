@@ -24,7 +24,7 @@ export default async function PrivacyChoices({ params }: { params: Promise<{ lan
   return (
     <PublicPage pageId="privacy-choices" lang={lang} title="Your privacy choices">
       <p className="lead">
-        This website keeps nothing on your device, so there is nothing to switch off here. In the Yuhshi app you decide what stays on your
+        This website keeps nothing on your device, so there is nothing to switch off here. In the YuhShi app you decide what stays on your
         phone or browser, at any time, in Profile, then Settings, then Storage and privacy choices.
       </p>
       <p>
@@ -62,7 +62,7 @@ export default async function PrivacyChoices({ params }: { params: Promise<{ lan
         ))}
       </ul>
       <p>
-        Nothing Yuhshi keeps is used to track you or show ads, so there is no consent switch today. If Yuhshi ever adds something optional, it
+        Nothing YuhShi keeps is used to track you or show ads, so there is no consent switch today. If YuhShi ever adds something optional, it
         stays off until you switch it on, and Global Privacy Control counts as No. The full list is on the{' '}
         <a href={href('cookies', lang)}>Cookies</a> page.
       </p>

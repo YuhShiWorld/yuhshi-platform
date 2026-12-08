@@ -4,7 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ThemeProvider, useTheme } from '@yuhshi/ui';
+import { useCinema } from '@yuhshi/ui';
 
 let put: ((n: ReactNode | null) => void) | null = null;
 
@@ -18,15 +18,13 @@ export function StageHost({ onOpen }: { onOpen?: (open: boolean) => void }) {
     };
   }, []);
   useEffect(() => onOpen?.(open), [open, onOpen]);
-  const { rtl } = useTheme();
+  const cinema = useCinema();
   if (!open) return null;
-  // The stage is always cinematic: the dark theme inside it, whatever the app's theme, so every part keeps contrast.
+  // The stage follows the person's theme (owner, 2026-12-03): light viewing colours in light, dark in dark.
   return (
-    <ThemeProvider preference="dark" direction={rtl ? 'rtl' : 'ltr'}>
-      <View style={StyleSheet.absoluteFill} testID="stage">
-        {node}
-      </View>
-    </ThemeProvider>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: cinema.background }]} testID="stage">
+      {node}
+    </View>
   );
 }
 

@@ -5,10 +5,10 @@ import { aspects } from '@yuhshi/brand';
 import { themes } from '@yuhshi/tokens';
 
 /**
- * The Yuhshi mark on anything saved or shared out of Yuhshi (L27, L22; owner 2026-12-02): the full official logo
+ * The YuhShi mark on anything saved or shared out of YuhShi (L27, L22; owner 2026-12-02): the full official logo
  * (emblem and wordmark, never the emblem alone), in its light or dark version for the picture under it, never
  * mirrored. Photos carry it in a corner with the creator's @username, plus a faint full logo across the middle so
- * cropping the corner off never removes Yuhshi. Same layout on the web and on phones.
+ * cropping the corner off never removes YuhShi. Same layout on the web and on phones.
  */
 const M = create.mark;
 export type Corner = (typeof M.corners)[number];

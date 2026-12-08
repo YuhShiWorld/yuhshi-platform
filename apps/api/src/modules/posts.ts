@@ -9,7 +9,7 @@ import { captionWords, cleanCaptions, lengthProblem, video, videoFormat, type Ca
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { intake, videoType, type Loudness, type VideoType } from '../video';
+import { intake, stillFrame, videoType, type Loudness, type VideoType } from '../video';
 import { playbackGainDb } from '@yuhshi/loudness';
 import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
@@ -22,7 +22,7 @@ import { scanVideo } from './videos';
  * sets that end, Keep up with, private reactions and comments. Every setting is read from registers/video.v1.json.
  *
  * A video is sent as files first (the copies made on the phone), read and cleaned on the server, then posted with
- * a `video.submitted` change. It stays Submitted until each copy's frames have passed Yuhshi's own image scan and,
+ * a `video.submitted` change. It stays Submitted until each copy's frames have passed YuhShi's own image scan and,
  * for a new account's first 3 videos to Everyone and anything a check holds, a person has looked at it. Titles,
  * descriptions, comments and reactions stay with the video under its rules: the permanent log keeps only that
  * something happened. Keep up with and reactions are logged in the person's own stream, so a creator never reads
@@ -33,7 +33,7 @@ type Op = { type: string; subject: string; payload: Record<string, unknown>; opI
 type Visibility = 'everyone' | 'connected' | 'only-me';
 type CommentSetting = 'everyone' | 'connected' | 'off';
 type Copy = { key: string; bytes: number; width: number; height: number; type: VideoType };
-type Copies = { main: Copy; small?: Copy };
+type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
 type Post = {
   id: string;
   owner_id: string;
@@ -91,7 +91,7 @@ function captionsFrom(input: unknown, seconds: number): { captions: Captions | n
   if (input === undefined || input === null) return { captions: null };
   const r = cleanCaptions(input, seconds);
   if (!r.ok) return { problem: CAPTION_WORDS[r.problem] };
-  if (offPlatform(captionWords(r.captions))) return { problem: 'Captions can’t share phone numbers, addresses, other apps or payment details. People meet you on Yuhshi.' };
+  if (offPlatform(captionWords(r.captions))) return { problem: 'Captions can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.' };
   return { captions: r.captions };
 }
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
@@ -128,7 +128,7 @@ async function removeVideo(tx: Tx, v: Post, now: Date, rule: string, reason: str
 }
 
 async function dropFiles(ctx: AppContext, copies: Copies) {
-  for (const c of [copies.main, copies.small]) if (c) await ctx.files.remove(c.key);
+  for (const c of [copies.main, copies.small, copies.still]) if (c) await ctx.files.remove(c.key);
 }
 
 /**
@@ -154,7 +154,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const description = typeof payload.description === 'string' ? payload.description.trim() : '';
     if ([...title].length > P.titleMaxChars) return no('invalid', `Keep the title under ${P.titleMaxChars} characters.`);
     if ([...description].length > P.descriptionMaxChars) return no('invalid', `Keep the description under ${P.descriptionMaxChars} characters.`);
-    if (offPlatform(`${title}\n${description}`)) return no('invalid', 'Titles and descriptions can’t share phone numbers, addresses, other apps or payment details. People meet you on Yuhshi.');
+    if (offPlatform(`${title}\n${description}`)) return no('invalid', 'Titles and descriptions can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.');
     const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
     if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
     type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number; loudness: Loudness | null };
@@ -171,7 +171,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const cap = captionsFrom(payload.captions, main.seconds);
     if ('problem' in cap) return no('invalid', cap.problem);
     const copy = (u: Up): Copy => ({ key: u.storage_key, bytes: Number(u.bytes), width: u.width, height: u.height, type: u.content_type });
-    const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}) };
+    // The still made when the main copy was sent (if it could be made) goes with the post and is removed with it.
+    const still = await ctx.files.get(`${main.storage_key}.still`);
+    const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length } } : {}) };
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     await tx.query(
       `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable)
@@ -182,12 +184,13 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     return { payload: { format, visibility } };
   }
 
-  // Share Out (L22): only the creator's own video, once it has passed the checks. Only the platform, shape and
-  // number of parts are kept; never where it went or who saw it.
+  // Share Out (L22): the creator's own video, or someone else's that they let people save (owner, 2026-12-03), once
+  // it has passed the checks. Only the platform, shape and number of parts are kept; never where it went or who saw it.
   if (type === 'video.shared_out') {
     const v = await postFor(tx, subject);
-    if (!v || v.owner_id !== userId || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
-    if (v.status !== 'posted') return no('forbidden', 'You can share this video once Yuhshi’s checks are done.');
+    if (!v || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
+    if (v.owner_id !== userId && !v.saveable) return no('forbidden', 'The creator keeps this video in YuhShi, so it can’t be shared out.');
+    if (v.status !== 'posted') return no('forbidden', 'You can share this video once YuhShi’s checks are done.');
     const platform = platformById(String(payload.platform ?? ''));
     if (!platform) return no('invalid', 'Choose where to share it.');
     const parts = Number(payload.parts);
@@ -202,7 +205,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       // Gone for everyone: files, comments, reactions and anyone's history of it; downloads go at their next sync.
       await dropFiles(ctx, v.copies);
       await tx.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL, captions = NULL WHERE id = $1", [v.id, now.toISOString()]);
-      for (const t of ['video_comments', 'video_reactions', 'video_views']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
+      for (const t of ['video_comments', 'video_reactions', 'video_views', 'video_saves']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
       await tx.query('DELETE FROM video_hidden WHERE target = $1', [v.id]);
       return { payload: {} };
     }
@@ -239,7 +242,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!words) return no('invalid', 'Write a comment first.');
     if ([...words].length > P.commentMaxChars) return no('invalid', `Keep comments under ${P.commentMaxChars} characters.`);
     // Comments never open a private conversation (no unsolicited DMs): no numbers, addresses, other apps or payment details.
-    if (offPlatform(words)) return no('invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. To talk, start a Yuhshi.');
+    if (offPlatform(words)) return no('invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. To talk, start a YuhShi.');
     const status = !own && v.hold_comments ? 'waiting' : 'shown';
     await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at) VALUES ($1, $2, $3, $4, $5, $6)', [subject, v.id, userId, words, status, now.toISOString()]);
     return { payload: { video: v.id } };
@@ -262,7 +265,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
 let running = false;
 
 /**
- * The video post check: each copy's frames through Yuhshi's own image scan, then posted, held for a person, or
+ * The video post check: each copy's frames through YuhShi's own image scan, then posted, held for a person, or
  * removed. Also clears files sent but never posted, and removed videos' files once the time to ask for a look again
  * has passed.
  */
@@ -279,6 +282,7 @@ export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: numbe
     const stale = await ctx.db.query<{ id: string; storage_key: string }>('SELECT id, storage_key FROM video_uploads WHERE used_by IS NULL AND created_at < $1 LIMIT 200', [new Date(now.getTime() - P.uploadsClearedHours * 3600_000).toISOString()]);
     for (const u of stale) {
       await ctx.files.remove(u.storage_key);
+      await ctx.files.remove(`${u.storage_key}.still`);
       await ctx.db.query('DELETE FROM video_uploads WHERE id = $1', [u.id]);
     }
     const expired = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'removed' AND removed_at < $1 LIMIT 200", [new Date(now.getTime() - P.removedKeptDaysForALookAgain * DAY).toISOString()]);
@@ -374,6 +378,8 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     creator: creator ?? null,
     // Sizes let the app say how much data a video uses before it plays (Data Saver).
     copies: { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null },
+    // Data Saver shows this still (a few KB) before the video plays.
+    still: v.copies.still ? { bytes: v.copies.still.bytes } : null,
     comments: v.comments,
     openToRequests: v.open_to_requests,
     // Even volume: the turn-down every player applies, and the moment-to-moment levels for Even volume (never on music).
@@ -428,6 +434,10 @@ export function postsModule(ctx: AppContext) {
       const id = newId('file', now.getTime());
       const key = `videos/${userId}/${id}`;
       await ctx.files.put(key, seen.clean, type);
+      if (copy === 'main') {
+        const still = await stillFrame(seen.clean, type, seen.info);
+        if (still) await ctx.files.put(`${key}.still`, still, 'image/jpeg');
+      }
       await ctx.db.query(
         'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
         [id, userId, format, copy, key, type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString(), seen.loudness ? JSON.stringify(seen.loudness) : null],
@@ -448,17 +458,30 @@ export function postsModule(ctx: AppContext) {
       return sendVideo(req, reply, file);
     });
 
+    // The still before a Data Saver tap: the same people who may watch, nothing else.
+    app.get<{ Params: { id: string } }>('/v1/videos/:id/still', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.status === 'removed' || !v.copies.still || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
+      const file = await ctx.files.get(v.copies.still.key);
+      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      return reply.header('content-type', 'image/jpeg').header('cache-control', 'private, max-age=86400').header('x-content-type-options', 'nosniff').send(Buffer.from(file.bytes));
+    });
+
     // Save to phone (registers/video.v1.json saveToPhone): the creator's own video, or one its creator lets people
-    // save, for the phone to paint with the Yuhshi mark. Never for blocked people, removed videos or anyone who may
+    // save, for the phone to paint with the YuhShi mark. Never for blocked people, removed videos or anyone who may
     // not watch it. Nothing about who saved it is kept.
     app.get<{ Params: { id: string } }>('/v1/videos/:id/save', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
-      if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside Yuhshi.');
+      if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside YuhShi.');
       const file = await ctx.files.get(v.copies.main.key);
       if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      // Counted once per person for the creator's private total; the creator's own saves are not counted.
+      if (v.owner_id !== userId) await ctx.db.query('INSERT INTO video_saves (video_id, user_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [v.id, userId, ctx.now().toISOString()]);
       return sendVideo(req, reply, file);
     });
 
@@ -632,6 +655,12 @@ export function postsModule(ctx: AppContext) {
       const reacts = await ctx.db.query<{ video_id: string; kind: string; n: number }>('SELECT video_id, kind, count(*)::int AS n FROM video_reactions WHERE video_id = ANY($1) GROUP BY video_id, kind', [ids]);
       const waiting = new Map((await ctx.db.query<{ video_id: string; n: number }>("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'waiting' GROUP BY video_id", [ids])).map((r) => [r.video_id, r.n]));
       const me = await people(ctx.db, [userId]);
+      // Creator-only totals under the viewer's icons (owner, 2026-12-08): each from 5, never who, never shown to others.
+      const countBy = async (sql: string) => new Map((await ctx.db.query<{ video_id: string; n: number }>(sql, [ids])).map((r) => [r.video_id, r.n]));
+      const shown = await countBy("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'shown' GROUP BY video_id");
+      const shares = await countBy("SELECT subject AS video_id, count(*)::int AS n FROM events WHERE type = 'video.shared_out' AND subject = ANY($1) GROUP BY subject");
+      const saves = await countBy('SELECT video_id, count(*)::int AS n FROM video_saves WHERE video_id = ANY($1) GROUP BY video_id');
+      const from = (n: number | undefined) => (n !== undefined && n >= FROM ? n : null);
       return reply.send({
         ok: true,
         items: rows.map((v) => {
@@ -648,6 +677,7 @@ export function postsModule(ctx: AppContext) {
             commentsWaiting: waiting.get(v.id) ?? 0,
             // Private totals only from 5, so nobody can be picked out; never who reacted.
             reactions: total >= FROM ? { total, kinds: Object.fromEntries(mine.filter((r) => r.n >= FROM).map((r) => [r.kind, r.n])) } : null,
+            totals: { reactions: from(total), comments: from(shown.get(v.id)), shares: from(shares.get(v.id)), saves: from(saves.get(v.id)) },
           };
         }),
       });

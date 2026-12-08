@@ -13,7 +13,7 @@ export interface AvatarProps {
   /** The person's personal hue (E2). Defaults to Spirit indigo. */
   hue?: string;
   size?: AvatarSize;
-  /** What the person chose to show (L26): a photo the viewer may see, a Yuhshi avatar, or initials. */
+  /** What the person chose to show (L26): a photo the viewer may see, a YuhShi avatar, or initials. */
   picture?: { kind: 'photo'; uri: string; headers?: Record<string, string> } | { kind: 'avatar'; spec: AvatarSpec } | { kind: 'initials' };
   /** Lite: flat avatar, no gloss. */
   lite?: boolean;
@@ -22,7 +22,7 @@ export interface AvatarProps {
 const variantFor = { 32: 'meta.timestamp', 40: 'label.control', 56: 'heading.card', 72: 'heading.section', 96: 'heading.screen', 128: 'heading.screen' } as const;
 
 /**
- * The one picture part for people (Master Blueprint L26): a photo, a Yuhshi avatar or initials on the
+ * The one picture part for people (Master Blueprint L26): a photo, a YuhShi avatar or initials on the
  * person's own hue. Always read as the display name. No ranks, badges, frames or counts.
  */
 export function Avatar({ name, hue = brand.spirit, size = 40, picture, lite = false }: AvatarProps) {

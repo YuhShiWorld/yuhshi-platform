@@ -1,7 +1,7 @@
 # @yuhshi/tokens
 
-The single source of design values for every Yuhshi surface: Android, iOS, web, admin and marketing.
-Source of truth: **Yuhshi Master Blueprint (Consolidated Edition 1.0)**, Parts XV (Typography) and XVI (Color).
+The single source of design values for every YuhShi surface: Android, iOS, web, admin and marketing.
+Source of truth: **YuhShi Master Blueprint (Consolidated Edition 1.0)**, Parts XV (Typography) and XVI (Color).
 Values are locked; changing one needs owner approval.
 
 ## What's inside

@@ -18,7 +18,7 @@ const figtree = localFont({
 
 /**
  * Same-site pages the person is likely to open next are prepared ahead by the browser itself
- * (Navigation Framework L16). Browsers skip this with data saver or low battery; nothing leaves Yuhshi.
+ * (Navigation Framework L16). Browsers skip this with data saver or low battery; nothing leaves YuhShi.
  */
 const speculationRules = JSON.stringify({
   prefetch: [{ source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }] }, eagerness: 'moderate' }],

@@ -1,7 +1,7 @@
 {
   "name": "@yuhshi/ui",
   "version": "0.1.0",
-  "description": "Yuhshi component library for Android, iOS and web (React Native + react-native-web). Built only from @yuhshi/tokens and Yuhshi UI icons.",
+  "description": "YuhShi component library for Android, iOS and web (React Native + react-native-web). Built only from @yuhshi/tokens and YuhShi UI icons.",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",

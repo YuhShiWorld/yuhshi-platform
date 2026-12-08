@@ -1,4 +1,4 @@
-/** W6.1 a Yuhshi end to end: ask, pair, Share, Try, Switch, Connect, stamps, Mutual Yes (registers/exchanges.v1.json). */
+/** W6.1 a YuhShi end to end: ask, pair, Share, Try, Switch, Connect, stamps, Mutual Yes (registers/exchanges.v1.json). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -97,7 +97,7 @@ async function mine(token: string) {
   return (await app.inject({ method: 'GET', url: '/v1/exchanges', headers: auth(token) })).json().exchanges as Array<Record<string, any>>;
 }
 
-describe('a Yuhshi (W6.1)', () => {
+describe('a YuhShi (W6.1)', () => {
   it('pairs two people who both asked, runs the four turns, awards each the other country once, and opens a Mutual Yes', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ana = await member('ana@example.com', 'ana.souza');
@@ -107,7 +107,7 @@ describe('a Yuhshi (W6.1)', () => {
     await inCountry(ama.sessionToken, 'NG');
     await inCountry(ana.sessionToken, 'BR');
     expect(await op(ama.sessionToken, 'exchange.requested', a, { length: 'classic', matching: 'explore-unknown', prompt: 'word' })).toMatchObject({ state: 'delivered' });
-    // Alone, nothing happens: nobody is sent a Yuhshi they did not ask for.
+    // Alone, nothing happens: nobody is sent a YuhShi they did not ask for.
     expect((await app.jobs.pairExchanges()).paired).toBe(0);
     const b = newId('exchange');
     clock = new Date(clock.getTime() + 60_000);

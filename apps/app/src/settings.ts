@@ -15,7 +15,7 @@ export interface Prefs {
   lite: LiteChoice;
   /** Send photos and video on slow connections (off saves data). */
   mediaOnWeak: boolean;
-  /** Video data (L28): Data Saver for anyone who has not chosen. */
+  /** Video data (L28): Balanced for anyone who has not chosen; Data Saver by choice (owner, 2026-12-03). */
   videoQuality: 'data-saver' | 'balanced' | 'high';
   /** Download for later on mobile data too (off: downloads wait for Wi-Fi). */
   downloadsOnMobileData: boolean;
@@ -23,13 +23,17 @@ export interface Prefs {
   evenVolume: boolean;
   /** Which side the player's actions sit on: auto (the end side, mirrored in right-to-left), left or right. */
   playerHand: 'auto' | 'left' | 'right';
-  /** Captions on videos (on by default, since sets start muted). */
+  /** Captions on videos (on by default; off from More while watching or in Settings › Videos). */
   captions: boolean;
   /** Dual captions: a second line in the person's language when the video has one. */
   dualCaptions: boolean;
+  /** The last thing started from the ＋ menu, gently marked next time. */
+  lastStart?: 'yuhshi' | 'go' | 'glints' | 'yarns' | 'lessons' | null;
+  /** The viewer's first-time gesture guide was seen (owner, 2026-12-03). */
+  gestureGuideSeen?: boolean;
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'data-saver', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, dualCaptions: true };
+export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'balanced', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, dualCaptions: true };
 
 export interface DeviceSettings {
   lang: string;

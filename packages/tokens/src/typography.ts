@@ -1,5 +1,5 @@
 /**
- * Typography tokens — Yuhshi Font Blueprint V1.0 (Master Blueprint Part XV).
+ * Typography tokens — YuhShi Font Blueprint V1.0 (Master Blueprint Part XV).
  * Sizes are px on web and dp on native; both scale with the user's system text size (up to 200%).
  */
 

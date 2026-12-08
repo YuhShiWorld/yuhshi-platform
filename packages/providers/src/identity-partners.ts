@@ -1,7 +1,7 @@
 /**
  * Real ID-check partners for getting back into an account (Sign-Up and Sign-In Framework, decision F; D4 partners):
  * Incode everywhere it is switched on, Smile ID for national ID records in the countries it covers. The partner checks
- * a government ID and a live selfie; Yuhshi compares the name on the ID with the account's real name in memory and
+ * a government ID and a live selfie; YuhShi compares the name on the ID with the account's real name in memory and
  * keeps only yes or no (L19). No document, selfie, number or birth date is ever stored.
  */
 import type { IdentityCheckProvider, IdentityOutcome } from './identity';
@@ -108,7 +108,7 @@ export interface SmileIdentity extends IdentityCheckProvider {
 
 /**
  * Smile ID through a single-use Smile Link: the person checks a national ID or passport with a selfie on Smile ID's
- * page and comes back to Yuhshi; the result arrives at Yuhshi's callback, never through the person's browser.
+ * page and comes back to YuhShi; the result arrives at YuhShi's callback, never through the person's browser.
  */
 export function smileIdentity(
   creds: { partnerId: string; apiKey: string },
@@ -131,8 +131,8 @@ export function smileIdentity(
             partner_id: creds.partnerId,
             signature: await smileSignature(creds.apiKey, creds.partnerId, timestamp),
             timestamp,
-            name: 'Yuhshi: get back into your account',
-            company_name: 'Yuhshi',
+            name: 'YuhShi: get back into your account',
+            company_name: 'YuhShi',
             id_types: types,
             callback_url: opts.callbackUrl,
             data_privacy_policy_url: opts.privacyUrl,

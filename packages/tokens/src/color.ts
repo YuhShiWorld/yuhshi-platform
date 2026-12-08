@@ -1,22 +1,22 @@
 /**
- * Yuhshi color primitives — Human Spectrum + Color Fusion.
- * Source of truth: Yuhshi Master Blueprint, Part XVI (Color) and §15.8 (Text colors).
+ * YuhShi color primitives — Human Spectrum + Color Fusion.
+ * Source of truth: YuhShi Master Blueprint, Part XVI (Color) and §15.8 (Text colors).
  * Do not change values without owner approval.
  */
 
 /** Official brand palette (§16.2). Use for fills, graphics and illustration. */
 export const brand = {
-  /** Yuhshi Spirit — Electric Indigo. Primary brand signature. */
+  /** YuhShi Spirit — Electric Indigo. Primary brand signature. */
   spirit: '#5141D7',
-  /** Yuhshi Human — Living Teal. Connection and exchange. */
+  /** YuhShi Human — Living Teal. Connection and exchange. */
   human: '#20C6B2',
-  /** Yuhshi Pulse — Warm Coral. Friendship and emotion. */
+  /** YuhShi Pulse — Warm Coral. Friendship and emotion. */
   pulse: '#FF705E',
-  /** Yuhshi Horizon — Discovery Amber. Missions and discovery. */
+  /** YuhShi Horizon — Discovery Amber. Missions and discovery. */
   horizon: '#F5B942',
-  /** Yuhshi Orbit — Global Blue. Languages and learning. */
+  /** YuhShi Orbit — Global Blue. Languages and learning. */
   orbit: '#4389F5',
-  /** Yuhshi Universe — Deep Neutral. Foundation. */
+  /** YuhShi Universe — Deep Neutral. Foundation. */
   universe: '#25283A',
 } as const;
 
@@ -48,12 +48,21 @@ export const dark = {
 } as const;
 
 /**
- * Premium Fusion viewing colours (owner, 2026-12-03: "transform how Yuhshi looks while maintaining its colors"). No
- * new colours: the cinematic backdrop is the dark background, glass is the Universe ink and white at set strengths,
- * and the solid fallback is the dark card. Text and icons on glass are white.
+ * Premium Fusion viewing colours (owner, 2026-12-03: "transform how YuhShi looks while maintaining its colors"). No
+ * new colours: glass is the Universe ink and white at set strengths, and the solid fallback is the theme's card.
+ * Viewing follows the person's theme (owner, 2026-12-03: "Everything should be shown in their respective themes"):
+ * `cinemaDark` in the dark theme, `cinemaLight` in the light theme. Pick one with `cinemaFor(scheme)` (`useCinema()`
+ * in `@yuhshi/ui`). Ink on glass keeps at least 4.5:1 over any video because the glass and scrims are strong enough.
  */
-export const cinema = {
-  background: dark.background,
+/**
+ * Universe Night (owner, 2026-12-08, Hybrid Premium Layout V1): the deeper shade of the official dark navy behind
+ * video, live, exchanges and the camera in the dark theme, so pictures keep their colour depth. Not a new brand colour:
+ * Deep Universe (#25283A) darkened, used only as the immersive stage.
+ */
+export const stage = { night: '#0E0F17' } as const;
+
+export const cinemaDark = {
+  background: stage.night,
   glass: 'rgba(23, 25, 42, 0.42)',
   glassStrong: 'rgba(23, 25, 42, 0.72)',
   glassBorder: 'rgba(255, 255, 255, 0.18)',
@@ -74,6 +83,36 @@ export const cinema = {
   /** The Fusion midpoint as a soft light (radial menu centre). */
   glow: 'rgba(120, 96, 232, 0.45)',
 } as const;
+
+export type CinemaColors = { readonly [K in keyof typeof cinemaDark]: string };
+
+/** Light-theme viewing: soft canvas around the video, white glass with Universe text over it. */
+export const cinemaLight: CinemaColors = {
+  background: neutral.softCanvas,
+  glass: 'rgba(255, 255, 255, 0.78)',
+  glassStrong: 'rgba(255, 255, 255, 0.9)',
+  glassBorder: 'rgba(37, 40, 58, 0.16)',
+  glassSolid: neutral.white,
+  scrim: 'rgba(255, 255, 255, 0.9)',
+  ink: '#17192A',
+  inkSoft: '#555B6E',
+  veil: 'rgba(37, 40, 58, 0.28)',
+  tealGlass: 'rgba(255, 255, 255, 0.8)',
+  tealGlassBorder: 'rgba(20, 126, 113, 0.7)',
+  scrimTopImage: 'linear-gradient(180deg, rgba(246, 247, 251, 0.9) 0%, rgba(246, 247, 251, 0) 24%)',
+  scrimBottomImage: 'linear-gradient(0deg, rgba(246, 247, 251, 0.96) 0%, rgba(246, 247, 251, 0.82) 24%, rgba(246, 247, 251, 0) 50%)',
+  scrimTopTint: 'rgba(246, 247, 251, 0.7)',
+  scrimBottomTint: 'rgba(246, 247, 251, 0.86)',
+  glow: 'rgba(120, 96, 232, 0.3)',
+};
+
+/** The viewing colours for a theme. */
+export function cinemaFor(scheme: 'light' | 'dark'): CinemaColors {
+  return scheme === 'dark' ? cinemaDark : cinemaLight;
+}
+
+/** Dark viewing colours, for what is always drawn on video itself (saved and shared files). Screens use `cinemaFor`. */
+export const cinema = cinemaDark;
 
 /** Functional state fills (§16.9). Never the only signal — pair with label or icon. */
 export const state = {

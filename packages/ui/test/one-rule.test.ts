@@ -1,6 +1,6 @@
 /**
  * One control shape across the whole ecosystem (owner, 2026-12-01: "Everything is supposed to be perfect and the
- * same through the entire Yuhshi ecosystem"). Text boxes, username boxes, selects and buttons in the app, the staff
+ * same through the entire YuhShi ecosystem"). Text boxes, username boxes, selects and buttons in the app, the staff
  * console and the public site all take their height, corners, edge, label and hint from @yuhshi/tokens `control`.
  * This test fails when any of them draws its own.
  */

@@ -1,6 +1,6 @@
 # @yuhshi/ui
 
-Yuhshi component library for Android, iOS and web (React Native + react-native-web), built only from `@yuhshi/tokens` and the Yuhshi UI icons (`YuhshiWorld/yuhshi-icons`).
+YuhShi component library for Android, iOS and web (React Native + react-native-web), built only from `@yuhshi/tokens` and the YuhShi UI icons (`YuhshiWorld/yuhshi-icons`).
 
 ![Gallery, light and dark](preview/gallery.png)
 
@@ -10,7 +10,7 @@ Yuhshi component library for Android, iOS and web (React Native + react-native-w
 | --- | --- |
 | `ThemeProvider`, `useTheme` | Light/dark follows the device; users can force either |
 | `Text` | Semantic typography tokens only; headings announced as headings; grows with system text size up to 200%; tabular numerals for data |
-| `Icon` | Yuhshi UI icons; decorative by default (hidden from screen readers), announced when given a `label`; selected tint for tabs; back/forward mirror in RTL |
+| `Icon` | YuhShi UI icons; decorative by default (hidden from screen readers), announced when given a `label`; selected tint for tabs; back/forward mirror in RTL |
 | `Button` | primary, connection, secondary, ghost, destructive; every label ≥ 4.5:1 in both themes; ≥ 44 px touch target; loading blocks repeat taps and reports busy |
 | `IconButton` | 44 × 44 target; an accessibility label is required by the type system |
 | `Card` | Neutral surface; colour stays reserved for meaning |

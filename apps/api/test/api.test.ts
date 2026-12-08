@@ -532,7 +532,7 @@ describe('passkeys and devices (W1.3)', () => {
     expect((await app.inject({ method: 'POST', url: '/v1/auth/signout', headers: jar })).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: '/v1/auth/signout', headers: { ...jar, 'yuhshi-request': '1' } })).statusCode).toBe(200);
   });
-  it('only returns to paths on Yuhshi after sign-in', async () => {
+  it('only returns to paths on YuhShi after sign-in', async () => {
     for (const next of ['https://evil.example', '//evil.example', '/\\evil', 'javascript:alert(1)']) {
       await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: 'next@example.com', next } });
       const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;

@@ -25,7 +25,7 @@ const toStored = (r: PasskeyRow): StoredPasskey => ({ id: r.id, publicKey: r.pub
 /**
  * Passkeys (L4, L17): sign in with face, fingerprint or the phone's PIN, with nothing to type and
  * nothing to steal. Offered after the first sign-in; works offline on the phone's side. Only the
- * public half of each passkey reaches Yuhshi. Staff must use a passkey for the private side (L21).
+ * public half of each passkey reaches YuhShi. Staff must use a passkey for the private side (L21).
  */
 export function passkeysModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
@@ -65,7 +65,7 @@ export function passkeysModule(ctx: AppContext) {
         userId: session.userId,
         // The passkey shows the username, never the real name (L19).
         userName: me.name ? `@${me.name}` : me.email,
-        displayName: me.display_name ?? (me.name ? `@${me.name}` : 'Yuhshi'),
+        displayName: me.display_name ?? (me.name ? `@${me.name}` : 'YuhShi'),
         exclude: existing.map(toStored),
       });
       const challengeId = await saveChallenge(challenge, 'register', session.userId);

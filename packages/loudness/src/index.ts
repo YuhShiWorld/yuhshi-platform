@@ -1,7 +1,7 @@
 /**
  * Even volume (registers/video.v1.json loudness): how loud a sound is, measured the international way (ITU-R
  * BS.1770-4: K-weighting, 400 ms blocks every 100 ms, an absolute gate at -70 LUFS and a relative gate 10 LU under),
- * and the rules every Yuhshi player and every saved or shared file follow. Pure, so the server, the web app and
+ * and the rules every YuhShi player and every saved or shared file follow. Pure, so the server, the web app and
  * phones measure the same sound the same way.
  */
 import { video } from '@yuhshi/registers/video';
@@ -132,7 +132,7 @@ export function steadyCutDb(t: number, shortTerm: readonly number[], stepSeconds
 
 /**
  * Saving and sharing: the gain applied to the video's own sound in the file (turned down to the target, never up),
- * and the level of Yuhshi's audio logo after it: a little under the video, between the register's floor and its
+ * and the level of YuhShi's audio logo after it: a little under the video, between the register's floor and its
  * mastered level, and at a set level when the video has no sound.
  */
 export function exportPlan(videoLufs: number | null, closingLufs: number | null): { videoGainDb: number; closingGainDb: number } {

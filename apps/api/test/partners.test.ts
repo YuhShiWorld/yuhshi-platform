@@ -64,7 +64,7 @@ describe('text messages through the partners switched on per country', () => {
     answers['infobip.com'] = infobipOk;
     expect((await app.inject({ method: 'POST', url: '/v1/auth/code/start', payload: { channel: 'phone', to: '+234 803 123 4567' } })).statusCode).toBe(202);
     expect(calls.map((c) => new URL(c.url).host)).toEqual(['abc.api.infobip.com']);
-    expect(calls[0]!.body).toMatch(/\d{6} is your Yuhshi code/);
+    expect(calls[0]!.body).toMatch(/\d{6} is your YuhShi code/);
     answers['infobip.com'] = () => ({ status: 503, json: {} });
     answers['africastalking.com'] = atOk;
     expect((await app.inject({ method: 'POST', url: '/v1/auth/code/start', payload: { channel: 'phone', to: '+234 803 123 4567' } })).statusCode).toBe(202);

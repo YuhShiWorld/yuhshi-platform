@@ -5,7 +5,7 @@ import {
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 
-/** A stored passkey: only its public half ever reaches Yuhshi. */
+/** A stored passkey: only its public half ever reaches YuhShi. */
 export interface StoredPasskey {
   id: string;
   publicKey: string; // base64url

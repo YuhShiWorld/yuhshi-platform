@@ -10,7 +10,7 @@ import { hashToken } from './auth';
 import { fail } from './server';
 
 /**
- * Shared pieces of the Yuhshi Sign-Up and Sign-In Framework (owner, 2026-12-03): 6-digit codes, Argon2id passwords,
+ * Shared pieces of the YuhShi Sign-Up and Sign-In Framework (owner, 2026-12-03): 6-digit codes, Argon2id passwords,
  * phone numbers, growing waits after wrong tries, recovery and backup codes, Confirm it's you and the 24 restricted
  * hours after a recovery. Every number comes from `registers/ways-in.v1.json` (security).
  */
@@ -31,7 +31,7 @@ export function cleanPhone(input: unknown, country?: string | null): string | nu
   return parsed.number;
 }
 
-/** The last two digits, the only part of a number Yuhshi ever shows (to its owner). */
+/** The last two digits, the only part of a number YuhShi ever shows (to its owner). */
 export const lastTwo = (e164: string) => e164.slice(-2);
 
 /** Phone numbers are found by a keyed hash, so a copy of the database cannot be searched for a number. */

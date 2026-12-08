@@ -5,14 +5,14 @@
   "directory": {
     "name": "Find A Helpline",
     "url": "https://findahelpline.com",
-    "note": "Independent directory of free, confidential helplines in many countries, shown where Yuhshi has no checked entry yet."
+    "note": "Independent directory of free, confidential helplines in many countries, shown where YuhShi has no checked entry yet."
   },
   "rules": [
     "Emergency numbers come first: if someone is in danger now, call the emergency number.",
     "Only services that are free or toll-free to call where they say so; cost is shown honestly for every number.",
     "Every entry has the page it was checked against and the date; a country cannot open while its entry is missing or older than reviewEveryDays.",
     "The screen works offline: this register ships inside the app.",
-    "Yuhshi never tells anyone that a person opened this screen, and opening it is never logged or counted."
+    "YuhShi never tells anyone that a person opened this screen, and opening it is never logged or counted."
   ],
   "countries": {
     "US": {

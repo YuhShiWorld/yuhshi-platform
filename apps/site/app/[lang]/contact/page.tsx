@@ -7,7 +7,7 @@ import { Footer } from '../../../components/Footer';
 import { metadataFor, structuredData } from '../../../lib/seo';
 
 const groups: Record<string, string> = {
-  yuhshi: 'Yuhshi',
+  yuhshi: 'YuhShi',
   company: 'CruxOmni Group',
 };
 
@@ -33,14 +33,14 @@ export default async function Contact({ params }: { params: Promise<{ lang: stri
       </a>
       <header className="top" data-part="top-bar">
         <a href={href('home', lang)}>
-          <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
+          <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={36} />
         </a>
       </header>
       <main id="main">
         <section className="facts" aria-labelledby="contact-title">
           <BackLink pageId="contact" lang={lang} />
           <Breadcrumbs pageId="contact" lang={lang} />
-          <h1 id="contact-title">Contact Yuhshi</h1>
+          <h1 id="contact-title">Contact YuhShi</h1>
           {Object.entries(groups).map(([id, label]) => {
             const list = shown.filter((c) => c.group === id);
             if (list.length === 0) return null;

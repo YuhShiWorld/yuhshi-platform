@@ -104,14 +104,14 @@ export async function issueCode(
     [id, input.purpose, input.channel, tHash, kept, codeHash(code), input.userId, input.next ?? null, input.shared === true, now.toISOString(), new Date(now.getTime() + minutes * 60_000).toISOString()],
   );
   const why: Record<Purpose, string> = {
-    'sign-in': 'to sign in to Yuhshi',
-    'add-contact': 'to confirm this for your Yuhshi account',
-    confirm: "to confirm it's you on Yuhshi",
-    recover: 'to get back into your Yuhshi account',
+    'sign-in': 'to sign in to YuhShi',
+    'add-contact': 'to confirm this for your YuhShi account',
+    confirm: "to confirm it's you on YuhShi",
+    recover: 'to get back into your YuhShi account',
   };
   if (input.channel === 'phone') {
     try {
-      await ctx.providers.textMessages.send({ to: input.target, purpose: 'sign-in-code', text: `${code} is your Yuhshi code ${why[input.purpose]}. It works for ${minutes} minutes. Never share it: Yuhshi never asks for it.` });
+      await ctx.providers.textMessages.send({ to: input.target, purpose: 'sign-in-code', text: `${code} is your YuhShi code ${why[input.purpose]}. It works for ${minutes} minutes. Never share it: YuhShi never asks for it.` });
     } catch (err) {
       // No partner could send it: the code is removed, so nothing waits for a message that never came.
       await ctx.db.query('DELETE FROM sign_in_codes WHERE id = $1', [id]);
@@ -122,8 +122,8 @@ export async function issueCode(
     await ctx.providers.email.send({
       from: 'no-reply',
       to: input.target,
-      subject: input.purpose === 'sign-in' ? 'Your Yuhshi sign-in code' : 'Your Yuhshi code',
-      text: `Your code ${why[input.purpose]} is ${code}. It works for ${minutes} minutes.${link}\n\nNever share this code. Yuhshi never asks for it. If you didn't ask for it, you can ignore this email.`,
+      subject: input.purpose === 'sign-in' ? 'Your YuhShi sign-in code' : 'Your YuhShi code',
+      text: `Your code ${why[input.purpose]} is ${code}. It works for ${minutes} minutes.${link}\n\nNever share this code. YuhShi never asks for it. If you didn't ask for it, you can ignore this email.`,
     });
   }
   return { id };
@@ -239,7 +239,7 @@ export function securityModule(ctx: AppContext) {
       const sent = await issueCode(ctx, { purpose: 'sign-in', channel, target, userId: null, next: safeNext(req.body?.next), shared: req.body?.shared === true, linkToken });
       if ('limit' in sent)
         return fail(reply, 'rateLimited', channel === 'phone' ? 'This number has had 3 codes today. Use your email instead, or try again tomorrow.' : 'Too many codes. Wait a few minutes, then try again.', { retryAfter: sent.limit });
-      // The same answer whether or not an account exists (nobody learns who uses Yuhshi).
+      // The same answer whether or not an account exists (nobody learns who uses YuhShi).
       return reply.status(202).send({ ok: true, codeId: sent.id, channel, last2: channel === 'phone' ? lastTwo(target) : null });
     });
 
@@ -284,7 +284,7 @@ export function securityModule(ctx: AppContext) {
           await event(tx, userId, 'user.registered', { method: row.channel === 'phone' ? 'phone-code' : 'email-code' }, now);
           return true;
         });
-        if (!created) return fail(reply, 'conflict', 'That number is already on a Yuhshi account that is still being set up. Sign in with the email on it.');
+        if (!created) return fail(reply, 'conflict', 'That number is already on a YuhShi account that is still being set up. Sign in with the email on it.');
         user = await userRow(ctx.db, userId);
         isNew = true;
       } else if (row.channel === 'email' && !user.email_confirmed_at) {
@@ -399,7 +399,7 @@ export function securityModule(ctx: AppContext) {
         await event(tx, session.userId, 'security.changed', { kind: row.channel === 'email' ? 'email-confirmed' : 'phone-confirmed' }, now);
         return true;
       });
-      if (!ok) return fail(reply, 'conflict', row.channel === 'email' ? 'That email is already on another Yuhshi account.' : 'That number is already on another Yuhshi account.');
+      if (!ok) return fail(reply, 'conflict', row.channel === 'email' ? 'That email is already on another YuhShi account.' : 'That number is already on another YuhShi account.');
       return reply.send({ ok: true, channel: row.channel });
     });
 
@@ -445,7 +445,7 @@ export function securityModule(ctx: AppContext) {
         for (const c of codes.backupCodes) await tx.query('INSERT INTO recovery_codes (user_id, kind, code_hash, created_at) VALUES ($1, $2, $3, $4)', [u.id, 'backup', codeHash(c), now.toISOString()]);
         await event(tx, u.id, 'security.changed', { kind: had ? 'recovery-codes-replaced' : 'recovery-codes-made' }, now);
       });
-      // Shown this once only: Yuhshi keeps only their hashes.
+      // Shown this once only: YuhShi keeps only their hashes.
       return reply.send({ ok: true, ...codes, shownOnce: true });
     });
 
@@ -464,7 +464,7 @@ export function securityModule(ctx: AppContext) {
       const eighteenth = new Date(Date.UTC(born.getUTCFullYear() + 18, born.getUTCMonth(), born.getUTCDate()));
       if (eighteenth > now) {
         await removeUnfinished(ctx.db, u.id);
-        return reply.status(403).send({ ok: false, code: 'forbidden', adult: false, message: 'Yuhshi is for adults (18 and over). Nothing you entered has been kept.' });
+        return reply.status(403).send({ ok: false, code: 'forbidden', adult: false, message: 'YuhShi is for adults (18 and over). Nothing you entered has been kept.' });
       }
       return reply.send({ ok: true, adult: true });
     });

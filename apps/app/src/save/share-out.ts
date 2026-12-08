@@ -6,9 +6,9 @@ import { canSaveVideo } from './save-video';
 
 /**
  * Share Out on the web (Master Blueprint L22): the member's own video made again on the phone in the platform's
- * shape and length, each part with the Yuhshi mark and the closing, then handed to the phone's share sheet (or saved
+ * shape and length, each part with the YuhShi mark and the closing, then handed to the phone's share sheet (or saved
  * where there is none). The file is painted fresh, so no location, device or account data is in it. Nothing is posted
- * by Yuhshi and nothing is read back.
+ * by YuhShi and nothing is read back.
  */
 export type ShareOutResult = { state: 'shared' | 'saved' | 'cancelled'; parts: number } | { state: 'unsupported' | 'failed'; parts: 0 };
 

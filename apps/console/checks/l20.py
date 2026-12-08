@@ -43,7 +43,7 @@ def connections():
     for i, c in enumerate(CONNECTORS):
         out.append({'id': c['id'], 'name': c['name'], 'roles': c['roles'], 'status': c['status'], 'countries': c['countries'], 'integration': c['integration'],
                     'apply': c['apply'], 'docs': c['docs'], 'note': c.get('note'), 'howSure': None, 'fields': c['fields'], 'automaticTest': bool(c.get('test')),
-                    'requestMessage': f"Hello {c['name']} team, CruxOmni Group would like API keys for Yuhshi.", 'environments': {'test': env(i, False), 'live': env(i, True)}})
+                    'requestMessage': f"Hello {c['name']} team, CruxOmni Group would like API keys for YuhShi.", 'environments': {'test': env(i, False), 'live': env(i, True)}})
     return out
 
 
@@ -60,7 +60,7 @@ def coverage(country):
 
 
 SAFETY_CASES = [
-    {'id': 'cas_01', 'kind': 'safety-mail', 'source': 'mail', 'urgent': True, 'overdue': False, 'receivedAt': '2026-12-02T05:10:00Z', 'dueAt': '2026-12-02T09:10:00Z', 'memberFound': False, 'where': None, 'contact': 'worried.parent.of.a.very.long.name@example-mail-provider.com', 'details': {'subject': 'Someone is threatening my daughter on Yuhshi', 'text': 'They keep sending messages from new accounts.\nPlease help.', 'attachments': 2}, 'outcomes': ['handled', 'made-a-report', 'no-action'], 'repeatInfringer': False},
+    {'id': 'cas_01', 'kind': 'safety-mail', 'source': 'mail', 'urgent': True, 'overdue': False, 'receivedAt': '2026-12-02T05:10:00Z', 'dueAt': '2026-12-02T09:10:00Z', 'memberFound': False, 'where': None, 'contact': 'worried.parent.of.a.very.long.name@example-mail-provider.com', 'details': {'subject': 'Someone is threatening my daughter on YuhShi', 'text': 'They keep sending messages from new accounts.\nPlease help.', 'attachments': 2}, 'outcomes': ['handled', 'made-a-report', 'no-action'], 'repeatInfringer': False},
     {'id': 'cas_02', 'kind': 'name-review', 'source': 'system', 'urgent': False, 'overdue': True, 'receivedAt': '2026-11-29T05:10:00Z', 'dueAt': '2026-12-01T05:10:00Z', 'memberFound': True, 'where': 'yuhsh1_official_support_desk', 'contact': None, 'details': {'name': 'yuhsh1_official_support_desk'}, 'outcomes': ['allowed', 'refused'], 'repeatInfringer': False},
 ]
 LEGAL_CASES = [

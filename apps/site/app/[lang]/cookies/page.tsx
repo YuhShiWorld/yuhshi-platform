@@ -14,11 +14,11 @@ const WHERE: Record<string, string> = {
   'local-storage': 'Browser or app storage',
   'secure-store': "The phone's secure store",
   'offline-database': 'Offline database on the device',
-  cache: 'Saved copy of Yuhshi itself',
+  cache: 'Saved copy of YuhShi itself',
   'app-files': 'Files on the device',
 };
-const KIND: Record<string, string> = { essential: 'Needed for Yuhshi to work', your_choice: 'Your choice' };
-const PLATFORM: Record<string, string> = { web: 'Web', android: 'Android', ios: 'iPhone', lite: 'Yuhshi Lite' };
+const KIND: Record<string, string> = { essential: 'Needed for YuhShi to work', your_choice: 'Your choice' };
+const PLATFORM: Record<string, string> = { web: 'Web', android: 'Android', ios: 'iPhone', lite: 'YuhShi Lite' };
 const CLEARED: Record<string, string> = {
   'sign-out': 'you sign out',
   'sign-out-all-devices': 'you sign out of all devices',
@@ -26,9 +26,9 @@ const CLEARED: Record<string, string> = {
   'clear-my-settings': 'you choose Clear my settings',
   'clear-space': 'you choose Clear space',
   'remove-packs': 'you remove downloaded packs',
-  'new-version': 'a new version of Yuhshi arrives',
+  'new-version': 'a new version of YuhShi arrives',
   'account-deletion': 'you delete your account',
-  sent: 'Yuhshi has accepted it',
+  sent: 'YuhShi has accepted it',
 };
 
 function Item({ item, lang }: { item: StorageItem; lang: string }) {
@@ -78,17 +78,17 @@ export default async function Cookies({ params }: { params: Promise<{ lang: stri
   return (
     <PublicPage pageId="cookies" lang={lang} title="Cookies and device storage">
       <p className="lead">
-        Yuhshi does not track you. There are no advertising or analytics cookies and no cookie banner. The public pages on yuhshi.com keep
-        nothing on your device. Only the Yuhshi app, on app.yuhshi.com and on phones, keeps what is listed here, and only so it works, also
+        YuhShi does not track you. There are no advertising or analytics cookies and no cookie banner. The public pages on yuhshi.com keep
+        nothing on your device. Only the YuhShi app, on app.yuhshi.com and on phones, keeps what is listed here, and only so it works, also
         without a connection.
       </p>
       <p>
-        Nothing on this page is optional for Yuhshi to work except what is marked <strong>Your choice</strong>, which you can clear at any time
-        on <a href={href('privacy-choices', lang)}>Privacy choices</a>. If your browser sends Global Privacy Control, Yuhshi treats it as No to
+        Nothing on this page is optional for YuhShi to work except what is marked <strong>Your choice</strong>, which you can clear at any time
+        on <a href={href('privacy-choices', lang)}>Privacy choices</a>. If your browser sends Global Privacy Control, YuhShi treats it as No to
         anything optional.
       </p>
 
-      <h2>Needed for Yuhshi to work</h2>
+      <h2>Needed for YuhShi to work</h2>
       <ul className="store-list">
         {essential.map((i) => (
           <Item key={i.name} item={i} lang={lang} />
@@ -113,7 +113,7 @@ export default async function Cookies({ params }: { params: Promise<{ lang: stri
           </li>
         ))}
       </ul>
-      <p className="note">This list is checked by our build: anything kept on a device that is not on it stops Yuhshi from being released. Our lawyers review it country by country before Yuhshi opens there.</p>
+      <p className="note">This list is checked by our build: anything kept on a device that is not on it stops YuhShi from being released. Our lawyers review it country by country before YuhShi opens there.</p>
     </PublicPage>
   );
 }

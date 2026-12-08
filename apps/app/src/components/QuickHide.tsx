@@ -1,5 +1,5 @@
 /**
- * Quick hide (YuhSafe; Cookies Framework section 6): covers Yuhshi with a plain, neutral screen at once and never
+ * Quick hide (YuhSafe; Cookies Framework section 6): covers YuhShi with a plain, neutral screen at once and never
  * clears anything, so nothing is lost in a hurry. Esc twice, or the eye button in the top bar. Continue brings the
  * app back exactly as it was.
  */
@@ -22,7 +22,7 @@ export function NeutralScreen() {
   );
 }
 
-/** Esc pressed twice within a second hides Yuhshi on the web and on keyboards. */
+/** Esc pressed twice within a second hides YuhShi on the web and on keyboards. */
 export function useQuickHideKeys() {
   const { setHidden } = useApp();
   const last = useRef(0);
