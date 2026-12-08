@@ -22,8 +22,21 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: FFmpeg for the video turn tests (server only; production refuses GPL builds, G10)
-        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+      - name: FFmpeg for the video turn tests (the version in registers/exchanges.v1.json, LGPL only, G10)
+        # The exact FFmpeg the servers use: the newest release (kept there by Renovate), an LGPL build checked
+        # against its published checksum, and refused if it was built with GPL or non-free parts.
+        run: |
+          v=$(python3 -c "import json; print(json.load(open('registers/exchanges.v1.json'))['video']['ffmpeg']['version'])")
+          name="ffmpeg-n$v-latest-linux64-lgpl-$v"
+          base=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest
+          mkdir -p "$RUNNER_TEMP/ffmpeg" && cd "$RUNNER_TEMP/ffmpeg"
+          curl -fsSL --retry 3 -o "$name.tar.xz" "$base/$name.tar.xz"
+          curl -fsSL --retry 3 -o checksums.sha256 "$base/checksums.sha256"
+          grep " $name.tar.xz\$" checksums.sha256 | sha256sum -c -
+          tar -xJf "$name.tar.xz"
+          echo "$RUNNER_TEMP/ffmpeg/$name/bin" >> "$GITHUB_PATH"
+          "$name/bin/ffmpeg" -hide_banner -version | head -1 | grep -q "version n$v" || { echo "FFmpeg is not version $v"; exit 1; }
+          if "$name/bin/ffmpeg" -hide_banner -buildconf | grep -qE -- '--enable-(gpl|nonfree)'; then echo "GPL or non-free FFmpeg build refused (G10)"; exit 1; fi
       - name: Code licences (G10, registers/licences.v1.json)
         run: python3 scripts/check-licences.py
       - run: pnpm typecheck
