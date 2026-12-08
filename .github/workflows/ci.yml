@@ -87,8 +87,8 @@ jobs:
         run: |
           pip install --quiet playwright==1.63.0
           python3 -m playwright install --with-deps chromium
-      - name: Build the console and the site
-        run: pnpm --filter @yuhshi/console --filter @yuhshi/site build
+      - name: Build the console and the site, with the packages they use (tokens.css is generated)
+        run: pnpm --filter "@yuhshi/console..." --filter "@yuhshi/site..." build
       - name: Screen checks
         run: |
           (cd apps/console && npx next start -p 3199 &) && (cd apps/site && npx next start -p 3240 &)
