@@ -88,7 +88,7 @@ export const planPrices = {
     courseCertificate: 999,
     /** YuhAddon Event Extras, per event. */
     eventExtras: 999,
-    /** YuhAddon Live Hours: 10 more hours of Live Broadcast. */
+    /** YuhAddon Live Hours: 10 more hours of Live (owner, 2026-12-08: "Live Broadcast" is now "Live"). */
     liveHours: { price: 299, hours: 10 },
     /** YuhAddon Storage: 100 GB more, per month. */
     storage: { monthly: 199, gb: 100 },
@@ -119,7 +119,7 @@ export const planNames = {
  *   payment, never from YuhShi (Master Blueprint 25).
  * - YuhPass Life has no monthly bonus points: a lifetime plan would carry a monthly cost for ever.
  * - Fam's storage is one shared allowance for the family.
- * - Live Broadcast hours a month (fair use; null = no fixed limit). More hours come with YuhAddon Live Hours.
+ * - Live hours a month (fair use; null = no fixed limit). More hours come with YuhAddon Live Hours.
  */
 export const planAllowances = {
   free: { bonusPoints: 0, storageGb: 5, liveHours: 0 },

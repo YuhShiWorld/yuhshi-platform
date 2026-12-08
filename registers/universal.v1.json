@@ -121,6 +121,10 @@
   {
    "id": "video",
    "rule": "Every video setting comes from registers/video.v1.json: three formats with their longest lengths (Glints 90 s, Yarns 3 min, Lessons 10 min) and upload limits; sets that end with no auto-advance, muted with captions on; Data Saver for anyone who has not chosen; at most 1080p and 30 frames a second, H.264 through OpenH264 (BSD) under G10; only 240p, 360p, 720p and Listen only made at first; no public counts, followers or bought reach; downloads stay inside the app without the Orbit Mark."
+  },
+  {
+   "id": "spelling",
+   "rule": "The platform is written YuhShi (capital S) in every text people read and in every plan name: words in every language, registers, screens, emails, receipts, errors and plan names (YuhShi Lite, a YuhShi, YuhShis, YuhShi Day). The old spelling with a small s fails the build. Code names, package names, paths, file names, usernames, the domain yuhshi.com, the GitHub organisation YuhshiWorld and the Yuhshi-Request header are not text and keep their form. Owner, 2026-12-08. Test: packages/i18n/test/spelling.test.ts."
   }
  ]
 }
