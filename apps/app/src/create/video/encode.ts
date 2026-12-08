@@ -3,10 +3,12 @@ import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { create } from '@yuhshi/registers';
 import { FramePainter, loadFlags, loadLogos, loadPicture, outputSize, type BurnCaptions, type Layout, type MarkDraw } from './paint';
 import { measure, exportPlan } from '@yuhshi/loudness';
+import { HdrToSdr, isHdr } from './hdr';
+import { measurePixels, type Measure } from './enhance';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
-export { FramePainter, outputSize };
-import { playLength, type VideoEdit } from './timeline';
+export { FramePainter, outputSize, HdrToSdr };
+import { playLength, startVideoEdit, type VideoEdit } from './timeline';
 
 /**
  * Makes the finished video in the browser (L27, W6.4): reads the original with mp4box.js, decodes each kept part with
@@ -23,6 +25,8 @@ export interface Original {
   width: number;
   height: number;
   rotation: 0 | 90 | 180 | 270;
+  /** Recorded in HDR (HLG or PQ): always made again in normal colour, even when nothing else changes. */
+  hdr: boolean;
 }
 export type Problem = 'unsupported' | 'unreadable' | 'failed';
 
@@ -96,11 +100,43 @@ export async function readOriginal(blob: Blob): Promise<Read | Problem> {
       audio = null;
     }
   }
+  const hdr = await firstFrameIsHdr(config, samples.get(vt.id) ?? [], vt.timescale);
   return {
-    info: { seconds: vt.duration / vt.timescale, width: turned ? vt.video.height : vt.video.width, height: turned ? vt.video.width : vt.video.height, rotation },
+    info: { seconds: vt.duration / vt.timescale, width: turned ? vt.video.height : vt.video.width, height: turned ? vt.video.width : vt.video.height, rotation, hdr },
     video: { samples: samples.get(vt.id) ?? [], timescale: vt.timescale, config },
     audio,
   };
+}
+
+/** Decodes the first key frame to read its colours: the file's own description is not always there. */
+async function firstFrameIsHdr(config: VideoDecoderConfig, samples: Sample[], timescale: number): Promise<boolean> {
+  const first = samples.find((s) => s.is_sync && s.data);
+  if (!first) return false;
+  return new Promise<boolean>((resolve) => {
+    let answered = false;
+    const answer = (v: boolean) => {
+      if (answered) return;
+      answered = true;
+      resolve(v);
+    };
+    try {
+      const d = new VideoDecoder({
+        output: (frame) => {
+          answer(isHdr(frame.colorSpace));
+          frame.close();
+        },
+        error: () => answer(false),
+      });
+      d.configure(config);
+      d.decode(new EncodedVideoChunk({ type: 'key', timestamp: Math.round((first.cts * 1e6) / timescale), data: first.data! }));
+      void d.flush().catch(() => answer(false)).finally(() => {
+        answer(false);
+        if (d.state !== 'closed') d.close();
+      });
+    } catch {
+      answer(false);
+    }
+  });
 }
 
 const CODECS: { codec: string; mux: 'avc' | 'vp9' | 'av1' }[] = [
@@ -217,11 +253,11 @@ async function closingSound(sampleRate: number): Promise<Float32Array | null> {
 export async function renderVideo(
   src: Read,
   e: VideoEdit,
-  opts: { lite: boolean; mark?: (MarkDraw & { address?: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null },
+  opts: { lite: boolean; mark?: (MarkDraw & { address?: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null; kbps?: number },
 ): Promise<{ blob: Blob; seconds: number } | Problem> {
   const { info, video } = src;
   const size = opts.out ?? outputSize(info.width, info.height, OUT.shortSidePx);
-  const kbps = opts.lite ? OUT.videoKbpsLite : OUT.videoKbps;
+  const kbps = opts.kbps ?? (opts.lite ? OUT.videoKbpsLite : OUT.videoKbps);
   const venc = await videoEncoderConfig(size.width, size.height, kbps * 1000);
   if (!venc) return 'unsupported';
   const tail = opts.mark ? create.mark.endCard.seconds : 0;
@@ -272,6 +308,10 @@ export async function renderVideo(
   const step = 1 / OUT.fps;
   let next = 0;
   let count = 0;
+  // HDR frames (HLG or PQ) go through YuhShi's own conversion to normal colour, in order, before painting.
+  let hdr: HdrToSdr | null = null;
+  let chain: Promise<void> = Promise.resolve();
+  let inFlight = 0;
   const encode = (canvas: HTMLCanvasElement, t: number) => {
     const frame = new VideoFrame(canvas, { timestamp: Math.round(t * 1e6), duration: Math.round(step * 1e6) });
     encoder.encode(frame, { keyFrame: count % (OUT.fps * 2) === 0 });
@@ -295,9 +335,29 @@ export async function renderVideo(
           const out = (before + (t - part.start)) / e.speed;
           // At most 30 frames a second: faster speeds skip frames, slower ones hold them longer.
           if (out >= next - step / 4) {
-            encode(painter.paint(frame, info.rotation, e, out, opts.mark ? { ...opts.mark, seconds: playLength(e) } : null, images), out);
             next = Math.max(next, out - step / 4) + step;
-            opts.onProgress?.(Math.min(0.99, out / total));
+            const draw = (source: TexImageSource) => {
+              encode(painter.paint(source, info.rotation, e, out, opts.mark ? { ...opts.mark, seconds: playLength(e) } : null, images), out);
+              opts.onProgress?.(Math.min(0.99, out / total));
+            };
+            if (!isHdr(frame.colorSpace)) {
+              draw(frame);
+              frame.close();
+            } else {
+              inFlight += 1;
+              chain = chain.then(async () => {
+                try {
+                  hdr ??= new HdrToSdr();
+                  draw((await hdr.convert(frame)) ?? frame);
+                } catch {
+                  failed = true;
+                } finally {
+                  frame.close();
+                  inFlight -= 1;
+                }
+              });
+            }
+            return;
           }
         }
         frame.close();
@@ -309,9 +369,10 @@ export async function renderVideo(
       const s = video.samples[i]!;
       if (s.cts / ts > part.end + 0.5 && s.is_sync) break;
       decoder.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: Math.round((s.cts * 1e6) / ts), duration: Math.round((s.duration * 1e6) / ts), data: s.data! }));
-      while (decoder.decodeQueueSize > 6 || encoder.encodeQueueSize > 6) await wait();
+      while (decoder.decodeQueueSize > 6 || encoder.encodeQueueSize > 6 || inFlight > 4) await wait();
     }
     await decoder.flush().catch(() => (failed = true));
+    await chain;
     decoder.close();
   }
   // The end card (saving only).
@@ -346,4 +407,60 @@ export async function renderVideo(
   muxer.finalize();
   opts.onProgress?.(1);
   return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), seconds: total };
+}
+
+/**
+ * Measures a few frames for Enhance (the times are seconds into the original), on a hidden player of its own so
+ * the preview keeps playing. HDR frames are measured after YuhShi's conversion, as they will look.
+ */
+export async function measureForEnhance(url: string, times: number[], hdr: boolean, shortSide: number): Promise<Measure | null> {
+  const v = document.createElement('video');
+  v.muted = true;
+  v.preload = 'auto';
+  v.src = url;
+  const conv = hdr ? new HdrToSdr() : null;
+  try {
+    await new Promise<void>((ok, no) => {
+      v.onloadeddata = () => ok();
+      v.onerror = () => no(new Error('load'));
+    });
+    const size = outputSize(v.videoWidth, v.videoHeight, shortSide);
+    const c = document.createElement('canvas');
+    c.width = size.width;
+    c.height = size.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    const all = new Uint8ClampedArray(size.width * size.height * 4 * times.length);
+    for (const [i, t] of times.entries()) {
+      v.currentTime = t;
+      await new Promise<void>((ok) => (v.onseeked = () => ok()));
+      let source: CanvasImageSource = v;
+      let frame: VideoFrame | null = null;
+      if (conv) {
+        frame = new VideoFrame(v);
+        source = (await conv.convert(frame)) ?? v;
+      }
+      ctx.drawImage(source, 0, 0, size.width, size.height);
+      frame?.close();
+      all.set(ctx.getImageData(0, 0, size.width, size.height).data, i * size.width * size.height * 4);
+    }
+    return measurePixels(all);
+  } catch {
+    return null;
+  } finally {
+    v.removeAttribute('src');
+    v.load();
+  }
+}
+
+/**
+ * The light copy for Data Saver viewers (360p), made from the finished video: same picture, same length, smaller.
+ * Null when this browser can't make it (the post then goes without one, as before).
+ */
+export async function makeSmallCopy(video: Blob): Promise<{ blob: Blob; width: number; height: number } | null> {
+  const read = await readOriginal(video);
+  if (typeof read === 'string') return null;
+  const small = OUT.smallCopy;
+  const size = outputSize(read.info.width, read.info.height, small.shortSidePx);
+  const out = await renderVideo(read, startVideoEdit(read.info.seconds), { lite: false, out: size, kbps: small.videoKbps });
+  return typeof out === 'string' ? null : { blob: out.blob, ...size };
 }

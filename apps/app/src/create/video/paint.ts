@@ -1,6 +1,7 @@
 import { brand, cinema, fusion, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
+import { withEnhance } from './enhance';
 import { drawFinish, drawText } from '../render';
 import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
 import { signaturePose } from './signature';
@@ -210,11 +211,11 @@ export class FramePainter {
   }
 
   /** Draws a frame of the original (a VideoFrame or a playing video) with the edit; `t` is its time in the result. */
-  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'texts'>, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
+  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'texts'> & { enhance?: VideoEdit['enhance'] }, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
     const gl = this.gl;
     this.turn(rotation);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    const { matrix: m, overlay } = editColour(edit.light, edit.filter, edit.strength);
+    const { matrix: m, overlay } = editColour(withEnhance(edit.light, edit.enhance), edit.filter, edit.strength);
     // Column-major 3×3 from the 4×5 colour matrix rows, plus the offsets.
     gl.uniformMatrix3fv(this.loc.m, false, new Float32Array([m[0]!, m[5]!, m[10]!, m[1]!, m[6]!, m[11]!, m[2]!, m[7]!, m[12]!]));
     gl.uniform3f(this.loc.o, m[4]!, m[9]!, m[14]!);

@@ -11,6 +11,7 @@ import { clampSetting } from '../edits';
 import { Stepper, TextTool } from '../controls';
 import type { Problem } from './encode';
 import type { FramePainter } from './paint';
+import { enhanceFor } from './enhance';
 import {
   changeVideo,
   fitToLimit,
@@ -65,6 +66,9 @@ export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r
   const [now, setNow] = useState(0);
   const [making, setMaking] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  // Enhance: measuring the frames, or the note when the video already looks its best.
+  const [enhancing, setEnhancing] = useState(false);
+  const [enhanceNote, setEnhanceNote] = useState<'good' | 'failed' | null>(null);
   // The painted preview canvas is placed inside this box (a plain element on the web).
   const host = useRef<unknown>(null);
   const video = useRef<HTMLVideoElement | null>(null);
@@ -113,6 +117,29 @@ export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r
     v.preload = 'auto';
     video.current = v;
     let frame = 0;
+    // HDR recordings are shown through YuhShi's own conversion, exactly as they will be saved.
+    const hdr = info.hdr ? new engine.current.HdrToSdr() : null;
+    let converting = false;
+    const show = (ed: VideoEdit, out: number) => {
+      if (!hdr) return p.paint(v, 0, ed, out);
+      if (converting) return;
+      let f: VideoFrame;
+      try {
+        f = new VideoFrame(v);
+      } catch {
+        return;
+      }
+      converting = true;
+      // A frame taken from the player keeps the phone's turn as a note, not in its pixels.
+      const turn = (f as VideoFrame & { rotation?: number }).rotation ?? info.rotation;
+      void hdr
+        .convert(f)
+        .then((c) => (c ? p.paint(c, turn, ed, out) : p.paint(v, 0, ed, out)))
+        .finally(() => {
+          f.close();
+          converting = false;
+        });
+    };
     const draw = () => {
       const ed = editRef.current;
       if (ed && v.readyState >= 2) {
@@ -132,7 +159,7 @@ export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r
         const before = ed.parts.slice(0, index).reduce((n, q) => n + (q.end - q.start), 0);
         const out = (before + Math.max(0, v.currentTime - (ed.parts[index]?.start ?? 0))) / ed.speed;
         // The browser turns phone videos upright itself when it shows them.
-        p.paint(v, 0, ed, out);
+        show(ed, out);
         setNow(out);
       }
       frame = requestAnimationFrame(draw);
@@ -176,10 +203,36 @@ export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r
     v.currentTime = Math.min(p.end - 0.05, Math.max(p.start, v.currentTime + by * e.speed));
   };
 
+  /** Enhance on: measures a few frames across the kept parts and sets the light it suggests. Off: takes it away. */
+  async function toggleEnhance() {
+    if (!e || !info || !engine.current) return;
+    setEnhanceNote(null);
+    if (e.enhance) return set({ enhance: null });
+    setEnhancing(true);
+    const n = V.enhance.sampleFrames;
+    const total = e.parts.reduce((s, q) => s + (q.end - q.start), 0);
+    // Times spread evenly through what is kept, in the original's seconds.
+    const times = Array.from({ length: n }, (_, i) => {
+      let at = ((i + 0.5) / n) * total;
+      for (const q of e.parts) {
+        if (at <= q.end - q.start) return q.start + at;
+        at -= q.end - q.start;
+      }
+      return e.parts[0]!.start;
+    });
+    const m = await engine.current.measureForEnhance(url, times, info.hdr, V.enhance.sampleShortSidePx);
+    setEnhancing(false);
+    if (!m) return setEnhanceNote('failed');
+    const extra = enhanceFor(m);
+    if (!Object.keys(extra).length) return setEnhanceNote('good');
+    set({ enhance: extra });
+  }
+
   async function done() {
     if (!e || !read || typeof read === 'string') return;
     const fitted = fitToLimit(e);
-    if (isUntouched(fitted, read.info.seconds) && file.size <= exchanges.video.maxBytes) return onDone('as-chosen');
+    // HDR is always made again in normal colour, so every phone shows the same colours (owner, 2026-12-08).
+    if (!read.info.hdr && isUntouched(fitted, read.info.seconds) && file.size <= exchanges.video.maxBytes) return onDone('as-chosen');
     setFailed(false);
     setMaking(0);
     const out = await engine.current!.renderVideo(read, fitted, { lite, onProgress: (k) => setMaking(Math.round(k * 100)) });
@@ -232,6 +285,28 @@ export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                     <Button size="sm" variant="ghost" label={w.t('editor.undo')} disabled={!h?.past.length} onPress={() => setH((o) => (o ? undoVideo(o) : o))} testID="video-editor-undo" />
                     <Button size="sm" variant="ghost" label={w.t('editor.redo')} disabled={!h?.future.length} onPress={() => setH((o) => (o ? redoVideo(o) : o))} testID="video-editor-redo" />
+                  </View>
+                </Padded>
+                <Padded>
+                  <View style={{ gap: space.xs }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                      <Button
+                        size="sm"
+                        variant={e.enhance ? 'primary' : 'secondary'}
+                        selected={!!e.enhance}
+                        label={w.t(e.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance')}
+                        accessibilityLabel={w.t(e.enhance ? 'videoEditor.enhanceOff' : 'videoEditor.enhance')}
+                        loading={enhancing}
+                        onPress={() => void toggleEnhance()}
+                        testID="video-editor-enhance"
+                      />
+                    </View>
+                    <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="video-editor-enhance-note">
+                      {w.t(e.enhance ? 'videoEditor.enhanceOn' : enhanceNote === 'good' ? 'videoEditor.enhanceGood' : enhanceNote === 'failed' ? 'videoEditor.enhanceFailed' : 'videoEditor.enhanceHint')}
+                    </Text>
+                    {info.hdr ? (
+                      <Text variant="meta.footnote" tone="secondary" testID="video-editor-hdr">{w.t('videoEditor.hdr')}</Text>
+                    ) : null}
                   </View>
                 </Padded>
               </View>

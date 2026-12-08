@@ -291,3 +291,20 @@ What changed: the bottom bar is Home · Keep ups · ＋ · Watch (End set while 
 - **Save from the rail:** says the progress and the result over the video; says the creator's choice when saving is off, and never saves a video the creator keeps in YuhShi.
 - **YuhGifts:** only on other people's YuhGlints and YuhYarns (contracts `giftPlaces`), never on your own, in exchanges, chats, messages or games. Giving is closed in every country until a lawyer signs that country's row, so the sheet shows the gifts (stills only, L25) and says honestly that giving is not open yet. Nothing can be bought or sent from it.
 - **Risks and checks:** pressure from counts (kept private, from 5); impersonation through Share Out (creator's @username always shown, consent required); gifts pressure (not open; W4 asking-for-gifts detection comes before opening). Checked in `checks/l20.py` (discover-share, discover-keeping, discover-gift, discover-mine-watch) at every width, light and dark, Arabic, 200% text and the smallest phones.
+
+## Safety risk assessment (S1): normal colour for HDR videos, Enhance and the light copy (owner, 2026-12-08)
+
+- **What changed:** every video made in the editor is saved in normal colour (BT.709, the colours every phone shows). HDR recordings (iPhones record HLG by default) go through YuhShi's own converter (`src/create/video/hdr.ts`), in the preview and in the saved file alike, instead of each browser's own, which made HLG washed out. An HDR video is always made again, even with no other change. **Enhance** in the video editor brightens a dim or dull video and adds a little colour, only when the person taps it. For YuhGlints and YuhYarns the phone also makes a **light copy** (360p) and sends it first, so Data Saver viewers get it at once; the server and the player already took a small copy.
+- **No cost, no licence issue:** all of it runs on the person's phone with the browser's (later the phone's) own encoder; YuhShi ships no encoder and the server encodes nothing (G10 unchanged).
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Videos changed without the creator knowing | Members | Nothing is changed on its own (owner decision 4). Enhance is off until tapped, shows "Enhanced" and what it did, and one more tap takes it away; HDR conversion is said on screen ("Recorded in HDR…") and the preview shows exactly what will be sent |
+| Enhance lightening darker skin | Members with darker skin | Enhance never aims the picture at an average grey: it reads the brightest and darkest 1% of the whole picture, so a well-lit person is left as they are whatever their skin; only a picture with nothing near white is lifted, by the same amount for every tone. Tested on the ten Monk skin tones (`test/video-shine.test.ts`), within the editor's own skin limits |
+| Over-processed, fake-looking faces (YouTube Shorts' problem) | Members, viewers | No sharpening, smoothing or AI: Enhance only sets the editor's own light controls (exposure, contrast, colour) on their usual steps and limits |
+| A different smaller copy for Data Saver viewers | Viewers | Unchanged server rule: every copy's frames pass YuhShi's own image scan, and the small copy must match the main copy's length |
+| Extra data for creators | Creators on mobile data | The light copy is about 30% of the full copy's size; it is sent only for YuhGlints and YuhYarns, never for exchange turns, and the screen says so while it goes |
+| Highlights or colours lost | Members | Reference white sits at about 95% of white and brighter highlights roll off smoothly up to white instead of clipping; checked against the BT.2100 curves in tests and end to end in a browser (HLG and PQ test clips made to the standard) |
+| Phones without the encoder yet | Members on phone builds | Unchanged: phones send videos as chosen until the YuhShi encoder module runs on real devices; it will use the phone's own encoder, the same rules and tests |
+
+Checked in `checks/l20.py` (video-editor-enhanced, video-editor-hdr with an HLG test clip, discover-post-light) at every width, light and dark, Arabic, 200% text and the smallest phones.

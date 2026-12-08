@@ -396,6 +396,7 @@ STATES = [
     ('discover-post-music', '/discover/post', True, 'post-music'),
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
     ('discover-post-saveable', '/discover/post', True, 'post-saveable'),
+    ('discover-post-light', '/discover/post', True, 'post-light'),
     ('discover-mine-save', '/discover/mine', True, 'mine-save'),
     ('discover-mine-manage', '/discover/mine', True, 'mine-manage'),
     ('discover-mine-share', '/discover/mine', True, 'mine-share'),
@@ -422,6 +423,8 @@ STATES = [
     ('video-editor-filters', '/yuhshi', True, 'video-editor-filters'),
     ('video-editor-text', '/yuhshi', True, 'video-editor-text'),
     ('video-editor-sound', '/yuhshi', True, 'video-editor-sound'),
+    ('video-editor-enhanced', '/yuhshi', True, 'video-editor-enhanced'),
+    ('video-editor-hdr', '/yuhshi', True, 'video-editor-hdr'),
     ('yuhshi-country', '/yuhshi', True, 'no-country'),
     ('yuhshi-feedback', '/yuhshi', True, 'feedback'),
     ('yuhshi-languages', '/yuhshi', True, 'languages'),
@@ -767,7 +770,10 @@ def run():
                     page.wait_for_timeout(300)
                     page.get_by_test_id('languages').scroll_into_view_if_needed()
                 if setup and setup.startswith('video-editor'):
-                    page.route('**/l20-video.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
+                    # An iPhone-style HDR (HLG) recording for the HDR state, a dim one for Enhance, the ordinary clip for the rest.
+                    clip = {'video-editor-hdr': 'hdr-hlg.mp4', 'video-editor-enhanced': 'dim.mp4'}.get(setup, 'portrait-vp9.mp4')
+                    clip_bytes = open(os.path.join(HERE, 'fixtures', clip), 'rb').read()
+                    page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip_bytes))
                     page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
                     page.get_by_test_id('video-editor-split').wait_for()
                     page.wait_for_timeout(600)
@@ -788,6 +794,11 @@ def run():
                     if setup == 'video-editor-text':
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
+                    if setup in ('video-editor-enhanced', 'video-editor-hdr'):
+                        page.get_by_test_id('video-editor-enhance').click()
+                        page.wait_for_function("() => !document.querySelector('[data-testid=video-editor-enhance] [role=progressbar], [data-testid=video-editor-enhance][aria-busy=true]')", timeout=15000)
+                        page.wait_for_timeout(400)
+                        page.get_by_test_id('video-editor-enhance-note').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
                 if setup and (setup.startswith('video-') or setup.startswith('section-') or setup in ('start-menu', 'start-locked', 'search-country')) and setup != 'video-guide' and path == '/discover':
                     page.get_by_test_id('watch-vid_V1').wait_for()
@@ -898,6 +909,18 @@ def run():
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
                     page.get_by_test_id('video-editor-as-is').click()
                     page.get_by_test_id('post-format').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'post-light':
+                    # A phone video: the light copy is made on the phone and sent first; its sending is held here.
+                    page.route('**/v1/videos/uploads**', lambda r, *_: None)
+                    with page.expect_file_chooser() as fc:
+                        page.get_by_test_id('post-choose').click()
+                    fc.value.set_files(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'))
+                    page.get_by_test_id('video-editor-done').click()
+                    page.get_by_test_id('post-format').wait_for()
+                    page.get_by_test_id('post-visibility').get_by_role('radio').first.click()
+                    page.get_by_test_id('post-send').click()
+                    page.get_by_test_id('post-making-light').wait_for(timeout=20000)
                     page.wait_for_timeout(300)
                 if setup == 'post-music':
                     page.get_by_test_id('post-music').scroll_into_view_if_needed()

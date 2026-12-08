@@ -265,13 +265,33 @@
     "fps": 30,
     "videoKbps": 1500,
     "videoKbpsLite": 1000,
-    "audioKbps": 64
+    "audioKbps": 64,
+    "smallCopy": {
+     "shortSidePx": 360,
+     "videoKbps": 450,
+     "rule": "The light copy for Data Saver (360p), made on the phone and sent first, with the full copy, on any connection (owner, 2026-12-08)."
+    },
+    "colour": "Every video is saved in normal colour (BT.709, the colours every phone shows); HDR (HLG or PQ) is turned into normal colour by YuhShi's own converter, reference white at 203 nits (BT.2408) and highlights rolled off, never clipped (owner, 2026-12-08)."
    },
    "where": {
     "web": "WebCodecs in the browser: mp4box.js reads (BSD-3-Clause), mp4-muxer writes (MIT)",
     "phones": "the YuhShi encoder module over the phone's own encoders, once phone builds run on real devices; until then a phone sends the video as chosen"
    },
-   "sound": "kept, sped up or slowed down with its pitch kept, or muted; never music that is not cleared for export (L22)"
+   "sound": "kept, sped up or slowed down with its pitch kept, or muted; never music that is not cleared for export (L22)",
+   "enhance": {
+    "rule": "Enhance is the person's choice, shown before posting and undone with one tap; never applied on its own. It reads the brightest and darkest 1% of the whole picture, never an average, so skin tone never decides how much it brightens (owner, 2026-12-08).",
+    "liftBelow": 0.85,
+    "highTarget": 0.94,
+    "maxExposure": 1,
+    "flatBelow": 0.6,
+    "contrast": 0.1,
+    "dullBelow": 0.1,
+    "plainBelow": 0.2,
+    "saturationDull": 0.2,
+    "saturationPlain": 0.1,
+    "sampleFrames": 5,
+    "sampleShortSidePx": 64
+   }
   }
  }
 }
