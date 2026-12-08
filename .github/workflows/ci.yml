@@ -10,10 +10,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Typecheck, test, build
+  build:
+    name: Build and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -34,16 +34,88 @@ jobs:
           python3 scripts/giving/gifts.py
           git diff --exit-code -- packages/gifts/assets/art
           test -z "$(git status --porcelain -- packages/gifts/assets/art)"
-      - name: Screen checks on every size (L20, CLAUDE.md rules 11 to 13)
-        # Every app state, every console view and every site page at the most fragile sizes: 360 px, 200% text,
-        # Arabic right to left, tablet and desktop, light and dark. Fails on sideways scrolling, cut-off,
-        # squeezed or mid-word-broken text, anything covering the tab bar, or a console error.
+
+  # Screen checks (L20, CLAUDE.md rules 11 to 13): every app state, every console view and every site page at the
+  # most fragile sizes: 360 px, 200% text, Arabic right to left, tablet and desktop, light and dark. Fails on sideways
+  # scrolling, cut-off, squeezed or mid-word-broken text, anything covering the tab bar, or a console error.
+  # They run beside the build, the app's states shared across four machines, so CI stays well inside its time limit.
+  app-screens:
+    name: App screens (part ${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Chromium for the screen checks
         run: |
           pip install --quiet playwright==1.63.0
           python3 -m playwright install --with-deps chromium
-          (cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear)
-          L20_CI=1 python3 apps/app/checks/l20.py /tmp/l20-app
+      - name: Build the app for the web
+        run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
+      - name: Screen checks
+        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/4 python3 apps/app/checks/l20.py /tmp/l20-app
+      - name: Pictures of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l20-app-part-${{ matrix.part }}
+          path: /tmp/l20-app
+          retention-days: 7
+
+  web-screens:
+    name: Console and site screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Chromium for the screen checks
+        run: |
+          pip install --quiet playwright==1.63.0
+          python3 -m playwright install --with-deps chromium
+      - name: Build the console and the site, with the packages they use (tokens.css is generated)
+        run: pnpm --filter "@yuhshi/console..." --filter "@yuhshi/site..." build
+      - name: Screen checks
+        run: |
           (cd apps/console && npx next start -p 3199 &) && (cd apps/site && npx next start -p 3240 &)
           sleep 8
           L20_CI=1 CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/l20.py /tmp/l20-console
           L20_CI=1 SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
+      - name: Pictures of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l20-web
+          path: |
+            /tmp/l20-console
+            /tmp/l20-site
+          retention-days: 7
+
+  # The one check main requires keeps its name: it passes only when every job above passed (a skipped or cancelled
+  # job counts as a failure here), so main still accepts only changes that pass everything.
+  check:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    needs: [build, app-screens, web-screens]
+    if: always()
+    steps:
+      - name: Every job passed
+        run: |
+          echo "build=${{ needs.build.result }} app-screens=${{ needs.app-screens.result }} web-screens=${{ needs.web-screens.result }}"
+          test "${{ needs.build.result }}" = success
+          test "${{ needs.app-screens.result }}" = success
+          test "${{ needs.web-screens.result }}" = success
