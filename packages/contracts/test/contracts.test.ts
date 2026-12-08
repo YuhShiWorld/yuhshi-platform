@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendEvent, apiError, bandPriceUsd, canMove, canonicalJson, compareOutbox, deviceMayEmit, eventCatalog,
-  idTime, isBalanced, planPrices, planNames, planAllowances, pointsCashable, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
+  idTime, isBalanced, planPrices, planNames, planAllowances, pointsCashable, ecosystemPrices, ecosystemNames, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
   type EventEnvelope, type OutboxOperation,
 } from '../src/index';
 
@@ -182,5 +182,31 @@ describe('plans, 2026-12-08 (owner)', () => {
     expect(planAllowances.plus.liveHours).toBe(10);
     expect(planAllowances.pro.liveHours).toBe(30);
     expect(planAllowances.max.liveHours).toBeNull();
+  });
+});
+
+describe('developers, partners, ads, campaigns and research, 2026-12-08 (owner)', () => {
+  const e = ecosystemPrices;
+  it('YuhAPI stays below the market: under X per-use reads and Google and DeepL translation', () => {
+    expect(e.dev.perThousandCalls / 1000).toBeLessThan(0.5); // X: US$0.005 a read = 0.5 cents
+    expect(e.dev.perMillionTranslationChars).toBeLessThan(2000); // Google US$20, DeepL US$25 per million
+    expect(e.dev.pro.monthly).toBeLessThan(20000); // X's old Basic US$200
+    expect(e.dev.appSales.sharePercent).toBeLessThan(15); // app stores' 15%
+  });
+  it('campaigns and research take less than the market, and participants get their full pay', () => {
+    expect(e.campaign.brandFeePercent + 10).toBeLessThan(25); // Collabstr 10% + 15%
+    expect(e.insights.feePercent.company).toBeLessThan(42.8); // Prolific corporate
+    expect(e.insights.feePercent.nonProfit).toBeLessThan(33.3); // Prolific academic
+    expect(e.insights.participantPerHour.minimum).toBeGreaterThanOrEqual(800);
+  });
+  it('partners earn within the market range, paid only from real payments', () => {
+    expect(e.partners.affiliate.firstYearPercent).toBeGreaterThanOrEqual(20);
+    expect(e.partners.affiliate.firstYearPercent).toBeLessThanOrEqual(50);
+    expect(e.ads.cpmFloor).toBeLessThan(906); // Facebook about US$9.06
+  });
+  it('names follow family + tier', () => {
+    for (const n of Object.values(ecosystemNames.dev)) expect(n).toMatch(/^YuhDev [A-Z][a-z]+$/);
+    for (const n of Object.values(ecosystemNames.partners)) expect(n).toMatch(/^YuhPartners [A-Z][a-z]+$/);
+    expect(ecosystemNames.insights.trends).toBe('YuhInsights Trends');
   });
 });

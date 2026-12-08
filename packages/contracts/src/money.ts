@@ -137,3 +137,50 @@ export type PointsSource = 'gift-paid' | 'gift-from-bonus' | 'bonus' | 'passport
 export function pointsCashable(source: PointsSource): boolean {
   return source === 'gift-paid';
 }
+
+
+/**
+ * Developers, partners, ads, campaigns and research (owner, 2026-12-08: "Approve"), set a little below the global
+ * market so YuhShi is the best value. Band A, US dollar cents unless named; other bands follow bandPriceUsd.
+ */
+export const ecosystemPrices = {
+  /** YuhDev and YuhAPI. Sign in with YuhShi is always free. */
+  dev: {
+    free: { monthly: 0, apiCalls: 100_000, translationChars: 500_000 },
+    /** Pay as you go beyond the free allowance: 50 cents per 1,000 calls. */
+    perThousandCalls: 50,
+    /** Translation through YuhAPI: US$16 per million characters. */
+    perMillionTranslationChars: 1600,
+    pro: { monthly: 14900, apiCalls: 2_000_000 },
+    enterprise: 'custom',
+    /** Apps sold to YuhShi members: nothing on the first US$1M a year, then 12%. */
+    appSales: { freeUpToCents: 100_000_000, sharePercent: 12 },
+  },
+  /** YuhPartners: paid only from real payments (Master Blueprint 25). */
+  partners: {
+    affiliate: { firstYearPercent: 25, linkWindowDays: 90 },
+    reseller: { recurringPercent: 20 },
+    integration: 'negotiated',
+  },
+  /** YuhAds: contextual only, for Free members; floors for the auction. */
+  ads: { cpmFloor: 600, cpcFloor: 30, minDaily: 500 },
+  /** YuhCampaign: brand fee; the creator pays their YuhWork rate by plan. */
+  campaign: {
+    brandFeePercent: 8,
+    sponsoredMission: { perCompletion: 15, minimum: 50_000 },
+    daySponsorshipFrom: 500_000,
+  },
+  /** YuhInsights: participants always receive their full pay. */
+  insights: {
+    feePercent: { company: 35, nonProfit: 25 },
+    participantPerHour: { minimum: 800, recommended: 1200 },
+    trendsMonthly: 9900,
+  },
+} as const;
+
+/** Display names for these, family + tier (owner, 2026-12-08). */
+export const ecosystemNames = {
+  dev: { free: 'YuhDev Free', pro: 'YuhDev Pro', enterprise: 'YuhDev Enterprise' },
+  partners: { affiliate: 'YuhPartners Affiliate', reseller: 'YuhPartners Reseller', integration: 'YuhPartners Integration' },
+  insights: { trends: 'YuhInsights Trends' },
+} as const;
