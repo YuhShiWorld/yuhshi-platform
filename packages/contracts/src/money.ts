@@ -66,13 +66,13 @@ export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: stri
 export const planPrices = {
   pass: {
     free: { monthly: 0, yearly: 0 },
-    plus: { monthly: 699, yearly: 5599 },
-    pro: { monthly: 1499, yearly: 11999 },
-    max: { monthly: 2999, yearly: 23999 },
+    plus: { monthly: 899, yearly: 7199 },
+    pro: { monthly: 2499, yearly: 19999 },
+    max: { monthly: 3499, yearly: 27999 },
     /** 5 seats, each with Max; storage shared across the family. */
     fam: { monthly: 4999, yearly: 39999, seats: 5 },
     /** Paid once. Founders offer for the first 10,000 members. */
-    life: { once: 79900, founders: 29900, foundersLimit: 10000 },
+    life: { once: 99900, founders: 49900, foundersLimit: 10000 },
   },
   org: {
     /** Team includes Max features for each member; at least 2 seats, so it is never a cheaper way to one person's Max. */
@@ -89,7 +89,7 @@ export const planPrices = {
     /** YuhAddon Event Extras, per event. */
     eventExtras: 999,
     /** YuhAddon Live Hours: 10 more hours of Live (owner, 2026-12-08: "Live Broadcast" is now "Live"). */
-    liveHours: { price: 299, hours: 10 },
+    liveHours: { price: 899, hours: 10 },
     /** YuhAddon Storage: 100 GB more, per month. */
     storage: { monthly: 199, gb: 100 },
     /** YuhAddon Gift Pass: a YuhPass tier for someone else, at the receiver's country price; never renews. */
@@ -119,16 +119,39 @@ export const planNames = {
  *   payment, never from YuhShi (Master Blueprint 25).
  * - YuhPass Life has no monthly bonus points: a lifetime plan would carry a monthly cost for ever.
  * - Fam's storage is one shared allowance for the family.
- * - Live hours a month (fair use; null = no fixed limit). More hours come with YuhAddon Live Hours.
+ * - Live hours a month, at Band A. More hours come with YuhAddon Live Hours. See liveRules for how an hour counts.
  */
 export const planAllowances = {
   free: { bonusPoints: 0, storageGb: 5, liveHours: 0 },
   plus: { bonusPoints: 500, storageGb: 50, liveHours: 10 },
   pro: { bonusPoints: 1500, storageGb: 200, liveHours: 30 },
-  max: { bonusPoints: 3000, storageGb: 1000, liveHours: null },
-  fam: { bonusPoints: 5000, storageGb: 2000, storageShared: true, liveHours: null },
-  life: { bonusPoints: 0, storageGb: 1000, liveHours: null },
+  max: { bonusPoints: 3000, storageGb: 1000, liveHours: 40 },
+  fam: { bonusPoints: 5000, storageGb: 2000, storageShared: true, liveHours: 40, liveHoursShared: true },
+  life: { bonusPoints: 0, storageGb: 1000, liveHours: 10 },
 } as const;
+
+/**
+ * How Live is delivered and counted, so every plan covers its cost and still makes money (owner, 2026-12-08:
+ * "Adjust accordingly to be best value while making money for YuhShi"; Unit Economics Model, "YuhShi 2.0 Lines").
+ * - Sent from the creator's phone in two qualities (720p and 360p); each viewer gets the one their connection carries,
+ *   and Data Saver viewers get 360p. No server encoding.
+ * - One Live hour covers up to 20 viewers watching at the same time; a bigger audience uses hours faster.
+ * - Included hours follow the country's price band, because delivery costs the same everywhere.
+ * - YuhOrg: 10 Live hours a seat a month, shared across the organisation.
+ */
+export const liveRules = {
+  encoding: 'phone',
+  qualities: ['720p', '360p'],
+  viewersPerHour: 20,
+  hoursShareByBand: { A: 1, B: 0.6, C: 0.3, D: 0.15 },
+  orgHoursPerSeat: 10,
+} as const;
+
+/** Included Live hours for a plan in a price band, rounded down to half hours. */
+export function liveHoursFor(tier: keyof typeof planAllowances, band: keyof typeof liveRules.hoursShareByBand): number {
+  const hours = planAllowances[tier].liveHours;
+  return Math.floor(hours * liveRules.hoursShareByBand[band] * 2) / 2;
+}
 
 /** Where YuhPoints came from decides whether they can ever be cashed out. */
 export type PointsSource = 'gift-paid' | 'gift-from-bonus' | 'bonus' | 'passport-milestone' | 'mission';
@@ -149,8 +172,8 @@ export const ecosystemPrices = {
     free: { monthly: 0, apiCalls: 100_000, translationChars: 500_000 },
     /** Pay as you go beyond the free allowance: 50 cents per 1,000 calls. */
     perThousandCalls: 50,
-    /** Translation through YuhAPI: US$16 per million characters. */
-    perMillionTranslationChars: 1600,
+    /** Translation through YuhAPI: US$22 per million characters (covers Google's US$20 list cost; below DeepL's US$25). */
+    perMillionTranslationChars: 2200,
     pro: { monthly: 14900, apiCalls: 2_000_000 },
     enterprise: 'custom',
     /** Apps sold to YuhShi members: nothing on the first US$1M a year, then 12%. */

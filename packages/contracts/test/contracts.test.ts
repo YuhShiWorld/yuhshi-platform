@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendEvent, apiError, bandPriceUsd, canMove, canonicalJson, compareOutbox, deviceMayEmit, eventCatalog,
-  idTime, isBalanced, planPrices, planNames, planAllowances, pointsCashable, ecosystemPrices, ecosystemNames, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
+  idTime, isBalanced, liveHoursFor, liveRules, planPrices, planNames, planAllowances, pointsCashable, ecosystemPrices, ecosystemNames, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
   type EventEnvelope, type OutboxOperation,
 } from '../src/index';
 
@@ -103,11 +103,11 @@ describe('money', () => {
 
 describe('plan prices', () => {
   it('match the locked Band A prices', () => {
-    expect(planPrices.pass.plus).toEqual({ monthly: 699, yearly: 5599 });
-    expect(planPrices.pass.pro).toEqual({ monthly: 1499, yearly: 11999 });
-    expect(planPrices.pass.max).toEqual({ monthly: 2999, yearly: 23999 });
+    expect(planPrices.pass.plus).toEqual({ monthly: 899, yearly: 7199 });
+    expect(planPrices.pass.pro).toEqual({ monthly: 2499, yearly: 19999 });
+    expect(planPrices.pass.max).toEqual({ monthly: 3499, yearly: 27999 });
     expect(planPrices.pass.fam).toEqual({ monthly: 4999, yearly: 39999, seats: 5 });
-    expect(planPrices.pass.life).toEqual({ once: 79900, founders: 29900, foundersLimit: 10000 });
+    expect(planPrices.pass.life).toEqual({ once: 99900, founders: 49900, foundersLimit: 10000 });
     expect(planPrices.org.team.perSeatMonthly).toBe(2500);
     expect(planPrices.org.business.perSeatMonthly).toBe(3900);
   });
@@ -181,7 +181,25 @@ describe('plans, 2026-12-08 (owner)', () => {
     expect(planAllowances.fam.storageShared).toBe(true);
     expect(planAllowances.plus.liveHours).toBe(10);
     expect(planAllowances.pro.liveHours).toBe(30);
-    expect(planAllowances.max.liveHours).toBeNull();
+    expect(planAllowances.max.liveHours).toBe(40);
+    expect(planAllowances.life.liveHours).toBe(10);
+  });
+  it('Live covers its cost in every band at full use (Unit Economics Model, 2026-12-08)', () => {
+    // Cost per Live hour, phone-sent, 20 viewers, Data Saver default: about US$0.60. Store fee 15%. Tier costs from the model.
+    const hourCost = 0.6;
+    const tierCost = { plus: 0.45, pro: 0.8, max: 2.1 } as const;
+    const share = { A: 1, B: 0.6, C: 0.35, D: 0.2 } as const;
+    for (const t of ['plus', 'pro', 'max'] as const) {
+      for (const b of ['A', 'B', 'C', 'D'] as const) {
+        const revenue = (planPrices.pass[t].monthly / 100) * share[b] * 0.85;
+        const cost = tierCost[t] + liveHoursFor(t, b) * hourCost;
+        expect(revenue - cost, `${t} band ${b}`).toBeGreaterThan(0);
+      }
+    }
+    expect(liveRules.viewersPerHour).toBe(20);
+    expect(liveHoursFor('plus', 'D')).toBe(1.5);
+    // A Live Hours pack makes money: 10 hours at about US$0.60.
+    expect((planPrices.addon.liveHours.price / 100) * 0.85).toBeGreaterThan(planPrices.addon.liveHours.hours * hourCost);
   });
 });
 
@@ -189,7 +207,8 @@ describe('developers, partners, ads, campaigns and research, 2026-12-08 (owner)'
   const e = ecosystemPrices;
   it('YuhAPI stays below the market: under X per-use reads and Google and DeepL translation', () => {
     expect(e.dev.perThousandCalls / 1000).toBeLessThan(0.5); // X: US$0.005 a read = 0.5 cents
-    expect(e.dev.perMillionTranslationChars).toBeLessThan(2000); // Google US$20, DeepL US$25 per million
+    expect(e.dev.perMillionTranslationChars).toBeLessThan(2500); // DeepL US$25 per million
+    expect(e.dev.perMillionTranslationChars * 0.97).toBeGreaterThan(2000); // covers Google's US$20 list cost after card fees
     expect(e.dev.pro.monthly).toBeLessThan(20000); // X's old Basic US$200
     expect(e.dev.appSales.sharePercent).toBeLessThan(15); // app stores' 15%
   });
