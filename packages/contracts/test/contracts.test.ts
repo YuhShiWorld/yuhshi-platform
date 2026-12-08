@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendEvent, apiError, bandPriceUsd, canMove, canonicalJson, compareOutbox, deviceMayEmit, eventCatalog,
-  idTime, isBalanced, planPrices, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
+  idTime, isBalanced, planPrices, planNames, planAllowances, pointsCashable, ecosystemPrices, ecosystemNames, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
   type EventEnvelope, type OutboxOperation,
 } from '../src/index';
 
@@ -103,10 +103,12 @@ describe('money', () => {
 
 describe('plan prices', () => {
   it('match the locked Band A prices', () => {
-    expect(planPrices.pass.plus).toEqual({ monthly: 599, yearly: 4799 });
-    expect(planPrices.pass.max.yearly).toBe(19999);
-    expect(planPrices.pass.fam).toEqual({ monthly: 3999, yearly: 31999, seats: 5 });
-    expect(planPrices.pass.life.founders).toBe(29900);
+    expect(planPrices.pass.plus).toEqual({ monthly: 699, yearly: 5599 });
+    expect(planPrices.pass.pro).toEqual({ monthly: 1499, yearly: 11999 });
+    expect(planPrices.pass.max).toEqual({ monthly: 2999, yearly: 23999 });
+    expect(planPrices.pass.fam).toEqual({ monthly: 4999, yearly: 39999, seats: 5 });
+    expect(planPrices.pass.life).toEqual({ once: 79900, founders: 29900, foundersLimit: 10000 });
+    expect(planPrices.org.team.perSeatMonthly).toBe(2500);
     expect(planPrices.org.business.perSeatMonthly).toBe(3900);
   });
 });
@@ -143,5 +145,68 @@ describe('giving (L25)', () => {
     const { giftPlaces, giftNeverIn, isGiftPlace } = await import('../src/gifts');
     for (const p of giftNeverIn) expect(isGiftPlace(p)).toBe(false);
     expect(giftPlaces).toContain('live');
+  });
+});
+
+describe('plans, 2026-12-08 (owner)', () => {
+  const tiers = ['plus', 'pro', 'max', 'fam'] as const;
+  it('yearly is 8 months\' price, rounded to .99 (about 4 months free) on every tier', () => {
+    for (const t of tiers) {
+      const p = planPrices.pass[t];
+      expect(p.yearly % 100, t).toBe(99);
+      expect(Math.abs(p.yearly - p.monthly * 8), t).toBeLessThan(100);
+    }
+  });
+  it('YuhOrg Team can never be a cheaper way to one person\'s Max: at least 2 seats cost more than YuhPass Max', () => {
+    expect(planPrices.org.team.perSeatMonthly * planPrices.org.team.minSeats).toBeGreaterThan(planPrices.pass.max.monthly);
+    expect(planPrices.org.business.perSeatMonthly).toBeGreaterThan(planPrices.org.team.perSeatMonthly);
+  });
+  it('each tier costs more than the one before; Fam stays far below 5 Max plans', () => {
+    const m = tiers.map((t) => planPrices.pass[t].monthly);
+    for (let i = 1; i < m.length; i++) expect(m[i]).toBeGreaterThan(m[i - 1]!);
+    expect(planPrices.pass.fam.monthly).toBeLessThan(planPrices.pass.max.monthly * 2);
+    expect(planPrices.pass.life.founders).toBeLessThan(planPrices.pass.life.once);
+  });
+  it('names follow family + tier', () => {
+    for (const n of Object.values(planNames.pass)) expect(n).toMatch(/^YuhPass [A-Z][a-z]+$/);
+    for (const n of Object.values(planNames.org)) expect(n).toMatch(/^YuhOrg [A-Z][a-z]+$/);
+    for (const n of Object.values(planNames.addon)) expect(n).toMatch(/^YuhAddon /);
+    expect(planNames.addon.giftPass).toBe('YuhAddon Gift Pass');
+    expect(planNames.addon.liveHours).toBe('YuhAddon Live Hours');
+  });
+  it('bonus points never become cash, and Life carries no monthly points', () => {
+    expect(pointsCashable('gift-paid')).toBe(true);
+    for (const s of ['gift-from-bonus', 'bonus', 'passport-milestone', 'mission'] as const) expect(pointsCashable(s), s).toBe(false);
+    expect(planAllowances.life.bonusPoints).toBe(0);
+    expect(planAllowances.fam.storageShared).toBe(true);
+    expect(planAllowances.plus.liveHours).toBe(10);
+    expect(planAllowances.pro.liveHours).toBe(30);
+    expect(planAllowances.max.liveHours).toBeNull();
+  });
+});
+
+describe('developers, partners, ads, campaigns and research, 2026-12-08 (owner)', () => {
+  const e = ecosystemPrices;
+  it('YuhAPI stays below the market: under X per-use reads and Google and DeepL translation', () => {
+    expect(e.dev.perThousandCalls / 1000).toBeLessThan(0.5); // X: US$0.005 a read = 0.5 cents
+    expect(e.dev.perMillionTranslationChars).toBeLessThan(2000); // Google US$20, DeepL US$25 per million
+    expect(e.dev.pro.monthly).toBeLessThan(20000); // X's old Basic US$200
+    expect(e.dev.appSales.sharePercent).toBeLessThan(15); // app stores' 15%
+  });
+  it('campaigns and research take less than the market, and participants get their full pay', () => {
+    expect(e.campaign.brandFeePercent + 10).toBeLessThan(25); // Collabstr 10% + 15%
+    expect(e.insights.feePercent.company).toBeLessThan(42.8); // Prolific corporate
+    expect(e.insights.feePercent.nonProfit).toBeLessThan(33.3); // Prolific academic
+    expect(e.insights.participantPerHour.minimum).toBeGreaterThanOrEqual(800);
+  });
+  it('partners earn within the market range, paid only from real payments', () => {
+    expect(e.partners.affiliate.firstYearPercent).toBeGreaterThanOrEqual(20);
+    expect(e.partners.affiliate.firstYearPercent).toBeLessThanOrEqual(50);
+    expect(e.ads.cpmFloor).toBeLessThan(906); // Facebook about US$9.06
+  });
+  it('names follow family + tier', () => {
+    for (const n of Object.values(ecosystemNames.dev)) expect(n).toMatch(/^YuhDev [A-Z][a-z]+$/);
+    for (const n of Object.values(ecosystemNames.partners)) expect(n).toMatch(/^YuhPartners [A-Z][a-z]+$/);
+    expect(ecosystemNames.insights.trends).toBe('YuhInsights Trends');
   });
 });

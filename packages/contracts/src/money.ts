@@ -59,28 +59,128 @@ export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: stri
  * Plan prices in Band A, US dollar cents (Master Blueprint L2, Revenue and Pricing Plan, locked).
  * Other bands come from bandPriceUsd. Web prices; in-app store prices add the store fee (G2).
  * YuhShi 2.0 (owner, 2026-12-08): YuhPass replaces YuhShi Solo and Home (Fam replaces Home), adds Life;
- * yearly is about 4 months free on every tier; YuhOrg and YuhAddon keep their prices.
+ * yearly is about 4 months free on every tier (8 months' price, rounded to .99).
+ * Prices raised for the features added since the 27 November lock, and the names set as family + tier
+ * (owner, 2026-12-08: "I agree to all proposed prices"; YuhOrg Team · Business · Enterprise; YuhAddon Gift Pass).
  */
 export const planPrices = {
   pass: {
     free: { monthly: 0, yearly: 0 },
-    plus: { monthly: 599, yearly: 4799 },
-    pro: { monthly: 1299, yearly: 9999 },
-    max: { monthly: 2499, yearly: 19999 },
-    /** 5 seats, each with Max. */
-    fam: { monthly: 3999, yearly: 31999, seats: 5 },
+    plus: { monthly: 699, yearly: 5599 },
+    pro: { monthly: 1499, yearly: 11999 },
+    max: { monthly: 2999, yearly: 23999 },
+    /** 5 seats, each with Max; storage shared across the family. */
+    fam: { monthly: 4999, yearly: 39999, seats: 5 },
     /** Paid once. Founders offer for the first 10,000 members. */
-    life: { once: 59900, founders: 29900, foundersLimit: 10000 },
+    life: { once: 79900, founders: 29900, foundersLimit: 10000 },
   },
   org: {
-    team: { perSeatMonthly: 1500, perSeatYearly: 14400 },
+    /** Team includes Max features for each member; at least 2 seats, so it is never a cheaper way to one person's Max. */
+    team: { perSeatMonthly: 2500, perSeatYearly: 24000, minSeats: 2, maxSeats: 20 },
     business: { perSeatMonthly: 3900, perSeatYearly: 37400 },
     enterprise: 'custom',
   },
   addon: {
+    /** YuhAddon AI Top-up. */
     assistantTopUp: 199,
+    /** YuhAddon Certificate: language milestone and course completion. */
     languageCertificate: 499,
     courseCertificate: 999,
+    /** YuhAddon Event Extras, per event. */
     eventExtras: 999,
+    /** YuhAddon Live Hours: 10 more hours of Live Broadcast. */
+    liveHours: { price: 299, hours: 10 },
+    /** YuhAddon Storage: 100 GB more, per month. */
+    storage: { monthly: 199, gb: 100 },
+    /** YuhAddon Gift Pass: a YuhPass tier for someone else, at the receiver's country price; never renews. */
+    giftPass: 'receiver-country-price',
   },
+} as const;
+
+/** The display names: family + tier (owner, 2026-12-08). */
+export const planNames = {
+  pass: { free: 'YuhPass Free', plus: 'YuhPass Plus', pro: 'YuhPass Pro', max: 'YuhPass Max', fam: 'YuhPass Fam', life: 'YuhPass Life' },
+  org: { team: 'YuhOrg Team', business: 'YuhOrg Business', enterprise: 'YuhOrg Enterprise' },
+  addon: {
+    assistantTopUp: 'YuhAddon AI Top-up',
+    languageCertificate: 'YuhAddon Certificate',
+    courseCertificate: 'YuhAddon Certificate',
+    eventExtras: 'YuhAddon Event Extras',
+    liveHours: 'YuhAddon Live Hours',
+    storage: 'YuhAddon Storage',
+    giftPass: 'YuhAddon Gift Pass',
+  },
+} as const;
+
+/**
+ * What each YuhPass tier includes that costs YuhShi money every month (owner, 2026-12-08).
+ * - Monthly bonus YuhPoints are for spending only. A gift paid with bonus points reaches the recipient as
+ *   spending-only points too, so it can never be cashed out: user earnings only ever come from a real customer's
+ *   payment, never from YuhShi (Master Blueprint 25).
+ * - YuhPass Life has no monthly bonus points: a lifetime plan would carry a monthly cost for ever.
+ * - Fam's storage is one shared allowance for the family.
+ * - Live Broadcast hours a month (fair use; null = no fixed limit). More hours come with YuhAddon Live Hours.
+ */
+export const planAllowances = {
+  free: { bonusPoints: 0, storageGb: 5, liveHours: 0 },
+  plus: { bonusPoints: 500, storageGb: 50, liveHours: 10 },
+  pro: { bonusPoints: 1500, storageGb: 200, liveHours: 30 },
+  max: { bonusPoints: 3000, storageGb: 1000, liveHours: null },
+  fam: { bonusPoints: 5000, storageGb: 2000, storageShared: true, liveHours: null },
+  life: { bonusPoints: 0, storageGb: 1000, liveHours: null },
+} as const;
+
+/** Where YuhPoints came from decides whether they can ever be cashed out. */
+export type PointsSource = 'gift-paid' | 'gift-from-bonus' | 'bonus' | 'passport-milestone' | 'mission';
+
+/** Only points that come from someone else's real payment may be cashed out; everything else is spending only. */
+export function pointsCashable(source: PointsSource): boolean {
+  return source === 'gift-paid';
+}
+
+
+/**
+ * Developers, partners, ads, campaigns and research (owner, 2026-12-08: "Approve"), set a little below the global
+ * market so YuhShi is the best value. Band A, US dollar cents unless named; other bands follow bandPriceUsd.
+ */
+export const ecosystemPrices = {
+  /** YuhDev and YuhAPI. Sign in with YuhShi is always free. */
+  dev: {
+    free: { monthly: 0, apiCalls: 100_000, translationChars: 500_000 },
+    /** Pay as you go beyond the free allowance: 50 cents per 1,000 calls. */
+    perThousandCalls: 50,
+    /** Translation through YuhAPI: US$16 per million characters. */
+    perMillionTranslationChars: 1600,
+    pro: { monthly: 14900, apiCalls: 2_000_000 },
+    enterprise: 'custom',
+    /** Apps sold to YuhShi members: nothing on the first US$1M a year, then 12%. */
+    appSales: { freeUpToCents: 100_000_000, sharePercent: 12 },
+  },
+  /** YuhPartners: paid only from real payments (Master Blueprint 25). */
+  partners: {
+    affiliate: { firstYearPercent: 25, linkWindowDays: 90 },
+    reseller: { recurringPercent: 20 },
+    integration: 'negotiated',
+  },
+  /** YuhAds: contextual only, for Free members; floors for the auction. */
+  ads: { cpmFloor: 600, cpcFloor: 30, minDaily: 500 },
+  /** YuhCampaign: brand fee; the creator pays their YuhWork rate by plan. */
+  campaign: {
+    brandFeePercent: 8,
+    sponsoredMission: { perCompletion: 15, minimum: 50_000 },
+    daySponsorshipFrom: 500_000,
+  },
+  /** YuhInsights: participants always receive their full pay. */
+  insights: {
+    feePercent: { company: 35, nonProfit: 25 },
+    participantPerHour: { minimum: 800, recommended: 1200 },
+    trendsMonthly: 9900,
+  },
+} as const;
+
+/** Display names for these, family + tier (owner, 2026-12-08). */
+export const ecosystemNames = {
+  dev: { free: 'YuhDev Free', pro: 'YuhDev Pro', enterprise: 'YuhDev Enterprise' },
+  partners: { affiliate: 'YuhPartners Affiliate', reseller: 'YuhPartners Reseller', integration: 'YuhPartners Integration' },
+  insights: { trends: 'YuhInsights Trends' },
 } as const;
