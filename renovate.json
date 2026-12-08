@@ -1,0 +1,83 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "YuhShi keeps every library, tool and service at its newest version (owner, 2026-12-08). Every update is a pull request that must pass all of CI (licences G10, typecheck, tests, build, screen checks L20) before it merges; small and medium updates merge themselves once green, big ones wait for review.",
+  "extends": ["config:recommended", ":dependencyDashboard", ":maintainLockFilesWeekly"],
+  "timezone": "Africa/Douala",
+  "schedule": ["* 0-6 * * *"],
+  "prHourlyLimit": 4,
+  "prConcurrentLimit": 10,
+  "labels": ["dependencies"],
+  "rangeStrategy": "auto",
+  "postUpdateOptions": ["pnpmDedupe"],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "description": "Security fixes skip the schedule and merge themselves once CI is green.",
+    "schedule": ["at any time"],
+    "automerge": true,
+    "labels": ["security"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "packageRules": [
+    {
+      "description": "Small and medium updates merge themselves once every check passes.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "Big (major) updates can break things: a pull request waits for review.",
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "labels": ["dependencies", "major: needs review"]
+    },
+    {
+      "description": "Expo's packages move together with the Expo SDK.",
+      "matchPackageNames": ["expo", "/^expo-/", "/^@expo//", "react-native", "/^react-native-/", "/^@react-native//"],
+      "groupName": "Expo SDK and React Native"
+    },
+    {
+      "description": "React and its types move together.",
+      "matchPackageNames": ["react", "react-dom", "react-test-renderer", "@types/react", "@types/react-dom"],
+      "groupName": "React"
+    },
+    {
+      "description": "GitHub Actions steps are pinned to exact versions and kept current.",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "mp4-muxer is replaced upstream by Mediabunny, which is MPL-2.0: G10 does not allow that inside the phone apps, so moving needs the owner (2026-12-08).",
+      "matchPackageNames": ["mp4-muxer"],
+      "prBodyNotes": ["mp4-muxer is deprecated upstream in favour of Mediabunny (MPL-2.0). Moving to it needs the owner's approval under G10."]
+    },
+    {
+      "description": "FFmpeg on the servers: a new release changes registers/exchanges.v1.json, and CI installs that LGPL build and runs every video test on it.",
+      "matchDepNames": ["FFmpeg/FFmpeg"],
+      "automerge": true,
+      "labels": ["dependencies", "ffmpeg"]
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "FFmpeg's release version in the exchanges register (tags n9.1, n9.2, n10.0).",
+      "customType": "regex",
+      "managerFilePatterns": ["/^registers/exchanges\\.v1\\.json$/"],
+      "matchStrings": ["\"licence\": \"LGPL-2\\.1-or-later\",\\s*\"version\": \"(?<currentValue>\\d+\\.\\d+)\""],
+      "depNameTemplate": "FFmpeg/FFmpeg",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^n(?<version>\\d+\\.\\d+)$",
+      "versioningTemplate": "loose"
+    },
+    {
+      "description": "Playwright for the screen checks, installed with pip in CI.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": ["playwright==(?<currentValue>[0-9.]+)"],
+      "depNameTemplate": "playwright",
+      "datasourceTemplate": "pypi"
+    }
+  ]
+}
