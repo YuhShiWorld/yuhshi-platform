@@ -103,9 +103,10 @@ describe('money', () => {
 
 describe('plan prices', () => {
   it('match the locked Band A prices', () => {
-    expect(planPrices.solo.plus).toEqual({ monthly: 599, yearly: 4799 });
-    expect(planPrices.solo.max.yearly).toBe(19999);
-    expect(planPrices.home.yearly).toBe(7999);
+    expect(planPrices.pass.plus).toEqual({ monthly: 599, yearly: 4799 });
+    expect(planPrices.pass.max.yearly).toBe(19999);
+    expect(planPrices.pass.fam).toEqual({ monthly: 3999, yearly: 31999, seats: 5 });
+    expect(planPrices.pass.life.founders).toBe(29900);
     expect(planPrices.org.business.perSeatMonthly).toBe(3900);
   });
 });

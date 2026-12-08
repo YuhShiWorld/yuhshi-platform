@@ -20,3 +20,12 @@ export const TAGLINE = 'The world, person to person.';
 export function copyrightLine(year: number): string {
   return `© ${year} CruxOmni Group. All rights reserved. YuhShi is a product of CruxOmni Group.`;
 }
+
+/**
+ * Milliseconds from `now` until local midnight on 1 January, so a page left open across New Year
+ * changes its © year by itself (Master Blueprint L38). At least 1 second, so a timer never spins.
+ */
+export function msUntilNewYear(now: Date): number {
+  const next = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
+  return Math.max(1000, next.getTime() - now.getTime());
+}

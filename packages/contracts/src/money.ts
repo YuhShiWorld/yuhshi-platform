@@ -58,15 +58,20 @@ export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: stri
 /**
  * Plan prices in Band A, US dollar cents (Master Blueprint L2, Revenue and Pricing Plan, locked).
  * Other bands come from bandPriceUsd. Web prices; in-app store prices add the store fee (G2).
+ * YuhShi 2.0 (owner, 2026-12-08): YuhPass replaces YuhShi Solo and Home (Fam replaces Home), adds Life;
+ * yearly is about 4 months free on every tier; YuhOrg and YuhAddon keep their prices.
  */
 export const planPrices = {
-  solo: {
+  pass: {
     free: { monthly: 0, yearly: 0 },
     plus: { monthly: 599, yearly: 4799 },
     pro: { monthly: 1299, yearly: 9999 },
     max: { monthly: 2499, yearly: 19999 },
+    /** 5 seats, each with Max. */
+    fam: { monthly: 3999, yearly: 31999, seats: 5 },
+    /** Paid once. Founders offer for the first 10,000 members. */
+    life: { once: 59900, founders: 29900, foundersLimit: 10000 },
   },
-  home: { yearly: 7999, adults: 6 },
   org: {
     team: { perSeatMonthly: 1500, perSeatYearly: 14400 },
     business: { perSeatMonthly: 3900, perSeatYearly: 37400 },

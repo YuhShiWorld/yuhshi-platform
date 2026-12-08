@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import vectors from '../src/usernames.v1.vectors.json';
 import reservedData from '../src/usernames.v1.reserved.json';
 import { canChangeUsername, checkUsername, handleKinds, isReservedUsername, suggestUsernames, usernameMessages } from '../src/usernames';
-import { copyrightLine, findInternalNames, internalNames, TAGLINE } from '../src/names';
+import { copyrightLine, findInternalNames, internalNames, msUntilNewYear, TAGLINE } from '../src/names';
 
 describe('usernames.v1 shared vectors', () => {
   for (const c of vectors.cases) {
@@ -54,6 +54,11 @@ describe('fixed words and internal names', () => {
   it('finds internal names in any case', () => {
     expect(findInternalNames('Open YuhControl and yuhledger')).toEqual(['yuhcontrol', 'yuhledger']);
     expect(findInternalNames('YuhWallet (Wallet)')).toEqual([]);
+  });
+  it('knows when the © year changes: local midnight on 1 January (L38)', () => {
+    expect(msUntilNewYear(new Date(2026, 11, 31, 23, 59, 0))).toBe(60_000);
+    expect(msUntilNewYear(new Date(2027, 0, 1, 0, 0, 0))).toBe(new Date(2028, 0, 1).getTime() - new Date(2027, 0, 1).getTime());
+    expect(msUntilNewYear(new Date(2026, 11, 31, 23, 59, 59, 900))).toBe(1000);
   });
   it('keeps the tagline and copyright line exact', () => {
     expect(TAGLINE).toBe('The world, person to person.');

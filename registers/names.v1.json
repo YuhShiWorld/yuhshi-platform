@@ -14,12 +14,11 @@
     { "name": "YuhCampaign", "kind": "division", "plainWord": "Sponsored Missions", "description": "Sponsor a cultural mission or campaign people enjoy taking part in.", "spoken": { "respelling": "You-campaign", "ipa": "/ˈjuː.kæm.peɪn/" }, "mark": null, "similarGroup": "advertising" },
     { "name": "YuhTools", "kind": "division", "plainWord": "Tools", "description": "Handy tools for translation, productivity and creative work.", "spoken": { "respelling": "You-tools", "ipa": "/ˈjuː.tuːlz/" }, "mark": null },
     { "name": "YuhInsights", "kind": "division", "plainWord": "Insights", "description": "Privacy-safe trends and opt-in research for organisations.", "spoken": { "respelling": "You-insights", "ipa": "/ˈjuː.ɪn.saɪts/" }, "mark": null },
-
     { "name": "YuhID", "kind": "service", "plainWord": "Account", "description": "Your one YuhShi identity, the same on every device.", "spoken": { "respelling": "You-I-D", "ipa": "/ˈjuː.aɪ.diː/" }, "mark": null },
     { "name": "YuhChat", "kind": "service", "plainWord": "Messages", "description": "Talk with your Passport Friends and the people you work with.", "spoken": { "respelling": "You-chat", "ipa": "/ˈjuː.tʃæt/" }, "mark": null },
     { "name": "YuhAssist", "kind": "service", "plainWord": "Assistant", "description": "Ask for help, practise words and get drafts prepared for you.", "spoken": { "respelling": "You-assist", "ipa": "/ˈjuː.ə.sɪst/" }, "mark": null },
     { "name": "YuhFlow", "kind": "service", "plainWord": "Automations", "description": "Let routine steps run on their own, always with your say-so.", "spoken": { "respelling": "You-flow", "ipa": "/ˈjuː.fləʊ/" }, "mark": null },
-    { "name": "YuhPay", "kind": "service", "plainWord": "Payments", "description": "Pay and get paid safely through licensed partners.", "spoken": { "respelling": "You-pay", "ipa": "/ˈjuː.peɪ/" }, "mark": null, "similarGroup": "money" },
+    { "name": "YuhMPay", "kind": "service", "plainWord": "Payments", "description": "Pay and get paid safely through licensed partners.", "spoken": { "respelling": "You-M-Pay", "ipa": "/ˈjuː.ɛm.peɪ/" }, "mark": null, "similarGroup": "money" },
     { "name": "YuhWallet", "kind": "service", "plainWord": "Wallet", "description": "See your balance, earnings and payouts in one place.", "spoken": { "respelling": "You-wallet", "ipa": "/ˈjuː.wɒl.ɪt/" }, "mark": "wallet", "similarGroup": "money" },
     { "name": "YuhOpportunity", "kind": "service", "plainWord": "Opportunities", "description": "Find paid work, learning and collaborations that fit you.", "spoken": { "respelling": "You-opportunity", "ipa": "/ˈjuː.ɒp.əˈtjuː.nə.ti/" }, "mark": null },
     { "name": "YuhSafe", "kind": "service", "plainWord": "Safety Centre", "description": "Report a problem, block someone and get help fast.", "spoken": { "respelling": "You-safe", "ipa": "/ˈjuː.seɪf/" }, "mark": "safety" },
@@ -36,15 +35,24 @@
     { "name": "YuhGlints", "kind": "service", "plainWord": "Short Videos", "description": "Quick videos up to 90 seconds, watched in sets that end.", "spoken": { "respelling": "You-glints", "ipa": "/ˈjuː.ɡlɪnts/" }, "mark": null, "similarGroup": "video" },
     { "name": "YuhYarns", "kind": "service", "plainWord": "Story Videos", "description": "Stories and talk up to 3 minutes, from people around the world.", "spoken": { "respelling": "You-yarns", "ipa": "/ˈjuː.jɑːnz/" }, "mark": null, "similarGroup": "video" },
     { "name": "YuhLessons", "kind": "service", "plainWord": "Video Lessons", "description": "Free lessons and tutorials up to 10 minutes, inside Learning.", "spoken": { "respelling": "You-lessons", "ipa": "/ˈjuː.lɛs.ənz/" }, "mark": null, "similarGroup": "video" },
-    { "name": "YuhGo", "kind": "service", "plainWord": "Live", "description": "Live videos on YuhShi, for YuhShi Plus and above, with replays and clips for everyone (owner, 2026-12-03; pending the lawyer's name search).", "spoken": { "respelling": "You-go", "ipa": "/ˈjuː.ɡoʊ/" }, "mark": null, "similarGroup": "video" },
-
-    { "name": "YuhShi Solo", "kind": "plan", "plainWord": "Personal Plans", "description": "Free, Plus, Pro and Max for one person.", "spoken": { "respelling": "You-she solo", "ipa": "/ˈjuː.ʃi ˈsəʊ.ləʊ/" }, "mark": null },
-    { "name": "YuhShi Home", "kind": "plan", "plainWord": "Household Plan", "description": "Plus for up to six adults in one home.", "spoken": { "respelling": "You-she home", "ipa": "/ˈjuː.ʃi həʊm/" }, "mark": null },
-    { "name": "YuhShi Org", "kind": "plan", "plainWord": "Business Plans", "description": "Team, Business and Enterprise for organisations.", "spoken": { "respelling": "You-she org", "ipa": "/ˈjuː.ʃi ɔːɡ/" }, "mark": null },
-    { "name": "YuhShi Addon", "kind": "plan", "plainWord": "Extras", "description": "One-off extras such as certificates and assistant top-ups.", "spoken": { "respelling": "You-she add-on", "ipa": "/ˈjuː.ʃi ˈæd.ɒn/" }, "mark": null },
+    { "name": "YuhGo", "kind": "service", "plainWord": "Live Call", "description": "A private live call between two people who keep up with each other.", "spoken": { "respelling": "You-go", "ipa": "/ˈjuː.ɡoʊ/" }, "mark": null, "similarGroup": "video" },
+    { "name": "G-YuhGo", "kind": "service", "plainWord": "Group Live Call", "description": "A private live call for up to 10 people.", "spoken": { "respelling": "Gee-You-go", "ipa": "/ˈdʒiː.juː.ɡoʊ/" }, "mark": null },
+    { "name": "YuhDrop", "kind": "service", "plainWord": "Drop", "description": "Publish a live call you took part in, with everyone's yes.", "spoken": { "respelling": "You-drop", "ipa": "/ˈjuː.drɒp/" }, "mark": null },
+    { "name": "YuhCut", "kind": "service", "plainWord": "Cut", "description": "Cut a YuhGlint or YuhYarn from a call, with blur, crop and Remove Me.", "spoken": { "respelling": "You-cut", "ipa": "/ˈjuː.kʌt/" }, "mark": null },
+    { "name": "YuhSet", "kind": "service", "plainWord": "Set", "description": "The YuhBits of one dropped YuhGo, in order.", "spoken": { "respelling": "You-set", "ipa": "/ˈjuː.sɛt/" }, "mark": null },
+    { "name": "G-YuhSet", "kind": "service", "plainWord": "Group Set", "description": "The YuhSets of one dropped G-YuhGo.", "spoken": { "respelling": "Gee-You-set", "ipa": "/ˈdʒiː.juː.sɛt/" }, "mark": null },
+    { "name": "YuhBit", "kind": "service", "plainWord": "Part", "description": "Any part of a longer video, up to 2 minutes in a drop.", "spoken": { "respelling": "You-bit", "ipa": "/ˈjuː.bɪt/" }, "mark": null },
+    { "name": "YuhCourses", "kind": "service", "plainWord": "Courses", "description": "Courses of three or more YuhLessons, sold through YuhMarket.", "spoken": { "respelling": "You-courses", "ipa": "/ˈjuː.kɔː.sɪz/" }, "mark": null },
+    { "name": "YuhPassport", "kind": "service", "plainWord": "Passport", "description": "The record of the countries you have met and the stamps you have earned.", "spoken": { "respelling": "You-passport", "ipa": "/ˈjuː.pɑːs.pɔːt/" }, "mark": "passport" },
+    { "name": "YuhPoints", "kind": "service", "plainWord": "Points", "description": "YuhShi's points: 1,000 YuhPoints are worth $1.", "spoken": { "respelling": "You-points", "ipa": "/ˈjuː.pɔɪnts/" }, "mark": null },
+    { "name": "YuhGifts", "kind": "service", "plainWord": "Gift Shop", "description": "Buy YuhShi gifts to thank and support the people whose work you love.", "spoken": { "respelling": "You-gifts", "ipa": "/ˈjuː.ɡɪfts/" }, "mark": null },
+    { "name": "YuhLive Support", "kind": "service", "plainWord": "Live Help", "description": "Chat with a person from the YuhShi support team when you still need help.", "spoken": { "respelling": "You-live support", "ipa": "/ˈjuː.laɪv səˈpɔːt/" }, "mark": null },
+    { "name": "YuhPass", "kind": "plan", "plainWord": "Personal Plans", "description": "Free, Plus, Pro, Max, Fam and Life for one person or a small group.", "spoken": { "respelling": "You-pass", "ipa": "/ˈjuː.pɑːs/" }, "mark": null },
+    { "name": "YuhOrg", "kind": "plan", "plainWord": "Business Plans", "description": "Team, Business and Enterprise for organisations.", "spoken": { "respelling": "You-org", "ipa": "/ˈjuː.ɔːɡ/" }, "mark": null },
+    { "name": "YuhAddon", "kind": "plan", "plainWord": "Extras", "description": "One-off extras such as certificates and assistant top-ups.", "spoken": { "respelling": "You-add-on", "ipa": "/ˈjuː.æd.ɒn/" }, "mark": null },
     { "name": "YuhShi Lite", "kind": "plan", "plainWord": "Light App", "description": "YuhShi for low-cost phones and slow connections.", "spoken": { "respelling": "You-she light", "ipa": "/ˈjuː.ʃi laɪt/" }, "mark": null },
-
-    { "name": "a YuhShi", "kind": "signature", "plainWord": "Cultural Exchange", "description": "A short swap of a word, sound or moment with someone from another country.", "spoken": { "respelling": "a You-she", "ipa": "/ə ˈjuː.ʃi/" }, "mark": "exchange" }
+    { "name": "a YuhShi", "kind": "signature", "plainWord": "Cultural Exchange", "description": "A short swap of a word, sound or moment with someone from another country.", "spoken": { "respelling": "a You-she", "ipa": "/ə ˈjuː.ʃi/" }, "mark": "exchange" },
+    { "name": "YuhShi Day", "kind": "signature", "plainWord": "World Exchange Day", "description": "One day a year when every country opens exchanges to every other.", "spoken": { "respelling": "You-she Day", "ipa": "/ˈjuː.ʃi deɪ/" }, "mark": null }
   ],
   "internal": [
     { "name": "YuhLedger", "purpose": "books" },
@@ -53,9 +61,14 @@
     { "name": "YuhReach", "purpose": "search visibility" }
   ],
   "retired": [
-    { "name": "YuhShi Boost", "nowCalled": "YuhShi Addon", "since": "2026-11-27" },
-    { "name": "YuhShi Office", "nowCalled": "YuhShi Org", "since": "2026-11-27" },
-    { "name": "Plus Family", "nowCalled": "YuhShi Home", "since": "2026-11-27" },
-    { "name": "YuhShi Ads", "nowCalled": "YuhAds", "since": "2026-11-27" }
+    { "name": "YuhShi Boost", "nowCalled": "YuhAddon", "since": "2026-11-27" },
+    { "name": "YuhShi Office", "nowCalled": "YuhOrg", "since": "2026-11-27" },
+    { "name": "Plus Family", "nowCalled": "YuhPass", "since": "2026-11-27" },
+    { "name": "YuhShi Ads", "nowCalled": "YuhAds", "since": "2026-11-27" },
+    { "name": "YuhPay", "nowCalled": "YuhMPay", "since": "2026-12-03" },
+    { "name": "YuhShi Solo", "nowCalled": "YuhPass", "since": "2026-12-08" },
+    { "name": "YuhShi Home", "nowCalled": "YuhPass", "since": "2026-12-08" },
+    { "name": "YuhShi Org", "nowCalled": "YuhOrg", "since": "2026-12-08" },
+    { "name": "YuhShi Addon", "nowCalled": "YuhAddon", "since": "2026-12-08" }
   ]
 }

@@ -23,7 +23,7 @@ import { cleanRebuild, decode, sizeFor, type Pixels } from '@yuhshi/scan';
  */
 export type Kind = keyof typeof photos.kinds;
 type Visibility = (typeof photos.visibility.options)[number];
-/** Members upload these two; Org logos, Org covers and listing pictures arrive with YuhShi Org and listings (W8). */
+/** Members upload these two; Org logos, Org covers and listing pictures arrive with YuhOrg and listings (W8). */
 type MemberKind = 'profile' | 'cover';
 const KINDS: MemberKind[] = ['profile', 'cover'];
 const LABELS = photos.checks.labels as Record<ImageLabel, { outcome: 'refuse' | 'review'; rule: string }>;

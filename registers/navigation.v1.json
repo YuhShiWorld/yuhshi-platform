@@ -86,7 +86,7 @@
    "tab": "keepups",
    "parent": null,
    "title": {
-    "en": "Keep ups"
+    "en": "Keep Ups"
    },
    "back": "none",
    "needs": [
@@ -146,7 +146,7 @@
    "tab": "discover",
    "parent": "tab.discover",
    "title": {
-    "en": "Post a video"
+    "en": "Post a Video"
    },
    "back": "pop",
    "needs": [
@@ -166,7 +166,7 @@
    "tab": "discover",
    "parent": "tab.discover",
    "title": {
-    "en": "Your videos"
+    "en": "Your Videos"
    },
    "back": "pop",
    "needs": [
@@ -293,7 +293,7 @@
    "tab": null,
    "parent": "home",
    "title": {
-    "en": "Page not found"
+    "en": "Page Not Found"
    },
    "back": "pop",
    "needs": [],
@@ -308,7 +308,7 @@
    "tab": null,
    "parent": "home",
    "title": {
-    "en": "Sign in"
+    "en": "Sign In"
    },
    "back": "parent",
    "needs": [],
@@ -325,7 +325,7 @@
    "tab": null,
    "parent": "signin",
    "title": {
-    "en": "Check your email"
+    "en": "Check Your Email"
    },
    "back": "pop",
    "needs": [],
@@ -361,7 +361,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Language and country"
+    "en": "Language and Country"
    },
    "back": "pop",
    "needs": [
@@ -437,7 +437,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Storage and privacy choices"
+    "en": "Storage and Privacy Choices"
    },
    "back": "pop",
    "needs": [
@@ -475,7 +475,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Report someone"
+    "en": "Report Someone"
    },
    "back": "pop",
    "needs": [
@@ -495,7 +495,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Blocked people"
+    "en": "Blocked People"
    },
    "back": "pop",
    "needs": [
@@ -514,7 +514,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Your reports"
+    "en": "Your Reports"
    },
    "back": "pop",
    "needs": [
@@ -533,7 +533,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Decisions about you"
+    "en": "Decisions About You"
    },
    "back": "pop",
    "needs": [
@@ -553,7 +553,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Copyright, trademark or brand"
+    "en": "Copyright, Trademark or Brand"
    },
    "back": "pop",
    "needs": [
@@ -573,7 +573,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Get help now"
+    "en": "Get Help Now"
    },
    "back": "pop",
    "needs": [
@@ -592,7 +592,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Age check"
+    "en": "Age Check"
    },
    "back": "pop",
    "needs": [
@@ -611,7 +611,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Sign out"
+    "en": "Sign Out"
    },
    "back": "pop",
    "needs": [
@@ -646,7 +646,7 @@
    "tab": null,
    "parent": "home",
    "title": {
-    "en": "Privacy choices"
+    "en": "Privacy Choices"
    },
    "back": "parent",
    "needs": [],
@@ -662,7 +662,7 @@
    "tab": "profile",
    "parent": "tab.profile",
    "title": {
-    "en": "Your names"
+    "en": "Your Names"
    },
    "back": "pop",
    "needs": [
@@ -738,7 +738,7 @@
    "tab": "profile",
    "parent": "profile.picture",
    "title": {
-    "en": "Your avatar"
+    "en": "Your Avatar"
    },
    "back": "pop",
    "needs": [

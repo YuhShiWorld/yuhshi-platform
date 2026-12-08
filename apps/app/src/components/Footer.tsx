@@ -4,7 +4,8 @@
  * Group copyright in the person's local year. Links open the public site.
  */
 import { Linking, Platform as RNPlatform, Pressable, View } from 'react-native';
-import { copyrightLine } from '@yuhshi/contracts';
+import { useEffect, useState } from 'react';
+import { copyrightLine, msUntilNewYear } from '@yuhshi/contracts';
 import { footerModel, ORIGIN } from '@yuhshi/registers';
 import { borderWidth, space, touchTarget } from '@yuhshi/tokens';
 import { Text, useTheme, useSpacing } from '@yuhshi/ui';
@@ -34,6 +35,18 @@ export function Footer() {
   const { edge } = useSpacing();
   const { w } = useApp();
   const { colors } = useTheme();
+  // The © year changes by itself at local midnight on 1 January, even if the app stays open (L38).
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const now = new Date();
+      setYear(now.getFullYear());
+      timer = setTimeout(tick, msUntilNewYear(now));
+    };
+    timer = setTimeout(tick, msUntilNewYear(new Date()));
+    return () => clearTimeout(timer);
+  }, []);
   // The public site's language list decides the footer's words; other languages fall back to English until their pages exist.
   const { columns, legal } = footerModel('en');
   return (
@@ -60,7 +73,7 @@ export function Footer() {
         ))}
       </View>
       <Text variant="meta.footnote" tone="secondary">
-        {copyrightLine(new Date().getFullYear())}
+        {copyrightLine(year)}
       </Text>
     </View>
   );
