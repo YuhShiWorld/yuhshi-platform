@@ -8,13 +8,13 @@ import { dataEstimateMb, defaultQuality, formatsFor, lengthProblem, renditionFor
 const MB = 1024 * 1024;
 
 describe('rule "video" (L28)', () => {
-  it('keeps the three formats, their longest lengths and upload limits, matching the Yuhshi lengths', () => {
+  it('keeps the three formats, their longest lengths and upload limits, matching the YuhShi lengths', () => {
     expect(video.formats.map((f) => [f.id, f.name, f.minSeconds, f.maxSeconds, f.uploadMaxBytes / MB])).toEqual([
       ['glints', 'YuhGlints', 5, 90, 40],
       ['yarns', 'YuhYarns', 1, 180, 80],
       ['lessons', 'YuhLessons', 1, 600, 270],
     ]);
-    // A Classic Yuhshi fits a Glint; a Deep Yuhshi is the longest Yarn.
+    // A Classic YuhShi fits a Glint; a Deep YuhShi is the longest Yarn.
     const len = Object.fromEntries(exchanges.lengths.map((l) => [l.id, l.seconds]));
     expect(len.classic).toBeLessThanOrEqual(videoFormat('glints').maxSeconds);
     expect(len.deep).toBe(videoFormat('yarns').maxSeconds);
@@ -23,20 +23,22 @@ describe('rule "video" (L28)', () => {
     for (const g of video.lengthGuide) for (const f of g.formats) expect(g.seconds[1]).toBeLessThanOrEqual(videoFormat(f).maxSeconds);
   });
 
-  it('watches in sets that end: no auto-advance, a new set only on a tap, muted with captions on', () => {
+  it('watches in sets that end: no auto-advance, a new set only on a tap, playing with sound at once (owner, 2026-12-03)', () => {
     expect(video.sets.size).toEqual({ glints: 20, yarns: 8 });
-    expect(video.sets).toMatchObject({ autoAdvance: false, newSetOnlyOnTap: true, startsMuted: true, captionsOnByDefault: true });
+    expect(video.sets).toMatchObject({ autoAdvance: false, newSetOnlyOnTap: true, startsMuted: false, captionsOnByDefault: true });
+    expect(video.sets.autoplay).toMatchObject({ withSound: true, onOpen: true });
     expect(video.sets.minCountries).toBeGreaterThanOrEqual(2);
     expect(video.sets.maxFromOneCreator * 2).toBeLessThan(video.sets.size.yarns);
     expect(video.never).toEqual(expect.arrayContaining(['endless feed', 'auto-advance to the next video', 'a video tab', 'followers or follower counts', 'public likes or view counts', 'paid boosts or bought reach']));
   });
 
-  it('starts everyone on Data Saver, never above 1080p or 30 frames a second, and preloads at most one video', () => {
-    expect(defaultQuality()).toBe('data-saver');
+  it('starts everyone on Balanced with Data Saver by choice, never above 1080p or 30 frames a second, and preloads at most one video', () => {
+    expect(defaultQuality()).toBe('balanced');
     expect(video.quality.settings.filter((s) => s.default)).toHaveLength(1);
     const saver = video.quality.settings.find((s) => s.id === 'data-saver')!;
-    expect(saver).toMatchObject({ maxHeightOnMobileData: 360, stillFirstOnMobileData: true, preloadNext: false });
-    expect(video.quality.settings.find((s) => s.id === 'high')!.asksOnMobileData).toBe(true);
+    expect(saver).toMatchObject({ maxHeightOnMobileData: 360, stillFirstOnMobileData: false, preloadNext: false });
+    // Nothing waits for a tap (owner, 2026-12-03).
+    expect(video.quality.settings.every((s) => !s.stillFirstOnMobileData)).toBe(true);
     expect(Math.max(...video.renditions.map((r) => r.height))).toBe(video.encoding.maxHeight);
     expect(video.encoding).toMatchObject({ maxHeight: 1080, maxFps: 30, uploadHeight: 720, no4k: true });
     expect(video.quality.preloadAtMost).toBe(1);

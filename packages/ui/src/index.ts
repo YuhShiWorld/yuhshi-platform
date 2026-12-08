@@ -1,13 +1,15 @@
 /**
- * @yuhshi/ui — Yuhshi component library (Android, iOS, web).
- * Built only from @yuhshi/tokens and Yuhshi UI icons.
+ * @yuhshi/ui — YuhShi component library (Android, iOS, web).
+ * Built only from @yuhshi/tokens and YuhShi UI icons.
  */
 export * from './theme';
 export * from './fonts';
 export * from './logic';
 export * from './spacing';
+export * from './motion';
 export * from './components/Text';
 export * from './components/Icon';
+export * from './components/Flag';
 export * from './components/Button';
 export * from './components/IconButton';
 export * from './components/Card';
@@ -29,3 +31,5 @@ export * from './components/PersonName';
 export * from './components/Skeleton';
 export * from './components/Logo';
 export * from './components/GlassButton';
+export * from './components/RailButton';
+export * from './components/Sheet';

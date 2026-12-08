@@ -22,7 +22,7 @@ export type CoverageSlot = keyof typeof coverage.slots;
 export type SlotCoverage = { partners: string[] } | { gap: string };
 
 /**
- * The provider directory for one country (L21 phase 2): for every slot, the partners in the order Yuhshi
+ * The provider directory for one country (L21 phase 2): for every slot, the partners in the order YuhShi
  * uses them, or a gap with its written reason.
  */
 export function coverageFor(country: string): Record<CoverageSlot, SlotCoverage> {

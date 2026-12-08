@@ -1,11 +1,10 @@
 {
  "version": 1,
- "source": "Yuhshi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
+ "source": "YuhShi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
  "tabs": [
-  "world",
+  "home",
+  "keepups",
   "discover",
-  "yuhshi",
-  "phrasebook",
   "profile"
  ],
  "kinds": [
@@ -62,14 +61,54 @@
  },
  "screens": [
   {
-   "id": "tab.world",
+   "id": "tab.home",
    "kind": "tab-home",
-   "tab": "world",
+   "tab": "home",
    "parent": null,
    "title": {
-    "en": "World"
+    "en": "Home"
    },
    "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/home"
+  },
+  {
+   "id": "tab.keepups",
+   "kind": "tab-home",
+   "tab": "keepups",
+   "parent": null,
+   "title": {
+    "en": "Keep ups"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/keepups"
+  },
+  {
+   "id": "home.passport",
+   "kind": "screen",
+   "tab": "home",
+   "parent": "tab.home",
+   "title": {
+    "en": "Passport"
+   },
+   "back": "pop",
    "needs": [
     "sign-in"
    ],
@@ -87,7 +126,7 @@
    "tab": "discover",
    "parent": null,
    "title": {
-    "en": "Discover"
+    "en": "Watch"
    },
    "back": "none",
    "needs": [
@@ -141,14 +180,14 @@
    "path": "/discover/mine"
   },
   {
-   "id": "tab.yuhshi",
-   "kind": "tab-home",
-   "tab": "yuhshi",
-   "parent": null,
+   "id": "home.yuhshi",
+   "kind": "screen",
+   "tab": "home",
+   "parent": "tab.home",
    "title": {
-    "en": "Yuhshi"
+    "en": "YuhShi"
    },
-   "back": "none",
+   "back": "pop",
    "needs": [
     "sign-in"
    ],
@@ -161,14 +200,14 @@
    "path": "/yuhshi"
   },
   {
-   "id": "tab.phrasebook",
-   "kind": "tab-home",
-   "tab": "phrasebook",
-   "parent": null,
+   "id": "home.phrasebook",
+   "kind": "screen",
+   "tab": "home",
+   "parent": "tab.home",
    "title": {
     "en": "Phrasebook"
    },
-   "back": "none",
+   "back": "pop",
    "needs": [
     "sign-in"
    ],
@@ -735,7 +774,7 @@
  },
  "continue": {
   "minutes": 30,
-  "what": "Opening Yuhshi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
+  "what": "Opening YuhShi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
   "never": [
    "settings.safety",
    "settings.age-check",
@@ -749,5 +788,6 @@
    "Meta+K"
   ],
   "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
- }
+ },
+ "tabsNote": "Owner, 2026-12-03, replacing the five tabs of blueprint §44: the bottom bar is Home, Keep ups, the ＋ Start a menu (an action, not a tab), Watch (End set while a video plays) and Profile. YuhShi exchanges, the passport and the Phrasebook are sections of Home."
 }

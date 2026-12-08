@@ -1,7 +1,7 @@
 import { startVideoEdit } from '../create/video/timeline';
 
 /**
- * Saves a video with the Yuhshi mark: the Sequential Signature and the closing (web, L27, L22): Yuhshi's copy is fetched, every frame is
+ * Saves a video with the YuhShi mark: the Sequential Signature and the closing (web, L27, L22): YuhShi's copy is fetched, every frame is
  * painted again with the mark, and a fresh MP4 is downloaded, so no location, device or account data can be in the
  * file. The mark is never off on videos. In-app playback never shows it.
  */
@@ -12,7 +12,7 @@ export interface SaveVideoRequest {
   username: string | null;
   codes?: string[];
   rtl: boolean;
-  /** The saver's own profile picture for the Creator Label: photo or Yuhshi avatar address, else initials. */
+  /** The saver's own profile picture for the Creator Label: photo or YuhShi avatar address, else initials. */
   pictureUri?: string | null;
   picture?: { initials: string; hue: string; onHue?: string };
   lite: boolean;

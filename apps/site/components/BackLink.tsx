@@ -7,7 +7,7 @@ import { backTarget, backWords } from '@yuhshi/registers';
 /**
  * The visible Back control on every public page below Home (Navigation Framework, L16).
  * Works without JavaScript as a link to the register parent; with JavaScript it retraces the
- * person's own steps when they came from another Yuhshi page, so scroll and place are kept.
+ * person's own steps when they came from another YuhShi page, so scroll and place are kept.
  */
 export function BackLink({ pageId, lang }: { pageId: string; lang: string }) {
   const target = backTarget(pageId, lang);

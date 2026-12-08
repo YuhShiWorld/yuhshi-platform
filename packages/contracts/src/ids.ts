@@ -1,5 +1,5 @@
 /**
- * Yuhshi IDs: `<prefix>_<ULID>`, e.g. `usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W`.
+ * YuhShi IDs: `<prefix>_<ULID>`, e.g. `usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W`.
  * The ULID part sorts by creation time and is created on the device, so records made
  * offline already have their final ID (no renaming at sync). The prefix says what it is.
  * Countries use ISO 3166-1 alpha-2 codes (`@yuhshi/geo`), currencies ISO 4217.
@@ -39,6 +39,10 @@ export const idPrefixes = {
   code: 'cod',
   /** A request to get back into an account. */
   recovery: 'rcv',
+  /** A sign-in waiting for the two-step check (2FA). */
+  twoStep: 'tsk',
+  /** A device trusted after the two-step check, for 30 days. */
+  trustedDevice: 'tdv',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

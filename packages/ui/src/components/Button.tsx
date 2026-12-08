@@ -4,6 +4,7 @@ import { useTheme } from '../theme';
 import { buttonColors, buttonHeight, type ButtonSize, type ButtonVariant } from '../logic';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
+import { pressStyle, useReducedMotion } from '../motion';
 
 export interface ButtonProps {
   label: string;
@@ -31,6 +32,7 @@ export function Button({
   const { colors } = useTheme();
   const c = buttonColors(colors, variant);
   const inactive = disabled || loading;
+  const reduced = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,8 +61,8 @@ export function Button({
         justifyContent: 'center',
         flexDirection: 'row',
         gap: space.sm,
-        opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
-        transform: pressed && !inactive ? [{ scale: 0.98 }] : undefined,
+        opacity: disabled ? 0.45 : pressed ? 0.9 : 1,
+        ...pressStyle(pressed, reduced, !inactive),
       })}
     >
       {loading ? (

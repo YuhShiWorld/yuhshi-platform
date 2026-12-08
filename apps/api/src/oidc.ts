@@ -3,7 +3,7 @@ import { SignJWT, createLocalJWKSet, importPKCS8, jwtVerify, type JSONWebKeySet,
 
 /**
  * Sign in with Google, Microsoft and Apple (L17), using OpenID Connect directly: no provider script ever
- * loads in Yuhshi's pages. Only openid, email and profile are asked for. People are matched by the
+ * loads in YuhShi's pages. Only openid, email and profile are asked for. People are matched by the
  * provider's permanent number for them, never by email.
  */
 export type OutsideProvider = 'google' | 'microsoft' | 'apple';
@@ -20,7 +20,7 @@ interface ProviderConfig {
   /** Apple answers with a form POST, so the address bar never holds the code. */
   formPost: boolean;
   pkce: boolean;
-  /** Whether the provider's "email verified" can be trusted to skip Yuhshi's own email confirmation. */
+  /** Whether the provider's "email verified" can be trusted to skip YuhShi's own email confirmation. */
   trustsEmailVerified: boolean;
   issuer(claims: JWTPayload): string | null;
   subject(claims: JWTPayload): string | null;
@@ -49,7 +49,7 @@ export const PROVIDERS: Record<OutsideProvider, ProviderConfig> = {
     jwks: 'https://login.microsoftonline.com/common/discovery/v2.0/keys',
     formPost: false,
     pkce: true,
-    // Microsoft accounts can carry an email nobody confirmed, so Yuhshi always confirms it itself.
+    // Microsoft accounts can carry an email nobody confirmed, so YuhShi always confirms it itself.
     trustsEmailVerified: false,
     issuer: (c) => (str(c.tid) && /^[0-9a-f-]{36}$/i.test(c.tid as string) ? `https://login.microsoftonline.com/${c.tid}/v2.0` : null),
     // The same person is the same object id within the same tenant (ways-in register: oid+tid).

@@ -9,9 +9,9 @@ import type { Pixels } from './codecs';
 import { encodePng } from './codecs';
 
 /**
- * Hidden text (Image Upload Criteria Framework, check 7): words written in a picture that take people off Yuhshi
+ * Hidden text (Image Upload Criteria Framework, check 7): words written in a picture that take people off YuhShi
  * or expose money or identity: phone numbers, email and web addresses, other apps' handles, card and bank
- * numbers, payment handles and national ID numbers. The words are read on Yuhshi's server with Tesseract and
+ * numbers, payment handles and national ID numbers. The words are read on YuhShi's server with Tesseract and
  * thrown away; only the label is kept.
  */
 const PAYMENT_APPS = new Set(['paypal', 'venmo', 'cashapp', 'zelle']);

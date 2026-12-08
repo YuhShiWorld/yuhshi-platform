@@ -1,9 +1,9 @@
 import type { AgeCheckMethod } from '@yuhshi/contracts';
 
 /**
- * Age checks through a licensed partner (Master Blueprint L4). Yuhshi pays for every check.
+ * Age checks through a licensed partner (Master Blueprint L4). YuhShi pays for every check.
  * The partner tells us only whether the person is an adult; no birth date, document or face
- * image ever reaches Yuhshi.
+ * image ever reaches YuhShi.
  */
 export type AgeCheckOutcome = 'adult' | 'not-adult' | 'pending' | 'failed';
 

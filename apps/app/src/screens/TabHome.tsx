@@ -3,15 +3,15 @@ import { countryPack } from '@yuhshi/registers';
 import { EmptyState, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page } from '../components/Chrome';
-import type { Tab } from '../nav';
-
-const ICONS: Record<Exclude<Tab, 'profile'>, IconName> = { world: 'passport', discover: 'discover', yuhshi: 'exchange', phrasebook: 'phrasebook' };
+/** The sections with empty states: Home's three and Watch (their word keys keep their first names). */
+type Area = 'world' | 'discover' | 'yuhshi' | 'phrasebook';
+const ICONS: Record<Area, IconName> = { world: 'passport', discover: 'discover', yuhshi: 'exchange', phrasebook: 'phrasebook' };
 
 /**
  * A tab home before its features open: what will appear here, honestly. Where the person's country is not
- * open yet, the register's "country not open yet" state says so (Placeholder Framework, Yuhshi kinds).
+ * open yet, the register's "country not open yet" state says so (Placeholder Framework, YuhShi kinds).
  */
-export function TabHome({ tab, top }: { tab: Exclude<Tab, 'profile'>; top?: ReactNode }) {
+export function TabHome({ tab, top }: { tab: Area; top?: ReactNode }) {
   const { w, country } = useApp();
   const status = country ? countryPack(country).status : 'notOpenYet';
   return (

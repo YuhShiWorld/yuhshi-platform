@@ -5,7 +5,7 @@ type NameEntry = { name: string; plainWord: string; kind: string; spoken?: { res
 const byName = new Map((names.names as NameEntry[]).map((n) => [n.name, n]));
 
 export interface NameLabelProps extends Omit<TextProps, 'children'> {
-  /** A name from the names register (YuhLearn, Yuhshi Plus…). Anything else is refused. */
+  /** A name from the names register (YuhLearn, YuhShi Plus…). Anything else is refused. */
   name: string;
   /** First mention shows the plain word in brackets: "YuhLearn (Learning)". Later mentions may drop it. */
   withPlainWord?: boolean;

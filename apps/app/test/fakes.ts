@@ -1,4 +1,4 @@
-/** A device and a Yuhshi API that live in memory, so the whole app can be driven in tests. */
+/** A device and a YuhShi API that live in memory, so the whole app can be driven in tests. */
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { MemoryStore } from '@yuhshi/sync';
 import type { Platform, PrefName } from '../src/platform';
@@ -100,6 +100,12 @@ export interface FakeApi {
   security: Record<string, unknown>;
   confirmed: boolean;
   frozen: boolean;
+  /** The two-step check (2FA) is on for the account: sign-ins without the trusted-device note get a ticket. */
+  twoStepOn: boolean;
+  /** Home's data: passport stamps, YuhShis and the people kept up with. */
+  stamps: Array<{ country: string; kind: string; awardedAt: string }>;
+  exchanges: unknown[];
+  keeping: Array<{ userId: string; displayName: string | null; username: string | null }>;
 }
 
 export function fakeApi(): FakeApi {
@@ -112,12 +118,17 @@ export function fakeApi(): FakeApi {
     outsideProviders: [],
     newAccount: false,
     confirmed: false,
+    twoStepOn: false,
+    stamps: [],
+    exchanges: [],
+    keeping: [],
     frozen: false,
     security: {
       email: { masked: 'a***@e***.com' },
       phone: null,
       password: { set: false, setAt: null },
       passkeys: 0,
+      twoStep: { app: false, keys: 0 },
       recoveryCodes: { set: true, backupLeft: 10 },
       passportFriends: 0,
       restrictedUntil: null,
@@ -147,8 +158,15 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/auth/code/finish') {
         if (body.code !== '123456') return json(400, { ok: false, code: 'invalid', field: 'code', message: "That code isn't right. Check it and try again." });
+        if (api.twoStepOn && body.trust !== 'trusted-1') return json(200, { ok: true, twoStep: { ticket: 'tsk_1', app: true, keys: false } });
         api.signedIn = true;
         return json(200, { ok: true, userId: api.user.userId, sessionToken: 't', sessionId: 'ses_1', isNew: api.newAccount, next: null, signupComplete: !api.newAccount });
+      }
+      if (p === '/v1/auth/two-step') {
+        if (body.ticket !== 'tsk_1') return json(422, { ok: false, code: 'invalid', message: 'This sign-in has expired. Start again.' });
+        if (body.code !== '654321') return json(401, { ok: false, code: 'unauthenticated', field: 'code', message: "That code didn't work." });
+        api.signedIn = true;
+        return json(200, { ok: true, userId: api.user.userId, sessionToken: 't', sessionId: 'ses_1', isNew: false, next: null, signupComplete: true, trust: 'trusted-1' });
       }
       if (p === '/v1/auth/email/finish') {
         if (body.token !== 'good') return json(400, { ok: false, code: 'invalid', message: 'expired' });
@@ -165,6 +183,24 @@ export function fakeApi(): FakeApi {
       if (p === '/v1/auth/confirm/password') {
         if (body.password !== 'correct horse battery staple') return json(401, { ok: false, code: 'unauthenticated', message: "That password didn't match." });
         api.confirmed = true;
+        return json(200, { ok: true });
+      }
+      if (p === '/v1/auth/confirm/two-step') {
+        if (body.code !== '654321') return json(401, { ok: false, code: 'unauthenticated', field: 'code', message: "That code didn't work." });
+        api.confirmed = true;
+        return json(200, { ok: true });
+      }
+      if (p === '/v1/me/two-step' && method === 'GET') {
+        const t = api.security.twoStep as { app: boolean; keys: number };
+        return json(200, { ok: true, app: { on: t.app, since: t.app ? '2026-12-03T10:00:00.000Z' : null }, keys: [], backupCodesLeft: 10 });
+      }
+      if (p === '/v1/me/two-step/app/start') {
+        if (!api.confirmed) return json(403, { ok: false, code: 'confirmNeeded', message: "Confirm it's you first." });
+        return json(200, { ok: true, secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/YuhShi:%40ama?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=YuhShi' });
+      }
+      if (p === '/v1/me/two-step/app/finish') {
+        if (body.code !== '654321') return json(400, { ok: false, code: 'invalid', field: 'code', message: "That code didn't work." });
+        api.security = { ...api.security, twoStep: { app: true, keys: 0 }, fixes: (api.security.fixes as string[]).filter((f) => f !== 'add-two-step') };
         return json(200, { ok: true });
       }
       if (p.startsWith('/v1/me/approvals/')) {
@@ -190,6 +226,9 @@ export function fakeApi(): FakeApi {
         api.security = { ...api.security, phone: { last2: '78' }, missing: [], moneyReady: true, fixes: (api.security.fixes as string[]).filter((f) => f !== 'add-phone') };
         return json(200, { ok: true });
       }
+      if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
+      if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
+      if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (p === '/v1/ops') {
         const ops = body.ops as Array<{ opId: string; type: string }>;

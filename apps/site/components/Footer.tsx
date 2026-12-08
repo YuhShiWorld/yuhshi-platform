@@ -13,7 +13,7 @@ export function Footer({ lang }: { lang: string }) {
       <a href={href('home', lang)} className="foot-logo">
         <picture>
           <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-          <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={32} />
+          <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={32} />
         </picture>
       </a>
       <p className="tagline">{TAGLINE}</p>

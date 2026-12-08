@@ -5,11 +5,14 @@ import { parts, space } from '@yuhshi/tokens';
 import { Row, Text, TextField, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { jumpTargets } from '../nav';
+import { countries } from '@yuhshi/registers';
 import { CONTENT_MAX, Padded, TopBar } from './Chrome';
 
 /**
- * Jump to (Ctrl+K or ⌘K, L16 section 10): go to any screen by typing its name. Only screens with an address are
- * listed, in the person's language. Esc closes it and never counts toward Quick hide.
+ * Search (owner, 2026-12-03: the search circle at the top right of every main screen and the viewer), also opened
+ * with Ctrl+K or ⌘K (L16 section 10): screens by name in the person's language, and countries, each opening a set
+ * of videos from there. Esc closes it and never counts toward Quick hide. People and videos join when the server's
+ * search is built (blocked people never show, and finding someone never opens a message).
  */
 export function useJumpKeys(open: () => void) {
   useEffect(() => {
@@ -25,12 +28,15 @@ export function useJumpKeys(open: () => void) {
   }, [open]);
 }
 
+/** Other words people use for a screen (owner 2026-12-03: someone typing "dark" finds Appearance). */
+const ALSO: Partial<Record<string, WordKey>> = { 'settings.display': 'jump.also.display' };
+
 /** Lower case without accents, so "securite" finds "Sécurité". */
 function fold(s: string): string {
   return s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 }
 
-export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordKey>; onGo: (id: string) => void; onClose: () => void }) {
+export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<string, WordKey>; onGo: (id: string) => void; onCountry: (code: string) => void; onClose: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
@@ -39,7 +45,7 @@ export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordK
     () =>
       jumpTargets()
         .filter((s) => titles[s.id])
-        .map((s) => ({ id: s.id, title: w.t(titles[s.id]!), english: s.title, where: s.parent && titles[s.parent] ? w.t(titles[s.parent]!) : null })),
+        .map((s) => ({ id: s.id, title: w.t(titles[s.id]!), english: s.title, also: ALSO[s.id] ? w.t(ALSO[s.id]!) : '', where: s.parent && titles[s.parent] ? w.t(titles[s.parent]!) : null })),
     [titles, w],
   );
   const found = useMemo(() => {
@@ -47,9 +53,17 @@ export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordK
     if (!q) return all;
     // Names that start with the words come first, then names that contain them (also the English name, for Latin keyboards).
     const starts = all.filter((s) => fold(s.title).startsWith(q));
-    const has = all.filter((s) => !starts.includes(s) && (fold(s.title).includes(q) || fold(s.english).includes(q) || (s.where && fold(s.where).includes(q))));
+    const has = all.filter((s) => !starts.includes(s) && (fold(s.title).includes(q) || fold(s.english).includes(q) || fold(s.also).includes(q) || (s.where && fold(s.where).includes(q))));
     return [...starts, ...has];
   }, [all, query]);
+  const places = useMemo(() => {
+    const q = fold(query.trim());
+    if (q.length < 2) return [] as { code: string; name: string }[];
+    return Object.keys((countries as { countries: Record<string, unknown> }).countries)
+      .map((code) => ({ code, name: w.country(code) }))
+      .filter((c) => fold(c.name).includes(q) || c.code.toLowerCase() === q)
+      .slice(0, 8);
+  }, [query, w]);
   useEffect(() => setActive(0), [query]);
 
   // Esc closes first (captured before Quick hide sees it); arrows move; Enter opens.
@@ -76,18 +90,18 @@ export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordK
     <View
       role="dialog"
       aria-modal
-      aria-label={w.t('jump.title')}
+      aria-label={w.t('search.title')}
       style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.background.main }}
       testID="jump"
     >
-      <TopBar title={w.t('jump.title')} back={{ label: w.t('common.close'), onPress: onClose }} />
+      <TopBar title={w.t('search.title')} back={{ label: w.t('common.close'), onPress: onClose }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: parts.page.edge }}>
         <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: space.md }}>
         <Padded>
           <View style={{ paddingTop: space.md }}>
             <TextField
-              label={w.t('jump.label')}
-              hint={w.t('jump.hint')}
+              label={w.t('search.label')}
+              hint={w.t('search.hint')}
               value={query}
               onChangeText={setQuery}
               autoFocus
@@ -98,6 +112,19 @@ export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordK
             />
           </View>
         </Padded>
+        {places.length ? (
+          <View accessibilityRole="list" testID="search-countries">
+            <Padded>
+              <Text variant="label.control" tone="secondary">{w.t('search.countries')}</Text>
+            </Padded>
+            {places.map((c) => (
+              <Row key={c.code} icon="world" title={c.name} detail={w.t('video.anotherCountry')} onPress={() => onCountry(c.code)} testID={`search-country-${c.code}`} />
+            ))}
+          </View>
+        ) : null}
+        <Padded>
+          <Text variant="label.control" tone="secondary">{w.t('search.screens')}</Text>
+        </Padded>
         <View accessibilityRole="list" aria-live="polite">
           {found.length ? (
             found.map((s, i) => (
@@ -107,7 +134,7 @@ export function JumpTo({ titles, onGo, onClose }: { titles: Record<string, WordK
             ))
           ) : (
             <Padded>
-              <Text variant="body.primary" tone="secondary">{w.t('jump.none')}</Text>
+              <Text variant="body.primary" tone="secondary">{places.length ? w.t('jump.none') : w.t('search.none')}</Text>
             </Padded>
           )}
         </View>

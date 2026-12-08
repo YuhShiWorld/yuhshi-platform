@@ -21,10 +21,10 @@ export interface VideoItem {
 const FORMAT = { glints: 'YuhGlints', yarns: 'YuhYarns' } as const;
 const WHY = {
   held: { label: 'Held by a check', words: 'A frame looked like it may break a rule. Look closely before posting.' },
-  'first-public': { label: 'First videos to everyone', words: "One of this account's first 3 videos to Everyone on Yuhshi. Post it unless it breaks a rule." },
+  'first-public': { label: 'First videos to everyone', words: "One of this account's first 3 videos to Everyone on YuhShi. Post it unless it breaks a rule." },
   'look-again': { label: 'Look again', words: 'The creator asked a person to look again at a removed video. Decide with fresh eyes; this is their only ask.' },
 } as const;
-const VISIBILITY = { everyone: 'Everyone on Yuhshi', connected: 'Connected people', 'only-me': 'Only the creator' } as const;
+const VISIBILITY = { everyone: 'Everyone on YuhShi', connected: 'Connected people', 'only-me': 'Only the creator' } as const;
 const guidelineWords = (id: string) => safety.guidelines.find((g) => g.id === id)?.words.en ?? id;
 
 function when(iso: string): string {
@@ -32,7 +32,7 @@ function when(iso: string): string {
 }
 
 /**
- * Video review (L28): a new account's first 3 videos to Everyone, anything Yuhshi's checks held, and look-again
+ * Video review (L28): a new account's first 3 videos to Everyone, anything YuhShi's checks held, and look-again
  * requests. Held videos first, then the oldest. Reviewers see the video, its words and the country, never who made
  * it, and never their own videos. Removing needs a Community Guidelines rule from the translated list.
  */

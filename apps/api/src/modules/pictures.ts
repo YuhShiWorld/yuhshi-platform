@@ -9,7 +9,7 @@ import { photoVisibleTo } from './photos';
 import { areConnected } from './exchanges';
 
 /**
- * What each person shows as their picture (Master Blueprint L26): a photo, a Yuhshi avatar or initials.
+ * What each person shows as their picture (Master Blueprint L26): a photo, a YuhShi avatar or initials.
  * Chosen on the phone and sent through the outbox (works offline); the avatar is only parts from
  * registers/avatars.v1.json, drawn on each phone. The photo itself follows the photos module's rules.
  */
@@ -20,7 +20,7 @@ export async function applyPictureOp(tx: Tx, userId: string, opId: string, subje
   const use = payload.use;
   if (typeof use !== 'string' || !(avatars.choices as string[]).includes(use)) return failed(opId, 'Choose a photo, your avatar or your initials.');
   const avatar = payload.avatar ?? null;
-  if (avatar !== null && !isAvatarSpec(avatar)) return failed(opId, 'This avatar has a part Yuhshi does not know.');
+  if (avatar !== null && !isAvatarSpec(avatar)) return failed(opId, 'This avatar has a part YuhShi does not know.');
   if (use === 'avatar' && avatar === null) return failed(opId, 'Make your avatar first.');
   await tx.query(
     `INSERT INTO profile_pictures (user_id, use, avatar, updated_at) VALUES ($1, $2, $3, $4)
@@ -33,10 +33,10 @@ export async function applyPictureOp(tx: Tx, userId: string, opId: string, subje
 export async function applyCoverOp(tx: Tx, userId: string, opId: string, subject: string, payload: Record<string, unknown>, now: Date): Promise<OpResult | null> {
   if (subject !== userId) return failed(opId, 'You can only change your own cover.');
   const use = payload.use;
-  if (typeof use !== 'string' || !(avatars.cover.choices as string[]).includes(use)) return failed(opId, 'Choose a photo, a Yuhshi cover or none.');
+  if (typeof use !== 'string' || !(avatars.cover.choices as string[]).includes(use)) return failed(opId, 'Choose a photo, a YuhShi cover or none.');
   const cover = payload.cover ?? null;
-  if (cover !== null && !isCoverSpec(cover)) return failed(opId, 'This cover has a part Yuhshi does not know.');
-  if (use === 'yuhshi' && cover === null) return failed(opId, 'Make your Yuhshi cover first.');
+  if (cover !== null && !isCoverSpec(cover)) return failed(opId, 'This cover has a part YuhShi does not know.');
+  if (use === 'yuhshi' && cover === null) return failed(opId, 'Make your YuhShi cover first.');
   await tx.query(
     `INSERT INTO profile_pictures (user_id, cover_use, cover, updated_at) VALUES ($1, $2, $3, $4)
      ON CONFLICT (user_id) DO UPDATE SET cover_use = $2, cover = COALESCE($3, profile_pictures.cover), updated_at = $4`,
@@ -66,7 +66,7 @@ export function picturesModule(ctx: AppContext) {
         const setting = (await ctx.db.query<{ profile: string }>('SELECT profile FROM photo_settings WHERE user_id = $1', [ownerId]))[0]?.profile ?? 'connected';
         photo = shown && photoVisibleTo({ viewerId, ownerId, setting: setting as 'connected', blocked: false, connected: !self && (await areConnected(ctx.db, viewerId, ownerId)) });
       }
-      // The cover: the photo only for allowed viewers, otherwise the Yuhshi cover if made, otherwise none.
+      // The cover: the photo only for allowed viewers, otherwise the YuhShi cover if made, otherwise none.
       const coverUse = row?.cover_use ?? avatars.cover.defaultChoice;
       const coverSpec = row?.cover ? JSON.parse(row.cover) : null;
       let coverPhoto = false;

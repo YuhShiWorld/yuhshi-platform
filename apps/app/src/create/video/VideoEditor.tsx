@@ -3,7 +3,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { create, exchanges } from '@yuhshi/registers';
 import { parts as P, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Text, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Check, Text, useCinema, useTheme } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import { CONTENT_MAX, Padded, TopBar, useWide } from '../../components/Chrome';
 import type { FilterId, Light } from '../color';
@@ -30,7 +30,7 @@ import {
 } from './timeline';
 
 /**
- * The video editor (L27, W6.4), web: parts (trim, split, remove, reorder), speed, the same light and Yuhshi filters as
+ * The video editor (L27, W6.4), web: parts (trim, split, remove, reorder), speed, the same light and YuhShi filters as
  * photos, text, and sound. Every control is a button, so it works by touch, keyboard and screen reader, at 200% text
  * and right to left. The preview is painted by the same painter as the result. Nothing is sent until Done.
  */
@@ -53,6 +53,7 @@ type Read = Exclude<Awaited<ReturnType<Engine['readOriginal']>>, Problem>;
 export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r: VideoResult) => void; onCancel: () => void }) {
   const { w, lite } = useApp();
   const { colors } = useTheme();
+  const cinema = useCinema();
   const wide = useWide();
   // The preview never takes more than half the screen's height, so the controls stay in reach at large text.
   const screenHeight = useWindowDimensions().height;
@@ -192,7 +193,7 @@ export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r
   const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
 
   return (
-    <View role="dialog" aria-modal aria-label={w.t('videoEditor.title')} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.background.main }} testID="video-editor">
+    <View role="dialog" aria-modal aria-label={w.t('videoEditor.title')} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: cinema.background }} testID="video-editor">
       <TopBar title={w.t('videoEditor.title')} back={{ label: w.t('common.cancel'), onPress: onCancel }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: P.page.edge }}>
         <View style={{ width: '100%', maxWidth: wide ? CONTENT_MAX * 1.6 : CONTENT_MAX, alignSelf: 'center', gap: space.lg, paddingTop: space.md, flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start' }}>

@@ -8,7 +8,7 @@ import { rgb, shrink } from './codecs';
 /**
  * Content check (Image Upload Criteria Framework, check 6): sexual content and nudity, read by an open model
  * (NSFWJS MobileNetV2, MIT) that ships inside its package, run with TensorFlow.js's WebAssembly backend on
- * Yuhshi's server. Thresholds come from the image scan register.
+ * YuhShi's server. Thresholds come from the image scan register.
  */
 export type ContentScores = Record<'Drawing' | 'Hentai' | 'Neutral' | 'Porn' | 'Sexy', number>;
 const s = imageScan.content;

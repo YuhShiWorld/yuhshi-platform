@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "Master Blueprint sections 7 (Cultural Exchange), 8 (Matching), 9 (Language Bridge cards), 14 (neutral prompts), 20 (Passport Friends), 6 (stamps); L4, G9. Server-side rules for a Yuhshi (exchange). Not listed means not built.",
+ "source": "Master Blueprint sections 7 (Cultural Exchange), 8 (Matching), 9 (Language Bridge cards), 14 (neutral prompts), 20 (Passport Friends), 6 (stamps); L4, G9. Server-side rules for a YuhShi (exchange). Not listed means not built.",
  "lengths": [
   {
    "id": "quick",
@@ -218,10 +218,10 @@
   ]
  },
  "photo": {
-  "what": "Taken or chosen on the phone, cropped between portrait 3:4 and landscape 4:3, shrunk and re-encoded; rebuilt and scanned by Yuhshi before the other person sees it (registers/photos.v1.json kind \"exchange\"); removed with the turn after 90 days unless both keep it."
+  "what": "Taken or chosen on the phone, cropped between portrait 3:4 and landscape 4:3, shrunk and re-encoded; rebuilt and scanned by YuhShi before the other person sees it (registers/photos.v1.json kind \"exchange\"); removed with the turn after 90 days unless both keep it."
  },
  "video": {
-  "what": "Recorded or chosen on the phone and made smaller there (720p on Lite, at most 1080p). Yuhshi's server reads the type from the bytes, refuses anything it can't read or longer than the ceiling, copies the picture and sound into a clean file without location, device or any other hidden data, and checks sampled frames with Yuhshi's own image scan before the other person sees it. Removed with the turn after 90 days unless both keep it (G9).",
+  "what": "Recorded or chosen on the phone and made smaller there (720p on Lite, at most 1080p). YuhShi's server reads the type from the bytes, refuses anything it can't read or longer than the ceiling, copies the picture and sound into a clean file without location, device or any other hidden data, and checks sampled frames with YuhShi's own image scan before the other person sees it. Removed with the turn after 90 days unless both keep it (G9).",
   "maxSeconds": 180,
   "maxBytes": 33554432,
   "minSidePx": 240,
@@ -235,11 +235,11 @@
    "sceneChange": 0.3,
    "maxFrames": 240,
    "sidePx": 512,
-   "rule": "One frame a second plus every scene change, each through Yuhshi's own image scan (the same labels and decisions as photos). Any frame refused refuses the video; any frame held holds it."
+   "rule": "One frame a second plus every scene change, each through YuhShi's own image scan (the same labels and decisions as photos). Any frame refused refuses the video; any frame held holds it."
   },
   "ffmpeg": {
    "licence": "LGPL-2.1-or-later",
-   "rule": "FFmpeg runs only on Yuhshi's servers, unchanged and built without GPL or non-free parts (G10); the server refuses to start in production with any other build. Only reading, frame sampling and copying streams are used; nothing is encoded on the server.",
+   "rule": "FFmpeg runs only on YuhShi's servers, unchanged and built without GPL or non-free parts (G10); the server refuses to start in production with any other build. Only reading, frame sampling and copying streams are used; nothing is encoded on the server.",
    "refusedBuildFlags": [
     "--enable-gpl",
     "--enable-nonfree"

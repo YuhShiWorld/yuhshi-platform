@@ -30,10 +30,10 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
         Skip to content
       </a>
       <header className="top" data-part="top-bar">
-        <a href={href('home', lang)} aria-label="Yuhshi, Home">
+        <a href={href('home', lang)} aria-label="YuhShi, Home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-            <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
+            <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={36} />
           </picture>
         </a>
       </header>
@@ -41,9 +41,9 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
         <section className="facts" aria-labelledby="facts-title">
           <BackLink pageId="facts" lang={lang} />
           <Breadcrumbs pageId="facts" lang={lang} />
-          <h1 id="facts-title">Facts about Yuhshi</h1>
+          <h1 id="facts-title">Facts about YuhShi</h1>
           <dl>
-            <dt>What Yuhshi is</dt>
+            <dt>What YuhShi is</dt>
             <dd>{company.summary}</dd>
             <dt>Who runs it</dt>
             <dd>{company.productOf}</dd>
@@ -65,7 +65,7 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
             </dd>
           </dl>
 
-          <h2>What you can do on Yuhshi</h2>
+          <h2>What you can do on YuhShi</h2>
           <ul className="fact-list">
             {divisions().map((d) => (
               <li key={d.name}>
@@ -81,14 +81,14 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
           <p>Prices in US dollars. In each country, prices are adjusted to local buying power.</p>
           <ul className="fact-list">
             <li>
-              <strong>{plan('Yuhshi Solo').name}</strong> ({plan('Yuhshi Solo').plainWord}): Free {usd(s.free.monthly)}; Plus {usd(s.plus.monthly)} a month or {usd(s.plus.yearly)} a year; Pro{' '}
+              <strong>{plan('YuhShi Solo').name}</strong> ({plan('YuhShi Solo').plainWord}): Free {usd(s.free.monthly)}; Plus {usd(s.plus.monthly)} a month or {usd(s.plus.yearly)} a year; Pro{' '}
               {usd(s.pro.monthly)} a month or {usd(s.pro.yearly)} a year; Max {usd(s.max.monthly)} a month or {usd(s.max.yearly)} a year.
             </li>
             <li>
-              <strong>{plan('Yuhshi Home').name}</strong> ({plan('Yuhshi Home').plainWord}): {usd(planPrices.home.yearly)} a year for up to {planPrices.home.adults} adults.
+              <strong>{plan('YuhShi Home').name}</strong> ({plan('YuhShi Home').plainWord}): {usd(planPrices.home.yearly)} a year for up to {planPrices.home.adults} adults.
             </li>
             <li>
-              <strong>{plan('Yuhshi Org').name}</strong> ({plan('Yuhshi Org').plainWord}): Team {usd(planPrices.org.team.perSeatMonthly)} and Business {usd(planPrices.org.business.perSeatMonthly)} per person a
+              <strong>{plan('YuhShi Org').name}</strong> ({plan('YuhShi Org').plainWord}): Team {usd(planPrices.org.team.perSeatMonthly)} and Business {usd(planPrices.org.business.perSeatMonthly)} per person a
               month; Enterprise priced with each organisation.
             </li>
           </ul>

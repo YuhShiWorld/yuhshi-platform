@@ -30,7 +30,7 @@ export function Text({ variant = 'body.primary', tone = 'primary', color, align 
     color: color ?? colors.text[tone],
     textAlign: align,
     // In a right-to-left language every line starts on the right, even one that opens with a Latin word
-    // ("Yuhshi …"); otherwise the script decides, so a phrase in Arabic still reads right to left.
+    // ("YuhShi …"); otherwise the script decides, so a phrase in Arabic still reads right to left.
     writingDirection: pinned ?? (rtl ? 'rtl' : 'auto'),
     ...('tabularNums' in t && t.tabularNums ? { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] } : {}),
   };

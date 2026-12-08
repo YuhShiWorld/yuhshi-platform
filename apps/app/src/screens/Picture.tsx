@@ -1,9 +1,9 @@
 /**
- * Your picture (Master Blueprint L26, W3): photo, Yuhshi avatar or initials, and the avatar maker.
+ * Your picture (Master Blueprint L26, W3): photo, YuhShi avatar or initials, and the avatar maker.
  *
  * The choice and the avatar are saved on the phone first and sent through the outbox, so they work offline.
  * A photo is cropped square, shrunk (512 px, 256 on Lite) and re-encoded on the phone, which removes location
- * and device data, then checked by Yuhshi before anyone else sees it (needs a connection, with an honest status).
+ * and device data, then checked by YuhShi before anyone else sees it (needs a connection, with an honest status).
  */
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -251,7 +251,7 @@ function WideTile({ label, selected, onPress, spec, testID }: { label: string; s
   );
 }
 
-/** The cover (L26): a cover photo, a Yuhshi cover made here, or none; who sees the photo; previewed with the picture over it. */
+/** The cover (L26): a cover photo, a YuhShi cover made here, or none; who sees the photo; previewed with the picture over it. */
 export function CoverScreen() {
   const { w, session, lite } = useApp();
   const { pic, setPic, saveCover, refresh, offline } = useMyPicture();

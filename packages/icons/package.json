@@ -1,12 +1,12 @@
 {
   "name": "@yuhshi/icons",
   "version": "1.0.0",
-  "description": "Yuhshi UI icons, synced from YuhshiWorld/yuhshi-icons (source of truth). Do not edit src/index.ts by hand: run scripts/sync-icons.sh.",
+  "description": "YuhShi UI icons, synced from YuhshiWorld/yuhshi-icons (source of truth). Do not edit src/index.ts by hand: run scripts/sync-icons.sh.",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "yuhshiIconsCommit": "f4c807c8496b9dc65a8b4e863ac6bc2a5559f9e6",
+  "yuhshiIconsCommit": "a6a18da5a2f552416527b55683a880b001a275d5",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

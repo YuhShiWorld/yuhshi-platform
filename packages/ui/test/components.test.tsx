@@ -211,10 +211,12 @@ describe('Logo (Master Blueprint 16.15)', () => {
     const { logoAt } = await import('@yuhshi/brand');
     render(<ThemeProvider preference="dark" direction="rtl"><Logo surface="splash" height={40} /></ThemeProvider>);
     const logo = screen.getByTestId('yuhshi-logo');
-    expect(logo.getAttribute('aria-label')).toBe('Yuhshi');
+    expect(logo.getAttribute('aria-label')).toBe('YuhShi');
     expect(logo.style.transform).toBe('');
     expect(logoAt('splash', 'dark', 40)).toMatchObject({ name: 'logo-dark' });
     expect(logoAt('app-header', 'light', 22).kind).toBe('emblem-small');
-    expect(logoAt('app-header', 'light', 25).kind).toBe('emblem');
+    // The YuhShi logo is 1222 wide for 315 high: from 25 px high it is at least 96 px wide (97 px), so the full logo.
+    expect(logoAt('app-header', 'light', 25).kind).toBe('logo');
+    expect(logoAt('app-header', 'light', 25).width).toBeGreaterThanOrEqual(96);
   });
 });

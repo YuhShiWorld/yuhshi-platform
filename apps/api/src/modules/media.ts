@@ -8,7 +8,7 @@ export const MEDIA_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The 90-day rule (G9, Lean Free rule L9): exchange media is deleted from Yuhshi's servers after 90 days
+ * The 90-day rule (G9, Lean Free rule L9): exchange media is deleted from YuhShi's servers after 90 days
  * unless everyone in the exchange saved it. Runs on a schedule; safe to run twice (each file is removed once).
  * The event records only which media went, never what it showed.
  */

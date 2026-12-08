@@ -3,6 +3,7 @@ import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { appOrigin, cleanDeviceName, hashToken, randomToken, requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
+import { forgetDevices } from '../two-step';
 import { SECURITY, cleanCode, codeHash, requireConfirmed, requireNotRestricted, sameHash, sixDigits, waitLeft, waitWords, wrongTry, rightTry } from '../sign-in';
 import { accountPhone, findAccount, issueCode, signedIn, takeCode } from './security';
 import { IdentityCheckError } from '@yuhshi/providers';
@@ -34,8 +35,8 @@ export function recoveryModule(ctx: AppContext) {
         await ctx.providers.email.send({
           from: 'no-reply',
           to: u.email,
-          subject: 'Someone is getting back into your Yuhshi account',
-          text: `Someone asked to get back into your Yuhshi account (${method.replace(/-/g, ' ')}).${when}\n\nIf this was you, there is nothing to do.\nIf it wasn't you, sign in and go to Settings › Security to stop it: ${appOrigin(ctx.siteOrigin)}/settings/security`,
+          subject: 'Someone is getting back into your YuhShi account',
+          text: `Someone asked to get back into your YuhShi account (${method.replace(/-/g, ' ')}).${when}\n\nIf this was you, there is nothing to do.\nIf it wasn't you, sign in and go to Settings › Security to stop it: ${appOrigin(ctx.siteOrigin)}/settings/security`,
         });
     }
 
@@ -171,7 +172,7 @@ export function recoveryModule(ctx: AppContext) {
       }
     }
 
-    // Smile ID sends each result to Yuhshi's callback. Only a signed callback counts; the name on the ID is compared
+    // Smile ID sends each result to YuhShi's callback. Only a signed callback counts; the name on the ID is compared
     // with the account's real name here and dropped, and only yes or no is kept until the request is checked.
     app.post<{ Body: Record<string, unknown> }>(callbackPath('smile-id'), async (req, reply) => {
       const smile = await smilePartner({ db: ctx.db, vault: ctx.vault, environment: ctx.environment, fetch: ctx.fetch, siteOrigin: ctx.siteOrigin });
@@ -310,6 +311,7 @@ export function recoveryModule(ctx: AppContext) {
       await ctx.db.transaction(async (tx) => {
         await tx.query('UPDATE users SET frozen_at = $2 WHERE id = $1', [session.userId, now.toISOString()]);
         await tx.query('UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL', [session.userId, now.toISOString()]);
+        await forgetDevices(tx, session.userId);
         await tx.query("UPDATE recovery_requests SET status = 'cancelled', ended_at = $2 WHERE user_id = $1 AND status IN ('waiting-approvals', 'waiting', 'ready')", [session.userId, now.toISOString()]);
         await event(tx, session.userId, 'security.changed', { kind: 'paused-someone-else-got-in' }, now);
       });
@@ -422,6 +424,8 @@ async function finishRecovery(db: Db, userId: string, method: Method, now: Date)
   const until = new Date(now.getTime() + SECURITY.afterRecoveryRestrictedHours * 3600_000);
   await db.transaction(async (tx) => {
     await tx.query('UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL', [userId, now.toISOString()]);
+    // Trusted devices are forgotten: every device passes the two-step check again after a recovery.
+    await forgetDevices(tx, userId);
     await tx.query('UPDATE users SET frozen_at = NULL, restricted_until = $2 WHERE id = $1', [userId, until.toISOString()]);
     await tx.query("UPDATE recovery_requests SET status = 'cancelled', ended_at = $2 WHERE user_id = $1 AND status IN ('waiting-approvals', 'waiting', 'ready')", [userId, now.toISOString()]);
     await event(tx, userId, 'recovery.completed', { method, restrictedUntil: until.toISOString() }, now);

@@ -186,7 +186,7 @@ const wait = () => new Promise((r) => setTimeout(r, 0));
 
 /**
  * Even volume for a saved or shared file (registers/video.v1.json loudness): the video's own sound turned down to
- * -14 LUFS when it is louder (never up), and Yuhshi's audio logo set a little under it (owner 2026-12-03). Both are
+ * -14 LUFS when it is louder (never up), and YuhShi's audio logo set a little under it (owner 2026-12-03). Both are
  * measured to ITU-R BS.1770-4, the same measure the server and every player use. Linear gains.
  */
 export function exportGains(sound: Float32Array[] | null, closing: Float32Array, sr: number, seconds: number): { video: number; closing: number } {
@@ -227,7 +227,7 @@ export async function renderVideo(
   const tail = opts.mark ? create.mark.endCard.seconds : 0;
   const sr = src.audio?.sampleRate ?? 48000;
   let sound = e.sound && src.audio ? editedSound(src.audio, e, tail) : null;
-  // The closing card's sound (Yuhshi's sonic stamp, and the spoken name once it is recorded) plays over it, also
+  // The closing card's sound (YuhShi's sonic stamp, and the spoken name once it is recorded) plays over it, also
   // when the video itself has no sound.
   if (opts.mark) {
     const closing = await closingSound(sr);
@@ -256,7 +256,7 @@ export async function renderVideo(
   encoder.configure(venc.config);
   const painter = new FramePainter(size.width, size.height, opts.layout);
   if (opts.captions) painter.burnCaptions(opts.captions);
-  // The logo, the flags (both people's, on a Yuhshi only) and the
+  // The logo, the flags (both people's, on a YuhShi only) and the
   // saver's own profile picture for the Creator Label.
   const images = opts.mark
     ? await (async () => {

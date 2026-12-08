@@ -1,14 +1,14 @@
 {
   "version": 1,
   "source": "Master Blueprint §1, §61, §64 and Part XX (L1, L3, L4, L8, L11). The company profile every public page, facts page and structured data is built from.",
-  "name": "Yuhshi",
+  "name": "YuhShi",
   "url": "https://yuhshi.com",
   "parent": "CruxOmni Group",
-  "productOf": "Yuhshi is a product of CruxOmni Group.",
-  "summary": "Yuhshi is a global platform where adults meet people from other countries through short cultural exchanges, learn words and phrases from each other, and work, learn and create together in one digital ecosystem.",
+  "productOf": "YuhShi is a product of CruxOmni Group.",
+  "summary": "YuhShi is a global platform where adults meet people from other countries through short cultural exchanges, learn words and phrases from each other, and work, learn and create together in one digital ecosystem.",
   "adultsOnly": true,
   "status": "prelaunch",
-  "statusWords": "Yuhshi is not open yet. It opens country by country, when it is ready to be safe there.",
+  "statusWords": "YuhShi is not open yet. It opens country by country, when it is ready to be safe there.",
   "foundingExchange": ["NG", "ZA", "IN", "PH", "US", "BR"],
   "logo": "/brand/yuhshi-logo-light.svg"
 }

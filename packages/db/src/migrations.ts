@@ -115,7 +115,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
   {
     id: '005_connections',
     sql: `
-      -- Staff roles for Yuhshi's private side, and the state of every partner connection.
+      -- Staff roles for YuhShi's private side, and the state of every partner connection.
       -- Keys never live here: only which fields are filled (the vault holds the values).
       CREATE TABLE staff (
         user_id  text        PRIMARY KEY REFERENCES users (id),
@@ -234,7 +234,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
   {
     id: '009_exchange_media',
     sql: `
-      -- Exchange and chat media on Yuhshi's servers (G9): deleted after 90 days unless every person in the
+      -- Exchange and chat media on YuhShi's servers (G9): deleted after 90 days unless every person in the
       -- exchange saved it. Only the storage key is kept here; the file is in file storage.
       CREATE TABLE media_items (
         id            text        PRIMARY KEY,
@@ -385,7 +385,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
   {
     id: '014_profile_pictures',
     sql: `
-      -- What each person shows as their picture (L26): photo, Yuhshi avatar or initials, and their avatar parts.
+      -- What each person shows as their picture (L26): photo, YuhShi avatar or initials, and their avatar parts.
       CREATE TABLE profile_pictures (
         user_id     text        PRIMARY KEY REFERENCES users (id),
         use         text        NOT NULL DEFAULT 'initials',
@@ -397,7 +397,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
   {
     id: '015_profile_covers',
     sql: `
-      -- The cover each person shows (L26): photo, Yuhshi cover or none, and their Yuhshi cover parts.
+      -- The cover each person shows (L26): photo, YuhShi cover or none, and their YuhShi cover parts.
       ALTER TABLE profile_pictures ADD COLUMN cover_use text NOT NULL DEFAULT 'none';
       ALTER TABLE profile_pictures ADD COLUMN cover text;
     `,
@@ -405,12 +405,12 @@ export const migrations: Array<{ id: string; sql: string }> = [
   {
     id: '016_image_scan',
     sql: `
-      -- Yuhshi's own image scan service (L26, W5). Each photo is stored only as clean WebP rebuilds at the
+      -- YuhShi's own image scan service (L26, W5). Each photo is stored only as clean WebP rebuilds at the
       -- widths listed in sizes; scanned_by records the checks and versions behind its decision.
       ALTER TABLE profile_photos ADD COLUMN sizes text;
       ALTER TABLE profile_photos ADD COLUMN scanned_by text;
       ALTER TABLE profile_photos ADD COLUMN scan_attempts integer NOT NULL DEFAULT 0;
-      -- Fingerprint lists (child-protection bodies' lists and Yuhshi's own confirmed cases): fingerprints only,
+      -- Fingerprint lists (child-protection bodies' lists and YuhShi's own confirmed cases): fingerprints only,
       -- never pictures, never linked to a member.
       CREATE TABLE picture_fingerprints (
         list text NOT NULL,
@@ -479,7 +479,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
       -- The account's country (stamps, matching, availability). Changed at most once every 30 days.
       ALTER TABLE users ADD COLUMN country text;
       ALTER TABLE users ADD COLUMN country_changed_at timestamptz;
-      -- A Yuhshi (registers/exchanges.v1.json). Only ids, choices and times: the words live in exchange_turns.
+      -- A YuhShi (registers/exchanges.v1.json). Only ids, choices and times: the words live in exchange_turns.
       CREATE TABLE exchanges (
         id           text        PRIMARY KEY,
         asker_id     text        NOT NULL REFERENCES users(id),
@@ -538,7 +538,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE media_items ADD COLUMN content_type text;
       -- Languages a person chooses to show for Shared language (at most five).
       ALTER TABLE users ADD COLUMN languages text[] NOT NULL DEFAULT '{}';
-      -- Private feedback after a Yuhshi: never shown to the other person.
+      -- Private feedback after a YuhShi: never shown to the other person.
       CREATE TABLE exchange_feedback (
         exchange_id text        NOT NULL REFERENCES exchanges(id),
         user_id     text        NOT NULL REFERENCES users(id),
@@ -559,7 +559,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
     id: '022_video_turns',
     sql: `
       -- Video and sign-language turns (W6.4, L27). Voice notes are 'voice' and shown at once; videos wait for
-      -- Yuhshi's own scan of sampled frames, like photos ('checking', 'held', 'shown', 'refused', 'escalated').
+      -- YuhShi's own scan of sampled frames, like photos ('checking', 'held', 'shown', 'refused', 'escalated').
       ALTER TABLE media_items ADD COLUMN kind text NOT NULL DEFAULT 'voice';
       ALTER TABLE media_items ADD COLUMN status text NOT NULL DEFAULT 'shown';
       ALTER TABLE media_items ADD COLUMN seconds real;
@@ -797,6 +797,55 @@ export const migrations: Array<{ id: string; sql: string }> = [
       -- Real ID-check partners (Sign-Up and Sign-In Framework, decision F): a partner that answers by callback leaves
       -- only yes or no here, already compared with the account's real name. The partner's reference is kept sealed.
       ALTER TABLE recovery_requests ADD COLUMN partner_outcome text CHECK (partner_outcome IN ('match', 'no-match', 'failed'));
+    `,
+  },
+  {
+    id: '029_video_saves',
+    sql: `
+      -- Creator-only totals (owner, 2026-12-08): who saved a video to their phone, once each, so its creator can see how
+      -- many from 5 and never who. Gone with the video or the account.
+      CREATE TABLE video_saves (
+        video_id text        NOT NULL REFERENCES video_posts (id) ON DELETE CASCADE,
+        user_id  text        NOT NULL,
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (video_id, user_id)
+      );
+    `,
+  },
+  {
+    id: '030_two_step',
+    sql: `
+      -- Two-step check, 2FA (Sign-Up and Sign-In Framework; owner, 2026-12-03): an authenticator app (TOTP, the secret
+      -- sealed with the vault key) or a security key (a WebAuthn credential that never signs in alone). A device that
+      -- passed the check is trusted for 30 days by a token kept only as a hash.
+      ALTER TABLE users ADD COLUMN totp_sealed text;
+      ALTER TABLE users ADD COLUMN totp_pending_sealed text;
+      ALTER TABLE users ADD COLUMN totp_on_at timestamptz;
+      ALTER TABLE users ADD COLUMN totp_last_step bigint;
+      ALTER TABLE passkeys ADD COLUMN kind text NOT NULL DEFAULT 'passkey' CHECK (kind IN ('passkey', 'security-key'));
+      ALTER TABLE sign_in_flows ADD COLUMN trust_hash text;
+      CREATE TABLE trusted_devices (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        token_hash  text        NOT NULL UNIQUE,
+        created_at  timestamptz NOT NULL,
+        expires_at  timestamptz NOT NULL
+      );
+      CREATE INDEX trusted_devices_user ON trusted_devices (user_id);
+      CREATE TABLE two_step_tickets (
+        id           text        PRIMARY KEY,
+        token_hash   text        NOT NULL UNIQUE,
+        user_id      text        NOT NULL REFERENCES users (id),
+        method       text        NOT NULL,
+        is_new       boolean     NOT NULL DEFAULT false,
+        next_path    text,
+        shared       boolean     NOT NULL DEFAULT false,
+        device_name  text,
+        tries        integer     NOT NULL DEFAULT 0,
+        created_at   timestamptz NOT NULL,
+        expires_at   timestamptz NOT NULL,
+        used_at      timestamptz
+      );
     `,
   },
 

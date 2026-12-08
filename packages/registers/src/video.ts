@@ -1,4 +1,4 @@
-// Yuhshi Video (Master Blueprint L28): YuhGlints, YuhYarns and YuhLessons. Its own entry point so the app's first
+// YuhShi Video (Master Blueprint L28): YuhGlints, YuhYarns and YuhLessons. Its own entry point so the app's first
 // download stays small: video screens load it when they open.
 import videoRegister from '../../../registers/video.v1.json';
 
@@ -28,7 +28,7 @@ export function formatsFor(seconds: number): VideoFormatId[] {
   return videoRegister.formats.filter((f) => !lengthProblem(f.id, seconds)).map((f) => f.id);
 }
 
-/** The setting for anyone who has not chosen: Data Saver. */
+/** The setting for anyone who has not chosen: Balanced (owner, 2026-12-03). */
 export function defaultQuality(): QualitySetting {
   return videoRegister.quality.settings.find((s) => s.default)!.id;
 }

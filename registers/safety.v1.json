@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Master Blueprint Part XVIII, S1-S7, L4, L25, L26; Yuhshi Community Guidelines (reporting, enforcement and appeals). YuhSafe report reasons, queues, outcomes and appeals. Words are the English source; packs in @yuhshi/i18n carry the translations.",
+  "source": "Master Blueprint Part XVIII, S1-S7, L4, L25, L26; YuhShi Community Guidelines (reporting, enforcement and appeals). YuhSafe report reasons, queues, outcomes and appeals. Words are the English source; packs in @yuhshi/i18n carry the translations.",
   "subjectKinds": [
     "person",
     "message",
@@ -48,7 +48,7 @@
         "en": "They seem to be under 18"
       },
       "hint": {
-        "en": "Yuhshi is for adults only."
+        "en": "YuhShi is for adults only."
       }
     },
     {
@@ -114,7 +114,7 @@
         "en": "Scam or asking for money"
       },
       "hint": {
-        "en": "Asking for money, payment details or gifts, or offering deals off Yuhshi."
+        "en": "Asking for money, payment details or gifts, or offering deals off YuhShi."
       }
     },
     {
@@ -276,7 +276,7 @@
     {
       "id": "adults-only",
       "words": {
-        "en": "Yuhshi is for adults only"
+        "en": "YuhShi is for adults only"
       }
     },
     {
@@ -318,7 +318,7 @@
     {
       "id": "stay-on-yuhshi",
       "words": {
-        "en": "No pressure to move off Yuhshi"
+        "en": "No pressure to move off YuhShi"
       }
     },
     {

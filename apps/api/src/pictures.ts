@@ -1,8 +1,8 @@
 /**
- * Picture intake checks 1, 2, 3 and 5 of the Yuhshi Image Upload Criteria Framework (section 4), on Yuhshi's
+ * Picture intake checks 1, 2, 3 and 5 of the YuhShi Image Upload Criteria Framework (section 4), on YuhShi's
  * own server: the type from the file's own bytes (never its name), nothing hidden inside (no moving pictures,
  * no data after the picture), the size and shape for its kind, and private data removed. Checks 4 and 6 to 9
- * (clean rebuild, content, text, brand, copy) run in Yuhshi's image scan service.
+ * (clean rebuild, content, text, brand, copy) run in YuhShi's image scan service.
  */
 import { photos } from '@yuhshi/registers';
 

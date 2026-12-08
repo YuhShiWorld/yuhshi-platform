@@ -8,7 +8,7 @@ import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../l
 const WORDS: Record<Gate, { title: string; body: string }> = {
   'signed-out': { title: 'Sign in to the private side', body: 'Staff sign in with their passkey. Keys and partner settings are only shown here.' },
   'needs-passkey': { title: 'Your passkey is needed', body: 'You signed in with an email link. The private side opens only with your passkey.' },
-  'not-staff': { title: 'There is nothing here', body: 'This page is for Yuhshi staff.' },
+  'not-staff': { title: 'There is nothing here', body: 'This page is for YuhShi staff.' },
   offline: { title: 'You are offline', body: 'Connect to the internet, then try again. Nothing was changed.' },
   error: { title: 'This did not load', body: 'Nothing was changed.' },
 };
@@ -57,7 +57,7 @@ export function SignIn({ gate, message, onSignedIn, onRetry }: { gate: Gate; mes
         </button>
       ) : gate === 'not-staff' ? (
         <a className="button primary" href="/">
-          Go to Yuhshi
+          Go to YuhShi
         </a>
       ) : (
         <button type="button" className="button primary" onClick={onRetry}>

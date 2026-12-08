@@ -182,7 +182,7 @@ describe('drafts and media (W2)', () => {
     expect(files.removed).toEqual(['file:m1']);
   });
 
-  it('makes room from the oldest media already on Yuhshi, and refuses when only waiting uploads are left', async () => {
+  it('makes room from the oldest media already on YuhShi, and refuses when only waiting uploads are left', async () => {
     const c = clock();
     const files = new MemoryMediaFiles();
     const media = new MediaCache(new MemoryStore(), files, { ownerId: AMA, lite: true, now: c.now });

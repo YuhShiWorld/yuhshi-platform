@@ -1,5 +1,5 @@
 /**
- * The Yuhshi app (W3). Settings are read before the first screen, so the language, direction and theme
+ * The YuhShi app (W3). Settings are read before the first screen, so the language, direction and theme
  * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -91,7 +91,7 @@ function Root({ ready }: { ready: boolean }) {
     );
   return (
     // The whole app reads in the language's direction; on the web this is also set on <html dir>.
-    <View style={{ flex: 1, backgroundColor: colors.background.main }} {...{ dir: w.dir, lang: w.lang }}>
+    <View style={{ flex: 1, backgroundColor: colors.background.canvas }} {...{ dir: w.dir, lang: w.lang }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
       <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>

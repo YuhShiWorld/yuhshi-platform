@@ -1,5 +1,5 @@
 /**
- * Talks to the Yuhshi API on the same address (app.yuhshi.com). The sign-in cookie travels by itself;
+ * Talks to the YuhShi API on the same address (app.yuhshi.com). The sign-in cookie travels by itself;
  * every request that changes something carries Yuhshi-Request: 1, which the API demands for cookie sessions.
  * Answers come back as plain words, never as raw errors, and never contain a key.
  */
@@ -8,7 +8,7 @@ export type ApiResult<T> = ({ ok: true } & T) | { ok: false; status: number; cod
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 const OFFLINE = 'You are offline. Nothing was sent; try again when you are connected.';
-const UNREACHABLE = 'Yuhshi could not be reached. Nothing was changed; try again in a moment.';
+const UNREACHABLE = 'YuhShi could not be reached. Nothing was changed; try again in a moment.';
 
 export function isOnline(): boolean {
   return typeof navigator === 'undefined' || navigator.onLine !== false;

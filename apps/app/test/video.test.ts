@@ -29,7 +29,7 @@ describe('the video edit (L27)', () => {
     expect(removePart(one, one.parts[0]!.id).parts).toHaveLength(1);
   });
 
-  it('keeps a long video within the longest Yuhshi by shortening its end', () => {
+  it('keeps a long video within the longest YuhShi by shortening its end', () => {
     const e = fitToLimit(startVideoEdit(400));
     expect(playLength(e)).toBe(create.editor.video.maxSeconds);
     expect(playLength(fitToLimit({ ...startVideoEdit(400), speed: 2 }))).toBe(create.editor.video.maxSeconds);
@@ -45,7 +45,7 @@ describe('the video edit (L27)', () => {
   });
 });
 
-describe('the Yuhshi Sequential Signature V2.0 (owner 2026-12-02 and 2026-12-03)', () => {
+describe('the YuhShi Sequential Signature V2.0 (owner 2026-12-02 and 2026-12-03)', () => {
   const W = 720;
   const H = 1280;
   const box = (seconds: number) => ({ width: W, height: H, block: { width: 187, height: 90 }, seconds });

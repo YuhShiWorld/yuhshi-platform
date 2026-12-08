@@ -10,7 +10,7 @@
     "test": "vitest run",
     "build": "tsc -p tsconfig.json --noEmit"
   },
-  "description": "Yuhshi's own image scan service (L26, W5): clean rebuild to WebP, fingerprints, content, hidden-text and brand checks. Runs only on Yuhshi's servers; nothing is sent outside Yuhshi.",
+  "description": "YuhShi's own image scan service (L26, W5): clean rebuild to WebP, fingerprints, content, hidden-text and brand checks. Runs only on YuhShi's servers; nothing is sent outside YuhShi.",
   "dependencies": {
     "@jsquash/jpeg": "1.6.0",
     "@jsquash/png": "3.1.1",

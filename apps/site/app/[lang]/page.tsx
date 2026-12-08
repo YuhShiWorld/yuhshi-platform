@@ -1,4 +1,4 @@
-import { countriesAlphabetical, countryFlag } from '@yuhshi/geo';
+import { countriesAlphabetical } from '@yuhshi/geo';
 import type { Metadata } from 'next';
 import { href } from '@yuhshi/registers';
 import { PledgeForm } from '../../components/PledgeForm';
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 const steps = [
   { name: 'Discover', text: 'Find people, countries and cultures you have never met.' },
-  { name: 'Exchange', text: 'Share one small thing from your world. Discover one from theirs. A Yuhshi takes about a minute.' },
+  { name: 'Exchange', text: 'Share one small thing from your world. Discover one from theirs. A YuhShi takes about a minute.' },
   { name: 'Collect', text: 'Earn a stamp in your passport for every real exchange. All 195 countries count equally.' },
   { name: 'Share', text: 'Keep your Fusion keepsake, and share it only when you both agree.' },
   { name: 'Return', text: 'Learn a word, make a friend, and discover something new tomorrow.' },
@@ -27,17 +27,18 @@ const promises = [
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  const countries = countriesAlphabetical(lang).map((c) => ({ code: c.code, name: c.name, flag: countryFlag(c.code) }));
+  // Names only in the list (owner, 2026-12-08: no emoji flags; a list box cannot show YuhShi's own flags).
+  const countries = countriesAlphabetical(lang).map((c) => ({ code: c.code, name: c.name }));
   return (
     <>
       <a className="skip" href="#main">
         Skip to content
       </a>
       <header className="top" data-part="top-bar">
-        <a href={href('home', lang)} aria-label="Yuhshi, Home">
+        <a href={href('home', lang)} aria-label="YuhShi, Home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-            <img src="/brand/yuhshi-logo-light.svg" alt="Yuhshi" height={36} />
+            <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={36} />
           </picture>
         </a>
         <a className="secondary" href="#pledge">
@@ -57,7 +58,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </section>
 
         <section aria-labelledby="how-title" className="band">
-          <h2 id="how-title">How Yuhshi works</h2>
+          <h2 id="how-title">How YuhShi works</h2>
           <ol className="steps">
             {steps.map((s, i) => (
               <li key={s.name} data-part="card">
@@ -72,8 +73,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </section>
 
         <section id="pledge" aria-labelledby="pledge-title" className="pledge-band">
-          <h2 id="pledge-title">Bring Yuhshi to your country</h2>
-          <p className="lead">Yuhshi opens country by country, when it is ready to be safe there. Pledge for yours, and we will email you on its opening day.</p>
+          <h2 id="pledge-title">Bring YuhShi to your country</h2>
+          <p className="lead">YuhShi opens country by country, when it is ready to be safe there. Pledge for yours, and we will email you on its opening day.</p>
           <PledgeForm countries={countries} />
         </section>
 

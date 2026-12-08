@@ -10,6 +10,7 @@ import { seal, unseal } from '../seal';
 import { fail, type AppContext } from '../server';
 import { requireConfirmed, requireNotRestricted } from '../sign-in';
 import { hasOtherStrongWay } from './security';
+import { openTicket, twoStepNeeded } from '../two-step';
 import { safeNext } from './identity';
 
 const FLOW_MINUTES = 10;
@@ -21,10 +22,10 @@ export const OUTSIDE_RESULTS = {
   cancelled: 'You closed the sign-in window. Nothing was changed.',
   expired: 'That sign-in took too long or was already used. Try again.',
   failed: 'We could not confirm that sign-in. Try again, or continue with email.',
-  'email-taken': 'This email already has a Yuhshi account. Sign in with your email link, then connect this way in from Security in Settings.',
+  'email-taken': 'This email already has a YuhShi account. Sign in with your email link, then connect this way in from Security in Settings.',
   'no-email': 'We did not get an email address. Continue with email instead.',
   'confirm-email': 'Check your email: open the link we sent to finish signing up.',
-  'already-linked': 'That account is already connected to a different Yuhshi account.',
+  'already-linked': 'That account is already connected to a different YuhShi account.',
   'already-connected': 'You already have one connected. Remove it first to connect a different one.',
   connected: 'Connected. You can now use it to sign in.',
   'not-available': 'That way in is not available here yet. Continue with email.',
@@ -48,7 +49,7 @@ function label(p: OutsideProvider): string {
 }
 
 /**
- * Outside sign-in (L17): Google, Microsoft and Apple, after Yuhshi's own ways in. Every option leads to the
+ * Outside sign-in (L17): Google, Microsoft and Apple, after YuhShi's own ways in. Every option leads to the
  * same steps (confirmed email, names, username, age check before contact). Matching is by the provider's
  * permanent number; an email that already has an account is never joined automatically. Keys come from the
  * vault through the Connections screen; a way in shows only where staff switched it on for the country.
@@ -89,7 +90,7 @@ export function outsideModule(ctx: AppContext) {
   };
 
   async function register(db: Db, userId: string, email: string, p: OutsideProvider, now: Date) {
-    // Only verified emails reach here (by the provider, or by Yuhshi's own link for Microsoft).
+    // Only verified emails reach here (by the provider, or by YuhShi's own link for Microsoft).
     await db.query('INSERT INTO users (id, email, email_confirmed_at) VALUES ($1, $2, $3)', [userId, email, now.toISOString()]);
     await appendToStream(db, userId, {
       id: newId('event', now.getTime()),
@@ -120,7 +121,7 @@ export function outsideModule(ctx: AppContext) {
     });
   }
 
-  async function startFlow(p: OutsideProvider, intent: 'signin' | 'link', userId: string | null, next: string | null, deviceName: string | null, shared = false) {
+  async function startFlow(p: OutsideProvider, intent: 'signin' | 'link', userId: string | null, next: string | null, deviceName: string | null, shared = false, trust: unknown = null) {
     const c = await creds(p);
     if (!c) return null;
     const now = ctx.now();
@@ -128,9 +129,9 @@ export function outsideModule(ctx: AppContext) {
     const nonce = randomToken();
     const verifier = randomToken(48);
     await ctx.db.query(
-      `INSERT INTO sign_in_flows (id, provider, intent, user_id, state_hash, nonce, code_verifier, next_path, device_name, created_at, expires_at, shared)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-      [newId('signInFlow', now.getTime()), p, intent, userId, hashToken(state), nonce, verifier, next, deviceName, now.toISOString(), new Date(now.getTime() + FLOW_MINUTES * 60 * 1000).toISOString(), shared],
+      `INSERT INTO sign_in_flows (id, provider, intent, user_id, state_hash, nonce, code_verifier, next_path, device_name, created_at, expires_at, shared, trust_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [newId('signInFlow', now.getTime()), p, intent, userId, hashToken(state), nonce, verifier, next, deviceName, now.toISOString(), new Date(now.getTime() + FLOW_MINUTES * 60 * 1000).toISOString(), shared, typeof trust === 'string' && trust ? hashToken(trust) : null],
     );
     return authorizeUrl(p, c, { state, nonce, verifier, redirectUri: redirectUri(p) });
   }
@@ -155,7 +156,7 @@ export function outsideModule(ctx: AppContext) {
       const p = req.params.provider;
       const country = typeof req.body?.country === 'string' && /^[A-Za-z]{2}$/.test(req.body.country) ? req.body.country.toUpperCase() : null;
       if (!isProvider(p) || !(await availableIn(p, country))) return fail(reply, 'notFound', OUTSIDE_RESULTS['not-available']);
-      const url = await startFlow(p, 'signin', null, safeNext(req.body?.next), cleanDeviceName(req.body?.deviceName), req.body?.shared === true);
+      const url = await startFlow(p, 'signin', null, safeNext(req.body?.next), cleanDeviceName(req.body?.deviceName), req.body?.shared === true, (req.body as { trust?: unknown } | undefined)?.trust);
       if (!url) return fail(reply, 'notFound', OUTSIDE_RESULTS['not-available']);
       return reply.send({ ok: true, url });
     });
@@ -176,9 +177,9 @@ export function outsideModule(ctx: AppContext) {
       const now = ctx.now();
       const state = typeof params.state === 'string' ? params.state : '';
       const flow = (
-        await ctx.db.query<{ id: string; intent: 'signin' | 'link'; user_id: string | null; nonce: string; code_verifier: string; next_path: string | null; device_name: string | null; shared: boolean }>(
+        await ctx.db.query<{ id: string; intent: 'signin' | 'link'; user_id: string | null; nonce: string; code_verifier: string; next_path: string | null; device_name: string | null; shared: boolean; trust_hash: string | null }>(
           `UPDATE sign_in_flows SET used_at = $3 WHERE state_hash = $1 AND provider = $2 AND used_at IS NULL AND expires_at > $3
-           RETURNING id, intent, user_id, nonce, code_verifier, next_path, device_name, shared`,
+           RETURNING id, intent, user_id, nonce, code_verifier, next_path, device_name, shared, trust_hash`,
           [hashToken(state), p, now.toISOString()],
         )
       )[0];
@@ -223,7 +224,7 @@ export function outsideModule(ctx: AppContext) {
       } else {
         if (!who.email) return go(reply, '/signin', 'no-email');
         if (!who.emailTrusted) {
-          // Yuhshi confirms the email itself before any account exists (confirmed email is step one for every way in).
+          // YuhShi confirms the email itself before any account exists (confirmed email is step one for every way in).
           const token = randomToken();
           await ctx.db.query('INSERT INTO outside_pending (token_hash, provider, subject, email, next_path, expires_at) VALUES ($1, $2, $3, $4, $5, $6)', [
             hashToken(token),
@@ -236,7 +237,7 @@ export function outsideModule(ctx: AppContext) {
           await ctx.providers.email.send({
             from: 'no-reply',
             to: who.email,
-            subject: 'Confirm your email for Yuhshi',
+            subject: 'Confirm your email for YuhShi',
             text: `Open this link within ${CONFIRM_MINUTES} minutes to confirm your email and finish signing up with ${label(p).replace('Continue with ', '')}:\n\n${appOrigin}/signin#confirm=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
           });
           return go(reply, '/signin', 'confirm-email');
@@ -258,6 +259,14 @@ export function outsideModule(ctx: AppContext) {
           new Date(now.getTime() + PREFILL_MINUTES * 60 * 1000).toISOString(),
         ]);
       }
+      // The two-step check (2FA): the browser comes back to sign-in holding only a ticket for it.
+      const ways = isNew ? null : await twoStepNeeded(ctx.db, now, { userId, method: p, trustHash: flow.trust_hash });
+      if (ways) {
+        const ticket = await openTicket(ctx.db, now, { userId, method: p, next: flow.next_path, shared: flow.shared === true, deviceName: flow.device_name });
+        const url = new URL('/signin', appOrigin);
+        url.hash = `twostep=${ticket}&app=${ways.app ? 1 : 0}&keys=${ways.keys > 0 ? 1 : 0}`;
+        return reply.redirect(url.toString(), 303);
+      }
       const created = await createSession(ctx.db, { userId, method: p, deviceName: flow.device_name, now, shared: flow.shared === true });
       reply.header('set-cookie', sessionCookie(created.token, flow.shared === true));
       return go(reply, isNew ? '/welcome' : (flow.next_path ?? '/'));
@@ -266,7 +275,7 @@ export function outsideModule(ctx: AppContext) {
     app.get<{ Params: { provider: string }; Querystring: Record<string, unknown> }>('/v1/auth/outside/:provider/callback', (req, reply) => callback(req.params.provider, req.query, reply));
     app.post<{ Params: { provider: string }; Body: Record<string, unknown> }>('/v1/auth/outside/:provider/callback', (req, reply) => callback(req.params.provider, req.body ?? {}, reply));
 
-    // The email link for a provider whose email Yuhshi had to confirm itself.
+    // The email link for a provider whose email YuhShi had to confirm itself.
     app.post<{ Body: { token?: unknown; deviceName?: unknown; cookie?: unknown; shared?: unknown } }>('/v1/auth/outside/confirm', async (req, reply) => {
       const token = typeof req.body?.token === 'string' ? req.body.token : '';
       const now = ctx.now();
@@ -293,12 +302,15 @@ export function outsideModule(ctx: AppContext) {
           await linked(tx, userId, row.provider, row.subject, now, null, true);
           connected = true;
         }
+        const ways = connected ? null : await twoStepNeeded(tx, now, { userId, method: 'email-link', trust: (req.body as { trust?: unknown } | undefined)?.trust });
+        if (ways) return { twoStep: { ticket: await openTicket(tx, now, { userId, method: 'email-link', next: row.next_path, shared: req.body?.shared === true, deviceName: cleanDeviceName(req.body?.deviceName) }), app: ways.app, keys: ways.keys > 0 } };
         const created = await createSession(tx, { userId, method: 'email-link', deviceName: cleanDeviceName(req.body?.deviceName), now, shared: req.body?.shared === true });
         return { userId, sessionToken: created.token, sessionId: created.sessionId, isNew: connected, connected, next: row.next_path, provider: row.provider, alreadyHadAccount: !!owner };
       });
       if (!result) return fail(reply, 'invalid', 'This link has expired or was already used. Start again.');
+      if ('twoStep' in result) return reply.send({ ok: true, twoStep: result.twoStep });
       if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken, req.body?.shared === true));
-      const message = result.alreadyHadAccount ? `You already had a Yuhshi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Security in Settings if you want.` : undefined;
+      const message = result.alreadyHadAccount ? `You already had a YuhShi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Security in Settings if you want.` : undefined;
       return reply.send({ ok: true, ...result, ...(message ? { message } : {}) });
     });
 
@@ -346,7 +358,7 @@ export function outsideModule(ctx: AppContext) {
         ok: true,
         message:
           revoked === false
-            ? `Removed from Yuhshi. Apple did not answer, so also remove Yuhshi in your Apple ID settings.`
+            ? `Removed from YuhShi. Apple did not answer, so also remove YuhShi in your Apple ID settings.`
             : `Removed. You can still sign in with your other ways in.`,
       });
     });

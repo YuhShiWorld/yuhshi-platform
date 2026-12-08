@@ -7,7 +7,7 @@ import { rgb } from './codecs';
  * Picture fingerprints (Image Upload Criteria Framework, check 9): exact MD5 and SHA-1 of the bytes as received,
  * and PDQ, Meta's open perceptual hash (BSD), which survives resizing and re-encoding. These are the formats
  * child-protection bodies share their lists in (for example NCMEC and IWF). Fingerprints are compared on
- * Yuhshi's servers; no picture and no fingerprint of a member's picture is sent anywhere.
+ * YuhShi's servers; no picture and no fingerprint of a member's picture is sent anywhere.
  */
 export interface Fingerprints {
   md5: string;

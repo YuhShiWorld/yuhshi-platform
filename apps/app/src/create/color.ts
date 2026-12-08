@@ -1,7 +1,7 @@
 import { brand, fusion } from '@yuhshi/tokens';
 
 /**
- * The colour core of the photo editor (L27): every light setting and every Yuhshi filter is a 4x5 colour matrix
+ * The colour core of the photo editor (L27): every light setting and every YuhShi filter is a 4x5 colour matrix
  * (rows R, G, B, A; columns R, G, B, A, offset with offsets in 0..1), plus at most one soft colour overlay. The same
  * numbers drive the web canvas and the phone's colour-matrix view, so a picture looks the same everywhere.
  */
@@ -71,7 +71,7 @@ export const NO_LIGHT: Light = { brightness: 0, contrast: 0, exposure: 0, satura
 
 export type FilterId = 'original' | 'fusion' | 'dawn' | 'orbit-blue' | 'living-teal' | 'spirit' | 'horizon' | 'night-market' | 'monsoon' | 'harmattan' | 'paper' | 'postcard';
 
-/** A soft wash over the whole picture, drawn from Yuhshi's own colours. */
+/** A soft wash over the whole picture, drawn from YuhShi's own colours. */
 export interface Overlay {
   from: string;
   to: string;
@@ -83,7 +83,7 @@ interface FilterSpec {
   overlay?: Overlay;
 }
 
-/** Yuhshi's filters, from its colours (Human Spectrum, Fusion) and the light of times of day and seasons. */
+/** YuhShi's filters, from its colours (Human Spectrum, Fusion) and the light of times of day and seasons. */
 export const FILTERS: Record<FilterId, FilterSpec> = {
   original: { light: {} },
   fusion: { light: { contrast: 0.08, saturation: 0.1 }, overlay: { from: fusion.indigo, to: fusion.teal, alpha: 0.14 } },

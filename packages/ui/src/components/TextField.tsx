@@ -22,7 +22,7 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
   const borderColor = error ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
   const describedBy = error ?? hint;
   return (
-    // Label, box and hint from the one control definition, so every field in Yuhshi looks and spaces the same.
+    // Label, box and hint from the one control definition, so every field in YuhShi looks and spaces the same.
     <View style={{ gap: control.fieldGap }}>
       <Text variant={control.label} tone="primary">{label}</Text>
       <TextInput

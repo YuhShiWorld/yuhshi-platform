@@ -1,7 +1,7 @@
 import { create } from '@yuhshi/registers';
 
 /**
- * The Yuhshi Sequential Signature on saved videos (owner 2026-12-02 and 2026-12-03): the full logo shows in one place
+ * The YuhShi Sequential Signature on saved videos (owner 2026-12-02 and 2026-12-03): the full logo shows in one place
  * at a time and moves by fading, never sliding. A video gets 3 places for every full minute, then 2 more for up to
  * 30 seconds left over or 3 more for over 30 seconds: so up to 30 s is 2 places, up to 1:00 is 3, up to 1:30 is 5,
  * up to 2:00 is 6 and up to 2:30 is 8. The places follow the order bottom left, middle right, top right, top left,

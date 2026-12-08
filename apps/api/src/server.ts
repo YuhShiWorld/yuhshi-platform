@@ -15,6 +15,7 @@ import { namesModule } from './modules/names';
 import { connectionsModule } from './modules/connections';
 import { passkeysModule } from './modules/passkeys';
 import { securityModule } from './modules/security';
+import { twoStepModule } from './modules/two-step';
 import { recoveryModule } from './modules/recovery';
 import { TextUnavailable } from './modules/security';
 import { outsideModule } from './modules/outside';
@@ -32,7 +33,7 @@ export interface YuhshiJobs {
   rescanPhotos(): Promise<{ scanned: number; waiting: number }>;
   /** Counter-notice waits, withheld photos and case keeping periods (hourly). */
   caseTimers(): Promise<{ restored: number; deleted: number }>;
-  /** Pairs people who both asked for a Yuhshi, oldest first (every minute). */
+  /** Pairs people who both asked for a YuhShi, oldest first (every minute). */
   pairExchanges(): Promise<{ paired: number }>;
   /** Ends requests and exchanges past their time and removes turn words after 90 days (hourly). */
   expireExchanges(): Promise<{ ended: number; wordsRemoved: number }>;
@@ -81,7 +82,7 @@ export function fail(reply: FastifyReply, code: ErrorCode, message: string, extr
 }
 
 /**
- * The Yuhshi API: one modular monolith (Technical Architecture). Each module registers its
+ * The YuhShi API: one modular monolith (Technical Architecture). Each module registers its
  * own routes; modules talk through the event log, never through each other's tables.
  */
 export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
@@ -105,7 +106,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
       opts.webauthn ??
       (() => {
         const host = new URL(opts.siteOrigin).hostname;
-        return realWebAuthn({ rpId: host, rpName: 'Yuhshi', origins: [opts.siteOrigin, `https://app.${host}`] });
+        return realWebAuthn({ rpId: host, rpName: 'YuhShi', origins: [opts.siteOrigin, `https://app.${host}`] });
       })(),
   };
 
@@ -130,6 +131,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(identityModule(ctx));
   await app.register(passkeysModule(ctx));
   await app.register(securityModule(ctx));
+  await app.register(twoStepModule(ctx));
   await app.register(recoveryModule(ctx));
   await app.register(outsideModule(ctx));
   await app.register(mediaModule(ctx));
