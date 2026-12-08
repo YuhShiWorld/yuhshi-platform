@@ -33,4 +33,9 @@ p = json.load(open(pkg))
 p['yuhshiIconsCommit'] = sha
 p['exports'] = {'.': './src/index.ts', **{f'./svg/{n}': f'./src/svg/{n}.ts' for n in names}}
 open(pkg, 'w').write(json.dumps(p, indent=2) + '\n')
+# The public site serves the two full logos as files (footer and page header); kept in step with the masters.
+import shutil
+site_brand = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'site', 'public', 'brand')
+for theme in ('light', 'dark'):
+    shutil.copyfile(os.path.join(src, 'svg', f'yuhshi-logo-{theme}.svg'), os.path.join(site_brand, f'yuhshi-logo-{theme}.svg'))
 print(f'Synced {len(names)} logo files from {sha}')
