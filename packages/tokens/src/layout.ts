@@ -84,6 +84,8 @@ export const control = {
   radius: radius.xl,
   borderWidth: borderWidth.control,
   paddingInline: space.lg,
+  /** Start padding when a picture sits at the start of the box (a country's flag): padding, the picture, padding. */
+  paddingInlineWithIcon: space.lg * 2 + iconSize.md,
   /** Side padding of a button's label. */
   buttonPaddingInline: space.xl,
   fieldGap: space.sm,

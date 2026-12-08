@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
+import { CountryFlag } from './CountryFlag';
 
 interface Props {
   countries: Array<{ code: string; name: string }>;
@@ -16,6 +17,8 @@ type Status =
 export function PledgeForm({ countries }: Props) {
   const id = useId();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  // The chosen country's flag sits at the start of the box; a list box itself can only show names.
+  const [chosen, setChosen] = useState('');
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,7 +42,8 @@ export function PledgeForm({ countries }: Props) {
   if (status.kind === 'done') {
     const name = countries.find((c) => c.code === status.country)?.name ?? status.country;
     return (
-      <p className="notice success" role="status">
+      <p className="notice success with-flag" role="status">
+        {status.country ? <CountryFlag code={status.country} /> : null}
         Your pledge for {name} is in. We will email you when YuhShi opens there.
       </p>
     );
@@ -50,7 +54,9 @@ export function PledgeForm({ countries }: Props) {
     <form className="pledge" onSubmit={onSubmit} noValidate aria-describedby={`${id}-status`}>
       <div className="field">
         <label htmlFor={`${id}-country`}>Your country</label>
-        <select id={`${id}-country`} name="country" required defaultValue="" aria-invalid={err?.field === 'country'}>
+        <div className={chosen ? 'select-flag chosen' : 'select-flag'}>
+          {chosen ? <CountryFlag code={chosen} /> : null}
+          <select id={`${id}-country`} name="country" required defaultValue="" aria-invalid={err?.field === 'country'} onChange={(e) => setChosen(e.currentTarget.value)}>
           <option value="" disabled>
             Choose your country
           </option>
@@ -59,7 +65,8 @@ export function PledgeForm({ countries }: Props) {
               {c.name}
             </option>
           ))}
-        </select>
+          </select>
+        </div>
         {err?.field === 'country' && <p className="error">{err.message}</p>}
       </div>
       <div className="field">

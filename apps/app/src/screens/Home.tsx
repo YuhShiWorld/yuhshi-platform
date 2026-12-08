@@ -9,7 +9,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
 import { Button, cardLift, Flag, Icon, PersonName, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { Page, Section } from '../components/Chrome';
+import { Page, Section, useLargeTitle } from '../components/Chrome';
 import { requestWatch } from '../viewer-bus';
 import { useExchanges, type ExchangeView } from './Yuhshi';
 import type { Navigate } from './Shell';
@@ -39,6 +39,7 @@ export function Home({ nav }: { nav: Navigate }) {
   const { colors } = useTheme();
   const { edge, cardPadding } = useSpacing();
   const reduced = useReducedMotion();
+  const largeTitle = useLargeTitle();
   const { list } = useExchanges();
   const [stamps, setStamps] = useState<Stamp[] | null>(null);
   const [keeping, setKeeping] = useState<Creator[] | null>(null);
@@ -56,8 +57,9 @@ export function Home({ nav }: { nav: Navigate }) {
   const hero = { borderRadius: parts.hero.radius, padding: cardPadding ?? parts.hero.padding, gap: parts.hero.gap };
 
   return (
-    <Page testID="home">
-      <View style={{ paddingHorizontal: edge, gap: space.xxs }}>
+    <Page testID="home" onScrollY={largeTitle.onScrollY}>
+      {/* The greeting is the page's heading; the top bar shows "Home" only once it has scrolled away (decision 11). */}
+      <View style={{ paddingHorizontal: edge, gap: space.xxs }} onLayout={largeTitle.measure} testID="home-greeting-block">
         <Text variant="heading.screen" accessibilityRole="header" testID="home-greeting">{name ? greeting : w.t(`home.greetingPlain.${partOfDay(new Date().getHours())}`)}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('app.tagline')}</Text>
       </View>

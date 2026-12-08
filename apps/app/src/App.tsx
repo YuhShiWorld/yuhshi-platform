@@ -3,7 +3,8 @@
  * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Platform as RNPlatform, View } from 'react-native';
+import { stage } from '@yuhshi/tokens';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -24,6 +25,7 @@ const SignUp = lazy(() => import('./screens/SignUp').then((m) => ({ default: m.S
 import { ConfirmHost } from './components/Confirm';
 import { Shell } from './screens/Shell';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
+import { statusBarStyle, useImmersive } from './mood';
 import { SaveHost } from './save/save';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
@@ -73,6 +75,14 @@ function Root({ ready }: { ready: boolean }) {
   const { snap, w, hidden } = useApp();
   useQuickHideKeys();
   const { colors, scheme } = useTheme();
+  const immersive = useImmersive();
+  // The browser's theme colour (the phone's top bar on the web) follows the mood and the app's own theme, not only the
+  // system's light or dark setting (decision 15, 2026-12-08).
+  const topColour = immersive ? stage.night : colors.background.canvas;
+  useEffect(() => {
+    if (RNPlatform.OS !== 'web' || typeof document === 'undefined') return;
+    for (const m of Array.from(document.querySelectorAll('meta[name="theme-color"]'))) m.setAttribute('content', topColour);
+  }, [topColour]);
   const body =
     !ready || snap.status === 'starting' ? (
       <View style={{ flex: 1, justifyContent: 'center' }}>
@@ -92,7 +102,7 @@ function Root({ ready }: { ready: boolean }) {
   return (
     // The whole app reads in the language's direction; on the web this is also set on <html dir>.
     <View style={{ flex: 1, backgroundColor: colors.background.canvas }} {...{ dir: w.dir, lang: w.lang }}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={statusBarStyle(scheme, immersive)} animated />
       {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
       <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>
         {body}
