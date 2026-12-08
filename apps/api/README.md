@@ -173,3 +173,19 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 - `GET /v1/me/videos` adds `totals` (reactions, shown comments, Share Outs and saves), each `null` under 5 (`video.reactions.creatorTotalsFrom`). No other route returns them.
 - Saves are counted once per person in `video_saves` (migration `029_video_saves`): kept only to count, never shown as who, deleted with the video. The creator's own saves are not counted.
 - `video.shared_out` is accepted for someone else's video only when its creator lets people save it; otherwise `forbidden`. Only the platform, shape and number of parts are kept, as before.
+
+## Safety risk assessment (S1): YuhPlug, apps from outside developers (owner, 2026-12-08; design approved, not yet built)
+
+Written before the build so the build follows it. Rules in code: `yuhplugRules` in `@yuhshi/contracts`.
+
+| Risk | What stops it |
+|---|---|
+| An app reads private talk or finds someone | Exchanges, messages, YuhChat, calls, contacts, location, payment details and ranking or matching are never reachable by any app (`neverReachable`); YuhAPI refuses those scopes for every app, whatever it asks for |
+| An app keeps access it no longer needs | Permission by permission; re-asked for anything new; removable in Settings › Connected apps; ends after 90 days unused, warning 7 days before |
+| A harmful or scam app reaches members | Review before listing and before new permissions; Verified developer (identity check) for paid apps; Report this app; switched off at once with the reason named, members told and refunded automatically |
+| A mini app escapes into YuhShi | Mini apps run in a sealed frame on their own origin, with no access to the YuhShi session, storage or screen outside the frame |
+| Under-18s meet unsuitable apps | Age ratings; V1 is adult-only (Master Blueprint 13); stricter review if a teen or classroom edition ever opens apps |
+| Members are pushed to pay | Price, tax and renewal shown first; one-tap cancel; 14-day refunds; trial reminder 3 days before; no dark patterns, gambling or loot boxes; bonus YuhPoints can't pay |
+| Reviews or ranking are gamed | Ranking never sold (`paidRanking: false`); "YuhShi picks" labelled; reviews only after a day of use, stars from 10 reviews, one reply; developers may not buy or reward reviews |
+| An app breaks the screen for disabled members or offline | Accessibility checks before listing; Lite, offline, size and languages shown on the listing |
+| Money sent off YuhShi | Asking members to pay outside YuhShi for something bought in the app breaks the developer terms (YuhShi Business Terms, Part 4) |
