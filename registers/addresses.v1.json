@@ -134,7 +134,7 @@
    "indexable": true
   },
   {
-   "id": "yuhpay",
+   "id": "yuhmpay",
    "path": "/pay",
    "status": "planned",
    "indexable": true
@@ -142,6 +142,12 @@
   {
    "id": "yuhlearn",
    "path": "/learn",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhlessons",
+   "path": "/lessons",
    "status": "planned",
    "indexable": true
   },
@@ -242,25 +248,19 @@
    "indexable": true
   },
   {
-   "id": "yuhshi-solo",
-   "path": "/plans/solo",
+   "id": "yuhpass",
+   "path": "/plans/pass",
    "status": "planned",
    "indexable": true
   },
   {
-   "id": "yuhshi-home",
-   "path": "/plans/home",
-   "status": "planned",
-   "indexable": true
-  },
-  {
-   "id": "yuhshi-org",
+   "id": "yuhorg",
    "path": "/plans/org",
    "status": "planned",
    "indexable": true
   },
   {
-   "id": "yuhshi-addon",
+   "id": "yuhaddon",
    "path": "/plans/addon",
    "status": "planned",
    "indexable": true
@@ -280,6 +280,12 @@
   {
    "id": "yuhsafe",
    "path": "/safety",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "kind-words",
+   "path": "/kind-words",
    "status": "planned",
    "indexable": true
   },
@@ -304,6 +310,12 @@
   {
    "id": "report",
    "path": "/report",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "report-vulnerability",
+   "path": "/report-vulnerability",
    "status": "planned",
    "indexable": true
   },
@@ -370,6 +382,12 @@
   {
    "id": "yuhsupport",
    "path": "/help",
+   "status": "planned",
+   "indexable": true
+  },
+  {
+   "id": "yuhlive-support",
+   "path": "/live-support",
    "status": "planned",
    "indexable": true
   },
@@ -446,5 +464,16 @@
    "indexable": true
   }
  ],
- "redirects": []
+ "redirects": [
+  {
+   "from": "/plans/solo",
+   "to": "/plans/pass",
+   "since": "2026-12-08"
+  },
+  {
+   "from": "/plans/home",
+   "to": "/plans/pass",
+   "since": "2026-12-08"
+  }
+ ]
 }

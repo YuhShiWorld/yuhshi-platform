@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges, create } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges, create, titleCaseProblems, toTitleCase } from '../src/index';
 import { video } from '../src/video';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 import { imageScan } from '../src/scan';
@@ -11,13 +11,15 @@ import licences from '../../../registers/licences.v1.json';
 const allRegisters = { video, photos, crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
 describe('rule "names"', () => {
-  it('every name has a plain word in Initial Caps of at most 40 characters, a description and a spoken form', () => {
+  it('every name has a plain word in Title Case of at most 40 characters, a description and a spoken form', () => {
     for (const n of names.names) {
       expect(n.plainWord.length, n.name).toBeLessThanOrEqual(40);
-      for (const w of n.plainWord.split(' ')) expect(w[0], `${n.name}: "${n.plainWord}"`).toBe(w[0]!.toUpperCase());
+      expect(titleCaseProblems(n.plainWord), `${n.name}: "${n.plainWord}"`).toEqual([]);
       expect(n.description.endsWith('.'), n.name).toBe(true);
       expect(n.spoken.respelling.length, n.name).toBeGreaterThan(0);
       expect(n.spoken.ipa, n.name).toMatch(/^\/.+\/$/);
+      // Each spoken part starts with a capital, like the name itself: "You-She", "You-Work" (owner, 2026-12-08).
+      for (const part of n.spoken.respelling.replace(/^a /, '').split(/[- ]/)) expect(part[0], `${n.name}: "${n.spoken.respelling}"`).toBe(part[0]!.toUpperCase());
     }
   });
   it('each plain word belongs to one name only', () => {
@@ -28,13 +30,37 @@ describe('rule "names"', () => {
     for (const n of names.names) if (n.mark !== null) expect(iconNames, n.name).toContain(n.mark);
   });
   it('every Yuh name, internal name and retired name is a reserved username', () => {
-    for (const n of names.names.filter((x) => x.name.startsWith('Yuh'))) expect(isReservedUsername(n.name), n.name).toBe(true);
+    for (const n of names.names.filter((x) => x.name.startsWith('Yuh'))) expect(isReservedUsername(n.name.replace(/ /g, '')), n.name).toBe(true);
     for (const n of names.internal) expect(isReservedUsername(n.name), n.name).toBe(true);
     for (const n of names.retired) expect(isReservedUsername(n.name.replace(/ /g, '')), n.name).toBe(true);
   });
   it('every Yuh name in the catalog is in the names register', () => {
     const registered = new Set(names.names.map((n) => n.name));
     for (const i of catalog.items) if ('name' in i && i.name) expect(registered.has(i.name), i.name).toBe(true);
+  });
+});
+
+describe('rule "title-case" (owner, 2026-12-08)', () => {
+  it('says the platform name "You-She", with a capital S like the name', () => {
+    expect(names.platform.spoken.respelling).toBe('You-She');
+  });
+  it('knows the rule: important words capitalised, small joining words small unless first or last', () => {
+    expect(titleCaseProblems('World Exchange Day')).toEqual([]);
+    expect(titleCaseProblems('Safety and Trust')).toEqual([]);
+    expect(titleCaseProblems('Back to Top')).toEqual([]);
+    expect(titleCaseProblems('Sign In')).toEqual([]);
+    expect(titleCaseProblems('World exchange day')).toEqual(['exchange', 'day']);
+    expect(titleCaseProblems('Safety And Trust')).toEqual(['And']);
+    expect(toTitleCase('report a problem')).toBe('Report a Problem');
+  });
+  it('names, menus and section titles are in Title Case in every register', () => {
+    const labels: Array<[string, string]> = [
+      ...catalog.items.flatMap((i) => ('label' in i && i.label ? [[`catalog ${i.id}`, i.label] as [string, string]] : [])),
+      ...placements.footer.columns.map((c) => [`footer column ${c.id}`, c.label] as [string, string]),
+      ...Object.entries(breadcrumbs.labels as Record<string, Record<string, string>>).map(([id, l]) => [`breadcrumb ${id}`, l.en!] as [string, string]),
+      ...navigation.screens.map((sc) => [`screen ${sc.id}`, sc.title.en] as [string, string]),
+    ];
+    for (const [where, label] of labels) expect(titleCaseProblems(label), `${where}: "${label}"`).toEqual([]);
   });
 });
 
@@ -64,10 +90,10 @@ describe('rule "addresses"', () => {
 });
 
 describe('rule "placements"', () => {
-  it('has the twelve footer columns in the agreed order', () => {
+  it('has the thirteen footer columns in the agreed order (L38)', () => {
     expect(placements.footer.columns.map((c) => c.label)).toEqual([
       'Social', 'Discovery', 'Creation', 'Economy', 'Learning', 'Business', 'Experiences', 'Tools',
-      'Plans', 'Safety and trust', 'Developers and partners', 'Company and help',
+      'Plans', 'Safety and Trust', 'Developers', 'Company', 'Support',
     ]);
   });
   it('places only catalog items, at most six per column before sub-columns', () => {

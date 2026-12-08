@@ -27,10 +27,10 @@ BRAND_WORDS = ["yuhshi", "cruxomni", "lynkomni"]
 
 # Every Yuh name in the names register (L1), plus the internal names (never shown, always reserved).
 _names = json.loads((ROOT / "registers/names.v1.json").read_text())
-YUH_NAMES = [n["name"] for n in _names["names"] if n["kind"] in ("division", "service")] + [n["name"] for n in _names["internal"]]
-PLANS = ["solo", "home", "org", "addon", "lite", "free", "plus", "pro", "max", "team", "business", "enterprise",
+YUH_NAMES = [n["name"] for n in _names["names"] if n["kind"] in ("division", "service", "plan", "signature")] + [n["name"] for n in _names["internal"]]
+PLANS = ["solo", "home", "org", "addon", "lite", "pass", "fam", "life", "free", "plus", "pro", "max", "team", "business", "enterprise",
          "yuhshisolo", "yuhshihome", "yuhshiorg", "yuhshiaddon", "yuhshilite"]
-RETIRED = ["yuhshiboost", "yuhshioffice", "plusfamily", "yuhshiads"]
+RETIRED = ["yuhshiboost", "yuhshioffice", "plusfamily", "yuhshiads"] + [n["name"] for n in _names["retired"]]
 CORE = ["yuh", "world", "discover", "phrasebook", "profile", "passport", "exchange", "exchanges", "stamps",
         "passportfriends", "welcomecircle", "missions", "yuhshiday"]
 LYNK = ["lynk", "lynkchat", "lynkomnilite"]
@@ -103,7 +103,7 @@ country_words.discard("")
 
 endings = sorted(set(GENERIC_ENDINGS) | {c.lower() for c in CODES} | {"uk", "eu"})
 reserved = sorted(
-    ({n.lower() for n in YUH_NAMES} | set(PLANS) | set(RETIRED) | set(CORE) | set(LYNK) | set(STAFF)
+    ({word(n) for n in YUH_NAMES} | set(PLANS) | {word(n) for n in RETIRED} | set(CORE) | set(LYNK) | set(STAFF)
      | set(ADDRESS_WORDS) | set(BRAND_WORDS) | set(GIFT_WORDS) | set(VIDEO_WORDS)) - {""}
 )
 

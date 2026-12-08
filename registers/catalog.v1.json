@@ -10,9 +10,9 @@
   },
   {
    "id": "passport",
-   "label": "Global Passport",
-   "kind": "feature",
-   "page": "passport"
+   "kind": "service",
+   "page": "passport",
+   "name": "YuhPassport"
   },
   {
    "id": "passport-friends",
@@ -52,7 +52,7 @@
   },
   {
    "id": "countries",
-   "label": "Country pages",
+   "label": "Country Pages",
    "kind": "feature",
    "page": "countries"
   },
@@ -70,9 +70,9 @@
   },
   {
    "id": "yuhshi-day",
-   "label": "YuhShi Day",
-   "kind": "feature",
-   "page": "yuhshi-day"
+   "kind": "signature",
+   "page": "yuhshi-day",
+   "name": "YuhShi Day"
   },
   {
    "id": "yuhstudio",
@@ -106,7 +106,7 @@
   },
   {
    "id": "projects",
-   "label": "Projects and contracts",
+   "label": "Projects and Contracts",
    "kind": "feature",
    "page": "projects"
   },
@@ -123,10 +123,10 @@
    "page": "yuhwallet"
   },
   {
-   "id": "yuhpay",
-   "name": "YuhPay",
+   "id": "yuhmpay",
+   "name": "YuhMPay",
    "kind": "service",
-   "page": "yuhpay"
+   "page": "yuhmpay"
   },
   {
    "id": "yuhlearn",
@@ -135,10 +135,16 @@
    "page": "yuhlearn"
   },
   {
+   "id": "yuhlessons",
+   "name": "YuhLessons",
+   "kind": "service",
+   "page": "yuhlessons"
+  },
+  {
    "id": "courses",
-   "label": "Courses",
-   "kind": "feature",
-   "page": "courses"
+   "kind": "service",
+   "page": "courses",
+   "name": "YuhCourses"
   },
   {
    "id": "tutoring",
@@ -148,7 +154,7 @@
   },
   {
    "id": "language-learning",
-   "label": "Language learning",
+   "label": "Language Learning",
    "kind": "feature",
    "page": "language-learning"
   },
@@ -184,7 +190,7 @@
   },
   {
    "id": "talent-research",
-   "label": "Talent and research",
+   "label": "Talent and Research",
    "kind": "feature",
    "page": "talent-research"
   },
@@ -202,7 +208,7 @@
   },
   {
    "id": "exhibitions",
-   "label": "Virtual exhibitions",
+   "label": "Virtual Exhibitions",
    "kind": "feature",
    "page": "exhibitions"
   },
@@ -231,28 +237,22 @@
    "page": "yuhfiles"
   },
   {
-   "id": "yuhshi-solo",
-   "name": "YuhShi Solo",
+   "id": "yuhpass",
+   "name": "YuhPass",
    "kind": "plan",
-   "page": "yuhshi-solo"
+   "page": "yuhpass"
   },
   {
-   "id": "yuhshi-home",
-   "name": "YuhShi Home",
+   "id": "yuhorg",
+   "name": "YuhOrg",
    "kind": "plan",
-   "page": "yuhshi-home"
+   "page": "yuhorg"
   },
   {
-   "id": "yuhshi-org",
-   "name": "YuhShi Org",
+   "id": "yuhaddon",
+   "name": "YuhAddon",
    "kind": "plan",
-   "page": "yuhshi-org"
-  },
-  {
-   "id": "yuhshi-addon",
-   "name": "YuhShi Addon",
-   "kind": "plan",
-   "page": "yuhshi-addon"
+   "page": "yuhaddon"
   },
   {
    "id": "yuhshi-lite",
@@ -262,7 +262,7 @@
   },
   {
    "id": "compare-plans",
-   "label": "Compare plans",
+   "label": "Compare Plans",
    "kind": "page",
    "page": "compare-plans"
   },
@@ -273,6 +273,12 @@
    "page": "yuhsafe"
   },
   {
+   "id": "kind-words",
+   "label": "Kind Words",
+   "kind": "feature",
+   "page": "kind-words"
+  },
+  {
    "id": "guidelines",
    "label": "Community Guidelines",
    "kind": "page",
@@ -280,21 +286,27 @@
   },
   {
    "id": "age-checks",
-   "label": "Age checks",
+   "label": "Age Checks",
    "kind": "page",
    "page": "age-checks"
   },
   {
    "id": "transparency",
-   "label": "Transparency reports",
+   "label": "Transparency Reports",
    "kind": "page",
    "page": "transparency"
   },
   {
    "id": "report",
-   "label": "Report a problem",
+   "label": "Report a Problem",
    "kind": "page",
    "page": "report"
+  },
+  {
+   "id": "report-vulnerability",
+   "label": "Report a Vulnerability",
+   "kind": "page",
+   "page": "report-vulnerability"
   },
   {
    "id": "yuhdev",
@@ -322,7 +334,7 @@
   },
   {
    "id": "about",
-   "label": "About",
+   "label": "About Us",
    "kind": "page",
    "page": "about"
   },
@@ -346,7 +358,7 @@
   },
   {
    "id": "brand",
-   "label": "Brand",
+   "label": "Brand Kit",
    "kind": "page",
    "page": "brand"
   },
@@ -361,6 +373,12 @@
    "name": "YuhSupport",
    "kind": "service",
    "page": "yuhsupport"
+  },
+  {
+   "id": "yuhlive-support",
+   "name": "YuhLive Support",
+   "kind": "service",
+   "page": "yuhlive-support"
   },
   {
    "id": "yuhfaq",
@@ -400,7 +418,7 @@
   },
   {
    "id": "compliance",
-   "label": "Compliance and Licenses",
+   "label": "Compliance and Licences",
    "kind": "page",
    "page": "compliance"
   },
@@ -436,7 +454,7 @@
   },
   {
    "id": "privacy-choices",
-   "label": "Privacy choices",
+   "label": "Privacy Choices",
    "kind": "page",
    "page": "privacy-choices"
   }

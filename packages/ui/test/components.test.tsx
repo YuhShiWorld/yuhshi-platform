@@ -179,8 +179,8 @@ describe('names and handles (W3)', () => {
     const { NameLabel, spokenLabel } = await import('../src');
     wrap(<NameLabel name="YuhWork" />);
     const el = screen.getByText('YuhWork (Services)');
-    expect(el.getAttribute('aria-label')).toBe('You-work, Services');
-    expect(spokenLabel('YuhWork', 'Servicios')).toBe('You-work, Servicios');
+    expect(el.getAttribute('aria-label')).toBe('You-Work, Services');
+    expect(spokenLabel('YuhWork', 'Servicios')).toBe('You-Work, Servicios');
     expect(() => spokenLabel('YuhNothing')).toThrow(/not in the names register/);
   });
 

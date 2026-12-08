@@ -152,7 +152,7 @@ Two moods, one language. Clean mode (Home, Keep ups, Profile, Settings): titled 
 | The mark hiding what matters in a photo | Creators | The middle logo is faint (16%) and drawn in the light or dark version for the picture under it; a person may switch both off only for a photo of only themselves saved to their own phone, never when sharing out |
 | A loud sound at the end of every video | Viewers | The audio logo is matched to the video's own loudness, a little under it, and never louder than its mastered level |
 | Motion sensitivity | Viewers | The mark never slides, bounces or rotates; it only fades; with reduced motion the closing animation fades in without moving |
-| Rights in the audio logo | YuhShi | A signed release from the woman who voices "You-she" is required before launch (registers/create.v1.json) |
+| Rights in the audio logo | YuhShi | A signed release from the woman who voices "You-She" is required before launch (registers/create.v1.json) |
 
 ## Safety risk assessment (S1): Download for later (L28, W6)
 

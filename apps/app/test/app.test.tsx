@@ -562,7 +562,7 @@ describe('the app (W3)', () => {
     await signedInApp('/settings');
     const footer = await screen.findByTestId('footer');
     expect(footer.textContent).toContain('Cookies');
-    expect(footer.textContent).toContain('Privacy choices');
+    expect(footer.textContent).toContain('Privacy Choices');
     expect(footer.textContent).toContain('CruxOmni Group');
     expect(footer.textContent).toContain('The world, person to person.');
   });

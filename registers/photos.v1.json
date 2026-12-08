@@ -25,7 +25,7 @@
       ]
     },
     "cover": {
-      "who": "member or YuhShi Org",
+      "who": "member or YuhOrg",
       "shape": "wide",
       "aspect": "3:1",
       "minSidePx": 600,
@@ -71,7 +71,7 @@
       ]
     },
     "logo": {
-      "who": "YuhShi Org",
+      "who": "YuhOrg",
       "shape": "rounded square",
       "aspect": "1:1",
       "maxWideAspect": 4,
@@ -94,7 +94,7 @@
       ]
     },
     "listing": {
-      "who": "seller, teacher, host or YuhShi Org",
+      "who": "seller, teacher, host or YuhOrg",
       "shape": "square",
       "aspect": "1:1",
       "minSidePx": 320,

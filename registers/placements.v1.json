@@ -45,7 +45,7 @@
      "projects",
      "yuhopportunity",
      "yuhwallet",
-     "yuhpay"
+     "yuhmpay"
     ]
    },
    {
@@ -53,6 +53,7 @@
     "label": "Learning",
     "items": [
      "yuhlearn",
+     "yuhlessons",
      "courses",
      "tutoring",
      "language-learning",
@@ -93,28 +94,29 @@
     "id": "plans",
     "label": "Plans",
     "items": [
-     "yuhshi-solo",
-     "yuhshi-home",
-     "yuhshi-org",
-     "yuhshi-addon",
+     "yuhpass",
+     "yuhorg",
+     "yuhaddon",
      "yuhshi-lite",
      "compare-plans"
     ]
    },
    {
     "id": "safety",
-    "label": "Safety and trust",
+    "label": "Safety and Trust",
     "items": [
      "yuhsafe",
+     "kind-words",
      "guidelines",
      "age-checks",
      "transparency",
-     "report"
+     "report",
+     "report-vulnerability"
     ]
    },
    {
     "id": "developers",
-    "label": "Developers and partners",
+    "label": "Developers",
     "items": [
      "yuhdev",
      "yuhapi",
@@ -124,17 +126,23 @@
    },
    {
     "id": "company",
-    "label": "Company and help",
+    "label": "Company",
     "items": [
      "about",
      "facts",
      "careers",
      "press",
      "brand",
-     "contact",
+     "contact"
+    ]
+   },
+   {
+    "id": "support",
+    "label": "Support",
+    "items": [
      "yuhsupport",
+     "yuhlive-support",
      "yuhfaq",
-     "yuhletter",
      "accessibility"
     ]
    }

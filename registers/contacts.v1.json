@@ -269,7 +269,7 @@
    "address": "enterprise@yuhshi.com",
    "kind": "mailbox",
    "group": "yuhshi",
-   "purpose": "YuhShi Org Enterprise deals",
+   "purpose": "YuhOrg Enterprise deals",
    "seenOn": "The Enterprise page",
    "landsIn": "Sales",
    "answeredBy": "A person",
@@ -461,7 +461,7 @@
    "address": "invoices@mail.yuhshi.com",
    "kind": "sending",
    "group": "sending",
-   "purpose": "Invoices sellers and YuhShi Org businesses send their clients, shown as \"Name via YuhShi\"",
+   "purpose": "Invoices sellers and YuhOrg businesses send their clients, shown as \"Name via YuhShi\"",
    "repliesGo": "Into the order conversation",
    "status": "to-set-up",
    "shared": false

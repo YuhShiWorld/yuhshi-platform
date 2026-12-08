@@ -20,7 +20,7 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
   const { lang } = await params;
   const usd = (cents: number) =>
     new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
-  const s = planPrices.solo;
+  const s = planPrices.pass;
   const firstCountries = new Intl.ListFormat(lang, { type: 'conjunction' }).format(company.foundingExchange.map((c) => countryName(c, lang)));
   const plan = (n: string) => names.names.find((x) => x.name === n)!;
 
@@ -81,14 +81,12 @@ export default async function Facts({ params }: { params: Promise<{ lang: string
           <p>Prices in US dollars. In each country, prices are adjusted to local buying power.</p>
           <ul className="fact-list">
             <li>
-              <strong>{plan('YuhShi Solo').name}</strong> ({plan('YuhShi Solo').plainWord}): Free {usd(s.free.monthly)}; Plus {usd(s.plus.monthly)} a month or {usd(s.plus.yearly)} a year; Pro{' '}
-              {usd(s.pro.monthly)} a month or {usd(s.pro.yearly)} a year; Max {usd(s.max.monthly)} a month or {usd(s.max.yearly)} a year.
+              <strong>{plan('YuhPass').name}</strong> ({plan('YuhPass').plainWord}): Free {usd(s.free.monthly)}; Plus {usd(s.plus.monthly)} a month or {usd(s.plus.yearly)} a year; Pro{' '}
+              {usd(s.pro.monthly)} a month or {usd(s.pro.yearly)} a year; Max {usd(s.max.monthly)} a month or {usd(s.max.yearly)} a year; Fam, {s.fam.seats} people each with Max,{' '}
+              {usd(s.fam.monthly)} a month or {usd(s.fam.yearly)} a year; Life {usd(s.life.once)} once ({usd(s.life.founders)} for the first {s.life.foundersLimit.toLocaleString(lang)} members).
             </li>
             <li>
-              <strong>{plan('YuhShi Home').name}</strong> ({plan('YuhShi Home').plainWord}): {usd(planPrices.home.yearly)} a year for up to {planPrices.home.adults} adults.
-            </li>
-            <li>
-              <strong>{plan('YuhShi Org').name}</strong> ({plan('YuhShi Org').plainWord}): Team {usd(planPrices.org.team.perSeatMonthly)} and Business {usd(planPrices.org.business.perSeatMonthly)} per person a
+              <strong>{plan('YuhOrg').name}</strong> ({plan('YuhOrg').plainWord}): Team {usd(planPrices.org.team.perSeatMonthly)} and Business {usd(planPrices.org.business.perSeatMonthly)} per person a
               month; Enterprise priced with each organisation.
             </li>
           </ul>
