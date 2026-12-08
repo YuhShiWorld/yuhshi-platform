@@ -209,10 +209,10 @@ export const ecosystemNames = {
 } as const;
 
 /**
- * YuhPlug (Apps), where members find, buy and manage apps from outside developers (owner, 2026-12-08: name
- * "YuhPlug", reviews option A, design "Approve"). The developer's share is ecosystemPrices.dev.appSales.
+ * YuhStore (Apps), where members find, buy and manage apps from outside developers (owner, 2026-12-08: design
+ * "Approve", reviews option A; renamed from YuhPlug the same day: "YuhStore"). The developer's share is ecosystemPrices.dev.appSales.
  */
-export const yuhplugRules = {
+export const yuhstoreRules = {
   kinds: ['mini-app', 'connected-app', 'business-tool'],
   /** Star average shown only from this many reviews ("New" before), by members who used the app at least a day. */
   starsFromReviews: 10,

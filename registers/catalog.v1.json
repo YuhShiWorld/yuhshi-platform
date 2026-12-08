@@ -315,10 +315,10 @@
    "page": "yuhdev"
   },
   {
-   "id": "yuhplug",
-   "name": "YuhPlug",
+   "id": "yuhstore",
+   "name": "YuhStore",
    "kind": "service",
-   "page": "yuhplug"
+   "page": "yuhstore"
   },
   {
    "id": "yuhapi",
