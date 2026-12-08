@@ -22,7 +22,7 @@ import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
-import { editVideo } from '../create/video/host';
+import { editVideo, videoEditorAvailable } from '../create/video/host';
 import { mbPerMinute, playPlan, type Copies, type Quality } from '../video-data';
 import { secondsOf } from '../video-length';
 import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload, removeDownload, tidyDownloads, type Download } from '../downloads';
@@ -1164,6 +1164,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The light copy for Data Saver viewers, made on this phone while the person fills in the rest (owner, 2026-12-08).
+  const smallCopy = useRef<Promise<{ blob: Blob; width: number; height: number } | null> | null>(null);
+  const [makingLight, setMakingLight] = useState(false);
   const [posted, setPosted] = useState(false);
   const offline = snap.connection === 'offline';
   const fileSource = useFileSource(chosen?.blob ?? null, chosen?.uri ?? null);
@@ -1187,6 +1190,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const type = edited === 'as-chosen' ? ([a.mimeType, blob.type].find((t) => t === 'video/mp4' || t === 'video/webm') ?? 'application/octet-stream') : 'video/mp4';
     const can = formatsFor(seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
     setChosen({ blob, type, seconds, uri: edited === 'as-chosen' ? a.uri : null });
+    smallCopy.current = type === 'video/mp4' && videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(blob)).catch(() => null) : null;
     setCaptions(null);
     setFormat(wanted && can.includes(wanted) ? wanted : (can[0] ?? null));
     if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('yarns').maxSeconds }));
@@ -1199,6 +1203,18 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     if (chosen.blob.size > f.uploadMaxBytes) return setProblem(w.t('video.tooBig', { size: w.size(f.uploadMaxBytes) }));
     setBusy(true);
     setProblem(null);
+    // The light copy goes first: it is small, and Data Saver viewers can watch as soon as the video is up. If it
+    // can't be made or sent, the video still posts without it, as before.
+    let small: string | null = null;
+    if (smallCopy.current) {
+      setMakingLight(true);
+      const copy = await smallCopy.current;
+      if (copy) {
+        const sent = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=small`, copy.blob, 'video/mp4');
+        if (sent.ok) small = sent.data.id;
+      }
+      setMakingLight(false);
+    }
     const up = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
     if (!up.ok) {
       setBusy(false);
@@ -1207,7 +1223,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
+      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
@@ -1234,6 +1250,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         <>
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="post-problem" /> : null}
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
+          {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
           <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={offline || !chosen || !fits.length} onPress={() => void post()} testID="post-send" />
         </>
       }

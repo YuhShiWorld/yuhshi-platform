@@ -25,6 +25,8 @@ export interface VideoEdit {
   strength: number;
   texts: TextItem[];
   sound: boolean;
+  /** What Enhance added to the light, when the person turned it on; null when off (never on by itself). */
+  enhance: Partial<Light> | null;
 }
 
 let nextPart = 0;
@@ -32,7 +34,7 @@ const newPart = (start: number, end: number): Part => ({ id: `p${nextPart++}`, s
 const round = (s: number) => Math.round(s * 1000) / 1000;
 
 export function startVideoEdit(seconds: number): VideoEdit {
-  return { parts: [newPart(0, round(Math.min(seconds, Number.MAX_SAFE_INTEGER)))], speed: 1, light: { ...NO_LIGHT }, filter: 'original', strength: 1, texts: [], sound: true };
+  return { parts: [newPart(0, round(Math.min(seconds, Number.MAX_SAFE_INTEGER)))], speed: 1, light: { ...NO_LIGHT }, filter: 'original', strength: 1, texts: [], sound: true, enhance: null };
 }
 
 /** How long the edited video plays, in seconds. */
@@ -105,7 +107,7 @@ export function outputTime(e: VideoEdit, index: number, t: number): number | nul
 /** Whether the edit changes anything, so an untouched video can be sent as chosen. */
 export function isUntouched(e: VideoEdit, seconds: number): boolean {
   const p = e.parts[0];
-  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && Object.values(e.light).every((v) => v === 0);
+  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && !e.enhance && Object.values(e.light).every((v) => v === 0);
 }
 
 export interface VideoHistory {
