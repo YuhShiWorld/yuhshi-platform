@@ -271,6 +271,14 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     await op(fans[4]!.sessionToken, 'video.reacted', fans[4]!.userId, { video: id, kind: 'learned-something' });
     await op(fans[4]!.sessionToken, 'keep_up.started', fans[4]!.userId, { creator: ama.userId });
     expect((await myVideos(ama.sessionToken))[0]!.reactions).toEqual({ total: 5, kinds: { 'learned-something': 5 } });
+    // Creator-only totals under the viewer's icons (owner, 2026-12-08): each only from 5.
+    expect((await myVideos(ama.sessionToken))[0]!.totals).toEqual({ reactions: 5, comments: null, shares: null, saves: null });
+    await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { saveable: true } });
+    for (const f of fans) expect((await app.inject({ url: `/v1/videos/${id}/save`, headers: auth(f.sessionToken) })).statusCode).toBe(200);
+    await app.inject({ url: `/v1/videos/${id}/save`, headers: auth(fans[0]!.sessionToken) });
+    expect((await myVideos(ama.sessionToken))[0]!.totals.saves).toBe(5);
+    // Never in what other people get.
+    expect(JSON.stringify((await setFor(fans[0]!.sessionToken, '&kind=keep-up')).items)).not.toContain('totals');
     expect((await app.inject({ url: '/v1/me/keep-up', headers: auth(ama.sessionToken) })).json()).toMatchObject({ withYou: 5, keepingUpWith: [] });
     expect((await app.inject({ url: '/v1/me/keep-up', headers: auth(fans[0]!.sessionToken) })).json().keepingUpWith).toEqual([expect.objectContaining({ username: 'ama.mensah' })]);
     // Never in a stream the creator can read.

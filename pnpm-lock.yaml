@@ -80,6 +80,9 @@ importers:
       '@yuhshi/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@yuhshi/gifts':
+        specifier: workspace:*
+        version: link:../../packages/gifts
       '@yuhshi/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

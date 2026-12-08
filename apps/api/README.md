@@ -160,3 +160,9 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | A partner's session token or a forged result | Members | The partner's reference is sealed at rest (AES-GCM, key in the vault) and cleared once answered; Smile ID results count only from its signed callback, checked with the partner's key in constant time; unknown or finished requests are acknowledged and ignored |
 | Learning who has an account from a partner gap | Members | Whether the ID check is offered depends only on the country chosen on the device, before any account is looked up; a text or ID check that cannot be started for a real account answers exactly like an unknown account |
 | A code sent through an untested or wrong partner | Members, YuhShi | Text messages and ID checks go only through partners switched on for the country after a passing test, in the provider directory's order (Infobip, then Africa's Talking, then Twilio); keys come from the vault each time; if one fails the next is tried; if none can send, the code is removed and the person is told plainly |
+
+## Safety risk assessment (S1): creator-only totals and Share Out of saveable videos (owner, 2026-12-08)
+
+- `GET /v1/me/videos` adds `totals` (reactions, shown comments, Share Outs and saves), each `null` under 5 (`video.reactions.creatorTotalsFrom`). No other route returns them.
+- Saves are counted once per person in `video_saves` (migration `029_video_saves`): kept only to count, never shown as who, deleted with the video. The creator's own saves are not counted.
+- `video.shared_out` is accepted for someone else's video only when its creator lets people save it; otherwise `forbidden`. Only the platform, shape and number of parts are kept, as before.

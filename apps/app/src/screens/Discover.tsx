@@ -15,6 +15,7 @@ import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type Handle } from
 import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
+import { GiftsSheetBody } from '../components/GiftsSheet';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
@@ -37,6 +38,15 @@ import { buzz } from '../haptics';
  * data a video waits for a tap with its size said. Reactions and Keep up with are private and go through the outbox,
  * so they work offline; watching and posting need a connection and say so.
  */
+// Moving to another video takes the old one off the page; the browser then refuses a play() it had not finished. That
+// is expected, not a fault, so it is not left as an unhandled error (web only, play() interruptions only).
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e.reason as { name?: string; message?: string } | undefined;
+    if (r?.name === 'AbortError' && /play\(\)/.test(r.message ?? '')) e.preventDefault();
+  });
+}
+
 type Format = 'glints' | 'yarns';
 type Creator = { userId: string; username: string | null; displayName: string | null; country: string | null };
 export type Item = {
@@ -59,6 +69,8 @@ export type Item = {
   saveable?: boolean;
   /** A small still from the video, shown under Data Saver before it plays. */
   still?: { bytes: number } | null;
+  /** Your own videos only: private totals, each from 5 (owner, 2026-12-08). Others never receive them. */
+  totals?: { reactions: number | null; comments: number | null; shares: number | null; saves: number | null };
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
@@ -76,7 +88,7 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 }
 
 const REACTION_ICONS: Record<string, IconName> = { 'learned-something': 'learn', 'made-me-smile': 'sunrise', 'want-to-visit': 'map', beautiful: 'sky', 'thank-you': 'stamp' };
-type Sheet = 'react' | 'talk' | 'share' | 'more' | null;
+type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | null;
 
 type Section = 'discover' | 'go' | 'yarns' | 'glints' | 'lessons';
 const SECTIONS: Section[] = ['discover', 'go', 'yarns', 'glints', 'lessons'];
@@ -144,6 +156,19 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
     [fetchSet, update, w],
   );
 
+  // Your own posted videos, starting at the one you chose, with your private totals under the icons.
+  const loadMine = useCallback(
+    async (id: string) => {
+      update('discover', { busy: true, problem: null });
+      const r = await session.api.get<{ items: Array<Item & { status: string }> }>('/v1/me/videos');
+      if (!r.ok) return update('discover', { busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
+      const items = r.data.items.filter((x) => x.status === 'posted');
+      const set: SetView = { format: 'glints', kind: 'fresh', size: items.length, items, countries: 1, complete: true };
+      update('discover', { busy: false, set, at: Math.max(0, items.findIndex((x) => x.id === id)) });
+    },
+    [session, update, w],
+  );
+
   const place = places[section];
   const item = place.set?.items[place.at] ?? null;
   const ended = place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
@@ -158,13 +183,14 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
     useCallback(
       (r: WatchRequest) => {
         setSection('discover');
-        if (r.kind === 'keep-up') void load('discover', 'keep-up');
+        if (r.kind === 'mine') void loadMine(r.id);
+        else if (r.kind === 'keep-up') void load('discover', 'keep-up');
         else {
           setPick(r.country);
           void load('discover', 'country', r.country);
         }
       },
-      [load],
+      [load, loadMine],
     ),
   );
 
@@ -572,7 +598,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top }: { item
   const share = playing.length > 0 ? Math.min(1, playing.time / playing.length) : 0;
   // A sheet or the controls cover the viewer: the details and buttons under them step aside so nothing shows through.
   const covered = sheet !== null || tools !== null;
-  const railButton = cramped ? touchTarget.min : parts.rail.button;
   const mineVideo = item.creator !== null && item.creator.userId === me;
   const keepUp = () => {
     const on = !keeping;
@@ -591,15 +616,21 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top }: { item
     setSaving(false);
     say(w.t(r === 'saved' ? 'save.videoSaved' : r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), 3000);
   };
-  // The rail, top to bottom (owner, 2026-12-03): the set pill, React, Comments, Share out, Save to phone, More.
+  // Your own video: your private totals under the icons, each from 5 (owner, 2026-12-08); nobody else gets them.
+  const totals = mineVideo ? item.totals : undefined;
+  const count = (n: number | null | undefined) => (n ? w.number(n, { notation: 'compact', maximumFractionDigits: 1 }) : null);
+  // The rail, top to bottom (owner, 2026-12-03 and 2026-12-08): the set pill, React, Comments, YuhGifts (other people's
+  // videos), Share out, Save to phone, More.
   // Solid white icons with no words on them; each is named for screen readers and as a tooltip on the web.
   const rail = (
     <View style={cramped ? { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.xs } : { alignItems: 'center', gap: space.xs }} testID="video-rail">
       <SetPill at={at} total={total} tight={tight || cramped} />
-      <RailButton icon="rail-react" selected={reaction !== null} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
-      {item.comments === 'off' ? null : <RailButton icon="rail-comments" accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
-      <RailButton icon="rail-share" accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOff', { name: who }), 4000))} testID="video-share" />
-      <RailButton icon="rail-save" accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} testID="video-save" />
+      <RailButton icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
+      {item.comments === 'off' ? null : <RailButton icon="rail-comments" count={count(totals?.comments)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
+      {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. */}
+      {item.creator && !mineVideo ? <RailButton icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
+      <RailButton icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOff', { name: who }), 4000))} testID="video-share" />
+      <RailButton icon="rail-save" count={count(totals?.saves)} accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} testID="video-save" />
       <RailButton icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
     </View>
   );
@@ -706,6 +737,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top }: { item
       {sheet === 'talk' ? (
         <BottomSheet title={w.t('video.comments')} onClose={() => setSheet(null)} testID="sheet-talk">
           <Comments videoId={item.id} owner={false} />
+        </BottomSheet>
+      ) : null}
+      {sheet === 'gift' ? (
+        <BottomSheet title={w.t('gifts.title')} onClose={() => setSheet(null)} testID="sheet-gift">
+          <GiftsSheetBody creator={who} />
         </BottomSheet>
       ) : null}
       <ShareOutSheet id={item.id} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} />
@@ -1361,7 +1397,7 @@ export function MyVideos({ nav }: { nav: Navigate }) {
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
             {list.map((v) => (
-              <MineCard key={v.id} v={v} reload={() => void load()} />
+              <MineCard key={v.id} v={v} reload={() => void load()} onWatch={() => { requestWatch({ kind: 'mine', id: v.id }); nav.switchTo('discover'); }} />
             ))}
           </View>
         </Padded>
@@ -1370,7 +1406,7 @@ export function MyVideos({ nav }: { nav: Navigate }) {
   );
 }
 
-function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
+function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch: () => void }) {
   const { w, session } = useApp();
   const [visibility, setVisibility] = useState(v.visibility);
   const [comments, setComments] = useState(false);
@@ -1390,6 +1426,7 @@ function MineCard({ v, reload }: { v: Mine; reload: () => void }) {
         <Text variant="heading.card">{v.title ?? w.t('video.untitledMine', { format: formatName(w, v.format, false) })}</Text>
         <Text variant="body.secondary" tone="secondary">{[formatName(w, v.format, false), w.t('video.length', { seconds: v.seconds }), statusWord, w.t(`video.visibility.${visibility}` as WordKey)].join(' · ')}</Text>
         {v.stage ? <Text variant="body.secondary" tone="secondary" testID={`stage-${v.id}`}>{w.t(`video.note.${v.stage}` as WordKey)}</Text> : null}
+        {v.status === 'posted' ? <Button size="sm" variant="secondary" icon="video" label={w.t('video.watchMine')} onPress={onWatch} testID={`mine-watch-${v.id}`} /> : null}
         {live ? <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} loudness={v.loudness ?? null} /> : null}
         {v.mayAskAgain ? (
           <Button

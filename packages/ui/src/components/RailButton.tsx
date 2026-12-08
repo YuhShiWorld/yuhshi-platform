@@ -1,4 +1,5 @@
 import { Platform, Pressable, View } from 'react-native';
+import { Text } from './Text';
 import { parts, touchTarget } from '@yuhshi/tokens';
 import { Icon, type IconName } from './Icon';
 import { useCinema } from '../theme';
@@ -11,6 +12,8 @@ export interface RailButtonProps {
   selected?: boolean;
   disabled?: boolean;
   size?: number;
+  /** Your own videos only: your private total under the icon (owner, 2026-12-08), already worded. */
+  count?: string | null;
   testID?: string;
 }
 
@@ -18,13 +21,13 @@ export interface RailButtonProps {
  * An icon-only action over a playing video: solid white (the ink of `OnVideo`), no circle behind it, a soft shadow
  * for clarity over any picture, and a full touch target around it.
  */
-export function RailButton({ icon, accessibilityLabel, onPress, selected = false, disabled = false, size = parts.rail.icon, testID }: RailButtonProps) {
+export function RailButton({ icon, accessibilityLabel, onPress, selected = false, disabled = false, size = parts.rail.icon, count = null, testID }: RailButtonProps) {
   const cinema = useCinema();
   const shadow = Platform.OS === 'web' ? ({ filter: parts.rail.iconShadow } as object) : { shadowColor: '#17192A', shadowOpacity: 0.65, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={count ? `${accessibilityLabel}, ${count}` : accessibilityLabel}
       accessibilityState={{ selected, disabled }}
       aria-selected={selected}
       disabled={disabled}
@@ -36,6 +39,11 @@ export function RailButton({ icon, accessibilityLabel, onPress, selected = false
       <View style={shadow}>
         <Icon name={icon} size={size} color={cinema.ink} selected={selected} />
       </View>
+      {count ? (
+        <Text variant="meta.footnote" numberOfLines={1} style={[{ color: cinema.ink, fontWeight: '700' }, parts.rail.textShadow]} testID={testID ? `${testID}-count` : undefined}>
+          {count}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

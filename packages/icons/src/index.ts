@@ -11,6 +11,7 @@ export type IconName =
   | 'end-set'
   | 'rail-react'
   | 'rail-comments'
+  | 'rail-gift'
   | 'rail-share'
   | 'rail-save'
   | 'rail-more'
@@ -139,6 +140,11 @@ export const icons: Record<IconName, IconEntry> = {
   "rail-comments": {
     "group": "rail",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail comments\"><title>Rail comments</title><path d=\"M15.5 3.5h4A1.5 1.5 0 0 1 21 5v5a1.5 1.5 0 0 1-1.5 1.5\"/><path d=\"M5 6.5h10A2 2 0 0 1 17 8.5v7a2 2 0 0 1-2 2H10.5L6.5 21v-3.5H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0-2.2zM10 11a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0-2.2zM13 11a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0-2.2z\" fill=\"currentColor\" fill-rule=\"evenodd\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "rail-gift": {
+    "group": "rail",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail gift\"><title>Rail gift</title><path d=\"M12 7C10.6 4.2 7.2 3.6 7.2 5.6c0 1.2 2.1 1.4 4.8 1.4z\"/><path d=\"M12 7c1.4-2.8 4.8-3.4 4.8-1.4 0 1.2-2.1 1.4-4.8 1.4z\"/><path d=\"M4.75 7.5h14.5a1 1 0 0 1 1 1V11a.75.75 0 0 1-.75.75H4.5A.75.75 0 0 1 3.75 11V8.5a1 1 0 0 1 1-1zM11.1 7.5h1.8v4.25h-1.1z\" fill=\"currentColor\" fill-rule=\"evenodd\" stroke=\"none\"/><path d=\"M5 12.75h14v6.5a1.75 1.75 0 0 1-1.75 1.75H6.75A1.75 1.75 0 0 1 5 19.25zM11.1 12.75h1.8V21h-1.8z\" fill=\"currentColor\" fill-rule=\"evenodd\" stroke=\"none\"/></svg>",
     "mirrorInRtl": false
   },
   "rail-share": {

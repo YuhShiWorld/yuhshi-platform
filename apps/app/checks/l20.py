@@ -175,7 +175,7 @@ class FakeApi:
             mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions'), 'captions': CAPTIONS if i == '2' else None, 'saveable': i == '2'}
             return body(200, {'ok': True, 'items': [
                 mine('1', 'submitted', 'person', 'Akwaaba: how we welcome guests'),
-                mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'),
+                {**mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'), 'creator': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'GH'}, 'totals': {'reactions': 14, 'comments': 1240, 'shares': None, 'saves': 7}},
                 mine('3', 'requires-attention', 'removed', None, visibility='connected'),
                 mine('4', 'submitted', 'checking', None, visibility='only-me'),
             ]})
@@ -359,6 +359,8 @@ STATES = [
     ('discover-react', '/discover', True, 'video-react'),
     ('discover-more', '/discover', True, 'video-more'),
     ('discover-share', '/discover', True, 'video-share'),
+    ('discover-gift', '/discover', True, 'video-gift'),
+    ('discover-mine-watch', '/discover/mine', True, 'mine-watch'),
     ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
     ('discover-circle', '/discover', True, 'video-circle'),
@@ -818,6 +820,11 @@ def run():
                     page.mouse.up()
                     page.get_by_test_id('video-controls').wait_for()
                     page.wait_for_timeout(300)
+                if setup == 'video-gift':
+                    page.get_by_test_id('video-gift').click()
+                    page.get_by_test_id('gifts-sheet').wait_for()
+                    page.get_by_test_id('gift-wingspark').click()
+                    page.wait_for_timeout(400)
                 if setup == 'video-share':
                     page.get_by_test_id('video-share').click()
                     page.get_by_test_id('share-sheet-vid_V1').wait_for()
@@ -869,6 +876,10 @@ def run():
                     page.get_by_test_id('share-note-vid_M2').wait_for(timeout=90000)
                     page.get_by_test_id('share-note-vid_M2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
+                if setup == 'mine-watch':
+                    page.get_by_test_id('mine-watch-vid_M2').click()
+                    page.get_by_test_id('watch-vid_M2').wait_for()
+                    page.wait_for_timeout(600)
                 if setup == 'mine-save':
                     page.get_by_test_id('mine-saveable-vid_M2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)

@@ -1,793 +1,793 @@
 {
-  "version": 1,
-  "source": "YuhShi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
-  "tabs": [
-    "home",
-    "keepups",
-    "discover",
-    "profile"
+ "version": 1,
+ "source": "YuhShi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
+ "tabs": [
+  "home",
+  "keepups",
+  "discover",
+  "profile"
+ ],
+ "kinds": [
+  "tab-home",
+  "screen",
+  "sheet",
+  "dialog",
+  "flow-step",
+  "flow-result",
+  "live",
+  "public-page"
+ ],
+ "backs": [
+  "none",
+  "pop",
+  "parent",
+  "close",
+  "confirm-then-leave",
+  "minimise"
+ ],
+ "historyPerTab": 50,
+ "targets": {
+  "backMs": 100,
+  "tabSwitchMs": 150,
+  "motionMaxMs": 300,
+  "backControlMinPt": 48
+ },
+ "basicPhone": {
+  "back": "0",
+  "mainMenu": "00",
+  "textWords": {
+   "en": [
+    "BACK",
+    "MENU"
+   ]
+  }
+ },
+ "words": {
+  "back": {
+   "en": "Back"
+  },
+  "backTo": {
+   "en": "Back to {screen}"
+  },
+  "notFoundTitle": {
+   "en": "We can't find that page"
+  },
+  "notFoundBody": {
+   "en": "The address may be mistyped, or the page has moved. Go back, or start again from Home."
+  },
+  "goHome": {
+   "en": "Go to Home"
+  }
+ },
+ "screens": [
+  {
+   "id": "tab.home",
+   "kind": "tab-home",
+   "tab": "home",
+   "parent": null,
+   "title": {
+    "en": "Home"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/home"
+  },
+  {
+   "id": "tab.keepups",
+   "kind": "tab-home",
+   "tab": "keepups",
+   "parent": null,
+   "title": {
+    "en": "Keep ups"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/keepups"
+  },
+  {
+   "id": "home.passport",
+   "kind": "screen",
+   "tab": "home",
+   "parent": "tab.home",
+   "title": {
+    "en": "Passport"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world"
+  },
+  {
+   "id": "tab.discover",
+   "kind": "tab-home",
+   "tab": "discover",
+   "parent": null,
+   "title": {
+    "en": "Watch"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover"
+  },
+  {
+   "id": "discover.post",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Post a video"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/post"
+  },
+  {
+   "id": "discover.mine",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Your videos"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/mine"
+  },
+  {
+   "id": "home.yuhshi",
+   "kind": "screen",
+   "tab": "home",
+   "parent": "tab.home",
+   "title": {
+    "en": "YuhShi"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/yuhshi"
+  },
+  {
+   "id": "home.phrasebook",
+   "kind": "screen",
+   "tab": "home",
+   "parent": "tab.home",
+   "title": {
+    "en": "Phrasebook"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/phrasebook"
+  },
+  {
+   "id": "tab.profile",
+   "kind": "tab-home",
+   "tab": "profile",
+   "parent": null,
+   "title": {
+    "en": "Profile"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/profile"
+  },
+  {
+   "id": "home",
+   "kind": "public-page",
+   "tab": null,
+   "parent": null,
+   "title": {
+    "en": "Home"
+   },
+   "back": "none",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "facts",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Facts"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "contact",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Contact"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "planned"
+  },
+  {
+   "id": "not-found",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Page not found"
+   },
+   "back": "pop",
+   "needs": [],
+   "restore": [],
+   "offline": "cache",
+   "status": "live",
+   "addressless": true
+  },
+  {
+   "id": "signin",
+   "kind": "flow-step",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Sign in"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/signin"
+  },
+  {
+   "id": "signin.check-email",
+   "kind": "flow-step",
+   "tab": null,
+   "parent": "signin",
+   "title": {
+    "en": "Check your email"
+   },
+   "back": "pop",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/signin/check"
+  },
+  {
+   "id": "settings",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Settings"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings"
+  },
+  {
+   "id": "settings.language",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Language and country"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/language"
+  },
+  {
+   "id": "settings.display",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Display"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/display"
+  },
+  {
+   "id": "settings.video",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Videos"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/video"
+  },
+  {
+   "id": "settings.security",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Security"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/security"
+  },
+  {
+   "id": "settings.storage",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Storage and privacy choices"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/storage"
+  },
+  {
+   "id": "settings.safety",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Safety"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/safety"
+  },
+  {
+   "id": "settings.safety.report",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Report someone"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/safety/report"
+  },
+  {
+   "id": "settings.safety.blocked",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Blocked people"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/blocked"
+  },
+  {
+   "id": "settings.safety.reports",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Your reports"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/reports"
+  },
+  {
+   "id": "settings.safety.decisions",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Decisions about you"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/decisions"
+  },
+  {
+   "id": "settings.safety.legal",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Copyright, trademark or brand"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/legal"
+  },
+  {
+   "id": "settings.safety.help",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Get help now"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/safety/help"
+  },
+  {
+   "id": "settings.age-check",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Age check"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/age-check"
+  },
+  {
+   "id": "settings.sign-out",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Sign out"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/sign-out"
+  },
+  {
+   "id": "cookies",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Cookies"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "privacy-choices",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "Privacy choices"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "profile.names",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Your names"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/names"
+  },
+  {
+   "id": "profile.username",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Username"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/username"
+  },
+  {
+   "id": "profile.picture",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Picture"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/profile/picture"
+  },
+  {
+   "id": "profile.cover",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Cover"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/profile/cover"
+  },
+  {
+   "id": "profile.avatar",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.picture",
+   "title": {
+    "en": "Your avatar"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/profile/avatar"
+  }
+ ],
+ "performance": {
+  "backMs": 100,
+  "tabSwitchMs": 150,
+  "firstScreenMsLite": 1500,
+  "interactionMs": 200,
+  "keepAliveScreensPerTab": {
+   "full": 5,
+   "lite": 2
+  },
+  "prefetch": {
+   "public": "speculation rules, moderate eagerness, same origin only",
+   "app": "next likely screen's data from the device first; network prefetch only on Wi-Fi or with data saver off"
+  },
+  "webRouteJsBudgetKb": {
+   "full": 170,
+   "lite": 60
+  },
+  "viewTransitions": "cross-document, same origin, off with reduced motion",
+  "backForwardCache": "no unload or beforeunload handlers, no Cache-Control no-store on public pages"
+ },
+ "continue": {
+  "minutes": 30,
+  "what": "Opening YuhShi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
+  "never": [
+   "settings.safety",
+   "settings.age-check",
+   "settings.sign-out"
   ],
-  "kinds": [
-    "tab-home",
-    "screen",
-    "sheet",
-    "dialog",
-    "flow-step",
-    "flow-result",
-    "live",
-    "public-page"
+  "neverWhy": "Safety, help, age-check and sign-out screens are never remembered, so a shared or borrowed phone does not show where someone was."
+ },
+ "jump": {
+  "keys": [
+   "Control+K",
+   "Meta+K"
   ],
-  "backs": [
-    "none",
-    "pop",
-    "parent",
-    "close",
-    "confirm-then-leave",
-    "minimise"
-  ],
-  "historyPerTab": 50,
-  "targets": {
-    "backMs": 100,
-    "tabSwitchMs": 150,
-    "motionMaxMs": 300,
-    "backControlMinPt": 48
-  },
-  "basicPhone": {
-    "back": "0",
-    "mainMenu": "00",
-    "textWords": {
-      "en": [
-        "BACK",
-        "MENU"
-      ]
-    }
-  },
-  "words": {
-    "back": {
-      "en": "Back"
-    },
-    "backTo": {
-      "en": "Back to {screen}"
-    },
-    "notFoundTitle": {
-      "en": "We can't find that page"
-    },
-    "notFoundBody": {
-      "en": "The address may be mistyped, or the page has moved. Go back, or start again from Home."
-    },
-    "goHome": {
-      "en": "Go to Home"
-    }
-  },
-  "screens": [
-    {
-      "id": "tab.home",
-      "kind": "tab-home",
-      "tab": "home",
-      "parent": null,
-      "title": {
-        "en": "Home"
-      },
-      "back": "none",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "filters"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/home"
-    },
-    {
-      "id": "tab.keepups",
-      "kind": "tab-home",
-      "tab": "keepups",
-      "parent": null,
-      "title": {
-        "en": "Keep ups"
-      },
-      "back": "none",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "filters"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/keepups"
-    },
-    {
-      "id": "home.passport",
-      "kind": "screen",
-      "tab": "home",
-      "parent": "tab.home",
-      "title": {
-        "en": "Passport"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "filters"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/world"
-    },
-    {
-      "id": "tab.discover",
-      "kind": "tab-home",
-      "tab": "discover",
-      "parent": null,
-      "title": {
-        "en": "Watch"
-      },
-      "back": "none",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "filters"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/discover"
-    },
-    {
-      "id": "discover.post",
-      "kind": "screen",
-      "tab": "discover",
-      "parent": "tab.discover",
-      "title": {
-        "en": "Post a video"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "typing"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/discover/post"
-    },
-    {
-      "id": "discover.mine",
-      "kind": "screen",
-      "tab": "discover",
-      "parent": "tab.discover",
-      "title": {
-        "en": "Your videos"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/discover/mine"
-    },
-    {
-      "id": "home.yuhshi",
-      "kind": "screen",
-      "tab": "home",
-      "parent": "tab.home",
-      "title": {
-        "en": "YuhShi"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "filters"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/yuhshi"
-    },
-    {
-      "id": "home.phrasebook",
-      "kind": "screen",
-      "tab": "home",
-      "parent": "tab.home",
-      "title": {
-        "en": "Phrasebook"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "filters"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/phrasebook"
-    },
-    {
-      "id": "tab.profile",
-      "kind": "tab-home",
-      "tab": "profile",
-      "parent": null,
-      "title": {
-        "en": "Profile"
-      },
-      "back": "none",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "filters"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/profile"
-    },
-    {
-      "id": "home",
-      "kind": "public-page",
-      "tab": null,
-      "parent": null,
-      "title": {
-        "en": "Home"
-      },
-      "back": "none",
-      "needs": [],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "cache",
-      "status": "live"
-    },
-    {
-      "id": "facts",
-      "kind": "public-page",
-      "tab": null,
-      "parent": "home",
-      "title": {
-        "en": "Facts"
-      },
-      "back": "parent",
-      "needs": [],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "cache",
-      "status": "live"
-    },
-    {
-      "id": "contact",
-      "kind": "public-page",
-      "tab": null,
-      "parent": "home",
-      "title": {
-        "en": "Contact"
-      },
-      "back": "parent",
-      "needs": [],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "cache",
-      "status": "planned"
-    },
-    {
-      "id": "not-found",
-      "kind": "public-page",
-      "tab": null,
-      "parent": "home",
-      "title": {
-        "en": "Page not found"
-      },
-      "back": "pop",
-      "needs": [],
-      "restore": [],
-      "offline": "cache",
-      "status": "live",
-      "addressless": true
-    },
-    {
-      "id": "signin",
-      "kind": "flow-step",
-      "tab": null,
-      "parent": "home",
-      "title": {
-        "en": "Sign in"
-      },
-      "back": "parent",
-      "needs": [],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/signin"
-    },
-    {
-      "id": "signin.check-email",
-      "kind": "flow-step",
-      "tab": null,
-      "parent": "signin",
-      "title": {
-        "en": "Check your email"
-      },
-      "back": "pop",
-      "needs": [],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/signin/check"
-    },
-    {
-      "id": "settings",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "tab.profile",
-      "title": {
-        "en": "Settings"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings"
-    },
-    {
-      "id": "settings.language",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings",
-      "title": {
-        "en": "Language and country"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/language"
-    },
-    {
-      "id": "settings.display",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings",
-      "title": {
-        "en": "Display"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/display"
-    },
-    {
-      "id": "settings.video",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings",
-      "title": {
-        "en": "Videos"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/video"
-    },
-    {
-      "id": "settings.security",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings",
-      "title": {
-        "en": "Security"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/settings/security"
-    },
-    {
-      "id": "settings.storage",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings",
-      "title": {
-        "en": "Storage and privacy choices"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/storage"
-    },
-    {
-      "id": "settings.safety",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings",
-      "title": {
-        "en": "Safety"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/safety"
-    },
-    {
-      "id": "settings.safety.report",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings.safety",
-      "title": {
-        "en": "Report someone"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "typing"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/safety/report"
-    },
-    {
-      "id": "settings.safety.blocked",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings.safety",
-      "title": {
-        "en": "Blocked people"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/settings/safety/blocked"
-    },
-    {
-      "id": "settings.safety.reports",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings.safety",
-      "title": {
-        "en": "Your reports"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/settings/safety/reports"
-    },
-    {
-      "id": "settings.safety.decisions",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings.safety",
-      "title": {
-        "en": "Decisions about you"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "typing"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/settings/safety/decisions"
-    },
-    {
-      "id": "settings.safety.legal",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings.safety",
-      "title": {
-        "en": "Copyright, trademark or brand"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll",
-        "typing"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/settings/safety/legal"
-    },
-    {
-      "id": "settings.safety.help",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings.safety",
-      "title": {
-        "en": "Get help now"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/safety/help"
-    },
-    {
-      "id": "settings.age-check",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings.safety",
-      "title": {
-        "en": "Age check"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/settings/age-check"
-    },
-    {
-      "id": "settings.sign-out",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "settings",
-      "title": {
-        "en": "Sign out"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/settings/sign-out"
-    },
-    {
-      "id": "cookies",
-      "kind": "public-page",
-      "tab": null,
-      "parent": "home",
-      "title": {
-        "en": "Cookies"
-      },
-      "back": "parent",
-      "needs": [],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "cache",
-      "status": "live"
-    },
-    {
-      "id": "privacy-choices",
-      "kind": "public-page",
-      "tab": null,
-      "parent": "home",
-      "title": {
-        "en": "Privacy choices"
-      },
-      "back": "parent",
-      "needs": [],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "cache",
-      "status": "live"
-    },
-    {
-      "id": "profile.names",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "tab.profile",
-      "title": {
-        "en": "Your names"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/profile/names"
-    },
-    {
-      "id": "profile.username",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "tab.profile",
-      "title": {
-        "en": "Username"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "needs-connection",
-      "status": "live",
-      "path": "/profile/username"
-    },
-    {
-      "id": "profile.picture",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "tab.profile",
-      "title": {
-        "en": "Picture"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/profile/picture"
-    },
-    {
-      "id": "profile.cover",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "tab.profile",
-      "title": {
-        "en": "Cover"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/profile/cover"
-    },
-    {
-      "id": "profile.avatar",
-      "kind": "screen",
-      "tab": "profile",
-      "parent": "profile.picture",
-      "title": {
-        "en": "Your avatar"
-      },
-      "back": "pop",
-      "needs": [
-        "sign-in"
-      ],
-      "restore": [
-        "scroll"
-      ],
-      "offline": "device",
-      "status": "live",
-      "path": "/profile/avatar"
-    }
-  ],
-  "performance": {
-    "backMs": 100,
-    "tabSwitchMs": 150,
-    "firstScreenMsLite": 1500,
-    "interactionMs": 200,
-    "keepAliveScreensPerTab": {
-      "full": 5,
-      "lite": 2
-    },
-    "prefetch": {
-      "public": "speculation rules, moderate eagerness, same origin only",
-      "app": "next likely screen's data from the device first; network prefetch only on Wi-Fi or with data saver off"
-    },
-    "webRouteJsBudgetKb": {
-      "full": 170,
-      "lite": 60
-    },
-    "viewTransitions": "cross-document, same origin, off with reduced motion",
-    "backForwardCache": "no unload or beforeunload handlers, no Cache-Control no-store on public pages"
-  },
-  "continue": {
-    "minutes": 30,
-    "what": "Opening YuhShi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
-    "never": [
-      "settings.safety",
-      "settings.age-check",
-      "settings.sign-out"
-    ],
-    "neverWhy": "Safety, help, age-check and sign-out screens are never remembered, so a shared or borrowed phone does not show where someone was."
-  },
-  "jump": {
-    "keys": [
-      "Control+K",
-      "Meta+K"
-    ],
-    "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
-  },
-  "tabsNote": "Owner, 2026-12-03, replacing the five tabs of blueprint §44: the bottom bar is Home, Keep ups, the ＋ Start a menu (an action, not a tab), Watch (End set while a video plays) and Profile. YuhShi exchanges, the passport and the Phrasebook are sections of Home."
+  "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
+ },
+ "tabsNote": "Owner, 2026-12-03, replacing the five tabs of blueprint §44: the bottom bar is Home, Keep ups, the ＋ Start a menu (an action, not a tab), Watch (End set while a video plays) and Profile. YuhShi exchanges, the passport and the Phrasebook are sections of Home."
 }
