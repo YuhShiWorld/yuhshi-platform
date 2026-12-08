@@ -25,6 +25,7 @@
     "./gifts": "./src/gifts.ts",
     "./scan": "./src/scan.ts",
     "./video": "./src/video.ts",
+    "./market": "./src/market.ts",
     "./platforms": "./src/platforms.ts"
   }
 }

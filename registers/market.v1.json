@@ -1,0 +1,179 @@
+{
+ "version": 1,
+ "source": "YuhMarket categories, approved by the owner 2026-12-08 (\"Approve all\"); previews and watermarks, owner 2026-12-09 (\"Yes\"). Master Blueprint section 24 (Digital Market), L18 orders (registers/orders.v1.json), L22 and L27 (the YuhShi mark on saved files). Apps are listed in YuhStore (Apps), owner 2026-12-08.",
+ "division": "YuhMarket",
+ "tabs": ["all", "books", "music-audio", "art-photos", "video", "templates", "design", "software", "culture", "courses", "apps"],
+ "groups": [
+  {
+   "id": "books",
+   "label": { "en": "Books" },
+   "description": "Books and writing",
+   "categories": [
+    { "id": "ebooks", "label": { "en": "Ebooks" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "comics", "label": { "en": "Comics and Graphic Stories" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "poetry-stories", "label": { "en": "Poetry and Short Stories" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "guides", "label": { "en": "Guides and How-Tos" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "recipe-books", "label": { "en": "Recipe Books" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "workbooks-planners", "label": { "en": "Workbooks and Planners" }, "kinds": ["file"], "preview": "pages" }
+   ]
+  },
+  {
+   "id": "music-audio",
+   "label": { "en": "Music & Audio" },
+   "description": "Music and audio",
+   "categories": [
+    { "id": "songs-albums", "label": { "en": "Songs and Albums" }, "kinds": ["file", "licence"], "preview": "audio" },
+    { "id": "beats", "label": { "en": "Beats and Instrumentals" }, "kinds": ["licence"], "preview": "audio" },
+    { "id": "stems-samples", "label": { "en": "Stems and Samples" }, "kinds": ["licence"], "preview": "audio" },
+    { "id": "sound-effects", "label": { "en": "Sound Effects" }, "kinds": ["file", "licence"], "preview": "audio" },
+    { "id": "audiobooks", "label": { "en": "Audiobooks and Audio Stories" }, "kinds": ["file"], "preview": "audio" },
+    { "id": "podcasts", "label": { "en": "Podcasts" }, "kinds": ["file", "subscription"], "preview": "audio" }
+   ]
+  },
+  {
+   "id": "art-photos",
+   "label": { "en": "Art & Photos" },
+   "description": "Art and photos",
+   "categories": [
+    { "id": "digital-art", "label": { "en": "Digital Art and Illustrations" }, "kinds": ["file", "licence"], "preview": "image" },
+    { "id": "photos", "label": { "en": "Photos" }, "kinds": ["licence"], "preview": "image" },
+    { "id": "wallpapers", "label": { "en": "Wallpapers" }, "kinds": ["file"], "preview": "image" },
+    { "id": "printables", "label": { "en": "Printables" }, "kinds": ["file"], "preview": "image", "note": "The buyer prints them; YuhShi never prints or ships." }
+   ]
+  },
+  {
+   "id": "video",
+   "label": { "en": "Video" },
+   "description": "Video",
+   "categories": [
+    { "id": "stock-clips", "label": { "en": "Stock Clips" }, "kinds": ["licence"], "preview": "video" },
+    { "id": "motion-graphics", "label": { "en": "Motion Graphics and Intros" }, "kinds": ["file", "licence"], "preview": "video" },
+    { "id": "video-presets", "label": { "en": "Video Presets and Colour Looks" }, "kinds": ["file"], "preview": "video" }
+   ]
+  },
+  {
+   "id": "templates",
+   "label": { "en": "Templates" },
+   "description": "Templates",
+   "categories": [
+    { "id": "documents-cvs", "label": { "en": "Documents and CVs" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "slides", "label": { "en": "Slides" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "social-posts", "label": { "en": "Social Posts" }, "kinds": ["file"], "preview": "image" },
+    { "id": "spreadsheets", "label": { "en": "Spreadsheets" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "websites", "label": { "en": "Websites" }, "kinds": ["file", "licence"], "preview": "image" },
+    { "id": "planner-templates", "label": { "en": "Planner Templates" }, "kinds": ["file"], "preview": "pages" }
+   ]
+  },
+  {
+   "id": "design",
+   "label": { "en": "Design" },
+   "description": "Design assets",
+   "categories": [
+    { "id": "fonts", "label": { "en": "Fonts" }, "kinds": ["licence"], "preview": "sample" },
+    { "id": "icons", "label": { "en": "Icons" }, "kinds": ["file", "licence"], "preview": "image" },
+    { "id": "mockups", "label": { "en": "Mockups" }, "kinds": ["file"], "preview": "image" },
+    { "id": "brushes", "label": { "en": "Brushes" }, "kinds": ["file"], "preview": "image" },
+    { "id": "patterns-textures", "label": { "en": "Patterns and Textures" }, "kinds": ["file", "licence"], "preview": "image" },
+    { "id": "photo-presets", "label": { "en": "Photo Presets" }, "kinds": ["file"], "preview": "image" },
+    { "id": "3d-models", "label": { "en": "3D Models" }, "kinds": ["file", "licence"], "preview": "image" }
+   ]
+  },
+  {
+   "id": "software",
+   "label": { "en": "Software" },
+   "description": "Software assets (apps are in YuhStore)",
+   "categories": [
+    { "id": "code-plugins", "label": { "en": "Code Snippets and Plugins" }, "kinds": ["file", "licence"], "preview": "sample" },
+    { "id": "website-themes", "label": { "en": "Website Themes" }, "kinds": ["file", "licence"], "preview": "image" },
+    { "id": "game-assets", "label": { "en": "Game Assets" }, "kinds": ["file", "licence"], "preview": "image" },
+    { "id": "ai-prompts", "label": { "en": "AI Prompts and Workflows" }, "kinds": ["file"], "preview": "sample" }
+   ]
+  },
+  {
+   "id": "culture",
+   "label": { "en": "Culture" },
+   "description": "Culture and heritage",
+   "cultureRules": true,
+   "categories": [
+    { "id": "language-packs", "label": { "en": "Language Packs and Phrasebooks" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "traditional-music", "label": { "en": "Traditional Music Recordings" }, "kinds": ["file", "licence"], "preview": "audio" },
+    { "id": "culture-patterns", "label": { "en": "Culture Pattern Packs" }, "kinds": ["file", "licence"], "preview": "image" },
+    { "id": "festival-guides", "label": { "en": "Festival and Tradition Guides" }, "kinds": ["file"], "preview": "pages" },
+    { "id": "craft-patterns", "label": { "en": "Craft Patterns" }, "kinds": ["file"], "preview": "pages", "note": "Knitting, weaving, beading and other patterns; the buyer makes the item." }
+   ]
+  },
+  {
+   "id": "courses",
+   "label": { "en": "Courses" },
+   "description": "YuhCourses of 3 or more YuhLessons, sold here and opened in YuhLearn",
+   "opensIn": "YuhLearn",
+   "categories": [
+    { "id": "courses", "label": { "en": "Courses" }, "kinds": ["file", "subscription"], "preview": "video", "minLessons": 3 }
+   ]
+  },
+  {
+   "id": "apps",
+   "label": { "en": "Apps" },
+   "description": "Apps from outside developers, listed in YuhStore (Apps)",
+   "opensIn": "YuhStore",
+   "categories": [
+    { "id": "apps", "label": { "en": "Apps" }, "kinds": ["file", "subscription"], "preview": "image" }
+   ]
+  }
+ ],
+ "elsewhere": [
+  { "what": "services", "goesTo": "YuhWork" },
+  { "what": "single lessons", "goesTo": "YuhLearn" },
+  { "what": "live sessions", "goesTo": "YuhExplore" },
+  { "what": "tickets", "goesTo": "YuhEvents" }
+ ],
+ "elsewhereSearch": "A search in YuhMarket for something that lives elsewhere shows a link to where it is, never a dead end.",
+ "saleWays": [
+  { "id": "once", "label": { "en": "Buy once" }, "orderKind": "file" },
+  { "id": "licence", "label": { "en": "Buy a licence" }, "orderKind": "licence", "licences": ["personal", "commercial", "extended"] },
+  { "id": "monthly", "label": { "en": "Monthly pack" }, "orderKind": "subscription", "note": "New items from the same creator each month; cancel with one tap." }
+ ],
+ "licenceTypes": [
+  { "id": "personal", "label": { "en": "Personal" }, "allows": "Use for yourself, not for anything you sell or are paid for." },
+  { "id": "commercial", "label": { "en": "Commercial" }, "allows": "Use in work you are paid for or sell, but not resold or given away on its own." },
+  { "id": "extended", "label": { "en": "Extended" }, "allows": "Commercial use in products made for sale in large numbers, as the seller's terms describe." }
+ ],
+ "listingShows": ["preview", "file-type", "size", "works-offline", "languages", "licence", "price-with-tax", "seller", "country"],
+ "previews": {
+  "rule": "Owner, 2026-12-09: a preview at normal size shows clean; zooming in or downloading a preview of an item not paid for shows the YuhShi mark with the author's @username across it. Buyers and free items get the clean original with no mark.",
+  "markFrom": "@yuhshi/brand (the official masters), never redrawn; the same mark as saved YuhShi images and videos",
+  "drawnOn": "the server, on the preview copy only; the original is never sent before payment",
+  "byKind": {
+   "image": { "shows": "the whole picture at screen size", "maxLongSidePx": 1280, "markOn": ["zoom", "download"] },
+   "pages": { "shows": "the first pages only", "maxPages": 5, "maxShare": 0.1, "markOn": ["zoom", "download"] },
+   "sample": { "shows": "a sample (a font's characters in a sample text, a part of the code or prompt)", "markOn": ["zoom", "download"] },
+   "video": { "shows": "a short clip at reduced size", "maxSeconds": 30, "maxHeight": 720, "markOn": ["zoom", "download"], "moving": true, "note": "The mark and @username drift slowly across the picture so they can't be cropped out." },
+   "audio": { "shows": "a short clip", "maxSeconds": 30, "markOn": ["play", "download"], "spokenTag": "YuhShi", "tagEverySeconds": 8, "note": "A soft spoken \"YuhShi\" tag over the clip, since there is no picture to mark." }
+  },
+  "mark": {
+   "pattern": "repeated across the whole preview at an angle, about 15% opacity, light and dark versions by the picture",
+   "carries": ["the YuhShi mark", "the author's @username"],
+   "never": ["the buyer's name or @username", "on a bought item", "on a free item", "on the original file"]
+  },
+  "clean": ["paid", "free"],
+  "screenshots": "Android blocks screenshots of a preview not paid for; iPhone and the web can't, so the mark is what protects the work there."
+ },
+ "culture": {
+  "rule": "The seller is from that culture, or the item is checked by a cultural advisor before listing; no stereotypes; sacred or ceremonial items only with the community's consent.",
+  "checkedBy": "cultural advisors (paid), as for avatars and culture patterns",
+  "sacredNeedsConsent": true,
+  "stereotypesAllowed": false
+ },
+ "neverSold": [
+  "physical goods",
+  "nfts or crypto",
+  "gambling items",
+  "adult content",
+  "essays or homework to hand in as one's own",
+  "followers, likes or reviews",
+  "personal data or contact lists",
+  "fakes of real people",
+  "malware or hacking tools",
+  "anything resold without the rights to it"
+ ]
+}

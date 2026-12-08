@@ -63,6 +63,10 @@
    "rule": "Every order comes from registers/orders.v1.json: digital only, no address or location ever asked; delivered only inside YuhShi (instant, in the order, or live); the order number and steps exist only in YuhShi; received only when the buyer taps Received or the review window ends; a licensed partner holds the money until then, YuhShi never holds it and never pays refunds from its own money; orders with contact need the age check."
   },
   {
+   "id": "market",
+   "rule": "YuhMarket's tabs, groups and categories come only from registers/market.v1.json; every category sells only as order kinds the orders register allows for YuhMarket; services, single lessons, live sessions and tickets link to where they live; a preview not paid for is clean at normal size and carries the YuhShi mark with the author's @username on zoom or download (a moving mark on video, a spoken tag on audio); paid and free items are always clean; the never-sold list is refused."
+  },
+  {
    "id": "currency",
    "rule": "The currency shown comes only from the country chosen (country chooser or account country), from registers/currencies.v1.json; the language never changes the currency, only the words and number format. All 195 countries have a currency; USD stays the base for prices."
   },
