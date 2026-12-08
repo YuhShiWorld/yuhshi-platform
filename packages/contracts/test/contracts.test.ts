@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendEvent, apiError, bandPriceUsd, canMove, canonicalJson, compareOutbox, deviceMayEmit, eventCatalog,
-  idTime, isBalanced, liveHoursFor, liveRules, planPrices, planNames, planAllowances, pointsCashable, ecosystemPrices, ecosystemNames, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
+  idTime, isBalanced, liveHoursFor, liveRules, planPrices, planNames, planAllowances, pointsCashable, ecosystemPrices, ecosystemNames, yuhplugRules, isId, maySyncNow, money, newId, retryDelayMs, syncPriorities, syncStates, ulid, verifyChain,
   type EventEnvelope, type OutboxOperation,
 } from '../src/index';
 
@@ -227,5 +227,19 @@ describe('developers, partners, ads, campaigns and research, 2026-12-08 (owner)'
     for (const n of Object.values(ecosystemNames.dev)) expect(n).toMatch(/^YuhDev [A-Z][a-z]+$/);
     for (const n of Object.values(ecosystemNames.partners)) expect(n).toMatch(/^YuhPartners [A-Z][a-z]+$/);
     expect(ecosystemNames.insights.trends).toBe('YuhInsights Trends');
+  });
+});
+
+describe('YuhPlug, 2026-12-08 (owner)', () => {
+  it('keeps members in control and never sells ranking', () => {
+    expect(yuhplugRules.paidRanking).toBe(false);
+    expect(yuhplugRules.bonusPointsAccepted).toBe(false);
+    for (const n of ['exchanges', 'messages', 'calls', 'contacts', 'location'] as const) expect(yuhplugRules.neverReachable).toContain(n);
+    expect(yuhplugRules.unusedWarningDays).toBeLessThan(yuhplugRules.unusedAccessDays);
+  });
+  it('shows stars only from 10 reviews and refunds within 14 days', () => {
+    expect(yuhplugRules.starsFromReviews).toBe(10);
+    expect(yuhplugRules.refundDays).toBe(14);
+    expect(ecosystemPrices.dev.appSales).toEqual({ freeUpToCents: 100_000_000, sharePercent: 12 });
   });
 });

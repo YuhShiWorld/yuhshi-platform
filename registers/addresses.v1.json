@@ -326,6 +326,12 @@
    "indexable": true
   },
   {
+   "id": "yuhplug",
+   "path": "/apps",
+   "status": "planned",
+   "indexable": true
+  },
+  {
    "id": "yuhapi",
    "path": "/api",
    "status": "planned",
