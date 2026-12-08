@@ -174,9 +174,9 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 - Saves are counted once per person in `video_saves` (migration `029_video_saves`): kept only to count, never shown as who, deleted with the video. The creator's own saves are not counted.
 - `video.shared_out` is accepted for someone else's video only when its creator lets people save it; otherwise `forbidden`. Only the platform, shape and number of parts are kept, as before.
 
-## Safety risk assessment (S1): YuhPlug, apps from outside developers (owner, 2026-12-08; design approved, not yet built)
+## Safety risk assessment (S1): YuhStore, apps from outside developers (owner, 2026-12-08; design approved, not yet built)
 
-Written before the build so the build follows it. Rules in code: `yuhplugRules` in `@yuhshi/contracts`.
+Written before the build so the build follows it. Rules in code: `yuhstoreRules` in `@yuhshi/contracts`.
 
 | Risk | What stops it |
 |---|---|
