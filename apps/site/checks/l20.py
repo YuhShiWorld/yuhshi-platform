@@ -16,7 +16,8 @@ BASE = os.environ.get('SITE', 'http://127.0.0.1:3240')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-site'
 os.makedirs(OUT, exist_ok=True)
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0].replace('#root *', 'body *')
-PAGES = ['/en', '/en/facts', '/en/cookies', '/en/privacy-choices', '/en/nowhere']
+# '/en#pledge-flag': the pledge form with a long country chosen, so its flag sits in the box (decision 10).
+PAGES = ['/en', '/en#pledge-flag', '/en/facts', '/en/cookies', '/en/privacy-choices', '/en/nowhere']
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -32,8 +33,13 @@ with sync_playwright() as p:
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             pg.goto(BASE + path)
             pg.wait_for_timeout(500)
+            if path.endswith('#pledge-flag'):
+                pg.select_option('select[name="country"]', 'VC')
+                pg.wait_for_selector('.select-flag .flag[data-loaded]')
+                pg.locator('#pledge').scroll_into_view_if_needed()
+                pg.wait_for_timeout(200)
             problems = pg.evaluate(CHECK)
-            tag = f"site{path.replace('/', '-')}-{w}-{scheme}-x{z}"
+            tag = f"site{path.replace('/', '-').replace('#', '-')}-{w}-{scheme}-x{z}"
             pg.screenshot(path=os.path.join(OUT, tag + '.png'))
             # The not-found page answers 404 on purpose; that is its only expected console message.
             errs = [e for e in errs if not (path.endswith('nowhere') and '404' in e)]

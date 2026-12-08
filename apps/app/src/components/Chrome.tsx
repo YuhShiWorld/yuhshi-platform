@@ -2,12 +2,12 @@
  * The frame around every signed-in screen: top bar with Back (48 px, says where it goes), the tab bar
  * (bottom on phones, a side rail on wide screens), the honest sync status and the connection banner.
  */
-import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { PixelRatio, Platform as RNPlatform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, cardLift, Icon, IconButton, Text, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
+import { Banner, cardLift, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { endViewerSet, useViewerPlaying } from '../viewer-bus';
@@ -132,8 +132,11 @@ export function TopBar({
   onQuickHide,
   onSearch,
   crumbs,
+  titleHidden = false,
 }: {
   title: string;
+  /** A screen with a large greeting hides the bar's title until the greeting scrolls away (decision 11, 2026-12-08). */
+  titleHidden?: boolean;
   back?: { label: string; onPress: () => void } | undefined;
   onSync?: (() => void) | undefined;
   onQuickHide?: (() => void) | undefined;
@@ -146,6 +149,12 @@ export function TopBar({
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const { compact } = useSpacing();
+  const reduced = useReducedMotion();
+  // Hidden only to the eye: screen readers still hear the screen's name. Eased with the mood timing, instant when reduced.
+  const titleLook = [
+    { opacity: titleHidden ? 0 : 1 },
+    !reduced && RNPlatform.OS === 'web' ? ({ transitionProperty: 'opacity', transitionDuration: `${parts.mood.duration}ms` } as object) : null,
+  ];
   return (
     <View
       style={{
@@ -169,7 +178,7 @@ export function TopBar({
             </View>
           </View>
           <View style={{ paddingBottom: space.sm }}>
-            <Text variant="heading.card" testID="screen-title">
+            <Text variant="heading.card" testID="screen-title" style={titleLook}>
               {title}
             </Text>
           </View>
@@ -180,7 +189,7 @@ export function TopBar({
           {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingVertical: space.sm }}>
             {wide && crumbs && crumbs.length > 1 ? <Crumbs crumbs={crumbs} /> : null}
-            <Text variant="heading.card" testID="screen-title">
+            <Text variant="heading.card" testID="screen-title" style={titleLook}>
               {title}
             </Text>
           </View>
@@ -309,12 +318,44 @@ export function TabBar({ tabs, active, onChoose, onCreate }: { tabs: readonly Ta
 }
 
 /** Scrolling page body, centred and never wider than reading width. */
-export function Page({ children, testID, footer }: { children: ReactNode; testID?: string; footer?: ReactNode }) {
+/**
+ * The tab frame tells its top bar whether to hide the title (decision 11, owner 2026-12-08): a screen that opens with a
+ * large greeting shows it in the page, and the bar's own title appears only once the greeting has scrolled away.
+ */
+export const LargeTitleContext = createContext<(hidden: boolean) => void>(() => {});
+
+/** For a page whose first block is a large greeting: hides the bar's title while that block is on screen. */
+export function useLargeTitle() {
+  const setHidden = useContext(LargeTitleContext);
+  const bottom = useRef(0);
+  const last = useRef<boolean | null>(null);
+  const report = (hidden: boolean) => {
+    if (last.current === hidden) return;
+    last.current = hidden;
+    setHidden(hidden);
+  };
+  useEffect(() => {
+    report(true);
+    return () => setHidden(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setHidden]);
+  return {
+    /** onLayout of the greeting block. */
+    measure: (e: { nativeEvent: { layout: { y: number; height: number } } }) => {
+      bottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+    },
+    /** Page's onScrollY. */
+    onScrollY: (y: number) => report(y < bottom.current),
+  };
+}
+
+export function Page({ children, testID, footer, onScrollY }: { children: ReactNode; testID?: string; footer?: ReactNode; onScrollY?: (y: number) => void }) {
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const scroll = (
     <ScrollView
       testID={testID}
+      {...(onScrollY ? { onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => onScrollY(e.nativeEvent.contentOffset.y), scrollEventThrottle: 32 } : {})}
       style={{ flex: 1, backgroundColor: colors.background.canvas }}
       contentContainerStyle={{ flexGrow: 1, paddingVertical: edge }}
       keyboardShouldPersistTaps="handled"

@@ -40,6 +40,7 @@ const staticVars: string[] = [
   `  --yh-control-radius: ${control.radius}px;`,
   `  --yh-control-border: ${control.borderWidth}px;`,
   `  --yh-control-padding-inline: ${control.paddingInline / 16}rem;`,
+  `  --yh-control-padding-inline-with-icon: ${control.paddingInlineWithIcon / 16}rem;`,
   `  --yh-field-gap: ${control.fieldGap / 16}rem;`,
   `  --yh-form-gap: ${control.groupGap / 16}rem;`,
   ...Object.entries(parts).filter(([k]) => k !== 'control').flatMap(([part, values]) =>
@@ -58,6 +59,8 @@ const staticVars: string[] = [
   `  --yh-card-padding-fluid: clamp(${parts.page.edgeTight / 16}rem, 4.45vw, ${parts.card.padding / 16}rem);`,
   `  --yh-notice-padding-inline-fluid: clamp(${parts.page.edgeTight / 16}rem, 4.45vw, ${parts.notice.paddingInline / 16}rem);`,
   `  --yh-button-padding-inline: clamp(${parts.page.edgeTight / 16}rem, 5.56vw, ${control.buttonPaddingInline / 16}rem);`,
+  // Icon sizes, in rem so a flag or icon beside text grows with it.
+  ...Object.entries(iconSize).map(([k, v]) => `  --yh-icon-${k}: ${v / 16}rem;`),
   ...Object.entries(motion).map(([k, v]) => `  --yh-motion-${k}: ${v}ms;`),
   `  --yh-ease-micro: ${easing.micro};`,
   `  --yh-ease-mode: ${easing.mode};`,
