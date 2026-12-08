@@ -163,8 +163,10 @@ export function SignUp() {
     const r = await session.api.post('/v1/me/signup/finish', { agreed: true });
     setBusy(false);
     if (r.ok) {
+      // The address changes first: the tabs open on the address they find, and /welcome is not one of theirs.
+      // Signing up lands on Watch, playing (owner, 2026-12-03).
+      platform.location.replace('/discover');
       await session.refreshMe();
-      platform.location.replace('/discover'); // Signing up lands on Watch, playing (owner, 2026-12-03).
       return;
     }
     failed(r);
