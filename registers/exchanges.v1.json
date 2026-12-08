@@ -239,11 +239,14 @@
   },
   "ffmpeg": {
    "licence": "LGPL-2.1-or-later",
+   "version": "9.1",
+   "build": "BtbN FFmpeg-Builds, linux64 LGPL (no GPL or non-free parts)",
    "rule": "FFmpeg runs only on YuhShi's servers, unchanged and built without GPL or non-free parts (G10); the server refuses to start in production with any other build. Only reading, frame sampling and copying streams are used; nothing is encoded on the server.",
    "refusedBuildFlags": [
     "--enable-gpl",
     "--enable-nonfree"
-   ]
+   ],
+   "updates": "Kept at the newest FFmpeg release by Renovate (owner, 2026-12-08): a new release opens a pull request that changes this version, and CI installs exactly this build and runs every video test on it before anything merges."
   }
  },
  "languages": {
