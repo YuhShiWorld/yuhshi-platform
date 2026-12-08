@@ -129,12 +129,18 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   const update = useCallback((s: Section, p: Partial<Place>) => setPlaces((old) => ({ ...old, [s]: { ...old[s], ...p } })), []);
   const fetchSet = useCallback((format: Format, kind: SetKind, where?: string) => session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${where ? `&country=${where}` : ''}`), [session]);
 
+  // The newest request for a section wins: a set that arrives after you asked for another (your own videos, a
+  // country, Keep ups) is dropped instead of replacing it.
+  const latest = useRef<Partial<Record<Section, number>>>({});
+  const ask = (s: Section) => (latest.current[s] = (latest.current[s] ?? 0) + 1);
   const load = useCallback(
     async (s: Section, kind: SetKind, where?: string) => {
       if (s === 'go' || s === 'lessons') return;
+      const mine = ask(s);
       update(s, { busy: true, problem: null });
       const formats: Format[] = s === 'discover' ? ['glints', 'yarns'] : [s];
       const got = await Promise.all(formats.map((f) => fetchSet(f, kind, where)));
+      if (latest.current[s] !== mine) return;
       const ok = got.filter((r): r is Extract<typeof r, { ok: true }> => r.ok).map((r) => r.data.set);
       if (!ok.length) {
         const r = got[0]!;
@@ -159,8 +165,10 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   // Your own posted videos, starting at the one you chose, with your private totals under the icons.
   const loadMine = useCallback(
     async (id: string) => {
+      const mine = ask('discover');
       update('discover', { busy: true, problem: null });
       const r = await session.api.get<{ items: Array<Item & { status: string }> }>('/v1/me/videos');
+      if (latest.current.discover !== mine) return;
       if (!r.ok) return update('discover', { busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
       const items = r.data.items.filter((x) => x.status === 'posted');
       const set: SetView = { format: 'glints', kind: 'fresh', size: items.length, items, countries: 1, complete: true };
