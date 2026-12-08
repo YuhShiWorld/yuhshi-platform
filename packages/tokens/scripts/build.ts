@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   brand, fusion, cinema, cinemaLight, gradients, toCssGradient, themes, typography, fontFamily, type ColorTheme,
-  space, radius, touchTarget, iconSize, borderWidth, motion, control, parts,
+  space, radius, touchTarget, iconSize, borderWidth, motion, easing, control, parts, stage,
 } from '../src/index';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
@@ -48,7 +48,8 @@ const staticVars: string[] = [
       // Radii, borders, accents, focus and touch sizes stay in px; spacing scales with text in rem.
       const px = /radius|border|accent|indicator|width|offset|min-height/.test(kebab(k)) && !/reading|max/.test(k);
       // Shares are plain proportions (compact.minContentShare 0.88), never lengths.
-      if (/share|alpha|scrim/i.test(k)) return `  ${name}: ${v};`;
+      if (/share|alpha|scrim|scale/i.test(k)) return `  ${name}: ${v};`;
+      if (/duration/i.test(k)) return `  ${name}: ${v}ms;`;
       return `  ${name}: ${px ? `${v}px` : `${(v as number) / 16}rem`};`;
     })),
   // Fluid edges: exactly the phone edge (16) on a 360 px screen, never below the tight edge (8) when text is
@@ -58,6 +59,9 @@ const staticVars: string[] = [
   `  --yh-notice-padding-inline-fluid: clamp(${parts.page.edgeTight / 16}rem, 4.45vw, ${parts.notice.paddingInline / 16}rem);`,
   `  --yh-button-padding-inline: clamp(${parts.page.edgeTight / 16}rem, 5.56vw, ${control.buttonPaddingInline / 16}rem);`,
   ...Object.entries(motion).map(([k, v]) => `  --yh-motion-${k}: ${v}ms;`),
+  `  --yh-ease-micro: ${easing.micro};`,
+  `  --yh-ease-mode: ${easing.mode};`,
+  `  --yh-stage-night: ${stage.night};`,
   `  --yh-font-primary: ${fontFamily.primary.map((f) => (f.includes(' ') ? `"${f}"` : f)).join(', ')};`,
   ...Object.entries(typography).flatMap(([k, s]) => {
     const n = kebab(k);

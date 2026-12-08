@@ -6,6 +6,7 @@
 import { Pressable, View } from 'react-native';
 import { parts, space } from '@yuhshi/tokens';
 import { useCinema } from '../theme';
+import { pressStyle, useReducedMotion } from '../motion';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -23,6 +24,7 @@ export type GlassButtonProps = {
 
 export function GlassButton({ icon, accessibilityLabel, onPress, label, size = parts.glass.size, selected = false, solid = false, testID }: GlassButtonProps) {
   const cinema = useCinema();
+  const reduced = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,6 +48,7 @@ export function GlassButton({ icon, accessibilityLabel, onPress, label, size = p
                 borderWidth: 1,
                 borderColor: selected ? cinema.ink : cinema.glassBorder,
                 backgroundColor: solid ? cinema.glassSolid : pressed ? cinema.glassStrong : cinema.glass,
+                ...pressStyle(pressed, reduced),
               },
               // Web only: the blur behind the glass. Native and solid mode keep the tint alone.
               solid ? null : ({ backdropFilter: `blur(${parts.glass.blur}px)`, WebkitBackdropFilter: `blur(${parts.glass.blur}px)` } as object),

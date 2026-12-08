@@ -3,6 +3,7 @@ import { Text } from './Text';
 import { parts, touchTarget } from '@yuhshi/tokens';
 import { Icon, type IconName } from './Icon';
 import { useCinema } from '../theme';
+import { pressStyle, useReducedMotion } from '../motion';
 
 export interface RailButtonProps {
   icon: IconName;
@@ -23,6 +24,7 @@ export interface RailButtonProps {
  */
 export function RailButton({ icon, accessibilityLabel, onPress, selected = false, disabled = false, size = parts.rail.icon, count = null, testID }: RailButtonProps) {
   const cinema = useCinema();
+  const reduced = useReducedMotion();
   const shadow = Platform.OS === 'web' ? ({ filter: parts.rail.iconShadow } as object) : { shadowColor: '#17192A', shadowOpacity: 0.65, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };
   return (
     <Pressable
@@ -34,7 +36,7 @@ export function RailButton({ icon, accessibilityLabel, onPress, selected = false
       onPress={onPress}
       testID={testID}
       {...(Platform.OS === 'web' ? ({ title: accessibilityLabel } as object) : {})}
-      style={({ pressed }) => ({ minWidth: touchTarget.min, minHeight: touchTarget.min, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] })}
+      style={({ pressed }) => ({ minWidth: touchTarget.min, minHeight: touchTarget.min, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : pressed ? 0.7 : 1, ...pressStyle(pressed, reduced, !disabled) })}
     >
       <View style={shadow}>
         <Icon name={icon} size={size} color={cinema.ink} selected={selected} />

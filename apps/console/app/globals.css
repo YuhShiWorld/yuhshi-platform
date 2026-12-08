@@ -8,7 +8,7 @@ body {
   font-size: var(--yh-type-body-primary-size);
   line-height: var(--yh-type-body-primary-line-height);
   color: var(--yh-text-primary);
-  background: var(--yh-background-main);
+  background: var(--yh-background-canvas);
   overflow-wrap: anywhere;
 }
 h1, h2, h3, h4, p { margin: 0; }
@@ -106,7 +106,10 @@ textarea { font-size: var(--yh-type-body-secondary-size); line-height: 1.5; resi
 .button.danger-text { color: var(--yh-state-error-text); }
 .button[disabled] { cursor: not-allowed; background: var(--yh-background-secondary); color: var(--yh-text-secondary); border-color: var(--yh-border-default); }
 .button[aria-busy='true'] { cursor: progress; }
-@media (prefers-reduced-motion: no-preference) { .button { transition: background-color var(--yh-motion-fast), border-color var(--yh-motion-fast); } }
+@media (prefers-reduced-motion: no-preference) {
+  .button { transition: background-color var(--yh-press-duration) var(--yh-ease-micro), border-color var(--yh-press-duration) var(--yh-ease-micro), transform var(--yh-press-duration) var(--yh-ease-micro); }
+  .button:not([disabled]):active { transform: scale(var(--yh-press-scale)); }
+}
 
 /* Status words: never colour alone, always words (L20) */
 .chip, .state {
@@ -124,7 +127,7 @@ textarea { font-size: var(--yh-type-body-secondary-size); line-height: 1.5; resi
 /* Partner cards */
 .cards, .slots, .partners, .country-list { list-style: none; margin: 0; padding: 0; }
 .cards { display: grid; gap: var(--yh-space-md); }
-.card { background: var(--yh-background-card); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); }
+.card { background: var(--yh-background-card); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); }
 .card > summary {
   display: grid; gap: var(--yh-space-xs); padding: var(--yh-card-padding-fluid); padding-inline-end: calc(var(--yh-card-padding-fluid) + 1.75rem);
   cursor: pointer; list-style: none; position: relative; min-block-size: var(--yh-row-min-height); border-radius: var(--yh-card-radius);
@@ -144,7 +147,7 @@ textarea { font-size: var(--yh-type-body-secondary-size); line-height: 1.5; resi
 a { color: var(--yh-text-link); text-underline-offset: 0.15em; }
 .links a { display: inline-flex; align-items: center; min-block-size: var(--yh-touch-min); font-weight: 600; }
 .env-grid { display: grid; gap: var(--yh-space-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
-.env { display: grid; gap: var(--yh-page-stack-gap); padding: var(--yh-card-padding-fluid); border: var(--yh-card-border) solid var(--yh-border-default); border-radius: var(--yh-card-radius); background: var(--yh-background-main); min-inline-size: 0; }
+.env { display: grid; gap: var(--yh-page-stack-gap); padding: var(--yh-card-padding-fluid); border: var(--yh-card-border) solid var(--yh-border-default); border-radius: var(--yh-card-radius); background: var(--yh-background-card); min-inline-size: 0; }
 .approval { display: grid; gap: var(--yh-notice-gap); padding: var(--yh-notice-padding-block) var(--yh-notice-padding-inline-fluid); border-radius: var(--yh-notice-radius); background: var(--yh-background-secondary); }
 .danger-zone { border-block-start: 1px solid var(--yh-border-subtle); padding-block-start: var(--yh-space-md); }
 
@@ -155,7 +158,7 @@ a { color: var(--yh-text-link); text-underline-offset: 0.15em; }
 
 /* By country */
 .slots { display: grid; gap: var(--yh-space-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
-.slot { display: grid; gap: var(--yh-space-sm); align-content: start; padding: var(--yh-card-padding-fluid); background: var(--yh-background-card); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); }
+.slot { display: grid; gap: var(--yh-space-sm); align-content: start; padding: var(--yh-card-padding-fluid); background: var(--yh-background-card); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); }
 .slot h2 { font-size: var(--yh-type-body-primary-size); }
 .partners { display: grid; gap: var(--yh-space-xs); }
 .partners li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--yh-space-xs) var(--yh-space-sm); padding-block: var(--yh-space-sm) var(--yh-space-xs); border-block-start: 1px solid var(--yh-border-subtle); }

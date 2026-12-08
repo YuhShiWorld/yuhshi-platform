@@ -12,3 +12,13 @@ describe('synced YuhShi UI icons', () => {
     }
   });
 });
+
+describe('synced YuhShi country flags', () => {
+  it('has every one of the 195 countries, loaded one at a time', async () => {
+    const { flagCodes, loadFlag, isFlagCode } = await import('../src/flags/index');
+    expect(flagCodes).toHaveLength(195);
+    expect(isFlagCode('za')).toBe(true);
+    expect(await loadFlag('NG')).toContain('aria-hidden="true"');
+    expect(await loadFlag('XX')).toBeNull();
+  });
+});

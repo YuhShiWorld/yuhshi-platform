@@ -79,7 +79,7 @@ export function YuhshiHome({ nav }: { nav: Navigate }) {
           <Banner tone="info" icon="offline" message={w.t('yuhshi.offline')} />
         </Padded>
       ) : null}
-      <Section title={w.t('yuhshi.mine')}>
+      <Section title={w.t('yuhshi.mine')} flat>
         {pending.map((o) => (
           <Padded key={o.opId}>
             <View style={{ paddingVertical: space.md, gap: space.xs }}>
