@@ -12,7 +12,7 @@
   },
   "description": "YuhShi database: migrations, append-only hash-chained event store, PostgreSQL and PGlite adapters.",
   "dependencies": {
-    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite": "0.6.3",
     "@yuhshi/contracts": "workspace:*",
     "pg": "8.23.1"
   },
