@@ -149,6 +149,14 @@
   {
    "id": "reactions",
    "rule": "Reactions say how a video landed, privately: 18 in four groups (Feeling, Learning, Culture, For the creator), the five quick picks first and More reactions for the rest; every one has its own icon in equal rows; only the creator sees totals, from 5, never who; never hearts, likes, crowns or trophies. Owner, 2026-12-09. Register: registers/video.v1.json reactions. Test: packages/registers/test/links.test.ts."
+  },
+  {
+   "id": "now",
+   "rule": "YuhShi Now: instant 1:1 video with strangers who both tapped it, free on every plan with no time limit; age check first; the picture softened until both tap ready; Next, Report and Block one tap away; calls only through YuhShi's relay so nobody sees the other's internet address; never the same country, never someone blocked or reported either way, never the same person twice in 7 days; new accounts capped each day until trusted. It opens to the public in a country only when the on-phone nudity check, evidence on Report, 24/7 human review and the new-account cap are all in place. No leaderboards or rankings. Owner, 2026-12-09. Register: registers/now.v1.json. Test: packages/registers/test/now.test.ts."
+  },
+  {
+   "id": "gender-matching",
+   "rule": "Gender-based matching in YuhShi Now is in YuhPass Plus; both sides must agree, so nobody is reached against their own preference; women-only matching is free for women on every plan; people describe their own gender (woman, man, non-binary, self-described, prefer not to say), never shown publicly or searchable; a preference, not a promise. Switched off in every country until counsel clears equal-treatment and consumer rules there. The one exception to no pay-to-connect. Owner, 2026-12-09. Register: registers/now.v1.json gender. Test: packages/registers/test/now.test.ts."
   }
  ]
 }

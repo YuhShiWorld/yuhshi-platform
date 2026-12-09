@@ -66,7 +66,8 @@ export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: stri
 export const planPrices = {
   pass: {
     free: { monthly: 0, yearly: 0 },
-    plus: { monthly: 899, yearly: 7199 },
+    /** Raised for gender-based matching in YuhShi Now (owner, 2026-12-09: "about $1 more", "Ok"). */
+    plus: { monthly: 999, yearly: 7999 },
     pro: { monthly: 2499, yearly: 19999 },
     max: { monthly: 3499, yearly: 27999 },
     /** 5 seats, each with Max; storage shared across the family. */

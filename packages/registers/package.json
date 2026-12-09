@@ -30,6 +30,7 @@
     "./topics": "./src/topics.ts",
     "./edits": "./src/edits.ts",
     "./notifications": "./src/notifications.ts",
-    "./links": "./src/links.ts"
+    "./links": "./src/links.ts",
+    "./now": "./src/now.ts"
   }
 }
