@@ -1036,7 +1036,7 @@ function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: 
     way === 'live' ? (
       <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-go" />
     ) : way === 'now' ? (
-      // YuhShi Now (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
+      // YuhNow (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
       <Button fullWidth icon="video" label={w.t('now.open')} disabled={offline} onPress={onNow} testID="create-live-now" />
     ) : (
       <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onPress={onPeople} testID="create-live-people" />
@@ -1089,11 +1089,11 @@ function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: 
 
 /**
  * How to go live, as the approved ＋ Create design (2026-12-09): one tile each with its icon, name and who it reaches;
- * Plus marked at the tile's top corner; the chosen tile outlined in Pulse coral. YuhShi Now first (owner, 2026-12-09:
+ * Plus marked at the tile's top corner; the chosen tile outlined in Pulse coral. YuhNow first (owner, 2026-12-09:
  * "Now · Live · YuhGo · G-YuhGo"). Large text or a narrow panel turns the tiles into rows.
  */
 const WAYS: { id: Way; icon: IconName; name: (w: { t: (k: WordKey) => string }) => string; who: WordKey; plus?: boolean }[] = [
-  { id: 'now', icon: 'video', name: () => 'YuhShi Now', who: 'create.live.whoNow' },
+  { id: 'now', icon: 'video', name: () => 'YuhNow', who: 'create.live.whoNow' },
   { id: 'live', icon: 'live', name: (w) => w.t('create.live.everyone'), who: 'create.live.whoLive', plus: true },
   { id: 'go', icon: 'video', name: () => 'YuhGo', who: 'create.live.whoGo' },
   { id: 'group', icon: 'friends', name: () => 'G-YuhGo', who: 'create.live.whoGroup' },
@@ -1140,10 +1140,13 @@ function WayTiles({ value, onChange }: { value: Way; onChange: (v: Way) => void 
             }}
           >
             <Icon name={o.icon} size={iconSize.sm} color={cinema.ink} />
-            <Text variant="label.control" color={cinema.ink} align={rows ? undefined : 'center'} style={{ fontWeight: '700' }}>{o.name(w)}</Text>
-            <Text variant="meta.footnote" color={cinema.inkSoft} align={rows ? undefined : 'center'} style={rows ? { marginStart: 'auto' } : undefined}>{w.t(o.who)}</Text>
+            {/* Rows (large text): the name with who it reaches under it, the Plus mark at the end. */}
+            <View style={rows ? { flex: 1, minWidth: 0 } : { alignItems: 'center' }}>
+              <Text variant="label.control" color={cinema.ink} align={rows ? undefined : 'center'} style={{ fontWeight: '700' }}>{o.name(w)}</Text>
+              <Text variant="meta.footnote" color={cinema.inkSoft} align={rows ? undefined : 'center'}>{w.t(o.who)}</Text>
+            </View>
             {o.plus ? (
-              <View style={rows ? { borderRadius: radius.full, paddingHorizontal: space.xs, backgroundColor: cinema.ink } : { position: 'absolute', top: space.xxs, end: space.xxs, borderRadius: radius.full, paddingHorizontal: space.xs, backgroundColor: cinema.ink }}>
+              <View style={rows ? { flexShrink: 0, borderRadius: radius.full, paddingHorizontal: space.xs, backgroundColor: cinema.ink } : { position: 'absolute', top: space.xxs, end: space.xxs, borderRadius: radius.full, paddingHorizontal: space.xs, backgroundColor: cinema.ink }}>
                 <Text variant="meta.footnote" color={cinema.background} style={{ fontWeight: '700' }}>{w.t('create.live.plusTag')}</Text>
               </View>
             ) : null}

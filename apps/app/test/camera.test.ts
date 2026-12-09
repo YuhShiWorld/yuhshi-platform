@@ -7,7 +7,7 @@ import { clock, cycle, keyAction, lengthFor, lowSpace, makes, MODES, postsNow, p
 
 describe('the camera', () => {
   it('shows Glint · Yarn · YuhShi · Live · Lesson, opens on YuhShi the first time and then on the last mode', () => {
-    expect(MODES.map((m) => m.label)).toEqual(['Glint', 'Yarn', 'YuhShi', 'Live', 'Lesson']);
+    expect(MODES.map((m) => m.label)).toEqual(['Glint', 'Yarn', 'YuhShi', 'YuhPub', 'Lesson']);
     expect(startMode(undefined)).toBe('yuhshi');
     expect(startMode('go')).toBe('yuhshi');
     expect(startMode('yarns')).toBe('yarns');

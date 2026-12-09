@@ -66,7 +66,7 @@ export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: stri
 export const planPrices = {
   pass: {
     free: { monthly: 0, yearly: 0 },
-    /** Raised for gender-based matching in YuhShi Now (owner, 2026-12-09: "about $1 more", "Ok"). */
+    /** Raised for gender-based matching in YuhNow (owner, 2026-12-09: "about $1 more", "Ok"). */
     plus: { monthly: 999, yearly: 7999 },
     pro: { monthly: 2499, yearly: 19999 },
     max: { monthly: 3499, yearly: 27999 },
@@ -89,7 +89,7 @@ export const planPrices = {
     courseCertificate: 999,
     /** YuhAddon Event Extras, per event. */
     eventExtras: 999,
-    /** YuhAddon Live Hours: 10 more hours of Live (owner, 2026-12-08: "Live Broadcast" is now "Live"). */
+    /** YuhAddon YuhPub Hours: 10 more hours of YuhPub (owner, 2026-12-09: "Live" is now "YuhPub"). */
     liveHours: { price: 899, hours: 10 },
     /** YuhAddon Storage: 100 GB more, per month. */
     storage: { monthly: 199, gb: 100 },
@@ -107,7 +107,7 @@ export const planNames = {
     languageCertificate: 'YuhAddon Certificate',
     courseCertificate: 'YuhAddon Certificate',
     eventExtras: 'YuhAddon Event Extras',
-    liveHours: 'YuhAddon Live Hours',
+    liveHours: 'YuhAddon YuhPub Hours',
     storage: 'YuhAddon Storage',
     giftPass: 'YuhAddon Gift Pass',
   },
@@ -120,7 +120,7 @@ export const planNames = {
  *   payment, never from YuhShi (Master Blueprint 25).
  * - YuhPass Life has no monthly bonus points: a lifetime plan would carry a monthly cost for ever.
  * - Fam's storage is one shared allowance for the family.
- * - Live hours a month, at Band A. More hours come with YuhAddon Live Hours. See liveRules for how an hour counts.
+ * - Live hours a month, at Band A. More hours come with YuhAddon YuhPub Hours. See liveRules for how an hour counts.
  */
 export const planAllowances = {
   free: { bonusPoints: 0, storageGb: 5, liveHours: 0 },

@@ -172,7 +172,7 @@ describe('plans, 2026-12-08 (owner)', () => {
     for (const n of Object.values(planNames.org)) expect(n).toMatch(/^YuhOrg [A-Z][a-z]+$/);
     for (const n of Object.values(planNames.addon)) expect(n).toMatch(/^YuhAddon /);
     expect(planNames.addon.giftPass).toBe('YuhAddon Gift Pass');
-    expect(planNames.addon.liveHours).toBe('YuhAddon Live Hours');
+    expect(planNames.addon.liveHours).toBe('YuhAddon YuhPub Hours');
   });
   it('bonus points never become cash, and Life carries no monthly points', () => {
     expect(pointsCashable('gift-paid')).toBe(true);

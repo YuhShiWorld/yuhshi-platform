@@ -35,7 +35,7 @@ export const idPrefixes = {
   case: 'cas',
   video: 'vid',
   comment: 'cmt',
-  /** A YuhShi Now call between two strangers. */
+  /** A YuhNow call between two strangers. */
   call: 'cal',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',

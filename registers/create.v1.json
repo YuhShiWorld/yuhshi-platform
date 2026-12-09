@@ -335,8 +335,8 @@
    },
    {
     "id": "live",
-    "label": "Live",
-    "name": "Live",
+    "label": "YuhPub",
+    "name": "YuhPub",
     "colour": "pulse",
     "records": false
    },
@@ -415,7 +415,7 @@
     {
      "id": "now",
      "people": 1,
-     "who": "someone new in another country who also tapped YuhShi Now",
+     "who": "someone new in another country who also tapped YuhNow",
      "opens": "world.now",
      "decided": "owner, 2026-12-09: Now in the ＋ menu, same flow as YuhGo"
     }

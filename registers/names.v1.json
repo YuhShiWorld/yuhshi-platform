@@ -608,16 +608,28 @@
    "mark": null
   },
   {
-   "name": "YuhShi Now",
+   "name": "YuhNow",
    "kind": "signature",
    "plainWord": "Instant Video Chat",
-   "description": "Instant 1:1 video with someone in another country who also tapped YuhShi Now.",
+   "description": "Instant 1:1 video with someone in another country who also tapped YuhNow.",
    "spoken": {
-    "respelling": "You-She Now",
-    "ipa": "/ˈjuː.ʃi naʊ/"
+    "respelling": "You-Now",
+    "ipa": "/ˈjuː.naʊ/"
    },
    "mark": null,
-   "note": "Approved exception to the YuhShi + word pattern (owner, 2026-12-09: \"YuhShi Now agreed\"); in the D7 trademark search"
+   "note": "Renamed from \"YuhShi Now\" (owner, 2026-12-09: \"YuhNow\"); in the D7 trademark search"
+  },
+  {
+   "name": "YuhPub",
+   "kind": "service",
+   "plainWord": "Public Live",
+   "description": "A live broadcast to everyone you choose, with Public, Keep ups only or Private and Except…; YuhPass Plus and above.",
+   "spoken": {
+    "respelling": "You-Pub",
+    "ipa": "/ˈjuː.pʌb/"
+   },
+   "mark": null,
+   "note": "Replaces the name Live for broadcasting (owner, 2026-12-09: \"Live replaced with YuhPub (Pub means public but maintain its description as Everyone)\"); in the D7 trademark search"
   }
  ],
  "internal": [

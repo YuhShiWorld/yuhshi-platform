@@ -4,7 +4,7 @@ import { adBetweenMatches, allowedPreference, callHeight, canMatch, dailyCallsLe
 
 const p = (o: Partial<Seeker>): Seeker => ({ userId: 'u', gender: null, wants: 'anyone', countries: [], country: 'NG', learning: null, speaks: [], ...o });
 
-describe('YuhShi Now', () => {
+describe('YuhNow', () => {
   it('only goes through the relay and never ranks anyone', () => {
     expect(now.calls.transport).toMatch(/relay/);
     expect(now.never).toEqual(expect.arrayContaining(['leaderboards', 'rankings']));
@@ -41,7 +41,7 @@ describe('gender-based matching', () => {
   });
 });
 
-describe('paying for YuhShi Now (owner, 2026-12-09)', () => {
+describe('paying for YuhNow (owner, 2026-12-09)', () => {
   it('gives Plus 720p on Wi-Fi, Free 360p, and 240p after heavy use without a cut-off', () => {
     expect(callHeight({ plus: true, wifi: true, hoursToday: 1 })).toBe(720);
     expect(callHeight({ plus: true, wifi: false, hoursToday: 1 })).toBe(360);

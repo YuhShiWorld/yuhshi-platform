@@ -955,7 +955,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
   {
     id: '036_yuhshi_now',
     sql: `
-      -- YuhShi Now (owner, 2026-12-09; registers/now.v1.json). Gender is the person's own description, used only for
+      -- YuhNow (owner, 2026-12-09; registers/now.v1.json). Gender is the person's own description, used only for
       -- matching they choose; never shown publicly, never searchable. The plan the person pays for (billing sets it).
       ALTER TABLE users ADD COLUMN gender text;
       ALTER TABLE users ADD COLUMN pass_plan text NOT NULL DEFAULT 'free';

@@ -1,4 +1,4 @@
-/** YuhShi Now on the server (owner, 2026-12-09; registers/now.v1.json). */
+/** YuhNow on the server (owner, 2026-12-09; registers/now.v1.json). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
@@ -89,7 +89,7 @@ const ask = (t: string, payload: Record<string, unknown> = {}) => app.inject({ m
 const call = (t: string) => app.inject({ method: 'GET', url: '/v1/now/call', headers: auth(t) }).then((r) => r.json());
 const act = (t: string, id: string, what: string, payload: Record<string, unknown> = {}) => app.inject({ method: 'POST', url: `/v1/now/calls/${id}/${what}`, headers: auth(t), payload });
 
-describe('YuhShi Now', () => {
+describe('YuhNow', () => {
   it('matches two people from different countries and never the same country', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH');
     const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');

@@ -10,7 +10,7 @@ import { clearBetween } from './notifications';
 import { people } from './posts';
 
 /**
- * YuhShi Now (owner, 2026-12-09; registers/now.v1.json): instant 1:1 video with a stranger who also tapped it.
+ * YuhNow (owner, 2026-12-09; registers/now.v1.json): instant 1:1 video with a stranger who also tapped it.
  * The server only matches, passes the connection messages between the two phones and keeps the safety record;
  * the picture and sound go phone to relay to phone (TURN only, so nobody sees the other's internet address) and
  * are never recorded, except the evidence a reporter sends. Gender is never shown and never returned to anyone else.
@@ -162,9 +162,9 @@ export function nowModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       const t = ctx.now();
-      if (!m.age_checked_at) return fail(reply, 'forbidden', 'Check your age first. YuhShi Now is for adults only.');
+      if (!m.age_checked_at) return fail(reply, 'forbidden', 'Check your age first. YuhNow is for adults only.');
       if (!m.country) return fail(reply, 'invalid', 'Choose your country first.');
-      if (!isOpen(ctx, m.country)) return fail(reply, 'notOpenYet', 'YuhShi Now opens in your country soon. We will tell you when.');
+      if (!isOpen(ctx, m.country)) return fail(reply, 'notOpenYet', 'YuhNow opens in your country soon. We will tell you when.');
       const left = dailyCallsLeft({ joinedAt: m.created_at, callsToday: await callsToday(ctx.db, m.id, t), now: t });
       if (left === 0) return fail(reply, 'rateLimited', 'New accounts can meet a set number of people a day. You can meet more tomorrow.');
       const open = await currentCall(ctx.db, m.id);

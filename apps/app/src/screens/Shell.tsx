@@ -31,7 +31,7 @@ const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHo
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
 const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
-// YuhShi Now carries the call, so it loads only when opened.
+// YuhNow carries the call, so it loads only when opened.
 const Now = lazy(() => import('./Now').then((m) => ({ default: m.Now })));
 const Countries = lazy(() => import('./Countries').then((m) => ({ default: m.Countries })));
 const Market = lazy(() => import('./Market').then((m) => ({ default: m.Market })));
