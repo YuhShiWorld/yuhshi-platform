@@ -12,7 +12,7 @@
   },
   "description": "YuhShi offline-first engine (W2): the on-device outbox with honest statuses, drafts, the media cache with the 90-day rule, storage budgets (lighter on Lite) and the shared-phone sign-out. Works the same on web, phones and Lite through one small storage interface.",
   "dependencies": {
-    "@noble/ciphers": "2.4.0",
+    "@noble/ciphers": "2.5.0",
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/registers": "workspace:*"
   },
