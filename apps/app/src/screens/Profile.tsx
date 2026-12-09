@@ -27,6 +27,7 @@ export function Profile({ nav }: { nav: Navigate }) {
         {/* Your videos, now that Watch is the viewer itself (owner, 2026-12-03). */}
         <Row icon="notifications" title={w.t('notifications.title')} detail={unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')} onPress={() => nav.open('notifications')} testID="open-notifications-row" />
         <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
+        <Row icon="time-capsule" title={w.t('yarns.archiveScreen')} detail={w.t('yarns.archiveRowHint')} onPress={() => nav.open('profile.yarns')} testID="open-yarn-archive" />
         <Row icon="hue" title={w.t('settings.appearance')} detail={w.t(({ system: 'display.themeSystem', light: 'display.themeLight', dark: 'display.themeDark' } as const)[prefs.theme])} onPress={() => nav.open('settings.display')} testID="open-appearance" />
         <Row icon="settings" title={w.t('profile.settings')} detail={w.t('profile.settingsHint')} onPress={() => nav.open('settings')} testID="open-settings" />
       </Section>

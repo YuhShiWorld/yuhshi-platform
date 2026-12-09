@@ -104,9 +104,9 @@ export function makes(format: RecordMode, seconds: number, teacher: boolean): Ma
   return seconds <= bits.singleUpToSeconds + 0.5 ? { kind: 'one' } : { kind: 'bits', n: bits.count };
 }
 
-/** Whether a format can be posted from here today (story parts arrive with YuhYarn stories, YuhSteps with YuhLearn). */
+/** Whether a format can be posted from here today (YuhYarn story parts post as one story in YuhBits; YuhSteps arrive with YuhLearn). */
 export function postsNow(m: Makes): boolean {
-  return m.kind === 'one' || m.kind === 'bits';
+  return m.kind === 'one' || m.kind === 'bits' || m.kind === 'story';
 }
 
 /** The longest a format takes, for Trim to fit. */

@@ -9,7 +9,7 @@ import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEd
 import { hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
-import { captionWords, cleanCaptions, lengthProblem, mayMention, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { bitsFor, captionWords, cleanCaptions, lengthProblem, mayMention, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -81,6 +81,7 @@ const OPEN = P.formatsOpen as readonly string[];
 const VISIBILITY = video.visibility.options as readonly Visibility[];
 const COMMENTS = video.comments.options as readonly CommentSetting[];
 const REACTIONS = video.reactions.kinds as readonly string[];
+const YARN_HOURS = (video.formats.find((f) => f.id === 'yarns') as unknown as { story: { lifetimeHours: number } }).story.lifetimeHours;
 const FROM = video.reactions.creatorTotalsFrom;
 const KEEP_UP_FROM = video.keepUp.privateTotalFrom;
 const iso = (d: string | Date | null) => (d === null ? null : new Date(d).toISOString());
@@ -182,6 +183,15 @@ async function postFor(db: Db, id: string): Promise<Post | null> {
 }
 
 /** Who may watch a video: its owner while it is anywhere but deleted; others only once posted, never across a block. */
+/**
+ * Keep ups only (owner, 2026-12-08: "Keep ups only (mutual Keep ups)"): people who keep up with each other, and people
+ * already connected through a YuhShi or Mutual Yes (who meet in Keep Ups too).
+ */
+export async function keepUpsOnly(db: Db, viewerId: string, ownerId: string): Promise<boolean> {
+  const mutual = await db.query('SELECT 1 FROM keep_up a JOIN keep_up b ON b.user_id = a.creator_id AND b.creator_id = a.user_id WHERE a.user_id = $1 AND a.creator_id = $2', [viewerId, ownerId]);
+  return mutual.length > 0 || areConnected(db, viewerId, ownerId);
+}
+
 export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'> & { except_ids?: string[] | null }): Promise<boolean> {
   if (v.status === 'deleted' || v.status === 'escalated') return false;
   if (viewerId === v.owner_id) return true;
@@ -190,7 +200,7 @@ export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' 
   // Except… : the people the creator left out never see it, and are never told.
   if ((v.except_ids ?? []).includes(viewerId)) return false;
   if (v.visibility === 'everyone') return true;
-  if (v.visibility === 'connected') return areConnected(db, viewerId, v.owner_id);
+  if (v.visibility === 'connected') return keepUpsOnly(db, viewerId, v.owner_id);
   return false;
 }
 
@@ -381,6 +391,16 @@ let running = false;
  * removed. Also clears files sent but never posted, and removed videos' files once the time to ask for a look again
  * has passed.
  */
+/** YuhYarns past their 24 hours are deleted for people who switched the archive off (hourly). */
+export async function sweepYarns(ctx: AppContext): Promise<{ removed: number }> {
+  const now = ctx.now();
+  const rows = await ctx.db.query<{ id: string }>(
+    "UPDATE video_posts v SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL, captions = NULL FROM users u WHERE u.id = v.owner_id AND u.yarn_archive = false AND v.format = 'yarns' AND v.status = 'posted' AND v.posted_at <= $1 RETURNING v.id",
+    [new Date(now.getTime() - YARN_HOURS * 3_600_000).toISOString(), now.toISOString()],
+  );
+  return { removed: rows.length };
+}
+
 export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: number; waiting: number }> {
   const waiting = async () => (await ctx.db.query<{ n: number }>("SELECT count(*)::int AS n FROM video_posts WHERE status = 'checking'"))[0]?.n ?? 0;
   if (running) return { checked: 0, waiting: await waiting() };
@@ -509,6 +529,8 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     ...(v.code ? { code: v.code, link: shareLink(v.format === 'yarns' ? 'yarn' : 'glint', { code: v.code }) } : {}),
     format: v.format,
     seconds: Math.round(v.seconds),
+    // YuhBits: the parts of a longer YuhGlint or YuhYarn (owner, 2026-12-08), as times in the one video.
+    bits: bitsFor(v.format, v.seconds),
     aspect: Math.round((v.width / v.height) * 1000) / 1000,
     title: v.title,
     description: v.description,
@@ -719,14 +741,16 @@ export function postsModule(ctx: AppContext) {
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
             AND ($5::text IS NULL OR v.owner_id = $5)
             AND NOT ($2 = ANY(v.except_ids))
+            -- A YuhYarn is a story: gone from everyone else 24 hours after posting (owner, 2026-12-08).
+            AND (v.format <> 'yarns' OR v.posted_at > $6)
           ORDER BY v.posted_at DESC LIMIT 400`,
-        [format, userId, country, kind === 'keep-up', creator],
+        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString()],
       );
       const connected = new Map<string, boolean>();
       const visible: Post[] = [];
       for (const v of rows) {
         if (v.visibility === 'connected') {
-          if (!connected.has(v.owner_id)) connected.set(v.owner_id, await areConnected(ctx.db, userId, v.owner_id));
+          if (!connected.has(v.owner_id)) connected.set(v.owner_id, await keepUpsOnly(ctx.db, userId, v.owner_id));
           if (!connected.get(v.owner_id)) continue;
         }
         visible.push(v);
@@ -864,6 +888,26 @@ export function postsModule(ctx: AppContext) {
     });
 
     // The creator's own videos with their status, comments waiting and private totals (from 5, never who).
+    // The private YuhYarn archive in Profile (owner, 2026-12-08): your own stories after their 24 hours, for you alone,
+    // deletable one by one, and switched off by you (then each story is deleted when its 24 hours end).
+    app.get('/v1/me/yarns/archive', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const on = (await ctx.db.query<{ yarn_archive: boolean }>('SELECT yarn_archive FROM users WHERE id = $1', [userId]))[0]?.yarn_archive ?? true;
+      const rows = on
+        ? await ctx.db.query<Post>("SELECT * FROM video_posts WHERE owner_id = $1 AND format = 'yarns' AND status = 'posted' AND posted_at <= $2 ORDER BY posted_at DESC LIMIT 200", [userId, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString()])
+        : [];
+      const me = await people(ctx.db, [userId], ctx.now());
+      return reply.send({ ok: true, on, items: (await withCodes(ctx.db, rows)).map((v) => ({ ...item(v, me.get(userId)), postedAt: v.posted_at ? new Date(v.posted_at).toISOString() : null })) });
+    });
+    app.put<{ Body: { on?: unknown } }>('/v1/me/yarns/archive', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      if (typeof req.body?.on !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: 'on' });
+      await ctx.db.query('UPDATE users SET yarn_archive = $2 WHERE id = $1', [userId, req.body.on]);
+      return reply.send({ ok: true, on: req.body.on });
+    });
+
     app.get('/v1/me/videos', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;

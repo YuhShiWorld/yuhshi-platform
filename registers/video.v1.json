@@ -45,8 +45,8 @@
     60
    ],
    "minSeconds": 1,
-   "maxSeconds": 70,
-   "uploadMaxBytes": 33554432,
+   "maxSeconds": 300,
+   "uploadMaxBytes": 104857600,
    "aim": "human interest, stories and conversation",
    "wave": "W6",
    "story": {

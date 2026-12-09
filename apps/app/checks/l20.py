@@ -165,6 +165,13 @@ class FakeApi:
                 {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US'),
                  'turns': [{'by': 'them', 'step': 'share', 'words': None, 'card': None, 'at': '2026-12-01T08:00:00.000Z', 'removed': True}]},
             ]})
+        if path == '/v1/me/yarns/archive':
+            if self.setup == 'yarn-archive-empty':
+                return body(200, {'ok': True, 'on': False, 'items': []})
+            return body(200, {'ok': True, 'on': True, 'items': [
+                {'id': 'vid_Y9', 'format': 'yarns', 'title': 'Harmattan morning in Kano, the dust and the light', 'seconds': 58, 'postedAt': '2026-12-07T08:00:00.000Z'},
+                {'id': 'vid_Y8', 'format': 'yarns', 'title': None, 'seconds': 140, 'postedAt': '2026-12-05T18:00:00.000Z'},
+            ]})
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
@@ -176,7 +183,8 @@ class FakeApi:
                 ]}})
             return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
-                item('V2', 'Frevo dancers in Recife', ('Ana Souza', 'ana.souza'), 'BR'),
+                # A longer glint in 2 YuhBits, cut from a YuhGo (approved YuhGlint layout).
+                {**item('V2', 'Day of the Dead, explained to Wanjiru in Nairobi', ('Sofía Ramírez', 'sofia.r'), 'MX'), 'seconds': 150, 'bits': [{'start': 0, 'end': 90}, {'start': 90, 'end': 150}], 'source': {'kind': 'yuhgo', 'countries': ['MX', 'KE'], 'dropCode': 'm4x8wdzk'}},
                 item('V3', None, ('Priya', 'priya.k'), 'IN'),
             ]}})
         if path.startswith('/v1/videos/') and path.endswith('/still'):
@@ -412,6 +420,9 @@ STATES = [
     ('discover', '/discover', True, None),
     ('discover-set', '/discover', True, 'video-set'),
     ('discover-guide', '/discover', True, 'video-guide'),
+    ('discover-bits', '/discover', True, 'video-bits'),
+    ('yarn-archive', '/profile/yarns', True, None),
+    ('yarn-archive-empty', '/profile/yarns', True, 'yarn-archive-empty'),
     ('discover-hidden', '/discover', True, 'video-hidden'),
     # Discover opens on Drops (owner, 2026-12-08); the other video states are on Glints.
     ('discover-drops', '/discover', True, 'drops'),
@@ -477,7 +488,7 @@ STATES = [
     ('create-upload-edit', '/discover', True, 'create-upload-edit'),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
     ('discover-post-except', '/discover/post', True, 'post-except'),
-    ('discover-post-missing', '/discover/post', True, 'post-missing'),
+    ('discover-post-default', '/discover/post', True, 'post-default'),
     ('discover-post-music', '/discover/post', True, 'post-music'),
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
     ('discover-post-saveable', '/discover/post', True, 'post-saveable'),
@@ -1090,6 +1101,11 @@ def run():
                     page.get_by_test_id(setup).click()
                     page.get_by_test_id(setup + '-sheet').wait_for()
                     page.wait_for_timeout(600)
+                if setup == 'video-bits':
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.keyboard.press('ArrowDown')
+                    page.get_by_test_id('watch-vid_V2').wait_for()
+                    page.wait_for_timeout(700)
                 if setup == 'note-thread':
                     page.get_by_test_id('note-ntf_1').click()
                     page.get_by_test_id('notifications-thread').wait_for()
@@ -1193,7 +1209,7 @@ def run():
                 if setup == 'video-end':
                     page.get_by_test_id('tab-end-set').click()
                     page.get_by_test_id('video-end').wait_for()
-                if setup in ('post-chosen', 'post-missing', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):
+                if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
@@ -1258,9 +1274,8 @@ def run():
                     page.get_by_test_id('caption-second').get_by_role('radio').nth(1).click()
                     page.get_by_test_id('caption-second-0').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
-                if setup == 'post-missing':
-                    page.get_by_test_id('post-send').click()
-                    page.get_by_test_id('post-visibility-missing').scroll_into_view_if_needed()
+                if setup == 'post-default':
+                    page.get_by_test_id('post-default-note').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-cant':
                     page.get_by_test_id('attach-xch_2').click()

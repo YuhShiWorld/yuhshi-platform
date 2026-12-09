@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import reserved from '../../contracts/src/usernames.v1.reserved.json';
 import { exchanges, names, universal } from '../src/index';
 import licences from '../../../registers/licences.v1.json';
-import { dataEstimateMb, defaultQuality, formatsFor, lengthProblem, renditionFor, setEstimateMb, video, videoFormat } from '../src/video';
+import { dataEstimateMb, defaultQuality, formatsFor, lengthProblem, renditionFor, setEstimateMb, video, videoFormat, bitsFor } from '../src/video';
 
 const MB = 1024 * 1024;
 
@@ -11,11 +11,11 @@ describe('rule "video" (L28)', () => {
   it('keeps the three formats, their longest lengths and upload limits, matching the YuhShi lengths', () => {
     expect(video.formats.map((f) => [f.id, f.name, f.minSeconds, f.maxSeconds, f.uploadMaxBytes / MB])).toEqual([
       ['glints', 'YuhGlints', 5, 180, 80],
-      ['yarns', 'YuhYarns', 1, 70, 32],
+      ['yarns', 'YuhYarns', 1, 300, 100],
       ['lessons', 'YuhLessons', 1, 1800, 810],
     ]);
     // Corrected lengths (owner, 2026-12-08, built 2026-12-09): a YuhGlint up to 3 min (one video up to 105 s, then 2
-    // YuhBits); a YuhYarn a story up to 70 s (parts later); a Deep YuhShi fits the longest YuhGlint.
+    // YuhBits); a YuhYarn a story up to 70 s, longer in 60 s YuhBits up to 5 (built 2026-12-10); a Deep YuhShi fits the longest YuhGlint.
     const len = Object.fromEntries(exchanges.lengths.map((l) => [l.id, l.seconds]));
     expect(len.classic).toBeLessThanOrEqual(videoFormat('glints').maxSeconds);
     expect(len.deep).toBeLessThanOrEqual(videoFormat('glints').maxSeconds);
@@ -77,7 +77,7 @@ describe('rule "video" (L28)', () => {
     expect(lengthProblem('glints', 179.9)).toBeNull();
     expect(lengthProblem('yarns', 69.9)).toBeNull();
     expect(formatsFor(45)).toEqual(['glints', 'yarns', 'lessons']);
-    expect(formatsFor(120)).toEqual(['glints', 'lessons']);
+    expect(formatsFor(120)).toEqual(['glints', 'yarns', 'lessons']);
     expect(formatsFor(400)).toEqual(['lessons']);
     expect(formatsFor(2000)).toEqual([]);
   });
@@ -151,5 +151,16 @@ describe('captions and dual captions', () => {
     expect(video.sets.captionsOnByDefault).toBe(true);
     expect(video.captions.tracks).toBe(2);
     expect(video.captions.rule).toMatch(/Nothing is sent to an outside caption or translation service/);
+  });
+});
+
+describe('YuhBits (owner, 2026-12-08)', () => {
+  it('splits YuhGlints after 105 s into two and YuhYarns after 70 s into 60 s parts', () => {
+    expect(bitsFor('glints', 100)).toBeNull();
+    expect(bitsFor('glints', 150)).toEqual([{ start: 0, end: 90 }, { start: 90, end: 150 }]);
+    expect(bitsFor('glints', 110)).toEqual([{ start: 0, end: 90 }, { start: 90, end: 110 }]);
+    expect(bitsFor('glints', 100.2)).toBeNull();
+    expect(bitsFor('yarns', 70)).toBeNull();
+    expect(bitsFor('yarns', 150)?.map((b) => b.end)).toEqual([60, 120, 150]);
   });
 });

@@ -62,5 +62,6 @@ setInterval(() => void app.jobs.checkVideoPosts().catch((err) => app.log.error(e
 // Earlier versions of edited words are deleted after 30 days (editing and change rules, owner 2026-12-09).
 setInterval(() => void app.jobs.sweepVersions().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 setInterval(() => void app.jobs.sweepNotifications().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void app.jobs.sweepYarns().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 setInterval(() => void app.jobs.sweepNowEvidence().catch((err) => app.log.error(err)), 24 * 60 * 60 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

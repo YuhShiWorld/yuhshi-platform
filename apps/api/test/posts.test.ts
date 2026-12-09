@@ -459,4 +459,30 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     const ana = await member('ana@example.com', 'ana.souza');
     expect(await op(ana.sessionToken, 'video.visibility_changed', id, { visibility: 'only-me' })).toMatchObject({ state: 'failed', code: 'notFound' });
   });
+
+  it('Keep ups only: people who keep up with each other see it; one-way keep up does not (owner, 2026-12-08)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'connected' });
+    await app.jobs.checkVideoPosts();
+    const open = () => app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(kofi.sessionToken) });
+    await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, now())', [kofi.userId, ama.userId]);
+    expect((await open()).statusCode).toBe(404);
+    await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, now())', [ama.userId, kofi.userId]);
+    expect((await open()).statusCode).toBe(200);
+  });
+
+  it('YuhBits on longer videos, and a private YuhYarn archive that can be switched off (owner, 2026-12-08)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'connected' });
+    await app.jobs.checkVideoPosts();
+    expect((await myVideos(ama.sessionToken))[0]).toHaveProperty('bits', null);
+    await db.query("UPDATE video_posts SET format = 'yarns', seconds = 150, posted_at = $2 WHERE id = $1", [id, new Date(clock.getTime() - 25 * 3_600_000).toISOString()]);
+    expect((await myVideos(ama.sessionToken))[0]!.bits.map((b: { end: number }) => b.end)).toEqual([60, 120, 150]);
+    const archive = async () => (await app.inject({ url: '/v1/me/yarns/archive', headers: auth(ama.sessionToken) })).json();
+    expect((await archive()).items.map((x: { id: string }) => x.id)).toEqual([id]);
+    await app.inject({ method: 'PUT', url: '/v1/me/yarns/archive', headers: auth(ama.sessionToken), payload: { on: false } });
+    expect((await archive())).toMatchObject({ on: false, items: [] });
+    expect(await app.jobs.sweepYarns()).toEqual({ removed: 1 });
+  });
 });

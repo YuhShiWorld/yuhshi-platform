@@ -31,6 +31,7 @@ const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHo
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
 const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
+const YarnArchive = lazy(() => import('./YarnArchive').then((m) => ({ default: m.YarnArchive })));
 // YuhNow carries the call, so it loads only when opened.
 const Now = lazy(() => import('./Now').then((m) => ({ default: m.Now })));
 const Countries = lazy(() => import('./Countries').then((m) => ({ default: m.Countries })));
@@ -99,6 +100,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.safety.help': 'help.title',
   'settings.age-check': 'age.title',
   'settings.sign-out': 'signOut.title',
+  'profile.yarns': 'yarns.archiveScreen',
   'profile.names': 'names.title',
   'profile.username': 'username.title',
   'profile.picture': 'picture.title',
@@ -170,6 +172,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <AgeCheck />;
     case 'settings.sign-out':
       return <SignOut nav={nav} />;
+    case 'profile.yarns':
+      return <YarnArchive />;
     case 'profile.names':
       return <Names nav={nav} />;
     case 'profile.username':

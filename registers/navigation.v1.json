@@ -753,6 +753,25 @@
    "status": "live"
   },
   {
+   "id": "profile.yarns",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Your YuhYarns Archive"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/yarns"
+  },
+  {
    "id": "profile.names",
    "kind": "screen",
    "tab": "profile",
