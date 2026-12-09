@@ -1873,7 +1873,7 @@ export const en = {
   "video.defaultNote": "This post is Keep ups only. You can make it Public for this post, or make Public your default.",
   "video.makePublic": "Make this Public",
   "video.publicDefault": "Make Public my default",
-  "yarns.archiveScreen": "Your YuhYarns archive",
+  "yarns.archiveScreen": "Your YuhYarns Archive",
   "yarns.archiveRowHint": "Your stories after 24 hours. Only you.",
   "yarns.archiveIntro": "Your YuhYarns leave everyone else 24 hours after you post them. They stay here for you alone.",
   "yarns.archiveKeep": "Keep my YuhYarns here",
