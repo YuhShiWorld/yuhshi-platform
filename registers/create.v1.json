@@ -293,5 +293,159 @@
     "sampleShortSidePx": 64
    }
   }
+ },
+ "camera": {
+  "source": "＋ Create as a camera (owner, 2026-12-09: approved brief and all improvements; replaces the Start a sheet of coloured cards).",
+  "opensOn": "camera, full screen, immersive",
+  "modes": [
+   {
+    "id": "glints",
+    "label": "Glint",
+    "name": "YuhGlint",
+    "colour": "horizon",
+    "records": true,
+    "lengths": [
+     15,
+     30,
+     60,
+     90,
+     180
+    ],
+    "defaultLength": 90
+   },
+   {
+    "id": "yarns",
+    "label": "Yarn",
+    "name": "YuhYarn",
+    "colour": "connection",
+    "records": true,
+    "lengths": [
+     15,
+     30,
+     60
+    ],
+    "defaultLength": 60
+   },
+   {
+    "id": "yuhshi",
+    "label": "YuhShi",
+    "name": "YuhShi",
+    "colour": "brand",
+    "records": false
+   },
+   {
+    "id": "live",
+    "label": "Live",
+    "name": "Live",
+    "colour": "pulse",
+    "records": false
+   },
+   {
+    "id": "lessons",
+    "label": "Lesson",
+    "name": "YuhLesson",
+    "colour": "orbit",
+    "records": true,
+    "lengths": [
+     300,
+     600,
+     1800
+    ],
+    "defaultLength": 600,
+    "teachersOnly": true
+   }
+  ],
+  "firstMode": "yuhshi",
+  "remembers": "the mode used last, and each mode's own length",
+  "rail": [
+   "flip",
+   "timer",
+   "length",
+   "speed",
+   "enhance",
+   "more"
+  ],
+  "railWordsSeconds": 2.5,
+  "timerSeconds": [
+   0,
+   3,
+   10
+  ],
+  "speeds": [
+   1,
+   2,
+   0.5
+  ],
+  "more": [
+   "flash",
+   "grid",
+   "captions"
+  ],
+  "enhance": "light only; never beauty or face-changing filters",
+  "sound": "Add sound on Glint and Yarn only; licensed music only",
+  "record": "tap to start and stop, or hold to record while pressed; a ring fills as the length is used; clips with Undo clip and Next",
+  "clips": "each clip saved on the phone as it is recorded; Close with clips asks Keep this as a draft? Keep or Discard",
+  "status": "shown only when it matters: low space (amber, Free up space), offline, or Saved on your phone after a clip",
+  "lowSpaceSeconds": 120,
+  "prompts": [
+   "word",
+   "food",
+   "sound",
+   "morning",
+   "place",
+   "gesture",
+   "made"
+  ],
+  "upload": "one or several videos joined in order; Post as says what each format makes of the length, or why it doesn't fit; Trim to fit when nothing fits",
+  "live": {
+   "ways": [
+    {
+     "id": "live",
+     "people": "everyone",
+     "plan": "plus"
+    },
+    {
+     "id": "go",
+     "people": 1
+    },
+    {
+     "id": "group",
+     "people": 10
+    }
+   ],
+   "audiences": [
+    "public",
+    "keepups",
+    "private"
+   ],
+   "defaultAudience": "public",
+   "except": true,
+   "weakQuality": "360p",
+   "schedule": true,
+   "after": "Live for everyone works like YuhGo: when it ends it can be dropped as a YuhSet of YuhBits, and YuhGlints and YuhYarns can be cut from it (From a Live, linked back); anyone brought on screen says yes first and Remove Me works for them",
+   "calls": "people you keep up with, recent first; each says yes or no; Leave, Block and Report one tap away"
+  },
+  "yuhshi": {
+   "country": [
+    "any",
+    "choose"
+   ],
+   "topic": true,
+   "cameraOff": true,
+   "honestWait": true
+  },
+  "keys": {
+   "record": "Space",
+   "upload": "U",
+   "modes": "1 to 5",
+   "close": "Esc"
+  },
+  "never": [
+   "beauty filters",
+   "face-changing filters",
+   "fake counts",
+   "numbers on rising topics",
+   "anything that leaves YuhShi"
+  ]
  }
 }

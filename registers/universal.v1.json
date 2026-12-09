@@ -129,6 +129,10 @@
   {
    "id": "spelling",
    "rule": "The platform is written YuhShi (capital S) in every text people read and in every plan name: words in every language, registers, screens, emails, receipts, errors and plan names (YuhShi Lite, a YuhShi, YuhShis, YuhShi Day). The old spelling with a small s fails the build. Code names, package names, paths, file names, usernames, the domain yuhshi.com, the GitHub organisation YuhshiWorld and the Yuhshi-Request header are not text and keep their form. Owner, 2026-12-08. Test: packages/i18n/test/spelling.test.ts."
+  },
+  {
+   "id": "topics",
+   "rule": "YuhTopics are Title Case (Street Food); members may add their own, checked by Kind Words, and the same words in any capitalisation are one YuhTopic. Hashtags are always lower case (#streetfood), live in their own Hashtags field at the end of the form, and only where things are published (videos, posts, YuhMarket listings, events, lessons, courses), never in comments or messages. Rising YuhTopics are counted from different people (one person's many videos count once), never show numbers, positions or people, take countries in turn, and are protected against one person or fake accounts pushing a topic. Owner, 2026-12-09. Register: registers/topics.v1.json. Test: packages/registers/test/topics.test.ts."
   }
  ]
 }

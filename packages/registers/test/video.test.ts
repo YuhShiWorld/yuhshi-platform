@@ -10,14 +10,19 @@ const MB = 1024 * 1024;
 describe('rule "video" (L28)', () => {
   it('keeps the three formats, their longest lengths and upload limits, matching the YuhShi lengths', () => {
     expect(video.formats.map((f) => [f.id, f.name, f.minSeconds, f.maxSeconds, f.uploadMaxBytes / MB])).toEqual([
-      ['glints', 'YuhGlints', 5, 90, 40],
-      ['yarns', 'YuhYarns', 1, 180, 80],
-      ['lessons', 'YuhLessons', 1, 600, 270],
+      ['glints', 'YuhGlints', 5, 180, 80],
+      ['yarns', 'YuhYarns', 1, 70, 32],
+      ['lessons', 'YuhLessons', 1, 1800, 810],
     ]);
-    // A Classic YuhShi fits a Glint; a Deep YuhShi is the longest Yarn.
+    // Corrected lengths (owner, 2026-12-08, built 2026-12-09): a YuhGlint up to 3 min (one video up to 105 s, then 2
+    // YuhBits); a YuhYarn a story up to 70 s (parts later); a Deep YuhShi fits the longest YuhGlint.
     const len = Object.fromEntries(exchanges.lengths.map((l) => [l.id, l.seconds]));
     expect(len.classic).toBeLessThanOrEqual(videoFormat('glints').maxSeconds);
-    expect(len.deep).toBe(videoFormat('yarns').maxSeconds);
+    expect(len.deep).toBeLessThanOrEqual(videoFormat('glints').maxSeconds);
+    expect(videoFormat('glints').bits).toMatchObject({ singleUpToSeconds: 105, count: 2 });
+    expect(videoFormat('yarns').story).toMatchObject({ lifetimeHours: 24, singleUpToSeconds: 70, partSeconds: 60, maxParts: 5 });
+    expect(videoFormat('lessons').steps).toMatchObject({ oneLessonUnderSeconds: 600, stepMinSeconds: 300 });
+    expect(videoFormat('lessons').course).toMatchObject({ minLessons: 3, minLessonSeconds: 300 });
     expect(videoFormat('lessons').division).toBe('YuhLearn');
     for (const f of video.formats) expect(f.suggestedSeconds[1]).toBeLessThanOrEqual(f.maxSeconds);
     for (const g of video.lengthGuide) for (const f of g.formats) expect(g.seconds[1]).toBeLessThanOrEqual(videoFormat(f).maxSeconds);
@@ -68,11 +73,13 @@ describe('rule "video" (L28)', () => {
 
   it('checks lengths per format, with suggested lengths only as tips', () => {
     expect(lengthProblem('glints', 3)).toEqual({ reason: 'too-short', limit: 5 });
-    expect(lengthProblem('glints', 120)).toEqual({ reason: 'too-long', limit: 90 });
-    expect(lengthProblem('yarns', 179.9)).toBeNull();
+    expect(lengthProblem('glints', 200)).toEqual({ reason: 'too-long', limit: 180 });
+    expect(lengthProblem('glints', 179.9)).toBeNull();
+    expect(lengthProblem('yarns', 69.9)).toBeNull();
     expect(formatsFor(45)).toEqual(['glints', 'yarns', 'lessons']);
+    expect(formatsFor(120)).toEqual(['glints', 'lessons']);
     expect(formatsFor(400)).toEqual(['lessons']);
-    expect(formatsFor(700)).toEqual([]);
+    expect(formatsFor(2000)).toEqual([]);
   });
 
   it('keeps downloads inside the app without the mark, counts private and from 5, and history 90 days', () => {

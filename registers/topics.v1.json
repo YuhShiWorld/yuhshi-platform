@@ -1,0 +1,61 @@
+{
+ "version": 1,
+ "source": "＋ Create brief, owner decisions 7 and 8 (2026-12-09: \"Perfect work. I approve all improvements\"); replaces the 2026-12-08 \"no trending\" rule with rising YuhTopics without numbers.",
+ "topic": {
+  "name": "YuhTopic",
+  "plainWord": "Topic",
+  "choose": "Choose a YuhTopic",
+  "case": "Title Case: every word starts with a capital (Street Food, Traditional Music)",
+  "maxLength": 40,
+  "membersAdd": true,
+  "addCheck": "Kind Words",
+  "sameTopic": "the same words in any capitalisation and spacing count as one YuhTopic",
+  "addsHashtag": "choosing a YuhTopic adds its hashtag to the Hashtags field",
+  "starters": [
+   "Street Food",
+   "Traditional Music",
+   "Hometown",
+   "Language",
+   "Morning Rituals"
+  ]
+ },
+ "rising": {
+  "mark": "↗",
+  "markLabel": "Rising",
+  "basis": "how many different people chose the YuhTopic recently; one person's many videos count once",
+  "windowDays": 7,
+  "minPeople": 5,
+  "showsNumbers": false,
+  "ranksPeople": false,
+  "showsPosition": false,
+  "countriesTakeTurns": true,
+  "checks": [
+   "Kind Words",
+   "no harmful or hateful topics",
+   "one person or a ring of fake accounts can't push a topic: only established accounts count, and accounts that act together are counted once"
+  ]
+ },
+ "hashtags": {
+  "case": "lower",
+  "mark": "#",
+  "pattern": "^[\\p{Ll}\\p{Lo}\\p{M}\\p{N}_]{1,40}$",
+  "maxLength": 40,
+  "limit": null,
+  "limitNote": "no limit on how many (owner, 2026-12-08), within the field's own length",
+  "field": "every input that takes hashtags has its own Hashtags field at the end",
+  "inMainText": "typing # in the main text shows: Hashtags go in the Hashtags field below, with Move them",
+  "screenReaders": "a tag that comes from a YuhTopic is read as the YuhTopic's name (hashtag Street Food)",
+  "allowedIn": [
+   "videos",
+   "posts",
+   "market-listings",
+   "events",
+   "lessons",
+   "courses"
+  ],
+  "neverIn": [
+   "comments",
+   "messages"
+  ]
+ }
+}
