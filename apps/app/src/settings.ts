@@ -17,6 +17,8 @@ export interface Prefs {
   mediaOnWeak: boolean;
   /** Video data (L28): Balanced for anyone who has not chosen; Data Saver by choice (owner, 2026-12-03). */
   videoQuality: 'data-saver' | 'balanced' | 'high';
+  /** Who sees a new post at first (owner, 2026-12-08): Keep ups only unless the person makes Public the default. */
+  postAudience?: 'connected' | 'everyone';
   /** Download for later on mobile data too (off: downloads wait for Wi-Fi). */
   downloadsOnMobileData: boolean;
   /** Even volume: also bring sudden loud moments down while a video plays (on by default; the overall turn-down is always on). */

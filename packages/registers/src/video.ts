@@ -171,3 +171,24 @@ export function mayMention(m: { blocked: boolean; repliedTo: boolean; keepUpEith
   if (m.repliedTo && videoRegister.comments.mentions.replyException) return true;
   return m.keepUpEitherWay;
 }
+
+/**
+ * YuhBits (owner, 2026-12-08: "YuhBit everywhere"): the parts of one longer video, as times in it. A YuhGlint up to 105 s
+ * is one video; 106 to 180 s is 2 YuhBits (about 90 s, then at least 15 s). A YuhYarn up to 70 s is one story; longer
+ * is 60 s parts, up to 5. Null when the video is one part. Cuts move to a natural pause once the editor can find one.
+ */
+export function bitsFor(format: string, seconds: number): { start: number; end: number }[] | null {
+  const f = videoRegister.formats.find((x) => x.id === format) as unknown as { bits?: { singleUpToSeconds: number; firstAboutSeconds: number; lastAtLeastSeconds: number }; story?: { singleUpToSeconds: number; partSeconds: number; maxParts: number } } | undefined;
+  if (!f || !(seconds > 0)) return null;
+  if (f.bits) {
+    if (seconds <= f.bits.singleUpToSeconds + 0.5) return null;
+    const cut = Math.min(f.bits.firstAboutSeconds, seconds - f.bits.lastAtLeastSeconds);
+    return [{ start: 0, end: cut }, { start: cut, end: seconds }];
+  }
+  if (f.story) {
+    if (seconds <= f.story.singleUpToSeconds + 0.5) return null;
+    const n = Math.min(f.story.maxParts, Math.ceil(seconds / f.story.partSeconds - 1e-9));
+    return Array.from({ length: n }, (_, i) => ({ start: i * f.story!.partSeconds, end: i === n - 1 ? seconds : (i + 1) * f.story!.partSeconds }));
+  }
+  return null;
+}

@@ -37,7 +37,7 @@ describe('the camera', () => {
     expect(makes('lessons', 720, true)).toEqual({ kind: 'steps', n: 2, course: false });
     expect(makes('lessons', 1000, true)).toEqual({ kind: 'steps', n: 3, course: false });
     expect(postsNow(makes('glints', 150, false))).toBe(true);
-    expect(postsNow(makes('yarns', 200, false))).toBe(false);
+    expect(postsNow(makes('yarns', 200, false))).toBe(true);
   });
 
   it('fills the ring as the length is used, and warns when less than 2 minutes of space are left', () => {

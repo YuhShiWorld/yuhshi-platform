@@ -1005,6 +1005,13 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '037_yarn_archive',
+    sql: `
+      -- The private YuhYarn archive (owner, 2026-12-08): on by default; switched off, stories are deleted after 24 hours.
+      ALTER TABLE users ADD COLUMN yarn_archive boolean NOT NULL DEFAULT true;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

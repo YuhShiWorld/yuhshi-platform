@@ -24,7 +24,7 @@ import { rescanPhotos } from './modules/photos';
 import { caseTimers, casesModule } from './modules/cases';
 import { exchangesModule, expireExchanges, pairExchanges } from './modules/exchanges';
 import { checkVideos } from './modules/videos';
-import { checkVideoPosts, postsModule } from './modules/posts';
+import { checkVideoPosts, postsModule, sweepYarns } from './modules/posts';
 import { editsModule, sweepVersions } from './modules/edits';
 import { notificationsModule, sweepNotifications } from './modules/notifications';
 import { linksModule } from './modules/links';
@@ -49,6 +49,8 @@ export interface YuhshiJobs {
   sweepNotifications(): Promise<{ removed: number }>;
   /** YuhNow evidence past its keeping time is deleted unless a case holds it (daily). */
   sweepNowEvidence(): Promise<{ removed: number }>;
+  /** YuhYarns past 24 hours deleted for people with the archive switched off (hourly). */
+  sweepYarns(): Promise<{ removed: number }>;
 }
 
 declare module 'fastify' {
@@ -160,6 +162,6 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(notificationsModule(ctx));
   await app.register(linksModule(ctx));
   await app.register(nowModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx) } satisfies YuhshiJobs);
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx) } satisfies YuhshiJobs);
   return app;
 }
