@@ -329,7 +329,7 @@ export function Shell() {
           onSync={() => nav.open('settings.storage')}
           onQuickHide={() => setHidden(true)}
           onSearch={() => setJumping(true)}
-          onNotifications={id === 'notifications' ? undefined : () => nav.open('notifications')}
+          onNotifications={id === 'notifications' || id === 'settings.notifications' ? undefined : () => nav.open('notifications')}
           crumbs={stack.map((sid, i) => ({
             label: w.t(TITLE_KEYS[sid]!),
             ...(i < stack.length - 1

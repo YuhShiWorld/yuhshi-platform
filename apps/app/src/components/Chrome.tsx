@@ -149,6 +149,7 @@ export function TopBar({
   crumbs?: Crumb[] | undefined;
 }) {
   const unread = useUnread();
+  const roomForBell = useWindowDimensions().width >= 420;
   const { w } = useApp();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -199,7 +200,8 @@ export function TopBar({
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, flexShrink: 0 }}>
-            {onNotifications ? <Bell unread={unread > 0} onPress={onNotifications} /> : null}
+            {/* Narrow phones keep room for the title: the bell gives way there, and the Profile dot and row stay. */}
+            {onNotifications && roomForBell ? <Bell unread={unread > 0} onPress={onNotifications} /> : null}
             {onSearch ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
             {onSync ? <SyncPill onPress={onSync} /> : null}
             {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
