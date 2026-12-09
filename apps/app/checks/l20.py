@@ -466,6 +466,7 @@ STATES = [
     ('create-live-offline', '/discover', True, 'create-live-offline'),
     ('create-live-people', '/discover', True, 'create-live-people'),
     ('create-live-now', '/discover', True, 'create-live-now'),
+    ('create-live-pub', '/discover', True, 'create-live-pub'),
     ('create-upload', '/discover', True, 'create-upload'),
     ('create-upload-multi', '/discover', True, 'create-upload-multi'),
     ('create-upload-steps', '/discover', True, 'create-upload-steps'),
@@ -1002,6 +1003,9 @@ def run():
                         page.wait_for_timeout(200)
                     if setup == 'create-low-space':
                         page.get_by_test_id('create-status-space').wait_for()
+                    if setup in ('create-live-audience', 'create-live-pub'):
+                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(1).click()
+                        page.wait_for_timeout(200)
                     if setup == 'create-live-audience':
                         page.get_by_test_id('create-live-audience').get_by_role('radio').nth(2).click()
                         page.get_by_test_id('create-live-schedule').click()

@@ -921,7 +921,8 @@ function ModeStrip({ mode, onMode, compact, disabled }: { mode: ModeId; onMode: 
             testID={`create-mode-${m.id}`}
             style={{ minHeight: touchTarget.min, justifyContent: 'center', alignItems: 'center', gap: space.xxs }}
           >
-            <Text variant="label.control" color={cinema.ink} style={[{ fontWeight: on ? '700' : '500', opacity: on ? 1 : 0.85 }, parts.rail.textShadow]}>{m.label}</Text>
+            {/* YuhShi, the main thing, in slightly bolder and larger words (owner, 2026-12-09); never a button shape. */}
+            <Text variant={m.id === 'yuhshi' ? 'body.primary' : 'label.control'} color={cinema.ink} style={[{ fontWeight: on || m.id === 'yuhshi' ? '700' : '500', opacity: on || m.id === 'yuhshi' ? 1 : 0.85 }, parts.rail.textShadow]}>{m.label}</Text>
             <View style={{ width: space.xs, height: space.xs, borderRadius: radius.full, backgroundColor: on ? colors[MODE_COLOUR[m.id]].bright : 'transparent' }} />
           </Pressable>
         );
@@ -1027,7 +1028,7 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
 function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: () => void; offline: boolean }) {
   const { w, snap } = useApp();
   const cinema = useCinema();
-  const [way, setWay] = useState<Way>('live');
+  const [way, setWay] = useState<Way>('now');
   const [audience, setAudience] = useState<Audience>(C.live.defaultAudience as Audience);
   const [except, setExcept] = useState<string[]>([]);
   const [locked, setLocked] = useState<string | null>(null);
