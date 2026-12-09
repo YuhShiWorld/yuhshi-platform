@@ -335,8 +335,8 @@
    },
    {
     "id": "live",
-    "label": "YuhPub",
-    "name": "YuhPub",
+    "label": "Live",
+    "name": "Live",
     "colour": "pulse",
     "records": false
    },

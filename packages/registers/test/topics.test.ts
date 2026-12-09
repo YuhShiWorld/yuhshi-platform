@@ -54,7 +54,7 @@ describe('rule "topics"', () => {
 describe('＋ Create camera (owner, 2026-12-09)', () => {
   const cam = create.camera;
   it('has the modes in the decided order, opening on YuhShi the first time', () => {
-    expect(cam.modes.map((m) => m.label)).toEqual(['Glint', 'Yarn', 'YuhShi', 'YuhPub', 'Lesson']);
+    expect(cam.modes.map((m) => m.label)).toEqual(['Glint', 'Yarn', 'YuhShi', 'Live', 'Lesson']);
     expect(cam.firstMode).toBe('yuhshi');
     expect(cam.modes[2]!.id).toBe('yuhshi');
   });
