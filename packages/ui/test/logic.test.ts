@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { darkTheme, lightTheme, contrastRatio, touchTarget } from '@yuhshi/tokens';
 import { iconNames } from '@yuhshi/icons';
 import {
-  buttonColors, buttonContrast, buttonHeight, initials, onHue, resolveScheme, syncSpecs, toneTextColor,
+  buttonColors, buttonContrast, buttonHeight, hueFill, initials, onHue, resolveScheme, syncSpecs, toneTextColor,
   type ButtonVariant, type SyncState,
 } from '../src';
 
@@ -52,7 +52,8 @@ describe('avatars and personal hue', () => {
   });
   it('text on any brand hue is readable', () => {
     for (const hue of ['#5141D7', '#20C6B2', '#FF705E', '#F5B942', '#4389F5', '#25283A']) {
-      expect(contrastRatio(onHue(hue), hue)).toBeGreaterThanOrEqual(4.5);
+      expect(onHue(hue)).toBe('#FFFFFF');
+      expect(contrastRatio(onHue(hue), hueFill(hue))).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

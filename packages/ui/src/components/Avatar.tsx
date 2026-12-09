@@ -1,7 +1,7 @@
 import { Image, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { brand, radius } from '@yuhshi/tokens';
-import { initials, onHue } from '../logic';
+import { hueFill, initials, onHue } from '../logic';
 import { avatarSvg, type AvatarSpec } from '../avatar-art';
 import { Text } from './Text';
 
@@ -42,7 +42,7 @@ export function Avatar({ name, hue = brand.spirit, size = 40, picture, lite = fa
       accessible
       accessibilityRole="image"
       accessibilityLabel={name}
-      style={{ ...frame, backgroundColor: hue, alignItems: 'center', justifyContent: 'center' }}
+      style={{ ...frame, backgroundColor: hueFill(hue), alignItems: 'center', justifyContent: 'center' }}
     >
       <Text variant={variantFor[size]} color={onHue(hue)} accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1}>
         {initials(name)}

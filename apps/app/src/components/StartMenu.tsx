@@ -4,10 +4,10 @@
  * short line. Cards that are not open to everyone carry an honest tag and say how to unlock them, never a dead end.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, View } from 'react-native';
+import { Animated, PixelRatio, Platform, Pressable, View } from 'react-native';
 import { videoFormat } from '@yuhshi/registers/video';
 import { brand, gradients, motion, neutral, parts, space, toCssGradient } from '@yuhshi/tokens';
-import { Banner, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Icon, Text, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
 import { AppSheet } from './AppSheet';
@@ -35,16 +35,19 @@ export function StartMenu({ open, onClose, onStart, last }: { open: boolean; onC
     buzz();
     Animated.stagger(reduced ? 0 : 45, rise.map((v) => Animated.timing(v, { toValue: 1, duration: reduced ? motion.panel : motion.screen, useNativeDriver: Platform.OS !== 'web' }))).start();
   }, [open, reduced, rise]);
+  const { compact, cardPadding } = useSpacing();
+  const single = compact || PixelRatio.getFontScale() > 1.3;
   const max = (f: 'glints' | 'yarns' | 'lessons') => videoFormat(f).maxSeconds;
   // YuhLessons are made by teachers in YuhLearn, which is not built yet (L28).
   const lessonsOpen = false;
+  // White words on colour (owner, 2026-12-09): each card is its colour's card shade, its words large and bold.
   type Card = { id: StartChoice; name: string; line: string; icon: IconName; fill: string; onFill: string; tag?: string };
   const cards: Card[] = [
     { id: 'yuhshi', name: 'YuhShi', line: w.t('start.yuhshi.line'), icon: 'exchange', fill: brand.spirit, onFill: neutral.white },
-    { id: 'go', name: 'YuhGo', line: w.t('start.go.line'), icon: 'live', fill: colors.pulse.fill, onFill: colors.pulse.onFill, tag: w.t('start.tag.plus') },
-    { id: 'glints', name: 'YuhGlint', line: lengthLine(w, max('glints')), icon: 'sunrise', fill: colors.horizon.fill, onFill: colors.horizon.onFill },
-    { id: 'yarns', name: 'YuhYarn', line: lengthLine(w, max('yarns')), icon: 'video', fill: colors.connection.fill, onFill: colors.connection.onFill },
-    { id: 'lessons', name: 'YuhLesson', line: lengthLine(w, max('lessons')), icon: 'learn', fill: colors.orbit.fill, onFill: colors.orbit.onFill, ...(lessonsOpen ? {} : { tag: w.t('start.tag.teachers') }) },
+    { id: 'go', name: 'YuhGo', line: w.t('start.go.line'), icon: 'live', fill: colors.pulse.cardFill, onFill: colors.pulse.onFill, tag: w.t('start.tag.plus') },
+    { id: 'glints', name: 'YuhGlint', line: lengthLine(w, max('glints')), icon: 'sunrise', fill: colors.horizon.cardFill, onFill: colors.horizon.onFill },
+    { id: 'yarns', name: 'YuhYarn', line: lengthLine(w, max('yarns')), icon: 'video', fill: colors.connection.cardFill, onFill: colors.connection.onFill },
+    { id: 'lessons', name: 'YuhLesson', line: lengthLine(w, max('lessons')), icon: 'learn', fill: colors.orbit.cardFill, onFill: colors.orbit.onFill, ...(lessonsOpen ? {} : { tag: w.t('start.tag.teachers') }) },
   ];
   const choose = (c: Card) => {
     if (c.id === 'go' || (c.id === 'lessons' && !lessonsOpen)) return setLocked(c.id === 'go' ? 'go' : 'lessons');
@@ -55,7 +58,8 @@ export function StartMenu({ open, onClose, onStart, last }: { open: boolean; onC
       key={c.id}
       style={{
         flexGrow: 1,
-        flexBasis: hero ? '100%' : parts.start.tileMinHeight + space.lg,
+        // Two to a row, one on small screens and with large text, so the large white words always have room.
+        flexBasis: hero || single ? '100%' : '40%',
         opacity: rise[k],
         transform: reduced ? [] : [{ translateY: rise[k]!.interpolate({ inputRange: [0, 1], outputRange: [space.xl, 0] }) }],
       }}
@@ -69,7 +73,7 @@ export function StartMenu({ open, onClose, onStart, last }: { open: boolean; onC
           {
             minHeight: hero ? parts.start.heroMinHeight : parts.start.tileMinHeight,
             borderRadius: parts.start.tileRadius,
-            padding: space.lg,
+            padding: cardPadding ?? space.lg,
             gap: space.xs,
             justifyContent: 'space-between',
             backgroundColor: c.fill,
@@ -89,9 +93,14 @@ export function StartMenu({ open, onClose, onStart, last }: { open: boolean; onC
           ) : null}
         </View>
         <View style={{ gap: space.xxs }}>
-          <Text variant={hero ? 'heading.section' : 'heading.card'} color={c.onFill}>{c.name}</Text>
-          <Text variant="body.secondary" color={c.onFill}>{c.line}</Text>
-          {last === c.id ? <Text variant="meta.footnote" color={c.onFill}>{w.t('start.last')}</Text> : null}
+          <Text variant="heading.section" color={c.onFill}>{c.name}</Text>
+          <Text variant="heading.card" bold color={c.onFill}>{c.line}</Text>
+          {last === c.id ? (
+            // Small words never sit on a colour: "Last used" is a white pill, like the tags.
+            <View style={{ alignSelf: 'flex-start', borderRadius: parts.start.tagRadius, paddingHorizontal: space.sm, paddingVertical: space.xxs, backgroundColor: colors.background.card }}>
+              <Text variant="label.control" color={colors.text.primary}>{w.t('start.last')}</Text>
+            </View>
+          ) : null}
         </View>
       </Pressable>
     </Animated.View>

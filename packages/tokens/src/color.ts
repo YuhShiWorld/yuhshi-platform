@@ -166,4 +166,25 @@ export const textSafe = {
   },
 } as const;
 
+/**
+ * White words on colour (owner, 2026-12-09: "text stays white on coloured background"; then "medium shades, plain
+ * white", agreed). Each brand colour keeps its bright official hex for dots, rings, icons, borders and illustrations
+ * (no words on it). Where white words sit on a colour, the colour goes one step deeper, no further than needed:
+ * - `card`: large bold words only (24 px, or 19 px and bold): white passes 3:1 (WCAG large text).
+ * - `button`: any words, buttons included: white passes 4.5:1.
+ * Coral has no button shade on purpose: deep enough for small words it turns alarm red, so coral carries large bold
+ * words only. Blue and light indigo already pass 3:1 at their bright hex.
+ */
+export const onColour = {
+  spirit: { card: '#5141D7', button: '#5141D7' },
+  lightIndigo: { card: '#8577FF', button: '#6A58FF' },
+  human: { card: '#17A493', button: '#128275' },
+  pulse: { card: '#FF5742', button: null },
+  horizon: { card: '#C48406', button: '#9C6904' },
+  orbit: { card: '#4389F5', button: '#126CF8' },
+  success: { card: '#12A749', button: '#0F863B' },
+  warning: { card: '#C28510', button: '#9D6B0D' },
+  info: { card: '#4389F5', button: '#126CF8' },
+} as const;
+
 export type Hex = `#${string}`;
