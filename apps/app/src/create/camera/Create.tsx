@@ -261,6 +261,8 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     let t = type;
     let s = seconds;
     if (files.length === 1 && files[0]!.type === 'video/mp4' && videoEditorAvailable()) {
+      // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
+      setSheet(null);
       const edited = await editVideo(files[0]!, speed !== 1 ? { speed } : undefined);
       setBusy(false);
       if (!edited) return;
