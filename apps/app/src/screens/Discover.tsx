@@ -1242,7 +1242,8 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
                 </View>
               ) : (
                 <Text variant="body.primary">
-                  {c.words}
+                  {/* Isolated, so words in another direction never pull the Edited label across them. */}
+                  {`\u2068${c.words}\u2069`}
                   {c.edited ? <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('edits.editedSpoken')}>{` · ${w.t('edits.edited')}`}</Text> : null}
                 </Text>
               )}
