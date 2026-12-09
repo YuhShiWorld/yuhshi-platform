@@ -102,7 +102,10 @@ class FakeApi:
         if not self.signed_in:
             return body(401, {'ok': False, 'code': 'unauthenticated', 'message': 'Please sign in to continue.'})
         if path == '/v1/me':
-            return body(200, {'ok': True, 'userId': USER, 'username': None if self.signup else 'ama.mensah', 'displayName': None if self.signup else 'Ama Mensah', 'namesSet': not self.signup, 'ageChecked': self.age == 'done', 'country': None if self.picture == 'no-country' else 'NG', 'signupComplete': not self.signup})
+            return body(200, {'ok': True, 'userId': USER, 'username': None if self.signup else 'ama.mensah', 'displayName': None if self.signup else 'Ama Mensah', 'namesSet': not self.signup, 'ageChecked': self.age == 'done', 'country': None if self.picture == 'no-country' else 'NG', 'signupComplete': not self.signup,
+                'displayNameScript': None if self.signup else 'أما منصة', 'pronunciation': not self.signup,
+                # Editing and change rules (owner, 2026-12-09): the next allowed changes and a username undo still open.
+                'changes': {'displayNameNext': '2026-12-14', 'usernameNext': '2027-01-06', 'usernameFree': False, 'usernameUndo': {'from': 'ama.serwaa', 'until': '2026-12-10T12:00:00.000Z'}, 'countryNext': '2027-03-01'}})
         if path == '/v1/me/security':
             full = self.security == 'full'
             return body(200, {'ok': True, 'email': {'masked': 'a***@e***.com'}, 'phone': {'last2': '78'} if full else None, 'password': {'set': full, 'setAt': '2026-11-30T10:00:00.000Z' if full else None},
@@ -181,8 +184,8 @@ class FakeApi:
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
             return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'comments': [
-                {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False},
-                {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True},
+                {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'mine': False, 'edited': True},
+                {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG', 'nameScript': 'أما منصة'}, 'mine': True, 'editSeconds': 600, 'editsLeft': 4},
             ]})
         if path == '/v1/videos/available':
             return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
@@ -192,9 +195,15 @@ class FakeApi:
             mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions'), 'captions': CAPTIONS if i == '2' else None, 'saveable': i == '2'}
             return body(200, {'ok': True, 'items': [
                 mine('1', 'submitted', 'person', 'Akwaaba: how we welcome guests'),
-                {**mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'), 'creator': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'GH'}, 'totals': {'reactions': 14, 'comments': 1240, 'shares': None, 'saves': 7}},
+                {**mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'), 'creator': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'GH'}, 'totals': {'reactions': 14, 'comments': 1240, 'shares': None, 'saves': 7},
+                 'description': 'Ripe plantain, ginger and pepper, fried until the edges go dark.', 'topic': 'Street Food', 'hashtags': ['kelewele', 'kumasi', 'fridaynight'], 'translations': {'fr': {'title': 'Kelewele un vendredi soir avec mes cousins à Kumasi', 'description': None, 'by': 'creator'}}},
                 mine('3', 'requires-attention', 'removed', None, visibility='connected'),
                 mine('4', 'submitted', 'checking', None, visibility='only-me'),
+            ]})
+        if path.startswith('/v1/me/videos/') and path.endswith('/versions'):
+            return body(200, {'ok': True, 'versions': [
+                {'id': 'wv_2', 'savedAt': '2026-12-08T18:30:00.000Z', 'words': {'title': 'Kelewele with my cousins', 'description': None, 'topic': 'Street Food', 'hashtags': ['kelewele']}},
+                {'id': 'wv_1', 'savedAt': '2026-12-02T08:00:00.000Z', 'words': {'title': 'Friday night kelewele in Kumasi, the way my auntie taught us', 'description': None, 'topic': None, 'hashtags': []}},
             ]})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
@@ -336,7 +345,9 @@ STATES = [
     ('offline', '/discover', True, 'offline'),
     ('not-found', '/nowhere', True, None),
     ('names', '/profile/names', True, None),
+    ('names-pronunciation', '/profile/names', True, 'names-bottom'),
     ('username-taken', '/profile/username', True, 'username'),
+    ('username-undo', '/profile/username', True, None),
     ('quick-hide', '/world', True, 'quick-hide'),
     ('settings-footer', '/settings', True, 'scroll-end'),
     ('safety', '/settings/safety', True, None),
@@ -385,6 +396,8 @@ STATES = [
     ('keepups', '/keepups', True, None),
     ('keepups-new', '/keepups', True, 'home-new'),
     ('discover-comments', '/discover', True, 'video-comments'),
+    ('discover-comment-edit', '/discover', True, 'comment-edit'),
+    ('discover-comment-undo', '/discover', True, 'comment-undo'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     ('discover-more', '/discover', True, 'video-more'),
@@ -437,6 +450,11 @@ STATES = [
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
+    ('discover-mine-words', '/discover/mine', True, 'mine-words'),
+    ('discover-mine-versions', '/discover/mine', True, 'mine-versions'),
+    ('discover-mine-translations', '/discover/mine', True, 'mine-translations'),
+    ('discover-mine-choose', '/discover/mine', True, 'mine-choose'),
+    ('discover-mine-bulk', '/discover/mine', True, 'mine-bulk'),
     ('discover-mine', '/discover/mine', True, None),
     ('discover-mine-end', '/discover/mine', True, 'scroll-end'),
     ('settings-video', '/settings/video', True, None),
@@ -965,11 +983,47 @@ def run():
                 if setup == 'video-captions':
                     page.get_by_test_id('video-captions').wait_for()
                     page.wait_for_timeout(300)
-                if setup in ('mine-captions', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage'):
+                if setup in ('mine-captions', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations'):
                     page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-manage-vid_M2').click()
                     page.get_by_test_id('mine-sheet-vid_M2').wait_for()
                     page.wait_for_timeout(500)
+                if setup in ('mine-words', 'mine-versions', 'mine-translations'):
+                    page.get_by_test_id('mine-edit-words-vid_M2').click()
+                    page.get_by_test_id('mine-title-vid_M2').wait_for()
+                    page.wait_for_timeout(400)
+                if setup == 'mine-versions':
+                    page.get_by_test_id('mine-words-tabs-vid_M2-earlier').click()
+                    page.get_by_test_id('version-wv_2').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'mine-translations':
+                    page.get_by_test_id('mine-words-tabs-vid_M2-translations').click()
+                    page.get_by_test_id('mine-translation-title-vid_M2').wait_for()
+                    page.wait_for_timeout(300)
+                if setup in ('mine-choose', 'mine-bulk'):
+                    page.get_by_test_id('mine-choose').click()
+                    page.get_by_test_id('mine-pick-vid_M2').click()
+                    page.get_by_test_id('mine-pick-vid_M1').click()
+                    page.wait_for_timeout(300)
+                if setup == 'mine-bulk':
+                    page.get_by_test_id('mine-bulk').click()
+                    page.get_by_test_id('bulk-apply').wait_for()
+                    page.wait_for_timeout(500)
+                if setup == 'names-bottom':
+                    page.get_by_test_id('pronunciation').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup in ('comment-edit', 'comment-undo'):
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-edit-cmt_2').wait_for()
+                if setup == 'comment-edit':
+                    page.get_by_test_id('comment-edit-cmt_2').click()
+                    page.get_by_test_id('comment-edit-words-cmt_2').scroll_into_view_if_needed()
+                    page.wait_for_timeout(400)
+                if setup == 'comment-undo':
+                    page.get_by_test_id('comment-words-vid_V1').fill('Jollof or waakye tonight?')
+                    page.get_by_test_id('comment-send-vid_V1').click()
+                    page.get_by_test_id('comment-undo-vid_V1-undo').scroll_into_view_if_needed()
+                    page.wait_for_timeout(400)
                 if setup == 'mine-captions':
                     page.get_by_test_id('mine-captions-vid_M2').click()
                     page.get_by_test_id('caption-line-0').wait_for()

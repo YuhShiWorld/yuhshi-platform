@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { borderWidth, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
+import { borderWidth, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
 import { Text } from './Text';
@@ -17,11 +17,14 @@ export interface RowProps {
   /** Extra content on the trailing side, e.g. a status. */
   trailing?: ReactNode;
   accessibilityHint?: string;
+  /** A row you tick (choosing several): read as a checkbox, with a tick in place of the arrow. */
+  checked?: boolean;
   testID?: string;
 }
 
 /** A list row for settings and lists: whole row is the touch target (≥ 48), with words never cut off. */
-export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, testID }: RowProps) {
+export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, checked, testID }: RowProps) {
+  const ticking = checked !== undefined;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
   const body = (
@@ -34,11 +37,17 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
           <Text variant="body.primary">{title}</Text>
           {detail ? <Text variant="body.secondary" tone="secondary">{detail}</Text> : null}
         </View>
-        {onPress && !trailing ? <Icon name="forward" size={iconSize.sm} color={colors.text.muted} /> : null}
+        {ticking ? (
+          <View style={{ width: iconSize.md, height: iconSize.md, borderRadius: radius.sm, borderWidth: borderWidth.control, borderColor: checked ? colors.brand.fill : colors.border.control, backgroundColor: checked ? colors.brand.fill : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            {checked ? <Icon name="check" size={iconSize.sm} color={colors.brand.onFill} /> : null}
+          </View>
+        ) : onPress && !trailing ? (
+          <Icon name="forward" size={iconSize.sm} color={colors.text.muted} />
+        ) : null}
       </View>
       {/* Never wider than the row: a pair of buttons wraps inside it on narrow screens and at large text. */}
       {trailing ? <View style={{ maxWidth: '100%', flexShrink: 1 }}>{trailing}</View> : null}
-      {onPress && trailing ? <Icon name="forward" size={iconSize.sm} color={colors.text.muted} /> : null}
+      {onPress && trailing && !ticking ? <Icon name="forward" size={iconSize.sm} color={colors.text.muted} /> : null}
     </>
   );
   const style = {
@@ -55,7 +64,8 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
   if (!onPress) return <View testID={testID} style={style}>{body}</View>;
   return (
     <Pressable
-      accessibilityRole="link"
+      accessibilityRole={ticking ? 'checkbox' : 'link'}
+      {...(ticking ? { accessibilityState: { checked }, 'aria-checked': checked } : {})}
       accessibilityLabel={detail ? `${title}. ${detail}` : title}
       accessibilityHint={accessibilityHint}
       onPress={onPress}

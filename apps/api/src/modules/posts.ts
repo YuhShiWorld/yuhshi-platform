@@ -5,6 +5,7 @@ import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/pr
 import { labelsForText } from '@yuhshi/scan';
 import { safety } from '@yuhshi/registers';
 import { platformById } from '@yuhshi/registers/platforms';
+import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEdited } from '@yuhshi/registers/edits';
 import { hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { captionWords, cleanCaptions, lengthProblem, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
@@ -364,15 +365,40 @@ function ownerStatus(v: Post): { status: string; stage: 'checking' | 'person' | 
   return { status, stage };
 }
 
-type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };
-async function people(db: Db, ids: string[]): Promise<Map<string, Person>> {
+type Person = { userId: string; username: string | null; displayName: string | null; country: string | null; nameScript?: string | null; changedName?: boolean; previousUsername?: string | null; pronunciation?: boolean };
+/** People as others see them, with Changed recently (owner, 2026-12-09, edits register) and the name in their own script. */
+export async function people(db: Db, ids: string[], now: Date = new Date()): Promise<Map<string, Person>> {
   const rows = ids.length
-    ? await db.query<{ id: string; display_name: string | null; country: string | null; name: string | null }>(
-        "SELECT u.id, u.display_name, u.country, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = ANY($1)",
+    ? await db.query<{ id: string; display_name: string | null; country: string | null; name: string | null; display_name_script: string | null; display_name_changed_at: string | Date | null; username_changed_at: string | Date | null; username_before: string | null; pronunciation_key: string | null }>(
+        "SELECT u.id, u.display_name, u.country, n.name, u.display_name_script, u.display_name_changed_at, u.username_changed_at, u.username_before, u.pronunciation_key FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = ANY($1)",
         [ids],
       )
     : [];
-  return new Map(rows.map((r) => [r.id, { userId: r.id, username: r.name, displayName: r.display_name, country: r.country }]));
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        userId: r.id,
+        username: r.name,
+        displayName: r.display_name,
+        country: r.country,
+        nameScript: r.display_name_script,
+        changedName: changedRecently(r.display_name_changed_at ? iso(r.display_name_changed_at) : null, EDITS.names.changedNameRecentlyDays, now),
+        previousUsername: r.username_before && changedRecently(r.username_changed_at ? iso(r.username_changed_at) : null, EDITS.names.changedUsernameRecentlyDays, now) ? r.username_before : null,
+        pronunciation: Boolean(r.pronunciation_key),
+      },
+    ]),
+  );
+}
+
+/** Creators' own translations (owner, 2026-12-09): { videoId: { lang: { title, description, by: 'creator' } } }. */
+async function translationsFor(db: Db, ids: string[]): Promise<Map<string, Record<string, { title: string | null; description: string | null; by: 'creator' }>>> {
+  const out = new Map<string, Record<string, { title: string | null; description: string | null; by: 'creator' }>>();
+  if (!ids.length) return out;
+  for (const r of await db.query<{ video_id: string; lang: string; title: string | null; description: string | null }>('SELECT video_id, lang, title, description FROM video_translations WHERE video_id = ANY($1)', [ids])) {
+    out.set(r.video_id, { ...(out.get(r.video_id) ?? {}), [r.lang]: { title: r.title, description: r.description, by: 'creator' } });
+  }
+  return out;
 }
 
 function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean }) {
@@ -629,17 +655,19 @@ export function postsModule(ctx: AppContext) {
           }
         }
       }
-      const who = await people(ctx.db, [...new Set(picked.map((v) => v.owner_id))]);
+      const who = await people(ctx.db, [...new Set(picked.map((v) => v.owner_id))], ctx.now());
       const reactions = new Map((await ctx.db.query<{ video_id: string; kind: string }>('SELECT video_id, kind FROM video_reactions WHERE user_id = $1 AND video_id = ANY($2)', [userId, picked.map((v) => v.id)])).map((r) => [r.video_id, r.kind]));
       const keeping = new Set((await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [userId])).map((r) => r.creator_id));
       const countries = new Set(picked.map((v) => v.country)).size;
+      // Creators' own translations of the title and description, per language (marked as the creator's).
+      const translations = await translationsFor(ctx.db, picked.map((v) => v.id));
       return reply.send({
         ok: true,
         set: {
           format,
           kind,
           size,
-          items: picked.map((v) => item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) })),
+          items: picked.map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {} })),
           countries,
           // Honest when there isn't a full set: never padded with videos already seen.
           complete: picked.length >= size,
@@ -698,7 +726,7 @@ export function postsModule(ctx: AppContext) {
       );
       const visible = [];
       for (const r of rows) if (await maySee(ctx.db, userId, r)) visible.push(r);
-      const who = await people(ctx.db, [...new Set(visible.map((v) => v.owner_id))]);
+      const who = await people(ctx.db, [...new Set(visible.map((v) => v.owner_id))], ctx.now());
       return reply.send({ ok: true, paused, days: video.history.days, items: visible.map((v) => ({ ...item(v, who.get(v.owner_id)), seenAt: iso(v.seen_at) })) });
     });
     app.post<{ Body: { paused?: unknown } }>('/v1/me/video-history', async (req, reply) => {
@@ -725,7 +753,7 @@ export function postsModule(ctx: AppContext) {
       const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE owner_id = $1 AND status = 'posted' AND ($2::text IS NULL OR format = $2) ORDER BY posted_at DESC LIMIT 100", [owner, format]);
       const visible = [];
       for (const r of rows) if (await maySee(ctx.db, userId, r)) visible.push(r);
-      const who = await people(ctx.db, [owner]);
+      const who = await people(ctx.db, [owner], ctx.now());
       const keepingUp = (await ctx.db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [userId, owner])).length > 0;
       return reply.send({ ok: true, creator: who.get(owner) ?? null, keepingUp, items: visible.map((v) => item(v, who.get(owner))) });
     });
@@ -738,7 +766,8 @@ export function postsModule(ctx: AppContext) {
       const ids = rows.map((r) => r.id);
       const reacts = await ctx.db.query<{ video_id: string; kind: string; n: number }>('SELECT video_id, kind, count(*)::int AS n FROM video_reactions WHERE video_id = ANY($1) GROUP BY video_id, kind', [ids]);
       const waiting = new Map((await ctx.db.query<{ video_id: string; n: number }>("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'waiting' GROUP BY video_id", [ids])).map((r) => [r.video_id, r.n]));
-      const me = await people(ctx.db, [userId]);
+      const me = await people(ctx.db, [userId], ctx.now());
+      const translations = await translationsFor(ctx.db, ids);
       // Creator-only totals under the viewer's icons (owner, 2026-12-08): each from 5, never who, never shown to others.
       const countBy = async (sql: string) => new Map((await ctx.db.query<{ video_id: string; n: number }>(sql, [ids])).map((r) => [r.video_id, r.n]));
       const shown = await countBy("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'shown' GROUP BY video_id");
@@ -752,6 +781,7 @@ export function postsModule(ctx: AppContext) {
           const total = mine.reduce((n, r) => n + r.n, 0);
           return {
             ...item(v, me.get(userId)),
+            translations: translations.get(v.id) ?? {},
             visibility: v.visibility,
             holdComments: v.hold_comments,
             ...ownerStatus(v),
@@ -811,27 +841,67 @@ export function postsModule(ctx: AppContext) {
       const v = await postFor(ctx.db, req.params.id);
       if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
       const owner = v.owner_id === userId;
-      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date }>(
+      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null }>(
         `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status = 'shown' OR $3 OR c.user_id = $2)
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $2))
          ORDER BY c.at LIMIT 500`,
         [v.id, userId, owner],
       );
-      const who = await people(ctx.db, [...new Set(rows.map((r) => r.user_id))]);
+      const now = ctx.now();
+      // Seen by someone other than its writer: from now on, an edit shows Edited (owner, 2026-12-09, improvement 2).
+      const unseen = rows.filter((c) => c.user_id !== userId && !c.first_seen_at).map((c) => c.id);
+      if (unseen.length) await ctx.db.query('UPDATE video_comments SET first_seen_at = $2 WHERE id = ANY($1) AND first_seen_at IS NULL', [unseen, now.toISOString()]);
+      const who = await people(ctx.db, [...new Set(rows.map((r) => r.user_id))], now);
       return reply.send({
         ok: true,
         setting: v.comments,
         held: v.hold_comments,
-        comments: rows.map((c) => ({ id: c.id, words: c.words, status: c.status, at: iso(c.at), person: who.get(c.user_id) ?? null, mine: c.user_id === userId })),
+        comments: rows.map((c) => {
+          const mine = c.user_id === userId;
+          const left = mine ? editSecondsLeft(iso(c.at)!, now) : 0;
+          return {
+            id: c.id,
+            words: c.words,
+            status: c.status,
+            at: iso(c.at),
+            person: who.get(c.user_id) ?? null,
+            mine,
+            edited: showsEdited({ editedAt: c.edited_at ? iso(c.edited_at) : null, firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }),
+            ...(mine ? { editSeconds: c.edits < EDITS.words.maxEdits ? left : 0, editsLeft: Math.max(0, EDITS.words.maxEdits - c.edits) } : {}),
+          };
+        }),
       });
     });
-    app.post<{ Params: { id: string; commentId: string }; Body: { action?: unknown } }>('/v1/videos/:id/comments/:commentId', async (req, reply) => {
+    app.post<{ Params: { id: string; commentId: string }; Body: { action?: unknown; words?: unknown; editedAt?: unknown } }>('/v1/videos/:id/comments/:commentId', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
-      const c = v ? (await ctx.db.query<{ user_id: string; status: string }>('SELECT user_id, status FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
+      const c = v ? (await ctx.db.query<{ user_id: string; status: string; words: string; at: string | Date; edits: number; first_seen_at: string | Date | null }>('SELECT user_id, status, words, at, edits, first_seen_at FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
       if (!v || !c || (v.owner_id !== userId && c.user_id !== userId)) return fail(reply, 'notFound', 'This comment isn’t available.');
       const action = req.body?.action;
+      // Edit your own words: within 15 minutes, at most 5 times; the server decides (owner, 2026-12-09).
+      if (action === 'edit') {
+        if (c.user_id !== userId) return fail(reply, 'forbidden', 'Only the person who wrote a comment can edit it.');
+        const now = ctx.now();
+        const editedAt = typeof req.body?.editedAt === 'string' && !Number.isNaN(Date.parse(req.body.editedAt)) ? new Date(req.body.editedAt) : now;
+        const allowed = canEditWords({ sentAt: iso(c.at)!, editedAt: (editedAt > now ? now : editedAt).toISOString(), receivedAt: now.toISOString(), edits: c.edits });
+        if (!allowed.ok) {
+          const why = allowed.reason === 'limit' ? `A comment can be edited ${EDITS.words.maxEdits} times. You can delete it and write a new one.` : `Comments can be edited for ${EDITS.words.editMinutes} minutes. You can delete it and write a new one.`;
+          return fail(reply, 'forbidden', why, { field: 'words' });
+        }
+        const words = typeof req.body?.words === 'string' ? req.body.words.trim() : '';
+        if (!words) return fail(reply, 'invalid', 'Write a comment first.', { field: 'words' });
+        if ([...words].length > P.commentMaxChars) return fail(reply, 'invalid', `Keep comments under ${P.commentMaxChars} characters.`, { field: 'words' });
+        if (offPlatform(words)) return fail(reply, 'invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.', { field: 'words' });
+        if (hashtagsIn(words).tags.length) return fail(reply, 'invalid', 'Hashtags aren’t used in comments.', { field: 'words' });
+        if (words === c.words) return reply.send({ ok: true, edited: false, editsLeft: EDITS.words.maxEdits - c.edits });
+        await ctx.db.transaction(async (tx) => {
+          // The earlier words are kept 30 days for safety review only, never shown.
+          await tx.query('INSERT INTO word_versions (id, kind, subject_id, owner_id, words, saved_at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('event', now.getTime()), 'comment', req.params.commentId, userId, JSON.stringify({ words: c.words }), now.toISOString()]);
+          await tx.query('UPDATE video_comments SET words = $2, edits = edits + 1, edited_at = $3 WHERE id = $1', [req.params.commentId, words, editedAt.toISOString()]);
+        });
+        return reply.send({ ok: true, edited: showsEdited({ editedAt: editedAt.toISOString(), firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }), editsLeft: allowed.left });
+      }
       if (action === 'approve' && v.owner_id === userId) await ctx.db.query("UPDATE video_comments SET status = 'shown' WHERE id = $1", [req.params.commentId]);
       else if (action === 'remove') await ctx.db.query('DELETE FROM video_comments WHERE id = $1', [req.params.commentId]);
       else return fail(reply, 'invalid', 'Choose approve or remove.', { field: 'action' });
@@ -846,7 +916,7 @@ export function postsModule(ctx: AppContext) {
         'SELECT k.creator_id FROM keep_up k WHERE k.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1)) ORDER BY k.at DESC',
         [userId],
       );
-      const who = await people(ctx.db, mine.map((r) => r.creator_id));
+      const who = await people(ctx.db, mine.map((r) => r.creator_id), ctx.now());
       const n = (await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM keep_up WHERE creator_id = $1', [userId]))[0]?.n ?? 0;
       return reply.send({ ok: true, keepingUpWith: mine.map((r) => who.get(r.creator_id)).filter(Boolean), withYou: n >= KEEP_UP_FROM ? n : null });
     });

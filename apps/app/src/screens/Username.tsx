@@ -9,6 +9,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, HandleField, Text, type HandleStatus } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { edits } from '@yuhshi/registers/edits';
 import { Padded, Page } from '../components/Chrome';
 import type { Navigate } from './Shell';
 
@@ -44,6 +45,20 @@ export function Username({ nav }: { nav: Navigate }) {
     return () => clearTimeout(t);
   }, [value, current, offline, session, w]);
 
+  const changes = snap.me?.changes ?? null;
+  async function undo() {
+    setBusy(true);
+    const r = await session.api.post<{ username: string }>('/v1/usernames/undo');
+    setBusy(false);
+    if (r.ok) {
+      setValue(r.data.username);
+      setNotice({ tone: 'success', text: w.t('edits.usernameUndone', { username: r.data.username }) });
+      await session.refreshMe();
+      return;
+    }
+    setNotice({ tone: 'warning', text: r.message ?? w.t('common.somethingWrong') });
+  }
+
   async function save() {
     setBusy(true);
     const r = await session.api.post<{ username: string }>('/v1/usernames', { username: value });
@@ -69,11 +84,26 @@ export function Username({ nav }: { nav: Navigate }) {
             suggestionsLabel={w.t('username.suggestions')}
             onSubmitEditing={() => status.state === 'free' && value !== current && void save()}
           />
-          <Text variant="meta.footnote" tone="secondary">{w.t('username.changeRule')}</Text>
+          <Text variant="meta.footnote" tone="secondary" testID="username-rule">
+            {changes?.usernameFree
+              ? w.t('edits.usernameFree', { days: edits.names.newMemberFreeUsernameDays })
+              : changes?.usernameNext
+                ? w.t('edits.usernameNext', { date: w.date(changes.usernameNext) })
+                : w.t('username.changeRule')}
+          </Text>
+          {changes?.usernameUndo ? (
+            <Banner
+              tone="info"
+              icon="undo"
+              message={w.t('edits.usernameUndo', { username: changes.usernameUndo.from })}
+              action={{ label: w.t('edits.usernameUndoButton'), onPress: () => void undo() }}
+              testID="username-undo"
+            />
+          ) : null}
           {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'failed'} message={notice.text} testID="username-notice" /> : null}
           {offline ? <Banner tone="info" icon="offline" message={w.t('signIn.needsConnection')} /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-            <Button label={w.t('username.save')} onPress={() => void save()} loading={busy} disabled={offline || status.state !== 'free' || value === current} testID="save-username" />
+            <Button label={w.t('username.save')} onPress={() => void save()} loading={busy} disabled={offline || status.state !== 'free' || value === current || Boolean(changes?.usernameNext && !changes.usernameFree)} testID="save-username" />
             <Button label={w.t('common.back')} variant="ghost" onPress={nav.back} />
           </View>
         </View>

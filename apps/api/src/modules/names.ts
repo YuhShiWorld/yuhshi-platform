@@ -3,6 +3,7 @@ import { checkDisplayName, checkRealName, newId, personNameMessages, REAL_NAME_C
 import { appendToStream } from '@yuhshi/db';
 import { requireSession, requireUser } from '../auth';
 import { requireConfirmed } from '../sign-in';
+import { edits as EDITS, nextChange } from '@yuhshi/registers/edits';
 import { fail, type AppContext } from '../server';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,14 +32,16 @@ export function namesModule(ctx: AppContext) {
       if (real && !real.ok) return fail(reply, 'invalid', personNameMessages[real.reason], { field: 'realName' });
       if (display && !display.ok) return fail(reply, 'invalid', personNameMessages[display.reason], { field: 'displayName' });
       const now = ctx.now();
-      // Changing a real name already set is a critical action: "Confirm it's you" first (owner, 2026-12-03).
-      if (real?.ok) {
-        const before = (await ctx.db.query<{ real_name: string | null }>('SELECT real_name FROM users WHERE id = $1', [userId]))[0];
-        if (before?.real_name && before.real_name !== real.name && !(await requireConfirmed(ctx.db, now, session.sessionId, reply))) return reply;
+      // Changing a real name already set is a critical action: "Confirm it's you" first (owner, 2026-12-03). So is
+      // changing the display name after sign-up (owner, 2026-12-09, edits register).
+      const before = (await ctx.db.query<{ real_name: string | null; display_name: string | null; signup_completed_at: string | Date | null }>('SELECT real_name, display_name, signup_completed_at FROM users WHERE id = $1', [userId]))[0];
+      const renaming = Boolean(display?.ok && before?.display_name && before.display_name !== display.name && before.signup_completed_at);
+      if ((real?.ok && before?.real_name && before.real_name !== real.name) || renaming) {
+        if (!(await requireConfirmed(ctx.db, now, session.sessionId, reply))) return reply;
       }
       const outcome = await ctx.db.transaction(async (tx) => {
-        const me = (await tx.query<{ real_name: string | null; display_name: string | null; real_name_changed_at: string | null }>(
-          'SELECT real_name, display_name, real_name_changed_at FROM users WHERE id = $1',
+        const me = (await tx.query<{ real_name: string | null; display_name: string | null; real_name_changed_at: string | null; display_name_changed_at: string | Date | null; signup_completed_at: string | Date | null }>(
+          'SELECT real_name, display_name, real_name_changed_at, display_name_changed_at, signup_completed_at FROM users WHERE id = $1',
           [userId],
         ))[0]!;
         const changed: string[] = [];
@@ -53,7 +56,11 @@ export function namesModule(ctx: AppContext) {
           changed.push('realName');
         }
         if (display?.ok && display.name !== me.display_name) {
-          await tx.query('UPDATE users SET display_name = $2 WHERE id = $1', [userId, display.name]);
+          // After sign-up, once every 7 days, and others see "Changed name recently" for 7 days.
+          const counted = Boolean(me.display_name && me.signup_completed_at);
+          const next = counted ? nextChange(me.display_name_changed_at ? new Date(me.display_name_changed_at).toISOString() : null, EDITS.names.displayNameEveryDays, now) : null;
+          if (next) return { error: 'displayTooSoon' as const, next };
+          await tx.query('UPDATE users SET display_name = $2, display_name_changed_at = COALESCE($3, display_name_changed_at) WHERE id = $1', [userId, display.name, counted ? now.toISOString() : null]);
           changed.push('displayName');
         }
         if (changed.length) {
@@ -69,6 +76,7 @@ export function namesModule(ctx: AppContext) {
         }
         return { changed };
       });
+      if ('error' in outcome && outcome.error === 'displayTooSoon') return fail(reply, 'rateLimited', `You can change the name people see once every ${EDITS.names.displayNameEveryDays} days. Next on ${outcome.next.toISOString().slice(0, 10)}.`, { field: 'displayName' });
       if ('error' in outcome) return fail(reply, 'conflict', `You can change your real name once every ${REAL_NAME_CHANGE_DAYS} days. For a sooner change, contact Help.`, { field: 'realName' });
       return reply.send({ ok: true, ...outcome });
     });

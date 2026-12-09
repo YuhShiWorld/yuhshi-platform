@@ -133,6 +133,10 @@
   {
    "id": "topics",
    "rule": "YuhTopics are Title Case (Street Food); members may add their own, checked by Kind Words, and the same words in any capitalisation are one YuhTopic. Hashtags are always lower case (#streetfood), live in their own Hashtags field at the end of the form, and only where things are published (videos, posts, YuhMarket listings, events, lessons, courses), never in comments or messages. Rising YuhTopics are counted from different people (one person's many videos count once), never show numbers, positions or people, take countries in turn, and are protected against one person or fake accounts pushing a topic. Owner, 2026-12-09. Register: registers/topics.v1.json. Test: packages/registers/test/topics.test.ts."
+  },
+  {
+   "id": "edits",
+   "rule": "Words people send (messages, comments, replies, YuhLearn questions) can be edited for 15 minutes, at most 5 times, then show Edited (read as \"edited\"), unless nobody had seen them; Undo send for 5 seconds; live and call chat are never edited. Delete for everyone within 24 hours in messages. Videos' words, YuhTopic, hashtags, captions, cover, audience and comments change any time with no label; the video itself is never replaced. Earlier versions are kept 30 days for safety review, never shown, and the creator may restore their own. Display name every 7 days, country every 90, username every 30 (one free change in the first 7 days, undo within 24 hours), with Changed recently shown. Records (payments, gifts, orders, decisions, stamps, accepted terms) are never edited, only corrected by new entries. Owner, 2026-12-09. Register: registers/edits.v1.json. Test: packages/registers/test/edits.test.ts."
   }
  ]
 }

@@ -26,7 +26,7 @@ const VIDEO = exchanges.video;
 const KIND = photos.kinds.exchange;
 
 /** Mono, low bitrate, the same everywhere: Opus in WebM on the web, AAC in MP4 on phones. */
-const VOICE_OPTIONS: RecordingOptions = {
+export const VOICE_OPTIONS: RecordingOptions = {
   extension: '.m4a',
   sampleRate: 16000,
   numberOfChannels: 1,
@@ -37,7 +37,7 @@ const VOICE_OPTIONS: RecordingOptions = {
 };
 
 /** Bytes of a local recording (blob: on the web, file: on phones) as base64. */
-async function base64Of(uri: string): Promise<string> {
+export async function base64Of(uri: string): Promise<string> {
   const blob = await (await fetch(uri)).blob();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

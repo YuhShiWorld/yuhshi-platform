@@ -328,3 +328,19 @@ Checked in `checks/l20.py` (video-editor-enhanced, video-editor-hdr with an HLG 
 | Blind members hearing "streetfood" as one word | Blind members | A tag from a YuhTopic is read as "hashtag Street Food"; every rail button, the record button and the mode strip have full spoken names |
 
 Checked in `checks/l20.py` (create-yuhshi … create-camera-off, 22 states) at every width, light and dark, Arabic, 200% text and the smallest phones; tests in `test/camera.test.ts` and `test/camera-screen.test.tsx`.
+
+## Safety risk assessment (S1): minimal editors and the editing and change rules (owner, 2026-12-09)
+
+- **What changed:** the photo and video editors show the picture first with one tool at a time from a tool bar (Trim, Speed, Light, Filters, Text, Sound, Enhance; Crop and Hide for photos): sliders with a centre mark, filter previews of the person's own picture, a trim strip with handles, Undo and Redo always in reach, and Done showing the length. Short choices (2 to 4) are a segmented pill everywhere through `Choice`. Comments: Undo send for 5 seconds, edit your own comment for 15 minutes (at most 5 edits, a countdown on the button, ↑ in an empty box on a keyboard), "Edited" only when someone had seen the words, Remove with Undo. Your videos: Edit words (title, description, YuhTopic, hashtags) any time with no label, Earlier versions with Restore for 30 days, your own translations per language, and Choose several to change a YuhTopic or hashtags together. Names: the name people see changes once every 7 days after "Confirm it's you", with "Changed name recently" for 7 days; a name in your own script; a pronunciation clip up to 5 seconds. Username: a free change in the first 7 days, Undo within 24 hours, "was @old" for 30 days. Country: once every 90 days after "Confirm it's you".
+- **Data:** earlier words (comments and video words) are kept 30 days for safety review and then deleted by the hourly sweep; the pronunciation clip sits on the profile only and is deleted at once when removed; nothing about edits is shown as a count.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Editing a comment into abuse after people replied or approved it | Members, creators | 15 minutes and 5 edits at most; every edit passes the same checks as new words; earlier words kept 30 days for reports; "Edited" shows once anyone had seen it |
+| Rename to dodge reports or impersonate | Members | Name changes need "Confirm it's you", wait 7 days, show "Changed name recently"; usernames show "was @old" for 30 days; reports follow the account, not the name |
+| Moving country to reach other people or prices | Members, paying members | Once every 90 days with "Confirm it's you"; Help for real moves |
+| A pronunciation clip used to send messages or abuse | Members | Profile only, 5 seconds, blocked people can't hear it, reportable like any profile part |
+| Restore used to bring back removed words | Members | Restore passes the checks again; words removed by review are never offered |
+| Tools hidden behind gestures | Members using screen readers or keyboards | Every drag has buttons (Start here, End here, earlier, later), sliders are adjustable controls with arrow keys mirrored right to left, Undo bars are announced |
+
+Checked in `checks/l20.py` (editor-*, video-editor-*, discover-comment-edit, discover-comment-undo, discover-mine-words … discover-mine-bulk, names-pronunciation, username-undo) at every width, light and dark, Arabic, 200% text; tests in `packages/ui/test/minimal.test.tsx`, `packages/registers/test/edits.test.ts` and `apps/api/test/edits.test.ts`.

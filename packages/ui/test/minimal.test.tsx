@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { OptionRow, Segmented, Slider, snapValue, ThemeProvider } from '../src';
+import { OptionRow, Row, Segmented, Slider, snapValue, ThemeProvider } from '../src';
 
 afterEach(cleanup);
 
@@ -56,5 +56,18 @@ describe('minimal controls', () => {
     fireEvent.click(screen.getByTestId('r-y'));
     expect(chosen).toBe('y');
     expect(screen.getAllByRole('radio')).toHaveLength(4);
+  });
+});
+
+describe('rows you tick', () => {
+  it('reads as a checkbox with its state', () => {
+    render(
+      <ThemeProvider>
+        <Row title="Kelewele" checked onPress={() => {}} testID="r" />
+      </ThemeProvider>,
+    );
+    const row = screen.getByTestId('r');
+    expect(row.getAttribute('role')).toBe('checkbox');
+    expect(row.getAttribute('aria-checked')).toBe('true');
   });
 });

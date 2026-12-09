@@ -863,6 +863,45 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX video_posts_topic ON video_posts (lower(topic), created_at) WHERE topic IS NOT NULL;
     `,
   },
+  {
+    id: '032_edits',
+    sql: `
+      -- Editing and change rules (owner, 2026-12-09; registers/edits.v1.json).
+      -- Comments: edited within 15 minutes, at most 5 times; Edited shows only if someone had seen them first.
+      ALTER TABLE video_comments ADD COLUMN edits integer NOT NULL DEFAULT 0;
+      ALTER TABLE video_comments ADD COLUMN edited_at timestamptz;
+      ALTER TABLE video_comments ADD COLUMN first_seen_at timestamptz;
+      -- Earlier versions of words (comments, a video's title, description, YuhTopic and hashtags): kept 30 days for
+      -- safety review and the creator's own restore, never shown to anyone else, then deleted.
+      CREATE TABLE word_versions (
+        id         text        PRIMARY KEY,
+        kind       text        NOT NULL CHECK (kind IN ('comment', 'video')),
+        subject_id text        NOT NULL,
+        owner_id   text        NOT NULL REFERENCES users (id),
+        words      jsonb       NOT NULL,
+        saved_at   timestamptz NOT NULL
+      );
+      CREATE INDEX word_versions_subject ON word_versions (subject_id, saved_at);
+      -- Creators' own translations of a video's title and description, per language (Language Bridge).
+      CREATE TABLE video_translations (
+        video_id    text NOT NULL REFERENCES video_posts (id) ON DELETE CASCADE,
+        lang        text NOT NULL,
+        title       text,
+        description text,
+        updated_at  timestamptz NOT NULL,
+        PRIMARY KEY (video_id, lang)
+      );
+      -- Names: display name every 7 days, a name in the person's own script, one free username change in the first
+      -- 7 days, undo a username change within 24 hours, and an optional name pronunciation clip (profile only).
+      ALTER TABLE users ADD COLUMN display_name_changed_at timestamptz;
+      ALTER TABLE users ADD COLUMN display_name_script text;
+      ALTER TABLE users ADD COLUMN username_free_used boolean NOT NULL DEFAULT false;
+      ALTER TABLE users ADD COLUMN username_before text;
+      ALTER TABLE users ADD COLUMN username_undo_until timestamptz;
+      ALTER TABLE users ADD COLUMN pronunciation_key text;
+      ALTER TABLE users ADD COLUMN pronunciation_type text;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

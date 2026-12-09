@@ -59,4 +59,6 @@ setInterval(() => void app.jobs.rescanPhotos().catch((err) => app.log.error(err)
 // Video turns wait Checking until their frames are scanned; checked every 5 seconds.
 setInterval(() => void app.jobs.checkVideos().catch((err) => app.log.error(err)), 5 * 1000).unref();
 setInterval(() => void app.jobs.checkVideoPosts().catch((err) => app.log.error(err)), 5 * 1000).unref();
+// Earlier versions of edited words are deleted after 30 days (editing and change rules, owner 2026-12-09).
+setInterval(() => void app.jobs.sweepVersions().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });
