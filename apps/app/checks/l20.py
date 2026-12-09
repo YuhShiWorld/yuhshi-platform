@@ -212,6 +212,18 @@ class FakeApi:
             ]})
         if path.startswith('/v1/people/by-username/'):
             return body(200, {'ok': True, 'keepingUp': False, 'self': False, 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}})
+        if path == '/v1/now' or path.startswith('/v1/now/') or path == '/v1/me/gender':
+            st = self.setup or ''
+            other = {'userId': 'usr_now1', 'username': 'joao.silva', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'languages': ['pt']}
+            call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'theyReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'ended': None, 'makesOffer': True}
+            if path == '/v1/now':
+                plus = st != 'now-free'
+                return body(200, {'ok': True, 'open': True, 'preview': True, 'ageChecked': st != 'now-age', 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': True, 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st in ('now-report', 'now-phrases') else None})
+            if path == '/v1/now/queue':
+                return body(200, {'ok': True, 'state': 'waiting', 'wants': 'anyone', 'checkAgainMs': 1000, 'sayAfterSeconds': 3})
+            if path == '/v1/now/call':
+                return body(200, {'ok': True, 'call': call, 'signals': []})
+            return body(200, {'ok': True, 'call': call})
         if path == '/v1/notifications':
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})
@@ -453,6 +465,8 @@ STATES = [
     ('create-live-audience', '/discover', True, 'create-live-audience'),
     ('create-live-offline', '/discover', True, 'create-live-offline'),
     ('create-live-people', '/discover', True, 'create-live-people'),
+    ('create-live-now', '/discover', True, 'create-live-now'),
+    ('create-live-pub', '/discover', True, 'create-live-pub'),
     ('create-upload', '/discover', True, 'create-upload'),
     ('create-upload-multi', '/discover', True, 'create-upload-multi'),
     ('create-upload-steps', '/discover', True, 'create-upload-steps'),
@@ -489,6 +503,14 @@ STATES = [
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
     ('yuhshi-turn-fix', '/yuhshi', True, 'turn-fix'),
     ('yuhshi-turn-remove', '/yuhshi', True, 'turn-remove'),
+    ('now', '/now', True, 'now'),
+    ('now-free', '/now', True, 'now-free'),
+    ('now-age', '/now', True, 'now-age'),
+    ('now-finding', '/now', True, 'now-finding'),
+    ('now-call', '/now', True, 'now-call'),
+    ('now-call-ready', '/now', True, 'now-call-ready'),
+    ('now-report', '/now', True, 'now-report'),
+    ('now-phrases', '/now', True, 'now-phrases'),
     ('notifications', '/notifications', True, None),
     ('notifications-empty', '/notifications', True, 'home-new'),
     ('notifications-thread', '/notifications', True, 'note-thread'),
@@ -660,7 +682,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new'}.get(setup or '', 'avatar'))
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
@@ -678,6 +700,8 @@ def run():
                     page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));")
                 if setup == 'create-low-space':
                     page.add_init_script("navigator.storage.estimate = () => Promise.resolve({ quota: 30000000, usage: 0 });")
+                if (setup or '').startswith('now'):
+                    page.route('**/demo-video.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
                 page.goto(base + path)
                 page.wait_for_timeout(900)
                 if setup == 'offline':
@@ -979,13 +1003,20 @@ def run():
                         page.wait_for_timeout(200)
                     if setup == 'create-low-space':
                         page.get_by_test_id('create-status-space').wait_for()
+                    if setup in ('create-live-audience', 'create-live-pub'):
+                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(1).click()
+                        page.wait_for_timeout(200)
                     if setup == 'create-live-audience':
                         page.get_by_test_id('create-live-audience').get_by_role('radio').nth(2).click()
                         page.get_by_test_id('create-live-schedule').click()
                         page.get_by_test_id('create-live-locked').wait_for()
                         page.wait_for_timeout(200)
+                    if setup == 'create-live-now':
+                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(0).click()
+                        page.get_by_test_id('create-live-now').scroll_into_view_if_needed()
+                        page.wait_for_timeout(400)
                     if setup == 'create-live-people':
-                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
+                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
                         page.get_by_test_id('create-live-people').click()
                         page.get_by_test_id('create-people-soon').wait_for()
                         page.wait_for_timeout(400)
@@ -1048,6 +1079,17 @@ def run():
                     page.get_by_test_id('turn-fix-xch_3-share' if setup == 'turn-fix' else 'turn-remove-xch_3-share').click()
                     page.get_by_test_id('turn-fix-words-xch_3-share' if setup == 'turn-fix' else 'turn-remove-yes-xch_3-share').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup == 'now-finding':
+                    page.get_by_test_id('now-start').click()
+                    page.get_by_test_id('now-finding').wait_for()
+                    page.wait_for_timeout(400)
+                if setup in ('now-call', 'now-call-ready', 'now-report', 'now-phrases'):
+                    page.get_by_test_id('now-tools').wait_for()
+                    page.wait_for_timeout(600)
+                if setup in ('now-report', 'now-phrases'):
+                    page.get_by_test_id(setup).click()
+                    page.get_by_test_id(setup + '-sheet').wait_for()
+                    page.wait_for_timeout(600)
                 if setup == 'note-thread':
                     page.get_by_test_id('note-ntf_1').click()
                     page.get_by_test_id('notifications-thread').wait_for()

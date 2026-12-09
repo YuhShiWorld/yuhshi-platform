@@ -952,6 +952,59 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE video_posts ADD COLUMN except_ids text[] NOT NULL DEFAULT '{}';
     `,
   },
+  {
+    id: '036_yuhshi_now',
+    sql: `
+      -- YuhNow (owner, 2026-12-09; registers/now.v1.json). Gender is the person's own description, used only for
+      -- matching they choose; never shown publicly, never searchable. The plan the person pays for (billing sets it).
+      ALTER TABLE users ADD COLUMN gender text;
+      ALTER TABLE users ADD COLUMN pass_plan text NOT NULL DEFAULT 'free';
+      -- People waiting for a match; dropped when they stop asking (30 seconds without a check).
+      CREATE TABLE now_queue (
+        user_id   text        PRIMARY KEY REFERENCES users (id),
+        country   text,
+        gender    text,
+        wants     text        NOT NULL DEFAULT 'anyone',
+        countries text[]      NOT NULL DEFAULT '{}',
+        learning  text,
+        speaks    text[]      NOT NULL DEFAULT '{}',
+        joined_at timestamptz NOT NULL,
+        seen_at   timestamptz NOT NULL
+      );
+      -- Calls: who, when, and how they ended. Never the picture or sound (only the evidence on Report).
+      CREATE TABLE now_calls (
+        id         text        PRIMARY KEY,
+        a_id       text        NOT NULL REFERENCES users (id),
+        b_id       text        NOT NULL REFERENCES users (id),
+        started_at timestamptz NOT NULL,
+        a_ready    boolean     NOT NULL DEFAULT false,
+        b_ready    boolean     NOT NULL DEFAULT false,
+        ended_at   timestamptz,
+        ended_by   text,
+        end_reason text
+      );
+      CREATE INDEX now_calls_a ON now_calls (a_id, started_at);
+      CREATE INDEX now_calls_b ON now_calls (b_id, started_at);
+      -- Connection messages between the two phones of a call (offer, answer, relay candidates); deleted when taken.
+      CREATE TABLE now_signals (
+        id         text        PRIMARY KEY,
+        call_id    text        NOT NULL REFERENCES now_calls (id),
+        to_id      text        NOT NULL,
+        kind       text        NOT NULL,
+        body       jsonb       NOT NULL,
+        created_at timestamptz NOT NULL
+      );
+      CREATE INDEX now_signals_to ON now_signals (to_id, created_at);
+      -- Evidence sent with a Report: the reported person's picture from the last seconds, for the safety team only.
+      CREATE TABLE now_evidence (
+        report_id    text        PRIMARY KEY,
+        call_id      text        NOT NULL REFERENCES now_calls (id),
+        keys         text[]      NOT NULL,
+        created_at   timestamptz NOT NULL,
+        delete_after timestamptz NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

@@ -1,0 +1,355 @@
+import { createHmac } from 'node:crypto';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { newId } from '@yuhshi/contracts';
+import type { Db } from '@yuhshi/db';
+import { reportReason, safety } from '@yuhshi/registers';
+import { allowedPreference, callHeight, canMatch, dailyCallsLeft, now as NOW, nowOpen, type Gender, type GenderPreference, type Seeker } from '@yuhshi/registers/now';
+import { requireSession } from '../auth';
+import { fail, type AppContext } from '../server';
+import { clearBetween } from './notifications';
+import { people } from './posts';
+
+/**
+ * YuhNow (owner, 2026-12-09; registers/now.v1.json): instant 1:1 video with a stranger who also tapped it.
+ * The server only matches, passes the connection messages between the two phones and keeps the safety record;
+ * the picture and sound go phone to relay to phone (TURN only, so nobody sees the other's internet address) and
+ * are never recorded, except the evidence a reporter sends. Gender is never shown and never returned to anyone else.
+ */
+const DAY = 86_400_000;
+const PAID = new Set(['plus', 'pro', 'max', 'fam', 'life', 'team', 'business', 'enterprise']);
+const GENDERS = new Set<string>(NOW.gender.choices);
+const WANTS = new Set<string>(NOW.gender.preferences);
+const SIGNALS = new Set(['offer', 'answer', 'candidate']);
+const LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
+
+type Me = { id: string; country: string | null; gender: Gender | null; plan: string; created_at: string | Date; age_checked_at: string | Date | null; languages: string[] };
+type Call = { id: string; a_id: string; b_id: string; started_at: string | Date; a_ready: boolean; b_ready: boolean; ended_at: string | Date | null; end_reason: string | null };
+
+const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
+const startOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+
+async function me(db: Db, id: string): Promise<Me | null> {
+  return (await db.query<Me>('SELECT id, country, gender, pass_plan AS plan, created_at, age_checked_at, languages FROM users WHERE id = $1', [id]))[0] ?? null;
+}
+
+/** Open in this country: in tests and previews always; live only when the whole launch bar is met there. */
+const isOpen = (ctx: AppContext, country: string | null) => ctx.environment !== 'live' || nowOpen(country);
+const isPreview = (ctx: AppContext) => ctx.environment !== 'live';
+
+async function callsToday(db: Db, userId: string, now: Date): Promise<number> {
+  const r = await db.query<{ n: number | string }>('SELECT count(*) AS n FROM now_calls WHERE (a_id = $1 OR b_id = $1) AND started_at >= $2', [userId, startOfDay(now).toISOString()]);
+  return Number(r[0]?.n ?? 0);
+}
+
+async function hoursToday(db: Db, userId: string, now: Date): Promise<number> {
+  const r = await db.query<{ s: number | string | null }>(
+    `SELECT sum(EXTRACT(EPOCH FROM (coalesce(ended_at, $3::timestamptz) - started_at))) AS s FROM now_calls WHERE (a_id = $1 OR b_id = $1) AND started_at >= $2`,
+    [userId, startOfDay(now).toISOString(), now.toISOString()],
+  );
+  return Number(r[0]?.s ?? 0) / 3600;
+}
+
+/** Never matched: blocked or reported either way, or met in the last 7 days. */
+async function keptApart(db: Db, a: string, b: string, now: Date): Promise<boolean> {
+  const r = await db.query(
+    `SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)
+     UNION ALL SELECT 1 FROM reports WHERE (reporter_id = $1 AND target_id = $2) OR (reporter_id = $2 AND target_id = $1)
+     UNION ALL SELECT 1 FROM now_calls WHERE ((a_id = $1 AND b_id = $2) OR (a_id = $2 AND b_id = $1)) AND started_at > $3
+     LIMIT 1`,
+    [a, b, new Date(now.getTime() - NOW.matching.notTwiceWithinDays * DAY).toISOString()],
+  );
+  return r.length > 0;
+}
+
+async function currentCall(db: Db, userId: string): Promise<Call | null> {
+  return (await db.query<Call>('SELECT id, a_id, b_id, started_at, a_ready, b_ready, ended_at, end_reason FROM now_calls WHERE (a_id = $1 OR b_id = $1) AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1', [userId]))[0] ?? null;
+}
+
+/** What the other person may see: name, username and country, the languages they share; never gender. */
+async function callView(ctx: AppContext, c: Call, userId: string) {
+  const otherId = c.a_id === userId ? c.b_id : c.a_id;
+  const other = (await people(ctx.db, [otherId], ctx.now())).get(otherId) ?? null;
+  const langs = (await ctx.db.query<{ languages: string[] }>('SELECT languages FROM users WHERE id = $1', [otherId]))[0]?.languages ?? [];
+  const mine = c.a_id === userId;
+  return {
+    id: c.id,
+    startedAt: iso(c.started_at),
+    other: other && { userId: other.userId, username: other.username, displayName: other.displayName, country: other.country, languages: langs },
+    // The picture stays softened until both have tapped ready.
+    youReady: mine ? c.a_ready : c.b_ready,
+    theyReady: mine ? c.b_ready : c.a_ready,
+    ended: c.ended_at ? { at: iso(c.ended_at), reason: c.end_reason } : null,
+    // The one who joined the queue first makes the offer.
+    makesOffer: mine,
+  };
+}
+
+async function endCall(db: Db, c: Call, by: string, reason: string, now: Date) {
+  await db.query('UPDATE now_calls SET ended_at = $2, ended_by = $3, end_reason = $4 WHERE id = $1 AND ended_at IS NULL', [c.id, now.toISOString(), by, reason]);
+  await db.query('DELETE FROM now_signals WHERE call_id = $1', [c.id]);
+}
+
+/** Short-lived relay passwords (TURN REST): the relay checks them with the shared secret; nothing is stored. */
+export function relayCredential(secret: string, userId: string, now: Date) {
+  const expires = Math.floor(now.getTime() / 1000) + NOW.calls.relayCredentialMinutes * 60;
+  const username = `${expires}:${userId}`;
+  return { username, credential: createHmac('sha1', secret).update(username).digest('base64'), expiresAt: new Date(expires * 1000).toISOString() };
+}
+
+const plusOf = (m: Me) => PAID.has(m.plan);
+
+export function nowModule(ctx: AppContext) {
+  return async (app: FastifyInstance) => {
+    async function who(req: Parameters<typeof requireSession>[2], reply: FastifyReply): Promise<Me | null> {
+      const s = await requireSession(ctx.db, ctx.now(), req, reply);
+      if (!s) return null;
+      const m = await me(ctx.db, s.userId);
+      if (!m) {
+        fail(reply, 'notFound', 'Your account was not found.');
+        return null;
+      }
+      return m;
+    }
+
+    // Where the person stands: open here, their gender setting (only to them), plan, picture quality and today's cap.
+    app.get('/v1/now', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const t = ctx.now();
+      const left = dailyCallsLeft({ joinedAt: m.created_at, callsToday: await callsToday(ctx.db, m.id, t), now: t });
+      const genderOpen = isPreview(ctx) || (m.country !== null && (NOW.gender.openCountries as readonly string[]).includes(m.country));
+      return reply.send({
+        ok: true,
+        open: isOpen(ctx, m.country),
+        preview: isPreview(ctx),
+        ageChecked: Boolean(m.age_checked_at),
+        plus: plusOf(m),
+        gender: m.gender,
+        genderMatching: genderOpen ? { open: true, womenOnlyFree: m.gender === 'woman' } : { open: false },
+        callsLeftToday: left,
+        quality: { wifi: callHeight({ plus: plusOf(m), wifi: true, hoursToday: await hoursToday(ctx.db, m.id, t) }), mobile: NOW.quality.free.height },
+        ads: !plusOf(m),
+        call: await (async () => {
+          const c = await currentCall(ctx.db, m.id);
+          return c ? callView(ctx, c, m.id) : null;
+        })(),
+      });
+    });
+
+    // The person's own gender description: private, used only for matching they choose.
+    app.put<{ Body: { gender?: unknown } }>('/v1/me/gender', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const g = req.body?.gender;
+      if (g !== null && !(typeof g === 'string' && GENDERS.has(g))) return fail(reply, 'invalid', 'Choose one of the options, or leave it empty.', { field: 'gender' });
+      await ctx.db.query('UPDATE users SET gender = $2 WHERE id = $1', [m.id, g]);
+      return reply.send({ ok: true, gender: g });
+    });
+
+    // Relay addresses and a 10-minute password: calls only ever go through the relay.
+    app.get('/v1/now/relay', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const env = ctx.environment;
+      const secret = (await ctx.vault.get(`relay/${env}/secret`)) ?? (env === 'live' ? undefined : 'test-relay-secret');
+      if (!secret) return fail(reply, 'unavailable', 'Calls are not set up yet. Try again soon.');
+      const c = relayCredential(secret, m.id, ctx.now());
+      return reply.send({ ok: true, iceServers: [{ urls: NOW.calls.relay.urls, username: c.username, credential: c.credential }], iceTransportPolicy: 'relay', expiresAt: c.expiresAt });
+    });
+
+    // Ask for a match. Matches straight away when someone fits; otherwise the person waits and asks again.
+    app.post<{ Body: { wants?: unknown; countries?: unknown; learning?: unknown } }>('/v1/now/queue', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const t = ctx.now();
+      if (!m.age_checked_at) return fail(reply, 'forbidden', 'Check your age first. YuhNow is for adults only.');
+      if (!m.country) return fail(reply, 'invalid', 'Choose your country first.');
+      if (!isOpen(ctx, m.country)) return fail(reply, 'notOpenYet', 'YuhNow opens in your country soon. We will tell you when.');
+      const left = dailyCallsLeft({ joinedAt: m.created_at, callsToday: await callsToday(ctx.db, m.id, t), now: t });
+      if (left === 0) return fail(reply, 'rateLimited', 'New accounts can meet a set number of people a day. You can meet more tomorrow.');
+      const open = await currentCall(ctx.db, m.id);
+      if (open) return reply.send({ ok: true, state: 'matched', call: await callView(ctx, open, m.id) });
+
+      const b = req.body ?? {};
+      const asked = typeof b.wants === 'string' && WANTS.has(b.wants) ? (b.wants as GenderPreference) : 'anyone';
+      const wants = allowedPreference({ asked, gender: m.gender, plus: plusOf(m), country: m.country, preview: isPreview(ctx) });
+      const countries = Array.isArray(b.countries) ? b.countries.filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)).slice(0, 20) : [];
+      const learning = typeof b.learning === 'string' && LANG.test(b.learning) ? b.learning : null;
+      const self: Seeker = { userId: m.id, gender: m.gender, wants, countries, country: m.country, learning, speaks: m.languages };
+
+      await ctx.db.query(
+        `INSERT INTO now_queue (user_id, country, gender, wants, countries, learning, speaks, joined_at, seen_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)
+         ON CONFLICT (user_id) DO UPDATE SET country = $2, gender = $3, wants = $4, countries = $5, learning = $6, speaks = $7, seen_at = $8`,
+        [m.id, m.country, m.gender, wants, countries, learning, m.languages, t.toISOString()],
+      );
+      const stale = new Date(t.getTime() - NOW.matching.queueStaleSeconds * 1000).toISOString();
+      await ctx.db.query('DELETE FROM now_queue WHERE seen_at < $1', [stale]);
+
+      // Oldest first; the first who fits both ways (and isn't kept apart) is matched.
+      const waiting = await ctx.db.query<{ user_id: string; country: string | null; gender: Gender | null; wants: GenderPreference; countries: string[]; learning: string | null; speaks: string[] }>(
+        'SELECT user_id, country, gender, wants, countries, learning, speaks FROM now_queue WHERE user_id <> $1 ORDER BY joined_at LIMIT 200',
+        [m.id],
+      );
+      for (const w of waiting) {
+        const other: Seeker = { userId: w.user_id, gender: w.gender, wants: w.wants, countries: w.countries, country: w.country, learning: w.learning, speaks: w.speaks };
+        if (!canMatch(self, other) || (await keptApart(ctx.db, m.id, w.user_id, t))) continue;
+        const id = newId('call');
+        const made = await ctx.db.transaction(async (tx) => {
+          const gone = await tx.query('DELETE FROM now_queue WHERE user_id = ANY($1) RETURNING user_id', [[m.id, w.user_id]]);
+          if (gone.length !== 2) return false;
+          await tx.query('INSERT INTO now_calls (id, a_id, b_id, started_at) VALUES ($1, $2, $3, $4)', [id, w.user_id, m.id, t.toISOString()]);
+          return true;
+        });
+        if (!made) break;
+        const c = (await currentCall(ctx.db, m.id))!;
+        return reply.send({ ok: true, state: 'matched', call: await callView(ctx, c, m.id), wants });
+      }
+      return reply.send({ ok: true, state: 'waiting', wants, checkAgainMs: NOW.calls.signalPollMs, sayAfterSeconds: NOW.matching.waitSeconds.say });
+    });
+
+    app.delete('/v1/now/queue', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      await ctx.db.query('DELETE FROM now_queue WHERE user_id = $1', [m.id]);
+      return reply.send({ ok: true });
+    });
+
+    // The call and its waiting connection messages (taken once).
+    app.get('/v1/now/call', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      await ctx.db.query('UPDATE now_queue SET seen_at = $2 WHERE user_id = $1', [m.id, ctx.now().toISOString()]);
+      const c = await currentCall(ctx.db, m.id);
+      if (!c) {
+        const last = (await ctx.db.query<Call>('SELECT id, a_id, b_id, started_at, a_ready, b_ready, ended_at, end_reason FROM now_calls WHERE a_id = $1 OR b_id = $1 ORDER BY started_at DESC LIMIT 1', [m.id]))[0];
+        const queued = (await ctx.db.query('SELECT 1 FROM now_queue WHERE user_id = $1', [m.id])).length > 0;
+        return reply.send({ ok: true, call: null, waiting: queued, lastCall: last && last.ended_at ? { id: last.id, ended: true } : null });
+      }
+      const signals = await ctx.db.query<{ id: string; kind: string; body: unknown }>('DELETE FROM now_signals WHERE call_id = $1 AND to_id = $2 RETURNING id, kind, body', [c.id, m.id]);
+      return reply.send({ ok: true, call: await callView(ctx, c, m.id), signals: signals.sort((x, y) => (x.id < y.id ? -1 : 1)).map((s) => ({ kind: s.kind, body: s.body })) });
+    });
+
+    async function myCall(id: string, userId: string, reply: FastifyReply): Promise<Call | null> {
+      const c = (await ctx.db.query<Call>('SELECT id, a_id, b_id, started_at, a_ready, b_ready, ended_at, end_reason FROM now_calls WHERE id = $1', [id]))[0];
+      if (!c || (c.a_id !== userId && c.b_id !== userId)) {
+        fail(reply, 'notFound', 'This call has ended.');
+        return null;
+      }
+      return c;
+    }
+
+    // A connection message for the other phone: only offers, answers and relay candidates, never anything else.
+    app.post<{ Params: { id: string }; Body: { kind?: unknown; body?: unknown } }>('/v1/now/calls/:id/signal', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const c = await myCall(req.params.id, m.id, reply);
+      if (!c) return reply;
+      if (c.ended_at) return fail(reply, 'conflict', 'This call has ended.');
+      const kind = String(req.body?.kind ?? '');
+      if (!SIGNALS.has(kind)) return fail(reply, 'invalid', 'This connection message is not known.');
+      const body = req.body?.body;
+      const text = JSON.stringify(body ?? null);
+      if (text.length > 20_000) return fail(reply, 'invalid', 'This connection message is too long.');
+      // Relay only: a candidate that isn't a relay one is refused, so no internet address is ever passed on.
+      if (kind === 'candidate' && body && typeof body === 'object' && 'candidate' in body && typeof (body as { candidate: unknown }).candidate === 'string') {
+        const cand = (body as { candidate: string }).candidate;
+        if (cand && !/ typ relay\b/.test(cand)) return fail(reply, 'invalid', 'Calls only go through the YuhShi relay.');
+      }
+      const to = c.a_id === m.id ? c.b_id : c.a_id;
+      await ctx.db.query('INSERT INTO now_signals (id, call_id, to_id, kind, body, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('event'), c.id, to, kind, text, ctx.now().toISOString()]);
+      return reply.send({ ok: true });
+    });
+
+    // Ready: the picture stays softened until both people tap it.
+    app.post<{ Params: { id: string } }>('/v1/now/calls/:id/ready', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const c = await myCall(req.params.id, m.id, reply);
+      if (!c) return reply;
+      await ctx.db.query(`UPDATE now_calls SET ${c.a_id === m.id ? 'a_ready' : 'b_ready'} = true WHERE id = $1 AND ended_at IS NULL`, [c.id]);
+      const fresh = (await myCall(c.id, m.id, reply))!;
+      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id) });
+    });
+
+    // Next or End: the call ends for both; Next puts the person straight back in the queue on their phone.
+    for (const action of ['next', 'end'] as const) {
+      app.post<{ Params: { id: string } }>(`/v1/now/calls/:id/${action}`, async (req, reply) => {
+        const m = await who(req, reply);
+        if (!m) return reply;
+        const c = await myCall(req.params.id, m.id, reply);
+        if (!c) return reply;
+        await endCall(ctx.db, c, m.id, action, ctx.now());
+        return reply.send({ ok: true });
+      });
+    }
+
+    // Report: ends the call, never matches them again, can block too, and keeps the evidence the phone sends.
+    app.post<{ Params: { id: string }; Body: { reason?: unknown; note?: unknown; alsoBlock?: unknown; frames?: unknown } }>('/v1/now/calls/:id/report', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const c = await myCall(req.params.id, m.id, reply);
+      if (!c) return reply;
+      const t = ctx.now();
+      const reason = reportReason(String(req.body?.reason ?? ''));
+      if (!reason) return fail(reply, 'invalid', 'Choose why you are reporting this.', { field: 'reason' });
+      const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, safety.noteMaxChars) : null;
+      const frames = Array.isArray(req.body?.frames) ? req.body.frames.slice(0, NOW.safety.reportEvidenceSeconds) : [];
+      const pictures: Uint8Array[] = [];
+      for (const f of frames) {
+        if (typeof f !== 'string') continue;
+        const bytes = Uint8Array.from(Buffer.from(f.replace(/^data:image\/(jpeg|webp);base64,/, ''), 'base64'));
+        const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+        const webp = bytes.length > 12 && Buffer.from(bytes.subarray(8, 12)).toString('ascii') === 'WEBP';
+        if ((jpeg || webp) && bytes.length <= 60_000) pictures.push(bytes);
+      }
+      const target = c.a_id === m.id ? c.b_id : c.a_id;
+      const reportId = newId('report');
+      const keys: string[] = [];
+      for (const [i, p] of pictures.entries()) {
+        const key = `safety/now/${reportId}/${i}`;
+        await ctx.files.put(key, p, p[0] === 0xff ? 'image/jpeg' : 'image/webp');
+        keys.push(key);
+      }
+      await ctx.db.transaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at) VALUES ($1, $2, $3, 'call', $4, $5, $6, $7, $8)`,
+          [reportId, m.id, target, c.id, reason.id, note || null, reason.queue, t.toISOString()],
+        );
+        if (keys.length) await tx.query('INSERT INTO now_evidence (report_id, call_id, keys, created_at, delete_after) VALUES ($1, $2, $3, $4, $5)', [reportId, c.id, keys, t.toISOString(), new Date(t.getTime() + 90 * DAY).toISOString()]);
+        if (req.body?.alsoBlock === true) {
+          await tx.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [m.id, target, t.toISOString()]);
+          await clearBetween(tx, m.id, target);
+        }
+      });
+      await endCall(ctx.db, c, m.id, 'report', t);
+      return reply.send({ ok: true, reportId, evidence: keys.length });
+    });
+
+    // Block from a call: ends it and they never meet again.
+    app.post<{ Params: { id: string } }>('/v1/now/calls/:id/block', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const c = await myCall(req.params.id, m.id, reply);
+      if (!c) return reply;
+      const target = c.a_id === m.id ? c.b_id : c.a_id;
+      await ctx.db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [m.id, target, ctx.now().toISOString()]);
+      await clearBetween(ctx.db, m.id, target);
+      await endCall(ctx.db, c, m.id, 'block', ctx.now());
+      return reply.send({ ok: true });
+    });
+  };
+}
+
+/** Evidence past its keeping time is deleted unless a case still holds it (daily). */
+export async function sweepNowEvidence(ctx: AppContext): Promise<{ removed: number }> {
+  const t = ctx.now().toISOString();
+  const rows = await ctx.db.query<{ report_id: string; keys: string[] }>(
+    `SELECT e.report_id, e.keys FROM now_evidence e WHERE e.delete_after < $1 AND NOT EXISTS (SELECT 1 FROM decisions d WHERE d.report_id = e.report_id AND d.decided_at > $2)`,
+    [t, new Date(ctx.now().getTime() - 90 * DAY).toISOString()],
+  );
+  for (const r of rows) {
+    for (const k of r.keys) await ctx.files.remove(k);
+    await ctx.db.query('DELETE FROM now_evidence WHERE report_id = $1', [r.report_id]);
+  }
+  return { removed: rows.length };
+}

@@ -75,6 +75,8 @@ export const cinemaDark = {
   /** Living Teal as a see-through chip (the country chip over video). */
   tealGlass: 'rgba(32, 198, 178, 0.28)',
   tealGlassBorder: 'rgba(32, 198, 178, 0.6)',
+  /** Pulse coral as a see-through fill: the chosen tile in the ＋ Live panel (approved ＋ Create design). */
+  pulseGlass: 'rgba(255, 112, 94, 0.16)',
   /** Scrims over the top and bottom of a video (web); phones use the plain tints below them. */
   scrimTopImage: 'linear-gradient(180deg, rgba(23, 25, 42, 0.55) 0%, rgba(23, 25, 42, 0) 22%)',
   scrimBottomImage: 'linear-gradient(0deg, rgba(23, 25, 42, 0.88) 0%, rgba(23, 25, 42, 0.53) 22%, rgba(23, 25, 42, 0) 48%)',
@@ -99,6 +101,7 @@ export const cinemaLight: CinemaColors = {
   veil: 'rgba(37, 40, 58, 0.28)',
   tealGlass: 'rgba(255, 255, 255, 0.8)',
   tealGlassBorder: 'rgba(20, 126, 113, 0.7)',
+  pulseGlass: 'rgba(255, 112, 94, 0.14)',
   scrimTopImage: 'linear-gradient(180deg, rgba(246, 247, 251, 0.9) 0%, rgba(246, 247, 251, 0) 24%)',
   scrimBottomImage: 'linear-gradient(0deg, rgba(246, 247, 251, 0.96) 0%, rgba(246, 247, 251, 0.82) 24%, rgba(246, 247, 251, 0) 50%)',
   scrimTopTint: 'rgba(246, 247, 251, 0.7)',

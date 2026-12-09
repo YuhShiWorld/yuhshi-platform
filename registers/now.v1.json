@@ -1,0 +1,198 @@
+{
+ "version": 1,
+ "decided": "owner, 2026-12-09: beat Caakus brief (\"Agreed\", \"Agree\", \"Go ahead\", \"YuhNow agreed\"), then: always relay, gender matching off until counsel, four-part launch bar; paying for it (owner, 2026-12-09: \"Approve\"): HD for Plus, one ad between matches for Free",
+ "name": "YuhNow",
+ "what": "Instant 1:1 video with strangers who both tapped YuhNow; Next and one-tap Report always on screen; works in the browser at app.yuhshi.com",
+ "plans": "every plan, no time limit",
+ "matching": {
+  "waitSeconds": {
+   "say": 3,
+   "widenAfter": 20
+  },
+  "countries": "all 195 free and unlimited; any country, or one or more chosen",
+  "language": "optional: native speakers of the language you are learning who are learning yours",
+  "notTwiceWithinDays": 7,
+  "neverWith": [
+   "blocked either way",
+   "reported either way",
+   "same person within 7 days"
+  ],
+  "queueStaleSeconds": 30
+ },
+ "calls": {
+  "transport": "WebRTC through YuhShi's relay (TURN) only: iceTransportPolicy relay, so strangers never see each other's internet address (owner, 2026-12-09: Always relay)",
+  "relayCredentialMinutes": 10,
+  "signalling": "through YuhShi's server for the matched pair only",
+  "record": "never recorded, except the evidence clip on Report",
+  "relay": {
+   "server": "coturn (BSD-3-Clause), run by YuhShi in each region",
+   "urls": [
+    "turns:relay.yuhshi.com:443?transport=tcp",
+    "turn:relay.yuhshi.com:3478?transport=udp"
+   ],
+   "secret": "vault: relay/<environment>/secret (TURN REST shared secret); never in code, database, logs or events"
+  },
+  "signalPollMs": 1000
+ },
+ "quality": {
+  "free": {
+   "height": 360,
+   "limit": "none"
+  },
+  "plusAndAbove": {
+   "height": 720,
+   "when": "on Wi-Fi; 360p on mobile data unless the person chooses HD"
+  },
+  "heavyUse": {
+   "height": 240,
+   "afterHoursToday": 6,
+   "rule": "quality steps down after heavy use; the call is never cut off"
+  }
+ },
+ "ads": {
+  "who": "Free only",
+  "where": "one short YuhAds ad between matches",
+  "never": "during a call, or before the first match of a session",
+  "maxSeconds": 6
+ },
+ "missions": {
+  "what": "sponsored country missions: meet people from a featured country; a sponsor's name on the mission, never inside a call",
+  "rewards": "no paid perks and no rankings"
+ },
+ "gifts": "never in YuhNow calls",
+ "safety": {
+  "ageCheckFirst": true,
+  "softStartUntilBothReady": true,
+  "onPhoneNudityCheck": {
+   "required": true,
+   "status": "not built: needs an open-licence on-phone model checked against G10",
+   "action": "blur both pictures, end the call, offer Report"
+  },
+  "reportEvidenceSeconds": 10,
+  "reportEvidence": "on Report, the reported person's picture from the last 10 seconds (kept on the reporter's phone in memory) goes to the safety team; kept 90 days, or as long as a case needs",
+  "blockOneTap": true,
+  "newAccountDailyCalls": {
+   "limit": 20,
+   "trustedAfterDays": 14
+  },
+  "humanReview": "around the clock (24/7) while YuhNow is open anywhere"
+ },
+ "launchBar": {
+  "rule": "YuhNow opens to the public in a country only when all four are true (owner, 2026-12-09); until then it is preview only",
+  "items": [
+   "on-phone nudity check built and tested",
+   "Report saves evidence",
+   "human review 24/7",
+   "daily cap for new accounts"
+  ],
+  "status": {
+   "onPhoneNudityCheck": false,
+   "reportEvidence": true,
+   "humanReview24x7": false,
+   "newAccountCap": true
+  },
+  "openCountries": []
+ },
+ "subtitles": {
+  "live": "translated subtitles both ways, on the phone (Language Bridge, W9)",
+  "status": "not built: Language Bridge on-phone speech and translation arrive with W9; the Phrasebook opens during the call now"
+ },
+ "gender": {
+  "plan": "plus",
+  "choices": [
+   "woman",
+   "man",
+   "non-binary",
+   "self-described",
+   "prefer-not-to-say"
+  ],
+  "preferences": [
+   "anyone",
+   "women",
+   "men",
+   "non-binary"
+  ],
+  "bothSidesMustAgree": true,
+  "womenOnlyFreeForWomen": true,
+  "shown": "never publicly, never searchable",
+  "promise": "a preference, not a promise: when nobody fits, the person waits; nobody else is forced on them",
+  "status": "off in every country until counsel clears equal-treatment and consumer rules there (owner, 2026-12-09)",
+  "openCountries": [],
+  "exception": "the one exception to no pay-to-connect (owner approved)"
+ },
+ "never": [
+  "leaderboards",
+  "rankings",
+  "country scores",
+  "public counts"
+ ],
+ "phrasebook": {
+  "note": "Opens during a call: short phrases in the other person's language, read aloud by the phone. The full Language Bridge (live subtitles) comes with W9.",
+  "ids": [
+   "hello",
+   "niceToMeetYou",
+   "whereFrom",
+   "slower",
+   "thanks",
+   "bye"
+  ],
+  "languages": {
+   "en": [
+    "Hello!",
+    "Nice to meet you.",
+    "Where are you from?",
+    "Could you say that more slowly?",
+    "Thank you!",
+    "Goodbye!"
+   ],
+   "fr": [
+    "Bonjour !",
+    "Enchanté.",
+    "Tu viens d'où ?",
+    "Tu peux parler plus lentement ?",
+    "Merci !",
+    "Au revoir !"
+   ],
+   "es": [
+    "¡Hola!",
+    "Mucho gusto.",
+    "¿De dónde eres?",
+    "¿Puedes hablar más despacio?",
+    "¡Gracias!",
+    "¡Adiós!"
+   ],
+   "pt": [
+    "Olá!",
+    "Prazer em conhecer você.",
+    "De onde você é?",
+    "Pode falar mais devagar?",
+    "Obrigado!",
+    "Tchau!"
+   ],
+   "ar": [
+    "مرحبًا!",
+    "تشرفت بمعرفتك.",
+    "من أين أنت؟",
+    "هل يمكنك أن تتكلم ببطء أكثر؟",
+    "شكرًا!",
+    "مع السلامة!"
+   ],
+   "sw": [
+    "Habari!",
+    "Nimefurahi kukutana nawe.",
+    "Unatoka wapi?",
+    "Unaweza kuongea polepole zaidi?",
+    "Asante!",
+    "Kwaheri!"
+   ],
+   "de": [
+    "Hallo!",
+    "Freut mich.",
+    "Woher kommst du?",
+    "Kannst du etwas langsamer sprechen?",
+    "Danke!",
+    "Tschüss!"
+   ]
+  }
+ }
+}

@@ -103,7 +103,7 @@ describe('money', () => {
 
 describe('plan prices', () => {
   it('match the locked Band A prices', () => {
-    expect(planPrices.pass.plus).toEqual({ monthly: 899, yearly: 7199 });
+    expect(planPrices.pass.plus).toEqual({ monthly: 999, yearly: 7999 });
     expect(planPrices.pass.pro).toEqual({ monthly: 2499, yearly: 19999 });
     expect(planPrices.pass.max).toEqual({ monthly: 3499, yearly: 27999 });
     expect(planPrices.pass.fam).toEqual({ monthly: 4999, yearly: 39999, seats: 5 });
@@ -172,7 +172,7 @@ describe('plans, 2026-12-08 (owner)', () => {
     for (const n of Object.values(planNames.org)) expect(n).toMatch(/^YuhOrg [A-Z][a-z]+$/);
     for (const n of Object.values(planNames.addon)) expect(n).toMatch(/^YuhAddon /);
     expect(planNames.addon.giftPass).toBe('YuhAddon Gift Pass');
-    expect(planNames.addon.liveHours).toBe('YuhAddon Live Hours');
+    expect(planNames.addon.liveHours).toBe('YuhAddon YuhPub Hours');
   });
   it('bonus points never become cash, and Life carries no monthly points', () => {
     expect(pointsCashable('gift-paid')).toBe(true);

@@ -12,7 +12,8 @@
     "ad",
     "photo",
     "gift",
-    "game"
+    "game",
+    "call"
   ],
   "queues": {
     "urgent": {
