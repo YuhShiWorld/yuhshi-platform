@@ -97,7 +97,7 @@ export type Item = {
   source?: { kind: 'yuhgo' | 'g-yuhgo' | 'yuhpub' | 'yuhnow'; countries: string[]; dropCode: string | null } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
-type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
+type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from';
 const FORMATS: Format[] = ['glints', 'yarns'];
 const REACTIONS = video.reactions.kinds as readonly string[];
 
@@ -251,7 +251,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
 
   if (item && !ended && place.set) {
     const player = (
-      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} top={overlay ? top : null} onChrome={setShown} />
+      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId) => void load('from', { creator: userId, format: item.format as Format })} top={overlay ? top : null} onChrome={setShown} />
     );
     // One tree in every mode, so hiding everything (double tap) never restarts the video.
     const card = !overlay && shown;
@@ -476,7 +476,7 @@ let soundUnlocked = Platform.OS !== 'web';
  * or rewind, hold the middle for the controls circle, tap to pause or play, double tap to hide or show everything.
  * Every gesture is also a button; when everything is hidden, More (with Report) and Show stay one tap away.
  */
-function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; top: ReactNode; onChrome?: (shown: boolean) => void }) {
+function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string) => void; top: ReactNode; onChrome?: (shown: boolean) => void }) {
   const { edge } = useSpacing();
   // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
   const themed = useCinema();
@@ -742,19 +742,24 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome
   // The rail, top to bottom (owner, 2026-12-03 and 2026-12-08; the set pill removed everywhere, decision 18): React, Comments, YuhGifts (other people's
   // videos), Share out, Save to phone, More.
   // Solid white icons with no words on them; each is named for screen readers and as a tooltip on the web.
+  // Short screens: the rail stays a column beside the details, just smaller (approved YuhGlint layout).
+  const railIcon = cramped ? iconSize.md : undefined;
   const rail = (
-    <View style={cramped ? { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.xs } : { alignItems: 'center', gap: space.xs }} testID="video-rail">
-      <RailButton icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
-      {item.comments === 'off' ? null : <RailButton icon="rail-comments" count={count(totals?.comments)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
+    <View style={{ alignItems: 'center', gap: cramped ? 0 : space.xs }} testID="video-rail">
+      <RailButton size={railIcon} icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
+      {item.comments === 'off' ? null : <RailButton size={railIcon} icon="rail-comments" count={count(totals?.comments)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. */}
-      {item.creator && !mineVideo ? <RailButton icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
-      <RailButton icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOff', { name: who }), 4000))} testID="video-share" />
-      <RailButton icon="rail-save" count={count(totals?.saves)} accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} testID="video-save" />
-      <RailButton icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
+      {item.creator && !mineVideo ? <RailButton size={railIcon} icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
+      <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOff', { name: who }), 4000))} testID="video-share" />
+      <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} testID="video-save" />
+      <RailButton size={railIcon} icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
     </View>
   );
   // Very little room: the rail lies in rows under the details, with the smallest comfortable buttons.
-  const railBox = rail;
+  // On short screens the column keeps its order and scrolls within the space it has, never over the top row.
+  const railBox = cramped ? (
+    <ScrollView style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</ScrollView>
+  ) : rail;
   return (
     <Animated.View style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden', transform: [{ translateX: shift }] }} testID={`watch-${item.id}`} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       <AmbientGlow id={item.id} on={!lite} />
@@ -786,8 +791,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome
           </View>
           <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
             {/* The rail on the side of the holding hand; captions and the details share the other side, low down. */}
-            <View pointerEvents="box-none" style={{ flexDirection: cramped ? 'column' : railFirst ? 'row-reverse' : 'row', alignItems: cramped ? 'stretch' : 'flex-end', gap: cramped ? space.xs : space.md, paddingHorizontal: edge, flexShrink: 1, minHeight: 0 }}>
-              <ScrollView style={[cramped ? { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' } : { flex: 1 }, { minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
+            <View pointerEvents="box-none" style={{ flexDirection: railFirst ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: cramped ? space.xs : space.md, paddingHorizontal: edge, flexShrink: 1, minHeight: 0 }}>
+              <ScrollView style={[{ flex: 1 }, { minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -902,6 +907,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome
               }}
               testID="video-copy-link"
             />
+          ) : null}
+          {item.creator && !mineVideo ? (
+            // More › More from @username (approved YuhGlint layout): a set of this person's videos that you may see.
+            <Row icon="profile" title={w.t('video.moreFrom', { name: item.creator.username ? handleText(item.creator.username) : who })} onPress={() => { setSheet(null); onMoreFrom(item.creator!.userId); }} testID="video-more-from" />
           ) : null}
           <Row
             icon="hide"
