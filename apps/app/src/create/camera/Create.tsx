@@ -1053,24 +1053,14 @@ function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: 
         </>
       }
     >
-      <Text variant="label.control" color={cinema.ink}>{w.t('create.live.how')}</Text>
-      <Choice<Way>
-        label={w.t('create.live.how')}
-        flush
+      <WayTiles
         value={way}
         onChange={(v) => {
           setWay(v);
           setLocked(null);
         }}
-        options={[
-          // Order (owner, 2026-12-09): YuhShi Now, Live, YuhGo, G-YuhGo; YuhShi Now by its full name so it isn't taken for Live.
-          { value: 'now', label: 'YuhShi Now', hint: w.t('create.live.nowHint') },
-          { value: 'live', label: w.t('create.live.everyone'), hint: w.t('create.live.everyoneHint') },
-          { value: 'go', label: 'YuhGo', hint: w.t('create.live.goHint') },
-          { value: 'group', label: 'G-YuhGo', hint: w.t('create.live.groupHint') },
-        ]}
-        testID="create-live-way"
       />
+      <Text variant="body.secondary" color={cinema.inkSoft} testID="create-live-way-hint">{w.t(way === 'now' ? 'create.live.nowHint' : way === 'live' ? 'create.live.everyoneHint' : way === 'go' ? 'create.live.goHint' : 'create.live.groupHint')}</Text>
       {way === 'live' ? (
         <>
           <Text variant="label.control" color={cinema.ink}>{w.t('create.live.audience')}</Text>
@@ -1096,6 +1086,75 @@ function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: 
     </Panel>
   );
 }
+
+/**
+ * How to go live, as the approved ＋ Create design (2026-12-09): one tile each with its icon, name and who it reaches;
+ * Plus marked at the tile's top corner; the chosen tile outlined in Pulse coral. YuhShi Now first (owner, 2026-12-09:
+ * "Now · Live · YuhGo · G-YuhGo"). Large text or a narrow panel turns the tiles into rows.
+ */
+const WAYS: { id: Way; icon: IconName; name: (w: { t: (k: WordKey) => string }) => string; who: WordKey; plus?: boolean }[] = [
+  { id: 'now', icon: 'video', name: () => 'YuhShi Now', who: 'create.live.whoNow' },
+  { id: 'live', icon: 'live', name: (w) => w.t('create.live.everyone'), who: 'create.live.whoLive', plus: true },
+  { id: 'go', icon: 'video', name: () => 'YuhGo', who: 'create.live.whoGo' },
+  { id: 'group', icon: 'friends', name: () => 'G-YuhGo', who: 'create.live.whoGroup' },
+];
+function WayTiles({ value, onChange }: { value: Way; onChange: (v: Way) => void }) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  const { fontScale } = useWindowDimensions();
+  const [inner, setInner] = useState(0);
+  const rows = fontScale >= 1.3 || (inner > 0 && (inner - space.xs * 3) / 4 < TILE_MIN);
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={w.t('create.live.how')}
+      onLayout={(e) => setInner(e.nativeEvent.layout.width)}
+      style={{ flexDirection: rows ? 'column' : 'row', gap: space.xs }}
+      testID="create-live-way"
+    >
+      {WAYS.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable
+            key={o.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            aria-checked={on}
+            accessibilityLabel={`${o.name(w)}. ${w.t(o.who)}${o.plus ? `. ${w.t('create.live.plusTag')}` : ''}`}
+            onPress={() => onChange(o.id)}
+            testID={`create-live-way-${o.id}`}
+            style={{
+              flex: rows ? undefined : 1,
+              flexDirection: rows ? 'row' : 'column',
+              alignItems: 'center',
+              justifyContent: rows ? 'flex-start' : 'center',
+              gap: rows ? space.sm : space.xxs,
+              minHeight: rows ? touchTarget.comfortable : TILE_HEIGHT,
+              paddingTop: rows ? space.sm : space.lg,
+              paddingBottom: space.sm,
+              paddingHorizontal: space.xs,
+              borderRadius: radius.lg,
+              borderWidth: on ? 2 : 1,
+              borderColor: on ? brand.pulse : cinema.glassBorder,
+              backgroundColor: on ? cinema.pulseGlass : cinema.glass,
+            }}
+          >
+            <Icon name={o.icon} size={iconSize.sm} color={cinema.ink} />
+            <Text variant="label.control" color={cinema.ink} align={rows ? undefined : 'center'} style={{ fontWeight: '700' }}>{o.name(w)}</Text>
+            <Text variant="meta.footnote" color={cinema.inkSoft} align={rows ? undefined : 'center'} style={rows ? { marginStart: 'auto' } : undefined}>{w.t(o.who)}</Text>
+            {o.plus ? (
+              <View style={rows ? { borderRadius: radius.full, paddingHorizontal: space.xs, backgroundColor: cinema.ink } : { position: 'absolute', top: space.xxs, end: space.xxs, borderRadius: radius.full, paddingHorizontal: space.xs, backgroundColor: cinema.ink }}>
+                <Text variant="meta.footnote" color={cinema.background} style={{ fontWeight: '700' }}>{w.t('create.live.plusTag')}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+const TILE_MIN = 70;
+const TILE_HEIGHT = 84;
 
 function LessonLocked({ onGlint }: { onGlint: () => void }) {
   const { w } = useApp();

@@ -1958,4 +1958,9 @@ export const ar: Pack = {
   "create.live.nowHint": "YuhShi Now: فيديو فوري مع شخص جديد في بلد آخر. مجاني.",
   "create.live.now": "الآن",
   "create.live.nowSafety": "تبقى الصورتان ضبابيتين حتى يضغط كلاكما «جاهز». «التالي» و«إبلاغ» و«حظر» بضغطة واحدة.",
+  "create.live.whoNow": "شخص جديد",
+  "create.live.whoLive": "الجميع",
+  "create.live.whoGo": "شخص واحد",
+  "create.live.whoGroup": "حتى 10",
+  "create.live.plusTag": "Plus",
 };

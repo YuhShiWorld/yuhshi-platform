@@ -1856,6 +1856,11 @@ export const en = {
   "create.live.nowHint": "YuhShi Now: instant video with someone new in another country. Free.",
   "create.live.now": "Now",
   "create.live.nowSafety": "Pictures stay softened until you both tap Ready. Next, Report and Block are one tap away.",
+  "create.live.whoNow": "Someone new",
+  "create.live.whoLive": "Everyone",
+  "create.live.whoGo": "One person",
+  "create.live.whoGroup": "Up to 10",
+  "create.live.plusTag": "Plus",
 } as const;
 
 export type WordKey = keyof typeof en;
