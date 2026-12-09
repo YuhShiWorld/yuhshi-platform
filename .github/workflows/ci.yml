@@ -70,7 +70,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Chromium for the screen checks
         run: |
-          pip install --quiet playwright==1.63.0
+          pip install --quiet playwright==1.65.3
           python3 -m playwright install --with-deps chromium
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
@@ -98,7 +98,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Chromium for the screen checks
         run: |
-          pip install --quiet playwright==1.63.0
+          pip install --quiet playwright==1.65.3
           python3 -m playwright install --with-deps chromium
       - name: Build the console and the site, with the packages they use (tokens.css is generated)
         run: pnpm --filter "@yuhshi/console..." --filter "@yuhshi/site..." build
