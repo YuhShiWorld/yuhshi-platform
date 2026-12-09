@@ -31,6 +31,8 @@ export interface Prefs {
   lastStart?: 'yuhshi' | 'go' | 'glints' | 'yarns' | 'lessons' | null;
   /** The viewer's first-time gesture guide was seen (owner, 2026-12-03). */
   gestureGuideSeen?: boolean;
+  /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */
+  discoverSide?: 'drops' | 'glints';
 }
 
 export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'balanced', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, dualCaptions: true };

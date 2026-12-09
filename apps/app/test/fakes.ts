@@ -102,10 +102,11 @@ export interface FakeApi {
   frozen: boolean;
   /** The two-step check (2FA) is on for the account: sign-ins without the trusted-device note get a ticket. */
   twoStepOn: boolean;
-  /** Home's data: passport stamps, YuhShis and the people kept up with. */
+  /** World's and Keep Ups' data: passport stamps, YuhShis, the people kept up with and how many keep up with you. */
   stamps: Array<{ country: string; kind: string; awardedAt: string }>;
   exchanges: unknown[];
   keeping: Array<{ userId: string; displayName: string | null; username: string | null }>;
+  withYou: number | null;
 }
 
 export function fakeApi(): FakeApi {
@@ -122,6 +123,7 @@ export function fakeApi(): FakeApi {
     stamps: [],
     exchanges: [],
     keeping: [],
+    withYou: null,
     frozen: false,
     security: {
       email: { masked: 'a***@e***.com' },
@@ -228,7 +230,7 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
       if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
-      if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping });
+      if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping, withYou: api.withYou });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (p === '/v1/ops') {
         const ops = body.ops as Array<{ opId: string; type: string }>;

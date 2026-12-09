@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { PixelRatio, Platform as RNPlatform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { borderWidth, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
+import { borderWidth, brand, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
 import { Banner, cardLift, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
@@ -204,14 +204,15 @@ export function TopBar({
   );
 }
 
-const TAB_ICONS: Record<Tab, IconName> = { home: 'home', keepups: 'friends', discover: 'video', profile: 'profile' };
+const TAB_ICONS: Record<Tab, IconName> = { discover: 'discover', world: 'world', keepups: 'friends', profile: 'profile' };
 
 /**
- * The bottom bar (owner, 2026-12-03): Home · Keep ups · ＋ · Watch · Profile. While a video plays, Watch becomes
- * End set in the same place, so one spot always means in or out of videos. The ＋ opens the Start a menu. On wide
- * screens the same five sit in the side rail.
+ * The bottom bar (owner, 2026-12-08, YuhShi 2.0): Discover · World · ＋ · Keep Ups · Profile. While a set plays,
+ * Discover becomes End Set in the same place, so one spot always means in or out of videos. The ＋ opens the Start a
+ * menu. On wide screens the same five sit in the side rail. A dot (never a number) says something waits in a tab; its
+ * reason is read aloud with the tab's name.
  */
-export function TabBar({ tabs, active, onChoose, onCreate }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void }) {
+export function TabBar({ tabs, active, onChoose, onCreate, dots = {} }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>> }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const wide = useWide();
@@ -225,14 +226,15 @@ export function TabBar({ tabs, active, onChoose, onCreate }: { tabs: readonly Ta
   const item = (t: Tab) => {
     const ending = t === 'discover' && playing && active === 'discover';
     const on = t === active && !ending;
-    const label = ending ? w.t('tabs.endSet') : w.t(t === 'discover' ? 'tabs.watch' : `tabs.${t}`);
+    const label = ending ? w.t('tabs.endSet') : w.t(`tabs.${t}`);
+    const dot = ending ? undefined : dots[t];
     return (
       <Pressable
         key={t}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
         aria-selected={on}
-        accessibilityLabel={ending ? w.t('tabs.endSetLong') : label}
+        accessibilityLabel={ending ? w.t('tabs.endSetLong') : dot ? `${label}. ${dot}` : label}
         onPress={() => (ending ? endViewerSet() : onChoose(t))}
         testID={ending ? 'tab-end-set' : `tab-${t}`}
         style={({ pressed }) => ({
@@ -249,6 +251,15 @@ export function TabBar({ tabs, active, onChoose, onCreate }: { tabs: readonly Ta
       >
         <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? colors.background.secondary : 'transparent' }}>
           <Icon name={ending ? 'end-set' : TAB_ICONS[t]} size={iconSize.md} selected={on} color={on || ending ? colors.brand.text : colors.text.secondary} />
+          {dot ? (
+            <View
+              aria-hidden
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID={`tab-dot-${t}`}
+              style={{ position: 'absolute', top: space.xxs, end: compact ? space.xxs : space.sm, width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse, borderWidth: borderWidth.hairline * 2, borderColor: colors.background.card }}
+            />
+          ) : null}
         </View>
         {compact ? null : (
           <Text variant="label.navigation" color={on || ending ? colors.brand.text : colors.text.secondary} align="center">

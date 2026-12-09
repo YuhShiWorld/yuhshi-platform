@@ -1,0 +1,117 @@
+/**
+ * Keep Ups (owner, 2026-12-08, YuhShi 2.0): the fourth button of the bottom bar. Top to bottom: YuhGo invites and Live
+ * Calls, messages with people who keep up with each other, the people you keep up with (with their YuhYarns and a set
+ * of their new YuhGlints), and how many keep up with you, shown only to you and only from 5. The list is private: only
+ * you see it. Calls and messages say what will appear until they are built (Placeholder Framework, never invented).
+ */
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { space } from '@yuhshi/tokens';
+import { Button, Icon, PersonName, Skeleton, Text, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { useApp } from '../context';
+import { Page, Section } from '../components/Chrome';
+import { requestWatch } from '../viewer-bus';
+import type { Navigate } from './Shell';
+
+export type KeptPerson = { userId: string; displayName: string | null; username: string | null; country?: string | null };
+
+/** What waits to be built, said plainly with its icon. */
+function Soon({ icon, words, testID }: { icon: IconName; words: string; testID: string }) {
+  const { colors } = useTheme();
+  const { edge } = useSpacing();
+  return (
+    <View style={{ paddingHorizontal: edge, paddingVertical: space.md, flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID={testID}>
+      <Icon name={icon} color={colors.text.secondary} />
+      <Text variant="body.secondary" tone="secondary" style={{ flex: 1 }}>{words}</Text>
+    </View>
+  );
+}
+
+export function KeepUps({ nav }: { nav: Navigate }) {
+  const { w, session, snap } = useApp();
+  const { edge } = useSpacing();
+  const [keeping, setKeeping] = useState<KeptPerson[] | null>(null);
+  const [withYou, setWithYou] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void session.api.get<{ keepingUpWith: KeptPerson[]; withYou: number | null }>('/v1/me/keep-up').then((k) => {
+      if (!k.ok) return setFailed(true);
+      setKeeping(k.data.keepingUpWith);
+      setWithYou(k.data.withYou);
+    });
+  }, [session]);
+  const me = snap.me?.userId ?? '';
+  const offline = snap.connection === 'offline';
+  const nameOf = (c: KeptPerson) => c.displayName ?? (c.username ? `@${c.username}` : w.t('video.someone'));
+
+  return (
+    <Page testID="keepups">
+      <Section title={w.t('keepups.calls')}>
+        <Soon icon="live" words={w.t('keepups.callsEmpty')} testID="keepups-calls" />
+      </Section>
+
+      <Section title={w.t('keepups.messages')}>
+        <Soon icon="text" words={w.t('keepups.messagesEmpty')} testID="keepups-messages" />
+      </Section>
+
+      <Section title={w.t('keepups.people')} hint={w.t('keepups.hint')}>
+        <View style={{ paddingHorizontal: edge, paddingVertical: space.md, gap: space.md }}>
+          {keeping === null ? (
+            failed ? <Text variant="body.secondary" tone="secondary" testID="keepups-offline">{w.t('video.needsConnection')}</Text> : <Skeleton shape="list" rows={3} />
+          ) : keeping.length === 0 ? (
+            <Text variant="body.secondary" tone="secondary" testID="keepups-none">{w.t('video.keepingNone')}</Text>
+          ) : (
+            <>
+              <Button
+                fullWidth
+                icon="video"
+                label={w.t('keepups.watch')}
+                disabled={offline}
+                onPress={() => {
+                  requestWatch({ kind: 'keep-up' });
+                  nav.switchTo('discover');
+                }}
+                testID="keepups-watch"
+              />
+              {keeping.map((c) => (
+                <View key={c.userId} style={{ gap: space.xs }} testID={`keeping-${c.userId}`}>
+                  <PersonName displayName={c.displayName} username={c.username} fallback={w.t('video.someone')} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon="video"
+                      label={w.t('keepups.yarns', { name: nameOf(c) })}
+                      disabled={offline}
+                      onPress={() => {
+                        requestWatch({ kind: 'yarns', userId: c.userId });
+                        nav.switchTo('discover');
+                      }}
+                      testID={`yarns-${c.userId}`}
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      label={w.t('video.stopKeepingUp')}
+                      onPress={async () => {
+                        await session.queue('keep_up.stopped', me, { creator: c.userId }, 'essential');
+                        setKeeping((l) => (l ?? []).filter((x) => x.userId !== c.userId));
+                      }}
+                      testID={`stop-${c.userId}`}
+                    />
+                  </View>
+                </View>
+              ))}
+            </>
+          )}
+        </View>
+      </Section>
+
+      {keeping === null ? null : (
+        <Section>
+          <Soon icon="lock" words={withYou !== null ? w.t('keepups.withYou', { n: String(withYou) }) : w.t('keepups.withYouFew')} testID="keepups-with-you" />
+        </Section>
+      )}
+    </Page>
+  );
+}

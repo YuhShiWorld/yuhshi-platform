@@ -11,10 +11,14 @@ afterEach(cleanup);
 
 describe('navigation (L16)', () => {
   it('has the bottom bar tabs, and every app screen has an address that leads back to its tab home', () => {
-    expect(TABS).toEqual(['home', 'keepups', 'discover', 'profile']);
-    // YuhShi exchanges, the passport and the Phrasebook are sections of Home (owner, 2026-12-03).
-    expect(chainTo('home.yuhshi')).toEqual(['tab.home', 'home.yuhshi']);
-    expect(screenForPath('/world')?.id).toBe('home.passport');
+    expect(TABS).toEqual(['discover', 'world', 'keepups', 'profile']);
+    // YuhShi exchanges, YuhPassport, the countries and the Language Bridge are in World (owner, 2026-12-08).
+    expect(chainTo('world.yuhshi')).toEqual(['tab.world', 'world.yuhshi']);
+    expect(chainTo('world.passport')).toEqual(['tab.world', 'world.passport']);
+    expect(screenForPath('/world')?.id).toBe('tab.world');
+    // Home became World: old links still land.
+    expect(screenForPath('/home')?.id).toBe('tab.world');
+    expect(screenForPath('/market')?.id).toBe('discover.market');
     const paths = navigation.screens.filter((s) => 'path' in s).map((s) => (s as { path: string }).path);
     expect(new Set(paths).size).toBe(paths.length);
     expect(chainTo('settings.security')).toEqual(['tab.profile', 'settings', 'settings.security']);
@@ -31,8 +35,8 @@ describe('navigation (L16)', () => {
 
   it('keeps each tab where you left it, and the active tab again goes to its top', () => {
     let s = open(initialNav(), 'settings.display');
-    s = switchTab(s, 'home');
-    expect(current(s)).toBe('tab.home');
+    s = switchTab(s, 'world');
+    expect(current(s)).toBe('tab.world');
     s = switchTab(s, 'profile');
     expect(current(s)).toBe('settings.display');
     s = switchTab(s, 'profile');
@@ -53,7 +57,7 @@ describe('navigation (L16)', () => {
 
   it('never shows a blank page for an unknown address', () => {
     expect(screenForPath('/nope')).toBeNull();
-    expect(screenForPath('/')?.id).toBe('tab.home');
+    expect(screenForPath('/')?.id).toBe('tab.discover');
     expect(screenForPath('/settings/')?.id).toBe('settings');
   });
 });
@@ -86,7 +90,7 @@ async function signedInApp(path = '/world') {
 }
 
 describe('the app (W3)', () => {
-  it('signs in with a 6-digit email code and lands on Watch with the bottom bar', async () => {
+  it('signs in with a 6-digit email code and lands on Discover with the bottom bar', async () => {
     const api = fakeApi();
     const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
@@ -108,7 +112,7 @@ describe('the app (W3)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByTestId('tab-bar');
-    for (const t of ['Home', 'Keep ups', 'Watch', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['Discover', 'World', 'Keep Ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start something new' })).toBeTruthy();
     expect(api.calls.filter((c) => c.path === '/v1/auth/code/finish').at(-1)?.body).toMatchObject({ codeId: 'cod_1', code: '123456', cookie: true, deviceName: 'Test browser' });
     await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email'));
@@ -123,8 +127,8 @@ describe('the app (W3)', () => {
     device.pathNow = '/signin';
     render(<App platform={device} />);
     await screen.findByTestId('tab-bar');
-    for (const t of ['Home', 'Keep ups', 'Watch', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
-    // Signing in lands on Watch (owner, 2026-12-03).
+    for (const t of ['Discover', 'World', 'Keep Ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    // Signing in lands on Discover (owner, 2026-12-03 and 2026-12-08).
     expect(device.pathNow).toBe('/discover');
     expect(api.calls.find((c) => c.path === '/v1/auth/email/finish')?.body).toMatchObject({ token: 'good', cookie: true, deviceName: 'Test browser' });
   });
@@ -176,7 +180,7 @@ describe('the app (W3)', () => {
     expect(api.calls.find((c) => c.path === '/v1/recover/code')?.body).toMatchObject({ identifier: 'ama', code: 'ABCD-EFGH' });
   });
 
-  it('finishes sign-up on Watch, never on a missing page', async () => {
+  it('finishes sign-up on Discover, never on a missing page', async () => {
     const api = fakeApi();
     api.newAccount = true;
     api.signedIn = true;
@@ -211,7 +215,7 @@ describe('the app (W3)', () => {
     expect(screen.queryByText(/can't find that page/i)).toBeNull();
   });
 
-  it("comes back from Can't sign in? on Watch, never on the sign-in-only address", async () => {
+  it("comes back from Can't sign in? on Discover, never on the sign-in-only address", async () => {
     const api = fakeApi();
     const device = fakeDevice(api, { path: '/recover', prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
@@ -402,12 +406,12 @@ describe('the app (W3)', () => {
 
   it('shows each tab honestly: what will appear, and that the country is not open yet', async () => {
     await signedInApp();
-    // Home holds the passport and the Phrasebook (owner, 2026-12-03).
-    fireEvent.click(screen.getByRole('tab', { name: 'Home' }));
+    // World holds YuhPassport and the Language Bridge (owner, 2026-12-08).
+    fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-passport'));
     expect(await screen.findByText('Your passport to 195 countries')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Home' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-phrasebook'));
     expect(await screen.findByText('Your phrasebook')).toBeTruthy();
   });
@@ -470,7 +474,7 @@ describe('the app (W3)', () => {
     const { device } = await signedInApp('/settings/language');
     fireEvent.click(await screen.findByRole('radio', { name: /العربية/ }));
     await waitFor(() => expect(device.langApplied.at(-1)).toEqual({ lang: 'ar', dir: 'rtl' }));
-    expect(await screen.findByRole('tab', { name: 'الرئيسية' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'العالم' })).toBeTruthy();
     expect(document.querySelector('[dir="rtl"]')).toBeTruthy();
   });
 

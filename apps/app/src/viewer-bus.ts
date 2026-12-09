@@ -1,10 +1,11 @@
 /**
- * What the bottom bar and the video viewer tell each other (owner, 2026-12-03): while a video plays, Watch becomes
- * End set; other screens can ask the viewer for a set (from Keep ups or a country found in Search).
+ * What the bottom bar and the video viewer tell each other (owner, 2026-12-03 and 2026-12-08): while a set plays,
+ * Discover becomes End Set; other screens can ask the viewer for a set (from Keep Ups, a person's YuhYarns, or a
+ * country found in Search or World).
  */
 import { useEffect, useState } from 'react';
 
-export type WatchRequest = { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string };
+export type WatchRequest = { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string } | { kind: 'yarns'; userId: string };
 
 type State = { playing: boolean };
 let state: State = { playing: false };

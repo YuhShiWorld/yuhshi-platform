@@ -256,9 +256,16 @@ describe('rule "storage" (Cookies Framework, L15)', () => {
 
 describe('rule "navigation" (Navigation Framework, L16)', () => {
   const byId = new Map(navigation.screens.map((s) => [s.id, s]));
-  it('has exactly the bottom bar tabs (owner, 2026-12-03), each with a tab home', () => {
-    expect(navigation.tabs).toEqual(['home', 'keepups', 'discover', 'profile']);
+  it('has exactly the bottom bar tabs (owner, 2026-12-08: Discover · World · ＋ · Keep Ups · Profile), each with a tab home', () => {
+    expect(navigation.tabs).toEqual(['discover', 'world', 'keepups', 'profile']);
     for (const t of navigation.tabs) expect(byId.get(`tab.${t}`)?.kind).toBe('tab-home');
+  });
+  it('sends moved addresses (Home became World) to a screen that exists, one step', () => {
+    const paths = new Set(navigation.screens.map((s) => (s as { path?: string }).path).filter(Boolean));
+    for (const m of navigation.moved) {
+      expect(paths.has(m.to), m.to).toBe(true);
+      expect(paths.has(m.from), m.from).toBe(false);
+    }
   });
   it('gives every screen a kind, back rule, title in every language and an existing parent', () => {
     expect(byId.size).toBe(navigation.screens.length);

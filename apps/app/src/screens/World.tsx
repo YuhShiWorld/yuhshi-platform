@@ -1,21 +1,19 @@
 /**
- * Home (owner, 2026-12-03; new look 2026-12-08, Hybrid Premium Layout V1): the first button of the bottom bar.
- * A greeting with the display name, Start a YuhShi, the YuhShis waiting for you, your Passport, the people you keep
- * up with and the Phrasebook, each one tap from its own screen. Only real things are shown: an empty part says what
- * comes next instead of inventing content, and nothing is ranked or counted for others.
+ * World (owner, 2026-12-08, YuhShi 2.0; replaces Home): top to bottom, a greeting, Your YuhShi Exchanges, YuhPassport
+ * (private, never ranked), the 195 country pages, missions (no streaks) and the Language Bridge, each one tap from its
+ * own screen. Only real things are shown: an empty part says what comes next instead of inventing content, and
+ * nothing is ranked or counted for others. The people you keep up with live in Keep Ups.
  */
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
-import { Button, cardLift, Flag, Icon, PersonName, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
+import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section, useLargeTitle } from '../components/Chrome';
-import { requestWatch } from '../viewer-bus';
 import { useExchanges, type ExchangeView } from './Yuhshi';
 import type { Navigate } from './Shell';
 
 type Stamp = { country: string; kind: string; awardedAt: string };
-type Creator = { userId: string; displayName: string | null; username: string | null };
 
 /** The part of the day for the greeting, from the phone's own clock. */
 export function partOfDay(hour: number): 'morning' | 'afternoon' | 'evening' {
@@ -34,7 +32,7 @@ export function passportCountries(stamps: Stamp[]): Stamp[] {
   return [...seen.values()];
 }
 
-export function Home({ nav }: { nav: Navigate }) {
+export function World({ nav }: { nav: Navigate }) {
   const { w, snap, session } = useApp();
   const { colors } = useTheme();
   const { edge, cardPadding } = useSpacing();
@@ -42,28 +40,26 @@ export function Home({ nav }: { nav: Navigate }) {
   const largeTitle = useLargeTitle();
   const { list } = useExchanges();
   const [stamps, setStamps] = useState<Stamp[] | null>(null);
-  const [keeping, setKeeping] = useState<Creator[] | null>(null);
   useEffect(() => {
     void session.api.get<{ stamps: Stamp[] }>('/v1/passport').then((r) => setStamps(r.ok ? r.data.stamps : []));
-    void session.api.get<{ keepingUpWith: Creator[] }>('/v1/me/keep-up').then((r) => setKeeping(r.ok ? r.data.keepingUpWith : []));
   }, [session]);
 
   const name = snap.me?.displayName;
   const greeting = w.t(`home.greeting.${partOfDay(new Date().getHours())}`, { name: name ?? '' });
   const waiting = list ? waitingFor(list) : null;
   const countries = stamps ? passportCountries(stamps) : null;
-  const offline = snap.connection === 'offline';
   // The compact rule (owner, 2026-12-02) steps hero padding down with every other card's on very small screens.
   const hero = { borderRadius: parts.hero.radius, padding: cardPadding ?? parts.hero.padding, gap: parts.hero.gap };
 
   return (
-    <Page testID="home" onScrollY={largeTitle.onScrollY}>
-      {/* The greeting is the page's heading; the top bar shows "Home" only once it has scrolled away (decision 11). */}
+    <Page testID="world" onScrollY={largeTitle.onScrollY}>
+      {/* The greeting is the page's heading; the top bar shows "World" only once it has scrolled away (decision 11). */}
       <View style={{ paddingHorizontal: edge, gap: space.xxs }} onLayout={largeTitle.measure} testID="home-greeting-block">
         <Text variant="heading.screen" accessibilityRole="header" testID="home-greeting">{name ? greeting : w.t(`home.greetingPlain.${partOfDay(new Date().getHours())}`)}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('app.tagline')}</Text>
       </View>
 
+      <Text variant="heading.section" accessibilityRole="header" style={{ paddingHorizontal: edge }} testID="world-exchanges">{w.t('world.exchanges')}</Text>
       <View
         style={[{ marginHorizontal: edge, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, ...hero }, cardLift(colors.elevation.card)]}
         {...({ dataSet: { part: 'card' } } as object)}
@@ -78,7 +74,7 @@ export function Home({ nav }: { nav: Navigate }) {
             <Text variant="body.secondary" tone="secondary">{w.t('home.yuhshiHint')}</Text>
           </View>
         </View>
-        <Button fullWidth icon="exchange" label={w.t('video.startYuhshi')} onPress={() => nav.open('home.yuhshi')} testID="home-start-yuhshi" />
+        <Button fullWidth icon="exchange" label={w.t('video.startYuhshi')} onPress={() => nav.open('world.yuhshi')} testID="home-start-yuhshi" />
       </View>
 
       {waiting === null ? null : waiting.length ? (
@@ -90,17 +86,21 @@ export function Home({ nav }: { nav: Navigate }) {
               leading={x.partner?.country ? <Flag code={x.partner.country} /> : undefined}
               title={x.partner ? `${x.partner.displayName ?? w.t('video.someone')}${x.partner.country ? ` · ${w.country(x.partner.country)}` : ''}` : w.t('tabs.yuhshi')}
               detail={x.next === 'share' ? w.t('yuhshi.yourTurnShare') : x.next === 'try' ? w.t('yuhshi.yourTurnTry') : x.role === 'invited' ? w.t('home.invited') : w.t('yuhshi.looking')}
-              onPress={() => nav.open('home.yuhshi')}
+              onPress={() => nav.open('world.yuhshi')}
               testID={`home-waiting-${x.id}`}
             />
           ))}
         </Section>
       ) : null}
 
+      <Section>
+        <Row icon="exchange" title={w.t('home.allYuhshis')} onPress={() => nav.open('world.yuhshi')} testID="open-yuhshi" />
+      </Section>
+
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${w.t('home.passport')}. ${countries ? w.t('home.countries', { n: String(countries.length) }) : ''}`}
-        onPress={() => nav.open('home.passport')}
+        accessibilityLabel={`${w.t('world.passport')}. ${countries ? w.t('home.countries', { n: String(countries.length) }) : ''}`}
+        onPress={() => nav.open('world.passport')}
         style={({ pressed }) => [
           { marginHorizontal: edge, backgroundColor: colors.brand.fill, overflow: 'hidden', ...hero },
           pressStyle(pressed, reduced),
@@ -119,7 +119,7 @@ export function Home({ nav }: { nav: Navigate }) {
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Icon name="passport" color={colors.brand.onFill} />
-          <Text variant="heading.card" color={colors.brand.onFill}>{w.t('home.passport')}</Text>
+          <Text variant="heading.card" color={colors.brand.onFill}>{w.t('world.passport')}</Text>
         </View>
         {countries === null ? (
           <Skeleton shape="text" rows={2} />
@@ -138,40 +138,21 @@ export function Home({ nav }: { nav: Navigate }) {
         )}
       </Pressable>
 
-      <Section title={w.t('tabs.keepups')} hint={w.t('keepups.hint')}>
-        <View style={{ paddingHorizontal: edge, paddingVertical: space.md, gap: space.md }}>
-          {keeping === null ? (
-            <Skeleton shape="list" rows={2} />
-          ) : keeping.length ? (
-            <>
-              {keeping.slice(0, 3).map((c) => (
-                <PersonName key={c.userId} displayName={c.displayName} username={c.username} fallback={w.t('video.someone')} />
-              ))}
-              <Button
-                fullWidth
-                variant="secondary"
-                icon="video"
-                label={w.t('keepups.watch')}
-                disabled={offline}
-                onPress={() => {
-                  requestWatch({ kind: 'keep-up' });
-                  nav.switchTo('discover');
-                }}
-                testID="home-keepups-watch"
-              />
-            </>
-          ) : (
-            <Text variant="body.secondary" tone="secondary" testID="home-keepups-none">{w.t('video.keepingNone')}</Text>
-          )}
+      <Text variant="meta.footnote" tone="secondary" style={{ paddingHorizontal: edge }} testID="world-passport-private">{w.t('world.passportPrivate')}</Text>
+
+      <Section title={w.t('world.countries')} hint={w.t('world.countriesHint')}>
+        <Row icon="map" title={w.t('world.countriesOpen')} onPress={() => nav.open('world.countries')} testID="open-countries" />
+      </Section>
+
+      <Section title={w.t('world.missions')}>
+        <View style={{ paddingHorizontal: edge, paddingVertical: space.md, flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID="world-missions">
+          <Icon name="mission" color={colors.text.secondary} />
+          <Text variant="body.secondary" tone="secondary" style={{ flex: 1 }}>{w.t('world.missionsEmpty')}</Text>
         </View>
       </Section>
 
-      <Section title={w.t('tabs.phrasebook')} hint={w.t('home.phrasebookHint')}>
-        <Row icon="phrasebook" title={w.t('home.openPhrasebook')} onPress={() => nav.open('home.phrasebook')} testID="open-phrasebook" />
-      </Section>
-
-      <Section>
-        <Row icon="exchange" title={w.t('home.allYuhshis')} onPress={() => nav.open('home.yuhshi')} testID="open-yuhshi" />
+      <Section title={w.t('world.bridge')} hint={w.t('world.bridgeHint')}>
+        <Row icon="phrasebook" title={w.t('world.openBridge')} onPress={() => nav.open('world.phrasebook')} testID="open-phrasebook" />
       </Section>
     </Page>
   );

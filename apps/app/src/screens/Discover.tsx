@@ -8,8 +8,8 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
-import { brand, cinemaDark, control, gradients, iconSize, motion, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, OnVideo, PersonName, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName } from '@yuhshi/ui';
+import { brand, cinemaDark, control, gradients, iconSize, motion, parts, radius, space, stage, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { Avatar, Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, OnVideo, PersonName, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -29,7 +29,7 @@ import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload
 import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
-import { requestWatch, setViewer, takePostFormat, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
+import { presetPostFormat, requestWatch, setViewer, takePostFormat, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
 import { buzz } from '../haptics';
 
 /**
@@ -90,128 +90,109 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 const REACTION_ICONS: Record<string, IconName> = { 'learned-something': 'learn', 'made-me-smile': 'sunrise', 'want-to-visit': 'map', beautiful: 'sky', 'thank-you': 'stamp' };
 type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | null;
 
-type Section = 'discover' | 'go' | 'yarns' | 'glints' | 'lessons';
-const SECTIONS: Section[] = ['discover', 'go', 'yarns', 'glints', 'lessons'];
-const SECTION_ICONS: Record<Section, IconName> = { discover: 'discover', go: 'live', yarns: 'video', glints: 'sunrise', lessons: 'learn' };
+type Side = 'drops' | 'glints';
+const SIDES: Side[] = ['drops', 'glints'];
 type Place = { set: SetView | null; at: number; busy: boolean; problem: string | null };
 const EMPTY_PLACE: Place = { set: null, at: 0, busy: false, problem: null };
-
-/** The section's name at the top (Discover, YuhGo, YuhYarns, YuhGlints, YuhLessons): names are never translated (L1). */
-function sectionTitle(w: ReturnType<typeof useApp>['w'], s: Section): string {
-  if (s === 'discover') return w.t('tabs.discover');
-  if (s === 'go') return 'YuhGo';
-  return videoFormat(s).name;
-}
-/** The short link for a section (Discover, Go, Yarns, Glints, Lessons). */
-function sectionLink(w: ReturnType<typeof useApp>['w'], s: Section): string {
-  if (s === 'discover') return w.t('tabs.discover');
-  return { go: 'Go', yarns: 'Yarns', glints: 'Glints', lessons: 'Lessons' }[s];
-}
-/** The four links beside the title: the section you are in gives its place to Discover (owner, 2026-12-03). */
-function linksFor(s: Section): Section[] {
-  const base: Section[] = ['go', 'yarns', 'glints', 'lessons'];
-  return s === 'discover' ? base : base.map((x) => (x === s ? 'discover' : x));
-}
+type StripPerson = { userId: string; displayName: string | null; username: string | null };
 
 /**
- * Watch (owner, 2026-12-03): the video viewer is the whole tab. The video fills the screen and plays at once with
- * sound; the section's name sits top left with the other four as links and the search circle at the end; swipes,
- * holds and taps work the player (every one also a button); the set still ends and nothing plays on by itself. Each
- * section remembers where you were.
+ * Discover (owner, 2026-12-08, YuhShi 2.0): the first button of the bottom bar. At the top, the title with YuhMarket and
+ * the search circle, the Drops · Glints switch (opens on Drops, then remembers the last choice) and the YuhYarns strip
+ * (Your YuhYarn first, then the people you keep up with). Below them the set plays in a rounded card; on short screens or
+ * with very large text the top lies over the video instead, so the video keeps its room. Double tap hides everything,
+ * the top included. The set still ends and nothing plays on by itself; while it plays, Discover in the bar becomes
+ * End Set.
  */
 export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }) {
   const cinema = useCinema();
-  const { w, session, snap, country } = useApp();
-  const [section, setSection] = useState<Section>('discover');
-  const [places, setPlaces] = useState<Record<Section, Place>>(() => Object.fromEntries(SECTIONS.map((s) => [s, EMPTY_PLACE])) as Record<Section, Place>);
+  const { w, session, snap, country, prefs, setPrefs } = useApp();
+  const { edge } = useSpacing();
+  const { height } = useWindowDimensions();
+  const side: Side = prefs.discoverSide ?? 'drops';
+  const chooseSide = useCallback((s: Side) => void setPrefs({ discoverSide: s }), [setPrefs]);
+  const [place, setPlace] = useState<Place>(EMPTY_PLACE);
   const [pick, setPick] = useState<string | null>(null);
+  const [shown, setShown] = useState(true);
+  const [strip, setStrip] = useState<StripPerson[] | null>(null);
   const offline = snap.connection === 'offline';
-  const update = useCallback((s: Section, p: Partial<Place>) => setPlaces((old) => ({ ...old, [s]: { ...old[s], ...p } })), []);
-  const fetchSet = useCallback((format: Format, kind: SetKind, where?: string) => session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${where ? `&country=${where}` : ''}`), [session]);
+  // Short screens (small phones in landscape, browser zoom) and very large text: the top lies over the video.
+  const overlay = height < 700 || PixelRatio.getFontScale() > 1.6;
+  const update = useCallback((p: Partial<Place>) => setPlace((old) => ({ ...old, ...p })), []);
 
-  // The newest request for a section wins: a set that arrives after you asked for another (your own videos, a
-  // country, Keep ups) is dropped instead of replacing it.
-  const latest = useRef<Partial<Record<Section, number>>>({});
-  const ask = (s: Section) => (latest.current[s] = (latest.current[s] ?? 0) + 1);
+  // The newest request wins: a set that arrives after you asked for another (your own videos, a country, Keep Ups,
+  // someone's YuhYarns) is dropped instead of replacing it.
+  const latest = useRef(0);
   const load = useCallback(
-    async (s: Section, kind: SetKind, where?: string) => {
-      if (s === 'go' || s === 'lessons') return;
-      const mine = ask(s);
-      update(s, { busy: true, problem: null });
-      const formats: Format[] = s === 'discover' ? ['glints', 'yarns'] : [s];
-      const got = await Promise.all(formats.map((f) => fetchSet(f, kind, where)));
-      if (latest.current[s] !== mine) return;
-      const ok = got.filter((r): r is Extract<typeof r, { ok: true }> => r.ok).map((r) => r.data.set);
-      if (!ok.length) {
-        const r = got[0]!;
-        return update(s, { busy: false, problem: !r.ok && r.kind === 'offline' ? w.t('video.needsConnection') : (!r.ok && r.message) || w.t('common.somethingWrong') });
-      }
-      // Discover mixes both: two Glints, then a Yarn, and so on.
-      const [g = [], y = []] = s === 'discover' ? [ok.find((x) => x.format === 'glints')?.items ?? [], ok.find((x) => x.format === 'yarns')?.items ?? []] : [ok[0]!.items, []];
-      const items: Item[] = [];
-      for (let i = 0, j = 0; i < g.length || j < y.length; ) {
-        if (i < g.length) items.push(g[i++]!);
-        if (i < g.length) items.push(g[i++]!);
-        if (j < y.length) items.push(y[j++]!);
-      }
-      const seen = new Set<string>();
-      const unique = items.filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
-      const set: SetView = { format: ok[0]!.format, kind, size: ok.reduce((n, x) => n + x.size, 0), items: unique, countries: Math.max(...ok.map((x) => x.countries)), complete: ok.every((x) => x.complete) };
-      update(s, { busy: false, set, at: 0 });
+    async (kind: SetKind, opts: { where?: string; creator?: string; format?: Format } = {}) => {
+      const mine = ++latest.current;
+      update({ busy: true, problem: null });
+      const format = opts.format ?? 'glints';
+      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}`);
+      if (latest.current !== mine) return;
+      if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
+      update({ busy: false, set: r.data.set, at: 0 });
     },
-    [fetchSet, update, w],
+    [session, update, w],
   );
 
   // Your own posted videos, starting at the one you chose, with your private totals under the icons.
   const loadMine = useCallback(
     async (id: string) => {
-      const mine = ask('discover');
-      update('discover', { busy: true, problem: null });
+      const mine = ++latest.current;
+      update({ busy: true, problem: null });
       const r = await session.api.get<{ items: Array<Item & { status: string }> }>('/v1/me/videos');
-      if (latest.current.discover !== mine) return;
-      if (!r.ok) return update('discover', { busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
+      if (latest.current !== mine) return;
+      if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
       const items = r.data.items.filter((x) => x.status === 'posted');
       const set: SetView = { format: 'glints', kind: 'fresh', size: items.length, items, countries: 1, complete: true };
-      update('discover', { busy: false, set, at: Math.max(0, items.findIndex((x) => x.id === id)) });
+      update({ busy: false, set, at: Math.max(0, items.findIndex((x) => x.id === id)) });
     },
     [session, update, w],
   );
 
-  const place = places[section];
-  const item = place.set?.items[place.at] ?? null;
-  const ended = place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
+  const item = side === 'glints' ? (place.set?.items[place.at] ?? null) : null;
+  const ended = side === 'glints' && place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
 
-  // A section opens playing: its first set loads as soon as you get there.
+  // Glints open playing: the first set loads as soon as you get there.
   useEffect(() => {
-    if (!active || !canMeet(country) || offline || place.set || place.busy || place.problem) return;
-    void load(section, 'fresh');
-  }, [active, country, offline, place.set, place.busy, place.problem, section, load]);
+    if (!active || side !== 'glints' || !canMeet(country) || offline || place.set || place.busy || place.problem) return;
+    void load('fresh');
+  }, [active, side, country, offline, place.set, place.busy, place.problem, load]);
+
+  // The YuhYarns strip: the people you keep up with (their own stories arrive with YuhYarns, build step 1b).
+  useEffect(() => {
+    if (!active || strip || offline) return;
+    void session.api.get<{ keepingUpWith: StripPerson[] }>('/v1/me/keep-up').then((r) => setStrip(r.ok ? r.data.keepingUpWith : []));
+  }, [active, strip, offline, session]);
 
   useWatchRequests(
     useCallback(
       (r: WatchRequest) => {
-        setSection('discover');
+        chooseSide('glints');
         if (r.kind === 'mine') void loadMine(r.id);
-        else if (r.kind === 'keep-up') void load('discover', 'keep-up');
+        else if (r.kind === 'keep-up') void load('keep-up');
+        else if (r.kind === 'yarns') void load('keep-up', { creator: r.userId, format: 'yarns' });
         else {
           setPick(r.country);
-          void load('discover', 'country', r.country);
+          void load('country', { where: r.country });
         }
       },
-      [load, loadMine],
+      [chooseSide, load, loadMine],
     ),
   );
 
   const endSet = useCallback(() => {
-    const set = places[section].set;
-    if (!set) return;
+    if (!place.set) return;
     buzz();
-    update(section, { at: set.items.length });
-  }, [places, section, update]);
+    update({ at: place.set.items.length });
+  }, [place.set, update]);
   useEffect(() => {
     setViewer(active && item !== null && !ended, endSet);
     return () => setViewer(false, null);
   }, [active, item, ended, endSet]);
+  // Everything comes back when the video changes or the set ends.
+  useEffect(() => setShown(true), [item?.id, ended, side]);
 
   if (!canMeet(country)) return <TabHome tab="discover" />;
 
@@ -219,18 +200,49 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
     if (item) void session.api.post(`/v1/videos/${item.id}/seen`);
     const set = place.set!;
     if (place.at + 1 >= set.items.length) buzz();
-    update(section, { at: Math.min(place.at + 1, set.items.length) });
+    update({ at: Math.min(place.at + 1, set.items.length) });
   };
-  const previous = () => update(section, { at: Math.max(0, place.at - 1) });
+  const previous = () => update({ at: Math.max(0, place.at - 1) });
   const others = Object.keys((countries as { countries: Record<string, unknown> }).countries).filter((c) => c !== country);
-  const top = (onSection: (s: Section) => void) => <SectionBar section={section} onSection={onSection} onSearch={nav.search} />;
+  const postYarn = () => {
+    presetPostFormat('yarns');
+    nav.open('discover.post');
+  };
+  const top = (
+    <DiscoverTop
+      side={side}
+      onSide={chooseSide}
+      onMarket={() => nav.open('discover.market')}
+      onSearch={nav.search}
+      people={strip}
+      onYourYarn={postYarn}
+      onPerson={(p) => {
+        chooseSide('glints');
+        void load('keep-up', { creator: p.userId, format: 'yarns' });
+      }}
+      compact={overlay && item !== null && !ended}
+      me={snap.me?.displayName ?? snap.me?.username ?? null}
+    />
+  );
 
   if (item && !ended && place.set) {
-    return <Watch key={`${section}-${item.id}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} top={top(setSection)} />;
+    const player = (
+      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} top={overlay ? top : null} onChrome={setShown} />
+    );
+    // One tree in every mode, so hiding everything (double tap) never restarts the video.
+    const card = !overlay && shown;
+    return (
+      <View style={{ flex: 1, backgroundColor: cinema.background, gap: card ? space.sm : 0 }} testID="discover">
+        {card ? top : null}
+        <View style={card ? { flex: 1, marginHorizontal: edge, marginBottom: space.sm, borderRadius: parts.card.radius, overflow: 'hidden' } : { flex: 1 }} testID={card ? 'discover-card' : undefined}>
+          {player}
+        </View>
+      </View>
+    );
   }
   return (
     <View style={{ flex: 1, backgroundColor: cinema.background }} testID="discover">
-      {top(setSection)}
+      {top}
       {ended && place.set ? (
         <SetEnd
           set={place.set}
@@ -238,89 +250,133 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
           offline={offline}
           others={others}
           place={pick}
-          onAgain={() => void load(section, 'fresh')}
+          onAgain={() => void load('fresh')}
           onCountry={(c) => {
             setPick(c);
-            void load(section, 'country', c);
+            void load('country', { where: c });
           }}
-          onDifferent={() => void load(section, 'different')}
-          onYuhshi={() => nav.open('home.yuhshi')}
-          onDone={() => nav.switchTo('home')}
+          onDifferent={() => void load('different')}
+          onYuhshi={() => nav.open('world.yuhshi')}
+          onDone={() => nav.switchTo('world')}
         />
       ) : (
         // Scrolls when the words need more room than the screen has (very large text, small phones).
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-          <ViewerEmpty section={section} place={place} offline={offline} onRetry={() => { update(section, { problem: null }); }} onPost={() => nav.open('discover.post')} />
+          <ViewerEmpty side={side} place={place} offline={offline} onRetry={() => update({ problem: null })} onPost={() => nav.open('discover.post')} onGlints={() => chooseSide('glints')} />
         </ScrollView>
       )}
     </View>
   );
 }
 
-/** The viewer's top: the section's name on the start side, the other four as links, and the search circle. */
-function SectionBar({ section, onSection, onSearch }: { section: Section; onSection: (s: Section) => void; onSearch: () => void }) {
+/**
+ * Discover's top (owner, 2026-12-08): the title with YuhMarket and the search circle, the Drops · Glints switch and the
+ * YuhYarns strip. On the smallest screens YuhMarket moves to the end of the strip so the title keeps its room. Compact
+ * (over a playing video on short screens or with very large text): one row, the switch beside the title and no strip,
+ * so the video keeps its room; the strip is back when the set ends, and the same people are in Keep Ups.
+ */
+function DiscoverTop({ side, onSide, onMarket, onSearch, people, onYourYarn, onPerson, compact = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSearch: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; me?: string | null }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  // Large text or a narrow screen (browser zoom included): the links become icons, named for screen readers.
-  const big = PixelRatio.getFontScale() > 1.3 || width < 340;
+  const { width, height } = useWindowDimensions();
   const { edge } = useSpacing();
-  const links = linksFor(section);
+  const smallest = width < 360;
+  // Short screens and large text: smaller bubbles without names under them (the names stay for screen readers).
+  const named = !(height < 760 || PixelRatio.getFontScale() > 1.3);
+  const face: 40 | 56 = named ? 56 : 40;
+  const bubble = face + RING * 2;
+  const market = <GlassButton icon="market" size={touchTarget.min} accessibilityLabel={w.t('discover.market')} onPress={onMarket} testID="discover-market" />;
+  const switcher = (
+    <View accessibilityRole="tablist" accessibilityLabel={w.t('discover.show')} style={{ flexDirection: 'row', padding: space.xxs, gap: space.xxs, borderRadius: radius.full, backgroundColor: cinema.glass, borderWidth: 1, borderColor: cinema.glassBorder, flexShrink: 1 }} testID="discover-switch">
+      {SIDES.map((s, k) => {
+        const on = s === side;
+        return (
+          <Pressable
+            key={s}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            aria-selected={on}
+            accessibilityLabel={w.t('discover.sideOf', { name: w.t(`discover.${s}`), n: k + 1, of: SIDES.length })}
+            onPress={() => onSide(s)}
+            testID={`side-${s}`}
+            style={({ pressed }) => ({ minHeight: touchTarget.min, paddingHorizontal: space.md, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? brand.spirit : 'transparent', opacity: pressed ? 0.8 : 1, flexShrink: 1 })}
+          >
+            <Text variant="label.control" color={on ? stage.night : cinema.ink} align="center">{w.t(`discover.${s}`)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
   return (
-    <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: edge, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs }} testID="viewer-top">
-      <Text variant="heading.section" color={cinema.ink} accessibilityRole="header" style={{ flexGrow: 1, flexShrink: 0 }} testID="viewer-section">
-        {sectionTitle(w, section)}
-      </Text>
-      {/* Very little room: the links and the search circle wrap onto a second line instead of running off the screen. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space.xs, flexShrink: 1, marginStart: 'auto' }}>
-        <View accessibilityRole="tablist" accessibilityLabel={w.t('viewer.sections')} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
-          {links.map((s, k) => (
-            <Pressable
-              key={s}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: false }}
-              accessibilityLabel={w.t('viewer.tab', { name: sectionLink(w, s), n: k + 1, of: links.length })}
-              onPress={() => onSection(s)}
-              testID={`section-${s}`}
-              style={({ pressed }) => ({ minWidth: touchTarget.min, minHeight: touchTarget.min, paddingHorizontal: space.xxs, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
-            >
-              <View>
-                <Icon name={SECTION_ICONS[s]} color={cinema.ink} size={iconSize.sm} />
-                {s === 'go' ? <View accessibilityLabel={w.t('viewer.liveDot')} style={{ position: 'absolute', top: -2, end: -4, width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse }} /> : null}
-              </View>
-              {big ? null : <Text variant="meta.footnote" color={cinema.ink} align="center">{sectionLink(w, s)}</Text>}
-            </Pressable>
-          ))}
+    <View style={{ paddingTop: insets.top + space.sm, gap: space.sm }} testID="viewer-top">
+      <View style={{ paddingHorizontal: edge, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs }}>
+        <Text variant="heading.section" color={cinema.ink} accessibilityRole="header" style={{ flexGrow: 1, flexShrink: 1 }} testID="viewer-title">
+          {w.t('tabs.discover')}
+        </Text>
+        {compact ? switcher : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: 'auto' }}>
+          {smallest && !compact ? null : market}
+          <GlassButton icon="search" size={touchTarget.min} accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="viewer-search" />
         </View>
-        <GlassButton icon="search" size={touchTarget.min} accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="viewer-search" />
       </View>
+      {compact ? null : <View style={{ paddingHorizontal: edge, flexDirection: 'row' }}>{switcher}</View>}
+      {compact ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={w.t('discover.yarns')} contentContainerStyle={{ paddingHorizontal: edge, gap: space.md, alignItems: 'flex-start' }} testID="yarns-strip">
+        <StoryBubble face={face} named={named} name={w.t('discover.yourYarn')} initialsOf={me ?? undefined} label={w.t('discover.yourYarnLong')} add onPress={onYourYarn} testID="yarn-you" />
+        {(people ?? []).map((p) => {
+          const name = p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'));
+          // Under the bubble, the first name only (a long name never cuts off); the whole name is read aloud.
+          const short = p.displayName?.trim().split(/\s+/)[0] ?? name;
+          return <StoryBubble key={p.userId} face={face} named={named} name={short} label={w.t('discover.yarnOf', { name })} onPress={() => onPerson(p)} testID={`yarn-${p.userId}`} />;
+        })}
+        {smallest ? <View style={{ paddingTop: (bubble - touchTarget.min) / 2 }}>{market}</View> : null}
+      </ScrollView>}
     </View>
   );
 }
 
-/** A section with nothing to play: loading, a problem, an empty set, or YuhGo and YuhLessons before they exist. */
-function ViewerEmpty({ section, place, offline, onRetry, onPost }: { section: Section; place: Place; offline: boolean; onRetry: () => void; onPost: () => void }) {
+/** The ring around a YuhYarns bubble: its gap and line, each side. */
+const RING = space.xxs + 2;
+
+/** One bubble in the YuhYarns strip: the person's initials (their picture when it arrives), a ring, and their name. */
+function StoryBubble({ face, named, name, label, add = false, initialsOf, onPress, testID }: { face: 40 | 56; named: boolean; name: string; label: string; add?: boolean; initialsOf?: string; onPress: () => void; testID: string }) {
+  const cinema = useCinema();
+  const size = face + RING * 2;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => ({ width: size + space.md, alignItems: 'center', gap: space.xxs, opacity: pressed ? 0.75 : 1 })}>
+      {/* The button's label says it all, so the picture and the name under it are not read twice. */}
+      <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius.full, padding: space.xxs, borderWidth: 2, borderColor: add ? cinema.glassBorder : brandTeal }}>
+        <Avatar name={initialsOf ?? name} size={face} />
+        {add ? (
+          <View aria-hidden style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs, width: iconSize.sm + space.xxs, height: iconSize.sm + space.xxs, borderRadius: radius.full, backgroundColor: brand.spirit, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: cinema.background }}>
+            <Icon name="add" size={iconSize.sm - space.xxs} color={stage.night} />
+          </View>
+        ) : null}
+      </View>
+      {named ? (
+        <Text aria-hidden variant="meta.footnote" color={cinema.ink} align="center" style={{ maxWidth: size + space.md }}>
+          {name}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** Nothing to play: Drops before there are any, loading, a problem, or an empty set. */
+function ViewerEmpty({ side, place, offline, onRetry, onPost, onGlints }: { side: Side; place: Place; offline: boolean; onRetry: () => void; onPost: () => void; onGlints: () => void }) {
   const cinema = useCinema();
   const { w } = useApp();
   const { edge } = useSpacing();
   const box = { flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const, padding: edge, gap: space.md };
-  if (section === 'go') {
+  if (side === 'drops') {
     return (
-      <View style={box} testID="viewer-go">
+      <View style={box} testID="drops-empty">
         <View style={{ width: space.huge, height: space.huge, borderRadius: radius.full, borderWidth: 3, borderColor: brand.pulse, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="live" color={cinema.ink} />
         </View>
-        <Text variant="heading.card" color={cinema.ink} align="center">{w.t('viewer.go.empty')}</Text>
-        <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('viewer.go.plans')}</Text>
-      </View>
-    );
-  }
-  if (section === 'lessons') {
-    return (
-      <View style={box} testID="viewer-lessons">
-        <Icon name="learn" color={cinema.ink} />
-        <Text variant="body.primary" color={cinema.ink} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('viewer.lessons.empty')}</Text>
+        <Text variant="heading.card" color={cinema.ink} align="center">{w.t('discover.dropsEmptyTitle')}</Text>
+        <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('discover.dropsEmptyBody')}</Text>
+        <Button label={w.t('discover.watchGlints')} onPress={onGlints} testID="drops-watch-glints" />
       </View>
     );
   }
@@ -393,7 +449,7 @@ let soundUnlocked = Platform.OS !== 'web';
  * or rewind, hold the middle for the controls circle, tap to pause or play, double tap to hide or show everything.
  * Every gesture is also a button; when everything is hidden, More (with Report) and Show stay one tap away.
  */
-function Watch({ item, at, total, nav, active, onNext, onPrevious, top }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; top: ReactNode }) {
+function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; top: ReactNode; onChrome?: (shown: boolean) => void }) {
   const { edge } = useSpacing();
   // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
   const themed = useCinema();
@@ -408,6 +464,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top }: { item
   const [handle, setHandle] = useState<Handle | null>(null);
   const [tools, setTools] = useState<'controls' | 'locked' | null>(null);
   const [chrome, setChrome] = useState(true);
+  // Discover's top hides and shows with everything else (double tap).
+  useEffect(() => onChrome?.(chrome), [chrome, onChrome]);
   const [flash, setFlash] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [tip, setTip] = useState(() => prefs.videoQuality !== 'data-saver' && takeSaverTip());
@@ -1835,63 +1893,6 @@ export function VideoSettings() {
               <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text>
             ) : keeping.length === 0 ? (
               <Text variant="body.secondary" tone="secondary">{w.t('video.keepingNone')}</Text>
-            ) : (
-              keeping.map((c) => (
-                <View key={c.userId} style={{ gap: space.xs }}>
-                  <PersonName displayName={c.displayName} username={c.username} fallback={w.t('video.someone')} />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    label={w.t('video.stopKeepingUp')}
-                    onPress={async () => {
-                      await session.queue('keep_up.stopped', me, { creator: c.userId }, 'essential');
-                      setKeeping((l) => (l ?? []).filter((x) => x.userId !== c.userId));
-                    }}
-                    testID={`stop-${c.userId}`}
-                  />
-                </View>
-              ))
-            )}
-          </View>
-        </Padded>
-      </Section>
-    </Page>
-  );
-}
-
-/**
- * Keep ups (owner, 2026-12-03): the second button of the bottom bar. The people you keep up with (private: only you
- * see the list) and a set of their new videos.
- */
-export function KeepUps({ nav }: { nav: Navigate }) {
-  const { w, session, snap } = useApp();
-  const [keeping, setKeeping] = useState<Creator[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    void session.api.get<{ keepingUpWith: Creator[] }>('/v1/me/keep-up').then((k) => (k.ok ? setKeeping(k.data.keepingUpWith) : setFailed(true)));
-  }, [session]);
-  const me = snap.me?.userId ?? '';
-  const offline = snap.connection === 'offline';
-  return (
-    <Page testID="keepups">
-      <Section title={w.t('tabs.keepups')} hint={w.t('keepups.hint')}>
-        <Padded>
-          <View style={{ gap: space.md, paddingVertical: space.md }}>
-            <Button
-              fullWidth
-              icon="video"
-              label={w.t('keepups.watch')}
-              disabled={offline || !keeping?.length}
-              onPress={() => {
-                requestWatch({ kind: 'keep-up' });
-                nav.switchTo('discover');
-              }}
-              testID="keepups-watch"
-            />
-            {keeping === null ? (
-              failed ? <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text> : <Skeleton shape="list" rows={3} />
-            ) : keeping.length === 0 ? (
-              <Text variant="body.secondary" tone="secondary" testID="keepups-none">{w.t('video.keepingNone')}</Text>
             ) : (
               keeping.map((c) => (
                 <View key={c.userId} style={{ gap: space.xs }}>

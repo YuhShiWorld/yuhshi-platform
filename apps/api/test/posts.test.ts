@@ -288,6 +288,10 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(await op(fans[0]!.sessionToken, 'video.reacted', fans[0]!.userId, { video: id, kind: 'love' })).toMatchObject({ state: 'failed' });
     // Keep up from the set: Fan 0's next set from people they keep up with.
     expect((await setFor(fans[0]!.sessionToken, '&kind=keep-up')).items[0]).toMatchObject({ id, mine: { reaction: 'learned-something', keepingUp: true } });
+    // One person's own videos (YuhYarns strip and Keep Ups, owner 2026-12-08): only theirs, even watched ones already seen are skipped.
+    expect((await setFor(fans[0]!.sessionToken, `&kind=keep-up&creator=${ama.userId}`)).items.map((x: any) => x.id)).toEqual([id]);
+    expect((await setFor(fans[0]!.sessionToken, `&kind=keep-up&creator=${fans[1]!.userId}`)).items).toEqual([]);
+    expect((await app.inject({ url: '/v1/videos/sets?format=glints&kind=keep-up&creator=nobody', headers: auth(fans[0]!.sessionToken) })).statusCode).toBe(422);
     await op(fans[0]!.sessionToken, 'keep_up.stopped', fans[0]!.userId, { creator: ama.userId });
     expect((await setFor(fans[0]!.sessionToken, '&kind=keep-up')).items).toEqual([]);
 
