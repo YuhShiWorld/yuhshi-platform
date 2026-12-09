@@ -1955,4 +1955,7 @@ export const ar: Pack = {
   "now.subtitlesLater": "اضغط على عبارة لتسمعها. الترجمة الفورية المكتوبة تأتي مع جسر اللغات.",
   "now.callWith": "مكالمة فيديو مع {name}",
   "now.hdWithPlus": "الدقة العالية {height}p عبر Wi-Fi متاحة مع YuhPass Plus.",
+  "create.live.nowHint": "YuhShi Now: فيديو فوري مع شخص جديد في بلد آخر. مجاني.",
+  "create.live.now": "الآن",
+  "create.live.nowSafety": "تبقى الصورتان ضبابيتين حتى يضغط كلاكما «جاهز». «التالي» و«إبلاغ» و«حظر» بضغطة واحدة.",
 };

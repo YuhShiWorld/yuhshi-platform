@@ -411,6 +411,13 @@
     {
      "id": "group",
      "people": 10
+    },
+    {
+     "id": "now",
+     "people": 1,
+     "who": "someone new in another country who also tapped YuhShi Now",
+     "opens": "world.now",
+     "decided": "owner, 2026-12-09: Now in the ＋ menu, same flow as YuhGo"
     }
    ],
    "audiences": [

@@ -38,7 +38,7 @@ import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode a
 const C = create.camera;
 type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'people' | 'drafts' | null;
 type Picked = { blob: Blob; type: string; seconds: number; uri: string | null };
-type Way = 'live' | 'go' | 'group';
+type Way = 'live' | 'go' | 'group' | 'now';
 type Audience = 'public' | 'keepups' | 'private';
 type CameraDraft = { mode: RecordMode; clips: Clip[]; caption: string; topic: string | null; hashtags: Tag[]; speed: number };
 
@@ -48,12 +48,12 @@ const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.rand
 const MODE_COLOUR: Record<ModeId, 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'> = { glints: 'horizon', yarns: 'connection', yuhshi: 'brand', live: 'pulse', lessons: 'orbit' };
 const RAIL_ICON: Record<string, IconName> = { flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
 
-export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'settings.age-check' | 'settings.storage') => void }) {
+export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'settings.age-check' | 'settings.storage') => void }) {
   if (!open) return null;
   return <CameraScreen onClose={onClose} onOpenScreen={onOpenScreen} />;
 }
 
-function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'settings.age-check' | 'settings.storage') => void }) {
+function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'settings.age-check' | 'settings.storage') => void }) {
   const { w, prefs, setPrefs, session, snap, country } = useApp();
   const isRtl = w.dir === 'rtl';
   const { width, height } = useWindowDimensions();
@@ -377,7 +377,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               <View style={{ flex: 1, minHeight: 0, justifyContent: 'flex-end', overflow: 'hidden' }}>
                 {record && !locked && (camera.state === 'off' || camera.state === 'none') ? <CameraOff state={camera.state} onRetry={camera.retry} /> : null}
                 {mode === 'yuhshi' ? <YuhShiPanel onCountry={() => setSheet('country')} onOpenScreen={(id) => { onClose(); onOpenScreen(id); }} country={country} /> : null}
-                {mode === 'live' ? <LivePanel onPeople={() => setSheet('people')} offline={offline} /> : null}
+                {mode === 'live' ? <LivePanel onPeople={() => setSheet('people')} onNow={() => { onClose(); onOpenScreen('world.now'); }} offline={offline} /> : null}
                 {locked ? <LessonLocked onGlint={() => setMode('glints')} /> : null}
               </View>
               {record && !locked && camera.state === 'on' && !recording ? (
@@ -1024,7 +1024,7 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
   );
 }
 
-function LivePanel({ onPeople, offline }: { onPeople: () => void; offline: boolean }) {
+function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: () => void; offline: boolean }) {
   const { w, snap } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('live');
@@ -1035,6 +1035,9 @@ function LivePanel({ onPeople, offline }: { onPeople: () => void; offline: boole
   const main =
     way === 'live' ? (
       <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-go" />
+    ) : way === 'now' ? (
+      // YuhShi Now (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
+      <Button fullWidth icon="video" label={w.t('now.open')} disabled={offline} onPress={onNow} testID="create-live-now" />
     ) : (
       <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onPress={onPeople} testID="create-live-people" />
     );
@@ -1063,6 +1066,7 @@ function LivePanel({ onPeople, offline }: { onPeople: () => void; offline: boole
           { value: 'live', label: w.t('create.live.everyone'), hint: w.t('create.live.everyoneHint') },
           { value: 'go', label: 'YuhGo', hint: w.t('create.live.goHint') },
           { value: 'group', label: 'G-YuhGo', hint: w.t('create.live.groupHint') },
+          { value: 'now', label: w.t('create.live.now'), hint: w.t('create.live.nowHint') },
         ]}
         testID="create-live-way"
       />
@@ -1086,7 +1090,7 @@ function LivePanel({ onPeople, offline }: { onPeople: () => void; offline: boole
           <Button size="sm" variant="secondary" icon="time-capsule" label={w.t('create.live.schedule')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-schedule" />
         </>
       ) : (
-        <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.live.callsSafety')}</Text>
+        <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t(way === 'now' ? 'create.live.nowSafety' : 'create.live.callsSafety')}</Text>
       )}
     </Panel>
   );
