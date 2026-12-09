@@ -1,0 +1,1205 @@
+/**
+ * ＋ Create as a camera (owner, 2026-12-09, approved brief "create-camera-brief"; replaces the Start a sheet). ＋ opens
+ * the camera at once, full screen and immersive (white on dark scrims). The mode strip at the bottom reads Glint ·
+ * Yarn · YuhShi · Live · Lesson; YuhShi sits in the centre and is where the camera opens the first time, then on the
+ * mode used last. Glint, Yarn and Lesson record clip by clip (tap, or hold while pressed), each clip kept on the
+ * device as it is recorded; YuhShi and Live open a small glass panel whose main button stays pinned when it scrolls.
+ * Never: beauty or face-changing filters, fake counts, numbers on rising topics, or anything that leaves YuhShi.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
+import Svg, { Circle } from 'react-native-svg';
+import { newId } from '@yuhshi/contracts';
+import type { WordKey } from '@yuhshi/i18n';
+import { countriesAlphabetical } from '@yuhshi/geo';
+import { create } from '@yuhshi/registers';
+import { hashtagOf, topicName } from '@yuhshi/registers/topics';
+import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
+import { Banner, Button, Check, Choice, Flag, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { useApp } from '../../context';
+import { AppSheet } from '../../components/AppSheet';
+import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../../components/Hashtags';
+import { TopicPicker } from '../../components/Topics';
+import { findCountries } from '../../screens/Countries';
+import type { KeptPerson } from '../../screens/KeepUps';
+import { canMeet } from '../../screens/Yuhshi';
+import { preparePost } from '../../viewer-bus';
+import { secondsOf } from '../../video-length';
+import { buzz } from '../../haptics';
+import { useReducedMotion } from '../../reduced-motion';
+import { editVideo, videoEditorAvailable } from '../video/host';
+import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
+import { clipFile, forgetClips, keepClip, type Clip } from './clips';
+import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode as modeOf, MODES, postsNow, promptAt, records, ringFraction, secondsOfSpace, SPEEDS, startMode, stepMode, TIMERS, type Makes, type ModeId, type RecordMode } from './logic';
+
+const C = create.camera;
+type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'people' | 'drafts' | null;
+type Picked = { blob: Blob; type: string; seconds: number; uri: string | null };
+type Way = 'live' | 'go' | 'group';
+type Audience = 'public' | 'keepups' | 'private';
+type CameraDraft = { mode: RecordMode; clips: Clip[]; caption: string; topic: string | null; hashtags: Tag[]; speed: number };
+
+/** Ids for things that stay on this device (clips, drafts). */
+const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+const MODE_COLOUR: Record<ModeId, 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'> = { glints: 'horizon', yarns: 'connection', yuhshi: 'brand', live: 'pulse', lessons: 'orbit' };
+const RAIL_ICON: Record<string, IconName> = { flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
+
+export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'settings.age-check' | 'settings.storage') => void }) {
+  if (!open) return null;
+  return <CameraScreen onClose={onClose} onOpenScreen={onOpenScreen} />;
+}
+
+function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'settings.age-check' | 'settings.storage') => void }) {
+  const { w, prefs, setPrefs, session, snap, country } = useApp();
+  const isRtl = w.dir === 'rtl';
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const offline = snap.connection === 'offline';
+  const [mode, setModeState] = useState<ModeId>(() => startMode(prefs.cameraMode));
+  const [lengths, setLengths] = useState<Partial<Record<string, number>>>(prefs.cameraLengths ?? {});
+  const [timer, setTimer] = useState<number>(0);
+  const [speed, setSpeed] = useState<number>(1);
+  const [enhance, setEnhance] = useState(false);
+  const [grid, setGrid] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [labels, setLabels] = useState(true);
+  const [clips, setClips] = useState<Clip[]>([]);
+  const [recordingSince, setRecordingSince] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [space_, setSpace] = useState<number | null>(null);
+  const [promptIndex, setPromptIndex] = useState<number | null>(null);
+  const [draftId, setDraftId] = useState(() => localId('draft'));
+  const [drafts, setDrafts] = useState<Array<{ id: string; body: CameraDraft; updatedAt: string }>>([]);
+  // The ready sheet: caption, YuhTopic and hashtags.
+  const [caption, setCaption] = useState('');
+  const [topic, setTopic] = useState<string | null>(null);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [busy, setBusy] = useState(false);
+  // Upload.
+  const [picked, setPicked] = useState<Picked[]>([]);
+  const [postAs, setPostAs] = useState<RecordMode | null>(null);
+  const holding = useRef(false);
+  // Room for the whole rail; with little room (small phones, large text) it keeps Flip and More, and More holds the rest.
+  const [middle, setMiddle] = useState(0);
+  const railFits = middle >= 6 * (touchTarget.min + space.xxs) + space.md;
+  const camera = useCamera(true);
+  const record = records(mode) ? mode : null;
+  const lessonsOpen = false;
+  const locked = mode === 'lessons' && !lessonsOpen;
+  const length = record ? lengthFor(record, lengths) : 0;
+  const used = clips.reduce((n, c) => n + c.seconds, 0) + (recordingSince ? (now - recordingSince) / 1000 : 0);
+  const recording = recordingSince !== null;
+  const wide = width >= 768;
+  const columnWidth = wide ? Math.min(width, Math.round((height * parts.camera.columnRatio))) : width;
+  const compact = columnWidth < parts.compact.below;
+
+  const setMode = useCallback(
+    (m: ModeId) => {
+      if (recording || countdown !== null) return;
+      setModeState(m);
+      setProblem(null);
+      setLabels(true);
+      setPrefs({ cameraMode: m });
+      buzz();
+    },
+    [recording, countdown, setPrefs],
+  );
+
+  // Words beside the rail's icons for about 2.5 s when the camera opens or the mode changes.
+  useEffect(() => {
+    if (!labels) return;
+    const t = setTimeout(() => setLabels(false), C.railWordsSeconds * 1000);
+    return () => clearTimeout(t);
+  }, [labels, mode]);
+
+  // The counter while recording; it stops by itself when the length is used.
+  useEffect(() => {
+    if (!recording) return;
+    const t = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(t);
+  }, [recording]);
+  useEffect(() => {
+    if (recording && length && used >= length) void stopClip();
+  });
+
+  // Space on the device, for the amber low-space status.
+  useEffect(() => {
+    void freeBytes().then((b) => setSpace(secondsOfSpace(b, camera.bytesPerSecond)));
+  }, [clips.length, camera.bytesPerSecond]);
+
+  const loadDrafts = useCallback(async () => {
+    const list = await session.drafts('camera');
+    setDrafts(list.map((d) => ({ id: d.id, body: d.body as unknown as CameraDraft, updatedAt: d.updatedAt })));
+  }, [session]);
+  useEffect(() => {
+    void loadDrafts();
+  }, [loadDrafts]);
+
+  const saveDraft = useCallback(
+    async (list: Clip[]) => {
+      if (!record) return;
+      if (!list.length) return session.removeDraft(draftId);
+      const body: CameraDraft = { mode: record, clips: list, caption, topic, hashtags: tags, speed };
+      await session.saveDraft(draftId, 'camera', body as unknown as Record<string, unknown>);
+    },
+    [record, session, draftId, caption, topic, tags, speed],
+  );
+
+  const startClip = useCallback(() => {
+    if (!record || locked || camera.state !== 'on' || recording) return;
+    if (lowSpace(space_) && space_ !== null && space_ <= 0) return setProblem(w.t('create.full'));
+    if (used >= length) return;
+    if (camera.start()) {
+      setRecordingSince(Date.now());
+      setNow(Date.now());
+      setPromptIndex(null);
+      setSaved(false);
+      buzz();
+    }
+  }, [record, locked, camera, recording, space_, used, length, w]);
+
+  async function stopClip() {
+    if (!recordingSince) return;
+    setRecordingSince(null);
+    const r = await camera.stop();
+    if (!r || r.seconds < 0.5) return;
+    const clip: Clip = { id: localId('clip'), seconds: Math.min(r.seconds, Math.max(0.5, length - clips.reduce((n, c) => n + c.seconds, 0))), type: r.type, uri: r.uri };
+    const kept = await keepClip(clip.id, r.blob);
+    if (!kept && !r.uri) return setProblem(w.t('create.notKept'));
+    const list = [...clips, clip];
+    setClips(list);
+    setSaved(true);
+    void saveDraft(list);
+    buzz();
+  }
+
+  const pressRecord = () => {
+    if (recording) return void stopClip();
+    if (countdown !== null) return setCountdown(null);
+    if (timer > 0) return setCountdown(timer);
+    startClip();
+  };
+  // The big countdown for the timer.
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) {
+      setCountdown(null);
+      startClip();
+      return;
+    }
+    const t = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [countdown, startClip]);
+  // "Saved on your phone" shows for a moment after each clip.
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(t);
+  }, [saved]);
+
+  const undoClip = async () => {
+    const last = clips[clips.length - 1];
+    if (!last) return;
+    const list = clips.slice(0, -1);
+    setClips(list);
+    await forgetClips([last.id]);
+    void saveDraft(list);
+  };
+
+  const close = () => {
+    if (recording) return void stopClip();
+    if (sheet) return setSheet(null);
+    if (clips.length) return setSheet('close');
+    onClose();
+  };
+  const discard = async () => {
+    await forgetClips(clips.map((c) => c.id));
+    await session.removeDraft(draftId);
+    onClose();
+  };
+
+  const openDraft = (d: { id: string; body: CameraDraft }) => {
+    setDraftId(d.id);
+    setModeState(d.body.mode);
+    setClips(d.body.clips);
+    setCaption(d.body.caption);
+    setTopic(d.body.topic);
+    setTags(d.body.hashtags);
+    setSpeed(d.body.speed);
+    setSheet(null);
+  };
+
+  async function choose() {
+    setProblem(null);
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsMultipleSelection: true, selectionLimit: 10, orderedSelection: true });
+    if (r.canceled || !r.assets.length) return;
+    const out: Picked[] = [];
+    for (const a of r.assets) {
+      const blob = await (await fetch(a.uri)).blob();
+      const seconds = Platform.OS === 'web' || !a.duration ? await secondsOf(blob) : a.duration / 1000;
+      const type = [a.mimeType, blob.type].find((t) => t === 'video/mp4' || t === 'video/webm') ?? 'video/mp4';
+      out.push({ blob, type, seconds, uri: a.uri });
+    }
+    setPicked(out);
+    const total = out.reduce((n, p) => n + p.seconds, 0);
+    const first = (['glints', 'yarns'] as const).find((f) => postsNow(makes(f, total, lessonsOpen)));
+    setPostAs(record && record !== 'lessons' && postsNow(makes(record, total, lessonsOpen)) ? record : (first ?? null));
+    setSheet('upload');
+  }
+
+  // Next: the post screen, with the clips (joined on YuhShi's server) or one edited video.
+  async function toPost(format: 'glints' | 'yarns', files: Blob[], type: string, seconds: number, clipIds: string[]) {
+    setBusy(true);
+    let blobs = files;
+    let t = type;
+    let s = seconds;
+    if (files.length === 1 && files[0]!.type === 'video/mp4' && videoEditorAvailable()) {
+      const edited = await editVideo(files[0]!, speed !== 1 ? { speed } : undefined);
+      setBusy(false);
+      if (!edited) return;
+      if (edited !== 'as-chosen') {
+        blobs = [edited.blob];
+        t = 'video/mp4';
+        s = edited.seconds;
+      }
+    }
+    setBusy(false);
+    preparePost({ format, parts: blobs, type: t, seconds: s, caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null });
+    onClose();
+    onOpenScreen('discover.post');
+  }
+
+  async function readyNext() {
+    if (!record || record === 'lessons') return;
+    const files = (await Promise.all(clips.map(clipFile))).filter((b): b is Blob => !!b);
+    if (files.length !== clips.length) return setProblem(w.t('create.clipMissing'));
+    await saveDraft(clips);
+    await toPost(record, files, clips[0]?.type ?? 'video/webm', used, clips.map((c) => c.id));
+  }
+
+  // Desktop keys: Space records, U uploads, 1–5 choose a mode, arrows step, Esc closes.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = typeof HTMLElement !== 'undefined' && e.target instanceof HTMLElement ? e.target : null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      const a = keyAction(e.key, isRtl);
+      if (!a) return;
+      if (sheet && a.do !== 'close') return;
+      // Space on a focused button presses that button (keyboard only), not the record button.
+      if (e.key === ' ' && el && (el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab' || el.tagName === 'BUTTON')) return;
+      e.preventDefault();
+      if (a.do === 'close') close();
+      else if (a.do === 'record' && record && !locked) pressRecord();
+      else if (a.do === 'upload') void choose();
+      else if (a.do === 'mode') setMode(a.mode);
+      else if (a.do === 'step') setMode(stepMode(mode, a.by));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  // Drop a video anywhere on the screen (web).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const over = (e: DragEvent) => e.preventDefault();
+    const drop = async (e: DragEvent) => {
+      e.preventDefault();
+      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('video/'));
+      if (!files.length) return;
+      const out: Picked[] = [];
+      for (const f of files) out.push({ blob: f, type: f.type, seconds: await secondsOf(f), uri: null });
+      setPicked(out);
+      const total = out.reduce((n, p) => n + p.seconds, 0);
+      setPostAs((['glints', 'yarns'] as const).find((f) => postsNow(makes(f, total, lessonsOpen))) ?? null);
+      setSheet('upload');
+    };
+    document.addEventListener('dragover', over);
+    document.addEventListener('drop', drop);
+    return () => {
+      document.removeEventListener('dragover', over);
+      document.removeEventListener('drop', drop);
+    };
+  }, []);
+
+  // Swipe across the camera to change mode (the strip follows the reading direction).
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_e, g) => {
+          if (Math.abs(g.dx) < 50) return;
+          const forward = isRtl ? g.dx > 0 : g.dx < 0;
+          setMode(stepMode(mode, forward ? 1 : -1));
+        },
+      }),
+    [mode, isRtl, setMode],
+  );
+
+  const lengthWords = (s: number) => (s < 120 ? w.t('create.seconds', { n: s }) : w.t('create.minutes', { n: Math.round(s / 60) }));
+  const postsLine = record ? w.t(`create.posts.${record}` as WordKey, { time: lengthWords(length) }) : '';
+  const status = lowSpace(space_) ? 'space' : offline && record ? 'offline' : saved ? 'saved' : null;
+
+  return (
+    <>
+      <OnVideo>
+        <CameraFrame column={columnWidth}>
+          {camera.surface}
+          {grid && camera.state === 'on' ? <Grid /> : null}
+          <Scrims />
+          {countdown !== null ? <Countdown n={countdown} /> : null}
+          <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }} {...swipe.panHandlers}>
+            <TopRow
+              onClose={close}
+              sound={mode === 'glints' || mode === 'yarns'}
+              onSound={() => setSheet('sound')}
+              clips={clips}
+              recording={recording}
+              used={used}
+              length={length}
+              status={status}
+              spaceSeconds={space_}
+              onFree={() => {
+                onClose();
+                onOpenScreen('settings.storage');
+              }}
+            />
+            <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }} onLayout={(e) => setMiddle(e.nativeEvent.layout.height)}>
+              <View style={{ flex: 1, minHeight: 0, justifyContent: 'flex-end', overflow: 'hidden' }}>
+                {record && !locked && (camera.state === 'off' || camera.state === 'none') ? <CameraOff state={camera.state} onRetry={camera.retry} /> : null}
+                {mode === 'yuhshi' ? <YuhShiPanel onCountry={() => setSheet('country')} onOpenScreen={(id) => { onClose(); onOpenScreen(id); }} country={country} /> : null}
+                {mode === 'live' ? <LivePanel onPeople={() => setSheet('people')} offline={offline} /> : null}
+                {locked ? <LessonLocked onGlint={() => setMode('glints')} /> : null}
+              </View>
+              {record && !locked && camera.state === 'on' && !recording ? (
+                <Rail
+                  collapsed={!railFits}
+                  labels={labels && !reduced ? true : labels}
+                  mode={record}
+                  timer={timer}
+                  speed={speed}
+                  enhance={enhance}
+                  length={length}
+                  lengthWords={lengthWords}
+                  onFlip={camera.flip}
+                  onTimer={() => setTimer((t) => cycle(TIMERS as readonly number[], t))}
+                  onLength={() => {
+                    if (!record) return;
+                    const next = cycle(lengthsFor(record), length);
+                    if (next < used) return setProblem(w.t('create.lengthUsed'));
+                    const all = { ...lengths, [record]: next };
+                    setLengths(all);
+                    setPrefs({ cameraLengths: all });
+                  }}
+                  onSpeed={() => setSpeed((s) => cycle(SPEEDS as readonly number[], s))}
+                  onEnhance={() => setEnhance((e) => !e)}
+                  onMore={() => setSheet('more')}
+                  onLongPress={() => setLabels(true)}
+                />
+              ) : null}
+            </View>
+            {problem ? (
+              <View style={{ paddingHorizontal: compact ? space.sm : space.md, paddingBottom: space.sm }}>
+                <Banner tone="warning" icon="failed" message={problem} testID="create-problem" />
+              </View>
+            ) : null}
+            {record && !locked ? (
+              <Bottom
+                compact={compact}
+                prompt={!recording && !clips.length && promptIndex !== null ? w.t(`create.prompt.${promptAt(promptIndex)}` as WordKey) : null}
+                onIdea={recording || clips.length || camera.state !== 'on' || countdown !== null ? null : () => setPromptIndex((i) => (i === null ? 0 : i + 1))}
+                postsLine={recording || countdown !== null || camera.state !== 'on' ? null : postsLine}
+                colour={MODE_COLOUR[mode]}
+                recording={recording}
+                fraction={ringFraction(used, length)}
+                disabled={camera.state !== 'on'}
+                onPress={pressRecord}
+                onHoldStart={() => {
+                  if (recording || countdown !== null) return;
+                  holding.current = true;
+                  startClip();
+                }}
+                onHoldEnd={() => {
+                  if (holding.current) {
+                    holding.current = false;
+                    void stopClip();
+                  }
+                }}
+                clips={clips.length}
+                drafts={drafts.length}
+                onUpload={() => void choose()}
+                onDrafts={() => {
+                  void loadDrafts();
+                  setSheet('drafts');
+                }}
+                onUndo={() => void undoClip()}
+                onNext={() => setSheet('ready')}
+                modeName={modeOf(mode).name}
+                used={used}
+                length={length}
+              />
+            ) : null}
+            <ModeStrip mode={mode} onMode={setMode} compact={compact} disabled={recording || countdown !== null} />
+          </View>
+        </CameraFrame>
+      </OnVideo>
+
+      <AppSheet open={sheet === 'close'} title={w.t('create.keepDraft')} onClose={() => setSheet(null)} testID="create-close-sheet">
+        <View style={{ gap: space.md }}>
+          <Text variant="body.secondary" tone="secondary">{w.t('create.keepDraftLine')}</Text>
+          <Button fullWidth label={w.t('create.keep')} onPress={() => { void saveDraft(clips).then(onClose); }} testID="create-keep" />
+          <Button fullWidth variant="secondary" label={w.t('create.discard')} onPress={() => void discard()} testID="create-discard" />
+        </View>
+      </AppSheet>
+
+      <AppSheet
+        open={sheet === 'ready'}
+        title={w.t(`create.ready.${record ?? 'glints'}` as WordKey)}
+        onClose={() => setSheet(null)}
+        testID="create-ready"
+        footer={<Button fullWidth label={w.t('create.next')} loading={busy} onPress={() => void readyNext()} testID="create-ready-next" />}
+      >
+        <View style={{ gap: space.lg }}>
+          <Text variant="body.secondary" tone="secondary" testID="create-ready-clips">{w.tn('create.clips', clips.length, { time: clock(used) })}</Text>
+          <View style={{ gap: space.sm }}>
+            <TextField label={w.t('create.caption')} hint={w.t('create.captionHint')} value={caption} onChangeText={setCaption} multiline maxLength={2000} testID="create-caption" />
+            <HashtagNotice
+              text={caption}
+              onMove={(rest, moved) => {
+                setCaption(rest);
+                setTags((t) => addTags(t, moved));
+              }}
+              testID="create-hashtag-notice"
+            />
+          </View>
+          <TopicPicker
+            value={topic}
+            onChange={(t) => {
+              setTopic(t);
+              if (t) setTags((old) => addTags(old.filter((o) => !o.topic), [topicTag(t)]));
+              else setTags((old) => old.filter((o) => !o.topic));
+            }}
+            testID="create-topic"
+          />
+          <HashtagsField value={tags} onChange={setTags} testID="create-hashtags" />
+        </View>
+      </AppSheet>
+
+      <AppSheet
+        open={sheet === 'upload'}
+        title={w.t('create.upload.title')}
+        onClose={() => setSheet(null)}
+        testID="create-upload"
+        footer={
+          <Button
+            fullWidth
+            label={w.t('create.next')}
+            loading={busy}
+            disabled={!postAs || postAs === 'lessons'}
+            onPress={() => {
+              if (!postAs || postAs === 'lessons') return;
+              void toPost(postAs, picked.map((p) => p.blob), picked[0]?.type ?? 'video/mp4', picked.reduce((n, p) => n + p.seconds, 0), []);
+            }}
+            testID="create-upload-next"
+          />
+        }
+      >
+        <UploadBody picked={picked} postAs={postAs} onPostAs={setPostAs} teacher={lessonsOpen} onTrim={async () => {
+          const one = picked[0];
+          if (!one) return;
+          const edited = await editVideo(one.blob);
+          if (edited && edited !== 'as-chosen') setPicked([{ blob: edited.blob, type: 'video/mp4', seconds: edited.seconds, uri: null }]);
+        }} />
+      </AppSheet>
+
+      <AppSheet open={sheet === 'more'} title={w.t('create.more')} onClose={() => setSheet(null)} testID="create-more">
+        <View style={{ gap: space.md }}>
+          {record ? (
+            <>
+              <Text variant="label.control" tone="primary">{w.t('create.timer')}</Text>
+              <Choice<string> label={w.t('create.timer')} flush value={String(timer)} onChange={(v) => setTimer(Number(v))} options={TIMERS.map((t) => ({ value: String(t), label: t ? w.t('create.seconds', { n: t }) : w.t('create.off') }))} testID="create-more-timer" />
+              <Text variant="label.control" tone="primary">{w.t('create.length')}</Text>
+              <Choice<string>
+                label={w.t('create.length')}
+                flush
+                value={String(length)}
+                onChange={(v) => {
+                  const next = Number(v);
+                  if (next < used) return setProblem(w.t('create.lengthUsed'));
+                  const all = { ...lengths, [record]: next };
+                  setLengths(all);
+                  setPrefs({ cameraLengths: all });
+                }}
+                options={lengthsFor(record).map((l) => ({ value: String(l), label: lengthWords(l) }))}
+                testID="create-more-length"
+              />
+              <Text variant="label.control" tone="primary">{w.t('create.speed')}</Text>
+              <Choice<string> label={w.t('create.speed')} flush value={String(speed)} onChange={(v) => setSpeed(Number(v))} options={SPEEDS.map((x) => ({ value: String(x), label: `${x}×` }))} testID="create-more-speed" />
+              <Check flush label={w.t('create.enhance')} hint={w.t('create.enhanceHint')} checked={enhance} onChange={setEnhance} testID="create-more-enhance" />
+            </>
+          ) : null}
+          <Check flush label={w.t('create.flash')} hint={w.t('create.flashHint')} checked={camera.torch} onChange={(on) => { if (!camera.setTorch(on)) setProblem(w.t('create.noFlash')); }} testID="create-flash" />
+          <Check flush label={w.t('create.grid')} checked={grid} onChange={setGrid} testID="create-grid" />
+          <Text variant="meta.footnote" tone="secondary">{w.t('create.captionsLater')}</Text>
+        </View>
+      </AppSheet>
+
+      <AppSheet open={sheet === 'sound'} title={w.t('create.sound')} onClose={() => setSheet(null)} testID="create-sound">
+        <Text variant="body.secondary" tone="secondary">{w.t('create.soundSoon')}</Text>
+      </AppSheet>
+
+      <AppSheet open={sheet === 'drafts'} title={w.t('create.drafts')} onClose={() => setSheet(null)} testID="create-drafts">
+        {drafts.length ? (
+          <View>
+            {drafts.map((d) => (
+              <Row
+                key={d.id}
+                icon="video"
+                title={w.t(`create.draftOf.${d.body.mode}` as WordKey)}
+                detail={`${w.tn('create.clips', d.body.clips.length, { time: clock(d.body.clips.reduce((n, c) => n + c.seconds, 0)) })} · ${w.date(d.updatedAt)}`}
+                onPress={() => openDraft(d)}
+                testID={`create-draft-${d.id}`}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text variant="body.secondary" tone="secondary" testID="create-drafts-none">{w.t('create.noDrafts')}</Text>
+        )}
+      </AppSheet>
+
+      <CountrySheet open={sheet === 'country'} onClose={() => setSheet(null)} />
+      <PeopleSheet open={sheet === 'people'} onClose={() => setSheet(null)} />
+    </>
+  );
+}
+
+/** Full screen on phones; a centred 9:16 column on wide screens, the space around it dark. */
+function CameraFrame({ column, children }: { column: number; children: ReactNode }) {
+  const cinema = useCinema();
+  return (
+    <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 50, backgroundColor: neutral.deepUniverse, alignItems: 'center' }} testID="create">
+      <View style={{ width: column, maxWidth: '100%', flex: 1, overflow: 'hidden', backgroundColor: cinema.background }}>{children}</View>
+    </View>
+  );
+}
+
+function Scrims() {
+  const cinema = useCinema();
+  const web = Platform.OS === 'web';
+  const fill = { position: 'absolute' as const, left: 0, right: 0 };
+  return (
+    <>
+      <View pointerEvents="none" style={[fill, { top: 0, height: '30%' }, web ? ({ backgroundImage: cinema.scrimTopImage } as object) : { backgroundColor: cinema.scrimTopTint }]} />
+      <View pointerEvents="none" style={[fill, { bottom: 0, height: '45%' }, web ? ({ backgroundImage: cinema.scrimBottomImage } as object) : { backgroundColor: cinema.scrimBottomTint }]} />
+    </>
+  );
+}
+
+function Grid() {
+  const line = { position: 'absolute' as const, backgroundColor: 'rgba(255,255,255,0.35)' };
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} aria-hidden>
+      {['33.3%', '66.6%'].map((p) => (
+        <View key={`v${p}`} style={[line, { left: p as `${number}%`, top: 0, bottom: 0, width: 1 }]} />
+      ))}
+      {['33.3%', '66.6%'].map((p) => (
+        <View key={`h${p}`} style={[line, { top: p as `${number}%`, left: 0, right: 0, height: 1 }]} />
+      ))}
+    </View>
+  );
+}
+
+/** Glass pill on the camera: words always readable over any picture. */
+function Glass({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
+  const cinema = useCinema();
+  return (
+    <View testID={testID} style={[{ borderRadius: parts.camera.chipRadius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, paddingHorizontal: parts.chip.paddingInline, paddingVertical: space.xxs, flexDirection: 'row', alignItems: 'center', gap: space.xs }, style]}>
+      {children}
+    </View>
+  );
+}
+
+function TopRow(props: { onClose: () => void; sound: boolean; onSound: () => void; clips: Clip[]; recording: boolean; used: number; length: number; status: 'space' | 'offline' | 'saved' | null; spaceSeconds: number | null; onFree: () => void }) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  const { edge, compact } = useSpacing();
+  const { colors } = useTheme();
+  const showLine = props.recording || props.clips.length > 0;
+  return (
+    <View style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget.min }}>
+        <RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('create.close')} onPress={props.onClose} testID="create-close" />
+        <View style={{ flex: 1 }} />
+        {props.sound ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={w.t('create.sound')} onPress={props.onSound} testID="create-sound-open" style={{ minHeight: touchTarget.min, minWidth: touchTarget.min, justifyContent: 'center', alignItems: 'center' }}>
+            {/* Little room (small phones, large text): the icon alone; its name is still read out. */}
+            {compact ? (
+              <Icon name="music" color={cinema.ink} />
+            ) : (
+              <Glass>
+                <Icon name="music" size={iconSize.sm} color={cinema.ink} />
+                <Text variant="label.control" color={cinema.ink}>{w.t('create.addSound')}</Text>
+              </Glass>
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+      {showLine ? (
+        <View style={{ alignItems: 'center' }}>
+          <Glass testID="create-time">
+            {props.recording ? <View style={{ width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse }} /> : null}
+            <Text variant="data.value" color={cinema.ink} accessibilityLabel={w.t('create.timeA11y', { used: clock(props.used), length: clock(props.length) })}>
+              {`\u2066${clock(props.used)} / ${clock(props.length)}\u2069`}
+            </Text>
+          </Glass>
+        </View>
+      ) : null}
+      {showLine ? <Segments clips={props.clips} used={props.used} length={props.length} /> : null}
+      {props.status ? (
+        <View style={{ alignItems: 'center' }} accessibilityLiveRegion="polite">
+          {props.status === 'space' ? (
+            <Pressable accessibilityRole="button" onPress={props.onFree} testID="create-status-space" style={{ minHeight: touchTarget.min, justifyContent: 'center', maxWidth: '100%' }}>
+              <View style={{ borderRadius: parts.camera.chipRadius, backgroundColor: colors.state.warning.fill, paddingHorizontal: parts.chip.paddingInline, paddingVertical: space.xxs, flexDirection: 'row', gap: space.xs, alignItems: 'center', maxWidth: '100%' }}>
+                <Icon name="storage" size={iconSize.sm} color={colors.state.warning.onFill} />
+                <Text variant="label.control" color={colors.state.warning.onFill} style={{ flexShrink: 1 }}>
+                  {w.t('create.lowSpace', { time: clock(Math.max(0, props.spaceSeconds ?? 0)) })}
+                </Text>
+              </View>
+            </Pressable>
+          ) : (
+            <Glass testID={`create-status-${props.status}`}>
+              <Icon name={props.status === 'offline' ? 'offline' : 'saved-locally'} size={iconSize.sm} color={cinema.ink} />
+              <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }}>{w.t(props.status === 'offline' ? 'create.offline' : 'create.saved')}</Text>
+            </Glass>
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The segments line: one piece per clip, the one being recorded growing; shown only once there is something. */
+function Segments({ clips, used, length }: { clips: Clip[]; used: number; length: number }) {
+  const cinema = useCinema();
+  const done = clips.reduce((n, c) => n + c.seconds, 0);
+  const pct = (s: number) => `${Math.min(100, (s / Math.max(1, length)) * 100)}%` as `${number}%`;
+  return (
+    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 4, borderRadius: radius.full, backgroundColor: cinema.glass, flexDirection: 'row', overflow: 'hidden', gap: 2 }} testID="create-segments">
+      {clips.map((c) => (
+        <View key={c.id} style={{ width: pct(c.seconds), backgroundColor: neutral.white }} />
+      ))}
+      {used > done ? <View style={{ width: pct(used - done), backgroundColor: brand.pulse }} /> : null}
+    </View>
+  );
+}
+
+function Countdown({ n }: { n: number }) {
+  const { w } = useApp();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }} accessibilityLiveRegion="assertive" testID="create-countdown">
+      <Text variant="display.hero" color={neutral.white} style={{ fontSize: parts.camera.countdown, lineHeight: parts.camera.countdown * 1.1 }} accessibilityLabel={w.t('create.countdown', { n })}>
+        {String(n)}
+      </Text>
+    </View>
+  );
+}
+
+function CameraOff({ state, onRetry }: { state: 'off' | 'none'; onRetry: () => void }) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  const { edge } = useSpacing();
+  return (
+    <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.lg, alignItems: 'center', gap: space.sm }} testID="create-camera-off">
+      <Icon name="camera-off" size={iconSize.lg} color={cinema.ink} />
+      <Text variant="heading.card" color={cinema.ink} align="center">{w.t(state === 'off' ? 'create.cameraOff' : 'create.noCamera')}</Text>
+      <Text variant="body.secondary" color={cinema.ink} align="center">{w.t(state === 'off' ? (canOpenSettings ? 'create.cameraOffPhone' : 'create.cameraOffWeb') : 'create.noCameraLine')}</Text>
+      {state === 'off' ? <Button size="sm" variant="secondary" label={w.t(canOpenSettings ? 'create.openSettings' : 'create.tryAgain')} onPress={canOpenSettings ? openSettings : onRetry} testID="create-camera-retry" /> : null}
+    </ScrollView>
+  );
+}
+
+function Rail(props: {
+  collapsed: boolean;
+  labels: boolean;
+  mode: RecordMode;
+  timer: number;
+  speed: number;
+  enhance: boolean;
+  length: number;
+  lengthWords: (s: number) => string;
+  onFlip: () => void;
+  onTimer: () => void;
+  onLength: () => void;
+  onSpeed: () => void;
+  onEnhance: () => void;
+  onMore: () => void;
+  onLongPress: () => void;
+}) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  const items: Array<{ id: string; label: string; value?: string; selected?: boolean; onPress: () => void }> = [
+    { id: 'flip', label: w.t('create.flip'), onPress: props.onFlip },
+    { id: 'timer', label: w.t('create.timer'), value: props.timer ? w.t('create.seconds', { n: props.timer }) : w.t('create.off'), selected: props.timer > 0, onPress: props.onTimer },
+    { id: 'length', label: w.t('create.length'), value: props.lengthWords(props.length), onPress: props.onLength },
+    { id: 'speed', label: w.t('create.speed'), value: `${props.speed}×`, selected: props.speed !== 1, onPress: props.onSpeed },
+    { id: 'enhance', label: w.t('create.enhance'), value: w.t(props.enhance ? 'create.on' : 'create.off'), selected: props.enhance, onPress: props.onEnhance },
+    { id: 'more', label: w.t('create.more'), onPress: props.onMore },
+  ];
+  return (
+    <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.xs, paddingVertical: space.sm, gap: space.xxs, alignItems: 'flex-end' }} testID="create-rail">
+      {items.filter((it) => !props.collapsed || it.id === 'flip' || it.id === 'more').map((it) => (
+        <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+          {/* Words beside the icons for 2.5 s (and on a long press); afterwards only a choice that is on stays shown. */}
+          {props.labels || it.selected ? (
+            <Glass>
+              <Text variant="label.control" color={cinema.ink} numberOfLines={1}>
+                {props.labels ? (it.value ? `${it.label} · ${it.value}` : it.label) : it.value}
+              </Text>
+            </Glass>
+          ) : null}
+          <Pressable onLongPress={props.onLongPress} delayLongPress={400}>
+            <RailButton icon={RAIL_ICON[it.id]!} size={iconSize.md + 4} selected={it.selected} accessibilityLabel={it.value ? `${it.label}, ${it.value}` : it.label} onPress={it.onPress} testID={`create-${it.id}`} />
+          </Pressable>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+function Bottom(props: {
+  compact: boolean;
+  prompt: string | null;
+  onIdea: (() => void) | null;
+  postsLine: string | null;
+  colour: 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit';
+  recording: boolean;
+  fraction: number;
+  disabled: boolean;
+  onPress: () => void;
+  onHoldStart: () => void;
+  onHoldEnd: () => void;
+  clips: number;
+  drafts: number;
+  onUpload: () => void;
+  onDrafts: () => void;
+  onUndo: () => void;
+  onNext: () => void;
+  modeName: string;
+  used: number;
+  length: number;
+}) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  const { edge } = useSpacing();
+  const between = props.clips > 0 && !props.recording;
+  return (
+    <View style={{ paddingHorizontal: edge, paddingBottom: space.sm, gap: space.sm, alignItems: 'center' }}>
+      {props.onIdea ? (
+        <Pressable accessibilityRole="button" onPress={props.onIdea} testID="create-idea" style={{ minHeight: touchTarget.min, justifyContent: 'center', maxWidth: '100%' }}>
+          <Glass>
+            <Icon name="idea" size={iconSize.sm} color={cinema.ink} />
+            <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }} accessibilityLiveRegion="polite">{props.prompt ?? w.t('create.idea')}</Text>
+          </Glass>
+        </Pressable>
+      ) : null}
+      {props.postsLine ? (
+        <Text variant="meta.footnote" color={cinema.ink} align="center" style={[{ fontWeight: '600' }, parts.rail.textShadow]} testID="create-posts-line">{props.postsLine}</Text>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', gap: space.sm }}>
+        <View style={{ flex: 1, alignItems: 'flex-start', minWidth: 0 }}>
+          {props.recording ? null : between ? (
+            <SideButton icon="undo" label={w.t('create.undoClip')} onPress={props.onUndo} testID="create-undo" />
+          ) : (
+            <SideButton icon="photo" label={w.t('create.upload')} onPress={props.onUpload} testID="create-upload-open" />
+          )}
+        </View>
+        <RecordButton {...props} />
+        <View style={{ flex: 1, alignItems: 'flex-end', minWidth: 0 }}>
+          {props.recording ? null : between ? (
+            <SideButton icon="forward" label={w.t('create.next')} onPress={props.onNext} strong testID="create-next" />
+          ) : (
+            <SideButton icon="saved-locally" label={props.drafts ? w.t('create.draftsCount', { n: props.drafts }) : w.t('create.drafts')} onPress={props.onDrafts} testID="create-drafts-open" />
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function SideButton({ icon, label, onPress, strong = false, testID }: { icon: IconName; label: string; onPress: () => void; strong?: boolean; testID?: string }) {
+  const cinema = useCinema();
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => ({ alignItems: 'center', gap: space.xxs, minWidth: touchTarget.min, maxWidth: '100%', opacity: pressed ? 0.8 : 1 })}>
+      <View style={{ width: parts.camera.tile, height: parts.camera.tile, borderRadius: parts.camera.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: strong ? colors.brand.fill : cinema.glassStrong, borderWidth: 1, borderColor: strong ? colors.brand.fill : cinema.glassBorder }}>
+        <Icon name={icon} color={strong ? colors.brand.onFill : cinema.ink} />
+      </View>
+      <Text variant="meta.footnote" color={cinema.ink} align="center" style={[{ fontWeight: '600' }, parts.rail.textShadow]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Tap to start and stop, or hold to record while pressed; the inner colour is the format's, a ring fills as the length is used. */
+function RecordButton(props: { colour: 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'; recording: boolean; fraction: number; disabled: boolean; onPress: () => void; onHoldStart: () => void; onHoldEnd: () => void; modeName: string; used: number; length: number }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const size = parts.camera.record;
+  const r = (size - parts.camera.ring) / 2;
+  const around = 2 * Math.PI * r;
+  const fill = colors[props.colour].bright;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.recording ? w.t('create.stop') : w.t('create.record', { name: props.modeName })}
+      accessibilityHint={w.t('create.recordHint', { used: clock(props.used), length: clock(props.length) })}
+      accessibilityState={{ disabled: props.disabled }}
+      disabled={props.disabled}
+      onPress={props.onPress}
+      onLongPress={props.onHoldStart}
+      onPressOut={props.onHoldEnd}
+      delayLongPress={350}
+      testID="create-record"
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: props.disabled ? 0.5 : 1 }}
+    >
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.45)" strokeWidth={parts.camera.ring} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={neutral.white}
+          strokeWidth={parts.camera.ring}
+          fill="none"
+          strokeDasharray={`${around} ${around}`}
+          strokeDashoffset={around * (1 - props.fraction)}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <View style={{ width: props.recording ? parts.camera.recordInner / 2 : parts.camera.recordInner, height: props.recording ? parts.camera.recordInner / 2 : parts.camera.recordInner, borderRadius: props.recording ? radius.sm : radius.full, backgroundColor: fill }} />
+    </Pressable>
+  );
+}
+
+function ModeStrip({ mode, onMode, compact, disabled }: { mode: ModeId; onMode: (m: ModeId) => void; compact: boolean; disabled: boolean }) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  const { colors } = useTheme();
+  const current = modeOf(mode);
+  if (compact) {
+    // Very little room (small phones, large text): the current mode with a step either side.
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs }} testID="create-modes">
+        <RailButton icon="back" size={iconSize.md} disabled={disabled || mode === MODES[0]!.id} accessibilityLabel={w.t('create.modeBefore')} onPress={() => onMode(stepMode(mode, -1))} testID="create-mode-before" />
+        <Text variant="label.control" color={cinema.ink} style={{ fontWeight: '700', flexShrink: 1 }} align="center" accessibilityLabel={w.t('create.modeNow', { name: current.name })}>{current.label}</Text>
+        <RailButton icon="forward" size={iconSize.md} disabled={disabled || mode === MODES[MODES.length - 1]!.id} accessibilityLabel={w.t('create.modeAfter')} onPress={() => onMode(stepMode(mode, 1))} testID="create-mode-after" />
+      </View>
+    );
+  }
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: parts.camera.modeGap, paddingVertical: space.xs, paddingHorizontal: space.sm, flexWrap: 'wrap' }} testID="create-modes">
+      {MODES.map((m) => {
+        const on = m.id === mode;
+        return (
+          <Pressable
+            key={m.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on, disabled }}
+            aria-selected={on}
+            accessibilityLabel={m.name}
+            disabled={disabled && !on}
+            onPress={() => onMode(m.id)}
+            testID={`create-mode-${m.id}`}
+            style={{ minHeight: touchTarget.min, justifyContent: 'center', alignItems: 'center', gap: space.xxs }}
+          >
+            <Text variant="label.control" color={cinema.ink} style={[{ fontWeight: on ? '700' : '500', opacity: on ? 1 : 0.85 }, parts.rail.textShadow]}>{m.label}</Text>
+            <View style={{ width: space.xs, height: space.xs, borderRadius: radius.full, backgroundColor: on ? colors[MODE_COLOUR[m.id]].bright : 'transparent' }} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A glass panel above the mode strip: scrolls when taller than the screen; its main button stays pinned. */
+function Panel({ title, children, footer, testID }: { title: string; children: ReactNode; footer?: ReactNode; testID?: string }) {
+  const cinema = useCinema();
+  const { edge, compact } = useSpacing();
+  return (
+    <View style={{ paddingHorizontal: edge, paddingBottom: space.sm, flexShrink: 1, minHeight: 0, alignItems: 'center' }} testID={testID}>
+      <View style={{ width: '100%', maxWidth: parts.camera.panelMaxWidth, flexShrink: 1, minHeight: 0, borderRadius: parts.camera.panelRadius, backgroundColor: cinema.glassSolid, borderWidth: 1, borderColor: cinema.glassBorder, overflow: 'hidden' }}>
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: compact ? parts.compact.cardPadding : space.md, gap: space.md }}>
+          <Text variant="heading.card" color={cinema.ink}>{title}</Text>
+          {children}
+        </ScrollView>
+        {footer ? <View style={{ padding: compact ? parts.compact.cardPadding : space.md, paddingTop: space.sm, gap: space.sm }}>{footer}</View> : null}
+      </View>
+    </View>
+  );
+}
+
+let chosenCountry: string | null = null;
+const countryListeners = new Set<(c: string | null) => void>();
+function setChosenCountry(c: string | null) {
+  chosenCountry = c;
+  countryListeners.forEach((l) => l(c));
+}
+function useChosenCountry(): string | null {
+  const [c, setC] = useState(chosenCountry);
+  useEffect(() => {
+    countryListeners.add(setC);
+    return () => void countryListeners.delete(setC);
+  }, []);
+  return c;
+}
+
+function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => void; onOpenScreen: (id: 'world.yuhshi' | 'settings.age-check') => void; country: string | null }) {
+  const { w, session, snap } = useApp();
+  const cinema = useCinema();
+  const chosen = useChosenCountry();
+  const [topic, setTopic] = useState<string | null>(null);
+  const [cameraOff, setCameraOff] = useState(false);
+  const [asked, setAsked] = useState<'asked' | 'full' | null>(null);
+  const ageFirst = snap.me && !snap.me.ageChecked;
+  const open = canMeet(country);
+  async function find() {
+    const ok = await session.queue(
+      'exchange.requested',
+      newId('exchange'),
+      { matching: 'surprise-me', ...(chosen ? { country: chosen } : {}), ...(topic ? { topic: topicName(topic) } : {}), ...(cameraOff ? { cameraOff: true } : {}) },
+      'essential',
+    );
+    setAsked(ok ? 'asked' : 'full');
+  }
+  return (
+    <Panel
+      title={w.t('create.yuhshi.title')}
+      testID="create-yuhshi"
+      footer={
+        asked === 'asked' ? (
+          <>
+            <Banner tone="success" icon="check" message={w.t('create.yuhshi.asked')} testID="create-yuhshi-asked" />
+            <Button fullWidth variant="secondary" label={w.t('create.yuhshi.see')} onPress={() => onOpenScreen('world.yuhshi')} testID="create-yuhshi-see" />
+          </>
+        ) : ageFirst ? (
+          <Banner tone="info" icon="safety" message={w.t('video.ageFirst')} action={{ label: w.t('age.title'), onPress: () => onOpenScreen('settings.age-check') }} testID="create-yuhshi-age" />
+        ) : !open ? (
+          <Banner tone="info" icon="world" message={w.t('create.yuhshi.notOpen')} testID="create-yuhshi-closed" />
+        ) : (
+          <>
+            {asked === 'full' ? <Banner tone="error" icon="failed" message={w.t('yuhshi.full')} /> : null}
+            <Button fullWidth icon="exchange" label={w.t('create.yuhshi.find')} onPress={() => void find()} testID="create-yuhshi-find" />
+          </>
+        )
+      }
+    >
+      <View style={{ gap: space.sm }}>
+        <Text variant="label.control" color={cinema.ink}>{w.t('create.yuhshi.where')}</Text>
+        <Choice<'any' | 'choose'>
+          label={w.t('create.yuhshi.where')}
+          flush
+          value={chosen ? 'choose' : 'any'}
+          onChange={(v) => (v === 'any' ? setChosenCountry(null) : onCountry())}
+          options={[
+            { value: 'any', label: w.t('create.yuhshi.any') },
+            { value: 'choose', label: chosen ? w.country(chosen) : w.t('create.yuhshi.choose'), hint: chosen ? w.t('create.yuhshi.change') : w.t('create.yuhshi.equal') },
+          ]}
+          testID="create-yuhshi-where"
+        />
+      </View>
+      <TopicPicker value={topic} onChange={setTopic} testID="create-yuhshi-topic" />
+      {topic ? <Text variant="meta.footnote" color={cinema.inkSoft} testID="create-yuhshi-tag">{w.t('create.yuhshi.addsTag', { tag: `#${hashtagOf(topic)}` })}</Text> : null}
+      <Check flush label={w.t('create.yuhshi.cameraOff')} hint={w.t('create.yuhshi.cameraOffHint')} checked={cameraOff} onChange={setCameraOff} testID="create-yuhshi-camera-off" />
+      <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.yuhshi.wait')}</Text>
+    </Panel>
+  );
+}
+
+function LivePanel({ onPeople, offline }: { onPeople: () => void; offline: boolean }) {
+  const { w, snap } = useApp();
+  const cinema = useCinema();
+  const [way, setWay] = useState<Way>('live');
+  const [audience, setAudience] = useState<Audience>(C.live.defaultAudience as Audience);
+  const [locked, setLocked] = useState<string | null>(null);
+  const weak = snap.connection === 'weak';
+  const main =
+    way === 'live' ? (
+      <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-go" />
+    ) : (
+      <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onPress={onPeople} testID="create-live-people" />
+    );
+  return (
+    <Panel
+      title={w.t('create.live.title')}
+      testID="create-live"
+      footer={
+        <>
+          {offline ? <Banner tone="info" icon="offline" message={w.t('create.live.offline')} testID="create-live-offline" /> : null}
+          {locked ? <Banner tone="info" icon="lock" message={locked} testID="create-live-locked" /> : null}
+          {main}
+        </>
+      }
+    >
+      <Text variant="label.control" color={cinema.ink}>{w.t('create.live.how')}</Text>
+      <Choice<Way>
+        label={w.t('create.live.how')}
+        flush
+        value={way}
+        onChange={(v) => {
+          setWay(v);
+          setLocked(null);
+        }}
+        options={[
+          { value: 'live', label: w.t('create.live.everyone'), hint: w.t('create.live.everyoneHint') },
+          { value: 'go', label: 'YuhGo', hint: w.t('create.live.goHint') },
+          { value: 'group', label: 'G-YuhGo', hint: w.t('create.live.groupHint') },
+        ]}
+        testID="create-live-way"
+      />
+      {way === 'live' ? (
+        <>
+          <Text variant="label.control" color={cinema.ink}>{w.t('create.live.audience')}</Text>
+          <Choice<Audience>
+            label={w.t('create.live.audience')}
+            flush
+            value={audience}
+            onChange={setAudience}
+            options={(['public', 'keepups', 'private'] as const).map((a) => ({ value: a, label: w.t(`create.live.audience.${a}` as WordKey), hint: w.t(`create.live.audience.${a}Hint` as WordKey) }))}
+            testID="create-live-audience"
+          />
+          <Button size="sm" variant="ghost" icon="hide" label={w.t('create.live.except')} onPress={onPeople} testID="create-live-except" />
+          <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.live.after')}</Text>
+          <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }} testID="create-live-connection">
+            <Icon name={offline ? 'offline' : weak ? 'weak-connection' : 'synced'} size={iconSize.sm} color={cinema.ink} />
+            <Text variant="meta.footnote" color={cinema.ink} style={{ flex: 1 }}>{w.t(offline ? 'create.live.connOffline' : weak ? 'create.live.connWeak' : 'create.live.connGood')}</Text>
+          </View>
+          <Button size="sm" variant="secondary" icon="time-capsule" label={w.t('create.live.schedule')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-schedule" />
+        </>
+      ) : (
+        <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.live.callsSafety')}</Text>
+      )}
+    </Panel>
+  );
+}
+
+function LessonLocked({ onGlint }: { onGlint: () => void }) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  return (
+    <Panel title={w.t('create.lesson.title')} testID="create-lesson-locked" footer={<Button fullWidth variant="secondary" label={w.t('create.lesson.glint')} onPress={onGlint} testID="create-lesson-glint" />}>
+      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
+        <Icon name="lock" color={cinema.ink} />
+        <Text variant="body.secondary" color={cinema.ink} style={{ flex: 1 }}>{w.t('create.lesson.locked')}</Text>
+      </View>
+    </Panel>
+  );
+}
+
+function UploadBody({ picked, postAs, onPostAs, teacher, onTrim }: { picked: Picked[]; postAs: RecordMode | null; onPostAs: (f: RecordMode) => void; teacher: boolean; onTrim: () => void }) {
+  const { w } = useApp();
+  const total = picked.reduce((n, p) => n + p.seconds, 0);
+  const rows = (['glints', 'yarns', 'lessons'] as const).map((f) => ({ f, m: makes(f, total, teacher) }));
+  const anyFits = rows.some((r) => postsNow(r.m));
+  const say = (f: RecordMode, m: Makes): string => {
+    switch (m.kind) {
+      case 'one': return w.t('create.makes.one');
+      case 'bits': return w.t('create.makes.bits', { n: m.n });
+      case 'story': return w.t('create.makes.story', { n: m.n });
+      case 'lesson': return w.t('create.makes.lesson');
+      case 'steps': return w.t('create.makes.steps', { n: m.n });
+      case 'too-short': return w.t('create.makes.tooShort', { time: clock(m.min) });
+      case 'too-long': return w.t('create.makes.tooLong', { time: clock(m.max) });
+      case 'teachers': return w.t('create.makes.teachers');
+    }
+    return f;
+  };
+  return (
+    <View style={{ gap: space.lg }}>
+      <View testID="create-upload-list">
+        {picked.map((p, i) => (
+          <Row key={i} icon="video" title={w.t('create.upload.item', { n: i + 1 })} detail={clock(p.seconds)} testID={`create-upload-${i}`} />
+        ))}
+        <Text variant="body.secondary" tone="secondary" testID="create-upload-total">
+          {picked.length > 1 ? w.t('create.upload.joined', { n: picked.length, time: clock(total) }) : w.t('create.upload.one', { time: clock(total) })}
+        </Text>
+      </View>
+      <Text variant="label.control" tone="primary">{w.t('create.upload.postAs')}</Text>
+      <Choice<RecordMode>
+        label={w.t('create.upload.postAs')}
+        flush
+        value={postAs}
+        onChange={(f) => postsNow(makes(f, total, teacher)) && onPostAs(f)}
+        options={rows.map((r) => ({ value: r.f, label: modeOf(r.f).name, hint: say(r.f, r.m) + (postsNow(r.m) ? '' : r.m.kind === 'story' || r.m.kind === 'steps' || r.m.kind === 'lesson' ? ` ${w.t('create.makes.soon')}` : '') }))}
+        testID="create-upload-post-as"
+      />
+      {!anyFits ? (
+        picked.length === 1 && videoEditorAvailable() ? (
+          <Banner tone="info" icon="edit" message={w.t('create.upload.noFit')} action={{ label: w.t('create.upload.trim'), onPress: onTrim }} testID="create-upload-trim" />
+        ) : (
+          <Banner tone="info" icon="edit" message={w.t('create.upload.noFitPhone')} testID="create-upload-trim" />
+        )
+      ) : null}
+    </View>
+  );
+}
+
+function CountrySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { w } = useApp();
+  const [query, setQuery] = useState('');
+  const all = useMemo(() => countriesAlphabetical(w.lang).map((c) => ({ ...c, name: w.country(c.code) })), [w]);
+  const found = useMemo(() => findCountries(all, query), [all, query]);
+  return (
+    <AppSheet open={open} title={w.t('create.yuhshi.choose')} onClose={onClose} testID="create-country">
+      <View style={{ gap: space.md }}>
+        <Text variant="body.secondary" tone="secondary">{w.t('create.yuhshi.equal')}</Text>
+        <TextField label={w.t('countries.search')} value={query} onChangeText={setQuery} testID="create-country-find" />
+        <View>
+          {found.map((c) => (
+            <Row
+              key={c.code}
+              leading={<Flag code={c.code} />}
+              title={c.name}
+              onPress={() => {
+                setChosenCountry(c.code);
+                onClose();
+              }}
+              testID={`create-country-${c.code}`}
+            />
+          ))}
+        </View>
+      </View>
+    </AppSheet>
+  );
+}
+
+function PeopleSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { w, session } = useApp();
+  const [people, setPeople] = useState<KeptPerson[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    void session.api.get<{ keepingUpWith: KeptPerson[] }>('/v1/me/keep-up').then((k) => setPeople(k.ok ? k.data.keepingUpWith : []));
+  }, [open, session]);
+  return (
+    <AppSheet open={open} title={w.t('create.live.peopleTitle')} onClose={onClose} testID="create-people">
+      <View style={{ gap: space.md }}>
+        <Banner tone="info" icon="live" message={w.t('create.live.callsSoon')} testID="create-people-soon" />
+        {people === null ? null : people.length ? (
+          <View>
+            {people.map((p) => (
+              <Row key={p.userId} icon="friends" title={p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'))} detail={p.country ? w.country(p.country) : undefined} testID={`create-person-${p.userId}`} />
+            ))}
+          </View>
+        ) : (
+          <Text variant="body.secondary" tone="secondary">{w.t('create.live.nobody')}</Text>
+        )}
+        <Text variant="meta.footnote" tone="secondary">{w.t('create.live.callsSafety')}</Text>
+      </View>
+    </AppSheet>
+  );
+}

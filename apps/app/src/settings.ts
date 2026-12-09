@@ -27,8 +27,10 @@ export interface Prefs {
   captions: boolean;
   /** Dual captions: a second line in the person's language when the video has one. */
   dualCaptions: boolean;
-  /** The last thing started from the ＋ menu, gently marked next time. */
-  lastStart?: 'yuhshi' | 'go' | 'glints' | 'yarns' | 'lessons' | null;
+  /** ＋ Create: the camera opens on YuhShi the first time, then on the mode used last (owner, 2026-12-09). */
+  cameraMode?: 'glints' | 'yarns' | 'yuhshi' | 'live' | 'lessons';
+  /** ＋ Create: each recording mode remembers its own length, in seconds. */
+  cameraLengths?: Partial<Record<string, number>>;
   /** The viewer's first-time gesture guide was seen (owner, 2026-12-03). */
   gestureGuideSeen?: boolean;
   /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */

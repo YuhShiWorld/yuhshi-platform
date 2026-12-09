@@ -3,6 +3,7 @@ import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
 import { countryPack, exchanges } from '@yuhshi/registers';
+import { topicName } from '@yuhshi/registers/topics';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
@@ -44,6 +45,9 @@ interface Row {
   due_at: string | Date;
   completed_at: string | Date | null;
   merged_into: string | null;
+  wanted_country: string | null;
+  topic: string | null;
+  camera_off: boolean;
 }
 
 export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
@@ -106,9 +110,16 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     const matching = String(payload.matching ?? 'explore-unknown');
     const prompt = payload.prompt == null ? null : String(payload.prompt);
     if (!LENGTHS.has(length) || !LIVE_MATCHING.has(matching) || (prompt && !PROMPTS.has(prompt))) return { refused: refused(opId, 'invalid', 'Choose a length and a way to meet from the list.') };
+    // ＋ Create, YuhShi mode (owner, 2026-12-09): one chosen country (all 195 equal), a YuhTopic, camera off to start.
+    const wanted = payload.country == null ? null : String(payload.country);
+    if (wanted !== null && !isCountryCode(wanted)) return { refused: refused(opId, 'invalid', 'Choose a country from the list.') };
+    const topic = payload.topic == null ? null : topicName(String(payload.topic));
+    if (topic !== null && !topic) return { refused: refused(opId, 'invalid', 'Choose a YuhTopic from the list, or add your own.') };
+    const cameraOff = payload.cameraOff === true;
     const country = await countryOf(tx, userId);
     if (!country) return { refused: { opId, state: 'needs-attention', code: 'countryNeeded', message: 'Choose the country you live in first, in Language and country.' } };
     if (!countryOpen(ctx, country)) return { refused: refused(opId, 'notOpenYet', 'YuhShis open in your country soon. We will tell you when.') };
+    if (wanted !== null && wanted === country) return { refused: refused(opId, 'invalid', 'Choose another country: a YuhShi is with someone in a different country.') };
     const open = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM exchanges WHERE (asker_id = $1 OR partner_id = $1) AND status = ANY($2)`, [userId, OPEN]);
     if ((open[0]?.n ?? 0) >= M.maxOpenPerPerson) return { refused: refused(opId, 'rateLimited', `You have ${M.maxOpenPerPerson} YuhShis going. Finish or leave one to start another.`) };
     if ((await tx.query('SELECT 1 FROM exchanges WHERE id = $1', [subject])).length) return { refused: refused(opId, 'conflict', 'This YuhShi already exists.') };
@@ -119,10 +130,10 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     }
     const due = new Date(now.getTime() + (askedTo ? M.offerHours : M.matchingHours) * HOUR);
     await tx.query(
-      `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [subject, userId, askedTo ? 'asked' : 'matching', length, matching, prompt, askedTo, now.toISOString(), due.toISOString()],
+      `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at, wanted_country, topic, camera_off) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [subject, userId, askedTo ? 'asked' : 'matching', length, matching, prompt, askedTo, now.toISOString(), due.toISOString(), askedTo ? null : wanted, topic, cameraOff],
     );
-    return { payload: { length, matching, ...(prompt ? { prompt } : {}), ...(askedTo ? { to: askedTo } : {}) } };
+    return { payload: { length, matching, ...(prompt ? { prompt } : {}), ...(askedTo ? { to: askedTo } : {}), ...(wanted && !askedTo ? { country: wanted } : {}), ...(topic ? { topic } : {}), ...(cameraOff ? { cameraOff } : {}) } };
   }
 
   if ((type === 'consent.given' || type === 'consent.withdrawn') && payload.about === 'save') {
@@ -316,6 +327,8 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
         [r.asker_id, s.asker_id, NEVER_AGAIN],
       );
       if (never.length) continue;
+      // A chosen country: each side that chose one only meets someone living there.
+      if ((r.wanted_country && s.country !== r.wanted_country) || (s.wanted_country && r.country !== s.wanted_country)) continue;
       // Shared language: whoever asked for it needs a language both people show.
       if ((r.matching === 'shared-language' || s.matching === 'shared-language') && !r.languages.some((l) => s.languages.includes(l))) continue;
       eligible.push(s);
@@ -407,6 +420,9 @@ export function exchangesModule(ctx: AppContext) {
           length: x.length,
           matching: x.matching,
           prompt: x.prompt,
+          country: x.wanted_country ?? null,
+          topic: x.topic ?? null,
+          cameraOff: x.camera_off === true,
           createdAt: iso(x.created_at),
           dueAt: iso(x.due_at),
           completedAt: iso(x.completed_at),

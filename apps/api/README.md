@@ -189,3 +189,15 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Reviews or ranking are gamed | Ranking never sold (`paidRanking: false`); "YuhShi picks" labelled; reviews only after a day of use, stars from 10 reviews, one reply; developers may not buy or reward reviews |
 | An app breaks the screen for disabled members or offline | Accessibility checks before listing; Lite, offline, size and languages shown on the listing |
 | Money sent off YuhShi | Asking members to pay outside YuhShi for something bought in the app breaks the developer terms (YuhShi Business Terms, Part 4) |
+
+## Safety risk assessment (S1): joined camera clips, YuhTopics, hashtags and a chosen country (owner, 2026-12-09)
+
+- **What changed:** `POST /v1/videos/uploads?copy=part` takes a camera clip (shorter than a format's minimum is allowed for a part); `POST /v1/videos/uploads/join` joins the person's own unused parts of one format in order with FFmpeg (copy only, file-only protocols, a temporary folder), checks the length and stores one main upload with its still. `video.submitted` takes `topic` (made Title Case) and `hashtags` (lower case, own field; a description with hashtags is refused). `GET /v1/topics/rising` returns rising YuhTopic names only. `exchange.requested` takes `country` (one of the 195, never the asker's own), `topic` and `cameraOff`; pairing meets only someone living in a chosen country.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Joining someone else's clips | Members | Only the asker's own unused parts of the same format; used parts are marked with the joined upload's id in one transaction |
+| Files on the server from a crafted list | YuhShi | The concat list is written by the server from stored keys only, `-safe 1`, file protocol only, removed after |
+| Rising topics revealing who chose them or how many | Members | Only names leave the server, never counts, people or positions; distinct people, accounts older than the window, at least 5 people, countries in turn |
+| Contact or payment details hidden in a topic or hashtag | Members | The same off-platform check as titles and descriptions |
+| A chosen country used to find one person | Members in small countries | Both people still ask; blocks, limits, recent pairs and languages still apply; the other person never sees that a country was chosen |

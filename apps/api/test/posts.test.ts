@@ -115,6 +115,35 @@ const myVideos = async (token: string) => (await app.inject({ url: '/v1/me/video
 const connect = (a: string, b: string) => db.query('INSERT INTO keep_in_touch (user_id, other_id, at) VALUES ($1, $2, now()), ($2, $1, now())', [a, b]);
 
 describe('YuhGlints and YuhYarns (L28, W6)', () => {
+  it('joins the clips of a camera recording in order before posting (＋ Create, owner 2026-12-09)', async () => {
+    const ama = await member('ama-clips@example.com', 'ama.clips');
+    const part = async () =>
+      (await app.inject({ method: 'POST', url: '/v1/videos/uploads?format=glints&copy=part', headers: { ...auth(ama.sessionToken), 'content-type': 'video/webm' }, payload: fixture('clip.webm') })).json();
+    // A clip may be shorter than a Glint; the joined video may not.
+    const one = await part();
+    expect(one).toMatchObject({ ok: true, seconds: 4 });
+    const join = (uploads: string[]) => app.inject({ method: 'POST', url: '/v1/videos/uploads/join', headers: auth(ama.sessionToken), payload: { format: 'glints', uploads } });
+    expect((await join([one.id])).json()).toMatchObject({ ok: false, message: expect.stringContaining('at least 5 seconds') });
+    const two = await part();
+    const joined = (await join([one.id, two.id])).json();
+    expect(joined).toMatchObject({ ok: true, seconds: 8 });
+    // The clips are used up; the joined video posts like any other.
+    expect((await join([one.id, two.id])).json()).toMatchObject({ ok: false, message: expect.stringContaining('missing') });
+    const id = newId('video');
+    const r = await op(ama.sessionToken, 'video.submitted', id, { format: 'glints', upload: joined.id, visibility: 'only-me' });
+    expect(r).toMatchObject({ state: 'delivered' });
+  });
+
+  it('keeps a YuhTopic in Title Case and hashtags lower case in their own field, never in the description', async () => {
+    const ama = await member('ama-tags@example.com', 'ama.tags');
+    const main = (await upload(ama.sessionToken, 'glint.mp4')).json();
+    expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', description: 'Sunday rice #Jollof' })).toMatchObject({ state: 'failed', message: expect.stringContaining('Hashtags field') });
+    expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', description: 'Sunday rice', topic: 'street  FOOD', hashtags: ['#StreetFood', 'jollof', 'Jollof'] })).toMatchObject({ state: 'delivered' });
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ topic: 'Street Food', hashtags: ['streetfood', 'jollof'] });
+    // Rising YuhTopics need several different, established people: never a number, never one person alone.
+    expect((await app.inject({ url: '/v1/topics/rising', headers: auth(ama.sessionToken) })).json()).toEqual({ rising: [] });
+  });
+
   it('posts a Glint only after its frames pass and a person looks at a new account’s first 3 public videos', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ana = await member('ana@example.com', 'ana.souza');

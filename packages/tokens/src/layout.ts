@@ -147,8 +147,11 @@ export const parts = {
   glass: { blur: 16, fillAlpha: 0.42, borderAlpha: 0.18, radius: radius.full, size: touchTarget.comfortable },
   /** The floating tab bar on phones: inset from the edges, rounded, glass over the page. */
   navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68, createWidth: 56, createHeight: 40 },
-  /** The ＋ Start a menu (owner, 2026-12-03): a tile per thing to start, the YuhShi one largest. */
-  start: { tileRadius: radius.xl, tileMinHeight: 96, heroMinHeight: 120, gap: space.sm, tagRadius: radius.full },
+  /**
+   * ＋ Create as a camera (owner, 2026-12-09): the record button and its ring, the Upload and Drafts tiles, the glass
+   * panels (YuhShi, Live) above the mode strip, and the 9:16 column on wide screens.
+   */
+  camera: { record: 76, recordInner: 60, ring: 4, tile: 48, tileRadius: radius.md, panelRadius: radius.xl, panelMaxWidth: 520, columnRatio: 9 / 16, modeGap: space.lg, chipRadius: radius.full, countdown: 120 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
   rail: {
     button: 52,

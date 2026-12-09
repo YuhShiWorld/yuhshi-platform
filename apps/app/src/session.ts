@@ -165,6 +165,17 @@ export class AppSession {
   }
 
   /** Clear space: media already sent is removed; anything waiting to be sent stays. Returns the bytes freed. */
+  /** Drafts kept as people make things (W2): Back, a closed app or a dead battery never loses work. */
+  async saveDraft(id: string, kind: string, body: Record<string, unknown>): Promise<boolean> {
+    return this.engine ? (await this.engine.drafts.save(id, kind, body)).ok : false;
+  }
+  async drafts(kind: string): Promise<Array<{ id: string; body: Record<string, unknown>; updatedAt: string }>> {
+    return this.engine ? (await this.engine.drafts.list(kind)).map((d) => ({ id: d.id, body: d.body, updatedAt: d.updatedAt })) : [];
+  }
+  async removeDraft(id: string): Promise<void> {
+    await this.engine?.drafts.remove(id);
+  }
+
   async clearSpace(): Promise<number> {
     if (!this.engine) return 0;
     // Downloads for later go too (they can be downloaded again); waiting work never does.

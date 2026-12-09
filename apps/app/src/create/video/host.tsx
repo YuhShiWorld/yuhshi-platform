@@ -9,13 +9,15 @@ import { PREVIEW } from '../../settings';
  * phone builds run on real devices, and until then send the video as chosen. Loads only the first time it opens.
  */
 const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m.VideoEditor })));
-type Request = { file: Blob; done: (r: VideoResult | null) => void };
+/** What the camera chose before recording (Speed); the editor opens with it, and the person can still change it. */
+export type EditPreset = { speed?: number };
+type Request = { file: Blob; preset?: EditPreset; done: (r: VideoResult | null) => void };
 let show: ((r: Request) => void) | null = null;
 
 export const videoEditorAvailable = () => Platform.OS === 'web' && typeof window !== 'undefined' && 'VideoEncoder' in window;
 
-export function editVideo(file: Blob): Promise<VideoResult | null> {
-  return new Promise((done) => (show && videoEditorAvailable() ? show({ file, done }) : done('as-chosen')));
+export function editVideo(file: Blob, preset?: EditPreset): Promise<VideoResult | null> {
+  return new Promise((done) => (show && videoEditorAvailable() ? show({ file, preset, done }) : done('as-chosen')));
 }
 
 export function VideoEditorHost({ onOpen }: { onOpen?: (open: boolean) => void }) {
@@ -36,7 +38,7 @@ export function VideoEditorHost({ onOpen }: { onOpen?: (open: boolean) => void }
   };
   return (
     <Suspense fallback={null}>
-      <VideoEditor file={req.file} onDone={close} onCancel={() => close(null)} />
+      <VideoEditor file={req.file} preset={req.preset} onDone={close} onCancel={() => close(null)} />
     </Suspense>
   );
 }
