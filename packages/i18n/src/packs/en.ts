@@ -1677,6 +1677,14 @@ export const en = {
   "undo.seconds": "{n} s",
   "undo.sending": "Sending",
   "undo.undo": "Undo",
+  "replies.reply": "Reply",
+  "replies.replyTo": "Reply to {name}",
+  "replies.replyingTo": "Replying to {name}",
+  "replies.yourReply": "Your reply",
+  "replies.removed": "Comment removed",
+  "replies.hide": "Hide replies",
+  "replies.view.one": "View {count} reply",
+  "replies.view.other": "View {count} replies",
 } as const;
 
 export type WordKey = keyof typeof en;

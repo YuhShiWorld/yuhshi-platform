@@ -186,6 +186,10 @@ class FakeApi:
             return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'comments': [
                 {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'mine': False, 'edited': True},
                 {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG', 'nameScript': 'أما منصة'}, 'mine': True, 'editSeconds': 600, 'editsLeft': 4},
+                # A thread (owner, 2026-12-09): Ana, who doesn't keep up with Kofi, replies to him; a removed top comment keeps its reply.
+                {'id': 'cmt_3', 'words': '@kofi.b we call it kanzo, and yes, we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:20:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': 'cmt_1', 'replyTo': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}},
+                {'id': 'cmt_4', 'words': '', 'status': 'removed', 'at': '2026-12-02T09:30:00.000Z', 'person': None, 'mine': False, 'parentId': None, 'replyTo': None},
+                {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
             ]})
         if path == '/v1/videos/available':
             return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
@@ -397,6 +401,8 @@ STATES = [
     ('keepups-new', '/keepups', True, 'home-new'),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-comment-edit', '/discover', True, 'comment-edit'),
+    ('discover-thread', '/discover', True, 'thread-open'),
+    ('discover-reply', '/discover', True, 'thread-reply'),
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
@@ -1012,6 +1018,17 @@ def run():
                 if setup == 'names-bottom':
                     page.get_by_test_id('pronunciation').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
+                if setup in ('thread-open', 'thread-reply'):
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('thread-toggle-cmt_1').click()
+                    page.get_by_test_id('replying-to-cmt_3').wait_for()
+                if setup == 'thread-open':
+                    page.get_by_test_id('thread-cmt_1').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'thread-reply':
+                    page.get_by_test_id('reply-cmt_3').click()
+                    page.get_by_test_id('replying-vid_V1').scroll_into_view_if_needed()
+                    page.wait_for_timeout(400)
                 if setup in ('comment-edit', 'comment-undo'):
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-edit-cmt_2').wait_for()

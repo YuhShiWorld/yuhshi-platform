@@ -344,3 +344,17 @@ Checked in `checks/l20.py` (create-yuhshi … create-camera-off, 22 states) at e
 | Tools hidden behind gestures | Members using screen readers or keyboards | Every drag has buttons (Start here, End here, earlier, later), sliders are adjustable controls with arrow keys mirrored right to left, Undo bars are announced |
 
 Checked in `checks/l20.py` (editor-*, video-editor-*, discover-comment-edit, discover-comment-undo, discover-mine-words … discover-mine-bulk, names-pronunciation, username-undo) at every width, light and dark, Arabic, 200% text; tests in `packages/ui/test/minimal.test.tsx`, `packages/registers/test/edits.test.ts` and `apps/api/test/edits.test.ts`.
+
+## Safety risk assessment (S1): replies in comment threads (owner, 2026-12-08 and 2026-12-09)
+
+- **What changed:** each top comment has one thread, folded at first ("View 4 replies"); Reply on any comment opens "Replying to @name" above the box and starts the words with their @; replies to replies join the same thread. A removed top comment with replies shows "Comment removed" and keeps them. Typing an @ to mention someone new only works if one of you keeps up with the other; the person you reply to is the exception.
+- **Data:** each reply keeps which top comment it belongs to and whom it answers; nothing else is new.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Replies from strangers used to harass | Members who comment publicly | Replies stay in public under the video, never a private message; block (then they can never reply, mention you or see your comments), report and Kind Words; the creator can hold comments for approval |
+| Mentions used to pull people into pile-ons | Members | A new @ needs a keep-up either way; blocked people are refused with the same words, so a block is never revealed |
+| A removed comment taking a whole conversation with it | Members who replied | The thread stays under "Comment removed", with no name or words of the removed one |
+| Deep, hard-to-follow nesting | Screen reader and large-text users | One level only; Reply, View replies and Hide replies are real buttons with full spoken names |
+
+Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply) at every width, light and dark, Arabic and 200% text; tests in `packages/registers/test/replies.test.ts` and `apps/api/test/edits.test.ts`.

@@ -437,7 +437,25 @@
   ],
   "default": "everyone",
   "holdForApproval": true,
-  "rule": "Comments need the age check, pass the blocked-word and safety checks, and never open a private message (no unsolicited DMs, section 13)."
+  "rule": "Comments need the age check, pass the blocked-word and safety checks, and never open a private message (no unsolicited DMs, section 13).",
+  "threads": {
+   "depth": 1,
+   "folded": true,
+   "rule": "One thread under each top comment, folded at first (\"View 4 replies\"); replies to replies join the same thread and start with @name, never deeper (owner, 2026-12-08)."
+  },
+  "replies": {
+   "alwaysAllowed": true,
+   "label": "Replying to @name",
+   "removedKeepsReplies": true,
+   "notify": "the person replied to, under their notification settings (when notifications are built)",
+   "rule": "A reply inside a comment thread always works, shown as \"Replying to @name\", even when the two people don't keep up with each other, because the person chose to comment publicly. Blocked people can never reply to you, mention you or see your comments (owner, 2026-12-09)."
+  },
+  "mentions": {
+   "needs": "keep-up-either-way",
+   "replyException": true,
+   "blockedNever": true,
+   "rule": "Typing an @ to mention someone new works only if you keep up with them or they keep up with you; the person you reply to is the exception; blocked people never (owner, 2026-12-08 and 2026-12-09)."
+  }
  },
  "keepUp": {
   "word": "Keep up with",

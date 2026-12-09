@@ -99,6 +99,9 @@ export type IconName =
   | 'light'
   | 'filters'
   | 'split'
+  | 'reply'
+  | 'expand'
+  | 'collapse'
   | 'reset'
   ;
 
@@ -596,6 +599,21 @@ export const icons: Record<IconName, IconEntry> = {
   "split": {
     "group": "editor",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Split\"><title>Split</title><path d=\"M12 3v18\"/><path d=\"M8.5 8.5L5 12l3.5 3.5M15.5 8.5L19 12l-3.5 3.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "reply": {
+    "group": "social",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Reply\"><title>Reply</title><path d=\"M10 5L4 11l6 6\"/><path d=\"M4 11h9a7 7 0 0 1 7 7v1\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "expand": {
+    "group": "social",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Expand\"><title>Expand</title><path d=\"M6 9.5l6 6 6-6\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "collapse": {
+    "group": "social",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Collapse\"><title>Collapse</title><path d=\"M6 14.5l6-6 6 6\"/></svg>",
     "mirrorInRtl": false
   },
   "reset": {
