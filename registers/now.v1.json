@@ -16,13 +16,23 @@
    "blocked either way",
    "reported either way",
    "same person within 7 days"
-  ]
+  ],
+  "queueStaleSeconds": 30
  },
  "calls": {
   "transport": "WebRTC through YuhShi's relay (TURN) only: iceTransportPolicy relay, so strangers never see each other's internet address (owner, 2026-12-09: Always relay)",
   "relayCredentialMinutes": 10,
   "signalling": "through YuhShi's server for the matched pair only",
-  "record": "never recorded, except the evidence clip on Report"
+  "record": "never recorded, except the evidence clip on Report",
+  "relay": {
+   "server": "coturn (BSD-3-Clause), run by YuhShi in each region",
+   "urls": [
+    "turns:relay.yuhshi.com:443?transport=tcp",
+    "turn:relay.yuhshi.com:3478?transport=udp"
+   ],
+   "secret": "vault: relay/<environment>/secret (TURN REST shared secret); never in code, database, logs or events"
+  },
+  "signalPollMs": 1000
  },
  "quality": {
   "free": {

@@ -28,6 +28,7 @@ import { checkVideoPosts, postsModule } from './modules/posts';
 import { editsModule, sweepVersions } from './modules/edits';
 import { notificationsModule, sweepNotifications } from './modules/notifications';
 import { linksModule } from './modules/links';
+import { nowModule, sweepNowEvidence } from './modules/now';
 
 /** Scheduled work the API runs (hourly in production; tests call it directly). */
 export interface YuhshiJobs {
@@ -46,6 +47,8 @@ export interface YuhshiJobs {
   /** Earlier versions of words past 30 days are deleted (daily; edits register). */
   sweepVersions(): Promise<{ removed: number }>;
   sweepNotifications(): Promise<{ removed: number }>;
+  /** YuhShi Now evidence past its keeping time is deleted unless a case holds it (daily). */
+  sweepNowEvidence(): Promise<{ removed: number }>;
 }
 
 declare module 'fastify' {
@@ -156,6 +159,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(editsModule(ctx));
   await app.register(notificationsModule(ctx));
   await app.register(linksModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx) } satisfies YuhshiJobs);
+  await app.register(nowModule(ctx));
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx) } satisfies YuhshiJobs);
   return app;
 }
