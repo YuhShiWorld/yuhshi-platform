@@ -2,9 +2,9 @@
  "version": 1,
  "source": "YuhShi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
  "tabs": [
-  "home",
-  "keepups",
   "discover",
+  "world",
+  "keepups",
   "profile"
  ],
  "kinds": [
@@ -61,12 +61,12 @@
  },
  "screens": [
   {
-   "id": "tab.home",
+   "id": "tab.discover",
    "kind": "tab-home",
-   "tab": "home",
+   "tab": "discover",
    "parent": null,
    "title": {
-    "en": "Home"
+    "en": "Discover"
    },
    "back": "none",
    "needs": [
@@ -78,7 +78,86 @@
    ],
    "offline": "device",
    "status": "live",
-   "path": "/home"
+   "path": "/discover"
+  },
+  {
+   "id": "discover.market",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhMarket"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "network",
+   "status": "live",
+   "path": "/market"
+  },
+  {
+   "id": "tab.world",
+   "kind": "tab-home",
+   "tab": "world",
+   "parent": null,
+   "title": {
+    "en": "World"
+   },
+   "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world"
+  },
+  {
+   "id": "world.passport",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhPassport"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/passport"
+  },
+  {
+   "id": "world.countries",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "Countries"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/countries"
   },
   {
    "id": "tab.keepups",
@@ -99,46 +178,6 @@
    "offline": "device",
    "status": "live",
    "path": "/keepups"
-  },
-  {
-   "id": "home.passport",
-   "kind": "screen",
-   "tab": "home",
-   "parent": "tab.home",
-   "title": {
-    "en": "Passport"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world"
-  },
-  {
-   "id": "tab.discover",
-   "kind": "tab-home",
-   "tab": "discover",
-   "parent": null,
-   "title": {
-    "en": "Watch"
-   },
-   "back": "none",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover"
   },
   {
    "id": "discover.post",
@@ -180,10 +219,10 @@
    "path": "/discover/mine"
   },
   {
-   "id": "home.yuhshi",
+   "id": "world.yuhshi",
    "kind": "screen",
-   "tab": "home",
-   "parent": "tab.home",
+   "tab": "world",
+   "parent": "tab.world",
    "title": {
     "en": "YuhShi"
    },
@@ -200,12 +239,12 @@
    "path": "/yuhshi"
   },
   {
-   "id": "home.phrasebook",
+   "id": "world.phrasebook",
    "kind": "screen",
-   "tab": "home",
-   "parent": "tab.home",
+   "tab": "world",
+   "parent": "tab.world",
    "title": {
-    "en": "Phrasebook"
+    "en": "Language Bridge"
    },
    "back": "pop",
    "needs": [
@@ -789,5 +828,17 @@
   ],
   "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
  },
- "tabsNote": "Owner, 2026-12-03, replacing the five tabs of blueprint §44: the bottom bar is Home, Keep ups, the ＋ Start a menu (an action, not a tab), Watch (End set while a video plays) and Profile. YuhShi exchanges, the passport and the Phrasebook are sections of Home."
+ "tabsNote": "Owner, 2026-12-08 (YuhShi 2.0, \"B agreed\"), replacing the 3 December bar: Discover, World, the ＋ Start a menu (an action, not a tab), Keep Ups and Profile. Discover becomes End Set while a set plays. World holds Your YuhShi exchanges, YuhPassport, the 195 country pages, missions and the Language Bridge; Keep Ups holds YuhGo invites and calls, messages and the people you keep up with. Dots, never numbers.",
+ "moved": [
+  {
+   "from": "/home",
+   "to": "/world",
+   "why": "Home became World (owner, 2026-12-08)."
+  },
+  {
+   "from": "/passport",
+   "to": "/world/passport",
+   "why": "YuhPassport lives in World."
+  }
+ ]
 }

@@ -368,17 +368,22 @@ STATES = [
     ('discover-set', '/discover', True, 'video-set'),
     ('discover-guide', '/discover', True, 'video-guide'),
     ('discover-hidden', '/discover', True, 'video-hidden'),
-    ('discover-yarns', '/discover', True, 'section-yarns'),
-    ('discover-go', '/discover', True, 'section-go'),
-    ('discover-lessons', '/discover', True, 'section-lessons'),
+    # Discover opens on Drops (owner, 2026-12-08); the other video states are on Glints.
+    ('discover-drops', '/discover', True, 'drops'),
+    ('discover-yarns', '/discover', True, 'strip-person'),
+    ('discover-market', '/market', True, None),
     ('discover-start', '/discover', True, 'start-menu'),
     ('discover-start-locked', '/discover', True, 'start-locked'),
     ('discover-search', '/discover', True, 'search-country'),
-    ('home', '/home', True, None),
-    ('home-new', '/home', True, 'home-new'),
+    ('world', '/world', True, None),
+    ('world-new', '/world', True, 'home-new'),
     # Scrolled past the greeting: the top bar's title shows again (decision 11).
-    ('home-scrolled', '/home', True, 'scroll-end'),
+    ('world-scrolled', '/world', True, 'scroll-end'),
+    ('world-passport', '/world/passport', True, None),
+    ('world-countries', '/world/countries', True, None),
+    ('world-countries-end', '/world/countries', True, 'scroll-end'),
     ('keepups', '/keepups', True, None),
+    ('keepups-new', '/keepups', True, 'home-new'),
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
@@ -582,7 +587,10 @@ def run():
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':
-                    page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true }));")
+                    side = 'drops' if setup in ('drops', 'strip-person') else 'glints'
+                    page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}' }}));")
+                else:
+                    page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ discoverSide: 'glints' }));")
                 if setup == 'seed':
                     page.goto(base + '/signin')
                     page.evaluate(SEED_OUTBOX, [USER])
@@ -802,7 +810,7 @@ def run():
                         page.wait_for_timeout(400)
                         page.get_by_test_id('video-editor-enhance-note').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
-                if setup and (setup.startswith('video-') or setup.startswith('section-') or setup in ('start-menu', 'start-locked', 'search-country')) and setup != 'video-guide' and path == '/discover':
+                if setup and (setup.startswith('video-') or setup in ('start-menu', 'start-locked', 'search-country')) and setup != 'video-guide' and path == '/discover':
                     page.get_by_test_id('watch-vid_V1').wait_for()
                     page.wait_for_timeout(400)
                 if setup == 'video-guide':
@@ -817,8 +825,11 @@ def run():
                         # No open video to tap (very little room): the keyboard's H does the same.
                         page.keyboard.press('h')
                     page.get_by_test_id('viewer-show').wait_for()
-                if setup and setup.startswith('section-'):
-                    page.get_by_test_id(setup).click()
+                if setup == 'strip-person':
+                    # From Drops (nothing playing, the strip is shown at every size): someone's YuhYarns play.
+                    page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').scroll_into_view_if_needed()
+                    page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').click()
+                    page.get_by_test_id('watch-vid_Y1').wait_for()
                     page.wait_for_timeout(600)
                 if setup in ('start-menu', 'start-locked'):
                     page.get_by_test_id('tab-create').click()

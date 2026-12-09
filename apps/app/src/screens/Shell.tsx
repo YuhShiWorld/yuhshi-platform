@@ -1,5 +1,5 @@
 /**
- * The signed-in app: five tabs with a history each, Back that always has somewhere to go, the Android
+ * The signed-in app: the four tabs and the ＋ (Discover · World · ＋ · Keep Ups · Profile) with a history each, Back that always has somewhere to go, the Android
  * back button, and on the web an address for every screen (reload, share and the browser's Back all work).
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -16,6 +16,7 @@ import { appOpened, presetPostFormat, requestWatch } from '../viewer-bus';
 import { VideoEditorHost } from '../create/video/host';
 import { ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { setImmersive } from '../mood';
+import { useTabDots } from '../dots';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
 import { NotFound } from './NotFound';
@@ -26,10 +27,12 @@ import { onConfirmSetUp } from '../components/Confirm';
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
 const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.YuhshiHome })));
-const WorldHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
+const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
-const KeepUps = lazy(() => import('./Discover').then((m) => ({ default: m.KeepUps })));
-const Home = lazy(() => import('./Home').then((m) => ({ default: m.Home })));
+const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
+const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
+const Countries = lazy(() => import('./Countries').then((m) => ({ default: m.Countries })));
+const Market = lazy(() => import('./Market').then((m) => ({ default: m.Market })));
 const PostVideo = lazy(() => import('./Discover').then((m) => ({ default: m.PostVideo })));
 const MyVideos = lazy(() => import('./Discover').then((m) => ({ default: m.MyVideos })));
 const VideoSettings = lazy(() => import('./Discover').then((m) => ({ default: m.VideoSettings })));
@@ -56,19 +59,21 @@ const Username = lazy(() => import('./Username').then((m) => ({ default: m.Usern
 export interface Navigate {
   open(id: string): void;
   back(): void;
-  /** Goes to another tab's home, e.g. Watch from Keep ups. */
+  /** Goes to another tab's home, e.g. Discover from Keep Ups. */
   switchTo(tab: Tab): void;
   /** Opens Search (the search circle at the top right of the main screens and the viewer). */
   search(): void;
 }
 
 const TITLE_KEYS: Record<string, WordKey> = {
-  'tab.home': 'tabs.home',
+  'tab.discover': 'tabs.discover',
+  'discover.market': 'discover.market',
+  'tab.world': 'tabs.world',
+  'world.yuhshi': 'tabs.yuhshi',
+  'world.passport': 'world.passport',
+  'world.countries': 'world.countries',
+  'world.phrasebook': 'world.bridge',
   'tab.keepups': 'tabs.keepups',
-  'tab.discover': 'tabs.watch',
-  'home.yuhshi': 'tabs.yuhshi',
-  'home.passport': 'home.passport',
-  'home.phrasebook': 'tabs.phrasebook',
   'tab.profile': 'tabs.profile',
   'discover.post': 'video.post',
   'discover.mine': 'video.mine',
@@ -96,13 +101,17 @@ const TITLE_KEYS: Record<string, WordKey> = {
 
 function body(id: string, nav: Navigate): ReactNode {
   switch (id) {
-    case 'tab.home':
-      return <Home nav={nav} />;
+    case 'tab.world':
+      return <World nav={nav} />;
     case 'tab.keepups':
       return <KeepUps nav={nav} />;
-    case 'home.passport':
-      return <WorldHome nav={nav} />;
-    case 'home.yuhshi':
+    case 'world.passport':
+      return <Passport nav={nav} />;
+    case 'world.countries':
+      return <Countries nav={nav} />;
+    case 'discover.market':
+      return <Market />;
+    case 'world.yuhshi':
       return <YuhshiHome nav={nav} />;
     case 'tab.discover':
       return <DiscoverHome nav={nav} active />;
@@ -112,7 +121,7 @@ function body(id: string, nav: Navigate): ReactNode {
       return <MyVideos nav={nav} />;
     case 'settings.video':
       return <VideoSettings />;
-    case 'home.phrasebook':
+    case 'world.phrasebook':
       return <TabHome tab="phrasebook" />;
     case 'tab.profile':
       return <Profile nav={nav} />;
@@ -174,11 +183,12 @@ export function Shell() {
     // Continue where you left off: only when YuhShi opens at its start, never over a link or typed address.
     const path = platform.location.path();
     const atStart = path === '/' || path.startsWith('/signin') || path.startsWith('/signup');
-    // Opening YuhShi, signing in or signing up lands on Watch, playing (owner, 2026-12-03), unless the person was
+    // Opening YuhShi, signing in or signing up lands on Discover (owner, 2026-12-03 and 2026-12-08), unless the person was
     // somewhere else a moment ago.
     return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) ?? initialNav('discover') : null) ?? navForPath(path) ?? initialNav('discover');
   });
   const [jumping, setJumping] = useState(false);
+  const dots = useTabDots();
   // Which tabs' top screens show a large greeting in place of the bar's title (decision 11, 2026-12-08).
   const [titleHidden, setTitleHidden] = useState<Partial<Record<Tab, boolean>>>({});
   const titleSetters = useRef<Partial<Record<Tab, (hidden: boolean) => void>>>({});
@@ -194,7 +204,7 @@ export function Shell() {
   const openJump = useCallback(() => setJumping(true), []);
   useJumpKeys(openJump);
   const visited = useRef(new Set<Tab>([state.tab]));
-  // Watch is the immersive mood: the status bar and the browser's theme colour follow it (decision 15).
+  // Discover is the immersive mood: the status bar and the browser's theme colour follow it (decision 15).
   const watching = state.tab === 'discover' && !notFound;
   useEffect(() => {
     setImmersive(watching);
@@ -252,7 +262,7 @@ export function Shell() {
   const start = (c: StartChoice) => {
     setStarting(false);
     void setPrefs({ lastStart: c });
-    if (c === 'yuhshi') return nav.open('home.yuhshi');
+    if (c === 'yuhshi') return nav.open('world.yuhshi');
     if (c === 'glints' || c === 'yarns') {
       presetPostFormat(c);
       nav.open('discover.post');
@@ -291,7 +301,7 @@ export function Shell() {
     const title = w.t(TITLE_KEYS[id]!);
     const backTo = parentId ? w.t('common.backTo', { screen: w.t(TITLE_KEYS[parentId]!) }) : null;
     const visible = tab === state.tab && !notFound;
-    // Watch is the video viewer itself: full screen, its own top bar with the sections and the search circle.
+    // Discover is the video viewer itself: full screen, its own top with the Drops · Glints switch and the search circle.
     if (id === 'tab.discover') {
       return (
         <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
@@ -334,14 +344,14 @@ export function Shell() {
   }
 
   return (
-    // Two moods (owner, 2026-12-08): Watch is immersive (the stage colour), every other tab is clean (the canvas).
+    // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} />}
+      {editing ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {/* While Search is open, the screens under it are hidden from screen readers. */}
         <View style={{ flex: 1 }} aria-hidden={jumping || undefined}>
-          {notFound ? <NotFound onHome={() => chooseTab('home')} onBack={() => { setNotFound(false); }} /> : null}
+          {notFound ? <NotFound onHome={() => chooseTab('discover')} onBack={() => { setNotFound(false); }} /> : null}
           {TABS.filter((t) => visited.current.has(t)).map(frame)}
         </View>
         {jumping ? (

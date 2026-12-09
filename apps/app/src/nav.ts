@@ -6,10 +6,10 @@
 import { navigation } from '@yuhshi/registers';
 
 /**
- * The bottom bar (owner, 2026-12-03, replacing the five tabs of §44): Home, Keep ups, the ＋ Start a menu (an
- * action, not a tab), Watch and Profile. The register's rule test holds the tabs to exactly these.
+ * The bottom bar (owner, 2026-12-08, YuhShi 2.0): Discover, World, the ＋ Start a menu (an action, not a tab),
+ * Keep Ups and Profile. The register's rule test holds the tabs to exactly these.
  */
-export type Tab = 'home' | 'keepups' | 'discover' | 'profile';
+export type Tab = 'discover' | 'world' | 'keepups' | 'profile';
 export const TABS = navigation.tabs as readonly Tab[];
 
 export interface AppScreen {
@@ -41,7 +41,7 @@ export interface NavState {
   stacks: Record<Tab, string[]>;
 }
 
-export function initialNav(tab: Tab = 'home'): NavState {
+export function initialNav(tab: Tab = 'discover'): NavState {
   return { tab, stacks: Object.fromEntries(TABS.map((t) => [t, [tabHome(t)]])) as Record<Tab, string[]> };
 }
 
@@ -88,10 +88,14 @@ export function switchTab(state: NavState, tab: Tab): NavState {
   return { ...state, tab };
 }
 
+/** Addresses that moved (Home became World): an old link or bookmark still lands in the right place. */
+const MOVED: ReadonlyMap<string, string> = new Map((navigation.moved as ReadonlyArray<{ from: string; to: string }>).map((m) => [m.from, m.to]));
+
 /** The screen for an address, or null for an address the app does not have ("not found", never a blank page). */
 export function screenForPath(path: string): AppScreen | null {
-  const clean = path.replace(/\/+$/, '') || '/';
-  if (clean === '/') return screen(tabHome('home'));
+  const raw = path.replace(/\/+$/, '') || '/';
+  const clean = MOVED.get(raw) ?? raw;
+  if (clean === '/') return screen(tabHome('discover'));
   for (const s of SCREENS.values()) if (s.path === clean) return s;
   return null;
 }

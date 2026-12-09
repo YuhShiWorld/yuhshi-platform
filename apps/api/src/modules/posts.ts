@@ -487,7 +487,7 @@ export function postsModule(ctx: AppContext) {
 
     // Sets that end (Video Framework sections 1, 21, 22): several countries and creators, at least one creator new to
     // the viewer, at most 2 from one creator, nothing seen before, nothing hidden, nobody blocked either way.
-    app.get<{ Querystring: { format?: string; kind?: string; country?: string } }>('/v1/videos/sets', async (req, reply) => {
+    app.get<{ Querystring: { format?: string; kind?: string; country?: string; creator?: string } }>('/v1/videos/sets', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.query.format ?? 'glints');
@@ -495,6 +495,9 @@ export function postsModule(ctx: AppContext) {
       const kind = ['fresh', 'country', 'different', 'keep-up'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       const country = kind === 'country' ? String(req.query.country ?? '').toUpperCase() : null;
       if (kind === 'country' && !/^[A-Z]{2}$/.test(country!)) return fail(reply, 'invalid', 'Choose a country.', { field: 'country' });
+      // One person's videos from the YuhYarns strip or Keep Ups: only someone you keep up with, in the order they posted.
+      const creator = kind === 'keep-up' && req.query.creator !== undefined ? String(req.query.creator) : null;
+      if (creator !== null && !isId(creator, 'user')) return fail(reply, 'invalid', 'Choose someone you keep up with.', { field: 'creator' });
       const S = video.sets;
       const size = (S.size as Record<string, number>)[format]!;
       const rows = await ctx.db.query<Post>(
@@ -505,8 +508,9 @@ export function postsModule(ctx: AppContext) {
             AND NOT EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $2 AND w.video_id = v.id)
             AND ($3::text IS NULL OR v.country = $3)
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
+            AND ($5::text IS NULL OR v.owner_id = $5)
           ORDER BY v.posted_at DESC LIMIT 400`,
-        [format, userId, country, kind === 'keep-up'],
+        [format, userId, country, kind === 'keep-up', creator],
       );
       const connected = new Map<string, boolean>();
       const visible: Post[] = [];
@@ -520,20 +524,20 @@ export function postsModule(ctx: AppContext) {
       const watched = new Set((await ctx.db.query<{ owner_id: string; country: string | null }>('SELECT DISTINCT v.owner_id, v.country FROM video_views w JOIN video_posts v ON v.id = w.video_id WHERE w.user_id = $1', [userId])).flatMap((r) => [r.owner_id, `country:${r.country}`]));
       // Something completely different: countries the viewer hasn't watched come first.
       const pool = kind === 'different' ? [...visible.filter((v) => !watched.has(`country:${v.country}`)), ...visible.filter((v) => watched.has(`country:${v.country}`))] : visible;
-      const picked: Post[] = [];
+      const picked: Post[] = creator !== null ? visible.slice(0, size).reverse() : [];
       const perCreator = new Map<string, number>();
       const take = (v: Post) => {
         picked.push(v);
         perCreator.set(v.owner_id, (perCreator.get(v.owner_id) ?? 0) + 1);
       };
       const fits = (v: Post) => !picked.includes(v) && (perCreator.get(v.owner_id) ?? 0) < S.maxFromOneCreator;
-      // At least one creator the viewer has never watched.
-      const fresh = pool.find((v) => !watched.has(v.owner_id));
+      // At least one creator the viewer has never watched (not for one person's own videos).
+      const fresh = creator === null ? pool.find((v) => !watched.has(v.owner_id)) : undefined;
       if (fresh) take(fresh);
       // Then one country at a time, in turn, so every country is equal and no account takes most of a set.
       const byCountry = new Map<string, Post[]>();
       for (const v of pool) byCountry.set(v.country ?? '', [...(byCountry.get(v.country ?? '') ?? []), v]);
-      let added = true;
+      let added = creator === null;
       while (picked.length < size && added) {
         added = false;
         for (const list of byCountry.values()) {
