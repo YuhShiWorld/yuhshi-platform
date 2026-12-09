@@ -130,7 +130,7 @@ describe('World', () => {
   it('says what comes next when nothing is there yet, without inventing anything', async () => {
     await signedIn(() => undefined, 'World');
     expect(await screen.findByTestId('home-passport-empty')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Waiting for you')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Waiting for You')).toBeNull());
     expect(screen.getByTestId('home-start-yuhshi')).toBeTruthy();
   });
 

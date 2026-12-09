@@ -13,18 +13,23 @@ export interface TextProps extends RNTextProps {
   /** Override colour with a semantic role colour, e.g. theme.colors.connection.text. */
   color?: string;
   align?: 'auto' | 'left' | 'right' | 'center';
+  /**
+   * Bold (700) for emphasis (Font Blueprint: "700 Bold: major headings and emphasis"). White words on a card colour
+   * are large and bold: 19 px and up in bold, or 24 px (owner, 2026-12-09).
+   */
+  bold?: boolean;
 }
 
 const headingVariants: TypographyToken[] = ['display.hero', 'heading.screen', 'heading.section', 'heading.card'];
 
-export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', style, ...rest }: TextProps) {
+export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', bold = false, style, ...rest }: TextProps) {
   const { colors, rtl } = useTheme();
   const t = typography[variant];
   // A caller can pin the direction (usernames and addresses always read left to right).
   const pinned = (rest as { dir?: 'ltr' | 'rtl' }).dir;
   const base: TextStyle = {
-    fontFamily: fontFamilyFor(t.fontWeight),
-    fontWeight: String(t.fontWeight) as TextStyle['fontWeight'],
+    fontFamily: fontFamilyFor(bold ? 700 : t.fontWeight),
+    fontWeight: String(bold ? 700 : t.fontWeight) as TextStyle['fontWeight'],
     fontSize: t.fontSize,
     lineHeight: Math.round(t.fontSize * t.lineHeight),
     color: color ?? colors.text[tone],

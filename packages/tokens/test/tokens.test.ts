@@ -52,10 +52,17 @@ describe.each([lightTheme, darkTheme])('$name theme accessibility (WCAG AA)', (t
       expect(contrastRatio(r.text, bg), `${r.text} on ${bg}`).toBeGreaterThanOrEqual(AA.normalText);
     }
   });
-  it('text on every fill passes 4.5:1', () => {
-    const roles = [t.brand, t.connection, t.pulse, t.horizon, t.orbit, t.state.success, t.state.warning, t.state.info];
-    for (const r of roles) expect(contrastRatio(r.onFill, r.fill), `${r.onFill} on ${r.fill}`).toBeGreaterThanOrEqual(AA.normalText);
+  it('words on colour are white: 4.5:1 on every fill, 3:1 (large bold words) on every card fill (owner, 2026-12-09)', () => {
+    const roles = [t.brand, t.connection, t.pulse, t.horizon, t.orbit, t.state.success, t.state.warning, t.state.info, t.state.error];
+    for (const r of roles) {
+      expect(r.onFill, `words on ${r.fill}`).toBe('#FFFFFF');
+      expect(contrastRatio(r.onFill, r.cardFill), `white on card ${r.cardFill}`).toBeGreaterThanOrEqual(AA.largeText);
+      if (!('largeWordsOnly' in r)) expect(contrastRatio(r.onFill, r.fill), `white on ${r.fill}`).toBeGreaterThanOrEqual(AA.normalText);
+    }
     expect(contrastRatio(t.state.error.onFill, t.state.error.solidFill)).toBeGreaterThanOrEqual(AA.normalText);
+  });
+  it('keeps the official bright colours for graphics', () => {
+    expect([t.connection.bright, t.pulse.bright, t.horizon.bright, t.orbit.bright]).toEqual([brand.human, brand.pulse, brand.horizon, brand.orbit]);
   });
   it('control borders pass 3:1 for meaningful UI boundaries', () => {
     for (const bg of surfaces(t)) expect(contrastRatio(t.border.control, bg)).toBeGreaterThanOrEqual(AA.uiGraphics);

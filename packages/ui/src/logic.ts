@@ -2,7 +2,7 @@
  * Pure styling and behaviour rules for components. Kept separate from rendering
  * so every rule (contrast, labels, sizes) is unit-tested.
  */
-import { bestTextOn, contrastRatio, control, maxFontScale, touchTarget, type ColorTheme } from '@yuhshi/tokens';
+import { contrastRatio, deepenForWhite, control, maxFontScale, touchTarget, type ColorTheme } from '@yuhshi/tokens';
 import type { IconName } from '@yuhshi/icons';
 import type { SyncState } from '@yuhshi/contracts';
 
@@ -90,9 +90,14 @@ export function initials(name: string): string {
   return (first + last).toLocaleUpperCase();
 }
 
-/** Text colour on a user's personal hue: whichever ink reads best. */
-export function onHue(hue: string): string {
-  return bestTextOn(hue, ['#17192A', '#FFFFFF']);
+/** Words on a user's personal hue are white (owner, 2026-12-09). */
+export function onHue(_hue: string): string {
+  return '#FFFFFF';
+}
+
+/** A personal hue as a background for white initials: the same hue, only as deep as white needs. */
+export function hueFill(hue: string): string {
+  return deepenForWhite(hue, 4.5);
 }
 
 // ---------- Text scaling ----------

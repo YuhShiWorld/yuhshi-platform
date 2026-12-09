@@ -8,7 +8,7 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
-import { brand, cinemaDark, control, gradients, iconSize, motion, parts, radius, space, stage, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, OnVideo, PersonName, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type Handle } from './watch-tools';
@@ -302,7 +302,7 @@ function DiscoverTop({ side, onSide, onMarket, onSearch, people, onYourYarn, onP
             testID={`side-${s}`}
             style={({ pressed }) => ({ minHeight: touchTarget.min, paddingHorizontal: space.md, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? brand.spirit : 'transparent', opacity: pressed ? 0.8 : 1, flexShrink: 1 })}
           >
-            <Text variant="label.control" color={on ? stage.night : cinema.ink} align="center">{w.t(`discover.${s}`)}</Text>
+            <Text variant="label.control" color={on ? neutral.white : cinema.ink} align="center">{w.t(`discover.${s}`)}</Text>
           </Pressable>
         );
       })}
@@ -349,7 +349,7 @@ function StoryBubble({ face, named, name, label, add = false, initialsOf, onPres
         <Avatar name={initialsOf ?? name} size={face} />
         {add ? (
           <View aria-hidden style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs, width: iconSize.sm + space.xxs, height: iconSize.sm + space.xxs, borderRadius: radius.full, backgroundColor: brand.spirit, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: cinema.background }}>
-            <Icon name="add" size={iconSize.sm - space.xxs} color={stage.night} />
+            <Icon name="add" size={iconSize.sm - space.xxs} color={neutral.white} />
           </View>
         ) : null}
       </View>
