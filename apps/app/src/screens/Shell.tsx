@@ -11,8 +11,8 @@ import { useApp } from '../context';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
-import { StartMenu, type StartChoice } from '../components/StartMenu';
-import { appOpened, presetPostFormat, requestWatch } from '../viewer-bus';
+import { Create } from '../create/camera/Create';
+import { appOpened, onCreateRequest, requestWatch } from '../viewer-bus';
 import { VideoEditorHost } from '../create/video/host';
 import { ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { setImmersive } from '../mood';
@@ -259,15 +259,15 @@ export function Shell() {
     switchTo: (t) => chooseTab(t),
     search: () => setJumping(true),
   };
-  const start = (c: StartChoice) => {
-    setStarting(false);
-    void setPrefs({ lastStart: c });
-    if (c === 'yuhshi') return nav.open('world.yuhshi');
-    if (c === 'glints' || c === 'yarns') {
-      presetPostFormat(c);
-      nav.open('discover.post');
-    }
-  };
+
+  // ＋ Create opened from elsewhere on a chosen mode.
+  useEffect(() => {
+    onCreateRequest((m) => {
+      setPrefs({ cameraMode: m });
+      setStarting(true);
+    });
+    return () => onCreateRequest(null);
+  }, [setPrefs]);
 
   // "Set up in Security" from the Confirm it's you sheet.
   useEffect(() => {
@@ -347,7 +347,7 @@ export function Shell() {
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      {editing || starting ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {/* While Search is open, the screens under it are hidden from screen readers. */}
         <View style={{ flex: 1 }} aria-hidden={jumping || undefined}>
@@ -374,7 +374,16 @@ export function Shell() {
         ) : null}
       </View>
       {/* The photo and video editors cover the whole app, tab bar included, until Done or Cancel. */}
-      <StartMenu open={starting} onClose={() => setStarting(false)} onStart={start} last={prefs.lastStart ?? null} />
+      {/* ＋ Create: the camera over the whole app, tab bar included (owner, 2026-12-09). */}
+      <Create
+        open={starting}
+        onClose={() => setStarting(false)}
+        onOpenScreen={(id) => {
+          setNotFound(false);
+          const s = screen(id);
+          if (s.tab) setState((old) => open({ ...old, tab: s.tab! }, id));
+        }}
+      />
       <EditorHost onOpen={setEditingPhoto} />
       <VideoEditorHost onOpen={setEditingVideo} />
     </View>

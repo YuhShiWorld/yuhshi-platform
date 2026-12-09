@@ -196,6 +196,8 @@ class FakeApi:
                 mine('3', 'requires-attention', 'removed', None, visibility='connected'),
                 mine('4', 'submitted', 'checking', None, visibility='only-me'),
             ]})
+        if path == '/v1/topics/rising':
+            return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
         if path == '/v1/me/keep-up':
             return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}]})
         if path == '/v1/me/video-history':
@@ -372,8 +374,6 @@ STATES = [
     ('discover-drops', '/discover', True, 'drops'),
     ('discover-yarns', '/discover', True, 'strip-person'),
     ('discover-market', '/market', True, None),
-    ('discover-start', '/discover', True, 'start-menu'),
-    ('discover-start-locked', '/discover', True, 'start-locked'),
     ('discover-search', '/discover', True, 'search-country'),
     ('world', '/world', True, None),
     ('world-new', '/world', True, 'home-new'),
@@ -398,6 +398,30 @@ STATES = [
     ('discover-download', '/discover', True, 'video-download'),
     ('discover-downloads', '/discover', True, 'video-downloads'),
     ('discover-post', '/discover/post', True, None),
+    # ＋ Create as a camera (owner, 2026-12-09): opened from ＋ over Discover; a fake camera in the checks' browser.
+    ('create-yuhshi', '/discover', True, 'create-yuhshi'),
+    ('create-yuhshi-add-topic', '/discover', True, 'create-yuhshi-add-topic'),
+    ('create-glint', '/discover', True, 'create-glint'),
+    ('create-glint-labels', '/discover', True, 'create-glint-labels'),
+    ('create-recording', '/discover', True, 'create-recording'),
+    ('create-clips', '/discover', True, 'create-clips'),
+    ('create-countdown', '/discover', True, 'create-countdown'),
+    ('create-idea', '/discover', True, 'create-idea'),
+    ('create-offline', '/discover', True, 'create-offline'),
+    ('create-low-space', '/discover', True, 'create-low-space'),
+    ('create-ready', '/discover', True, 'create-ready'),
+    ('create-ready-hashtag-notice', '/discover', True, 'create-ready-hashtag-notice'),
+    ('create-lesson-locked', '/discover', True, 'create-lesson-locked'),
+    ('create-live', '/discover', True, 'create-live'),
+    ('create-live-audience', '/discover', True, 'create-live-audience'),
+    ('create-live-offline', '/discover', True, 'create-live-offline'),
+    ('create-live-people', '/discover', True, 'create-live-people'),
+    ('create-upload', '/discover', True, 'create-upload'),
+    ('create-upload-multi', '/discover', True, 'create-upload-multi'),
+    ('create-upload-steps', '/discover', True, 'create-upload-steps'),
+    ('create-upload-too-long', '/discover', True, 'create-upload-too-long'),
+    ('create-camera-off', '/discover', True, 'create-camera-off'),
+    ('create-more', '/discover', True, 'create-more'),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
     ('discover-post-missing', '/discover/post', True, 'post-missing'),
     ('discover-post-music', '/discover/post', True, 'post-music'),
@@ -549,7 +573,8 @@ def run():
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
     report = []
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
+        browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
         combos = []
         for width in (360, 390, 768, 1280):
             for scheme in ('light', 'dark'):
@@ -582,7 +607,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age={'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new'}.get(setup or '', 'avatar'))
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
@@ -596,6 +621,10 @@ def run():
                     page.evaluate(SEED_OUTBOX, [USER])
                 if setup == 'offline':
                     ctx.set_offline(False)
+                if setup == 'create-camera-off':
+                    page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));")
+                if setup == 'create-low-space':
+                    page.add_init_script("navigator.storage.estimate = () => Promise.resolve({ quota: 30000000, usage: 0 });")
                 page.goto(base + path)
                 page.wait_for_timeout(900)
                 if setup == 'offline':
@@ -810,7 +839,7 @@ def run():
                         page.wait_for_timeout(400)
                         page.get_by_test_id('video-editor-enhance-note').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
-                if setup and (setup.startswith('video-') or setup in ('start-menu', 'start-locked', 'search-country')) and setup != 'video-guide' and path == '/discover':
+                if setup and (setup.startswith('video-') or setup == 'search-country') and setup != 'video-guide' and path == '/discover':
                     page.get_by_test_id('watch-vid_V1').wait_for()
                     page.wait_for_timeout(400)
                 if setup == 'video-guide':
@@ -831,13 +860,87 @@ def run():
                     page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').click()
                     page.get_by_test_id('watch-vid_Y1').wait_for()
                     page.wait_for_timeout(600)
-                if setup in ('start-menu', 'start-locked'):
+                if setup and setup.startswith('create-'):
+                    if setup in ('create-offline', 'create-live-offline'):
+                        ctx.set_offline(True)
+                        page.evaluate("window.dispatchEvent(new Event('offline'))")
                     page.get_by_test_id('tab-create').click()
-                    page.get_by_test_id('start-glints').wait_for()
-                    page.wait_for_timeout(500)
-                if setup == 'start-locked':
-                    page.get_by_test_id('start-go').click()
-                    page.get_by_test_id('start-locked').wait_for()
+                    page.get_by_test_id('create').wait_for()
+                    page.wait_for_timeout(600)
+                    mode_key = {'create-lesson-locked': '5'}.get(setup, '4' if setup.startswith('create-live') else '3' if setup.startswith('create-yuhshi') else '1')
+                    if mode_key != '3':
+                        page.keyboard.press(mode_key)
+                    page.wait_for_timeout(400 if setup == 'create-glint-labels' else 300)
+                    if setup in ('create-glint', 'create-recording', 'create-clips', 'create-ready', 'create-ready-hashtag-notice', 'create-countdown', 'create-idea', 'create-low-space', 'create-offline'):
+                        # The rail's words fade after 2.5 s; these states show the camera as people mostly see it.
+                        page.wait_for_timeout(2600)
+                    if setup == 'create-yuhshi-add-topic':
+                        page.get_by_test_id('create-yuhshi-topic-add').scroll_into_view_if_needed()
+                        page.get_by_test_id('create-yuhshi-topic-add').click()
+                        page.get_by_test_id('create-yuhshi-topic-words').fill('street  FOOD of lagos')
+                        page.wait_for_timeout(200)
+                    if setup in ('create-recording', 'create-clips', 'create-ready', 'create-ready-hashtag-notice'):
+                        page.get_by_test_id('create-record').click()
+                        page.wait_for_timeout(1600)
+                        if setup != 'create-recording':
+                            page.get_by_test_id('create-record').click()
+                            page.get_by_test_id('create-undo').wait_for()
+                            page.wait_for_timeout(300)
+                    if setup in ('create-ready', 'create-ready-hashtag-notice'):
+                        page.get_by_test_id('create-next').click()
+                        page.get_by_test_id('create-ready').wait_for()
+                        page.get_by_test_id('create-topic-street-food').click()
+                        page.wait_for_timeout(300)
+                    if setup == 'create-ready-hashtag-notice':
+                        page.get_by_test_id('create-caption').fill('Sunday rice with the family #Jollof #Lagos')
+                        page.get_by_test_id('create-hashtag-notice').wait_for()
+                        page.get_by_test_id('create-hashtag-notice').scroll_into_view_if_needed()
+                        page.wait_for_timeout(200)
+                    if setup == 'create-countdown':
+                        if page.get_by_test_id('create-timer').count():
+                            page.get_by_test_id('create-timer').click()
+                        else:
+                            # Little room: the rail keeps Flip and More, and More holds the timer.
+                            page.get_by_test_id('create-more').click()
+                            page.get_by_test_id('create-more-timer').get_by_role('radio').nth(1).click()
+                            page.keyboard.press('Escape')
+                            page.wait_for_timeout(400)
+                        page.get_by_test_id('create-record').click()
+                        page.get_by_test_id('create-countdown').wait_for()
+                        page.wait_for_timeout(200)
+                    if setup == 'create-more':
+                        page.get_by_test_id('create-more').click()
+                        page.get_by_test_id('create-more-speed').wait_for()
+                        page.wait_for_timeout(300)
+                    if setup == 'create-idea':
+                        page.get_by_test_id('create-idea').click()
+                        page.wait_for_timeout(200)
+                    if setup == 'create-low-space':
+                        page.get_by_test_id('create-status-space').wait_for()
+                    if setup == 'create-live-audience':
+                        page.get_by_test_id('create-live-audience').get_by_role('radio').nth(2).click()
+                        page.get_by_test_id('create-live-schedule').click()
+                        page.get_by_test_id('create-live-locked').wait_for()
+                        page.wait_for_timeout(200)
+                    if setup == 'create-live-people':
+                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
+                        page.get_by_test_id('create-live-people').click()
+                        page.get_by_test_id('create-people-soon').wait_for()
+                        page.wait_for_timeout(400)
+                    if setup.startswith('create-upload'):
+                        files = {'create-upload-multi': ['glint.webm', 'glint.webm', 'portrait-vp9.mp4'], 'create-upload-steps': ['long-12min.webm'], 'create-upload-too-long': ['long-6min.webm']}.get(setup, ['glint.webm'])
+                        with page.expect_file_chooser() as fc:
+                            page.get_by_test_id('create-upload-open').click()
+                        fc.value.set_files([os.path.join(HERE, 'fixtures', f) for f in files])
+                        page.get_by_test_id('create-upload').wait_for()
+                        page.wait_for_timeout(600)
+                    if setup == 'create-upload-steps':
+                        page.get_by_test_id('create-upload-post-as').scroll_into_view_if_needed()
+                    if setup == 'create-upload-too-long':
+                        page.get_by_test_id('create-upload-trim').scroll_into_view_if_needed()
+                    if setup == 'create-camera-off':
+                        page.get_by_test_id('create-camera-off').wait_for()
+                    page.wait_for_timeout(300)
                 if setup == 'search-country':
                     page.get_by_test_id('viewer-search').click()
                     page.get_by_test_id('jump-query').fill('Bra' if lang == 'en' else 'البر')

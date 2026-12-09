@@ -94,6 +94,7 @@ export interface FakeApi {
   calls: Array<{ method: string; path: string; body: unknown }>;
   signedIn: boolean;
   user: { userId: string; username: string | null; displayName: string | null };
+  ageChecked: boolean;
   ops: Array<{ opId: string; type: string }>;
   outsideProviders: string[];
   newAccount: boolean;
@@ -115,6 +116,7 @@ export function fakeApi(): FakeApi {
     calls: [],
     signedIn: false,
     user: { userId: 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W', username: 'ama', displayName: 'Ama' },
+    ageChecked: false,
     ops: [],
     outsideProviders: [],
     newAccount: false,
@@ -176,7 +178,7 @@ export function fakeApi(): FakeApi {
         return json(200, { ok: true, userId: api.user.userId, sessionToken: 't', sessionId: 'ses_1', isNew: false, next: null });
       }
       if (!api.signedIn) return json(401, { ok: false, code: 'unauthenticated', message: 'Please sign in to continue.' });
-      if (p === '/v1/me') return json(200, { ok: true, ...api.user, namesSet: true, ageChecked: false, signupComplete: !api.newAccount });
+      if (p === '/v1/me') return json(200, { ok: true, ...api.user, namesSet: true, ageChecked: api.ageChecked, signupComplete: !api.newAccount });
       if (p === '/v1/me/security') return json(200, { ok: true, ...api.security });
       if (p === '/v1/me/security/reminder') return json(200, { ok: true });
       if (p === '/v1/me/approvals') return json(200, { ok: true, approvals: [] });

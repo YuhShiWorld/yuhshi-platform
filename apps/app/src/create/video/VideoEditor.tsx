@@ -12,6 +12,7 @@ import { Stepper, TextTool } from '../controls';
 import type { Problem } from './encode';
 import type { FramePainter } from './paint';
 import { enhanceFor } from './enhance';
+import type { EditPreset } from './host';
 import {
   changeVideo,
   fitToLimit,
@@ -51,7 +52,7 @@ const clock = (s: number) => {
 type Engine = typeof import('./encode');
 type Read = Exclude<Awaited<ReturnType<Engine['readOriginal']>>, Problem>;
 
-export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r: VideoResult) => void; onCancel: () => void }) {
+export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; preset?: EditPreset; onDone: (r: VideoResult) => void; onCancel: () => void }) {
   const { w, lite } = useApp();
   const { colors } = useTheme();
   const cinema = useCinema();
@@ -86,7 +87,11 @@ export function VideoEditor({ file, onDone, onCancel }: { file: Blob; onDone: (r
     }).then((r) => {
       if (!live) return;
       setRead(r);
-      if (typeof r !== 'string') setH(videoHistoryOf(fitToLimit(startVideoEdit(r.info.seconds))));
+      if (typeof r !== 'string') {
+        const first = startVideoEdit(r.info.seconds);
+        const speed = (create.editor.video.speeds as readonly Speed[]).find((x) => x === preset?.speed);
+        setH(videoHistoryOf(fitToLimit(speed ? { ...first, speed } : first)));
+      }
     });
     return () => {
       live = false;

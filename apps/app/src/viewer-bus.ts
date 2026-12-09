@@ -63,15 +63,39 @@ export function useWatchRequests(on: (r: WatchRequest) => void): void {
   }, [on]);
 }
 
-/** The format Post a video opens with, when started from the ＋ menu (YuhGlint or YuhYarn). */
-let postFormat: 'glints' | 'yarns' | null = null;
-export function presetPostFormat(f: 'glints' | 'yarns'): void {
-  postFormat = f;
+/** Opens ＋ Create on a mode from anywhere (the YuhYarns strip's "Post a YuhYarn" opens the camera on Yarn). */
+type CreateMode = 'glints' | 'yarns' | 'yuhshi' | 'live' | 'lessons';
+let createListener: ((m: CreateMode) => void) | null = null;
+export function onCreateRequest(l: ((m: CreateMode) => void) | null): void {
+  createListener = l;
 }
-export function takePostFormat(): 'glints' | 'yarns' | null {
-  const f = postFormat;
-  postFormat = null;
-  return f;
+export function requestCreate(m: CreateMode): void {
+  createListener?.(m);
+}
+
+/**
+ * What ＋ Create hands to Post a video (owner, 2026-12-09): the clips (joined on YuhShi's server when there are several)
+ * or one video, with the caption, YuhTopic and hashtags already written. Posting removes the clips and the draft.
+ */
+export type PreparedPost = {
+  format: 'glints' | 'yarns';
+  parts: Blob[];
+  type: string;
+  seconds: number;
+  caption: string;
+  topic: string | null;
+  hashtags: Array<{ tag: string; topic: string | null }>;
+  clipIds: string[];
+  draftId: string | null;
+};
+let prepared: PreparedPost | null = null;
+export function preparePost(p: PreparedPost): void {
+  prepared = p;
+}
+export function takePreparedPost(): PreparedPost | null {
+  const p = prepared;
+  prepared = null;
+  return p;
 }
 
 /** The Data Saver tip shows once each time YuhShi opens, someone signs in or signs up (owner, 2026-12-03). */

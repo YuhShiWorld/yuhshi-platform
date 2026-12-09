@@ -849,6 +849,20 @@ export const migrations: Array<{ id: string; sql: string }> = [
     `,
   },
 
+  {
+    id: '031_create_topics',
+    sql: `
+      -- ＋ Create, YuhShi mode (owner, 2026-12-09): ask for a YuhShi with one chosen country (all 195 equal) and a
+      -- YuhTopic, and start with the camera off. The topic's hashtag is added if the YuhShi is dropped.
+      ALTER TABLE exchanges ADD COLUMN wanted_country text;
+      ALTER TABLE exchanges ADD COLUMN topic text;
+      ALTER TABLE exchanges ADD COLUMN camera_off boolean NOT NULL DEFAULT false;
+      -- A video's YuhTopic (Title Case) and its hashtags (lower case, own field; never in comments or messages).
+      ALTER TABLE video_posts ADD COLUMN topic text;
+      ALTER TABLE video_posts ADD COLUMN hashtags text[] NOT NULL DEFAULT '{}';
+      CREATE INDEX video_posts_topic ON video_posts (lower(topic), created_at) WHERE topic IS NOT NULL;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

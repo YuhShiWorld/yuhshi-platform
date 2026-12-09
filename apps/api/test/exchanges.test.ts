@@ -314,4 +314,21 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     expect((await app.jobs.pairExchanges()).paired).toBe(1);
     expect((await mine(ama.sessionToken))[0]!.partner).toMatchObject({ country: 'IN' });
   });
+  it('meets only someone in the chosen country, keeps the YuhTopic in Title Case and the camera-off start (＋ Create)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const raj = await member('raj@example.com', 'raj.k');
+    await inCountry(ama.sessionToken, 'NG');
+    await inCountry(ana.sessionToken, 'BR');
+    await inCountry(raj.sessionToken, 'IN');
+    expect(await op(ama.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me', country: 'NG' })).toMatchObject({ code: 'invalid' });
+    expect(await op(ama.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me', country: 'XX' })).toMatchObject({ code: 'invalid' });
+    await op(ama.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me', country: 'IN', topic: 'street  FOOD', cameraOff: true });
+    clock = new Date(clock.getTime() + 1000);
+    await op(ana.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me' });
+    expect((await app.jobs.pairExchanges()).paired).toBe(0);
+    await op(raj.sessionToken, 'exchange.requested', newId('exchange'), { matching: 'surprise-me' });
+    expect((await app.jobs.pairExchanges()).paired).toBe(1);
+    expect((await mine(ama.sessionToken))[0]).toMatchObject({ country: 'IN', topic: 'Street Food', cameraOff: true, partner: { country: 'IN' } });
+  });
 });

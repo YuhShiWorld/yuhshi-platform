@@ -5,11 +5,12 @@ import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/pr
 import { labelsForText } from '@yuhshi/scan';
 import { safety } from '@yuhshi/registers';
 import { platformById } from '@yuhshi/registers/platforms';
+import { hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { captionWords, cleanCaptions, lengthProblem, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { intake, stillFrame, videoType, type Loudness, type VideoType } from '../video';
+import { intake, joinClips, stillFrame, videoType, type Loudness, type VideoType } from '../video';
 import { playbackGainDb } from '@yuhshi/loudness';
 import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
@@ -36,6 +37,8 @@ type Copy = { key: string; bytes: number; width: number; height: number; type: V
 type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
 type Post = {
   id: string;
+  topic?: string | null;
+  hashtags?: string[];
   owner_id: string;
   format: VideoFormatId;
   status: string;
@@ -155,6 +158,13 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if ([...title].length > P.titleMaxChars) return no('invalid', `Keep the title under ${P.titleMaxChars} characters.`);
     if ([...description].length > P.descriptionMaxChars) return no('invalid', `Keep the description under ${P.descriptionMaxChars} characters.`);
     if (offPlatform(`${title}\n${description}`)) return no('invalid', 'Titles and descriptions can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.');
+    // YuhTopic and Hashtags (owner, 2026-12-09): hashtags live in their own field, lower case; the description keeps none.
+    if (hashtagsIn(description).tags.length) return no('invalid', 'Hashtags go in the Hashtags field. Move them there.');
+    const topic = payload.topic == null || payload.topic === '' ? null : topicName(String(payload.topic));
+    if (topic !== null && (!topic || offPlatform(topic))) return no('invalid', 'Choose a YuhTopic from the list, or add your own.');
+    const rawTags = Array.isArray(payload.hashtags) ? payload.hashtags : [];
+    const hashtags = [...new Set(rawTags.map((t) => hashtagOf(String(t))).filter(Boolean))];
+    if (rawTags.length > 200 || hashtags.join(' ').length > P.descriptionMaxChars || offPlatform(hashtags.join(' '))) return no('invalid', 'These hashtags can’t be used. Keep them short and about the video.');
     const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
     if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
     type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number; loudness: Loudness | null };
@@ -176,9 +186,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length } } : {}) };
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     await tx.query(
-      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable)
-       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
-      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true],
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
@@ -386,6 +396,8 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     loudness: { integrated: v.loudness?.integrated ?? null, gainDb: playbackGainDb(v.loudness?.integrated ?? null), shortTerm: v.music ? null : (v.loudness?.shortTerm ?? null), stepSeconds: v.loudness?.stepSeconds ?? 0.5, music: v.music },
     // Captions on by default (sets start muted); the app shows the first track and, for dual captions, the viewer's language.
     captions: v.captions ?? null,
+    topic: v.topic ?? null,
+    hashtags: v.hashtags ?? [],
     // Save to phone: others may save only when the creator allows it (off by default).
     saveable: v.saveable === true,
     postedAt: iso(v.posted_at),
@@ -403,7 +415,9 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.query.format ?? '');
-      const copy = req.query.copy === 'small' ? 'small' : 'main';
+      // A clip of a camera recording (＋ Create, owner 2026-12-09): checked like any upload but may be short; it is
+      // joined with the others before posting (/v1/videos/uploads/join).
+      const copy = req.query.copy === 'small' ? 'small' : req.query.copy === 'part' ? 'part' : 'main';
       if (!OPEN.includes(format)) return fail(reply, 'invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints or YuhYarns.', { field: 'format' });
       const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
       if (!me?.real_name || !me.display_name) return fail(reply, 'forbidden', 'Add your real name and the name people will see before posting videos.');
@@ -428,7 +442,7 @@ export function postsModule(ctx: AppContext) {
         } as const;
         return fail(reply, 'invalid', words[seen.reason], { field: 'data' });
       }
-      const short = lengthProblem(f.id, seen.info.seconds);
+      const short = copy === 'part' ? null : lengthProblem(f.id, seen.info.seconds);
       if (short) return fail(reply, 'invalid', `Make it at least ${short.limit} seconds for ${f.name}.`, { field: 'data' });
       const now = ctx.now();
       const id = newId('file', now.getTime());
@@ -442,6 +456,52 @@ export function postsModule(ctx: AppContext) {
         'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
         [id, userId, format, copy, key, type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString(), seen.loudness ? JSON.stringify(seen.loudness) : null],
       );
+      return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length });
+    });
+
+    // The clips of one camera recording, joined in order into the main copy (＋ Create, owner 2026-12-09). Each clip
+    // was cleaned when it arrived; the joined video is checked again as a whole (length, size) before it can post.
+    app.post<{ Body: { format?: string; uploads?: unknown } }>('/v1/videos/uploads/join', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const format = String(req.body?.format ?? '');
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
+      const ids = Array.isArray(req.body?.uploads) ? (req.body!.uploads as unknown[]).map(String) : [];
+      if (ids.length < 1 || ids.length > 50 || new Set(ids).size !== ids.length) return fail(reply, 'invalid', 'Send the clips to join, in order.', { field: 'uploads' });
+      const rows = await ctx.db.query<{ id: string; storage_key: string; content_type: string }>(
+        "SELECT id, storage_key, content_type FROM video_uploads WHERE id = ANY($1) AND owner_id = $2 AND copy = 'part' AND format = $3 AND used_by IS NULL",
+        [ids, userId, format],
+      );
+      if (rows.length !== ids.length) return fail(reply, 'invalid', 'Some clips are missing. Send them again from the app.', { field: 'uploads' });
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const parts: { bytes: Uint8Array; type: VideoType }[] = [];
+      for (const id of ids) {
+        const r = byId.get(id)!;
+        const file = await ctx.files.get(r.storage_key);
+        if (!file) return fail(reply, 'invalid', 'Some clips are missing. Send them again from the app.', { field: 'uploads' });
+        parts.push({ bytes: file.bytes, type: r.content_type as VideoType });
+      }
+      const f = videoFormat(format);
+      const joined = await joinClips(parts);
+      const again = "These clips couldn't be joined. Record them again in the app.";
+      if (!joined) return fail(reply, 'invalid', again, { field: 'uploads' });
+      const seen = await intake(joined.bytes, joined.type, { maxSeconds: f.maxSeconds, minSidePx: P.minSidePx, maxSidePx: P.maxSidePx });
+      if (!seen.ok) return fail(reply, 'invalid', seen.reason === 'too-long' ? `Together these clips are too long for ${f.name}. Keep them under ${f.maxSeconds} seconds.` : again, { field: 'uploads' });
+      const short = lengthProblem(f.id, seen.info.seconds);
+      if (short) return fail(reply, 'invalid', `Make it at least ${short.limit} seconds for ${f.name}.`, { field: 'uploads' });
+      const now = ctx.now();
+      const id = newId('file', now.getTime());
+      const key = `videos/${userId}/${id}`;
+      await ctx.files.put(key, seen.clean, joined.type);
+      const still = await stillFrame(seen.clean, joined.type, seen.info);
+      if (still) await ctx.files.put(`${key}.still`, still, 'image/jpeg');
+      await ctx.db.transaction(async (tx) => {
+        await tx.query(
+          'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
+          [id, userId, format, 'main', key, joined.type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString(), seen.loudness ? JSON.stringify(seen.loudness) : null],
+        );
+        await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [id, ids]);
+      });
       return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length });
     });
 
@@ -483,6 +543,26 @@ export function postsModule(ctx: AppContext) {
       // Counted once per person for the creator's private total; the creator's own saves are not counted.
       if (v.owner_id !== userId) await ctx.db.query('INSERT INTO video_saves (video_id, user_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [v.id, userId, ctx.now().toISOString()]);
       return sendVideo(req, reply, file);
+    });
+
+    // Rising YuhTopics (owner, 2026-12-09): by how many different people chose each one in the window, countries in
+    // turn, never a number or a position. Only accounts older than the window count, so new or fake accounts can't
+    // push a topic; one person's many videos count once.
+    app.get('/v1/topics/rising', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const since = new Date(ctx.now().getTime() - TOPICS.rising.windowDays * 86_400_000).toISOString();
+      const rows = await ctx.db.query<{ topic: string; person: string; country: string | null }>(
+        `SELECT v.topic, v.owner_id AS person, u.country FROM video_posts v JOIN users u ON u.id = v.owner_id
+          WHERE v.topic IS NOT NULL AND v.status = 'posted' AND v.created_at >= $1 AND u.created_at < $1
+         UNION ALL
+         SELECT e.topic, e.asker_id AS person, u.country FROM exchanges e JOIN users u ON u.id = e.asker_id
+          WHERE e.topic IS NOT NULL AND e.created_at >= $1 AND u.created_at < $1`,
+        [since],
+      );
+      const names = new Map(rows.map((r) => [topicKey(r.topic), topicName(r.topic)]));
+      const rising = risingTopics(rows.map((r) => ({ topic: r.topic, person: r.person, country: r.country ?? '' })));
+      return reply.send({ rising: rising.map((k) => names.get(k)!) });
     });
 
     // Sets that end (Video Framework sections 1, 21, 22): several countries and creators, at least one creator new to

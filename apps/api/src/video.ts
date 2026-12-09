@@ -195,3 +195,39 @@ export async function audioLoudness(bytes: Uint8Array, type: string, seconds: nu
     await rm(dir, { recursive: true, force: true });
   }
 }
+
+/**
+ * Joins the clips of one camera recording, in order, into one file (＋ Create, owner 2026-12-09). The clips come from
+ * the same camera in the same session, so their streams match and are copied, not re-encoded. Null when they can't
+ * be joined (different types or streams); the app then asks to record again.
+ */
+export async function joinClips(parts: ReadonlyArray<{ bytes: Uint8Array; type: VideoType }>): Promise<{ bytes: Uint8Array; type: VideoType } | null> {
+  if (!parts.length || parts.some((p) => p.type !== parts[0]!.type)) return null;
+  const type = parts[0]!.type;
+  if (parts.length === 1) return { bytes: parts[0]!.bytes, type };
+  const dir = await mkdtemp(join(tmpdir(), 'yuhshi-join-'));
+  try {
+    const ext = type === 'video/mp4' ? 'mp4' : 'webm';
+    const names = await Promise.all(parts.map(async (p, i) => {
+      const name = `p${i}.${ext}`;
+      await writeFile(join(dir, name), p.bytes, { mode: 0o600 });
+      return name;
+    }));
+    await writeFile(join(dir, 'list.txt'), names.map((n) => `file '${n}'`).join('\n') + '\n', { mode: 0o600 });
+    const out = join(dir, `joined.${ext}`);
+    try {
+      await run(FFMPEG, [
+        '-nostdin', '-protocol_whitelist', 'file', '-hide_banner', '-v', 'error',
+        '-f', 'concat', '-safe', '1', '-i', join(dir, 'list.txt'),
+        '-c', 'copy', '-map_metadata', '-1', '-map_chapters', '-1',
+        ...(type === 'video/mp4' ? ['-movflags', '+faststart', '-f', 'mp4'] : ['-f', 'webm']),
+        '-y', out,
+      ]);
+    } catch {
+      return null;
+    }
+    return { bytes: new Uint8Array(await readFile(out)), type };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}

@@ -25,3 +25,7 @@ export default function Svg({ children, width, height, viewBox, ...rest }: { chi
 export function Rect(props: { x?: number; y?: number; width?: number; height?: number; fill?: string }) {
   return <rect x={props.x} y={props.y} width={props.width} height={props.height} fill={props.fill} />;
 }
+// The camera's record ring.
+export function Circle(props: { cx?: number; cy?: number; r?: number; stroke?: string; strokeWidth?: number; fill?: string }) {
+  return <circle cx={props.cx} cy={props.cy} r={props.r} stroke={props.stroke} strokeWidth={props.strokeWidth} fill={props.fill} />;
+}

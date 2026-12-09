@@ -29,7 +29,11 @@ import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload
 import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
-import { presetPostFormat, requestWatch, setViewer, takePostFormat, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
+import { requestCreate, requestWatch, setViewer, takePreparedPost, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
+import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../components/Hashtags';
+import { TopicPicker } from '../components/Topics';
+import { forgetClips } from '../create/camera/clips';
+import { hashtagsIn } from '@yuhshi/registers/topics';
 import { buzz } from '../haptics';
 
 /**
@@ -204,10 +208,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   };
   const previous = () => update({ at: Math.max(0, place.at - 1) });
   const others = Object.keys((countries as { countries: Record<string, unknown> }).countries).filter((c) => c !== country);
-  const postYarn = () => {
-    presetPostFormat('yarns');
-    nav.open('discover.post');
-  };
+  const postYarn = () => requestCreate('yarns');
   const top = (
     <DiscoverTop
       side={side}
@@ -1200,18 +1201,20 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
   );
 }
 
-type Chosen = { blob: Blob; type: string; seconds: number; uri: string | null };
+/** A chosen video; `parts` are camera clips that YuhShi's server joins in order before posting (＋ Create). */
+type Chosen = { blob: Blob; type: string; seconds: number; uri: string | null; parts?: Blob[] };
 
 /** Post a Glint or a Yarn: choose and edit on the phone, pick who sees it (no default), then send and post. */
 export function PostVideo({ nav }: { nav: Navigate }) {
   const { w, session, snap, lite } = useApp();
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [format, setFormat] = useState<Format | null>(null);
-  // From the ＋ menu: Start a YuhGlint or a YuhYarn opens with that one wanted (it is still offered only when the
-  // video's length fits it).
-  const [wanted] = useState(() => takePostFormat());
+  // From ＋ Create: the recorded clips or chosen videos, with the caption, YuhTopic and hashtags already written.
+  const [prepared] = useState(() => takePreparedPost());
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(prepared?.caption ?? '');
+  const [topic, setTopic] = useState<string | null>(prepared?.topic ?? null);
+  const [tags, setTags] = useState<Tag[]>(prepared?.hashtags ?? []);
   const [visibility, setVisibility] = useState<'everyone' | 'connected' | 'only-me' | null>(null);
   const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
   const [hold, setHold] = useState(false);
@@ -1227,7 +1230,15 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [makingLight, setMakingLight] = useState(false);
   const [posted, setPosted] = useState(false);
   const offline = snap.connection === 'offline';
-  const fileSource = useFileSource(chosen?.blob ?? null, chosen?.uri ?? null);
+  useEffect(() => {
+    if (!prepared) return;
+    const one = prepared.parts.length === 1 ? prepared.parts[0]! : null;
+    setChosen({ blob: one ?? prepared.parts[0]!, type: prepared.type, seconds: prepared.seconds, uri: null, ...(one ? {} : { parts: prepared.parts }) });
+    const can = formatsFor(prepared.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
+    setFormat(can.includes(prepared.format) ? prepared.format : (can[0] ?? null));
+    if (one && one.type === 'video/mp4' && videoEditorAvailable()) smallCopy.current = import('../create/video/encode').then((m) => m.makeSmallCopy(one)).catch(() => null);
+  }, [prepared]);
+  const fileSource = useFileSource(chosen && !chosen.parts ? chosen.blob : null, chosen?.uri ?? null);
   const fits = chosen ? (formatsFor(chosen.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[]) : [];
 
   async function choose() {
@@ -1250,7 +1261,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     setChosen({ blob, type, seconds, uri: edited === 'as-chosen' ? a.uri : null });
     smallCopy.current = type === 'video/mp4' && videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(blob)).catch(() => null) : null;
     setCaptions(null);
-    setFormat(wanted && can.includes(wanted) ? wanted : (can[0] ?? null));
+    setFormat(prepared && can.includes(prepared.format) ? prepared.format : (can[0] ?? null));
     if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('glints').maxSeconds }));
   }
 
@@ -1258,7 +1269,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     if (!chosen || !format) return setProblem(w.t('video.chooseFirst'));
     if (!visibility) return setMissing(true);
     const f = videoFormat(format as VideoFormatId);
-    if (chosen.blob.size > f.uploadMaxBytes) return setProblem(w.t('video.tooBig', { size: w.size(f.uploadMaxBytes) }));
+    const bytes = chosen.parts ? chosen.parts.reduce((n, b) => n + b.size, 0) : chosen.blob.size;
+    if (bytes > f.uploadMaxBytes) return setProblem(w.t('video.tooBig', { size: w.size(f.uploadMaxBytes) }));
+    if (hashtagsIn(description).tags.length) return setProblem(w.t('hashtags.moveNotice'));
     setBusy(true);
     setProblem(null);
     // The light copy goes first: it is small, and Data Saver viewers can watch as soon as the video is up. If it
@@ -1273,7 +1286,22 @@ export function PostVideo({ nav }: { nav: Navigate }) {
       }
       setMakingLight(false);
     }
-    const up = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
+    // Several clips: each goes up as a part, then YuhShi's server joins them in order into one video.
+    let up: Awaited<ReturnType<typeof session.api.upload<{ id: string }>>>;
+    if (chosen.parts) {
+      const ids: string[] = [];
+      for (const part of chosen.parts) {
+        const sent = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=part`, part, chosen.type);
+        if (!sent.ok) {
+          setBusy(false);
+          return setProblem(sent.kind === 'offline' ? w.t('video.needsConnection') : (sent.message ?? w.t('common.somethingWrong')));
+        }
+        ids.push(sent.data.id);
+      }
+      up = await session.api.post<{ id: string }>('/v1/videos/uploads/join', { format, uploads: ids });
+    } else {
+      up = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
+    }
     if (!up.ok) {
       setBusy(false);
       return setProblem(up.kind === 'offline' ? w.t('video.needsConnection') : (up.message ?? w.t('common.somethingWrong')));
@@ -1281,11 +1309,16 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), language: w.lang },
+      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
     if (!ok) return setProblem(w.t('yuhshi.full'));
+    // Posted: the camera's clips and draft leave the phone.
+    if (prepared) {
+      void forgetClips(prepared.clipIds);
+      if (prepared.draftId) void session.removeDraft(prepared.draftId);
+    }
     setPosted(true);
   }
 
@@ -1322,7 +1355,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
             <Button fullWidth variant={chosen ? 'secondary' : 'primary'} icon="video" label={chosen ? w.t('video.chooseAnother') : w.t('video.choose')} onPress={() => void choose()} testID="post-choose" />
-            {chosen ? <Text variant="body.secondary" tone="secondary" testID="post-chosen">{w.t('video.chosen', { seconds: Math.round(chosen.seconds), size: w.size(chosen.blob.size) })}</Text> : null}
+            {chosen ? <Text variant="body.secondary" tone="secondary" testID="post-chosen">{w.t('video.chosen', { seconds: Math.round(chosen.seconds), size: w.size(chosen.parts ? chosen.parts.reduce((n, b) => n + b.size, 0) : chosen.blob.size) })}</Text> : null}
           </View>
         </Padded>
       </Section>
@@ -1350,7 +1383,26 @@ export function PostVideo({ nav }: { nav: Navigate }) {
             <Padded>
               <View style={{ gap: space.lg, paddingVertical: space.md }}>
                 <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} testID="post-title" />
-                <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} testID="post-description" />
+                <View style={{ gap: space.sm }}>
+                  <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} testID="post-description" />
+                  <HashtagNotice
+                    text={description}
+                    onMove={(rest, moved) => {
+                      setDescription(rest);
+                      setTags((t) => addTags(t, moved));
+                    }}
+                    testID="post-hashtag-notice"
+                  />
+                </View>
+                <TopicPicker
+                  value={topic}
+                  onChange={(t) => {
+                    setTopic(t);
+                    setTags((old) => (t ? addTags(old.filter((o) => !o.topic), [topicTag(t)]) : old.filter((o) => !o.topic)));
+                  }}
+                  testID="post-topic"
+                />
+                <HashtagsField value={tags} onChange={setTags} maxLength={video.posting.descriptionMaxChars} testID="post-hashtags" />
               </View>
             </Padded>
           </Section>
