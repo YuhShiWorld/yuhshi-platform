@@ -251,7 +251,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
 
   return (
-    <View role="dialog" aria-modal aria-label={w.t('videoEditor.title')} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: cinema.background }} testID="video-editor">
+    <View role="dialog" aria-modal aria-label={w.t('videoEditor.title')} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 60, backgroundColor: cinema.background }} testID="video-editor">
       <TopBar title={w.t('videoEditor.title')} back={{ label: w.t('common.cancel'), onPress: onCancel }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: P.page.edge }}>
         <View style={{ width: '100%', maxWidth: wide ? CONTENT_MAX * 1.6 : CONTENT_MAX, alignSelf: 'center', gap: space.lg, paddingTop: space.md, flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start' }}>

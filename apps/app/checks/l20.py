@@ -422,6 +422,8 @@ STATES = [
     ('create-upload-too-long', '/discover', True, 'create-upload-too-long'),
     ('create-camera-off', '/discover', True, 'create-camera-off'),
     ('create-more', '/discover', True, 'create-more'),
+    # Next on one uploaded video opens the editor over the camera, never hidden behind it.
+    ('create-upload-edit', '/discover', True, 'create-upload-edit'),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
     ('discover-post-missing', '/discover/post', True, 'post-missing'),
     ('discover-post-music', '/discover/post', True, 'post-music'),
@@ -928,12 +930,16 @@ def run():
                         page.get_by_test_id('create-people-soon').wait_for()
                         page.wait_for_timeout(400)
                     if setup.startswith('create-upload'):
-                        files = {'create-upload-multi': ['glint.webm', 'glint.webm', 'portrait-vp9.mp4'], 'create-upload-steps': ['long-12min.webm'], 'create-upload-too-long': ['long-6min.webm']}.get(setup, ['glint.webm'])
+                        files = {'create-upload-edit': ['portrait-vp9.mp4'], 'create-upload-multi': ['glint.webm', 'glint.webm', 'portrait-vp9.mp4'], 'create-upload-steps': ['long-12min.webm'], 'create-upload-too-long': ['long-6min.webm']}.get(setup, ['glint.webm'])
                         with page.expect_file_chooser() as fc:
                             page.get_by_test_id('create-upload-open').click()
                         fc.value.set_files([os.path.join(HERE, 'fixtures', f) for f in files])
                         page.get_by_test_id('create-upload').wait_for()
                         page.wait_for_timeout(600)
+                    if setup == 'create-upload-edit':
+                        page.get_by_test_id('create-upload-next').click()
+                        page.get_by_test_id('video-editor').wait_for()
+                        page.wait_for_timeout(800)
                     if setup == 'create-upload-steps':
                         page.get_by_test_id('create-upload-post-as').scroll_into_view_if_needed()
                     if setup == 'create-upload-too-long':
