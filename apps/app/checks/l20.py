@@ -496,6 +496,8 @@ CHECK = r"""
     if (cs.display === 'none' || el.closest('[aria-hidden="true"]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
+    // A swipeable row (tools, filters, tabs: owner, 2026-12-09) runs past the edge on purpose; it scrolls inside itself.
+    if (el.closest('[data-part="scroll-row"]')) continue;
     // Fully off screen on purpose (a skip link until it gets focus) is fine; partly off screen is not.
     const parked = r.right <= 0 || r.left >= window.innerWidth;
     if (!parked && (r.right > window.innerWidth + 1 || r.left < -1)) {
@@ -789,13 +791,19 @@ def run():
                     page.wait_for_timeout(1200)
                     tool = {'editor-light': 'light', 'editor-filters': 'filters', 'editor-text': 'text', 'editor-blur': 'blur'}.get(setup)
                     if tool:
-                        page.get_by_test_id('editor-tool-' + tool).click()
+                        page.get_by_test_id('editor-tools-' + tool).click()
                         page.wait_for_timeout(200)
                     if setup == 'editor-light':
-                        page.get_by_test_id('editor-light-warmth-more').click()
-                        page.get_by_test_id('editor-light-vignette-more').click()
+                        # Light: a tab chooses the setting, the slider sets it (keys, as a keyboard user would).
+                        page.get_by_test_id('editor-light-tabs-warmth').click()
+                        page.get_by_test_id('editor-light-warmth-track').focus()
+                        page.keyboard.press('ArrowRight')
+                        page.keyboard.press('ArrowRight')
+                        page.get_by_test_id('editor-light-tabs-vignette').click()
+                        page.get_by_test_id('editor-light-vignette-track').focus()
+                        page.keyboard.press('ArrowRight')
                     if setup == 'editor-filters':
-                        page.get_by_test_id('editor-filter-fusion').click()
+                        page.get_by_test_id('editor-filters-fusion').click()
                     if setup == 'editor-text':
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
@@ -816,30 +824,33 @@ def run():
                     clip_bytes = open(os.path.join(HERE, 'fixtures', clip), 'rb').read()
                     page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip_bytes))
                     page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
-                    page.get_by_test_id('video-editor-split').wait_for()
+                    page.get_by_test_id('video-editor-tools').wait_for()
                     page.wait_for_timeout(600)
                     tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound'}.get(setup)
                     if setup == 'video-editor-parts':
+                        page.get_by_test_id('video-editor-tools-parts').click()
                         page.get_by_test_id('video-editor-forward').click()
                         page.get_by_test_id('video-editor-forward').click()
                         page.wait_for_timeout(300)
                         page.get_by_test_id('video-editor-split').click()
-                        page.get_by_test_id('video-part-1-earlier').scroll_into_view_if_needed()
+                        page.get_by_test_id('video-part-0-later').scroll_into_view_if_needed()
                     if tool:
-                        page.get_by_test_id('video-editor-tool-' + tool).click()
+                        page.get_by_test_id('video-editor-tools-' + tool).click()
                         page.wait_for_timeout(200)
                     if setup == 'video-editor-speed':
-                        page.get_by_test_id('video-speed-1.5').click()
+                        page.get_by_test_id('video-speed-track').focus()
+                        page.keyboard.press('ArrowRight')
+                        page.keyboard.press('ArrowRight')
                     if setup == 'video-editor-filters':
-                        page.get_by_test_id('video-filter-horizon').click()
+                        page.get_by_test_id('video-filters-horizon').click()
                     if setup == 'video-editor-text':
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
                     if setup in ('video-editor-enhanced', 'video-editor-hdr'):
-                        page.get_by_test_id('video-editor-enhance').click()
-                        page.wait_for_function("() => !document.querySelector('[data-testid=video-editor-enhance] [role=progressbar], [data-testid=video-editor-enhance][aria-busy=true]')", timeout=15000)
+                        page.get_by_test_id('video-editor-tools-enhance').click()
+                        page.wait_for_timeout(300)
+                        page.wait_for_function("() => !document.querySelector('[data-testid=video-editor-tools-enhance][aria-disabled=true]')", timeout=15000)
                         page.wait_for_timeout(400)
-                        page.get_by_test_id('video-editor-enhance-note').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
                 if setup and (setup.startswith('video-') or setup == 'search-country') and setup != 'video-guide' and path == '/discover':
                     page.get_by_test_id('watch-vid_V1').wait_for()

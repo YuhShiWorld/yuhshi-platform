@@ -33,3 +33,7 @@ export * from './components/Logo';
 export * from './components/GlassButton';
 export * from './components/RailButton';
 export * from './components/Sheet';
+export * from './components/Slider';
+export * from './components/Segmented';
+export * from './components/OptionRow';
+export * from './components/ToolBar';

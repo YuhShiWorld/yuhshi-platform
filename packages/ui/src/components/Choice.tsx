@@ -4,6 +4,7 @@ import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { Segmented } from './Segmented';
 
 export interface ChoiceOption<T extends string> {
   value: T;
@@ -21,12 +22,30 @@ export interface ChoiceProps<T extends string> {
   testID?: string;
   /** Inside a padded form: the rows line up with the fields instead of adding their own side padding. */
   flush?: boolean;
+  /**
+   * How it shows (owner, 2026-12-09: "choices before lists"): 2 to 4 short options become one tab-style row with the
+   * chosen option's hint under it; longer lists, and choices whose every hint must be read first (sign-out, recovery,
+   * legal and safety forms), stay a list with `layout="list"`.
+   */
+  layout?: 'auto' | 'list';
+}
+
+/** Whether a choice shows as one tab-style row: 2 to 4 options with short names. */
+export function choiceIsSegmented(options: ReadonlyArray<{ label: string; lang?: string }>, layout: 'auto' | 'list' = 'auto'): boolean {
+  return layout === 'auto' && options.length >= 2 && options.length <= 4 && options.every((o) => [...o.label].length <= 20 && !o.lang);
 }
 
 /** One choice from a short list (radio group): words and a tick, never colour alone. */
-export function Choice<T extends string>({ label, options, value, onChange, testID, flush = false }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, options, value, onChange, testID, flush = false, layout = 'auto' }: ChoiceProps<T>) {
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
+  if (choiceIsSegmented(options, layout)) {
+    return (
+      <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.xs }}>
+        <Segmented label={label} showLabel={false} options={options} value={value} onChange={onChange} testID={testID} />
+      </View>
+    );
+  }
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID}>
       {options.map((o) => {

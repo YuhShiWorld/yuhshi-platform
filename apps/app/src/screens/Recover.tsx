@@ -158,7 +158,7 @@ export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean
   return column(
     <>
       <Text variant="body.primary">{w.t('recover.intro')}</Text>
-      <Choice
+      <Choice layout="list"
         label={w.t('recover.howQuestion')}
         flush
         value={way}

@@ -500,7 +500,7 @@ export const en = {
   'videoEditor.title': "Edit video",
   'videoEditor.loading': "Opening your video…",
   'videoEditor.previewLabel': "Preview of your edited video",
-  'videoEditor.tool.parts': "Parts",
+  "videoEditor.tool.parts": "Trim",
   'videoEditor.tool.speed': "Speed",
   'videoEditor.tool.sound': "Sound",
   'videoEditor.play': "Play",
@@ -1606,6 +1606,19 @@ export const en = {
   "topics.yours": "Your YuhTopic",
   "topics.yoursHint": "A few words. Every word starts with a capital.",
   "topics.addThis": "Add this YuhTopic",
+  "editor.chooseTool": "Choose a tool below.",
+  "editor.removeText": "Remove the text \"{text}\"",
+  "editor.resetLight": "Reset light",
+  "editor.textBoxShort": "box",
+  "editor.tools": "Tools",
+  "videoEditor.doneLength": "Done · {time}",
+  "videoEditor.enhancing": "Enhancing…",
+  "videoEditor.soundOn": "Sound on",
+  "videoEditor.soundOff": "Muted",
+  "videoEditor.splitShort": "Split",
+  "videoEditor.trimStartHere": "Start here",
+  "videoEditor.trimEndHere": "End here",
+  "editor.doneShort": "Done",
 } as const;
 
 export type WordKey = keyof typeof en;

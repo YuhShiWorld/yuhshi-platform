@@ -43,7 +43,7 @@ export function SignOut({ nav }: { nav: Navigate }) {
       ) : null}
       {check.waiting ? (
         <Section title={w.t('signOut.waitingQuestion')} hint={w.tn('sync.waiting', check.waiting)}>
-          <Choice<WaitingChoice>
+          <Choice<WaitingChoice> layout="list"
             label={w.t('signOut.waitingQuestion')}
             value={waiting}
             onChange={setWaiting}
@@ -58,7 +58,7 @@ export function SignOut({ nav }: { nav: Navigate }) {
       ) : null}
       {check.drafts ? (
         <Section title={w.t('signOut.draftsQuestion')}>
-          <Choice<DraftChoice>
+          <Choice<DraftChoice> layout="list"
             label={w.t('signOut.draftsQuestion')}
             value={drafts}
             onChange={setDrafts}

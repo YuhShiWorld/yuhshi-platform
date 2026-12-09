@@ -1134,6 +1134,7 @@ function UploadBody({ picked, postAs, onPostAs, teacher, onTrim }: { picked: Pic
       <Text variant="label.control" tone="primary">{w.t('create.upload.postAs')}</Text>
       <Choice<RecordMode>
         label={w.t('create.upload.postAs')}
+        layout="list"
         flush
         value={postAs}
         onChange={(f) => postsNow(makes(f, total, teacher)) && onPostAs(f)}

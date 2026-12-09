@@ -103,7 +103,7 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
             <Row icon="report" title={reason ? w.t(`safety.reason.${reason}` as WordKey) : w.t('safety.chooseReason')} detail={reason ? w.t(`safety.hint.${reason}` as WordKey) : undefined} onPress={() => setPicking(true)} testID="report-why" />
           </View>
           <AppSheet open={picking} title={w.t('safety.why')} onClose={() => setPicking(false)} testID="report-reasons">
-            <Choice
+            <Choice layout="list"
               label={w.t('safety.why')}
               value={reason}
               onChange={(r) => {
@@ -121,7 +121,7 @@ export function ReportSomeone({ nav }: { nav: Navigate }) {
             <Banner tone="error" icon="safety" message={w.t('safety.helpBanner')} action={{ label: w.t('help.title'), onPress: () => nav.open('settings.safety.help') }} testID="report-help" />
           ) : null}
           <TextField label={w.t('safety.note')} hint={w.t('safety.noteHint')} error={errors.note} value={note} onChangeText={setNote} multiline maxLength={safety.noteMaxChars} testID="report-note" />
-          <Choice
+          <Choice layout="list"
             label={w.t('safety.alsoBlock')}
             value={alsoBlock}
             onChange={setAlsoBlock}
