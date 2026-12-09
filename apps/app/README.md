@@ -388,3 +388,20 @@ Checked in `checks/l20.py` (notifications, notifications-empty, notifications-th
 | Share links exposing private videos | Members | A private video's link shows only "opens in the app for people allowed to see it" |
 
 Checked in `checks/l20.py` (discover-react-more, discover-mention, discover-post-except, create-live-audience); tests in `packages/registers/test/links.test.ts` and `apps/api/test/edits.test.ts`.
+
+## Safety risk assessment (S1): YuhShi Now, instant video with strangers (owner, 2026-12-09)
+
+- **What changed:** World has a YuhShi Now card above the exchanges; `/now` sets who you'd like to meet (Anyone, or by gender with YuhPass Plus; women-only free for women), how you describe yourself (private), and a language to practise; Start finds someone in another country; the call fills the screen with both pictures softened until both tap Ready, and Report, Block, Phrases, End and Next always on screen. Free sees one short ad between matches, never in a call.
+- **Data:** your gender description (optional, private); who you were matched with and when (server); in a call, small still frames of the other picture once a second, in memory only, the last 10 sent only on Report.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Nudity or sexual acts shown to a stranger | Everyone, most of all women | Softened start until both tap Ready; one-tap Report ends the call and sends evidence; on-phone nudity check before launch (launch bar); never public until all four launch conditions are met |
+| A child on camera | Children | Age check before the first call; "They seem to be under 18" is a Report reason that goes to the urgent queue |
+| Finding someone's location | Members | Calls go only through YuhShi's relay (relay-only connection, non-relay candidates refused by the server); country only, never city |
+| Being matched again with an abuser | Members | Never matched again after a block or report either way; same person not twice in 7 days |
+| Gender used to target or out people | Women, non-binary people | Gender never shown or returned to anyone else; both sides' choices must match; a preference, not a promise; off until counsel clears it |
+| Throwaway accounts used for abuse | Members | New accounts capped each day until 14 days old; age check needed |
+| Ads or gifts used to pressure | Members | No ads in a call; no gifts in these calls; no rankings or leaderboards |
+
+Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-call-ready, now-report, now-phrases, world); tests in `packages/registers/test/now.test.ts` and `apps/api/test/now.test.ts`.

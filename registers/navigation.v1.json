@@ -219,6 +219,25 @@
    "path": "/discover/mine"
   },
   {
+   "id": "world.now",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhShi Now"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/now"
+  },
+  {
    "id": "world.yuhshi",
    "kind": "screen",
    "tab": "world",

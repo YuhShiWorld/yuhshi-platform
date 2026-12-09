@@ -125,5 +125,74 @@
   "rankings",
   "country scores",
   "public counts"
- ]
+ ],
+ "phrasebook": {
+  "note": "Opens during a call: short phrases in the other person's language, read aloud by the phone. The full Language Bridge (live subtitles) comes with W9.",
+  "ids": [
+   "hello",
+   "niceToMeetYou",
+   "whereFrom",
+   "slower",
+   "thanks",
+   "bye"
+  ],
+  "languages": {
+   "en": [
+    "Hello!",
+    "Nice to meet you.",
+    "Where are you from?",
+    "Could you say that more slowly?",
+    "Thank you!",
+    "Goodbye!"
+   ],
+   "fr": [
+    "Bonjour !",
+    "Enchanté.",
+    "Tu viens d'où ?",
+    "Tu peux parler plus lentement ?",
+    "Merci !",
+    "Au revoir !"
+   ],
+   "es": [
+    "¡Hola!",
+    "Mucho gusto.",
+    "¿De dónde eres?",
+    "¿Puedes hablar más despacio?",
+    "¡Gracias!",
+    "¡Adiós!"
+   ],
+   "pt": [
+    "Olá!",
+    "Prazer em conhecer você.",
+    "De onde você é?",
+    "Pode falar mais devagar?",
+    "Obrigado!",
+    "Tchau!"
+   ],
+   "ar": [
+    "مرحبًا!",
+    "تشرفت بمعرفتك.",
+    "من أين أنت؟",
+    "هل يمكنك أن تتكلم ببطء أكثر؟",
+    "شكرًا!",
+    "مع السلامة!"
+   ],
+   "sw": [
+    "Habari!",
+    "Nimefurahi kukutana nawe.",
+    "Unatoka wapi?",
+    "Unaweza kuongea polepole zaidi?",
+    "Asante!",
+    "Kwaheri!"
+   ],
+   "de": [
+    "Hallo!",
+    "Freut mich.",
+    "Woher kommst du?",
+    "Kannst du etwas langsamer sprechen?",
+    "Danke!",
+    "Tschüss!"
+   ]
+  }
+ }
 }

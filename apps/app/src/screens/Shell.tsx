@@ -31,6 +31,8 @@ const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHo
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
 const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
+// YuhShi Now carries the call, so it loads only when opened.
+const Now = lazy(() => import('./Now').then((m) => ({ default: m.Now })));
 const Countries = lazy(() => import('./Countries').then((m) => ({ default: m.Countries })));
 const Market = lazy(() => import('./Market').then((m) => ({ default: m.Market })));
 const PostVideo = lazy(() => import('./Discover').then((m) => ({ default: m.PostVideo })));
@@ -71,6 +73,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'tab.discover': 'tabs.discover',
   'discover.market': 'discover.market',
   'tab.world': 'tabs.world',
+  'world.now': 'now.title',
   'world.yuhshi': 'tabs.yuhshi',
   'world.passport': 'world.passport',
   'world.countries': 'world.countries',
@@ -115,6 +118,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Countries nav={nav} />;
     case 'discover.market':
       return <Market />;
+    case 'world.now':
+      return <Now nav={nav} />;
     case 'world.yuhshi':
       return <YuhshiHome nav={nav} />;
     case 'tab.discover':
