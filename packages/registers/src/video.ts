@@ -153,3 +153,21 @@ export function toVtt(track: CaptionTrack): string {
   };
   return ['WEBVTT', '', ...track.cues.flatMap((c) => [`${stamp(c.s)} --> ${stamp(c.e)}`, c.t.replace(/-->/g, '→'), ''])].join('\n');
 }
+
+/** The @usernames written in a comment, lower case, once each (usernames: a–z, 0–9, full stop, underscore). */
+export function mentionsIn(words: string): string[] {
+  const out = new Set<string>();
+  for (const m of words.matchAll(/(^|[^\p{L}\p{N}_.@])@([a-z0-9._]{2,30})/giu)) out.add(m[2]!.toLowerCase().replace(/\.+$/, ''));
+  return [...out];
+}
+
+/**
+ * Whether a comment may mention someone (registers/video.v1.json comments.mentions, owner 2026-12-08 and 2026-12-09):
+ * never across a block; always the person being replied to in a thread; anyone else only with a keep-up either way.
+ */
+export function mayMention(m: { blocked: boolean; repliedTo: boolean; keepUpEitherWay: boolean; self?: boolean }): boolean {
+  if (m.self) return true;
+  if (m.blocked) return false;
+  if (m.repliedTo && videoRegister.comments.mentions.replyException) return true;
+  return m.keepUpEitherWay;
+}

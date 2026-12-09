@@ -211,3 +211,12 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Evidence lost by editing or deleting | Earlier words kept 30 days for safety review; reports keep their own copy |
 | Rate-limit bypass by many accounts | Same per-account limits and confirmation; new accounts already limited by sign-up rules |
 | Bulk changes used to spam hashtags | Same hashtag checks; at most 50 videos a call |
+
+## Safety risk assessment (S1): replies and mentions (owner, 2026-12-09, `registers/video.v1.json` comments.threads, replies, mentions)
+
+- **Server rules:** `video.commented` takes `parent`; a reply joins the top comment's thread (`parent_id`) and answers its writer (`reply_to`); refused across a block either way. Every @username in a comment or an edit is checked: blocked either way → refused; the person replied to → allowed; anyone else only with a keep-up either way. The refusal never says whether a block exists. Removing a top comment with replies keeps it as `removed` with no words.
+
+| Risk | What stops it |
+| --- | --- |
+| Reply used to reach someone who blocked you | Refused on the server, same "not available" words as a missing comment |
+| Mention spam | Keep-up either way needed for a new @; same blocked-word and contact checks as every comment |

@@ -7,7 +7,7 @@ import { safety } from '@yuhshi/registers';
 import { platformById } from '@yuhshi/registers/platforms';
 import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEdited } from '@yuhshi/registers/edits';
 import { hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
-import { captionWords, cleanCaptions, lengthProblem, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { captionWords, cleanCaptions, lengthProblem, mayMention, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -99,6 +99,33 @@ function captionsFrom(input: unknown, seconds: number): { captions: Captions | n
   return { captions: r.captions };
 }
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
+
+async function blockedBetween(db: Db, a: string, b: string): Promise<boolean> {
+  return (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [a, b])).length > 0;
+}
+
+/**
+ * @mentions in a comment (registers/video.v1.json comments.mentions): never someone blocked either way; the person
+ * replied to always; anyone else only with a keep-up either way. Unknown names are left as plain words.
+ */
+async function mentionProblem(db: Db, userId: string, words: string, replyTo: string | null): Promise<string | null> {
+  const names = mentionsIn(words);
+  if (!names.length) return null;
+  const rows = await db.query<{ id: string; username: string; blocked: boolean; keep: boolean }>(
+    `SELECT n.owner_id AS id, n.name AS username,
+            EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = n.owner_id) OR (b.blocker_id = n.owner_id AND b.blocked_id = $1)) AS blocked,
+            EXISTS (SELECT 1 FROM keep_up k WHERE (k.user_id = $1 AND k.creator_id = n.owner_id) OR (k.user_id = n.owner_id AND k.creator_id = $1)) AS keep
+       FROM usernames n WHERE n.status = 'current' AND lower(n.name) = ANY($2)`,
+    [userId, names],
+  );
+  for (const r of rows) {
+    if (!mayMention({ self: r.id === userId, blocked: r.blocked, repliedTo: r.id === replyTo, keepUpEitherWay: r.keep })) {
+      // A blocked person is refused with the same words as someone you don't keep up with, so a block is never revealed.
+      return `You can mention @${r.username} only if one of you keeps up with the other.`;
+    }
+  }
+  return null;
+}
 
 async function postFor(db: Db, id: string): Promise<Post | null> {
   if (!isId(id, 'video')) return null;
@@ -254,8 +281,21 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if ([...words].length > P.commentMaxChars) return no('invalid', `Keep comments under ${P.commentMaxChars} characters.`);
     // Comments never open a private conversation (no unsolicited DMs): no numbers, addresses, other apps or payment details.
     if (offPlatform(words)) return no('invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. To talk, start a YuhShi.');
+    // Replies (owner, 2026-12-08 and 2026-12-09): one thread under each top comment; a reply always works,
+    // "Replying to @name", except across a block. Replies to replies join the same thread.
+    let parentId: string | null = null;
+    let replyTo: string | null = null;
+    if (payload.parent !== undefined && payload.parent !== null) {
+      const p = isId(String(payload.parent), 'comment') ? (await tx.query<{ id: string; user_id: string; parent_id: string | null; status: string }>('SELECT id, user_id, parent_id, status FROM video_comments WHERE id = $1 AND video_id = $2', [String(payload.parent), v.id]))[0] : undefined;
+      if (!p || (p.status !== 'shown' && p.user_id !== userId)) return no('notFound', 'This comment isn’t available any more.');
+      parentId = p.parent_id ?? p.id;
+      replyTo = p.user_id;
+      if (replyTo !== userId && (await blockedBetween(tx, userId, replyTo))) return no('notFound', 'This comment isn’t available any more.');
+    }
+    const mention = await mentionProblem(tx, userId, words, replyTo);
+    if (mention) return no('forbidden', mention);
     const status = !own && v.hold_comments ? 'waiting' : 'shown';
-    await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at) VALUES ($1, $2, $3, $4, $5, $6)', [subject, v.id, userId, words, status, now.toISOString()]);
+    await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at, parent_id, reply_to) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [subject, v.id, userId, words, status, now.toISOString(), parentId, replyTo === userId ? null : replyTo]);
     return { payload: { video: v.id } };
   }
 
@@ -841,8 +881,8 @@ export function postsModule(ctx: AppContext) {
       const v = await postFor(ctx.db, req.params.id);
       if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
       const owner = v.owner_id === userId;
-      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null }>(
-        `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status = 'shown' OR $3 OR c.user_id = $2)
+      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null }>(
+        `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status IN ('shown', 'removed') OR $3 OR c.user_id = $2)
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $2))
          ORDER BY c.at LIMIT 500`,
         [v.id, userId, owner],
@@ -851,7 +891,7 @@ export function postsModule(ctx: AppContext) {
       // Seen by someone other than its writer: from now on, an edit shows Edited (owner, 2026-12-09, improvement 2).
       const unseen = rows.filter((c) => c.user_id !== userId && !c.first_seen_at).map((c) => c.id);
       if (unseen.length) await ctx.db.query('UPDATE video_comments SET first_seen_at = $2 WHERE id = ANY($1) AND first_seen_at IS NULL', [unseen, now.toISOString()]);
-      const who = await people(ctx.db, [...new Set(rows.map((r) => r.user_id))], now);
+      const who = await people(ctx.db, [...new Set(rows.flatMap((r) => (r.reply_to ? [r.user_id, r.reply_to] : [r.user_id])))], now);
       return reply.send({
         ok: true,
         setting: v.comments,
@@ -859,6 +899,8 @@ export function postsModule(ctx: AppContext) {
         comments: rows.map((c) => {
           const mine = c.user_id === userId;
           const left = mine ? editSecondsLeft(iso(c.at)!, now) : 0;
+          // A removed top comment keeps its place for its replies: no words, no name.
+          if (c.status === 'removed') return { id: c.id, words: '', status: 'removed', at: iso(c.at), person: null, mine: false, edited: false, parentId: null, replyTo: null };
           return {
             id: c.id,
             words: c.words,
@@ -866,6 +908,9 @@ export function postsModule(ctx: AppContext) {
             at: iso(c.at),
             person: who.get(c.user_id) ?? null,
             mine,
+            parentId: c.parent_id,
+            // "Replying to @name": the person answered, unless they have since become blocked either way (then plain).
+            replyTo: c.reply_to ? (who.get(c.reply_to) ?? null) : null,
             edited: showsEdited({ editedAt: c.edited_at ? iso(c.edited_at) : null, firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }),
             ...(mine ? { editSeconds: c.edits < EDITS.words.maxEdits ? left : 0, editsLeft: Math.max(0, EDITS.words.maxEdits - c.edits) } : {}),
           };
@@ -876,7 +921,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
-      const c = v ? (await ctx.db.query<{ user_id: string; status: string; words: string; at: string | Date; edits: number; first_seen_at: string | Date | null }>('SELECT user_id, status, words, at, edits, first_seen_at FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
+      const c = v ? (await ctx.db.query<{ user_id: string; status: string; words: string; at: string | Date; edits: number; first_seen_at: string | Date | null; reply_to: string | null }>('SELECT user_id, status, words, at, edits, first_seen_at, reply_to FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
       if (!v || !c || (v.owner_id !== userId && c.user_id !== userId)) return fail(reply, 'notFound', 'This comment isn’t available.');
       const action = req.body?.action;
       // Edit your own words: within 15 minutes, at most 5 times; the server decides (owner, 2026-12-09).
@@ -894,6 +939,8 @@ export function postsModule(ctx: AppContext) {
         if ([...words].length > P.commentMaxChars) return fail(reply, 'invalid', `Keep comments under ${P.commentMaxChars} characters.`, { field: 'words' });
         if (offPlatform(words)) return fail(reply, 'invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.', { field: 'words' });
         if (hashtagsIn(words).tags.length) return fail(reply, 'invalid', 'Hashtags aren’t used in comments.', { field: 'words' });
+        const mention = await mentionProblem(ctx.db, userId, words, c.reply_to);
+        if (mention) return fail(reply, 'forbidden', mention, { field: 'words' });
         if (words === c.words) return reply.send({ ok: true, edited: false, editsLeft: EDITS.words.maxEdits - c.edits });
         await ctx.db.transaction(async (tx) => {
           // The earlier words are kept 30 days for safety review only, never shown.
@@ -903,7 +950,12 @@ export function postsModule(ctx: AppContext) {
         return reply.send({ ok: true, edited: showsEdited({ editedAt: editedAt.toISOString(), firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }), editsLeft: allowed.left });
       }
       if (action === 'approve' && v.owner_id === userId) await ctx.db.query("UPDATE video_comments SET status = 'shown' WHERE id = $1", [req.params.commentId]);
-      else if (action === 'remove') await ctx.db.query('DELETE FROM video_comments WHERE id = $1', [req.params.commentId]);
+      else if (action === 'remove') {
+        // A top comment with replies becomes "Comment removed" and the replies stay (owner, 2026-12-09).
+        const kept = await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM video_comments WHERE parent_id = $1', [req.params.commentId]);
+        if ((kept[0]?.n ?? 0) > 0) await ctx.db.query("UPDATE video_comments SET status = 'removed', words = '' WHERE id = $1", [req.params.commentId]);
+        else await ctx.db.query('DELETE FROM video_comments WHERE id = $1', [req.params.commentId]);
+      }
       else return fail(reply, 'invalid', 'Choose approve or remove.', { field: 'action' });
       return reply.send({ ok: true });
     });

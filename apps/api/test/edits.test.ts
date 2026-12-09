@@ -198,4 +198,36 @@ describe('editing and change rules', () => {
     const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
     expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)!.creator).toMatchObject({ changedName: true, nameScript: 'أما' });
   });
+
+  it('a reply always works, a new @ needs a keep-up, and blocked people are always refused (owner, 2026-12-09)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    const top = newId('comment');
+    expect(await op(ana.sessionToken, 'video.commented', top, { video: id, words: 'Which rice do you use?' })).toMatchObject({ state: 'delivered' });
+    // Kofi doesn't keep up with Ana, but a reply in the thread works and starts with her @.
+    const reply = newId('comment');
+    expect(await op(kofi.sessionToken, 'video.commented', reply, { video: id, parent: top, words: '@ana.souza jasmine, always' })).toMatchObject({ state: 'delivered' });
+    // A reply to a reply joins the same thread, answering Kofi.
+    const again = newId('comment');
+    expect(await op(ama.sessionToken, 'video.commented', again, { video: id, parent: reply, words: 'Same here' })).toMatchObject({ state: 'delivered' });
+    const list = (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ama.sessionToken) })).json().comments;
+    expect(list.find((c: { id: string }) => c.id === reply)).toMatchObject({ parentId: top, replyTo: { username: 'ana.souza' } });
+    expect(list.find((c: { id: string }) => c.id === again)).toMatchObject({ parentId: top, replyTo: { username: 'kofi.b' } });
+    // A new @ to someone neither keeps up with is refused; with a keep-up it works.
+    expect(await op(kofi.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'So good, @ana.souza' })).toMatchObject({ state: 'failed', code: 'forbidden' });
+    await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [ana.userId, kofi.userId, clock.toISOString()]);
+    expect(await op(kofi.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'So good, @ana.souza' })).toMatchObject({ state: 'delivered' });
+    // Blocked: no reply and no mention, even with the keep-up.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, kofi.userId, clock.toISOString()]);
+    expect(await op(kofi.sessionToken, 'video.commented', newId('comment'), { video: id, parent: top, words: 'Hello' })).toMatchObject({ state: 'failed' });
+    expect(await op(kofi.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'So good, @ana.souza' })).toMatchObject({ state: 'failed', code: 'forbidden' });
+    // Removing the top comment keeps the replies, shown as "Comment removed".
+    expect((await app.inject({ method: 'POST', url: `/v1/videos/${id}/comments/${top}`, headers: auth(ana.sessionToken), payload: { action: 'remove' } })).statusCode).toBe(200);
+    const after = (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ama.sessionToken) })).json().comments;
+    expect(after.find((c: { id: string }) => c.id === top)).toMatchObject({ status: 'removed', words: '', person: null });
+    expect(after.some((c: { id: string }) => c.id === reply)).toBe(true);
+  });
 });

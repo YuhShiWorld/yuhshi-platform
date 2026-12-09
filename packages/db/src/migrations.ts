@@ -902,6 +902,17 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN pronunciation_type text;
     `,
   },
+  {
+    id: '033_replies',
+    sql: `
+      -- Replies in comment threads (owner, 2026-12-08 and 2026-12-09): one level under each top comment.
+      -- parent_id is the top comment; reply_to is the person the reply answers ("Replying to @name").
+      ALTER TABLE video_comments ADD COLUMN parent_id text REFERENCES video_comments (id) ON DELETE CASCADE;
+      ALTER TABLE video_comments ADD COLUMN reply_to text REFERENCES users (id);
+      CREATE INDEX video_comments_parent ON video_comments (parent_id, at) WHERE parent_id IS NOT NULL;
+      -- A removed top comment with replies stays as "Comment removed" (status 'removed', no words) so the replies are kept.
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
