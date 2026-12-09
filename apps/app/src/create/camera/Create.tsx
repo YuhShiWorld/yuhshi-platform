@@ -1063,10 +1063,11 @@ function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: 
           setLocked(null);
         }}
         options={[
+          // Order (owner, 2026-12-09): YuhShi Now, Live, YuhGo, G-YuhGo; YuhShi Now by its full name so it isn't taken for Live.
+          { value: 'now', label: 'YuhShi Now', hint: w.t('create.live.nowHint') },
           { value: 'live', label: w.t('create.live.everyone'), hint: w.t('create.live.everyoneHint') },
           { value: 'go', label: 'YuhGo', hint: w.t('create.live.goHint') },
           { value: 'group', label: 'G-YuhGo', hint: w.t('create.live.groupHint') },
-          { value: 'now', label: w.t('create.live.now'), hint: w.t('create.live.nowHint') },
         ]}
         testID="create-live-way"
       />

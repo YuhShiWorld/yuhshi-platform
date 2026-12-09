@@ -1008,11 +1008,11 @@ def run():
                         page.get_by_test_id('create-live-locked').wait_for()
                         page.wait_for_timeout(200)
                     if setup == 'create-live-now':
-                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
+                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(0).click()
                         page.get_by_test_id('create-live-now').scroll_into_view_if_needed()
                         page.wait_for_timeout(400)
                     if setup == 'create-live-people':
-                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
+                        page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
                         page.get_by_test_id('create-live-people').click()
                         page.get_by_test_id('create-people-soon').wait_for()
                         page.wait_for_timeout(400)
