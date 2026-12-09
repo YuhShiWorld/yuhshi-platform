@@ -940,6 +940,18 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN notify jsonb NOT NULL DEFAULT '{}';
     `,
   },
+  {
+    id: '035_links_and_except',
+    sql: `
+      -- Web addresses (owner, 2026-12-09; registers/addresses.v1.json items): each video has a random code, the part
+      -- of its address that finds it (yuhshi.com/glint/<code>); search is off unless the creator turns it on.
+      ALTER TABLE video_posts ADD COLUMN code text;
+      CREATE UNIQUE INDEX video_posts_code ON video_posts (code) WHERE code IS NOT NULL;
+      ALTER TABLE video_posts ADD COLUMN searchable boolean NOT NULL DEFAULT false;
+      -- Except… : people who can't watch this video; they are never told.
+      ALTER TABLE video_posts ADD COLUMN except_ids text[] NOT NULL DEFAULT '{}';
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

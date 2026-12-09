@@ -63,7 +63,9 @@ export function labelsForText(raw: string): ImageLabel[] {
     const n = m.replace(/\D/g, '').length;
     return n >= 9 && n <= 15;
   });
-  if (/[\w.+-]+\s?@\s?[\w-]+\s?\.\s?[a-z]{2,}/iu.test(text)) out.add('contact-details');
+  // Email addresses, also spaced out ("ama @ gmail . com"); an @mention after a space ("thanks @ana.souza") is not
+  // one unless what follows the dot is an email ending (owner, 2026-12-09: mentions with full stops in usernames).
+  if (/[\w.+-]+@\s?[\w-]+\s?\.\s?[a-z]{2,}|[\w.+-]+\s@\s[\w-]+\s?\.|[\w.+-]+\s?@\s?[\w-]+\s?\.\s?(?:com|net|org|io|me|app|co|ng|za|in|ph|br|uk|fr|de|gh|ke|edu|gov|info|mail)\b/iu.test(text)) out.add('contact-details');
   if (/\bhttps?:\/\/|\bwww\.|\b[\w-]+\.(?:com|net|org|io|me|app|co|ng|za|in|ph|br|ly|link|site|xyz)\b/iu.test(text)) out.add('contact-details');
   if (CONTACT_WORDS.test(text)) out.add('contact-details');
   const squashed = lower.replace(/[^a-z]/g, '');

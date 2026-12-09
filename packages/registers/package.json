@@ -29,6 +29,7 @@
     "./platforms": "./src/platforms.ts",
     "./topics": "./src/topics.ts",
     "./edits": "./src/edits.ts",
-    "./notifications": "./src/notifications.ts"
+    "./notifications": "./src/notifications.ts",
+    "./links": "./src/links.ts"
   }
 }

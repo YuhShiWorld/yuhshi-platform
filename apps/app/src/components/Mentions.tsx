@@ -1,0 +1,134 @@
+/**
+ * Tappable @mentions (owner, 2026-12-09): every @username that finds someone shows in YuhShi indigo and opens that
+ * person; anyone who no longer exists or has blocked you stays plain words. An old handle from a recent rename opens
+ * the right person. Words are isolated so a mention in another direction never jumps across them.
+ */
+import { useEffect, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+import { mentionsIn } from '@yuhshi/registers/video';
+import { space } from '@yuhshi/tokens';
+import { Avatar, Button, handleText, Text, useTheme } from '@yuhshi/ui';
+import { useApp } from '../context';
+import { requestWatch } from '../viewer-bus';
+import { AppSheet } from './AppSheet';
+
+type Person = { userId: string; displayName: string | null; username: string | null; nameScript?: string | null; previousUsername?: string | null; changedName?: boolean };
+
+/** Splits words into plain parts and the @mentions that open someone (`links`: handle → current username). */
+export function mentionParts(text: string, links: Record<string, string>): Array<{ text: string; username?: string }> {
+  const known = new Set(mentionsIn(text).filter((h) => links[h]));
+  if (!known.size) return [{ text }];
+  const out: Array<{ text: string; username?: string }> = [];
+  const re = /(^|[^\p{L}\p{N}_.@])@([a-z0-9._]{2,30})/giu;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const handle = m[2]!.toLowerCase().replace(/\.+$/, '');
+    if (!known.has(handle)) continue;
+    const start = m.index! + m[1]!.length;
+    const end = start + 1 + handle.length;
+    if (start > last) out.push({ text: text.slice(last, start) });
+    out.push({ text: text.slice(start, end), username: links[handle]! });
+    last = end;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const [open, setOpen] = useState<string | null>(null);
+  const parts = mentionParts(text, links ?? {});
+  return (
+    <>
+      <Text variant={variant} {...(color ? { color } : {})} {...(tone ? { tone } : {})} testID={testID}>
+        {'⁨'}
+        {parts.map((p, i) =>
+          p.username ? (
+            <Text
+              key={i}
+              variant={variant}
+              color={colors.brand.text}
+              accessibilityRole="link"
+              accessibilityHint={w.t('mentions.opens')}
+              onPress={() => setOpen(p.username!)}
+              style={{ fontWeight: '600' }}
+              testID={`mention-${p.username}`}
+            >
+              {p.text}
+            </Text>
+          ) : (
+            <Text key={i} variant={variant}>{p.text}</Text>
+          ),
+        )}
+        {'⁩'}
+        {after}
+      </Text>
+      {open ? <PersonSheet username={open} onClose={() => setOpen(null)} /> : null}
+    </>
+  );
+}
+
+/** A person opened from an @mention: their names, Keep up, and their videos. Never their real name. */
+export function PersonSheet({ username, onClose }: { username: string; onClose: () => void }) {
+  const { w, session, snap } = useApp();
+  const [data, setData] = useState<{ person: Person; keepingUp: boolean; self: boolean } | null | false>(null);
+  const [keeping, setKeeping] = useState(false);
+  useEffect(() => {
+    void session.api.get<{ person: Person; keepingUp: boolean; self: boolean }>(`/v1/people/by-username/${encodeURIComponent(username)}`).then((r) => {
+      if (r.ok) {
+        setData(r.data);
+        setKeeping(r.data.keepingUp);
+      } else setData(false);
+    });
+  }, [session, username]);
+  const p = data ? data.person : null;
+  const name = p?.displayName ?? `@${username}`;
+  return (
+    <AppSheet open title={name} onClose={onClose} testID="person-sheet">
+      {data === false ? (
+        <Text variant="body.secondary" tone="secondary" testID="person-missing">{w.t('mentions.missing')}</Text>
+      ) : !p ? null : (
+        <View style={{ gap: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Avatar name={name} size={56} />
+            <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
+              <Text variant="heading.card">{name}{p.nameScript ? ` · ⁨${p.nameScript}⁩` : ''}</Text>
+              {p.username ? <Text variant="body.secondary" tone="secondary">{handleText(p.username)}{p.previousUsername ? ` · ${w.t('edits.wasUsername', { name: handleText(p.previousUsername) })}` : ''}</Text> : null}
+              {p.changedName ? <Text variant="meta.footnote" tone="secondary">{w.t('edits.changedName')}</Text> : null}
+            </View>
+          </View>
+          {data && !data.self ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              <Button
+                size="sm"
+                variant={keeping ? 'secondary' : 'primary'}
+                icon={keeping ? 'check' : undefined}
+                label={keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
+                accessibilityLabel={keeping ? w.t('video.keepingUpName', { name }) : w.t('video.keepUpWith', { name })}
+                onPress={() => {
+                  const on = !keeping;
+                  setKeeping(on);
+                  void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', snap.me?.userId ?? '', { creator: p.userId }, 'essential');
+                }}
+                testID="person-keep-up"
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="video"
+                label={w.t('mentions.videos')}
+                onPress={() => {
+                  requestWatch({ kind: 'yarns', userId: p.userId });
+                  onClose();
+                }}
+                testID="person-videos"
+              />
+            </View>
+          ) : null}
+          <Text variant="meta.footnote" tone="secondary">{w.t('mentions.address', { address: `yuhshi.com/@${p.username ?? username}` })}</Text>
+        </View>
+      )}
+    </AppSheet>
+  );
+}

@@ -1,0 +1,32 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { preferredLanguage, publicFetch, stepFor, type PublicItem, type PublicPerson } from './lib/addresses';
+
+/**
+ * Addresses on yuhshi.com (owner, 2026-12-09): one tidy form (301), a language in front (302 to the reader's
+ * language), renamed items and old usernames sent on for good (301), removed items answer 410 Gone, and
+ * yuhshi.com/@username shown by the people page.
+ */
+export async function proxy(request: NextRequest) {
+  const url = request.nextUrl;
+  const step = stepFor(url.pathname, url.search, preferredLanguage(request.headers.get('accept-language')));
+  if (!step) return NextResponse.next();
+  if ('redirect' in step) return NextResponse.redirect(new URL(step.redirect, url), step.status);
+  if ('person' in step) {
+    const r = await publicFetch<PublicPerson>(`/v1/public/people/${encodeURIComponent(step.person.username)}`);
+    if (r?.data?.moved) return NextResponse.redirect(new URL(`/${step.person.lang}/@${r.data.moved}`, url), 301);
+    return NextResponse.rewrite(new URL(`/${step.person.lang}/people/${step.person.username}`, url));
+  }
+  const r = await publicFetch<PublicItem>(`/v1/public/items/${step.item.kind}/${step.item.code}`);
+  if (r?.status === 410) {
+    return new NextResponse('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Removed · YuhShi</title><body><main><h1>This was removed</h1><p><a href="/">YuhShi home</a></p></main></body></html>', {
+      status: 410,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    });
+  }
+  // Rule 11: the code finds the item; an old or wrong name goes to the current address for good.
+  const canonical = r?.data?.canonical ? `/${step.item.lang}${r.data.canonical}` : null;
+  if (canonical && canonical !== url.pathname) return NextResponse.redirect(new URL(canonical, url), 301);
+  return NextResponse.rewrite(new URL(`/${step.item.lang}/item/${step.item.kind}/${step.item.code}`, url));
+}
+
+export const config = { matcher: ['/((?!_next/|api/|favicon|apple-touch-icon|brand/).*)'] };

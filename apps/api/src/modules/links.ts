@@ -1,0 +1,86 @@
+import type { FastifyInstance } from 'fastify';
+import type { Db } from '@yuhshi/db';
+import { isCode, itemPath, links as L, type ItemKind } from '@yuhshi/registers/links';
+import { mentionsIn } from '@yuhshi/registers/video';
+import { requireUser } from '../auth';
+import { fail, type AppContext } from '../server';
+import { people } from './posts';
+
+/**
+ * Tappable @mentions and the web address system (owner, 2026-12-09; registers/addresses.v1.json items).
+ * An @username links only when it finds a person who hasn't blocked the viewer (and whom the viewer hasn't blocked);
+ * a recent old handle still finds the right person. Public lookups give only what is already public.
+ */
+
+/** The @handles in these words that open a profile for this viewer, each mapped to the person's current username. */
+export async function linkable(db: Db, viewerId: string, texts: readonly (string | null | undefined)[]): Promise<Record<string, string>> {
+  const names = [...new Set(texts.flatMap((t) => (t ? mentionsIn(t) : [])))];
+  if (!names.length) return {};
+  const rows = await db.query<{ name: string; current: string | null }>(
+    `SELECT n.name, c.name AS current FROM usernames n
+       JOIN usernames c ON c.owner_id = n.owner_id AND c.status = 'current'
+      WHERE lower(n.name) = ANY($2)
+        AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = n.owner_id) OR (b.blocker_id = n.owner_id AND b.blocked_id = $1))`,
+    [viewerId, names],
+  );
+  return Object.fromEntries(rows.filter((r) => r.current).map((r) => [r.name.toLowerCase(), r.current!]));
+}
+
+const KIND_OF: Partial<Record<ItemKind, 'glints' | 'yarns'>> = { glint: 'glints', drop: 'glints', yarn: 'yarns' };
+
+export function linksModule(ctx: AppContext) {
+  return async (app: FastifyInstance) => {
+    // A person from an @username (old handles too): never someone blocked either way.
+    app.get<{ Params: { name: string } }>('/v1/people/by-username/:name', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const found = await linkable(ctx.db, userId, [`@${req.params.name.replace(/^@/, '')}`]);
+      const current = Object.values(found)[0];
+      if (!current) return fail(reply, 'notFound', 'There is nobody here with that name.');
+      const owner = (await ctx.db.query<{ owner_id: string }>("SELECT owner_id FROM usernames WHERE name = $1 AND status = 'current'", [current]))[0]!.owner_id;
+      const who = (await people(ctx.db, [owner], ctx.now())).get(owner) ?? null;
+      const keepingUp = (await ctx.db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [userId, owner])).length > 0;
+      return reply.send({ ok: true, person: who, keepingUp, self: owner === userId });
+    });
+
+    // Public: what a shared link may show (the site builds the page and its link preview from this only).
+    app.get<{ Params: { kind: string; code: string } }>('/v1/public/items/:kind/:code', async (req, reply) => {
+      const kind = req.params.kind as ItemKind;
+      const format = KIND_OF[kind];
+      const code = req.params.code.toLowerCase();
+      if (!format || !isCode(code)) return fail(reply, 'notFound', 'There is nothing here.');
+      const v = (await ctx.db.query<{ id: string; owner_id: string; status: string; visibility: string; title: string | null; format: string; posted_at: string | Date | null; searchable: boolean; except_ids: string[] }>('SELECT id, owner_id, status, visibility, title, format, posted_at, searchable, except_ids FROM video_posts WHERE code = $1', [code]))[0];
+      if (!v || v.format !== format) return fail(reply, 'notFound', 'There is nothing here.');
+      // Removed answers 410 Gone so search engines drop it quickly; a YuhYarn is gone after 24 hours.
+      const yarnGone = format === 'yarns' && v.posted_at && ctx.now().getTime() - new Date(v.posted_at).getTime() > (L.kinds.find((k) => k.id === 'yarn') as { goneAfterHours: number }).goneAfterHours * 3_600_000;
+      if (['deleted', 'removed'].includes(v.status) || yarnGone) return reply.status(410).send({ ok: false, code: 'gone', message: 'This was removed.' });
+      // Anything not posted to Everyone stays private: a link only opens it inside the app, for people allowed to see it.
+      if (v.status !== 'posted' || v.visibility !== 'everyone') return reply.send({ ok: true, kind, code, private: true, canonical: itemPath(kind, { code }) });
+      const who = (await people(ctx.db, [v.owner_id], ctx.now())).get(v.owner_id);
+      return reply.send({
+        ok: true,
+        kind,
+        code,
+        private: false,
+        title: v.title,
+        creator: who ? { displayName: who.displayName, username: who.username } : null,
+        // Hidden from search unless the creator turns it on; videos stay noindex by default (rule 15).
+        index: v.searchable && !(L.search.alwaysNoindex as readonly string[]).includes(kind),
+        canonical: itemPath(kind, { code }),
+      });
+    });
+
+    // Public: a profile address (yuhshi.com/@username). Old handles answer with the current one so the site redirects.
+    app.get<{ Params: { name: string } }>('/v1/public/people/:name', async (req, reply) => {
+      const name = req.params.name.replace(/^@/, '').toLowerCase();
+      const row = (await ctx.db.query<{ owner_id: string; status: string }>('SELECT owner_id, status FROM usernames WHERE lower(name) = $1', [name]))[0];
+      if (!row) return fail(reply, 'notFound', 'There is nobody here with that name.');
+      const current = (await ctx.db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [row.owner_id]))[0]?.name;
+      if (!current) return fail(reply, 'notFound', 'There is nobody here with that name.');
+      if (current.toLowerCase() !== name) return reply.send({ ok: true, moved: current });
+      const who = (await people(ctx.db, [row.owner_id], ctx.now())).get(row.owner_id);
+      // Only the name people see and the username: never the real name, country or anything private.
+      return reply.send({ ok: true, displayName: who?.displayName ?? null, username: current, index: L.people.index });
+    });
+  };
+}

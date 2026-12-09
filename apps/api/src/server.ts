@@ -27,6 +27,7 @@ import { checkVideos } from './modules/videos';
 import { checkVideoPosts, postsModule } from './modules/posts';
 import { editsModule, sweepVersions } from './modules/edits';
 import { notificationsModule, sweepNotifications } from './modules/notifications';
+import { linksModule } from './modules/links';
 
 /** Scheduled work the API runs (hourly in production; tests call it directly). */
 export interface YuhshiJobs {
@@ -154,6 +155,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(postsModule(ctx));
   await app.register(editsModule(ctx));
   await app.register(notificationsModule(ctx));
+  await app.register(linksModule(ctx));
   app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx) } satisfies YuhshiJobs);
   return app;
 }

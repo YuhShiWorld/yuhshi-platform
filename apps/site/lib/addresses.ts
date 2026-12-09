@@ -1,0 +1,61 @@
+import { siteLanguages } from '@yuhshi/registers';
+import { readAddress } from '@yuhshi/registers/links';
+
+/**
+ * The web address system on yuhshi.com (owner, 2026-12-09; registers/addresses.v1.json items): one lower-case form
+ * without a trailing slash, no tracking tags, a language in front of every page, and people at /@username.
+ */
+export type Step = { redirect: string; status: 301 | 302 } | { item: { kind: string; code: string; name: string; lang: string } } | { person: { username: string; lang: string } } | null;
+
+const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_[a-z]+|igshid|ref_src)$/i;
+
+/** What the site does with an address before showing it: tidy it, add a language, or read an item or person. */
+export function stepFor(pathname: string, search: string, preferred = 'en'): Step {
+  if (/^\/(_next|api|\.well-known)\//.test(pathname) || /\.(js|css|png|jpe?g|svg|ico|webp|gif|json|txt|xml|map|woff2?|ttf|mp4|mp3|webmanifest)$/i.test(pathname)) return null;
+  // Rule 16: tracking tags are dropped from the address (counted as totals only, never per person).
+  const params = new URLSearchParams(search);
+  const kept = [...params.entries()].filter(([k]) => !TRACKING.test(k));
+  const query = kept.length ? `?${new URLSearchParams(kept).toString()}` : '';
+  // Rule 13: one style, lower case and no trailing slash (usernames and codes are lower case too).
+  const clean = (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname).toLowerCase();
+  if (clean !== pathname || query !== (search && search !== '?' ? search : '')) return { redirect: `${clean}${query}`, status: 301 };
+  const parts = clean.split('/').filter(Boolean);
+  const hasLang = parts.length > 0 && siteLanguages.includes(parts[0]!);
+  const lang = hasLang ? parts[0]! : preferred;
+  const rest = hasLang ? parts.slice(1) : parts;
+  // People: yuhshi.com/@username.
+  if (rest.length === 1 && rest[0]!.startsWith('@') && /^@[a-z0-9._]{2,30}$/.test(rest[0]!)) {
+    if (!hasLang) return { redirect: `/${lang}/${rest[0]}${query}`, status: 302 };
+    return { person: { username: rest[0]!.slice(1), lang } };
+  }
+  const item = readAddress(`/${rest.join('/')}`);
+  if (!item) return null;
+  // Rule 1: a link without a language opens in the reader's language.
+  if (!hasLang) return { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
+  return { item: { ...item, lang } };
+}
+
+/** The reader's language from Accept-Language, among the site's languages. */
+export function preferredLanguage(accept: string | null): string {
+  for (const part of (accept ?? '').split(',')) {
+    const tag = part.split(';')[0]!.trim().toLowerCase().split('-')[0]!;
+    if (siteLanguages.includes(tag)) return tag;
+  }
+  return 'en';
+}
+
+export const API_ORIGIN = process.env.YUHSHI_API_ORIGIN ?? null;
+
+export type PublicItem = { ok: true; kind: string; code: string; private: boolean; title?: string | null; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
+export type PublicPerson = { ok: true; moved?: string; displayName?: string | null; username?: string; index?: boolean };
+
+/** Public facts from YuhShi's server (never anything private); null when the server can't be reached. */
+export async function publicFetch<T>(path: string): Promise<{ status: number; data: T | null } | null> {
+  if (!API_ORIGIN) return null;
+  try {
+    const res = await fetch(`${API_ORIGIN}${path}`, { headers: { accept: 'application/json', 'yuhshi-request': '1' }, cache: 'no-store' });
+    return { status: res.status, data: res.ok ? ((await res.json()) as T) : null };
+  } catch {
+    return null;
+  }
+}

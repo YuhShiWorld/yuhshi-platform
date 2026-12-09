@@ -7,6 +7,8 @@ import { safety } from '@yuhshi/registers';
 import { platformById } from '@yuhshi/registers/platforms';
 import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEdited } from '@yuhshi/registers/edits';
 import { hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
+import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
+import { randomBytes } from 'node:crypto';
 import { captionWords, cleanCaptions, lengthProblem, mayMention, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -16,6 +18,7 @@ import { playbackGainDb } from '@yuhshi/loudness';
 import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
 import { notify } from './notifications';
+import { linkable } from './links';
 import { activeLimit, blockedEitherWay } from './safety';
 import type { OpResult } from './sync';
 import { scanVideo } from './videos';
@@ -39,6 +42,8 @@ type Copy = { key: string; bytes: number; width: number; height: number; type: V
 type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
 type Post = {
   id: string;
+  code?: string | null;
+  except_ids?: string[];
   topic?: string | null;
   hashtags?: string[];
   owner_id: string;
@@ -114,6 +119,36 @@ async function tellAboutComment(db: Db, c: { id: string; videoId: string; userId
   }
 }
 
+/** Except… : user ids the creator leaves out (at most 500, never themselves); null when the list isn't valid. */
+function exceptFrom(input: unknown, userId: string): string[] | null {
+  if (input === undefined || input === null) return [];
+  if (!Array.isArray(input) || input.length > 500) return null;
+  const ids = [...new Set(input.map(String))];
+  return ids.every((id) => isId(id, 'user') && id !== userId) ? ids : null;
+}
+
+/**
+ * A free random code for a video's address (registers/addresses.v1.json items.code): secure random, checked free
+ * and against blocked words; 8 characters until a kind passes 1% of its codes.
+ */
+export async function freeCode(db: Db): Promise<string> {
+  const count = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM video_posts WHERE code IS NOT NULL'))[0]?.n ?? 0;
+  for (;;) {
+    const code = newCode((n) => new Uint8Array(randomBytes(n)), codeLength(count));
+    if (!(await db.query('SELECT 1 FROM video_posts WHERE code = $1', [code])).length) return code;
+  }
+}
+
+/** Videos posted before addresses existed get their code the first time they are shown. */
+async function withCodes(db: Db, rows: Post[]): Promise<Post[]> {
+  for (const r of rows) {
+    if (r.code) continue;
+    r.code = await freeCode(db);
+    await db.query('UPDATE video_posts SET code = $2 WHERE id = $1 AND code IS NULL', [r.id, r.code]);
+  }
+  return rows;
+}
+
 async function blockedBetween(db: Db, a: string, b: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [a, b])).length > 0;
 }
@@ -147,11 +182,13 @@ async function postFor(db: Db, id: string): Promise<Post | null> {
 }
 
 /** Who may watch a video: its owner while it is anywhere but deleted; others only once posted, never across a block. */
-export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'>): Promise<boolean> {
+export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'> & { except_ids?: string[] | null }): Promise<boolean> {
   if (v.status === 'deleted' || v.status === 'escalated') return false;
   if (viewerId === v.owner_id) return true;
   if (v.status !== 'posted') return false;
   if (await blockedEitherWay(db, viewerId, v.owner_id)) return false;
+  // Except… : the people the creator left out never see it, and are never told.
+  if ((v.except_ids ?? []).includes(viewerId)) return false;
   if (v.visibility === 'everyone') return true;
   if (v.visibility === 'connected') return areConnected(db, viewerId, v.owner_id);
   return false;
@@ -227,10 +264,12 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const still = await ctx.files.get(`${main.storage_key}.still`);
     const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length } } : {}) };
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+    const except = exceptFrom(payload.except, userId);
+    if (except === null) return no('invalid', 'Choose people to leave out from the list.');
     await tx.query(
-      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags)
-       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
-      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags],
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags, code, except_ids)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
@@ -265,6 +304,11 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!VISIBILITY.includes(visibility)) return no('invalid', 'Choose who can see this video.');
     if (v.status === 'removed') return no('forbidden', 'This video was removed. Ask for a person to look again first.');
     await tx.query('UPDATE video_posts SET visibility = $2 WHERE id = $1', [v.id, visibility]);
+    if (payload.except !== undefined) {
+      const except = exceptFrom(payload.except, userId);
+      if (except === null) return no('invalid', 'Choose people to leave out from the list.');
+      await tx.query('UPDATE video_posts SET except_ids = $2 WHERE id = $1', [v.id, except]);
+    }
     // Opening a video to Everyone counts towards the first 3 a person looks at, as if it were posted that way.
     if (visibility === 'everyone' && v.status === 'posted' && !v.reviewed_by && (await reviewedPublic(tx, userId)) < video.publishing.firstPublicReviewedByPerson) {
       await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [v.id]);
@@ -461,6 +505,8 @@ async function translationsFor(db: Db, ids: string[]): Promise<Map<string, Recor
 function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean }) {
   return {
     id: v.id,
+    // Its public address on yuhshi.com (never app.yuhshi.com); hidden from search unless the creator turns it on.
+    ...(v.code ? { code: v.code, link: shareLink(v.format === 'yarns' ? 'yarn' : 'glint', { code: v.code }) } : {}),
     format: v.format,
     seconds: Math.round(v.seconds),
     aspect: Math.round((v.width / v.height) * 1000) / 1000,
@@ -672,6 +718,7 @@ export function postsModule(ctx: AppContext) {
             AND ($3::text IS NULL OR v.country = $3)
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
             AND ($5::text IS NULL OR v.owner_id = $5)
+            AND NOT ($2 = ANY(v.except_ids))
           ORDER BY v.posted_at DESC LIMIT 400`,
         [format, userId, country, kind === 'keep-up', creator],
       );
@@ -724,7 +771,8 @@ export function postsModule(ctx: AppContext) {
           format,
           kind,
           size,
-          items: picked.map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {} })),
+          links: await linkable(ctx.db, userId, picked.flatMap((v) => [v.title, v.description])),
+          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {} })),
           countries,
           // Honest when there isn't a full set: never padded with videos already seen.
           complete: picked.length >= size,
@@ -812,7 +860,7 @@ export function postsModule(ctx: AppContext) {
       for (const r of rows) if (await maySee(ctx.db, userId, r)) visible.push(r);
       const who = await people(ctx.db, [owner], ctx.now());
       const keepingUp = (await ctx.db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [userId, owner])).length > 0;
-      return reply.send({ ok: true, creator: who.get(owner) ?? null, keepingUp, items: visible.map((v) => item(v, who.get(owner))) });
+      return reply.send({ ok: true, creator: who.get(owner) ?? null, keepingUp, items: (await withCodes(ctx.db, visible)).map((v) => item(v, who.get(owner))) });
     });
 
     // The creator's own videos with their status, comments waiting and private totals (from 5, never who).
@@ -833,7 +881,7 @@ export function postsModule(ctx: AppContext) {
       const from = (n: number | undefined) => (n !== undefined && n >= FROM ? n : null);
       return reply.send({
         ok: true,
-        items: rows.map((v) => {
+        items: (await withCodes(ctx.db, rows)).map((v) => {
           const mine = reacts.filter((r) => r.video_id === v.id);
           const total = mine.reduce((n, r) => n + r.n, 0);
           return {
@@ -909,10 +957,13 @@ export function postsModule(ctx: AppContext) {
       const unseen = rows.filter((c) => c.user_id !== userId && !c.first_seen_at).map((c) => c.id);
       if (unseen.length) await ctx.db.query('UPDATE video_comments SET first_seen_at = $2 WHERE id = ANY($1) AND first_seen_at IS NULL', [unseen, now.toISOString()]);
       const who = await people(ctx.db, [...new Set(rows.flatMap((r) => (r.reply_to ? [r.user_id, r.reply_to] : [r.user_id])))], now);
+      // Tappable @mentions: only handles that open someone for this viewer (old handles map to the current one).
+      const links = await linkable(ctx.db, userId, rows.map((r) => r.words));
       return reply.send({
         ok: true,
         setting: v.comments,
         held: v.hold_comments,
+        links,
         comments: rows.map((c) => {
           const mine = c.user_id === userId;
           const left = mine ? editSecondsLeft(iso(c.at)!, now) : 0;

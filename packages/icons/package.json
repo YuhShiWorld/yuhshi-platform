@@ -6,7 +6,7 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "yuhshiIconsCommit": "1aee197c3b7cd62d35c127ae1583fdf1bb5e01c7",
+  "yuhshiIconsCommit": "1918bacd1e6785410bc508f8b11cd040ef3f87af",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

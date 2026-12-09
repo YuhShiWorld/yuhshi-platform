@@ -168,7 +168,7 @@ class FakeApi:
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
@@ -184,7 +184,7 @@ class FakeApi:
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
-            return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'comments': [
+            return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'links': {'kofi.b': 'kofi.b'}, 'comments': [
                 {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'mine': False, 'edited': True},
                 {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG', 'nameScript': 'أما منصة'}, 'mine': True, 'editSeconds': 600, 'editsLeft': 4},
                 # A thread (owner, 2026-12-09): Ana, who doesn't keep up with Kofi, replies to him; a removed top comment keeps its reply.
@@ -210,6 +210,8 @@ class FakeApi:
                 {'id': 'wv_2', 'savedAt': '2026-12-08T18:30:00.000Z', 'words': {'title': 'Kelewele with my cousins', 'description': None, 'topic': 'Street Food', 'hashtags': ['kelewele']}},
                 {'id': 'wv_1', 'savedAt': '2026-12-02T08:00:00.000Z', 'words': {'title': 'Friday night kelewele in Kumasi, the way my auntie taught us', 'description': None, 'topic': None, 'hashtags': []}},
             ]})
+        if path.startswith('/v1/people/by-username/'):
+            return body(200, {'ok': True, 'keepingUp': False, 'self': False, 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}})
         if path == '/v1/notifications':
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})
@@ -416,10 +418,12 @@ STATES = [
     ('discover-comments', '/discover', True, 'video-comments'),
     ('discover-comment-edit', '/discover', True, 'comment-edit'),
     ('discover-thread', '/discover', True, 'thread-open'),
+    ('discover-mention', '/discover', True, 'mention-person'),
     ('discover-reply', '/discover', True, 'thread-reply'),
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
+    ('discover-react-more', '/discover', True, 'video-react-more'),
     ('discover-more', '/discover', True, 'video-more'),
     ('discover-share', '/discover', True, 'video-share'),
     ('discover-gift', '/discover', True, 'video-gift'),
@@ -458,6 +462,7 @@ STATES = [
     # Next on one uploaded video opens the editor over the camera, never hidden behind it.
     ('create-upload-edit', '/discover', True, 'create-upload-edit'),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
+    ('discover-post-except', '/discover/post', True, 'post-except'),
     ('discover-post-missing', '/discover/post', True, 'post-missing'),
     ('discover-post-music', '/discover/post', True, 'post-music'),
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
@@ -1048,6 +1053,12 @@ def run():
                     page.get_by_test_id('notifications-thread').wait_for()
                     page.get_by_test_id('comment-cmt_1').wait_for()
                     page.wait_for_timeout(500)
+                if setup == 'mention-person':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('thread-toggle-cmt_1').click()
+                    page.get_by_test_id('mention-kofi.b').first.click()
+                    page.get_by_test_id('person-keep-up').wait_for()
+                    page.wait_for_timeout(400)
                 if setup in ('thread-open', 'thread-reply'):
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('thread-toggle-cmt_1').click()
@@ -1080,9 +1091,12 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-send-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
-                if setup == 'video-react':
+                if setup in ('video-react', 'video-react-more'):
                     page.get_by_test_id('video-react').click()
                     page.get_by_test_id('sheet-react').wait_for()
+                if setup == 'video-react-more':
+                    page.get_by_test_id('react-more').click()
+                    page.get_by_test_id('react-group-creator').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup in ('video-controls', 'video-locked'):
                     page.get_by_test_id('video-more').click()
@@ -1137,13 +1151,19 @@ def run():
                 if setup == 'video-end':
                     page.get_by_test_id('tab-end-set').click()
                     page.get_by_test_id('video-end').wait_for()
-                if setup in ('post-chosen', 'post-missing', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable'):
+                if setup in ('post-chosen', 'post-missing', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
                     page.get_by_test_id('video-editor-as-is').click()
                     page.get_by_test_id('post-format').wait_for()
                     page.wait_for_timeout(300)
+                if setup == 'post-except':
+                    page.get_by_test_id('post-visibility-everyone').click()
+                    page.get_by_test_id('post-except').click()
+                    page.get_by_test_id('post-except-sheet').wait_for()
+                    page.get_by_test_id('post-except-sheet-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').click()
+                    page.wait_for_timeout(400)
                 if setup == 'post-light':
                     # A phone video: the light copy is made on the phone and sent first; its sending is held here.
                     page.route('**/v1/videos/uploads**', lambda r, *_: None)
