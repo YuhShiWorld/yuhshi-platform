@@ -18,10 +18,18 @@
     60
    ],
    "minSeconds": 5,
-   "maxSeconds": 90,
-   "uploadMaxBytes": 41943040,
+   "maxSeconds": 180,
+   "uploadMaxBytes": 83886080,
    "aim": "discovery, relevance and enjoyment",
-   "wave": "W6"
+   "wave": "W6",
+   "bits": {
+    "singleUpToSeconds": 105,
+    "count": 2,
+    "firstAboutSeconds": 90,
+    "lastAtLeastSeconds": 15,
+    "cut": "at a natural pause or scene change, never more than 15 s early; previewed and adjustable",
+    "decided": "owner, 2026-12-08 (YuhBit everywhere); create flow 2026-12-09"
+   }
   },
   {
    "id": "yarns",
@@ -33,14 +41,22 @@
     "profile"
    ],
    "suggestedSeconds": [
-    60,
-    180
+    15,
+    60
    ],
    "minSeconds": 1,
-   "maxSeconds": 180,
-   "uploadMaxBytes": 83886080,
+   "maxSeconds": 70,
+   "uploadMaxBytes": 33554432,
    "aim": "human interest, stories and conversation",
-   "wave": "W6"
+   "wave": "W6",
+   "story": {
+    "lifetimeHours": 24,
+    "singleUpToSeconds": 70,
+    "partSeconds": 60,
+    "maxParts": 5,
+    "archive": "private, in Profile, owner only, deletable, can be switched off",
+    "decided": "owner, 2026-12-08 (item 13: A agreed)"
+   }
   },
   {
    "id": "lessons",
@@ -57,10 +73,37 @@
     480
    ],
    "minSeconds": 1,
-   "maxSeconds": 600,
-   "uploadMaxBytes": 283115520,
+   "maxSeconds": 1800,
+   "uploadMaxBytes": 849346560,
    "aim": "learning relevance and usefulness",
-   "wave": "W8"
+   "wave": "W8",
+   "steps": {
+    "name": "YuhStep",
+    "oneLessonUnderSeconds": 600,
+    "stepMinSeconds": 300,
+    "partsBySeconds": [
+     {
+      "from": 600,
+      "to": 900,
+      "parts": 2
+     },
+     {
+      "from": 900,
+      "parts": "3 or more, each at least 300 s"
+     }
+    ],
+    "cut": "at natural pauses into equal parts, adjustable by the teacher, never below 300 s",
+    "each": "a real YuhLesson with its own title (suggested from captions), comments and ratings, linked and played in a row with Next step",
+    "finished": "all YuhSteps watched; rating only after the last",
+    "decided": "owner, 2026-12-09 (create brief, decision 4); replaces the 2026-12-08 note 'aim for about 5 minutes, videos up to 10'"
+   },
+   "course": {
+    "name": "YuhCourse",
+    "minLessons": 3,
+    "minLessonSeconds": 300,
+    "offer": "Make it a YuhCourse in one tap; keeps order, comments and ratings",
+    "below": "separate linked lessons"
+   }
   }
  ],
  "lengthGuide": [
@@ -108,7 +151,7 @@
    "content": "cultural-exchanges",
    "seconds": [
     30,
-    90
+    60
    ],
    "formats": [
     "glints",
@@ -118,8 +161,8 @@
   {
    "content": "personal-storytelling",
    "seconds": [
-    60,
-    180
+    15,
+    60
    ],
    "formats": [
     "yarns"
@@ -132,7 +175,7 @@
     180
    ],
    "formats": [
-    "yarns"
+    "glints"
    ]
   },
   {

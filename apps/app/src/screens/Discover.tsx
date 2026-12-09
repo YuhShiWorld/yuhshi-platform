@@ -1234,7 +1234,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     setProblem(null);
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
-      videoMaxDuration: videoFormat('yarns').maxSeconds,
+      videoMaxDuration: videoFormat('glints').maxSeconds,
       videoExportPreset: lite ? ImagePicker.VideoExportPreset.H264_1280x720 : ImagePicker.VideoExportPreset.H264_1920x1080,
       videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
     });
@@ -1251,7 +1251,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     smallCopy.current = type === 'video/mp4' && videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(blob)).catch(() => null) : null;
     setCaptions(null);
     setFormat(wanted && can.includes(wanted) ? wanted : (can[0] ?? null));
-    if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('yarns').maxSeconds }));
+    if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('glints').maxSeconds }));
   }
 
   async function post() {
