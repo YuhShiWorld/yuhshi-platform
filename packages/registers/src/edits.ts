@@ -70,3 +70,23 @@ export function canUndoUsername(changedAt: Date | string | null, now: Date | str
 export function versionExpired(savedAt: Date | string, now: Date | string | number): boolean {
   return t(now) - t(savedAt) > edits.versions.keepDays * DAY;
 }
+
+/**
+ * A YuhShi exchange turn (owner, 2026-12-09): words and captions can be edited until the other person opens it,
+ * within 15 minutes and 5 edits; the photo, voice note or video itself never changes. Once opened it stays as sent.
+ */
+export function canEditTurn(o: { sentAt: Date | string; openedAt: Date | string | null; edits: number; at: Date | string | number }): { ok: true; left: number } | { ok: false; reason: 'opened' | 'window' | 'limit' } {
+  const r = edits.turns;
+  if (o.openedAt) return { ok: false, reason: 'opened' };
+  if (o.edits >= r.maxEdits) return { ok: false, reason: 'limit' };
+  if (t(o.at) - t(o.sentAt) > r.editMinutes * MIN) return { ok: false, reason: 'window' };
+  return { ok: true, left: r.maxEdits - o.edits - 1 };
+}
+
+/** Remove a turn for everyone: within 24 hours, never once reported or in a finished exchange. */
+export function canRemoveTurn(o: { sentAt: Date | string; at: Date | string | number; reported: boolean; finished: boolean }): { ok: true } | { ok: false; reason: 'late' | 'reported' | 'finished' } {
+  if (o.reported) return { ok: false, reason: 'reported' };
+  if (o.finished) return { ok: false, reason: 'finished' };
+  if (t(o.at) - t(o.sentAt) > edits.turns.removeForEveryoneHours * HOUR) return { ok: false, reason: 'late' };
+  return { ok: true };
+}

@@ -158,11 +158,12 @@ class FakeApi:
                 {**base, 'id': 'xch_2', 'status': 'active', 'role': 'partner', 'prompt': 'insight', 'next': 'try', 'partner': p('A2', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'PH'),
                  'turns': [{'by': 'them', 'step': 'share', 'words': 'In Manila we say "Mabuhay" to welcome people. It means long live, and you hear it at airports, weddings and family parties.', 'card': None, 'at': '2026-12-02T08:00:00.000Z', 'photo': {'id': 'pho_2', 'status': 'checking'}, 'voice': {'id': 'med_2'}, 'video': {'id': 'med_3', 'status': 'checking', 'seconds': 41, 'aspect': 0.563, 'signed': True}}]},
                 {**base, 'id': 'xch_3', 'status': 'active', 'role': 'asker', 'length': 'quick', 'partner': p('A3', ('Priya', 'priya.k'), 'IN'),
-                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Ẹ káàárọ̀ means good morning in Yorùbá.', 'card': None, 'at': '2026-12-02T08:00:00.000Z', 'video': {'id': 'med_4', 'status': 'shown', 'seconds': 4, 'aspect': 0.563, 'signed': False}}]},
+                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Ẹ káàárọ̀ means good morning in Yorùbá.', 'card': None, 'at': '2026-12-02T08:00:00.000Z', 'video': {'id': 'med_4', 'status': 'shown', 'seconds': 4, 'aspect': 0.563, 'signed': False}, 'opened': False, 'editSeconds': 600, 'editsLeft': 5, 'removable': True}]},
                 {**base, 'id': 'xch_4', 'status': 'completed', 'role': 'asker', 'length': 'deep', 'partner': p('A4', ('Thandi', 'thandi.m'), 'ZA'), 'keepInTouch': {'mine': True, 'mutual': False},
-                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Jollof rice', 'card': None, 'at': '2026-12-01T08:00:00.000Z', 'photo': {'id': 'pho_4', 'status': 'shown'}}, {'by': 'them', 'step': 'try', 'words': None, 'card': 'amazing', 'at': '2026-12-01T09:00:00.000Z'}]},
+                 'turns': [{'by': 'me', 'step': 'share', 'words': 'Jollof rice', 'card': None, 'at': '2026-12-01T08:00:00.000Z', 'photo': {'id': 'pho_4', 'status': 'shown'}, 'opened': True, 'editSeconds': 0, 'editsLeft': 5, 'removable': False}, {'by': 'them', 'step': 'try', 'words': None, 'card': 'amazing', 'at': '2026-12-01T09:00:00.000Z'}]},
                 {**base, 'id': 'xch_5', 'status': 'matching', 'role': 'asker', 'partner': None},
-                {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US')},
+                {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US'),
+                 'turns': [{'by': 'them', 'step': 'share', 'words': None, 'card': None, 'at': '2026-12-01T08:00:00.000Z', 'removed': True}]},
             ]})
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
@@ -209,6 +210,19 @@ class FakeApi:
                 {'id': 'wv_2', 'savedAt': '2026-12-08T18:30:00.000Z', 'words': {'title': 'Kelewele with my cousins', 'description': None, 'topic': 'Street Food', 'hashtags': ['kelewele']}},
                 {'id': 'wv_1', 'savedAt': '2026-12-02T08:00:00.000Z', 'words': {'title': 'Friday night kelewele in Kumasi, the way my auntie taught us', 'description': None, 'topic': None, 'hashtags': []}},
             ]})
+        if path == '/v1/notifications':
+            if self.picture == 'home-new':
+                return body(200, {'ok': True, 'unread': 0, 'items': []})
+            who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
+            return body(200, {'ok': True, 'unread': 3, 'items': [
+                {'id': 'ntf_1', 'kind': 'reply', 'subject': 'cmt_3', 'at': '2026-12-09T09:20:00.000Z', 'unread': True, 'others': 2, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_3'}, 'person': who('1', 'Ana Souza', 'ana.souza')},
+                {'id': 'ntf_2', 'kind': 'turn', 'subject': 'xch_2', 'at': '2026-12-09T08:00:00.000Z', 'unread': True, 'others': 0, 'link': {'exchangeId': 'xch_2'}, 'person': who('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username')},
+                {'id': 'ntf_3', 'kind': 'comments-waiting', 'subject': 'vid_M2', 'at': '2026-12-08T18:00:00.000Z', 'unread': True, 'others': 0, 'link': {'videoId': 'vid_M2'}, 'person': None},
+                {'id': 'ntf_4', 'kind': 'stamp', 'subject': 'xch_4:ZA', 'at': '2026-12-01T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'exchangeId': 'xch_4', 'country': 'ZA'}, 'person': None},
+                {'id': 'ntf_5', 'kind': 'mention', 'subject': 'cmt_9', 'at': '2026-11-30T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_9'}, 'person': who('3', 'Kofi Boateng', 'kofi.b')},
+            ]})
+        if path == '/v1/me/notification-settings':
+            return body(200, {'ok': True, 'settings': {'reply': True, 'mention': True, 'turn': True, 'stamp': False, 'comments-waiting': True}})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
         if path == '/v1/me/keep-up':
@@ -468,6 +482,12 @@ STATES = [
     ('yuhshi', '/yuhshi', True, None),
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
+    ('yuhshi-turn-fix', '/yuhshi', True, 'turn-fix'),
+    ('yuhshi-turn-remove', '/yuhshi', True, 'turn-remove'),
+    ('notifications', '/notifications', True, None),
+    ('notifications-empty', '/notifications', True, 'home-new'),
+    ('notifications-thread', '/notifications', True, 'note-thread'),
+    ('notification-settings', '/settings/notifications', True, None),
     ('yuhshi-video', '/yuhshi', True, 'video-added'),
     ('yuhshi-attach', '/yuhshi', True, 'turn-attach'),
     ('yuhshi-cards', '/yuhshi', True, 'turn-cards'),
@@ -1018,6 +1038,16 @@ def run():
                 if setup == 'names-bottom':
                     page.get_by_test_id('pronunciation').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
+                if setup in ('turn-fix', 'turn-remove'):
+                    page.get_by_test_id('turn-fix-xch_3-share' if setup == 'turn-fix' else 'turn-remove-xch_3-share').scroll_into_view_if_needed()
+                    page.get_by_test_id('turn-fix-xch_3-share' if setup == 'turn-fix' else 'turn-remove-xch_3-share').click()
+                    page.get_by_test_id('turn-fix-words-xch_3-share' if setup == 'turn-fix' else 'turn-remove-yes-xch_3-share').scroll_into_view_if_needed()
+                    page.wait_for_timeout(400)
+                if setup == 'note-thread':
+                    page.get_by_test_id('note-ntf_1').click()
+                    page.get_by_test_id('notifications-thread').wait_for()
+                    page.get_by_test_id('comment-cmt_1').wait_for()
+                    page.wait_for_timeout(500)
                 if setup in ('thread-open', 'thread-reply'):
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('thread-toggle-cmt_1').click()

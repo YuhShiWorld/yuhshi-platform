@@ -15,6 +15,7 @@ import { intake, joinClips, stillFrame, videoType, type Loudness, type VideoType
 import { playbackGainDb } from '@yuhshi/loudness';
 import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
+import { notify } from './notifications';
 import { activeLimit, blockedEitherWay } from './safety';
 import type { OpResult } from './sync';
 import { scanVideo } from './videos';
@@ -99,6 +100,19 @@ function captionsFrom(input: unknown, seconds: number): { captions: Captions | n
   return { captions: r.captions };
 }
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
+
+/** Tells the person replied to and the people mentioned (each once, the person replied to as a reply). */
+async function tellAboutComment(db: Db, c: { id: string; videoId: string; userId: string; words: string; replyTo: string | null; now: Date }) {
+  const link = { videoId: c.videoId, commentId: c.id };
+  if (c.replyTo && c.replyTo !== c.userId) await notify(db, { userId: c.replyTo, kind: 'reply', subject: c.id, actorId: c.userId, link, now: c.now });
+  const names = mentionsIn(c.words);
+  if (!names.length) return;
+  const rows = await db.query<{ owner_id: string }>("SELECT owner_id FROM usernames WHERE status = 'current' AND lower(name) = ANY($1)", [names]);
+  for (const r of rows) {
+    if (r.owner_id === c.replyTo || r.owner_id === c.userId) continue;
+    await notify(db, { userId: r.owner_id, kind: 'mention', subject: c.id, actorId: c.userId, link, now: c.now });
+  }
+}
 
 async function blockedBetween(db: Db, a: string, b: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [a, b])).length > 0;
@@ -296,6 +310,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (mention) return no('forbidden', mention);
     const status = !own && v.hold_comments ? 'waiting' : 'shown';
     await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at, parent_id, reply_to) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [subject, v.id, userId, words, status, now.toISOString(), parentId, replyTo === userId ? null : replyTo]);
+    // Notifications (owner, 2026-12-09): the person replied to, people mentioned, and the creator when it waits for approval.
+    if (status === 'shown') await tellAboutComment(tx, { id: subject, videoId: v.id, userId, words, replyTo, now });
+    else await notify(tx, { userId: v.owner_id, kind: 'comments-waiting', subject: v.id, actorId: null, link: { videoId: v.id }, now });
     return { payload: { video: v.id } };
   }
 
@@ -949,7 +966,11 @@ export function postsModule(ctx: AppContext) {
         });
         return reply.send({ ok: true, edited: showsEdited({ editedAt: editedAt.toISOString(), firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }), editsLeft: allowed.left });
       }
-      if (action === 'approve' && v.owner_id === userId) await ctx.db.query("UPDATE video_comments SET status = 'shown' WHERE id = $1", [req.params.commentId]);
+      if (action === 'approve' && v.owner_id === userId) {
+        await ctx.db.query("UPDATE video_comments SET status = 'shown' WHERE id = $1", [req.params.commentId]);
+        // Held replies and mentions are told once the creator lets them show.
+        if (c.status === 'waiting') await tellAboutComment(ctx.db, { id: req.params.commentId, videoId: v.id, userId: c.user_id, words: c.words, replyTo: c.reply_to, now: ctx.now() });
+      }
       else if (action === 'remove') {
         // A top comment with replies becomes "Comment removed" and the replies stay (owner, 2026-12-09).
         const kept = await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM video_comments WHERE parent_id = $1', [req.params.commentId]);

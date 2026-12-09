@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "decided": "owner, 2026-12-09: \"Approved all\" (notifications for replies first, then the other kinds)",
+ "kinds": [
+  {
+   "id": "reply",
+   "default": true,
+   "what": "Someone replied to your comment"
+  },
+  {
+   "id": "mention",
+   "default": true,
+   "what": "Someone mentioned you in a comment (only people you keep up with, or who keep up with you)"
+  },
+  {
+   "id": "turn",
+   "default": true,
+   "what": "A new turn in your YuhShi"
+  },
+  {
+   "id": "stamp",
+   "default": true,
+   "what": "You earned a passport stamp"
+  },
+  {
+   "id": "comments-waiting",
+   "default": true,
+   "what": "Comments on your video are waiting for your approval"
+  }
+ ],
+ "never": [
+  "counts of likes or views",
+  "who keeps up with you",
+  "anything from people you blocked or who blocked you",
+  "marketing in the notifications list"
+ ],
+ "grouping": "one row per thing: several replies to one comment become \"Ana and 2 others replied\"",
+ "keepDays": 90,
+ "delivery": {
+  "inApp": true,
+  "push": "when the phone apps ship; follows the same settings and quiet hours",
+  "email": "never for these kinds"
+ },
+ "quietHours": {
+  "default": null,
+  "note": "chosen in Settings; in-app list still fills, nothing rings"
+ },
+ "rule": "Notifications tell you about people and your own things, never popularity. Each kind can be turned off in Settings › Notifications. Blocked people never cause a notification, and a block removes the ones they caused."
+}

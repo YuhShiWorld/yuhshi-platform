@@ -137,6 +137,10 @@
   {
    "id": "edits",
    "rule": "Words people send (messages, comments, replies, YuhLearn questions) can be edited for 15 minutes, at most 5 times, then show Edited (read as \"edited\"), unless nobody had seen them; Undo send for 5 seconds; live and call chat are never edited. Delete for everyone within 24 hours in messages. Videos' words, YuhTopic, hashtags, captions, cover, audience and comments change any time with no label; the video itself is never replaced. Earlier versions are kept 30 days for safety review, never shown, and the creator may restore their own. Display name every 7 days, country every 90, username every 30 (one free change in the first 7 days, undo within 24 hours), with Changed recently shown. Records (payments, gifts, orders, decisions, stamps, accepted terms) are never edited, only corrected by new entries. Owner, 2026-12-09. Register: registers/edits.v1.json. Test: packages/registers/test/edits.test.ts."
+  },
+  {
+   "id": "notifications",
+   "rule": "Notifications are about people and your own things, never popularity: replies, mentions, YuhShi turns, stamps and comments waiting for approval, each switchable in Settings › Notifications. Never likes or view counts, never who keeps up with you, never from blocked people (a block clears what they caused), never marketing. Grouped per thing, kept 90 days. In-app now; push follows the same settings when the phone apps ship. Owner, 2026-12-09. Register: registers/notifications.v1.json. Test: packages/registers/test/notifications.test.ts."
   }
  ]
 }

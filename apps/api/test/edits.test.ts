@@ -213,6 +213,9 @@ describe('editing and change rules', () => {
     // A reply to a reply joins the same thread, answering Kofi.
     const again = newId('comment');
     expect(await op(ama.sessionToken, 'video.commented', again, { video: id, parent: reply, words: 'Same here' })).toMatchObject({ state: 'delivered' });
+    // Ana hears about Kofi's reply; Kofi hears about Ama's.
+    expect((await app.inject({ url: '/v1/notifications', headers: auth(ana.sessionToken) })).json().items).toMatchObject([{ kind: 'reply', subject: reply, link: { videoId: id, commentId: reply }, person: { username: 'kofi.b' } }]);
+    expect((await app.inject({ url: '/v1/notifications', headers: auth(kofi.sessionToken) })).json().items[0]).toMatchObject({ kind: 'reply', subject: again });
     const list = (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ama.sessionToken) })).json().comments;
     expect(list.find((c: { id: string }) => c.id === reply)).toMatchObject({ parentId: top, replyTo: { username: 'ana.souza' } });
     expect(list.find((c: { id: string }) => c.id === again)).toMatchObject({ parentId: top, replyTo: { username: 'kofi.b' } });

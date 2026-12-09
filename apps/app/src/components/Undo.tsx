@@ -9,7 +9,7 @@ import { parts, space } from '@yuhshi/tokens';
 import { Button, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 
-type Pending = { id: number; message: string; go: () => void | Promise<void>; until: number };
+type Pending = { id: number; message: string; go: () => void | Promise<void>; back?: (() => void) | undefined; until: number };
 
 export function useUndo(seconds: number) {
   const [pending, setPending] = useState<Pending | null>(null);
@@ -34,11 +34,15 @@ export function useUndo(seconds: number) {
   // Leaving the screen does what was asked: only Undo stops it.
   useEffect(() => () => void ref.current?.go(), []);
   return {
-    offer: (message: string, go: () => void | Promise<void>) => {
+    /** `back` puts things as they were when Undo is pressed (the words back in the box). */
+    offer: (message: string, go: () => void | Promise<void>, back?: () => void) => {
       if (ref.current) void ref.current.go();
-      setPending({ id: ++counter.current, message, go, until: Date.now() + seconds * 1000 });
+      setPending({ id: ++counter.current, message, go, back, until: Date.now() + seconds * 1000 });
     },
-    undo: () => setPending(null),
+    undo: () => {
+      ref.current?.back?.();
+      setPending(null);
+    },
     pending,
   };
 }
