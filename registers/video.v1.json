@@ -468,14 +468,151 @@
   "seenBy": "creator",
   "publicCount": false,
   "kinds": [
+   "made-me-smile",
+   "so-funny",
+   "inspiring",
+   "relaxing",
+   "wow",
+   "moving",
+   "learned-something",
+   "made-me-think",
+   "new-to-me",
+   "teach-me-more",
+   "want-to-visit",
+   "same-in-my-country",
+   "want-to-try",
+   "respect",
+   "thank-you",
+   "beautiful",
+   "brave",
+   "well-made"
+  ],
+  "kindsStatus": "draft until reviewed by cultural advisors, like the exchange prompts; changing a kind needs no data change, only the words",
+  "creatorTotalsFrom": 5,
+  "quickPicks": [
    "learned-something",
    "made-me-smile",
    "want-to-visit",
    "beautiful",
    "thank-you"
   ],
-  "kindsStatus": "draft until reviewed by cultural advisors, like the exchange prompts; changing a kind needs no data change, only the words",
-  "creatorTotalsFrom": 5
+  "groups": [
+   "feeling",
+   "learning",
+   "culture",
+   "creator"
+  ],
+  "list": [
+   {
+    "id": "made-me-smile",
+    "group": "feeling",
+    "icon": "sunrise",
+    "quick": true
+   },
+   {
+    "id": "so-funny",
+    "group": "feeling",
+    "icon": "react-funny",
+    "quick": false
+   },
+   {
+    "id": "inspiring",
+    "group": "feeling",
+    "icon": "react-inspiring",
+    "quick": false
+   },
+   {
+    "id": "relaxing",
+    "group": "feeling",
+    "icon": "react-relaxing",
+    "quick": false
+   },
+   {
+    "id": "wow",
+    "group": "feeling",
+    "icon": "react-wow",
+    "quick": false
+   },
+   {
+    "id": "moving",
+    "group": "feeling",
+    "icon": "react-moving",
+    "quick": false
+   },
+   {
+    "id": "learned-something",
+    "group": "learning",
+    "icon": "learn",
+    "quick": true
+   },
+   {
+    "id": "made-me-think",
+    "group": "learning",
+    "icon": "react-think",
+    "quick": false
+   },
+   {
+    "id": "new-to-me",
+    "group": "learning",
+    "icon": "react-new",
+    "quick": false
+   },
+   {
+    "id": "teach-me-more",
+    "group": "learning",
+    "icon": "react-teach",
+    "quick": false
+   },
+   {
+    "id": "want-to-visit",
+    "group": "culture",
+    "icon": "map",
+    "quick": true
+   },
+   {
+    "id": "same-in-my-country",
+    "group": "culture",
+    "icon": "react-same",
+    "quick": false
+   },
+   {
+    "id": "want-to-try",
+    "group": "culture",
+    "icon": "react-try",
+    "quick": false
+   },
+   {
+    "id": "respect",
+    "group": "culture",
+    "icon": "react-respect",
+    "quick": false
+   },
+   {
+    "id": "thank-you",
+    "group": "creator",
+    "icon": "stamp",
+    "quick": true
+   },
+   {
+    "id": "beautiful",
+    "group": "creator",
+    "icon": "sky",
+    "quick": true
+   },
+   {
+    "id": "brave",
+    "group": "creator",
+    "icon": "react-brave",
+    "quick": false
+   },
+   {
+    "id": "well-made",
+    "group": "creator",
+    "icon": "react-well-made",
+    "quick": false
+   }
+  ],
+  "decided": "owner, 2026-12-09: 18 reactions, the five quick picks first, More reactions grouped Feeling, Learning, Culture and For the creator; icons in equal rows"
  },
  "remixes": {
   "replies": "a Yarn can answer a Glint or a Yarn",

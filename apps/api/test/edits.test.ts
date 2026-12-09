@@ -234,3 +234,55 @@ describe('editing and change rules', () => {
     expect(after.some((c: { id: string }) => c.id === reply)).toBe(true);
   });
 });
+
+describe('web addresses, @mentions and Except… (owner, 2026-12-09)', () => {
+  it('gives every video a code and a yuhshi.com link; the public lookup shows only public facts and 410 once deleted', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    const mine = (await myVideos(ama.sessionToken)).find((v) => v.id === id)!;
+    expect(mine.code).toMatch(/^[2-9a-hjkmnp-z]{8}$/);
+    expect(mine.link).toBe(`https://yuhshi.com/glint/${mine.code}`);
+    // Not public yet: the link says private, nothing else.
+    expect((await app.inject({ url: `/v1/public/items/glint/${mine.code}` })).json()).toEqual({ ok: true, kind: 'glint', code: mine.code, private: true, canonical: `/glint/${mine.code}` });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    expect((await app.inject({ url: `/v1/public/items/glint/${mine.code.toUpperCase()}` })).json()).toMatchObject({ private: false, title: 'Jollof at home', creator: { username: 'ama.mensah' }, index: false });
+    expect(JSON.stringify((await app.inject({ url: `/v1/public/items/glint/${mine.code}` })).json())).not.toContain('Real');
+    await op(ama.sessionToken, 'video.deleted', id, {});
+    expect((await app.inject({ url: `/v1/public/items/glint/${mine.code}` })).statusCode).toBe(410);
+  });
+
+  it('links @mentions only to people the viewer can reach, old handles included', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [ama.userId, kofi.userId, clock.toISOString()]);
+    expect(await op(ama.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'Thanks @kofi.b and @nobody.here' })).toMatchObject({ state: 'delivered' });
+    const links = (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ana.sessionToken) })).json().links;
+    expect(links).toEqual({ 'kofi.b': 'kofi.b' });
+    expect((await app.inject({ url: '/v1/people/by-username/kofi.b', headers: auth(ana.sessionToken) })).json()).toMatchObject({ person: { username: 'kofi.b' }, keepingUp: false });
+    // An old handle finds the current one, on the site too.
+    await db.query("UPDATE usernames SET status = 'previous' WHERE name = 'kofi.b'");
+    await db.query("INSERT INTO usernames (name, owner_id, status, claimed_at) VALUES ('kofi.boateng', $1, 'current', now())", [kofi.userId]);
+    expect((await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ana.sessionToken) })).json().links).toEqual({ 'kofi.b': 'kofi.boateng' });
+    expect((await app.inject({ url: '/v1/public/people/kofi.b' })).json()).toEqual({ ok: true, moved: 'kofi.boateng' });
+    expect((await app.inject({ url: '/v1/public/people/kofi.boateng' })).json()).toMatchObject({ username: 'kofi.boateng', index: false });
+    // Blocked: plain words, and no profile.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [kofi.userId, ana.userId, clock.toISOString()]);
+    expect((await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ana.sessionToken) })).json().links).toEqual({});
+    expect((await app.inject({ url: '/v1/people/by-username/kofi.boateng', headers: auth(ana.sessionToken) })).statusCode).toBe(404);
+  });
+
+  it('keeps a video from the people the creator left out, without telling them', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'connected', except: [kofi.userId] });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    expect((await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(kofi.sessionToken) })).statusCode).toBe(404);
+    expect((await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ana.sessionToken) })).statusCode).toBe(200);
+    expect((await setFor(kofi.sessionToken)).items.map((v: { id: string }) => v.id)).not.toContain(id);
+    expect(await op(ama.sessionToken, 'video.visibility_changed', id, { visibility: 'everyone', except: [ama.userId] })).toMatchObject({ state: 'failed' });
+  });
+});

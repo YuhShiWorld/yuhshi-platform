@@ -229,3 +229,13 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | --- | --- |
 | Notification flooding | One row per thing, grouped; only five kinds, all about people |
 | Evidence removed | Reported or finished turns can't be removed; earlier words kept 30 days |
+
+## Safety risk assessment (S1): web addresses, @mentions and Except… (owner, 2026-12-09, `registers/addresses.v1.json` items)
+
+- **Server rules:** each video gets a random code (secure generator, 8 of 31 characters, checked free and against blocked words, growing to 9 past 1% of the space); `GET /v1/public/items/:kind/:code` gives only the title and the creator's names for public videos, "private" for anything else, 410 once deleted or removed (YuhYarns after 24 hours); `GET /v1/public/people/:name` gives only the name people see and the username, and `moved` for old handles. `linkable()` maps @handles to people only when neither has blocked the other. `except_ids` keeps a video from the people the creator chose, in every lookup and every set. The text check no longer mistakes "thanks @ana.souza" for an email address.
+
+| Risk | What stops it |
+| --- | --- |
+| Guessing addresses to find private videos | Random codes from a 853-billion space; private videos answer only "private" |
+| Offensive codes | Blocked-word list in every launch language |
+| Old handles taken over to impersonate | Previous usernames stay held by their owner and redirect to the current one |

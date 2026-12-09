@@ -481,5 +481,236 @@
    "to": "/plans/pass",
    "since": "2026-12-08"
   }
- ]
+ ],
+ "hosts": {
+  "public": "yuhshi.com",
+  "app": "app.yuhshi.com",
+  "rule": "yuhshi.com for public pages and share links; app.yuhshi.com for the app and never in shared links"
+ },
+ "items": {
+  "decided": "owner, 2026-12-09: \"Approve all\" (web address system with 19 improvements)",
+  "code": {
+   "alphabet": "23456789abcdefghjkmnpqrstuvwxyz",
+   "length": 8,
+   "growAtShare": 0.01,
+   "growBy": 1,
+   "source": "random from a secure generator, never sequential, checked free before use",
+   "blocked": [
+    "ass",
+    "azz",
+    "btch",
+    "cnt",
+    "crap",
+    "cum",
+    "damn",
+    "dck",
+    "fag",
+    "fck",
+    "fuck",
+    "fuk",
+    "gay",
+    "hate",
+    "jew",
+    "kkk",
+    "kys",
+    "nazi",
+    "nggr",
+    "nig",
+    "nude",
+    "pedo",
+    "pnis",
+    "porn",
+    "rape",
+    "sex",
+    "shit",
+    "slut",
+    "spic",
+    "twat",
+    "vagina",
+    "whore",
+    "xxx",
+    "zzz",
+    "bastard",
+    "merde",
+    "pute",
+    "puta",
+    "porra",
+    "caralho",
+    "bunda",
+    "foda",
+    "ashawo",
+    "oloshi",
+    "ode",
+    "werey",
+    "mumu"
+   ],
+   "rule": "8 characters from 31 (no 0, o, 1, l or i), about 853 billion per kind; the code alone finds the item, the readable part is decoration; past 1% of a kind's codes, new codes grow to 9 characters and old links keep working"
+  },
+  "names": {
+   "maxChars": 60,
+   "style": "lower case, words joined by dashes, no symbols; any script romanised by standard transliteration; the page shows the real title",
+   "reserved": [
+    "admin",
+    "help",
+    "support",
+    "settings",
+    "login",
+    "signin",
+    "signup",
+    "api",
+    "app",
+    "www",
+    "yuhshi",
+    "staff",
+    "official",
+    "legal",
+    "privacy",
+    "terms"
+   ],
+   "checks": "Kind Words; never a reserved word or a Yuh name; never personal data (real names, emails, phone numbers, places)"
+  },
+  "kinds": [
+   {
+    "id": "course",
+    "path": "/courses/{name}-{code}",
+    "status": "planned",
+    "structuredData": "Course"
+   },
+   {
+    "id": "course-lesson",
+    "path": "/courses/{course}/{name}-{code}",
+    "status": "planned",
+    "opens": "inside the course, with progress and the next lesson"
+   },
+   {
+    "id": "step",
+    "path": "/courses/{course}/{lesson}/step-{n}",
+    "status": "planned"
+   },
+   {
+    "id": "lesson",
+    "path": "/lessons/{name}-{code}",
+    "status": "planned",
+    "joinsCourse": "the old link opens it inside the course with \"Part of …\""
+   },
+   {
+    "id": "market",
+    "path": "/market/{name}-{code}",
+    "status": "planned",
+    "structuredData": "Product"
+   },
+   {
+    "id": "event",
+    "path": "/events/{name}-{code}",
+    "status": "planned",
+    "structuredData": "Event"
+   },
+   {
+    "id": "work",
+    "path": "/work/{name}-{code}",
+    "status": "planned",
+    "structuredData": "Service"
+   },
+   {
+    "id": "app",
+    "path": "/apps/{name}-{code}",
+    "status": "planned",
+    "structuredData": "SoftwareApplication"
+   },
+   {
+    "id": "glint",
+    "path": "/glint/{code}",
+    "status": "live"
+   },
+   {
+    "id": "drop",
+    "path": "/drop/{code}",
+    "status": "live"
+   },
+   {
+    "id": "set",
+    "path": "/set/{code}",
+    "status": "planned"
+   },
+   {
+    "id": "yarn",
+    "path": "/yarn/{code}",
+    "status": "live",
+    "goneAfterHours": 24
+   },
+   {
+    "id": "live",
+    "path": "/live/{code}",
+    "status": "planned"
+   }
+  ],
+  "people": {
+   "path": "/@{username}",
+   "oldHandles": "a recent username opens the right person",
+   "index": false
+  },
+  "lists": [
+   "/market",
+   "/courses",
+   "/lessons",
+   "/events",
+   "/work",
+   "/apps",
+   "/market/{category}",
+   "/market/{category}/{subcategory}",
+   "/topics/{topic}",
+   "/tags/{hashtag}",
+   "/countries/{country}"
+  ],
+  "neverPublic": [
+   "exchanges",
+   "yuhchat",
+   "calls",
+   "wallet",
+   "settings"
+  ],
+  "search": {
+   "default": "noindex",
+   "indexOnlyWhen": "the creator turns search on for that item",
+   "alwaysNoindex": [
+    "people",
+    "glint",
+    "drop",
+    "set",
+    "yarn",
+    "live",
+    "private"
+   ]
+  },
+  "renamed": "301 to the new address",
+  "removed": "410 Gone",
+  "style": "no trailing slash, lower case; other forms redirect",
+  "appLinks": {
+   "ios": "/.well-known/apple-app-site-association",
+   "android": "/.well-known/assetlinks.json",
+   "fallback": "the web page with Get YuhShi; QR codes use the same addresses"
+  },
+  "tracking": "none: no third-party scripts and no cookie banner; utm and similar tags counted as totals only, then removed from the address",
+  "improvements": [
+   "language prefixes and hreflang",
+   "one canonical address",
+   "structured data only for searchable items",
+   "daily sitemaps per language of searchable items",
+   "link previews from public facts only, with YuhShi's mark",
+   "Core Web Vitals, slow networks and YuhShi Lite",
+   "readable names: 60 characters, lower case, dashes",
+   "romanised titles",
+   "Kind Words and reserved words",
+   "no personal data in any address",
+   "renames redirect (301)",
+   "removed items answer 410",
+   "one style",
+   "app links and QR codes",
+   "hidden from search by default",
+   "no tracking",
+   "HTTPS only with HSTS",
+   "WCAG 2.2 AA in every language and right to left",
+   "country rules (GDPR, NDPA, LGPD)"
+  ]
+ }
 }

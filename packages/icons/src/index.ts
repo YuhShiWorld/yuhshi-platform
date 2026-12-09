@@ -93,6 +93,19 @@ export type IconName =
   | 'undo'
   | 'idea'
   | 'rising'
+  | 'react-funny'
+  | 'react-inspiring'
+  | 'react-relaxing'
+  | 'react-wow'
+  | 'react-moving'
+  | 'react-think'
+  | 'react-new'
+  | 'react-teach'
+  | 'react-same'
+  | 'react-try'
+  | 'react-respect'
+  | 'react-brave'
+  | 'react-well-made'
   | 'redo'
   | 'trim'
   | 'crop'
@@ -570,6 +583,71 @@ export const icons: Record<IconName, IconEntry> = {
     "group": "create",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rising\"><title>Rising</title><path d=\"M6.5 17.5l11-11\"/><path d=\"M9 6.5h8.5V15\"/></svg>",
     "mirrorInRtl": true
+  },
+  "react-funny": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React funny\"><title>React funny</title><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M8 10.5a1.5 1.5 0 0 1 3 0M13 10.5a1.5 1.5 0 0 1 3 0\"/><path d=\"M8 13.75h8a4 4 0 0 1-8 0z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-inspiring": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React inspiring\"><title>React inspiring</title><path d=\"M12 3.5v3.5M12 17v3.5M3.5 12H7M17 12h3.5M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18\"/><circle cx=\"12\" cy=\"12\" r=\"2.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-relaxing": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React relaxing\"><title>React relaxing</title><path d=\"M3.5 9.5c2-1.75 3.75-1.75 5.75 0s3.75 1.75 5.5 0 3.75-1.75 5.75 0\"/><path d=\"M3.5 15c2-1.75 3.75-1.75 5.75 0s3.75 1.75 5.5 0 3.75-1.75 5.75 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-wow": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React wow\"><title>React wow</title><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"9.75\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"9.75\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"15\" r=\"2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-moving": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React moving\"><title>React moving</title><path d=\"M12 3.5c3.25 4.25 5.75 7.25 5.75 10.25a5.75 5.75 0 0 1-11.5 0C6.25 10.75 8.75 7.75 12 3.5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-think": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React think\"><title>React think</title><path d=\"M7.5 14.5a5 5 0 0 1 .9-9.6 5.5 5.5 0 0 1 9.4 1.6 4 4 0 0 1-.8 8z\"/><circle cx=\"7\" cy=\"18\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"4.5\" cy=\"20.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-new": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React new\"><title>React new</title><path d=\"M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6-5.6-1.9 5.6-1.9z\"/><path d=\"M18.5 16v4M16.5 18h4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-teach": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React teach\"><title>React teach</title><path d=\"M3 6.25c3-1 6-1 9 1 3-2 6-2 9-1v12c-3-1-6-1-9 1-3-2-6-2-9-1z\"/><path d=\"M12 7.25v12\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-same": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React same\"><title>React same</title><circle cx=\"9\" cy=\"12\" r=\"5.25\"/><circle cx=\"15\" cy=\"12\" r=\"5.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-try": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React try\"><title>React try</title><path d=\"M3.75 12h16.5a8.25 8.25 0 0 1-16.5 0z\"/><path d=\"M9 4.5c-.75 1 .75 2-.25 3.5M13 4.5c-.75 1 .75 2-.25 3.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-respect": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React respect\"><title>React respect</title><path d=\"M11 4c-1.75 2.25-4 5.25-4 8.25v5.25L11 15.5z\"/><path d=\"M13 4c1.75 2.25 4 5.25 4 8.25v5.25L13 15.5z\"/><path d=\"M5 20.5h14\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-brave": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React brave\"><title>React brave</title><path d=\"M2.5 20l6.5-10.5 4 6 2.25-3.25L21.5 20z\"/><path d=\"M15 12.5V4l4 1.75-4 1.75\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "react-well-made": {
+    "group": "reactions",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"React well made\"><title>React well made</title><path d=\"M14.5 4.25l5.25 5.25-9.5 9.5H5v-5.25z\"/><path d=\"M12.25 6.5l5.25 5.25\"/></svg>",
+    "mirrorInRtl": false
   },
   "redo": {
     "group": "editor",

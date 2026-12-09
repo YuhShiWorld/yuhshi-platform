@@ -19,6 +19,7 @@ import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../../context';
+import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
 import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../../components/Hashtags';
 import { TopicPicker } from '../../components/Topics';
@@ -1028,6 +1029,7 @@ function LivePanel({ onPeople, offline }: { onPeople: () => void; offline: boole
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('live');
   const [audience, setAudience] = useState<Audience>(C.live.defaultAudience as Audience);
+  const [except, setExcept] = useState<string[]>([]);
   const [locked, setLocked] = useState<string | null>(null);
   const weak = snap.connection === 'weak';
   const main =
@@ -1075,7 +1077,7 @@ function LivePanel({ onPeople, offline }: { onPeople: () => void; offline: boole
             options={(['public', 'keepups', 'private'] as const).map((a) => ({ value: a, label: w.t(`create.live.audience.${a}` as WordKey), hint: w.t(`create.live.audience.${a}Hint` as WordKey) }))}
             testID="create-live-audience"
           />
-          <Button size="sm" variant="ghost" icon="hide" label={w.t('create.live.except')} onPress={onPeople} testID="create-live-except" />
+          <ExceptButton chosen={except} onChange={setExcept} testID="create-live-except" />
           <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.live.after')}</Text>
           <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }} testID="create-live-connection">
             <Icon name={offline ? 'offline' : weak ? 'weak-connection' : 'synced'} size={iconSize.sm} color={cinema.ink} />

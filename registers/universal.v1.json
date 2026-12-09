@@ -141,6 +141,14 @@
   {
    "id": "notifications",
    "rule": "Notifications are about people and your own things, never popularity: replies, mentions, YuhShi turns, stamps and comments waiting for approval, each switchable in Settings › Notifications. Never likes or view counts, never who keeps up with you, never from blocked people (a block clears what they caused), never marketing. Grouped per thing, kept 90 days. In-app now; push follows the same settings when the phone apps ship. Owner, 2026-12-09. Register: registers/notifications.v1.json. Test: packages/registers/test/notifications.test.ts."
+  },
+  {
+   "id": "links",
+   "rule": "Public addresses live on yuhshi.com (never app.yuhshi.com in a shared link). Things members make get a readable name, a dash and an 8-character code from 31 characters (no 0, o, 1, l, i), random, checked free and against blocked words, growing to 9 past 1% of a kind's codes; the code alone finds the item, renames redirect (301), removed items answer 410, one lower-case style without a trailing slash. People are yuhshi.com/@username and old handles still find them. Exchanges, YuhChat, calls, Wallet and settings never have a public address; no personal data in any address; hidden from search unless the creator turns it on. Owner, 2026-12-09. Register: registers/addresses.v1.json items. Test: packages/registers/test/links.test.ts."
+  },
+  {
+   "id": "reactions",
+   "rule": "Reactions say how a video landed, privately: 18 in four groups (Feeling, Learning, Culture, For the creator), the five quick picks first and More reactions for the rest; every one has its own icon in equal rows; only the creator sees totals, from 5, never who; never hearts, likes, crowns or trophies. Owner, 2026-12-09. Register: registers/video.v1.json reactions. Test: packages/registers/test/links.test.ts."
   }
  ]
 }

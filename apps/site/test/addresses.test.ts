@@ -1,0 +1,21 @@
+/** The web address system on the site (owner, 2026-12-09). */
+import { describe, expect, it } from 'vitest';
+import { preferredLanguage, stepFor } from '../lib/addresses';
+
+describe('addresses on yuhshi.com', () => {
+  it('keeps one style: lower case, no trailing slash, no tracking tags', () => {
+    expect(stepFor('/en/Glint/M4X8WDZK/', '')).toEqual({ redirect: '/en/glint/m4x8wdzk', status: 301 });
+    expect(stepFor('/en/glint/m4x8wdzk', '?utm_source=x&lang=fr')).toEqual({ redirect: '/en/glint/m4x8wdzk?lang=fr', status: 301 });
+  });
+  it('opens a link without a language in the reader’s language', () => {
+    expect(stepFor('/glint/m4x8wdzk', '', 'en')).toEqual({ redirect: '/en/glint/m4x8wdzk', status: 302 });
+    expect(stepFor('/@ama.mensah', '', 'en')).toEqual({ redirect: '/en/@ama.mensah', status: 302 });
+    expect(preferredLanguage('fr-FR,fr;q=0.9,en;q=0.8')).toBe('en');
+  });
+  it('reads items by their code and people by their username; other pages pass', () => {
+    expect(stepFor('/en/market/lagos-cookbook-x3ad6pqe', '')).toEqual({ item: { kind: 'market', code: 'x3ad6pqe', name: 'lagos-cookbook', lang: 'en' } });
+    expect(stepFor('/en/@ama.mensah', '')).toEqual({ person: { username: 'ama.mensah', lang: 'en' } });
+    expect(stepFor('/en/facts', '')).toBeNull();
+    expect(stepFor('/_next/static/x.js', '')).toBeNull();
+  });
+});

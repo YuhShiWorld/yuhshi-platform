@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -8,7 +8,7 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
-import { brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Card, Check, Choice, GlassButton, handleText, Icon, OnVideo, PersonName, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type Handle } from './watch-tools';
@@ -35,6 +35,8 @@ import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../co
 import { TopicPicker } from '../components/Topics';
 import { UndoBar, useUndo } from '../components/Undo';
 import { BulkEdit, MineWords } from './MineEdit';
+import { ExceptButton } from '../components/Except';
+import { MentionText } from '../components/Mentions';
 import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
 import { hashtagsIn } from '@yuhshi/registers/topics';
@@ -79,13 +81,18 @@ export type Item = {
   still?: { bytes: number } | null;
   /** Your own videos only: private totals, each from 5 (owner, 2026-12-08). Others never receive them. */
   totals?: { reactions: number | null; comments: number | null; shares: number | null; saves: number | null };
+  /** @mentions in the title and description that open someone for this viewer (owner, 2026-12-09). */
+  links?: Record<string, string>;
+  /** Its public address on yuhshi.com. */
+  code?: string;
+  link?: string;
   /** YuhTopic and hashtags (owner, 2026-12-09). */
   topic?: string | null;
   hashtags?: string[];
   /** The creator's own translations of the title and description, per language. */
   translations?: Record<string, { title: string | null; description: string | null; by: 'creator' }>;
 };
-type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
+type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
 const FORMATS: Format[] = ['glints', 'yarns'];
 const REACTIONS = video.reactions.kinds as readonly string[];
@@ -100,7 +107,8 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
   return c?.displayName ?? c?.username ?? fallback;
 }
 
-const REACTION_ICONS: Record<string, IconName> = { 'learned-something': 'learn', 'made-me-smile': 'sunrise', 'want-to-visit': 'map', beautiful: 'sky', 'thank-you': 'stamp' };
+// Reactions (owner, 2026-12-09): 18 from the register, each with its own icon; quick picks first, More reactions grouped.
+const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
 type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | null;
 
 type Side = 'drops' | 'glints';
@@ -144,7 +152,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
       const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}`);
       if (latest.current !== mine) return;
       if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
-      update({ busy: false, set: r.data.set, at: 0 });
+      update({ busy: false, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
     },
     [session, update, w],
   );
@@ -473,6 +481,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome
   const [keeping, setKeeping] = useState(item.mine?.keepingUp ?? false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [hiddenNote, setHiddenNote] = useState<string | null>(null);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
   const [stamp, setStamp] = useState<string | null>(null);
   const [handle, setHandle] = useState<Handle | null>(null);
   const [tools, setTools] = useState<'controls' | 'locked' | null>(null);
@@ -765,7 +774,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome
                   {item.country ? <Chip text={w.country(item.country)} tint /> : null}
                 </View>
                 {item.title ? <Text variant="body.primary" color={cinema.ink}>{item.title}</Text> : null}
-                {item.description ? <Text variant="body.secondary" color={cinema.inkSoft}>{item.description}</Text> : null}
+                {item.description ? <MentionText variant="body.secondary" color={cinema.inkSoft} text={item.description} links={item.links} testID="video-description" /> : null}
               </View>
               </ScrollView>
               {railBox}
@@ -807,11 +816,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome
 
       {sheet === 'react' ? (
         <BottomSheet title={w.t('video.reactTitle')} onClose={() => setSheet(null)} testID="sheet-react">
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">
-            {REACTIONS.map((k) => (
-              <ReactionTile key={k} kind={k} on={reaction === k} onPress={() => react(k)} />
-            ))}
-          </View>
+          <ReactionPicker chosen={reaction} onPick={react} />
           <Text variant="meta.footnote" tone="secondary">{w.t('video.reactPrivate', { name: who })}</Text>
         </BottomSheet>
       ) : null}
@@ -836,6 +841,25 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, top, onChrome
           </View>
           {captionMode !== 'none' ? <Row icon="captions" title={prefs.captions ? w.t('viewer.captionsOff') : w.t('viewer.captionsOn')} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" /> : null}
           <DownloadButton item={item} who={who} />
+          {item.link ? (
+            // Its yuhshi.com address (never app.yuhshi.com): copied on the web, the phone's share sheet on phones.
+            <Row
+              icon="share"
+              title={linkNote ?? w.t('links.copy')}
+              detail={item.link.replace(/^https:\/\//, '')}
+              onPress={async () => {
+                try {
+                  if (Platform.OS === 'web') {
+                    await navigator.clipboard.writeText(item.link!);
+                    setLinkNote(w.t('links.copied'));
+                  } else await Share.share({ message: item.link! });
+                } catch {
+                  setLinkNote(w.t('links.cantCopy'));
+                }
+              }}
+              testID="video-copy-link"
+            />
+          ) : null}
           <Row
             icon="hide"
             title={w.t('video.notThis')}
@@ -991,12 +1015,81 @@ function StillImage({ id }: { id: string }) {
   );
 }
 
-/** A reaction as a tile with its own colour and icon; the chosen one is marked, and tapping it again takes it back. */
+/**
+ * "How did this land?" (owner, 2026-12-09): the five quick picks, then More reactions opens the four groups. Every
+ * reaction sits in an equal-width cell with its icon at the same size and place; one column at large text.
+ */
+function ReactionPicker({ chosen, onPick }: { chosen: string | null; onPick: (k: string) => void }) {
+  const { w } = useApp();
+  const quick = video.reactions.list.filter((r) => r.quick);
+  const [more, setMore] = useState(() => Boolean(chosen && !quick.some((r) => r.id === chosen)));
+  return (
+    <View style={{ gap: space.md }}>
+      <ReactionGrid ids={quick.map((r) => r.id)} chosen={chosen} onPick={onPick} label={w.t('video.reactTitle')} />
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={more ? 'collapse' : 'expand'}
+        label={w.t(more ? 'video.fewerReactions' : 'video.moreReactions')}
+        selected={more}
+        onPress={() => setMore((m) => !m)}
+        testID="react-more"
+      />
+      {more
+        ? video.reactions.groups.map((g) => (
+            <View key={g} style={{ gap: space.xs }} testID={`react-group-${g}`}>
+              <Text variant="label.control" accessibilityRole="header">{w.t(`video.reactionGroup.${g}` as WordKey)}</Text>
+              <ReactionGrid ids={video.reactions.list.filter((r) => r.group === g && !r.quick).map((r) => r.id)} chosen={chosen} onPick={onPick} label={w.t(`video.reactionGroup.${g}` as WordKey)} />
+            </View>
+          ))
+        : null}
+    </View>
+  );
+}
+
+function ReactionGrid({ ids, chosen, onPick, label }: { ids: string[]; chosen: string | null; onPick: (k: string) => void; label: string }) {
+  const { width } = useWindowDimensions();
+  const one = PixelRatio.getFontScale() > 1.3 || width < 360;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {ids.map((k) => (
+        <View key={k} style={{ flexBasis: one ? '100%' : '47%', flexGrow: 1 }}>
+          <ReactionTile kind={k} on={chosen === k} onPress={() => onPick(k)} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One reaction: icon at a fixed size and place, the words beside it; the chosen one is filled, tapping again takes it back. */
 function ReactionTile({ kind, on, onPress }: { kind: string; on: boolean; onPress: () => void }) {
   const { w } = useApp();
-  const { colors } = useTheme();
+  const cinema = useCinema();
+  const label = w.t(`video.reaction.${kind}` as WordKey);
   return (
-    <Button size="sm" variant={on ? 'primary' : 'secondary'} selected={on} icon={REACTION_ICONS[kind] ?? 'stamp'} label={w.t(`video.reaction.${kind}` as WordKey)} onPress={onPress} testID={`react-${kind}`} accessibilityLabel={w.t(`video.reaction.${kind}` as WordKey)} />
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on }}
+      aria-checked={on}
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID={`react-${kind}`}
+      style={({ pressed }) => ({
+        minHeight: touchTarget.comfortable,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        paddingVertical: space.xs,
+        borderRadius: radius.md,
+        borderWidth: borderWidth.control,
+        borderColor: on ? brand.spirit : cinema.glassBorder,
+        backgroundColor: on ? brand.spirit : pressed ? cinema.glassStrong : cinema.glass,
+      })}
+    >
+      <Icon name={REACTION_ICONS[kind] ?? 'stamp'} size={iconSize.md} color={on ? neutral.white : cinema.ink} />
+      <Text variant="label.control" color={on ? neutral.white : cinema.ink} style={{ flexShrink: 1 }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -1167,6 +1260,7 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
   const [list, setList] = useState<Comment[] | null>(null);
+  const [links, setLinks] = useState<Record<string, string>>({});
   const [error, setError] = useState(false);
   const [words, setWords] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -1179,9 +1273,10 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
   const [, tick] = useState(0);
   const undo = useUndo(edits.words.undoSendSeconds);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ comments: Comment[] }>(`/v1/videos/${videoId}/comments`);
+    const r = await session.api.get<{ comments: Comment[]; links?: Record<string, string> }>(`/v1/videos/${videoId}/comments`);
     if (r.ok) {
       setList(r.data.comments);
+      setLinks(r.data.links ?? {});
       setLoadedAt(Date.now());
     } else setError(true);
   }, [session, videoId]);
@@ -1267,11 +1362,13 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
                   </View>
                 </View>
               ) : (
-                <Text variant="body.primary">
-                  {/* Isolated, so words in another direction never pull the Edited label across them. */}
-                  {`\u2068${c.words}\u2069`}
-                  {c.edited ? <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('edits.editedSpoken')}>{` · ${w.t('edits.edited')}`}</Text> : null}
-                </Text>
+                // Isolated, so words in another direction never pull the Edited label across them; @mentions open people.
+                <MentionText
+                  text={c.words}
+                  links={links}
+                  after={c.edited ? <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('edits.editedSpoken')}>{` · ${w.t('edits.edited')}`}</Text> : null}
+                  testID={`comment-words-text-${c.id}`}
+                />
               )}
               {c.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
@@ -1389,6 +1486,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [topic, setTopic] = useState<string | null>(prepared?.topic ?? null);
   const [tags, setTags] = useState<Tag[]>(prepared?.hashtags ?? []);
   const [visibility, setVisibility] = useState<'everyone' | 'connected' | 'only-me' | null>(null);
+  const [except, setExcept] = useState<string[]>([]);
   const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
   const [hold, setHold] = useState(false);
   const [music, setMusic] = useState(false);
@@ -1482,7 +1580,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
+      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
@@ -1593,6 +1691,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   testID="post-visibility"
                   options={(['everyone', 'connected', 'only-me'] as const).map((v) => ({ value: v, label: w.t(`video.visibility.${v}` as WordKey), hint: w.t(`video.visibility.${v}Hint` as WordKey) }))}
                 />
+                {visibility && visibility !== 'only-me' ? <ExceptButton chosen={except} onChange={setExcept} testID="post-except" /> : null}
                 {missing ? <Banner tone="error" icon="failed" message={w.t('video.chooseWho')} testID="post-visibility-missing" /> : null}
               </View>
             </Padded>
