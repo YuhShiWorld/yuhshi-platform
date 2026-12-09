@@ -7,10 +7,11 @@ import { PixelRatio, Platform as RNPlatform, Pressable, ScrollView, View, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, brand, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, cardLift, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
+import { Banner, cardLift, GlassButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { endViewerSet, useViewerPlaying } from '../viewer-bus';
+import { useUnread } from '../dots';
 
 /** Wide screens get a side rail and centred content (Navigation Framework: list and detail on big screens). */
 export const WIDE = 768;
@@ -131,6 +132,7 @@ export function TopBar({
   onSync,
   onQuickHide,
   onSearch,
+  onNotifications,
   crumbs,
   titleHidden = false,
 }: {
@@ -142,8 +144,11 @@ export function TopBar({
   onQuickHide?: (() => void) | undefined;
   /** The search circle (owner, 2026-12-03): top right of every main screen. */
   onSearch?: (() => void) | undefined;
+  /** The bell (owner, 2026-12-09): a dot when something is new, never a number. */
+  onNotifications?: (() => void) | undefined;
   crumbs?: Crumb[] | undefined;
 }) {
+  const unread = useUnread();
   const { w } = useApp();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -194,12 +199,26 @@ export function TopBar({
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, flexShrink: 0 }}>
+            {onNotifications ? <Bell unread={unread > 0} onPress={onNotifications} /> : null}
             {onSearch ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
             {onSync ? <SyncPill onPress={onSync} /> : null}
             {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
           </View>
         </View>
       )}
+    </View>
+  );
+}
+
+/** The notifications bell: a small dot when something is new (read aloud as "new"), never a count. */
+export function Bell({ unread, onPress, glass = false }: { unread: boolean; onPress: () => void; glass?: boolean }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const label = unread ? w.t('notifications.bellNew') : w.t('notifications.title');
+  return (
+    <View>
+      {glass ? <GlassButton icon="notifications" size={touchTarget.min} accessibilityLabel={label} onPress={onPress} testID="open-notifications" /> : <IconButton icon="notifications" accessibilityLabel={label} onPress={onPress} testID="open-notifications" />}
+      {unread ? <View pointerEvents="none" style={{ position: 'absolute', top: space.xs, end: space.xs, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright, borderWidth: 2, borderColor: glass ? 'transparent' : colors.background.canvas }} testID="bell-dot" /> : null}
     </View>
   );
 }

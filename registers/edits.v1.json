@@ -134,5 +134,27 @@
   "research answers",
   "accepted terms"
  ],
- "corrections": "records are corrected by a new entry, never by changing the old one"
+ "corrections": "records are corrected by a new entry, never by changing the old one",
+ "turns": {
+  "decided": "owner, 2026-12-09: \"Approved all\"",
+  "undoSendSeconds": 5,
+  "editUntilOpened": true,
+  "editMinutes": 15,
+  "maxEdits": 5,
+  "editable": [
+   "words",
+   "caption"
+  ],
+  "mediaEditable": false,
+  "afterOpened": "no edits: send another turn",
+  "removeForEveryoneHours": 24,
+  "removedLabel": "Turn removed",
+  "neverRemovable": [
+   "reported",
+   "finished-exchange"
+  ],
+  "translationFollowsEdit": true,
+  "keptForSafetyDays": 30,
+  "rule": "A YuhShi exchange turn can be edited (words and captions only) until the other person opens it, within 15 minutes and at most 5 times, with no Edited label because nobody has read it. Once opened it stays as sent. It can be removed for everyone within 24 hours, leaving \"Turn removed\", except a reported turn or a turn in a finished exchange. A copy is kept 30 days for safety review only."
+ }
 }

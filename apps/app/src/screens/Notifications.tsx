@@ -1,0 +1,170 @@
+/**
+ * Notifications (owner, 2026-12-09; registers/notifications.v1.json): replies, mentions, YuhShi turns, stamps and
+ * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with a dot
+ * and read aloud as "new". A reply opens its comments right here, so you can answer at once.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import type { PluralKey, WordKey } from '@yuhshi/i18n';
+import { notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
+import { space } from '@yuhshi/tokens';
+import { Banner, Button, Check, EmptyState, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { useApp } from '../context';
+import { AppSheet } from '../components/AppSheet';
+import { Padded, Page, Section } from '../components/Chrome';
+import { setUnread } from '../dots';
+import type { Navigate } from './Shell';
+import { Comments } from './Discover';
+
+type Person = { userId: string; displayName: string | null; username: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string }; person: Person | null };
+
+const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
+const ICONS: Record<NotificationKind, IconName> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending' };
+
+export function Notifications({ nav }: { nav: Navigate }) {
+  const { w, session, snap } = useApp();
+  const [items, setItems] = useState<Note[] | null>(null);
+  const [error, setError] = useState(false);
+  const [thread, setThread] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await session.api.get<{ items: Note[]; unread: number }>('/v1/notifications');
+    if (r.ok) {
+      setItems(r.data.items);
+      setUnread(r.data.unread);
+      setError(false);
+    } else setError(true);
+  }, [session]);
+  useEffect(() => {
+    void load();
+  }, [load, snap.outbox.waiting]);
+
+  const read = async (n: Note) => {
+    if (n.unread) {
+      setItems((list) => list?.map((x) => (x.id === n.id ? { ...x, unread: false } : x)) ?? null);
+      await session.api.post('/v1/notifications/read', { subject: n.subject });
+      void load();
+    }
+  };
+  const go = (n: Note) => {
+    void read(n);
+    if ((n.kind === 'reply' || n.kind === 'mention') && n.link.videoId) setThread(n.link.videoId);
+    else if (n.kind === 'turn') nav.open('world.yuhshi');
+    else if (n.kind === 'stamp') nav.open('world.passport');
+    else if (n.kind === 'comments-waiting') nav.open('discover.mine');
+  };
+  const unread = (items ?? []).filter((n) => n.unread).length;
+
+  return (
+    <Page testID="notifications">
+      <Section>
+        <Padded>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingTop: space.md }}>
+            <Text variant="body.secondary" tone="secondary" style={{ flexGrow: 1, flexShrink: 1 }} accessibilityLiveRegion="polite" testID="notifications-unread">
+              {unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')}
+            </Text>
+            {unread ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="check"
+                label={w.t('notifications.markAll')}
+                onPress={async () => {
+                  setItems((list) => list?.map((x) => ({ ...x, unread: false })) ?? null);
+                  setUnread(0);
+                  await session.api.post('/v1/notifications/read', { all: true });
+                }}
+                testID="notifications-read-all"
+              />
+            ) : null}
+            <Button size="sm" variant="ghost" icon="settings" label={w.t('notifications.choose')} onPress={() => nav.open('settings.notifications')} testID="notifications-settings" />
+          </View>
+        </Padded>
+        {items === null ? (
+          error ? (
+            <Padded>
+              <Banner tone="warning" icon="offline" message={w.t('notifications.needsConnection')} action={{ label: w.t('storage.retry'), onPress: () => void load() }} />
+            </Padded>
+          ) : (
+            <Skeleton shape="list" />
+          )
+        ) : items.length === 0 ? (
+          <EmptyState kind="first-use" icon="notifications" title={w.t('notifications.noneTitle')} body={w.t('notifications.noneBody')} testID="notifications-none" />
+        ) : (
+          items.map((n) => {
+            const name = n.person?.displayName ?? (n.person?.username ? `@${n.person.username}` : w.t('video.someone'));
+            const many = MANY[n.kind];
+            const title = n.others && many ? w.tn(many, n.others, { name }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
+            const when = w.date(n.at, { dateStyle: 'medium', timeStyle: 'short' });
+            return (
+              <Row
+                key={n.id}
+                icon={ICONS[n.kind]}
+                title={title}
+                detail={n.unread ? `${w.t('notifications.new')} · ${when}` : when}
+                trailing={n.unread ? <UnreadDot /> : undefined}
+                onPress={() => go(n)}
+                accessibilityHint={w.t(`notifications.open.${n.kind}` as WordKey)}
+                testID={`note-${n.id}`}
+              />
+            );
+          })
+        )}
+      </Section>
+      {thread ? (
+        <AppSheet open title={w.t('video.comments')} onClose={() => { setThread(null); void load(); }} testID="notifications-thread">
+          <Comments videoId={thread} owner={false} />
+        </AppSheet>
+      ) : null}
+    </Page>
+  );
+}
+
+function UnreadDot() {
+  const { colors } = useTheme();
+  return <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright }} testID="unread-dot" />;
+}
+
+/** Settings › Notifications: one switch per kind; never popularity, and what never comes is said plainly. */
+export function NotificationSettings() {
+  const { w, session } = useApp();
+  const [settings, setSettings] = useState<Record<string, boolean> | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    void session.api.get<{ settings: Record<string, boolean> }>('/v1/me/notification-settings').then((r) => (r.ok ? setSettings(r.data.settings) : setNote(w.t('notifications.needsConnection'))));
+  }, [session, w]);
+  const change = async (k: string, on: boolean) => {
+    setSettings((s) => (s ? { ...s, [k]: on } : s));
+    const r = await session.api.post<{ settings: Record<string, boolean> }>('/v1/me/notification-settings', { [k]: on });
+    if (r.ok) {
+      setSettings(r.data.settings);
+      setNote(w.t('edits.saved'));
+    } else {
+      setSettings((s) => (s ? { ...s, [k]: !on } : s));
+      setNote(r.kind === 'offline' ? w.t('notifications.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    }
+  };
+  return (
+    <Page testID="notification-settings">
+      <Section>
+        <Padded>
+          <Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.md }}>{w.t('notifications.settingsIntro')}</Text>
+        </Padded>
+        {settings === null ? (
+          note ? <Padded><Banner tone="warning" icon="offline" message={note} /></Padded> : <Skeleton shape="list" />
+        ) : (
+          N.kinds.map((k) => (
+            <Check key={k.id} label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />
+          ))
+        )}
+        <Padded>
+          <View style={{ gap: space.xs, paddingVertical: space.md }}>
+            <Text variant="meta.footnote" tone="secondary">{w.t('notifications.never')}</Text>
+            <Text variant="meta.footnote" tone="secondary">{w.t('notifications.pushLater')}</Text>
+            {note && settings ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+          </View>
+        </Padded>
+      </Section>
+    </Page>
+  );
+}

@@ -6,7 +6,8 @@ import { countryPack, exchanges } from '@yuhshi/registers';
 import { topicName } from '@yuhshi/registers/topics';
 import { requireSession, requireUser } from '../auth';
 import { requireConfirmed } from '../sign-in';
-import { edits as EDITS, nextChange } from '@yuhshi/registers/edits';
+import { canEditTurn, canRemoveTurn, edits as EDITS, nextChange } from '@yuhshi/registers/edits';
+import { notify } from './notifications';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
@@ -244,6 +245,9 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       // Sign language (L4 any mode): a video turn the person marks as signed.
       !!video && payload.signed === true,
     ]);
+    // The other person hears about the new turn (their notification settings decide).
+    const them = role === 'asker' ? x.partner_id : x.asker_id;
+    if (them) await notify(tx, { userId: them, kind: 'turn', subject: x.id, actorId: userId, link: { exchangeId: x.id }, now });
     if (done.length + 1 >= ORDER.length) await complete(ctx, tx, x, now);
     else await tx.query('UPDATE exchanges SET due_at = $2 WHERE id = $1', [x.id, new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
     return { payload: { step } };
@@ -271,6 +275,15 @@ export async function pausedForReview(db: Db, userId: string): Promise<boolean> 
   return p.length > 0;
 }
 
+/** A turn can't be removed once the other person has reported this YuhShi or its writer: the report keeps its evidence. */
+async function turnsReported(db: Db, exchangeId: string, writerId: string): Promise<boolean> {
+  return (await db.query('SELECT 1 FROM reports WHERE target_id = $2 AND (subject_id = $1 OR subject_id = $2) LIMIT 1', [exchangeId, writerId])).length > 0;
+}
+
+async function turnFor(db: Db, exchangeId: string, userId: string, step: string) {
+  return (await db.query<{ words: string | null; created_at: string | Date; edits: number; opened_at: string | Date | null; removed_at: string | Date | null }>('SELECT words, created_at, edits, opened_at, removed_at FROM exchange_turns WHERE exchange_id = $1 AND user_id = $2 AND step = $3', [exchangeId, userId, step]))[0] ?? null;
+}
+
 async function exchangeFor(db: Db, id: string): Promise<Row | null> {
   if (!isId(id, 'exchange')) return null;
   const r = (await db.query<Row>('SELECT * FROM exchanges WHERE id = $1', [id]))[0];
@@ -293,6 +306,7 @@ async function complete(ctx: AppContext, tx: Tx, x: Row, now: Date) {
       [person, country, exchanges.stamps.kind, x.id, now.toISOString()],
     );
     if (added.length) {
+      await notify(tx, { userId: person, kind: 'stamp', subject: `${x.id}:${country}`, actorId: null, link: { exchangeId: x.id, country }, now });
       await appendToStream(tx, person, { id: newId('event', now.getTime()), type: 'stamp.awarded', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: person, payload: { country, kind: exchanges.stamps.kind } });
     }
   }
@@ -399,8 +413,8 @@ export function exchangesModule(ctx: AppContext) {
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
         const turns = blocked
           ? []
-          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean; video_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null }>(
-              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; edits: number; opened_at: string | Date | null; removed_at: string | Date | null; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean; video_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null }>(
+              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.edits, t.opened_at, t.removed_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
                       t.video_id, v.status AS video_status, v.seconds, v.width, v.height, t.signed, v.loudness AS video_loudness, a.loudness AS voice_loudness
                  FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id LEFT JOIN media_items v ON v.id = t.video_id LEFT JOIN media_items a ON a.id = t.media_id
                 WHERE t.exchange_id = $1 ORDER BY t.created_at`,
@@ -414,6 +428,7 @@ export function exchangesModule(ctx: AppContext) {
             : role === 'asker'
               ? !has('asker', 'share') ? 'share' : has('partner', 'share') ? 'try' : null
               : has('asker', 'share') ? (!has('partner', 'try') ? 'try' : 'share') : null;
+        const reportedHere = otherId ? await turnsReported(ctx.db, x.id, userId) : false;
         const yes = otherId ? (await ctx.db.query<{ user_id: string }>('SELECT user_id FROM keep_in_touch WHERE (user_id = $1 AND other_id = $2) OR (user_id = $2 AND other_id = $1)', [userId, otherId])).map((k) => k.user_id) : [];
         out.push({
           id: x.id,
@@ -432,6 +447,17 @@ export function exchangesModule(ctx: AppContext) {
           turns: turns.map((t) => ({
             by: t.user_id === userId ? 'me' : 'them',
             step: t.step,
+            // Exchange-turn rules (owner, 2026-12-09): your own turn's edit time while unopened, whether it can still be
+            // removed, and "Turn removed" for both people.
+            removed: !!t.removed_at,
+            ...(t.user_id === userId && !t.removed_at
+              ? (() => {
+                  const now = ctx.now();
+                  const e = canEditTurn({ sentAt: iso(t.created_at)!, openedAt: t.opened_at ? iso(t.opened_at) : null, edits: t.edits, at: now });
+                  const r = canRemoveTurn({ sentAt: iso(t.created_at)!, at: now, reported: reportedHere, finished: x.status === 'completed' });
+                  return { opened: !!t.opened_at, editSeconds: e.ok ? Math.max(0, Math.ceil((new Date(t.created_at).getTime() + EDITS.turns.editMinutes * 60_000 - now.getTime()) / 1000)) : 0, editsLeft: Math.max(0, EDITS.turns.maxEdits - t.edits), removable: r.ok };
+                })()
+              : {}),
             words: t.words,
             card: t.card,
             at: iso(t.created_at),
@@ -451,6 +477,59 @@ export function exchangesModule(ctx: AppContext) {
         });
       }
       return reply.send({ ok: true, exchanges: out });
+    });
+
+    // Opening a YuhShi marks the other person's turns as opened: from then on they stay as sent (owner, 2026-12-09).
+    app.post<{ Params: { id: string } }>('/v1/exchanges/:id/opened', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const x = await exchangeFor(ctx.db, req.params.id);
+      if (!x || (x.asker_id !== userId && x.partner_id !== userId)) return fail(reply, 'notFound', 'This YuhShi isn’t available.');
+      const now = ctx.now().toISOString();
+      await ctx.db.query('UPDATE exchange_turns SET opened_at = $3 WHERE exchange_id = $1 AND user_id <> $2 AND opened_at IS NULL', [x.id, userId, now]);
+      await ctx.db.query("UPDATE notifications SET read_at = $3 WHERE user_id = $1 AND kind = 'turn' AND subject = $2 AND read_at IS NULL", [userId, x.id, now]);
+      return reply.send({ ok: true });
+    });
+
+    // Your own turn: edit its words until the other person opens it, or remove it for everyone within 24 hours.
+    app.post<{ Params: { id: string; step: string }; Body: { action?: unknown; words?: unknown } }>('/v1/exchanges/:id/turns/:step', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const x = await exchangeFor(ctx.db, req.params.id);
+      if (!x || (x.asker_id !== userId && x.partner_id !== userId)) return fail(reply, 'notFound', 'This YuhShi isn’t available.');
+      const t = await turnFor(ctx.db, x.id, userId, req.params.step);
+      if (!t || t.removed_at) return fail(reply, 'notFound', 'This turn isn’t available.');
+      const now = ctx.now();
+      const keep = (tx: Db) => tx.query('INSERT INTO word_versions (id, kind, subject_id, owner_id, words, saved_at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('event', now.getTime()), 'turn', `${x.id}:${req.params.step}`, userId, JSON.stringify({ words: t.words }), now.toISOString()]);
+      if (req.body?.action === 'edit') {
+        const ok = canEditTurn({ sentAt: iso(t.created_at)!, openedAt: t.opened_at ? iso(t.opened_at) : null, edits: t.edits, at: now });
+        if (!ok.ok) {
+          const why = { opened: 'They have opened it, so it stays as sent. You can send another turn.', window: `Turns can be edited for ${EDITS.turns.editMinutes} minutes, until the other person opens them.`, limit: `A turn can be edited ${EDITS.turns.maxEdits} times.` }[ok.reason];
+          return fail(reply, 'forbidden', why, { field: 'words' });
+        }
+        const words = typeof req.body.words === 'string' ? req.body.words.trim() : '';
+        if (!words) return fail(reply, 'invalid', 'Write something first, or remove the turn.', { field: 'words' });
+        if (words.length > exchanges.turns.textMaxChars) return fail(reply, 'invalid', `Keep it under ${exchanges.turns.textMaxChars} characters.`, { field: 'words' });
+        await ctx.db.transaction(async (tx) => {
+          await keep(tx);
+          await tx.query('UPDATE exchange_turns SET words = $4, edits = edits + 1, edited_at = $5 WHERE exchange_id = $1 AND user_id = $2 AND step = $3', [x.id, userId, req.params.step, words, now.toISOString()]);
+        });
+        return reply.send({ ok: true, editsLeft: ok.left });
+      }
+      if (req.body?.action === 'remove') {
+        const ok = canRemoveTurn({ sentAt: iso(t.created_at)!, at: now, reported: await turnsReported(ctx.db, x.id, userId), finished: x.status === 'completed' });
+        if (!ok.ok) {
+          const why = { late: `Turns can be removed for ${EDITS.turns.removeForEveryoneHours} hours after sending.`, reported: 'This turn is part of a report, so it stays while the report is looked at.', finished: 'This YuhShi is finished, so its turns stay as they are.' }[ok.reason];
+          return fail(reply, 'forbidden', why);
+        }
+        await ctx.db.transaction(async (tx) => {
+          // The words are kept 30 days for safety review only; both people see "Turn removed". The step still counts.
+          await keep(tx);
+          await tx.query('UPDATE exchange_turns SET words = NULL, card = NULL, photo_id = NULL, media_id = NULL, video_id = NULL, removed_at = $4 WHERE exchange_id = $1 AND user_id = $2 AND step = $3', [x.id, userId, req.params.step, now.toISOString()]);
+        });
+        return reply.send({ ok: true });
+      }
+      return fail(reply, 'invalid', 'Choose edit or remove.', { field: 'action' });
     });
 
     app.get('/v1/passport', async (req, reply) => {

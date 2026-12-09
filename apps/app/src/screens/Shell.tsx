@@ -37,6 +37,8 @@ const PostVideo = lazy(() => import('./Discover').then((m) => ({ default: m.Post
 const MyVideos = lazy(() => import('./Discover').then((m) => ({ default: m.MyVideos })));
 const VideoSettings = lazy(() => import('./Discover').then((m) => ({ default: m.VideoSettings })));
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })));
+const Notifications = lazy(() => import('./Notifications').then((m) => ({ default: m.Notifications })));
+const NotificationSettings = lazy(() => import('./Notifications').then((m) => ({ default: m.NotificationSettings })));
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));
 const SafetyHub = lazy(() => import('./Safety').then((m) => ({ default: m.Safety })));
@@ -83,6 +85,8 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.display': 'settings.appearance',
   'settings.security': 'settings.security',
   'settings.storage': 'settings.storage',
+  notifications: 'notifications.title',
+  'settings.notifications': 'notifications.settingsTitle',
   'settings.safety': 'safety.title',
   'settings.safety.report': 'safety.report',
   'settings.safety.blocked': 'safety.blocked',
@@ -127,6 +131,10 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Profile nav={nav} />;
     case 'settings':
       return <Settings nav={nav} />;
+    case 'notifications':
+      return <Notifications nav={nav} />;
+    case 'settings.notifications':
+      return <NotificationSettings />;
     case 'settings.language':
       return (
         <Page testID="screen-settings.language">
@@ -321,6 +329,7 @@ export function Shell() {
           onSync={() => nav.open('settings.storage')}
           onQuickHide={() => setHidden(true)}
           onSearch={() => setJumping(true)}
+          onNotifications={id === 'notifications' ? undefined : () => nav.open('notifications')}
           crumbs={stack.map((sid, i) => ({
             label: w.t(TITLE_KEYS[sid]!),
             ...(i < stack.length - 1

@@ -1,5 +1,6 @@
 import { Row, handleText } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useUnread } from '../dots';
 import { useMyPicture } from '../picture-state';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { SafeReminder } from '../components/SafeReminder';
@@ -9,6 +10,7 @@ import type { Navigate } from './Shell';
 export function Profile({ nav }: { nav: Navigate }) {
   const { w, snap, prefs } = useApp();
   const me = snap.me;
+  const unread = useUnread();
   const { pic } = useMyPicture();
   return (
     <Page testID="profile">
@@ -23,6 +25,7 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="edit" title={w.t('profile.usernameRow')} detail={me?.username ? handleText(me.username) : w.t('profile.noUsername')} onPress={() => nav.open('profile.username')} testID="open-username" />
         {/* Light or dark is one tap from Profile (owner 2026-12-03: "I cannot find where to switch"). */}
         {/* Your videos, now that Watch is the viewer itself (owner, 2026-12-03). */}
+        <Row icon="notifications" title={w.t('notifications.title')} detail={unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')} onPress={() => nav.open('notifications')} testID="open-notifications-row" />
         <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
         <Row icon="hue" title={w.t('settings.appearance')} detail={w.t(({ system: 'display.themeSystem', light: 'display.themeLight', dark: 'display.themeDark' } as const)[prefs.theme])} onPress={() => nav.open('settings.display')} testID="open-appearance" />
         <Row icon="settings" title={w.t('profile.settings')} detail={w.t('profile.settingsHint')} onPress={() => nav.open('settings')} testID="open-settings" />

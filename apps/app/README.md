@@ -358,3 +358,18 @@ Checked in `checks/l20.py` (editor-*, video-editor-*, discover-comment-edit, dis
 | Deep, hard-to-follow nesting | Screen reader and large-text users | One level only; Reply, View replies and Hide replies are real buttons with full spoken names |
 
 Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply) at every width, light and dark, Arabic and 200% text; tests in `packages/registers/test/replies.test.ts` and `apps/api/test/edits.test.ts`.
+
+## Safety risk assessment (S1): notifications and the YuhShi turn rules (owner, 2026-12-09)
+
+- **What changed:** a bell (a dot when something is new, never a number) at the top of the main screens and on Discover, a Notifications row on Profile and a Profile dot. Notifications lists replies, mentions, YuhShi turns, stamps and comments waiting for you, one row per thing ("Ana Souza and 2 others replied"); a reply opens its comments right there. Settings › Notification Settings has one switch per kind and says plainly what never comes. In a YuhShi: Undo send for 5 seconds (Undo puts everything back), "Not opened by … yet" under your turn with Edit (countdown) until they open it, "Opened by …. It stays as sent." after, Remove for everyone within 24 hours with a confirm, and "Turn removed" for both. Undo send on comments now also puts the words back.
+- **Data:** notifications keep who caused them and what they're about, 90 days, then deleted; your switches; when the other person opened your turn.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Notifications that push popularity or compulsive checking | Everyone | No likes, views or keep-up counts; a dot, never a number; no marketing; each kind can be switched off |
+| Someone blocked still reaching you through notifications | Members | Blocked either way never notifies, and a block deletes what they caused |
+| A turn rewritten after the other person answered | Exchange partners | Editing stops the moment they open it; only words, never the photo, voice or video |
+| Removing a turn to hide abuse | Exchange partners | Not once reported or after the YuhShi ends; the words are kept 30 days for safety review |
+| Being told a turn was edited in a way that shames | Members | No Edited label: nobody had read it |
+
+Checked in `checks/l20.py` (notifications, notifications-empty, notifications-thread, notification-settings, yuhshi-turn-fix, yuhshi-turn-remove) at every width, light and dark, Arabic and 200% text; tests in `packages/registers/test/notifications.test.ts`, `apps/api/test/exchanges.test.ts` and `apps/api/test/edits.test.ts`.

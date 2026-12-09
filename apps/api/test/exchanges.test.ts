@@ -342,3 +342,46 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     expect((await mine(ama.sessionToken))[0]).toMatchObject({ country: 'IN', topic: 'Street Food', cameraOff: true, partner: { country: 'IN' } });
   });
 });
+
+describe('exchange-turn rules and notifications (owner, 2026-12-09)', () => {
+  it('edits a turn until it is opened, removes it for everyone within 24 hours, and never once finished', async () => {
+    const { ama, ana, a } = await paired();
+    expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Ẹ káàárọ means good morning.' })).toMatchObject({ state: 'delivered' });
+    const turn = (token: string, step: string, body: Record<string, unknown>) => app.inject({ method: 'POST', url: `/v1/exchanges/${a}/turns/${step}`, headers: auth(token), payload: body });
+    // Not opened yet: the words can be fixed, with no label, and Ana sees the fixed words.
+    expect((await turn(ama.sessionToken, 'share', { action: 'edit', words: 'Ẹ káàárọ̀ means good morning.' })).json()).toMatchObject({ ok: true, editsLeft: 4 });
+    expect((await mine(ama.sessionToken))[0]?.turns[0]).toMatchObject({ words: 'Ẹ káàárọ̀ means good morning.', opened: false, removable: true });
+    // Ana gets a notification for the new turn; opening the YuhShi reads it and fixes the turn as sent.
+    const n = (await app.inject({ url: '/v1/notifications', headers: auth(ana.sessionToken) })).json();
+    expect(n).toMatchObject({ unread: 1, items: [{ kind: 'turn', subject: a, link: { exchangeId: a } }] });
+    expect((await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/opened`, headers: auth(ana.sessionToken) })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/v1/notifications', headers: auth(ana.sessionToken) })).json().unread).toBe(0);
+    expect((await turn(ama.sessionToken, 'share', { action: 'edit', words: 'Changed' })).json().message).toContain('opened');
+    // Only the writer, and only their own step.
+    expect((await turn(ana.sessionToken, 'share', { action: 'remove' })).statusCode).toBe(404);
+    // Removed for everyone within 24 hours: both see "Turn removed", and the step still counts.
+    expect((await turn(ama.sessionToken, 'share', { action: 'remove' })).statusCode).toBe(200);
+    expect((await mine(ana.sessionToken))[0]).toMatchObject({ next: 'try', turns: [{ by: 'them', removed: true, words: null }] });
+    const kept = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM word_versions WHERE kind = 'turn'");
+    expect(kept[0]!.n).toBe(2);
+    // Finish the exchange: a stamp notification each, and turns can no longer be removed.
+    await op(ana.sessionToken, 'exchange.turn', a, { step: 'try', words: 'Ẹ káàárọ̀!' });
+    await op(ana.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Bom dia is ours.' });
+    await op(ama.sessionToken, 'exchange.turn', a, { step: 'try', words: 'Bom dia!' });
+    expect((await turn(ama.sessionToken, 'try', { action: 'remove' })).json().message).toContain('finished');
+    const stamps = (await app.inject({ url: '/v1/notifications', headers: auth(ama.sessionToken) })).json().items.map((i: { kind: string }) => i.kind);
+    expect(stamps).toContain('stamp');
+  });
+
+  it('respects each person’s notification settings and a block clears what the blocked person caused', async () => {
+    const { ama, ana, a } = await paired();
+    expect((await app.inject({ method: 'POST', url: '/v1/me/notification-settings', headers: auth(ana.sessionToken), payload: { turn: false } })).json().settings).toMatchObject({ turn: false, reply: true });
+    await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Hello' });
+    expect((await app.inject({ url: '/v1/notifications', headers: auth(ana.sessionToken) })).json().items).toEqual([]);
+    await app.inject({ method: 'POST', url: '/v1/me/notification-settings', headers: auth(ana.sessionToken), payload: { turn: true } });
+    await op(ana.sessionToken, 'exchange.turn', a, { step: 'try', words: 'Hello!' });
+    expect((await app.inject({ url: '/v1/notifications', headers: auth(ama.sessionToken) })).json().items).toHaveLength(1);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.userId, ana.userId, clock.toISOString()]);
+    expect((await app.inject({ url: '/v1/notifications', headers: auth(ama.sessionToken) })).json().items).toEqual([]);
+  });
+});

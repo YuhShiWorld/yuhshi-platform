@@ -12,6 +12,8 @@ import { PREVIEW } from '../settings';
 import { TabHome } from './TabHome';
 import { SafeReminder } from '../components/SafeReminder';
 import type { Level } from '../even-volume';
+import { edits } from '@yuhshi/registers/edits';
+import { UndoBar, useUndo } from '../components/Undo';
 import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
 
@@ -20,7 +22,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -250,19 +252,64 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const who = nameOf(x.partner);
   const where = x.partner?.country ? w.country(x.partner.country) : '';
   const op = (type: string, payload: Record<string, unknown> = {}) => session.queue(type, x.id, payload, 'essential');
+  // Exchange-turn rules (owner, 2026-12-09): Undo send for 5 seconds; your turn's words can be fixed until they open
+  // it; removed for everyone within 24 hours; what you changed shows here at once.
+  const undo = useUndo(edits.turns.undoSendSeconds);
+  const [changed, setChanged] = useState<Record<string, { words?: string; removed?: boolean; editsLeft?: number }>>({});
+  const [fixing, setFixing] = useState<{ step: string; words: string } | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [turnNote, setTurnNote] = useState<string | null>(null);
+  const [loadedAt] = useState(() => Date.now());
+  const [, tick] = useState(0);
+  const theirs = x.turns.filter((t) => t.by === 'them').length;
+  // Seeing their turns here opens them: from then on those turns stay as sent.
+  useEffect(() => {
+    if (theirs > 0 && (x.status === 'active' || x.status === 'completed')) void session.api.post(`/v1/exchanges/${x.id}/opened`);
+  }, [theirs, x.id, x.status, session]);
+  const editLive = x.turns.some((t) => t.by === 'me' && (t.editSeconds ?? 0) > 0);
+  useEffect(() => {
+    if (!editLive) return;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [editLive]);
+  const leftOf = (t: Turn) => Math.max(0, (t.editSeconds ?? 0) - Math.floor((Date.now() - loadedAt) / 1000));
+  async function turnAction(step: string, body: { action: 'edit'; words: string } | { action: 'remove' }) {
+    const r = await session.api.post<{ editsLeft?: number }>(`/v1/exchanges/${x.id}/turns/${step}`, body);
+    if (!r.ok) return setTurnNote(r.kind === 'offline' ? w.t('yuhshi.offline') : (r.message ?? w.t('common.somethingWrong')));
+    setChanged((c) => ({ ...c, [step]: body.action === 'edit' ? { words: body.words, editsLeft: r.data.editsLeft } : { removed: true } }));
+    setTurnNote(w.t(body.action === 'edit' ? 'edits.saved' : 'turns.removedYou'));
+    setFixing(null);
+    setRemoving(null);
+  }
 
-  async function send(step: 'share' | 'try') {
+  function send(step: 'share' | 'try') {
     if (!words.trim() && !card && !photo && !voice && !video) return setProblem(w.t('yuhshi.sendFirst'));
     setProblem(null);
-    if (await op('exchange.turn', { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed, saveOk } : {}) })) {
-      setSent(step);
-      setWords('');
-      setCard(null);
-      setPhoto(null);
-      setVoice(null);
-      setVideo(null);
-      setSigned(false);
-    }
+    const payload = { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed, saveOk } : {}) };
+    const keep = { words, card, photo, voice, video, signed };
+    setSent(step);
+    setWords('');
+    setCard(null);
+    setPhoto(null);
+    setVoice(null);
+    setVideo(null);
+    setSigned(false);
+    // Undo send: the turn waits 5 seconds on this phone; Undo puts everything back in the box.
+    undo.offer(
+      w.t('undo.sending'),
+      async () => {
+        if (!(await op('exchange.turn', payload))) setSent(null);
+      },
+      () => {
+        setSent(null);
+        setWords(keep.words);
+        setCard(keep.card);
+        setPhoto(keep.photo);
+        setVoice(keep.voice);
+        setVideo(keep.video);
+        setSigned(keep.signed);
+      },
+    );
   }
 
   const title =
@@ -283,12 +330,34 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         <Text variant="body.secondary" tone="secondary">
           {[w.t(`yuhshi.length.${x.length}` as WordKey), promptWords, x.status === 'active' || x.status === 'asked' ? w.t('yuhshi.answerBy', { date: w.date(x.dueAt) }) : null].filter(Boolean).join(' · ')}
         </Text>
-        {x.turns.map((t, i) => (
-          <View key={i} style={{ gap: space.xxs }}>
-            <Text variant="label.control" tone="secondary">
-              {`${t.by === 'me' ? w.t('yuhshi.you') : who} ${w.t(`yuhshi.step.${t.step}` as WordKey)}`}
-            </Text>
-            {t.words ? <Text variant="body.primary">{t.words}</Text> : null}
+        {x.turns.map((t0, i) => {
+          const c = changed[t0.step] && t0.by === 'me' ? changed[t0.step]! : {};
+          const t: Turn = { ...t0, ...(c.words !== undefined ? { words: c.words } : {}), ...(c.removed ? { removed: true } : {}), ...(c.editsLeft !== undefined ? { editsLeft: c.editsLeft } : {}) };
+          const label = `${t.by === 'me' ? w.t('yuhshi.you') : who} ${w.t(`yuhshi.step.${t.step}` as WordKey)}`;
+          if (t.removed) {
+            return (
+              <View key={i} style={{ gap: space.xxs }} testID={`turn-${x.id}-${t.by}-${t.step}`}>
+                <Text variant="label.control" tone="secondary">{label}</Text>
+                <Text variant="body.secondary" tone="secondary">{w.t('turns.removed')}</Text>
+              </View>
+            );
+          }
+          const left = t.by === 'me' && !t.opened ? leftOf(t) : 0;
+          const canFix = left > 0 && (t.editsLeft ?? 0) > 0 && Boolean(t.words);
+          return (
+          <View key={i} style={{ gap: space.xxs }} testID={`turn-${x.id}-${t.by}-${t.step}`}>
+            <Text variant="label.control" tone="secondary">{label}</Text>
+            {fixing?.step === t.step && t.by === 'me' ? (
+              <View style={{ gap: space.sm }}>
+                <TextField label={w.t('turns.fix')} hint={w.t('turns.fixHint', { time: clockOf(left), name: who })} value={fixing.words} onChangeText={(v) => setFixing({ step: t.step, words: v })} multiline maxLength={exchanges.turns.textMaxChars} autoFocus testID={`turn-fix-words-${x.id}-${t.step}`} />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                  <Button size="sm" label={w.t('edits.save')} disabled={!fixing.words.trim()} onPress={() => void turnAction(t.step, { action: 'edit', words: fixing.words.trim() })} testID={`turn-fix-save-${x.id}-${t.step}`} />
+                  <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setFixing(null)} />
+                </View>
+              </View>
+            ) : t.words ? (
+              <Text variant="body.primary">{t.words}</Text>
+            ) : null}
             {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
             {t.photo ? (
               <TurnPhoto
@@ -321,8 +390,32 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 codes={(x.role === 'asker' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
               />
             ) : null}
+            {t.by === 'me' ? (
+              <View style={{ gap: space.xs }}>
+                <Text variant="meta.footnote" tone="secondary" testID={`turn-state-${x.id}-${t.step}`}>{t.opened ? w.t('turns.opened', { name: who }) : w.t('turns.notOpened', { name: who })}</Text>
+                {removing === t.step ? (
+                  <View style={{ gap: space.sm }}>
+                    <Text variant="body.primary">{w.t('turns.removeSure', { name: who })}</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                      <Button size="sm" variant="destructive" label={w.t('turns.remove')} onPress={() => void turnAction(t.step, { action: 'remove' })} testID={`turn-remove-yes-${x.id}-${t.step}`} />
+                      <Button size="sm" variant="secondary" label={w.t('common.cancel')} onPress={() => setRemoving(null)} />
+                    </View>
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                    {canFix && fixing?.step !== t.step ? (
+                      <Button size="sm" variant="ghost" icon="edit" label={w.t('edits.editFor', { time: clockOf(left) })} accessibilityLabel={w.t('turns.fixSpoken', { time: clockOf(left), name: who })} onPress={() => setFixing({ step: t.step, words: t.words ?? '' })} testID={`turn-fix-${x.id}-${t.step}`} />
+                    ) : null}
+                    {t.removable ? <Button size="sm" variant="ghost" icon="delete" label={w.t('turns.remove')} onPress={() => setRemoving(t.step)} testID={`turn-remove-${x.id}-${t.step}`} /> : null}
+                  </View>
+                )}
+              </View>
+            ) : null}
           </View>
-        ))}
+          );
+        })}
+        {turnNote ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{turnNote}</Text> : null}
+        <UndoBar state={undo} testID={`turn-undo-${x.id}`} />
         {x.status === 'matching' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.lookingUntil', { date: w.date(x.dueAt) })}</Text> : null}
         {x.status === 'active' && next ? (
           <TurnComposer
@@ -626,3 +719,5 @@ function LanguagesPicker() {
     </View>
   );
 }
+
+const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;

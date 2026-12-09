@@ -913,6 +913,33 @@ export const migrations: Array<{ id: string; sql: string }> = [
       -- A removed top comment with replies stays as "Comment removed" (status 'removed', no words) so the replies are kept.
     `,
   },
+  {
+    id: '034_turns_and_notifications',
+    sql: `
+      -- YuhShi exchange turns (owner, 2026-12-09): words edited until the other person opens the turn (15 minutes,
+      -- 5 edits, no label); removed for everyone within 24 hours as "Turn removed", never once reported or finished.
+      ALTER TABLE exchange_turns ADD COLUMN edits integer NOT NULL DEFAULT 0;
+      ALTER TABLE exchange_turns ADD COLUMN edited_at timestamptz;
+      ALTER TABLE exchange_turns ADD COLUMN opened_at timestamptz;
+      ALTER TABLE exchange_turns ADD COLUMN removed_at timestamptz;
+      ALTER TABLE word_versions DROP CONSTRAINT IF EXISTS word_versions_kind_check;
+      ALTER TABLE word_versions ADD CONSTRAINT word_versions_kind_check CHECK (kind IN ('comment', 'video', 'turn'));
+      -- Notifications (registers/notifications.v1.json): about people and your own things, never popularity.
+      CREATE TABLE notifications (
+        id        text        PRIMARY KEY,
+        user_id   text        NOT NULL REFERENCES users (id),
+        kind      text        NOT NULL,
+        subject   text        NOT NULL,
+        actor_id  text        REFERENCES users (id),
+        link      jsonb       NOT NULL DEFAULT '{}',
+        at        timestamptz NOT NULL,
+        read_at   timestamptz
+      );
+      CREATE INDEX notifications_user ON notifications (user_id, at DESC);
+      -- Each person's choice per kind; a kind not listed follows the register's default.
+      ALTER TABLE users ADD COLUMN notify jsonb NOT NULL DEFAULT '{}';
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

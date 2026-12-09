@@ -220,3 +220,12 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | --- | --- |
 | Reply used to reach someone who blocked you | Refused on the server, same "not available" words as a missing comment |
 | Mention spam | Keep-up either way needed for a new @; same blocked-word and contact checks as every comment |
+
+## Safety risk assessment (S1): notifications and YuhShi turn rules (owner, 2026-12-09, `registers/notifications.v1.json`, `registers/edits.v1.json` turns)
+
+- **Server rules:** `notify()` checks the person's switch and blocks both ways before writing; kinds reply, mention, turn, stamp, comments-waiting; held comments notify only once approved; a block deletes notifications between the two; `sweepNotifications` deletes after 90 days (hourly). Turns: `POST /v1/exchanges/:id/opened` marks the other person's turns opened; `POST /v1/exchanges/:id/turns/:step` edits words (until opened, 15 minutes, 5 edits) or removes for everyone (24 hours, never once the writer or this YuhShi is reported, never after it finishes); the earlier words go to `word_versions` (kind `turn`, 30 days). A removed turn still counts as the step.
+
+| Risk | What stops it |
+| --- | --- |
+| Notification flooding | One row per thing, grouped; only five kinds, all about people |
+| Evidence removed | Reported or finished turns can't be removed; earlier words kept 30 days |

@@ -21,7 +21,8 @@ import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
-import { Padded, Page, Section } from '../components/Chrome';
+import { Bell, Padded, Page, Section } from '../components/Chrome';
+import { useUnread } from '../dots';
 import { editVideo, videoEditorAvailable } from '../create/video/host';
 import { mbPerMinute, playPlan, type Copies, type Quality } from '../video-data';
 import { secondsOf } from '../video-length';
@@ -223,6 +224,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
       onSide={chooseSide}
       onMarket={() => nav.open('discover.market')}
       onSearch={nav.search}
+      onBell={() => nav.open('notifications')}
       people={strip}
       onYourYarn={postYarn}
       onPerson={(p) => {
@@ -284,7 +286,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
  * (over a playing video on short screens or with very large text): one row, the switch beside the title and no strip,
  * so the video keeps its room; the strip is back when the set ends, and the same people are in Keep Ups.
  */
-function DiscoverTop({ side, onSide, onMarket, onSearch, people, onYourYarn, onPerson, compact = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSearch: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; me?: string | null }) {
+function DiscoverTop({ side, onSide, onMarket, onSearch, onBell, people, onYourYarn, onPerson, compact = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSearch: () => void; onBell?: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; me?: string | null }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
@@ -295,6 +297,7 @@ function DiscoverTop({ side, onSide, onMarket, onSearch, people, onYourYarn, onP
   const named = !(height < 760 || PixelRatio.getFontScale() > 1.3);
   const face: 40 | 56 = named ? 56 : 40;
   const bubble = face + RING * 2;
+  const unread = useUnread();
   const market = <GlassButton icon="market" size={touchTarget.min} accessibilityLabel={w.t('discover.market')} onPress={onMarket} testID="discover-market" />;
   const switcher = (
     <View accessibilityRole="tablist" accessibilityLabel={w.t('discover.show')} style={{ flexDirection: 'row', padding: space.xxs, gap: space.xxs, borderRadius: radius.full, backgroundColor: cinema.glass, borderWidth: 1, borderColor: cinema.glassBorder, flexShrink: 1 }} testID="discover-switch">
@@ -326,6 +329,7 @@ function DiscoverTop({ side, onSide, onMarket, onSearch, people, onYourYarn, onP
         {compact ? switcher : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: 'auto' }}>
           {smallest && !compact ? null : market}
+          {onBell ? <Bell glass unread={unread > 0} onPress={onBell} /> : null}
           <GlassButton icon="search" size={touchTarget.min} accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="viewer-search" />
         </View>
       </View>
@@ -1225,11 +1229,16 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
     if (!text) return setNote(w.t('video.writeFirst'));
     setWords('');
     const parent = replying?.id ?? null;
+    const parentWas = replying;
     setReplying(null);
     // Undo send: the comment waits 5 seconds on this phone before it goes.
     undo.offer(w.t('undo.sending'), async () => {
       const ok = await session.queue('video.commented', newId('comment'), { video: videoId, words: text, ...(parent ? { parent } : {}) }, 'essential');
       setNote(ok ? w.t('video.commentSent') : w.t('yuhshi.full'));
+    }, () => {
+      // Undo puts the words back in the box, ready to fix.
+      setWords(text);
+      if (parentWas) setReplying(parentWas);
     });
   };
   const shown = (list ?? []).filter((c) => c.id !== hidden);

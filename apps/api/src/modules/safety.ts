@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { clearBetween } from './notifications';
 import { isId, newId, type AppealFiledPayload, type BlockPayload, type DecisionAboutMe, type MyReport, type ReportFiledPayload } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { reportReason, safety, safetyOutcome } from '@yuhshi/registers';
@@ -62,6 +63,7 @@ export async function applySafetyOp(ctx: AppContext, tx: Tx, userId: string, opI
     if (other === userId) return failed(opId, "You can't block yourself.");
     if (type === 'block.added') {
       await tx.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, other, now.toISOString()]);
+      await clearBetween(tx, userId, other);
     } else {
       await tx.query('DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [userId, other]);
     }
@@ -100,6 +102,7 @@ export async function applySafetyOp(ctx: AppContext, tx: Tx, userId: string, opI
     }
     if (target && p.alsoBlock) {
       await tx.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, target, now.toISOString()]);
+      await clearBetween(tx, userId, target);
     }
     payload.userId = target ?? undefined;
     payload.subjectId = subjectId;

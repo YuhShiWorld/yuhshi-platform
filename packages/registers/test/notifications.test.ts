@@ -1,0 +1,43 @@
+/** Rule "notifications" and the exchange-turn rules (owner, 2026-12-09). */
+import { describe, expect, it } from 'vitest';
+import { canEditTurn, canRemoveTurn, edits } from '../src/edits';
+import { grouped, notifications, wants } from '../src/notifications';
+
+describe('notifications', () => {
+  it('are never about popularity', () => {
+    const ids = notifications.kinds.map((k) => k.id);
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting']);
+    expect(notifications.never).toContain('counts of likes or views');
+    expect(notifications.never).toContain('who keeps up with you');
+  });
+  it('follow the person’s own settings, then the defaults', () => {
+    expect(wants(null, 'reply')).toBe(true);
+    expect(wants({ reply: false }, 'reply')).toBe(false);
+  });
+  it('group several about one thing into one row', () => {
+    const rows = grouped([
+      { kind: 'reply', subject: 'c1', actor: 'a', at: '2026-12-09T10:00:00Z', readAt: '2026-12-09T10:01:00Z' },
+      { kind: 'reply', subject: 'c1', actor: 'b', at: '2026-12-09T11:00:00Z', readAt: null },
+      { kind: 'stamp', subject: 'BR', actor: null, at: '2026-12-09T09:00:00Z', readAt: null },
+    ]);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ actor: 'b', others: 1, unread: true });
+  });
+});
+
+describe('exchange turns', () => {
+  const sentAt = '2026-12-09T10:00:00Z';
+  it('can be edited until the other person opens them, within 15 minutes and 5 edits', () => {
+    expect(canEditTurn({ sentAt, openedAt: null, edits: 0, at: '2026-12-09T10:10:00Z' })).toEqual({ ok: true, left: 4 });
+    expect(canEditTurn({ sentAt, openedAt: '2026-12-09T10:02:00Z', edits: 0, at: '2026-12-09T10:03:00Z' })).toEqual({ ok: false, reason: 'opened' });
+    expect(canEditTurn({ sentAt, openedAt: null, edits: 0, at: '2026-12-09T10:16:00Z' })).toEqual({ ok: false, reason: 'window' });
+    expect(canEditTurn({ sentAt, openedAt: null, edits: 5, at: '2026-12-09T10:01:00Z' })).toEqual({ ok: false, reason: 'limit' });
+    expect(edits.turns.mediaEditable).toBe(false);
+  });
+  it('can be removed for everyone within 24 hours, never once reported or finished', () => {
+    expect(canRemoveTurn({ sentAt, at: '2026-12-10T09:00:00Z', reported: false, finished: false })).toEqual({ ok: true });
+    expect(canRemoveTurn({ sentAt, at: '2026-12-10T11:00:00Z', reported: false, finished: false })).toEqual({ ok: false, reason: 'late' });
+    expect(canRemoveTurn({ sentAt, at: '2026-12-09T11:00:00Z', reported: true, finished: false })).toEqual({ ok: false, reason: 'reported' });
+    expect(canRemoveTurn({ sentAt, at: '2026-12-09T11:00:00Z', reported: false, finished: true })).toEqual({ ok: false, reason: 'finished' });
+  });
+});

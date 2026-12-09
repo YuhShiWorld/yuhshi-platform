@@ -28,6 +28,7 @@
     "./market": "./src/market.ts",
     "./platforms": "./src/platforms.ts",
     "./topics": "./src/topics.ts",
-    "./edits": "./src/edits.ts"
+    "./edits": "./src/edits.ts",
+    "./notifications": "./src/notifications.ts"
   }
 }
