@@ -488,7 +488,7 @@ STATES = [
     ('create-upload-edit', '/discover', True, 'create-upload-edit'),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
     ('discover-post-except', '/discover/post', True, 'post-except'),
-    ('discover-post-missing', '/discover/post', True, 'post-missing'),
+    ('discover-post-default', '/discover/post', True, 'post-default'),
     ('discover-post-music', '/discover/post', True, 'post-music'),
     ('discover-post-captions', '/discover/post', True, 'post-captions'),
     ('discover-post-saveable', '/discover/post', True, 'post-saveable'),
@@ -1209,7 +1209,7 @@ def run():
                 if setup == 'video-end':
                     page.get_by_test_id('tab-end-set').click()
                     page.get_by_test_id('video-end').wait_for()
-                if setup in ('post-chosen', 'post-missing', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):
+                if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
@@ -1274,9 +1274,8 @@ def run():
                     page.get_by_test_id('caption-second').get_by_role('radio').nth(1).click()
                     page.get_by_test_id('caption-second-0').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
-                if setup == 'post-missing':
-                    page.get_by_test_id('post-send').click()
-                    page.get_by_test_id('post-visibility-missing').scroll_into_view_if_needed()
+                if setup == 'post-default':
+                    page.get_by_test_id('post-default-note').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-cant':
                     page.get_by_test_id('attach-xch_2').click()
