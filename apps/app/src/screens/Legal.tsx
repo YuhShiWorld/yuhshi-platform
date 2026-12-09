@@ -105,7 +105,7 @@ export function LegalNoticeForm() {
       {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'safety'} message={notice.text} testID="legal-notice" /> : null}
       <View style={{ gap: control.groupGap }}>
         <Text variant={control.label} aria-hidden>{w.t('legal.kind')}</Text>
-        <Choice
+        <Choice layout="list"
           label={w.t('legal.kind')}
           flush
           value={kind}

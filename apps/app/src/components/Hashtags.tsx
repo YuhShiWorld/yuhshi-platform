@@ -24,7 +24,7 @@ export function addTags(list: readonly Tag[], add: readonly Tag[]): Tag[] {
 /** The tag a YuhTopic adds ("Street Food" → #streetfood), remembering the topic's name for screen readers. */
 export const topicTag = (topic: string): Tag => ({ tag: hashtagOf(topic), topic: topicName(topic) });
 
-export function HashtagsField({ value, onChange, maxLength = 2000, testID = 'hashtags' }: { value: readonly Tag[]; onChange: (v: Tag[]) => void; maxLength?: number; testID?: string }) {
+export function HashtagsField({ value, onChange, maxLength = 2000, label, testID = 'hashtags' }: { value: readonly Tag[]; onChange: (v: Tag[]) => void; maxLength?: number; label?: string; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [typing, setTyping] = useState('');
@@ -40,7 +40,7 @@ export function HashtagsField({ value, onChange, maxLength = 2000, testID = 'has
   return (
     <View style={{ gap: space.sm }} testID={testID}>
       <TextField
-        label={w.t('hashtags.label')}
+        label={label ?? w.t('hashtags.label')}
         hint={w.t('hashtags.hint')}
         value={typing}
         onChangeText={(t) => take(t)}

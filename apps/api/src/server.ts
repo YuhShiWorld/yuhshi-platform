@@ -25,6 +25,7 @@ import { caseTimers, casesModule } from './modules/cases';
 import { exchangesModule, expireExchanges, pairExchanges } from './modules/exchanges';
 import { checkVideos } from './modules/videos';
 import { checkVideoPosts, postsModule } from './modules/posts';
+import { editsModule, sweepVersions } from './modules/edits';
 
 /** Scheduled work the API runs (hourly in production; tests call it directly). */
 export interface YuhshiJobs {
@@ -40,6 +41,8 @@ export interface YuhshiJobs {
   /** Video turns still Checking: frames sampled and scanned (every few seconds). */
   checkVideos(): Promise<{ checked: number; waiting: number }>;
   checkVideoPosts(): Promise<{ checked: number; waiting: number }>;
+  /** Earlier versions of words past 30 days are deleted (daily; edits register). */
+  sweepVersions(): Promise<{ removed: number }>;
 }
 
 declare module 'fastify' {
@@ -147,6 +150,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(casesModule(ctx));
   await app.register(exchangesModule(ctx));
   await app.register(postsModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx) } satisfies YuhshiJobs);
+  await app.register(editsModule(ctx));
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx) } satisfies YuhshiJobs);
   return app;
 }

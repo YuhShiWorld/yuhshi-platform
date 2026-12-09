@@ -32,6 +32,9 @@ import type { Navigate } from './Shell';
 import { requestCreate, requestWatch, setViewer, takePreparedPost, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
 import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../components/Hashtags';
 import { TopicPicker } from '../components/Topics';
+import { UndoBar, useUndo } from '../components/Undo';
+import { BulkEdit, MineWords } from './MineEdit';
+import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
 import { hashtagsIn } from '@yuhshi/registers/topics';
 import { buzz } from '../haptics';
@@ -52,7 +55,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 }
 
 type Format = 'glints' | 'yarns';
-type Creator = { userId: string; username: string | null; displayName: string | null; country: string | null };
+type Creator = { userId: string; username: string | null; displayName: string | null; country: string | null; nameScript?: string | null; changedName?: boolean; previousUsername?: string | null; pronunciation?: boolean };
 export type Item = {
   id: string;
   format: Format;
@@ -75,6 +78,11 @@ export type Item = {
   still?: { bytes: number } | null;
   /** Your own videos only: private totals, each from 5 (owner, 2026-12-08). Others never receive them. */
   totals?: { reactions: number | null; comments: number | null; shares: number | null; saves: number | null };
+  /** YuhTopic and hashtags (owner, 2026-12-09). */
+  topic?: string | null;
+  hashtags?: string[];
+  /** The creator's own translations of the title and description, per language. */
+  translations?: Record<string, { title: string | null; description: string | null; by: 'creator' }>;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up';
@@ -1142,28 +1150,75 @@ function Playing({ id, copy, label, style, autoPlay, sound = false, onBlocked, l
   return <VideoView ref={view} player={player} nativeControls={!onHandle} allowsPictureInPicture contentFit={fit} accessibilityLabel={label} testID={`video-player-${id}`} style={style} />;
 }
 
-type Comment = { id: string; words: string; status: 'shown' | 'waiting'; at: string; person: Creator | null; mine: boolean };
+type Comment = { id: string; words: string; status: 'shown' | 'waiting'; at: string; person: Creator | null; mine: boolean; edited?: boolean; editSeconds?: number; editsLeft?: number };
 
-/** Comments under a video: words stay with the video; the creator approves held ones; never a private message. */
+/**
+ * Comments under a video: words stay with the video; the creator approves held ones; never a private message. Your
+ * own comment can be edited for 15 minutes, at most 5 times (owner, 2026-12-09, editing and change rules), with the
+ * time left shown; "Edited" shows once someone had seen it. Undo send and Undo after deleting last 5 seconds; on a
+ * keyboard, ↑ in an empty box edits your last comment.
+ */
 export function Comments({ videoId, owner }: { videoId: string; owner: boolean }) {
   const { w, session, snap } = useApp();
   const [list, setList] = useState<Comment[] | null>(null);
   const [error, setError] = useState(false);
   const [words, setWords] = useState('');
   const [note, setNote] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; words: string } | null>(null);
+  const [hidden, setHidden] = useState<string | null>(null);
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
+  const [, tick] = useState(0);
+  const undo = useUndo(edits.words.undoSendSeconds);
   const load = useCallback(async () => {
     const r = await session.api.get<{ comments: Comment[] }>(`/v1/videos/${videoId}/comments`);
-    if (r.ok) setList(r.data.comments);
-    else setError(true);
+    if (r.ok) {
+      setList(r.data.comments);
+      setLoadedAt(Date.now());
+    } else setError(true);
   }, [session, videoId]);
   useEffect(() => {
     void load();
   }, [load, snap.outbox.waiting]);
+  // The edit countdown moves while any of your comments can still be edited.
+  const live = (list ?? []).some((c) => c.mine && (c.editSeconds ?? 0) > 0);
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [live]);
+  const secondsLeft = (c: Comment) => Math.max(0, (c.editSeconds ?? 0) - Math.floor((Date.now() - loadedAt) / 1000));
   const act = async (id: string, action: 'approve' | 'remove') => {
     const r = await session.api.post(`/v1/videos/${videoId}/comments/${id}`, { action });
     if (r.ok) void load();
     else setNote(w.t('video.needsConnection'));
   };
+  const remove = (id: string) => {
+    // Gone from view at once; removed for good after 5 seconds unless Undo.
+    setHidden(id);
+    undo.offer(w.t('undo.commentRemoved'), async () => {
+      await act(id, 'remove');
+      setHidden(null);
+    });
+  };
+  const saveEdit = async () => {
+    if (!editing) return;
+    const r = await session.api.post<{ edited: boolean }>(`/v1/videos/${videoId}/comments/${editing.id}`, { action: 'edit', words: editing.words, editedAt: new Date().toISOString() });
+    if (!r.ok) return setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    setEditing(null);
+    setNote(w.t('edits.saved'));
+    void load();
+  };
+  const send = () => {
+    const text = words.trim();
+    if (!text) return setNote(w.t('video.writeFirst'));
+    setWords('');
+    // Undo send: the comment waits 5 seconds on this phone before it goes.
+    undo.offer(w.t('undo.sending'), async () => {
+      const ok = await session.queue('video.commented', newId('comment'), { video: videoId, words: text }, 'essential');
+      setNote(ok ? w.t('video.commentSent') : w.t('yuhshi.full'));
+    });
+  };
+  const lastMine = [...(list ?? [])].reverse().find((c) => c.mine && secondsLeft(c) > 0 && (c.editsLeft ?? 0) > 0);
   return (
     <View style={{ gap: space.md }} testID={`comments-${videoId}`}>
       {list === null ? (
@@ -1171,32 +1226,72 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
       ) : list.length === 0 ? (
         <Text variant="body.secondary" tone="secondary">{w.t('video.noComments')}</Text>
       ) : (
-        list.map((c) => (
-          <View key={c.id} style={{ gap: space.xxs }}>
-            <Text variant={control.label}>{c.person?.displayName ?? c.person?.username ?? w.t('video.someone')}</Text>
-            {c.person?.username ? <Text variant="meta.footnote" tone="secondary">{handleText(c.person.username)}</Text> : null}
-            <Text variant="body.primary">{c.words}</Text>
-            {c.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {owner && c.status === 'waiting' ? <Button size="sm" label={w.t('video.approve')} onPress={() => void act(c.id, 'approve')} testID={`approve-${c.id}`} /> : null}
-              {owner || c.mine ? <Button size="sm" variant="secondary" label={w.t('video.removeComment')} onPress={() => void act(c.id, 'remove')} testID={`remove-${c.id}`} /> : null}
+        list.filter((c) => c.id !== hidden).map((c) => {
+          const left = c.mine ? secondsLeft(c) : 0;
+          const canEdit = left > 0 && (c.editsLeft ?? 0) > 0;
+          return (
+            <View key={c.id} style={{ gap: space.xxs }} testID={`comment-${c.id}`}>
+              <PersonLine person={c.person} />
+              {editing?.id === c.id ? (
+                <View style={{ gap: space.sm }}>
+                  <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={editing.words} onChangeText={(t) => setEditing({ id: c.id, words: t })} multiline maxLength={video.posting.commentMaxChars} autoFocus testID={`comment-edit-words-${c.id}`} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                    <Button size="sm" label={w.t('edits.save')} disabled={!editing.words.trim()} onPress={() => void saveEdit()} testID={`comment-edit-save-${c.id}`} />
+                    <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setEditing(null)} />
+                  </View>
+                </View>
+              ) : (
+                <Text variant="body.primary">
+                  {/* Isolated, so words in another direction never pull the Edited label across them. */}
+                  {`\u2068${c.words}\u2069`}
+                  {c.edited ? <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('edits.editedSpoken')}>{` · ${w.t('edits.edited')}`}</Text> : null}
+                </Text>
+              )}
+              {c.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
+                {owner && c.status === 'waiting' ? <Button size="sm" label={w.t('video.approve')} onPress={() => void act(c.id, 'approve')} testID={`approve-${c.id}`} /> : null}
+                {canEdit && editing?.id !== c.id ? (
+                  <Button size="sm" variant="ghost" icon="edit" label={w.t('edits.editFor', { time: clockOf(left) })} accessibilityLabel={w.t('edits.editSpoken', { time: clockOf(left), n: c.editsLeft ?? 0 })} onPress={() => setEditing({ id: c.id, words: c.words })} testID={`comment-edit-${c.id}`} />
+                ) : null}
+                {owner || c.mine ? <Button size="sm" variant="ghost" icon="delete" label={w.t('video.removeComment')} onPress={() => remove(c.id)} testID={`remove-${c.id}`} /> : null}
+              </View>
             </View>
-          </View>
-        ))
+          );
+        })
       )}
-      <TextField label={w.t('video.writeComment')} hint={w.t('video.commentHint')} value={words} onChangeText={setWords} multiline maxLength={video.posting.commentMaxChars} testID={`comment-words-${videoId}`} />
-      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
-      <Button
-        size="sm"
-        label={w.t('video.send')}
-        onPress={async () => {
-          if (!words.trim()) return setNote(w.t('video.writeFirst'));
-          const ok = await session.queue('video.commented', newId('comment'), { video: videoId, words: words.trim() }, 'essential');
-          setNote(ok ? w.t('video.commentSent') : w.t('yuhshi.full'));
-          if (ok) setWords('');
+      <UndoBar state={undo} testID={`comment-undo-${videoId}`} />
+      <TextField
+        label={w.t('video.writeComment')}
+        hint={w.t('video.commentHint')}
+        value={words}
+        onChangeText={setWords}
+        multiline
+        maxLength={video.posting.commentMaxChars}
+        // On a keyboard, ↑ in an empty box edits your last comment (improvement 3).
+        onKeyPress={(e) => {
+          if (!words && e.nativeEvent.key === 'ArrowUp' && lastMine) setEditing({ id: lastMine.id, words: lastMine.words });
         }}
-        testID={`comment-send-${videoId}`}
+        testID={`comment-words-${videoId}`}
       />
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+      <Button size="sm" label={w.t('video.send')} onPress={send} testID={`comment-send-${videoId}`} />
+    </View>
+  );
+}
+
+const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+
+/** A person's name as others see it: the name in their own script beside it, and Changed name recently (edits register). */
+function PersonLine({ person }: { person: Creator | null }) {
+  const { w } = useApp();
+  return (
+    <View style={{ gap: space.xxs }}>
+      <Text variant={control.label}>
+        {person?.displayName ?? person?.username ?? w.t('video.someone')}
+        {person?.nameScript ? <Text variant={control.label} tone="secondary">{` · \u2068${person.nameScript}\u2069`}</Text> : null}
+      </Text>
+      {person?.username ? <Text variant="meta.footnote" tone="secondary">{handleText(person.username)}{person.previousUsername ? ` · ${w.t('edits.wasUsername', { name: handleText(person.previousUsername) })}` : ''}</Text> : null}
+      {person?.changedName ? <Text variant="meta.footnote" tone="secondary" testID="changed-name">{w.t('edits.changedName')}</Text> : null}
     </View>
   );
 }
@@ -1495,6 +1590,9 @@ export function MyVideos({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
   const [list, setList] = useState<Mine[] | null>(null);
   const [error, setError] = useState(false);
+  // Several at once (owner, 2026-12-09, improvement 7): choose videos, then one YuhTopic or hashtags for all.
+  const [choosing, setChoosing] = useState<string[] | null>(null);
+  const [bulk, setBulk] = useState(false);
   const [keepUp, setKeepUp] = useState<number | null | undefined>(undefined);
   const load = useCallback(async () => {
     const [r, k] = await Promise.all([session.api.get<{ items: Mine[] }>('/v1/me/videos'), session.api.get<{ withYou: number | null }>('/v1/me/keep-up')]);
@@ -1533,12 +1631,49 @@ export function MyVideos({ nav }: { nav: Navigate }) {
       ) : (
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
-            {list.map((v) => (
-              <MineCard key={v.id} v={v} reload={() => void load()} onWatch={() => { requestWatch({ kind: 'mine', id: v.id }); nav.switchTo('discover'); }} />
-            ))}
+            {list.length > 1 ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
+                {choosing ? (
+                  <>
+                    <Text variant="body.secondary" style={{ flexGrow: 1 }} accessibilityLiveRegion="polite" testID="mine-chosen">{w.tn('edits.chosen', choosing.length)}</Text>
+                    <Button size="sm" label={w.t('edits.bulkEdit')} disabled={!choosing.length} onPress={() => setBulk(true)} testID="mine-bulk" />
+                    <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setChoosing(null)} testID="mine-choose-cancel" />
+                  </>
+                ) : (
+                  <Button size="sm" variant="secondary" icon="check" label={w.t('edits.chooseSeveral')} onPress={() => setChoosing([])} testID="mine-choose" />
+                )}
+              </View>
+            ) : null}
+            {list.map((v) =>
+              choosing ? (
+                <Row
+                  key={v.id}
+                  icon="video"
+                  title={v.title ?? w.t('video.untitledMine', { format: formatName(w, v.format, false) })}
+                  detail={[v.topic, (v.hashtags ?? []).map((t) => `#${t}`).join(' ')].filter(Boolean).join(' · ') || undefined}
+                  checked={choosing.includes(v.id)}
+                  onPress={() => setChoosing((c) => (c ? (c.includes(v.id) ? c.filter((x) => x !== v.id) : [...c, v.id].slice(0, edits.videos.bulkMax)) : c))}
+                  testID={`mine-pick-${v.id}`}
+                />
+              ) : (
+                <MineCard key={v.id} v={v} reload={() => void load()} onWatch={() => { requestWatch({ kind: 'mine', id: v.id }); nav.switchTo('discover'); }} />
+              ),
+            )}
           </View>
         </Padded>
       )}
+      {bulk && choosing ? (
+        <BulkEdit
+          ids={choosing}
+          open
+          onClose={() => setBulk(false)}
+          onDone={() => {
+            setBulk(false);
+            setChoosing(null);
+            void load();
+          }}
+        />
+      ) : null}
     </Page>
   );
 }
@@ -1550,10 +1685,10 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
   const [deleting, setDeleting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // One sheet at a time (owner 2026-12-03): Manage holds the settings; captions and Share out open their own.
-  const [sheet, setSheet] = useState<'manage' | 'captions' | 'share' | null>(null);
+  const [sheet, setSheet] = useState<'manage' | 'captions' | 'share' | 'words' | null>(null);
   const statusWord = w.t(`video.status.${v.status}` as WordKey);
   const live = v.status === 'posted' || v.status === 'submitted';
-  const switchTo = (next: 'captions' | 'share') => {
+  const switchTo = (next: 'captions' | 'share' | 'words') => {
     setSheet(null);
     setTimeout(() => setSheet(next), 0);
   };
@@ -1614,6 +1749,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
           />
         ) : null}
+        {live ? <Row icon="edit" title={w.t('edits.editVideoWords')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
         {v.status === 'posted' && canShareOut() ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
         {live ? <MineSave v={v} /> : null}
@@ -1642,6 +1778,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
       </AppSheet>
       {sheet === 'captions' ? <MineCaptions v={v} reload={reload} onClose={() => setSheet(null)} /> : null}
       <MineShare v={v} open={sheet === 'share'} onClose={() => setSheet(null)} />
+      {sheet === 'words' ? <MineWords v={{ id: v.id, title: v.title, description: v.description, topic: v.topic ?? null, hashtags: v.hashtags ?? [], translations: v.translations }} open onClose={() => setSheet(null)} onSaved={reload} /> : null}
     </Card>
   );
 }

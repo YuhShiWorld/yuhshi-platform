@@ -20,10 +20,16 @@ export interface Me {
   languages?: string[];
   /** False while sign-up is still going (Sign-Up and Sign-In Framework): only the sign-up steps open. */
   signupComplete?: boolean;
+  /** The name in the person's own script, beside the Latin one (edits register). */
+  displayNameScript?: string | null;
+  /** A name pronunciation clip is on the profile. */
+  pronunciation?: boolean;
+  /** The next allowed changes (owner, 2026-12-09): shown before renaming. Dates are YYYY-MM-DD; null is "now". */
+  changes?: { displayNameNext: string | null; usernameNext: string | null; usernameFree: boolean; usernameUndo: { from: string; until: string } | null; countryNext: string | null } | null;
 }
 
-type MeData = { userId: string; username: string | null; displayName: string | null; ageChecked: boolean; country?: string | null; languages?: string[]; signupComplete?: boolean };
-const meFrom = (d: MeData): Me => ({ userId: d.userId, username: d.username, displayName: d.displayName, ageChecked: d.ageChecked, country: d.country ?? null, languages: d.languages ?? [], signupComplete: d.signupComplete !== false });
+type MeData = { userId: string; username: string | null; displayName: string | null; ageChecked: boolean; country?: string | null; languages?: string[]; signupComplete?: boolean; displayNameScript?: string | null; pronunciation?: boolean; changes?: Me['changes'] };
+const meFrom = (d: MeData): Me => ({ userId: d.userId, username: d.username, displayName: d.displayName, ageChecked: d.ageChecked, country: d.country ?? null, languages: d.languages ?? [], signupComplete: d.signupComplete !== false, displayNameScript: d.displayNameScript ?? null, pronunciation: d.pronunciation === true, changes: d.changes ?? null });
 
 export type SessionStatus = 'starting' | 'signed-out' | 'signed-in';
 

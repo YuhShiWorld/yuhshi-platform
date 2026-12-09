@@ -213,6 +213,7 @@ function StartForm({ nav }: { nav: Navigate }) {
               value={friend}
               onChange={setFriend}
               testID="yuhshi-friend"
+              layout="list"
               options={friends.map((f) => ({ value: f.userId, label: f.displayName ?? f.username ?? '', hint: f.country ? w.country(f.country) : undefined }))}
             />
           ) : null}

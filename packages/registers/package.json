@@ -27,6 +27,7 @@
     "./video": "./src/video.ts",
     "./market": "./src/market.ts",
     "./platforms": "./src/platforms.ts",
-    "./topics": "./src/topics.ts"
+    "./topics": "./src/topics.ts",
+    "./edits": "./src/edits.ts"
   }
 }

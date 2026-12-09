@@ -90,6 +90,12 @@ async function op(token: string, type: string, subject: string, payload: Record<
 }
 
 
+/** "Confirm it's you" for 10 minutes; the ways to confirm are tested in security.test.ts. */
+const confirmed = (token: string) => app.inject({ method: 'POST', url: '/v1/auth/confirm/code/start', headers: auth(token), payload: { channel: 'email' } }).then(async (r) => {
+  const code = mail.last()!.text.match(/\b(\d{6})\b/)![1]!;
+  const done = await app.inject({ method: 'POST', url: '/v1/auth/confirm/code/finish', headers: auth(token), payload: { codeId: r.json().codeId, code } });
+  expect(done.statusCode).toBe(200);
+});
 async function inCountry(token: string, country: string) {
   return (await app.inject({ method: 'POST', url: '/v1/me/country', headers: auth(token), payload: { country } })).json();
 }
@@ -180,9 +186,13 @@ describe('a YuhShi (W6.1)', () => {
     expect((await app.jobs.expireExchanges()).ended).toBeGreaterThanOrEqual(1);
     expect((await mine(ama.sessionToken))[0]!.status).toBe('expired');
 
-    // Country changes wait 30 days.
+    // Country changes need Confirm it's you and wait 90 days (owner, 2026-12-09, edits register).
+    expect((await inCountry(ama.sessionToken, 'GH')).code).toBe('confirmNeeded');
+    await confirmed(ama.sessionToken);
     expect((await inCountry(ama.sessionToken, 'GH')).ok).toBe(true);
-    expect((await inCountry(ama.sessionToken, 'ZA')).code).toBe('rateLimited');
+    const wait = await inCountry(ama.sessionToken, 'ZA');
+    expect(wait.code).toBe('rateLimited');
+    expect(wait.message).toContain('2027-03');
   });
 
   it('keeps turn words 90 days unless both keep them, and photos count as connected only after an exchange', async () => {

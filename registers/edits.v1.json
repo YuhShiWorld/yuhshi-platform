@@ -1,0 +1,138 @@
+{
+ "version": 1,
+ "source": "YuhShi Editing and Change Rules (https://claude.ai/artifact/37i6CTQBEiPAiQy5AEJq7k), approved by the owner on 2026-12-09 (seven decisions) with ten improvements (\"Approve all and ready for build\").",
+ "words": {
+  "places": [
+   "yuhchat",
+   "exchange-messages",
+   "comments",
+   "replies",
+   "yuhlearn-questions"
+  ],
+  "editMinutes": 15,
+  "maxEdits": 5,
+  "label": "Edited",
+  "labelSpoken": "edited",
+  "noLabelWhenUnseen": true,
+  "undoSendSeconds": 5,
+  "desktopUpEditsLast": true,
+  "afterWindow": "delete only",
+  "yuhlearnQuestions": "editable until answered, within the same window",
+  "noEditing": [
+   "live-chat",
+   "call-chat"
+  ],
+  "offlineGraceHours": 24,
+  "offlineRule": "an edit made on the device within the window counts if it reaches YuhShi within 24 hours"
+ },
+ "deleting": {
+  "forEveryoneHours": 24,
+  "forEveryonePlaces": [
+   "yuhchat",
+   "exchange-messages"
+  ],
+  "forMe": "any time",
+  "removedLabel": "Message removed",
+  "undoSeconds": 5
+ },
+ "reviews": {
+  "editable": "any time",
+  "label": "Edited with the date",
+  "repliesSay": "Replied to an earlier version"
+ },
+ "videos": {
+  "editableAnyTime": [
+   "title",
+   "description",
+   "topic",
+   "hashtags",
+   "captions",
+   "cover",
+   "audience",
+   "comments"
+  ],
+  "label": null,
+  "videoReplaced": false,
+  "lessons": "a corrected video is a new version; learners see Updated with the date; ratings stay",
+  "restoreDays": 30,
+  "restore": "the creator's own earlier title, description and captions, within 30 days",
+  "bulk": [
+   "topic",
+   "hashtags"
+  ],
+  "bulkMax": 50,
+  "translations": "creators fix their own translations of captions, titles and descriptions per language; marked as the creator's, not machine-made"
+ },
+ "versions": {
+  "keepDays": 30,
+  "longerOnlyFor": [
+   "open report",
+   "legal hold"
+  ],
+  "shownToMembers": false,
+  "staffEditMembersWords": false
+ },
+ "names": {
+  "displayNameEveryDays": 7,
+  "displayNameConfirm": true,
+  "displayNameChecks": [
+   "Kind Words",
+   "no contact details",
+   "no posing as someone else"
+  ],
+  "changedNameRecentlyDays": 7,
+  "ownScript": "a name in your own script beside a Latin version, both checked the same way",
+  "pronunciation": {
+   "maxSeconds": 5,
+   "where": "profile only",
+   "deletable": true,
+   "usedFor": "nothing else",
+   "checked": "like other audio"
+  },
+  "realNameEveryDays": 30,
+  "realNameAfterChecks": "a new identity check after seller or payout checks",
+  "usernameEveryDays": 30,
+  "changedUsernameRecentlyDays": 30,
+  "newMemberFreeUsernameDays": 7,
+  "usernameUndoHours": 24,
+  "oldUsernames": "redirect to the owner and are never reissued",
+  "nextChangeShown": true,
+  "renameEvasionFlagged": true
+ },
+ "country": {
+  "everyDays": 90,
+  "confirm": true,
+  "earlyChangeBy": "support, for a real move",
+  "prices": "plans follow the payment method's country",
+  "stamps": "YuhPassport stamps stay"
+ },
+ "contacts": {
+  "emailOrPhoneChange": "a code to the new one and a notice to the old one",
+  "moneyWaitHours": 24,
+  "moneyWaitFor": [
+   "payouts",
+   "gift conversions"
+  ]
+ },
+ "published": {
+  "marketPrices": "a new price applies to new buyers only",
+  "monthlyPackNoticeDays": 30,
+  "newFileVersions": "free to existing buyers",
+  "eventDateChange": "everyone told, with a full refund on request",
+  "storePermissions": "a new permission sends the app back to review",
+  "ads": "an edited ad goes back to review",
+  "whatChanged": "buyers, subscribers and ticket holders get a What changed note, with the refund button where it applies"
+ },
+ "neverEdited": [
+  "payments",
+  "gifts",
+  "payouts",
+  "ledger entries",
+  "orders",
+  "reports and decisions",
+  "YuhPassport stamps",
+  "research answers",
+  "accepted terms"
+ ],
+ "corrections": "records are corrected by a new entry, never by changing the old one"
+}

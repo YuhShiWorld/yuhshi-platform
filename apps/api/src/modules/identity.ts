@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { newId, normaliseUsername } from '@yuhshi/contracts';
 import { appendToStream } from '@yuhshi/db';
+import { edits as EDITS, nextChange, usernameChange } from '@yuhshi/registers/edits';
 import { appOrigin, cleanDeviceName, clearedSessionCookie, createSession, hashToken, randomToken, requestToken, requireSession, requireUser, sessionCookie } from '../auth';
 import { fail, type AppContext } from '../server';
 import { seal, unseal } from '../seal';
@@ -197,11 +198,26 @@ export function identityModule(ctx: AppContext) {
     app.get('/v1/me', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const me = (await ctx.db.query<{ age_checked_at: string | null; name: string | null; display_name: string | null; real_name: string | null; country: string | null; languages: string[]; signup_completed_at: string | null }>(
-        "SELECT u.age_checked_at, u.display_name, u.real_name, u.country, u.languages, u.signup_completed_at, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",
+      type Me = { age_checked_at: string | null; name: string | null; display_name: string | null; real_name: string | null; country: string | null; languages: string[]; signup_completed_at: string | null; created_at: string | Date; display_name_changed_at: string | Date | null; display_name_script: string | null; username_changed_at: string | Date | null; username_free_used: boolean; username_undo_until: string | Date | null; username_before: string | null; country_changed_at: string | Date | null; pronunciation_key: string | null };
+      const me = (await ctx.db.query<Me>(
+        "SELECT u.age_checked_at, u.display_name, u.real_name, u.country, u.languages, u.signup_completed_at, u.created_at, u.display_name_changed_at, u.display_name_script, u.username_changed_at, u.username_free_used, u.username_undo_until, u.username_before, u.country_changed_at, u.pronunciation_key, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",
         [userId],
       ))[0];
-      return reply.send({ ok: true, userId, username: me?.name ?? null, displayName: me?.display_name ?? null, namesSet: Boolean(me?.real_name && me?.display_name), ageChecked: Boolean(me?.age_checked_at), country: me?.country ?? null, languages: me?.languages ?? [], signupComplete: Boolean(me?.signup_completed_at) });
+      const now = ctx.now();
+      const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+      const isoOf = (d: string | Date | null | undefined) => (d ? new Date(d).toISOString() : null);
+      // Editing and change rules (owner, 2026-12-09): the next allowed change is shown before renaming.
+      const username = me ? usernameChange({ joinedAt: new Date(me.signup_completed_at ?? me.created_at).toISOString(), changedAt: isoOf(me.username_changed_at), freeUsed: me.username_free_used, now }) : null;
+      const changes = me
+        ? {
+            displayNameNext: day(me.signup_completed_at ? nextChange(isoOf(me.display_name_changed_at), EDITS.names.displayNameEveryDays, now) : null),
+            usernameNext: username && !username.ok ? day(username.next) : null,
+            usernameFree: Boolean(username?.ok && username.free && me.signup_completed_at),
+            usernameUndo: me.username_undo_until && new Date(me.username_undo_until) > now && me.username_before ? { from: me.username_before, until: isoOf(me.username_undo_until) } : null,
+            countryNext: day(me.country ? nextChange(isoOf(me.country_changed_at), EDITS.country.everyDays, now) : null),
+          }
+        : null;
+      return reply.send({ ok: true, userId, username: me?.name ?? null, displayName: me?.display_name ?? null, displayNameScript: me?.display_name_script ?? null, pronunciation: Boolean(me?.pronunciation_key), namesSet: Boolean(me?.real_name && me?.display_name), ageChecked: Boolean(me?.age_checked_at), country: me?.country ?? null, languages: me?.languages ?? [], signupComplete: Boolean(me?.signup_completed_at), changes });
     });
   };
 }

@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { create, exchanges } from '@yuhshi/registers';
-import { parts as P, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Text, useCinema, useTheme } from '@yuhshi/ui';
+import { neutral, radius, space } from '@yuhshi/tokens';
+import { Banner, Button, Icon, Segmented, Slider, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../../context';
-import { CONTENT_MAX, Padded, TopBar, useWide } from '../../components/Chrome';
 import type { FilterId, Light } from '../color';
-import { clampSetting } from '../edits';
-import { Stepper, TextTool } from '../controls';
+import { EditorFrame, FiltersPanel, LightPanel, TextPanel } from '../frame';
+import { TrimPanel } from './Trim';
 import type { Problem } from './encode';
 import type { FramePainter } from './paint';
 import { enhanceFor } from './enhance';
@@ -55,14 +54,10 @@ type Read = Exclude<Awaited<ReturnType<Engine['readOriginal']>>, Problem>;
 export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; preset?: EditPreset; onDone: (r: VideoResult) => void; onCancel: () => void }) {
   const { w, lite } = useApp();
   const { colors } = useTheme();
-  const cinema = useCinema();
-  const wide = useWide();
-  // The preview never takes more than half the screen's height, so the controls stay in reach at large text.
-  const screenHeight = useWindowDimensions().height;
   const [read, setRead] = useState<Read | Problem | null>(null);
   const engine = useRef<Engine | null>(null);
   const [h, setH] = useState<VideoHistory | null>(null);
-  const [tool, setTool] = useState<Tool>('parts');
+  const [tool, setTool] = useState<Tool | null>(null);
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(0);
   const [making, setMaking] = useState<number | null>(null);
@@ -248,178 +243,139 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const total = e ? playLength(e) : 0;
   const cut = info && e && playLength(fitToLimit(e)) < playLength(e);
-  const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
+
+  // Filter previews: the frame now showing, painted once per filter by the same painter as the result.
+  const [previews, setPreviews] = useState<Partial<Record<FilterId, string>>>({});
+  useEffect(() => {
+    if (tool !== 'filters' || !engine.current || !video.current || !e || !info) return;
+    const v = video.current;
+    if (v.readyState < 2) return;
+    try {
+      const h = 120;
+      const wpx = Math.max(2, Math.round((v.videoWidth / Math.max(1, v.videoHeight)) * h));
+      const src = document.createElement('canvas');
+      src.width = wpx;
+      src.height = h;
+      src.getContext('2d')?.drawImage(v, 0, 0, wpx, h);
+      const p = new engine.current.FramePainter(wpx, h);
+      const out: Partial<Record<FilterId, string>> = {};
+      for (const f of FILTERS) {
+        p.paint(src, 0, { light: e.light, filter: f, strength: 1, texts: [], enhance: e.enhance }, 0);
+        out[f] = p.canvas.toDataURL('image/jpeg', 0.7);
+      }
+      setPreviews(out);
+    } catch {
+      setPreviews({});
+    }
+    // Made when the tool opens; the light at that moment is enough for choosing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool]);
+
+  const tools = V.tools.map((t) => ({
+    id: t as Tool | 'enhance',
+    label: w.t((t === 'light' || t === 'filters' || t === 'text' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
+    icon: ({ parts: 'trim', speed: 'speed', light: 'light', filters: 'filters', text: 'text', sound: e && !e.sound ? 'sound-off' : 'sound' } as Record<string, IconName>)[t] ?? 'edit',
+    marked: !!e && ((t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'text' && e.texts.length > 0) || (t === 'sound' && !e.sound) || (t === 'parts' && e.parts.length > 1)),
+  }));
+  const allTools = [...tools, { id: 'enhance' as const, label: w.t(e?.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance'), icon: 'enhance' as const, marked: !!e?.enhance, disabled: enhancing }];
+  const speeds = V.speeds as readonly number[];
+
+  const picture =
+    !read ? (
+      <Text variant="body.primary" accessibilityLiveRegion="polite">{w.t('videoEditor.loading')}</Text>
+    ) : typeof read === 'string' ? (
+      <View style={{ gap: space.md, width: '100%', maxWidth: 480 }}>
+        <Text variant="body.primary">{w.t('videoEditor.cantEdit')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+          <Button label={w.t('videoEditor.sendAsIs')} onPress={() => onDone('as-chosen')} testID="video-editor-as-is" />
+          <Button variant="ghost" label={w.t('common.cancel')} onPress={onCancel} />
+        </View>
+      </View>
+    ) : info ? (
+      <Pressable accessibilityRole="button" accessibilityLabel={w.t(playing ? 'videoEditor.pause' : 'videoEditor.play')} onPress={play} testID="video-editor-play" style={{ height: '100%', maxHeight: '100%', aspectRatio: info.width / info.height, maxWidth: '100%', alignItems: 'center', justifyContent: 'center' }}>
+        <View ref={host as never} style={{ width: '100%', height: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }} />
+        {playing ? null : (
+          <View pointerEvents="none" style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,25,42,0.55)' }}>
+            <Icon name="play" color={neutral.white} />
+          </View>
+        )}
+      </Pressable>
+    ) : null;
+
+  const status = e && info ? (
+    <View style={{ gap: space.xxs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, justifyContent: 'center', flexWrap: 'wrap' }}>
+        <Button size="sm" variant="ghost" label={w.t('videoEditor.backShort')} accessibilityLabel={w.t('videoEditor.back')} onPress={() => seek(-1)} testID="video-editor-back" />
+        <Text variant="data.value" tone="secondary" testID="video-editor-time">{w.t('videoEditor.time', { now: clock(now), total: clock(total) })}</Text>
+        <Button size="sm" variant="ghost" label={w.t('videoEditor.forwardShort')} accessibilityLabel={w.t('videoEditor.forward')} onPress={() => seek(1)} testID="video-editor-forward" />
+      </View>
+      <Text variant="meta.footnote" tone="secondary" align="center" accessibilityLiveRegion="polite" testID="video-editor-enhance-note">
+        {enhancing ? w.t('videoEditor.enhancing') : e.enhance ? w.t('videoEditor.enhanceOn') : enhanceNote === 'good' ? w.t('videoEditor.enhanceGood') : enhanceNote === 'failed' ? w.t('videoEditor.enhanceFailed') : info.hdr ? w.t('videoEditor.hdr') : ''}
+      </Text>
+      {cut ? <Text variant="meta.footnote" color={colors.state.warning.text} align="center">{w.t('videoEditor.tooLong', { minutes: Math.round(V.maxSeconds / 60) })}</Text> : null}
+      {making !== null ? <Text variant="body.secondary" align="center" accessibilityLiveRegion="polite" testID="video-editor-making">{w.t('videoEditor.making', { percent: making })}</Text> : null}
+      {failed ? (
+        <Banner tone="error" icon="failed" message={w.t('videoEditor.failed')} action={{ label: w.t('videoEditor.sendAsIs'), onPress: () => onDone('as-chosen') }} />
+      ) : null}
+    </View>
+  ) : null;
+
+  const panel = e && info ? (
+    tool === 'parts' ? (
+      <TrimPanel edit={e} set={(next) => setH((old) => (old ? changeVideo(old, next) : old))} seconds={info.seconds} now={() => video.current?.currentTime ?? 0} url={url} onSeek={(t) => { if (video.current) video.current.currentTime = t; }} />
+    ) : tool === 'speed' ? (
+      <>
+        <Slider
+          label={w.t('videoEditor.tool.speed')}
+          value={speeds.indexOf(e.speed)}
+          min={0}
+          max={speeds.length - 1}
+          step={1}
+          centre={speeds.indexOf(1)}
+          format={(k) => `${speeds[Math.round(k)]}×`}
+          onChange={(k) => set({ speed: speeds[Math.round(k)] as Speed })}
+          testID="video-speed"
+        />
+        <Text variant="meta.footnote" tone="secondary">{w.t('videoEditor.speedHint')}</Text>
+      </>
+    ) : tool === 'light' ? (
+      <LightPanel light={e.light} onChange={(light) => set({ light })} testPrefix="video" />
+    ) : tool === 'filters' ? (
+      <FiltersPanel filters={FILTERS} filter={e.filter} strength={e.strength} previews={previews} onFilter={(filter) => set({ filter })} onStrength={(strength) => set({ strength })} testPrefix="video" />
+    ) : tool === 'text' ? (
+      <TextPanel edit={e} set={set} />
+    ) : tool === 'sound' ? (
+      <>
+        <Segmented label={w.t('videoEditor.tool.sound')} value={e.sound ? 'on' : 'off'} onChange={(v) => set({ sound: v === 'on' })} options={[{ value: 'on', label: w.t('videoEditor.soundOn'), icon: 'sound' }, { value: 'off', label: w.t('videoEditor.soundOff'), icon: 'sound-off' }]} testID="video-sound" />
+        <Text variant="meta.footnote" tone="secondary">{w.t('videoEditor.soundHint')}</Text>
+      </>
+    ) : null
+  ) : null;
 
   return (
-    <View role="dialog" aria-modal aria-label={w.t('videoEditor.title')} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 60, backgroundColor: cinema.background }} testID="video-editor">
-      <TopBar title={w.t('videoEditor.title')} back={{ label: w.t('common.cancel'), onPress: onCancel }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: P.page.edge }}>
-        <View style={{ width: '100%', maxWidth: wide ? CONTENT_MAX * 1.6 : CONTENT_MAX, alignSelf: 'center', gap: space.lg, paddingTop: space.md, flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start' }}>
-          {!read ? (
-            <Padded>
-              <Text variant="body.primary" accessibilityLiveRegion="polite">{w.t('videoEditor.loading')}</Text>
-            </Padded>
-          ) : typeof read === 'string' ? (
-            <Padded>
-              <View style={{ gap: space.md }}>
-                <Text variant="body.primary">{w.t('videoEditor.cantEdit')}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-                  <Button label={w.t('videoEditor.sendAsIs')} onPress={() => onDone('as-chosen')} testID="video-editor-as-is" />
-                  <Button variant="ghost" label={w.t('common.cancel')} onPress={onCancel} />
-                </View>
-              </View>
-            </Padded>
-          ) : e && info ? (
-            <>
-              <View style={{ width: wide ? '50%' : '100%', gap: space.md }}>
-                <Padded>
-                  <View
-                    ref={host as never}
-                    style={{ width: '100%', maxWidth: Math.round(Math.min(420, screenHeight * 0.5) * (info.width / info.height)), aspectRatio: info.width / info.height, alignSelf: 'center', borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }}
-                  />
-                </Padded>
-                <Padded>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
-                    <Button size="sm" variant="primary" label={w.t(playing ? 'videoEditor.pause' : 'videoEditor.play')} onPress={play} testID="video-editor-play" />
-                    <Button size="sm" variant="secondary" label={w.t('videoEditor.backShort')} accessibilityLabel={w.t('videoEditor.back')} onPress={() => seek(-1)} testID="video-editor-back" />
-                    <Button size="sm" variant="secondary" label={w.t('videoEditor.forwardShort')} accessibilityLabel={w.t('videoEditor.forward')} onPress={() => seek(1)} testID="video-editor-forward" />
-                    <Text variant="body.secondary" tone="secondary">{w.t('videoEditor.time', { now: clock(now), total: clock(total) })}</Text>
-                  </View>
-                </Padded>
-                <Padded>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                    <Button size="sm" variant="ghost" label={w.t('editor.undo')} disabled={!h?.past.length} onPress={() => setH((o) => (o ? undoVideo(o) : o))} testID="video-editor-undo" />
-                    <Button size="sm" variant="ghost" label={w.t('editor.redo')} disabled={!h?.future.length} onPress={() => setH((o) => (o ? redoVideo(o) : o))} testID="video-editor-redo" />
-                  </View>
-                </Padded>
-                <Padded>
-                  <View style={{ gap: space.xs }}>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                      <Button
-                        size="sm"
-                        variant={e.enhance ? 'primary' : 'secondary'}
-                        selected={!!e.enhance}
-                        label={w.t(e.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance')}
-                        accessibilityLabel={w.t(e.enhance ? 'videoEditor.enhanceOff' : 'videoEditor.enhance')}
-                        loading={enhancing}
-                        onPress={() => void toggleEnhance()}
-                        testID="video-editor-enhance"
-                      />
-                    </View>
-                    <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="video-editor-enhance-note">
-                      {w.t(e.enhance ? 'videoEditor.enhanceOn' : enhanceNote === 'good' ? 'videoEditor.enhanceGood' : enhanceNote === 'failed' ? 'videoEditor.enhanceFailed' : 'videoEditor.enhanceHint')}
-                    </Text>
-                    {info.hdr ? (
-                      <Text variant="meta.footnote" tone="secondary" testID="video-editor-hdr">{w.t('videoEditor.hdr')}</Text>
-                    ) : null}
-                  </View>
-                </Padded>
-              </View>
-              <View style={{ flex: 1, minWidth: 0, width: wide ? undefined : '100%', gap: space.lg }}>
-                <Padded>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="tablist">
-                    {V.tools.map((t) => (
-                      <Button
-                        key={t}
-                        size="sm"
-                        variant={tool === t ? 'primary' : 'secondary'}
-                        selected={tool === t}
-                        label={w.t((t === 'light' || t === 'filters' || t === 'text' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey)}
-                        onPress={() => setTool(t)}
-                        testID={`video-editor-tool-${t}`}
-                      />
-                    ))}
-                  </View>
-                </Padded>
-                <Padded>
-                  <View style={{ gap: space.sm }}>
-                    {tool === 'parts' ? (
-                      <>
-                        <Text variant="body.secondary" tone="secondary">{w.t('videoEditor.partsHint')}</Text>
-                        <Button size="sm" variant="secondary" label={w.t('videoEditor.split')} onPress={() => set(splitAt(e, video.current?.currentTime ?? 0))} testID="video-editor-split" />
-                        {e.parts.map((p, i) => (
-                          <View key={p.id} style={{ gap: space.xs, paddingVertical: space.sm, borderTopWidth: P.card.border, borderTopColor: colors.border.subtle }} testID={`video-part-${i}`}>
-                            <Text variant="label.control">{w.t('videoEditor.part', { n: i + 1, from: clock(p.start), to: clock(p.end) })}</Text>
-                            <Stepper label={w.t('videoEditor.start')} shown={clock(p.start)} onLess={() => set(trimPart(e, p.id, 'start', -0.5, info.seconds))} onMore={() => set(trimPart(e, p.id, 'start', 0.5, info.seconds))} testID={`video-part-${i}-start`} />
-                            <Stepper label={w.t('videoEditor.end')} shown={clock(p.end)} onLess={() => set(trimPart(e, p.id, 'end', -0.5, info.seconds))} onMore={() => set(trimPart(e, p.id, 'end', 0.5, info.seconds))} testID={`video-part-${i}-end`} />
-                            {e.parts.length > 1 ? (
-                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                                <Button size="sm" variant="secondary" label={w.t('videoEditor.earlier')} disabled={i === 0} onPress={() => set(movePart(e, p.id, -1))} testID={`video-part-${i}-earlier`} />
-                                <Button size="sm" variant="secondary" label={w.t('videoEditor.later')} disabled={i === e.parts.length - 1} onPress={() => set(movePart(e, p.id, 1))} testID={`video-part-${i}-later`} />
-                                <Button size="sm" variant="ghost" label={w.t('videoEditor.removePart')} onPress={() => set(removePart(e, p.id))} testID={`video-part-${i}-remove`} />
-                              </View>
-                            ) : null}
-                          </View>
-                        ))}
-                      </>
-                    ) : null}
-                    {tool === 'speed' ? (
-                      <>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel={w.t('videoEditor.tool.speed')}>
-                          {V.speeds.map((s) => (
-                            <Button key={s} size="sm" variant={e.speed === s ? 'primary' : 'secondary'} selected={e.speed === s} label={`${s}×`} onPress={() => set({ speed: s as Speed })} testID={`video-speed-${s}`} />
-                          ))}
-                        </View>
-                        <Text variant="meta.footnote" tone="secondary">{w.t('videoEditor.speedHint')}</Text>
-                      </>
-                    ) : null}
-                    {tool === 'light'
-                      ? LIGHT_KEYS.map((k) => {
-                          const step = create.editor.light[k].step;
-                          return (
-                            <Stepper
-                              key={k}
-                              label={w.t(`editor.light.${k}` as WordKey)}
-                              shown={pct(e.light[k])}
-                              onLess={() => set({ light: { ...e.light, [k]: clampSetting(k, e.light[k] - step) } })}
-                              onMore={() => set({ light: { ...e.light, [k]: clampSetting(k, e.light[k] + step) } })}
-                              testID={`video-light-${k}`}
-                            />
-                          );
-                        })
-                      : null}
-                    {tool === 'filters' ? (
-                      <>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel={w.t('editor.tool.filters')}>
-                          {FILTERS.map((f) => (
-                            <Button key={f} size="sm" variant={e.filter === f ? 'primary' : 'secondary'} selected={e.filter === f} label={w.t(`editor.filter.${f}` as WordKey)} onPress={() => set({ filter: f })} testID={`video-filter-${f}`} />
-                          ))}
-                        </View>
-                        {e.filter !== 'original' ? (
-                          <Stepper label={w.t('editor.strength')} shown={`${Math.round(e.strength * 100)}%`} onLess={() => set({ strength: Math.max(0, Number((e.strength - 0.1).toFixed(1))) })} onMore={() => set({ strength: Math.min(1, Number((e.strength + 0.1).toFixed(1))) })} testID="video-strength" />
-                        ) : null}
-                        <Text variant="meta.footnote" tone="secondary">{w.t('editor.fair')}</Text>
-                      </>
-                    ) : null}
-                    {tool === 'text' ? <TextTool edit={e} set={set} /> : null}
-                    {tool === 'sound' ? (
-                      <>
-                        <Check flush label={w.t('videoEditor.keepSound')} checked={e.sound} onChange={(on) => set({ sound: on })} testID="video-sound" />
-                        <Text variant="meta.footnote" tone="secondary">{w.t('videoEditor.soundHint')}</Text>
-                      </>
-                    ) : null}
-                  </View>
-                </Padded>
-                <Padded>
-                  <View style={{ gap: space.sm }}>
-                    <Text variant="body.secondary" tone="secondary">{w.t('videoEditor.length', { time: clock(playLength(fitToLimit(e))) })}</Text>
-                    {cut ? <Text variant="meta.footnote" tone="secondary">{w.t('videoEditor.tooLong', { minutes: Math.round(V.maxSeconds / 60) })}</Text> : null}
-                    {making !== null ? (
-                      <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="video-editor-making">{w.t('videoEditor.making', { percent: making })}</Text>
-                    ) : null}
-                    {failed ? <Banner tone="error" icon="failed" message={w.t('videoEditor.failed')} /> : null}
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-                      <Button label={w.t('videoEditor.done')} loading={making !== null} onPress={() => void done()} testID="video-editor-done" />
-                      {failed ? <Button variant="secondary" label={w.t('videoEditor.sendAsIs')} onPress={() => onDone('as-chosen')} /> : null}
-                      <Button variant="ghost" label={w.t('common.cancel')} onPress={onCancel} />
-                    </View>
-                  </View>
-                </Padded>
-              </View>
-            </>
-          ) : null}
-        </View>
-      </ScrollView>
-    </View>
+    <EditorFrame<Tool | 'enhance'>
+      title={w.t('videoEditor.title')}
+      testID="video-editor"
+      testPrefix="video-editor"
+      onCancel={onCancel}
+      onUndo={() => setH((o) => (o ? undoVideo(o) : o))}
+      onRedo={() => setH((o) => (o ? redoVideo(o) : o))}
+      canUndo={!!h?.past.length}
+      canRedo={!!h?.future.length}
+      doneLabel={e ? w.t('videoEditor.doneLength', { time: clock(playLength(fitToLimit(e))) }) : w.t('videoEditor.done')}
+      onDone={() => void done()}
+      doneBusy={making !== null}
+      doneDisabled={!e}
+      picture={picture}
+      status={status}
+      tools={allTools}
+      tool={tool === null ? null : tool}
+      onTool={(t) => {
+        if (t === 'enhance') return void toggleEnhance();
+        setTool(t);
+      }}
+      panel={panel}
+      blocked={!read || typeof read === 'string' ? <View /> : undefined}
+    />
   );
 }

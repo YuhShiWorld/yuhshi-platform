@@ -256,14 +256,25 @@ describe('usernames (Username and Handle Framework)', () => {
     expect(me).toMatchObject({ username: 'ama.travels', ageChecked: false });
   });
 
-  it('allows one change every 30 days, keeps the old name for its owner and redirects it', async () => {
+  it('allows one change every 30 days, a new member’s free change, a 24-hour undo, and keeps old names for their owner', async () => {
     const ama = await signIn();
     await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.one' } });
-    const first = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.two' } });
-    expect(first.json()).toMatchObject({ username: 'ama.two', changed: true });
-    const tooSoon = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.three' } });
+    // Changes while signing up are free; after sign-up the rules apply (owner, 2026-12-09, edits register).
+    await db.query('UPDATE users SET signup_completed_at = $2 WHERE id = $1', [ama.userId, clock.toISOString()]);
+    const me0 = (await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json();
+    expect(me0.changes).toMatchObject({ usernameFree: true, usernameNext: null });
+    // The one free change in the first 7 days doesn't start the 30-day wait.
+    const free = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.two' } });
+    expect(free.json()).toMatchObject({ username: 'ama.two', changed: true });
+    const first = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.three' } });
+    expect(first.json()).toMatchObject({ username: 'ama.three', changed: true });
+    const tooSoon = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(ama.sessionToken), payload: { username: 'ama.four' } });
     expect(tooSoon.statusCode).toBe(409);
     expect(tooSoon.json().message).toMatch(/30 days/);
+    // Undo within 24 hours: back to the held old name.
+    const me1 = (await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json();
+    expect(me1.changes.usernameUndo).toMatchObject({ from: 'ama.two' });
+    expect((await app.inject({ method: 'POST', url: '/v1/usernames/undo', headers: auth(ama.sessionToken) })).json()).toMatchObject({ ok: true, username: 'ama.two' });
     const old = (await app.inject({ url: '/v1/usernames/ama.one', headers: auth(ama.sessionToken) })).json();
     expect(old).toEqual({ ok: true, username: 'ama.two', redirect: true });
     const kofi = await signIn('kofi@example.com');
@@ -271,10 +282,10 @@ describe('usernames (Username and Handle Framework)', () => {
     expect(reuse.statusCode).toBe(409);
     clock = new Date(clock.getTime() + 31 * 24 * 60 * 60 * 1000);
     const again = await signIn();
-    const later = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(again.sessionToken), payload: { username: 'ama.three' } });
-    expect(later.json()).toMatchObject({ username: 'ama.three' });
+    const later = await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(again.sessionToken), payload: { username: 'ama.five' } });
+    expect(later.json()).toMatchObject({ username: 'ama.five' });
     const stream = (await app.inject({ url: `/v1/streams/${ama.userId}`, headers: auth(again.sessionToken) })).json();
-    expect(stream.events.map((e: { type: string }) => e.type)).toEqual(['user.registered', 'username.claimed', 'username.changed', 'username.changed']);
+    expect(stream.events.map((e: { type: string }) => e.type)).toEqual(['user.registered', 'username.claimed', 'username.changed', 'username.changed', 'username.changed', 'username.changed']);
     expect(stream.chainOk).toBe(true);
   });
 

@@ -1,0 +1,201 @@
+/** Editing and change rules on the server (owner, 2026-12-09; registers/edits.v1.json). */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { newId } from '@yuhshi/contracts';
+import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
+import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { MemoryFileStore } from '@yuhshi/providers';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildServer } from '../src/server';
+import type { WebAuthn } from '../src/webauthn';
+
+const fakeWebAuthn: WebAuthn = {
+  async registrationOptions() {
+    const challenge = `reg-${Math.random().toString(36).slice(2)}`;
+    return { challenge, options: { challenge } };
+  },
+  async verifyRegistration({ response, expectedChallenge }) {
+    const r = response as { id?: string; challenge?: string };
+    return r?.challenge === expectedChallenge && r.id ? { id: r.id, publicKey: 'pk', counter: 0, transports: ['internal'] } : null;
+  },
+  async authenticationOptions() {
+    const challenge = `auth-${Math.random().toString(36).slice(2)}`;
+    return { challenge, options: { challenge } };
+  },
+  async verifyAuthentication({ response, expectedChallenge, passkey }) {
+    const r = response as { id?: string; challenge?: string; counter?: number };
+    return r?.challenge === expectedChallenge && r.id === passkey.id ? { newCounter: r.counter ?? passkey.counter + 1 } : null;
+  },
+};
+
+let db: Db;
+let app: FastifyInstance;
+let mail: TestEmailProvider;
+let age: TestAgeCheckProvider;
+let images: TestImageScanner;
+let files: MemoryFileStore;
+let clock = new Date('2026-12-01T10:00:00.000Z');
+
+beforeEach(async () => {
+  clock = new Date('2026-12-01T10:00:00.000Z');
+  db = await pgliteDb();
+  await migrate(db);
+  mail = new TestEmailProvider();
+  age = new TestAgeCheckProvider();
+  images = new TestImageScanner();
+  files = new MemoryFileStore();
+  app = await buildServer({
+    db,
+    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images },
+    siteOrigin: 'https://yuhshi.com',
+    now: () => clock,
+    webauthn: fakeWebAuthn,
+    files,
+  });
+});
+afterEach(async () => {
+  await app.close();
+  await db.close();
+});
+
+const auth = (t: string) => ({ authorization: `Bearer ${t}` });
+async function signIn(email: string) {
+  await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email } });
+  const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
+  return (await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token } })).json() as { userId: string; sessionToken: string };
+}
+async function member(email: string, username: string) {
+  const who = await signIn(email);
+  await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(who.sessionToken), payload: { realName: `${username} Real`, displayName: username } });
+  await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(who.sessionToken), payload: { username } });
+  const { checkId } = (await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(who.sessionToken), payload: { method: 'mobile-network' } })).json();
+  age.set(age.lastRef(), 'adult');
+  await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(who.sessionToken) });
+  return who;
+}
+async function op(token: string, type: string, subject: string, payload: Record<string, unknown>) {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/v1/ops',
+    headers: auth(token),
+    payload: { ops: [{ opId: newId('operation'), type, subject, occurredAt: clock.toISOString(), payload }] },
+  });
+  return res.json().results[0] as { state: string; code?: string; message?: string };
+}
+
+
+async function inCountry(token: string, country: string) {
+  return (await app.inject({ method: 'POST', url: '/v1/me/country', headers: auth(token), payload: { country } })).json();
+}
+async function reviewer(email: string) {
+  const first = await signIn(email);
+  const id = `cred-${email}`;
+  const reg = (await app.inject({ method: 'POST', url: '/v1/passkeys/register/options', headers: auth(first.sessionToken) })).json();
+  await app.inject({ method: 'POST', url: '/v1/passkeys/register/verify', headers: auth(first.sessionToken), payload: { challengeId: reg.challengeId, response: { id, challenge: reg.options.challenge }, name: 'Laptop' } });
+  const opts = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/options' })).json();
+  const done = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/finish', payload: { challengeId: opts.challengeId, response: { id, challenge: opts.options.challenge }, deviceName: 'Laptop' } })).json();
+  await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{safety}', now())", [first.userId]);
+  return done.sessionToken as string;
+}
+
+const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name));
+const upload = (token: string, name: string, format = 'glints', copy = 'main') =>
+  app.inject({ method: 'POST', url: `/v1/videos/uploads?format=${format}&copy=${copy}`, headers: { ...auth(token), 'content-type': 'video/mp4' }, payload: fixture(name) });
+/** Sends the copies and posts them; returns the video id. */
+async function postVideo(token: string, extra: Record<string, unknown> = {}, small = false) {
+  const main = (await upload(token, 'glint.mp4')).json();
+  const s = small ? (await upload(token, 'glint-small.mp4', 'glints', 'small')).json() : null;
+  const id = newId('video');
+  const r = await op(token, 'video.submitted', id, { format: 'glints', upload: main.id, ...(s ? { small: s.id } : {}), visibility: 'everyone', title: 'Jollof at home', ...extra });
+  return { id, r };
+}
+const setFor = async (token: string, q = '') => (await app.inject({ url: `/v1/videos/sets?format=glints${q}`, headers: auth(token) })).json().set;
+const myVideos = async (token: string) => (await app.inject({ url: '/v1/me/videos', headers: auth(token) })).json().items as Array<Record<string, any>>;
+const connect = (a: string, b: string) => db.query('INSERT INTO keep_in_touch (user_id, other_id, at) VALUES ($1, $2, now()), ($2, $1, now())', [a, b]);
+
+
+/** "Confirm it's you" for 10 minutes; the ways to confirm are tested in security.test.ts. */
+const confirmed = (token: string) => app.inject({ method: 'POST', url: '/v1/auth/confirm/code/start', headers: auth(token), payload: { channel: 'email' } }).then(async (r) => {
+  const code = mail.last()!.text.match(/\b(\d{6})\b/)![1]!;
+  await app.inject({ method: 'POST', url: '/v1/auth/confirm/code/finish', headers: auth(token), payload: { codeId: r.json().codeId, code } });
+});
+const later = (minutes: number) => (clock = new Date(clock.getTime() + minutes * 60_000));
+
+describe('editing and change rules', () => {
+  it('edits a comment for 15 minutes, at most 5 times, with Edited only once someone had seen it', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    const cid = newId('comment');
+    expect(await op(ana.sessionToken, 'video.commented', cid, { video: id, words: 'Lovely jolof' })).toMatchObject({ state: 'delivered' });
+    const edit = (words: string, token = ana.sessionToken) => app.inject({ method: 'POST', url: `/v1/videos/${id}/comments/${cid}`, headers: auth(token), payload: { action: 'edit', words, editedAt: clock.toISOString() } });
+    // Fixed before anyone saw it: no Edited label.
+    expect((await edit('Lovely jollof')).json()).toMatchObject({ ok: true, edited: false, editsLeft: 4 });
+    expect((await edit('Nope', ama.sessionToken)).statusCode).toBe(403);
+    const seen = (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ama.sessionToken) })).json();
+    expect(seen.comments[0]).toMatchObject({ words: 'Lovely jollof', edited: false });
+    later(1);
+    expect((await edit('Lovely jollof!')).json()).toMatchObject({ edited: true });
+    const mine = (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ana.sessionToken) })).json().comments[0];
+    expect(mine).toMatchObject({ edited: true, editsLeft: 3, mine: true });
+    expect(mine.editSeconds).toBeGreaterThan(0);
+    expect((await edit('Call me on +234 803 000 0000')).statusCode).toBe(422);
+    await edit('a');
+    await edit('b');
+    await edit('c');
+    expect((await edit('d')).json().message).toContain('5 times');
+    // The earlier words are kept for safety review only.
+    expect((await db.query("SELECT count(*)::int AS n FROM word_versions WHERE subject_id = $1", [cid]))[0]).toEqual({ n: 5 });
+    later(20);
+    const cid2 = newId('comment');
+    await op(ana.sessionToken, 'video.commented', cid2, { video: id, words: 'Second' });
+    later(16);
+    expect((await app.inject({ method: 'POST', url: `/v1/videos/${id}/comments/${cid2}`, headers: auth(ana.sessionToken), payload: { action: 'edit', words: 'Late' } })).json().message).toContain('15 minutes');
+  });
+
+  it('changes a video’s words any time, restores the creator’s own earlier version, edits many at once and keeps creator translations', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me', topic: 'Street Food', hashtags: ['streetfood'] });
+    const two = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    const words = (b: Record<string, unknown>) => app.inject({ method: 'POST', url: `/v1/me/videos/${id}/words`, headers: auth(ama.sessionToken), payload: b });
+    expect((await words({ description: 'Sunday rice #jollof' })).statusCode).toBe(422);
+    expect((await words({ title: 'Jollof at Grandma’s', topic: 'morning rituals' })).json()).toMatchObject({ changed: true, words: { title: 'Jollof at Grandma’s', topic: 'Morning Rituals' } });
+    const versions = (await app.inject({ url: `/v1/me/videos/${id}/versions`, headers: auth(ama.sessionToken) })).json().versions;
+    expect(versions[0].words).toMatchObject({ title: 'Jollof at home', topic: 'Street Food' });
+    expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/restore`, headers: auth(ama.sessionToken), payload: { version: versions[0].id } })).json()).toMatchObject({ ok: true });
+    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)).toMatchObject({ title: 'Jollof at home', topic: 'Street Food' });
+    const bulk = await app.inject({ method: 'POST', url: '/v1/me/videos/bulk', headers: auth(ama.sessionToken), payload: { ids: [id, two.id], topic: 'Hometown', addHashtags: ['Lagos'], removeHashtags: ['streetfood'] } });
+    expect(bulk.json()).toMatchObject({ changed: 2 });
+    expect((await myVideos(ama.sessionToken)).map((v) => ({ topic: v.topic, hashtags: v.hashtags }))).toEqual([{ topic: 'Hometown', hashtags: ['lagos'] }, { topic: 'Hometown', hashtags: ['lagos'] }]);
+    const tr = await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/translations`, headers: auth(ama.sessionToken), payload: { lang: 'fr', title: 'Jollof à la maison' } });
+    expect(tr.json()).toMatchObject({ ok: true });
+    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)!.translations).toEqual({ fr: { title: 'Jollof à la maison', description: null, by: 'creator' } });
+    // Earlier versions go after 30 days.
+    later(31 * 24 * 60);
+    expect((await app.jobs.sweepVersions()).removed).toBeGreaterThan(0);
+    expect((await db.query("SELECT count(*)::int AS n FROM word_versions WHERE subject_id = $1", [id]))[0]).toEqual({ n: 0 });
+  });
+
+  it('changes the display name every 7 days with Confirm it’s you, shows Changed name recently, and keeps a name in your own script and its pronunciation', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    await db.query('UPDATE users SET signup_completed_at = $2 WHERE id = ANY($1)', [[ama.userId, ana.userId], clock.toISOString()]);
+    const rename = (name: string) => app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(ama.sessionToken), payload: { displayName: name } });
+    expect((await rename('Ama S.')).json().code).toBe('confirmNeeded');
+    await confirmed(ama.sessionToken);
+    expect((await rename('Ama S.')).json()).toMatchObject({ ok: true, changed: ['displayName'] });
+    expect((await rename('Ama Serwaa')).json()).toMatchObject({ code: 'rateLimited' });
+    expect((await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json().changes.displayNameNext).toBe('2026-12-08');
+    expect((await app.inject({ method: 'POST', url: '/v1/me/names/script', headers: auth(ama.sessionToken), payload: { script: 'أما' } })).json()).toMatchObject({ ok: true, script: 'أما' });
+    const clip = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0]).toString('base64');
+    expect((await app.inject({ method: 'POST', url: '/v1/me/pronunciation', headers: auth(ama.sessionToken), payload: { data: clip } })).statusCode).toBe(201);
+    expect((await app.inject({ url: `/v1/people/${ama.userId}/pronunciation`, headers: auth(ana.sessionToken) })).statusCode).toBe(200);
+    await app.inject({ method: 'DELETE', url: '/v1/me/pronunciation', headers: auth(ama.sessionToken) });
+    expect((await app.inject({ url: `/v1/people/${ama.userId}/pronunciation`, headers: auth(ana.sessionToken) })).statusCode).toBe(404);
+    // Others see "Changed name recently" for 7 days.
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)!.creator).toMatchObject({ changedName: true, nameScript: 'أما' });
+  });
+});

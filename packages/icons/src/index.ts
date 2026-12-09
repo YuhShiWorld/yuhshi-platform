@@ -93,6 +93,13 @@ export type IconName =
   | 'undo'
   | 'idea'
   | 'rising'
+  | 'redo'
+  | 'trim'
+  | 'crop'
+  | 'light'
+  | 'filters'
+  | 'split'
+  | 'reset'
   ;
 
 export interface IconEntry { group: string; svg: string; active?: string; mirrorInRtl: boolean }
@@ -560,6 +567,41 @@ export const icons: Record<IconName, IconEntry> = {
     "group": "create",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rising\"><title>Rising</title><path d=\"M6.5 17.5l11-11\"/><path d=\"M9 6.5h8.5V15\"/></svg>",
     "mirrorInRtl": true
+  },
+  "redo": {
+    "group": "editor",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Redo\"><title>Redo</title><path d=\"M15 14l5-5-5-5\"/><path d=\"M20 9H10a6 6 0 0 0 0 12h3\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "trim": {
+    "group": "editor",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Trim\"><title>Trim</title><circle cx=\"6.5\" cy=\"6.5\" r=\"2.75\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"2.75\"/><path d=\"M8.6 8.3L20 18.5M8.6 15.7L20 5.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "crop": {
+    "group": "editor",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Crop\"><title>Crop</title><path d=\"M6.5 2.5v15h15\"/><path d=\"M2.5 6.5h15v15\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "light": {
+    "group": "editor",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Light\"><title>Light</title><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "filters": {
+    "group": "editor",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Filters\"><title>Filters</title><circle cx=\"12\" cy=\"8.5\" r=\"5\"/><circle cx=\"8.5\" cy=\"14.5\" r=\"5\"/><circle cx=\"15.5\" cy=\"14.5\" r=\"5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "split": {
+    "group": "editor",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Split\"><title>Split</title><path d=\"M12 3v18\"/><path d=\"M8.5 8.5L5 12l3.5 3.5M15.5 8.5L19 12l-3.5 3.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "reset": {
+    "group": "editor",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Reset\"><title>Reset</title><path d=\"M4.5 12a7.5 7.5 0 1 0 2.2-5.3\"/><path d=\"M4.5 3.5v3.2h3.2\"/></svg>",
+    "mirrorInRtl": false
   }
 };
 

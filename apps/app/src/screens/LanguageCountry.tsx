@@ -5,6 +5,7 @@ import { currencies, currencyFor } from '@yuhshi/registers';
 import { Banner, Choice, Text, TextField } from '@yuhshi/ui';
 import { space } from '@yuhshi/tokens';
 import { useApp } from '../context';
+import { withConfirm } from '../components/Confirm';
 import { Padded, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 
@@ -14,11 +15,12 @@ const CODES = Object.keys((currencies as { countries: Record<string, unknown> })
 export function LanguageCountry() {
   const { w, lang, setLang, country, setCountry, restartNeeded, platform, session, snap } = useApp();
   const [accountNote, setAccountNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
-  // Signed in, the chosen country is also the passport country (stamps, matching), at most once every 30 days.
+  // Signed in, the chosen country is also the passport country (stamps, matching), at most once every 90 days.
   const chooseCountry = async (c: string) => {
     setCountry(c);
     if (snap.status !== 'signed-in') return;
-    const r = await session.api.post('/v1/me/country', { country: c });
+    // Changing the country you live in asks "Confirm it's you" and waits 90 days (owner, 2026-12-09).
+    const r = await withConfirm(() => session.api.post('/v1/me/country', { country: c }));
     if (r.ok) {
       setAccountNote(snap.me?.country && snap.me.country !== c ? { tone: 'success', text: w.t('country.accountChanged', { country: w.country(c) }) } : null);
       await session.refreshMe();
@@ -63,6 +65,11 @@ export function LanguageCountry() {
         {accountNote ? (
           <Padded>
             <Banner tone={accountNote.tone} icon="passport" message={accountNote.text} testID="country-account" />
+          </Padded>
+        ) : null}
+        {snap.me?.changes?.countryNext ? (
+          <Padded>
+            <Text variant="meta.footnote" tone="secondary" testID="country-next">{w.t('edits.countryNext', { date: w.date(snap.me.changes.countryNext) })}</Text>
           </Padded>
         ) : null}
         {shown.length ? (

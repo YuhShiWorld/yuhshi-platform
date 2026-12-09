@@ -231,7 +231,7 @@ export function AgeCheck() {
         </Padded>
       ) : null}
       <Padded>
-        <Choice
+        <Choice layout="list"
           label={w.t('age.choose')}
           value={method}
           onChange={(m) => { setMethod(m); setNeedMethod(false); }}

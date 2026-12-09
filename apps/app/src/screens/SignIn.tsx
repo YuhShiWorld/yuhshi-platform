@@ -534,7 +534,7 @@ export function SignIn() {
           {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'safety'} message={notice.text} testID="signin-notice" /> : null}
           <View style={{ gap: control.groupGap }}>
             <Text variant={control.label} aria-hidden>{w.t('signIn.phoneQuestion')}</Text>
-            <Choice
+            <Choice layout="list"
               label={w.t('signIn.phoneQuestion')}
               flush
               value={phone}

@@ -201,3 +201,13 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Rising topics revealing who chose them or how many | Members | Only names leave the server, never counts, people or positions; distinct people, accounts older than the window, at least 5 people, countries in turn |
 | Contact or payment details hidden in a topic or hashtag | Members | The same off-platform check as titles and descriptions |
 | A chosen country used to find one person | Members in small countries | Both people still ask; blocks, limits, recent pairs and languages still apply; the other person never sees that a country was chosen |
+
+## Safety risk assessment (S1): editing and change rules (owner, 2026-12-09, `registers/edits.v1.json`)
+
+- **Server rules:** comment edits only by the writer, within 15 minutes and 5 edits (24-hour grace for edits made offline in time), with the off-platform and hashtag checks; each edit saves the earlier words in `word_versions`, deleted after 30 days by `sweepVersions` (hourly). Video words, YuhTopic and hashtags change any time with the same checks; restore and bulk (at most 50 videos) run the checks again. Display name: "Confirm it's you" and once every 7 days after sign-up; country: "Confirm it's you" and once every 90 days; username: a free change in the first 7 days, then once every 30, undo within 24 hours. Pronunciation clip at most 250 KB, never served to blocked people. Live and call chat and records (payments, reports, decisions) are never edited.
+
+| Risk | What stops it |
+| --- | --- |
+| Evidence lost by editing or deleting | Earlier words kept 30 days for safety review; reports keep their own copy |
+| Rate-limit bypass by many accounts | Same per-account limits and confirmation; new accounts already limited by sign-up rules |
+| Bulk changes used to spam hashtags | Same hashtag checks; at most 50 videos a call |

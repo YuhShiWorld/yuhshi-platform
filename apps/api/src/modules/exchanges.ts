@@ -4,7 +4,9 @@ import { appendToStream, type Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
 import { countryPack, exchanges } from '@yuhshi/registers';
 import { topicName } from '@yuhshi/registers/topics';
-import { requireUser } from '../auth';
+import { requireSession, requireUser } from '../auth';
+import { requireConfirmed } from '../sign-in';
+import { edits as EDITS, nextChange } from '@yuhshi/registers/edits';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
@@ -608,18 +610,19 @@ export function exchangesModule(ctx: AppContext) {
       return reply.send({ ok: true, languages });
     });
 
-    // The country you live in: stamps and matching use it, so it changes at most once every 30 days.
+    // The country you live in: stamps and matching use it, so it changes at most once every 90 days, with Confirm
+    // it's you (owner, 2026-12-09, edits register); support can allow an early change for a real move.
     app.post<{ Body: { country?: unknown } }>('/v1/me/country', async (req, reply) => {
-      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
-      if (!userId) return reply;
+      const session = await requireSession(ctx.db, ctx.now(), req, reply);
+      if (!session) return reply;
+      const userId = session.userId;
       const code = String(req.body?.country ?? '').toUpperCase();
       if (!isCountryCode(code)) return fail(reply, 'invalid', 'Choose a country from the list.', { field: 'country' });
       const me = (await ctx.db.query<{ country: string | null; country_changed_at: string | Date | null }>('SELECT country, country_changed_at FROM users WHERE id = $1', [userId]))[0];
       if (me?.country === code) return reply.send({ ok: true, country: code });
-      if (me?.country && me.country_changed_at && ctx.now().getTime() - new Date(me.country_changed_at).getTime() < 30 * DAY) {
-        const when = new Date(new Date(me.country_changed_at).getTime() + 30 * DAY).toISOString().slice(0, 10);
-        return fail(reply, 'rateLimited', `You can change your country again on ${when}.`, { field: 'country' });
-      }
+      const next = me?.country ? nextChange(me.country_changed_at ? new Date(me.country_changed_at).toISOString() : null, EDITS.country.everyDays, ctx.now()) : null;
+      if (next) return fail(reply, 'rateLimited', `You can change your country again on ${next.toISOString().slice(0, 10)}. Moved? Ask Help for an earlier change.`, { field: 'country' });
+      if (me?.country && !(await requireConfirmed(ctx.db, ctx.now(), session.sessionId, reply))) return reply;
       await ctx.db.query('UPDATE users SET country = $2, country_changed_at = $3 WHERE id = $1', [userId, code, me?.country ? ctx.now().toISOString() : null]);
       return reply.send({ ok: true, country: code });
     });

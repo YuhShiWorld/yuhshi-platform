@@ -117,6 +117,15 @@ export const parts = {
   /** Notices, banners and status messages. */
   notice: { radius: radius.lg, paddingBlock: space.md, paddingInline: space.lg, gap: space.sm, accent: 4 },
   /** Status chips and pills ("All sent", "Live", "Needs a second approval"). */
+  /**
+   * Minimal controls (owner, 2026-12-09: "minimal, sliders and filter tabs, as big platforms do"): one slider in place
+   * of − and + rows, a tab-style choice for 2–4 options, a swipeable row of options or previews, and a tool bar where
+   * one tool opens at a time.
+   */
+  slider: { track: 4, thumb: 24, thumbBorder: 2, hit: touchTarget.comfortable, centreMark: 10 },
+  segmented: { radius: radius.full, pad: 3, minHeight: touchTarget.comfortable },
+  optionRow: { gap: space.sm, preview: 64, previewRadius: radius.md, chipMinHeight: touchTarget.min },
+  toolBar: { item: 64, icon: 24, gap: space.xxs, radius: radius.md },
   chip: { radius: radius.full, paddingBlock: space.xxs, paddingInline: space.sm, gap: space.xs, label: 'label.control' },
   /** List rows and choices. */
   row: { minHeight: touchTarget.comfortable, paddingBlock: space.md, paddingInline: space.lg, gap: space.md },
