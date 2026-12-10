@@ -410,7 +410,7 @@ describe('the app (W3)', () => {
     // World holds YuhPassport and the Language Bridge (owner, 2026-12-08).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-passport'));
-    expect(await screen.findByText('Your Passport to 195 Countries')).toBeTruthy();
+    expect(await screen.findByText('Your Passport to 247 Countries and Territories')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-phrasebook'));

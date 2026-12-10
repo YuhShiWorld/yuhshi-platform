@@ -14,7 +14,7 @@ import { useTheme } from '../theme';
 const loaded = new Map<string, string | null>();
 
 export interface FlagProps {
-  /** ISO 3166-1 alpha-2 code of one of the 195 countries. */
+  /** ISO 3166-1 alpha-2 code of one of the 247 countries and territories. */
   code: string;
   /** Diameter in px/dp; default 24. */
   size?: number;

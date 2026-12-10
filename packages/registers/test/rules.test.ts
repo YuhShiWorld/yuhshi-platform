@@ -338,7 +338,7 @@ describe('rule "countries" (country packs, G4, S4)', () => {
       expect(raw).toBeTruthy();
     }
   });
-  it('uses the defaults for every other country, so all 195 stay equal', () => {
+  it('uses the defaults for every other country, so all 247 stay equal', () => {
     expect(countryPack('CM')).toMatchObject({ status: 'notOpenYet', moneyAllowed: false, sanctions: 'unreviewed' });
   });
 });
@@ -471,8 +471,8 @@ describe('connections register (owner request 2026-12-01)', () => {
 });
 
 describe('rule "currency" (owner rule 2026-12-01)', () => {
-  it('gives all 195 countries a currency', () => {
-    expect(Object.keys(currencies.countries)).toHaveLength(195);
+  it('gives all 247 countries and territories a currency', () => {
+    expect(Object.keys(currencies.countries)).toHaveLength(247);
     for (const [c, e] of Object.entries(currencies.countries)) expect(e.currency, c).toMatch(/^[A-Z]{3}$/);
     expect(currencyFor('ng')).toBe('NGN');
     expect(currencyFor('BR')).toBe('BRL');
@@ -495,14 +495,14 @@ describe('rule "currency" (owner rule 2026-12-01)', () => {
   });
 });
 
-describe('rule "coverage": provider directory for all 195 countries (L21 phase 2)', () => {
+describe('rule "coverage": provider directory for all 247 countries and territories (L21 phase 2)', () => {
   const ids = new Set(connectors.connectors.map((c) => c.id));
   const served = (id: string, country: string) => {
     const c = connectors.connectors.find((x) => x.id === id)!;
     return c.countries === 'global' || (c.countries as string[]).includes(country);
   };
   it('gives every country, for every slot, partners that serve it or a written reason', () => {
-    expect(Object.keys(coverage.countries)).toHaveLength(195);
+    expect(Object.keys(coverage.countries)).toHaveLength(247);
     for (const [country, slots] of Object.entries(coverage.countries)) {
       expect(Object.keys(slots).sort(), country).toEqual(Object.keys(coverage.slots).sort());
       for (const [slot, entry] of Object.entries(slots)) {

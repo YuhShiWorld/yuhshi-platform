@@ -113,7 +113,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     const matching = String(payload.matching ?? 'explore-unknown');
     const prompt = payload.prompt == null ? null : String(payload.prompt);
     if (!LENGTHS.has(length) || !LIVE_MATCHING.has(matching) || (prompt && !PROMPTS.has(prompt))) return { refused: refused(opId, 'invalid', 'Choose a length and a way to meet from the list.') };
-    // ＋ Create, YuhShi mode (owner, 2026-12-09): one chosen country (all 195 equal), a YuhTopic, camera off to start.
+    // ＋ Create, YuhShi mode (owner, 2026-12-09): one chosen country (all 247 equal), a YuhTopic, camera off to start.
     const wanted = payload.country == null ? null : String(payload.country);
     if (wanted !== null && !isCountryCode(wanted)) return { refused: refused(opId, 'invalid', 'Choose a country from the list.') };
     const topic = payload.topic == null ? null : topicName(String(payload.topic));

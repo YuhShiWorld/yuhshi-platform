@@ -15,11 +15,11 @@ describe('usernames.v1 shared vectors', () => {
 });
 
 describe('usernames.v1 rules', () => {
-  it('reserves every internal name and all 195 countries by code', () => {
+  it('reserves every internal name and all 247 countries and territories by code', () => {
     for (const n of internalNames) expect(isReservedUsername(n)).toBe(true);
     expect(reservedData.countryWords).toContain('cm');
     expect(reservedData.countryWords).toContain('cmr');
-    expect(reservedData.countryWords.length).toBeGreaterThan(195 * 2);
+    expect(reservedData.countryWords.length).toBeGreaterThan(247 * 2);
   });
   it('refuses words from the advisor-reviewed blocked lists', () => {
     expect(checkUsername('nice.badword', ['badword'])).toEqual({ ok: false, reason: 'notAllowed' });

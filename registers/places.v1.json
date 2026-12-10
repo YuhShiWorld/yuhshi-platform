@@ -1,0 +1,6108 @@
+{
+ "version": 1,
+ "source": {
+  "repository": "LynkOmni/lynkomni-platform",
+  "version": "v0.184.0",
+  "commit": "4b2d249"
+ },
+ "sourceFiles": {
+  "design/fonts/language_waves.v1.json": "0265bf9b64e4c0f990b56eb8b1601ce62a294de057e903eea0e6e67abbefe72c",
+  "design/fonts/scripts.v1.json": "6fb506c7c0122cc2a4b25cae18ee3da9f2880421557a73cced71b537aa2c2a5c",
+  "contract/country-packs/AD.json": "9a569d4d67448423e605c4566ac8dd82640922aefd0962a90d0129e97657ca7d",
+  "contract/country-packs/AE.json": "13db8da20ddcd6dbce26a201e0c9f8277fa5bae316af037c25a23bb390192587",
+  "contract/country-packs/AF.json": "b532a3d09b891e0b7652a194fe2a595b39dbc5e167e6c1c6fcd2570d0f9fa678",
+  "contract/country-packs/AG.json": "faf0e24d2b7ea93d6dcbb125518c66f048f4eb67dbf700be00f29e3a3b32ae42",
+  "contract/country-packs/AI.json": "24e1317446b2009ed9fbb4e6e4fa7fc1c6b4c30b4008878b9f0835251b185112",
+  "contract/country-packs/AL.json": "6d132178e96c942ac874d9e46551cfe73d86e7a3cf661037021616e8fd73491c",
+  "contract/country-packs/AM.json": "722b6f914ac50e948de5d1e0a5628e1f48947d96174bbb4dda9312c62dad2adc",
+  "contract/country-packs/AO.json": "d245cd7bc21d3139039b8d372acf042a19a2f0cdf953929e5573393d2768222b",
+  "contract/country-packs/AQ.json": "eafb2c8cffde5bf88a65661696059a43a9fa441e018dc66d46b75471e2fdd70b",
+  "contract/country-packs/AR.json": "d872c16ed5c2935ec74cfde1b5fe30470e0be941fa95d5f1933ef0aefaa8e6f5",
+  "contract/country-packs/AS.json": "edeac4814efd683afe52ffb6e7d642771ecf78c6e574ae6f9a32c78dd8e4c3e3",
+  "contract/country-packs/AT.json": "0d65b01ba9e0fcc2860d26118de09a60bc597298dcd4d017ef10948935371748",
+  "contract/country-packs/AU.json": "c237165a95d2ac3280d117865c8035a2a5d0107a2fa6b82a6b77083857afa91f",
+  "contract/country-packs/AW.json": "03acd078790f5220efd12cb6423ac01ae48c95101001d5d19ab7c7574cb3203e",
+  "contract/country-packs/AX.json": "eb4789a0f2e0144ac3b600044e08372b5b6e39e5b74b672c490806a4b56ce653",
+  "contract/country-packs/AZ.json": "20a62edbbbb19f39b3a8b787636258b30e26c72eec519bbdf7afcca21589949b",
+  "contract/country-packs/BA.json": "f294b750a00dd5e57db36031853fc792fcfb5b3a363c5778ba523790561a8ed4",
+  "contract/country-packs/BB.json": "6080e6a2642e176ee824e284daa6c0eba4049309cae40f0d7eeffec58da4011f",
+  "contract/country-packs/BD.json": "d40670388d541fe4b99d373f4ad530c48b4e1fa59a42dfadedab20845e336fe8",
+  "contract/country-packs/BE.json": "8bb6483b1fbad6823f63ec8a9eeedcc9ee4375dc43f6e3164365da5f33c2e20f",
+  "contract/country-packs/BF.json": "7129dafd7c262df45db597f22abdfe7127350973c9dc4a403788c246f1f63649",
+  "contract/country-packs/BG.json": "20b0034b7e7043dc9b9e3997683a418c73c788ceb94cbd801a252e635bc7eb2c",
+  "contract/country-packs/BH.json": "641df00fc59b96433220f6fc86c5cbcc1091a704a4cfb27b451374b5074e9b5d",
+  "contract/country-packs/BI.json": "cb64d2b6cbd48f632d17cfe6a18dfc8c35633f0c0471ea966224f5490fd663d0",
+  "contract/country-packs/BJ.json": "e44ddd9b0d83e8887f81a6be888a520c0590450b67504f7d52ec2fa167de72be",
+  "contract/country-packs/BL.json": "78f1f8d7dcb671d413e4e05f292c63f86cee0437912d6a53f83ea52f91c5c229",
+  "contract/country-packs/BM.json": "4ae74de4a85e467397ba513f81702875a1cd9a207f3a65e88c81ee0cafccb22c",
+  "contract/country-packs/BN.json": "2cc58f11a7aa7a597cafcaa6e8c0545f2e074edcbd8ce2f5ea6b964ea81914e0",
+  "contract/country-packs/BO.json": "b77aea9e5940c046411af712c5e5406ace45c80038689c62f79c0afed42ed591",
+  "contract/country-packs/BQ.json": "d8b0531c86785575f8ad68be57020651b8af614d8856adebcd41730c06b3c881",
+  "contract/country-packs/BR.json": "1d28b6e3d52a450ea4968aec18212c75ce92e857086dc6e9b5f0299d6b830fb8",
+  "contract/country-packs/BS.json": "e77d5c6927c6629e0a35ef69e57175150e32be1c29949a8575ef837bd96c4b0d",
+  "contract/country-packs/BT.json": "aa59b40ff59b1ca04e3a75f20b909897ba3dd301c841153bb89b6fcd45553dd3",
+  "contract/country-packs/BW.json": "ea3513de41e819fc7863c70772b32b91db16cf20a74dabbc265703291fb498c8",
+  "contract/country-packs/BY.json": "29a88b4f406f845c83b231238e9af7688b1aefb25bcf258145e1d4455f8df208",
+  "contract/country-packs/BZ.json": "8babbd23531f8743ba7b71424cb8e5d6bf47ca6d46267618c9eff796060ff273",
+  "contract/country-packs/CA.json": "59a6a47a1af31184f9a0eee29e3ab2c896e8e811f03d7be55e8e4c2d8b77d1af",
+  "contract/country-packs/CC.json": "7032d8f831a7356f2b4a09d7a090f75deb0e8da74a076a55d991d2f213bd43e8",
+  "contract/country-packs/CD.json": "bf8773db9be1deaab86c7ba4dcaf9333007156f8b469fc88150142e027240818",
+  "contract/country-packs/CF.json": "8711196bab138bda3523ebc5a4cdf4dd80f436fad2fe4587d8f3ea069e303c9a",
+  "contract/country-packs/CG.json": "0c63007eef40b7d8ed0fad84510a808f34d5f9d52e50299109405dcc528a373f",
+  "contract/country-packs/CH.json": "a7f9e426bf427d2281ab0d9adf7f9b7b1397f95ed46cb2a057183c4d16f7dace",
+  "contract/country-packs/CI.json": "fd29bcdf9fe4df77ce56fec4a6d39a266af5d4c541154c97ca4c995b69b0f0f0",
+  "contract/country-packs/CK.json": "df0e2e2292ea12609d48f8c4521540848a51e86ea8b129875461c3b813065b3b",
+  "contract/country-packs/CL.json": "1aa29dc6bb15d25eeb9f72bd02cccea9657454d0ded7be1b424b5e508d0ee25e",
+  "contract/country-packs/CM.json": "d7b5ac101e389be042ca3d75709a34868d11b079df19b4729951756229cf1ffc",
+  "contract/country-packs/CN.json": "981d1802a66d2719d40ffa1fa7d177a756464b8df13c18e19ada7274d2e6542c",
+  "contract/country-packs/CO.json": "2025ac1bfa755e832ce4810e73a343906b4e0d1397fe31f7ac2f37649db1f6a2",
+  "contract/country-packs/CR.json": "05af4b1e54b95cdc54e8dd995dc239c2bd77d994d854d6bb5bb1c6c5db9b3c56",
+  "contract/country-packs/CU.json": "679256f2e8e4f9a50eb47af2a379c911a0039d472da0b3bc479f2044a036f288",
+  "contract/country-packs/CV.json": "6b316ff21a3179d2c062dc710790788e6754a53c2640e0a67b204710e804dba5",
+  "contract/country-packs/CW.json": "9766321e806fbdf3432dd2365495194b838aab1a22f1b768fd1c08893890cbdc",
+  "contract/country-packs/CX.json": "cf127bbd1ec9cd97be00a8269598336e5a1eb6f61f663ce263cced73fc9ab34d",
+  "contract/country-packs/CY.json": "2251b6726bcc555726587893d2f8e2f8d6565f2e916d70cdc69ec784df69767f",
+  "contract/country-packs/CZ.json": "ce3758f21ec13af5e87b020debd65cf20b268fccf05711f1b60f91467b6d37a5",
+  "contract/country-packs/DE.json": "a3fb790abaa10f0238dcf4dbfc2e1b1dcce2677b4b040479f649df75ab1d663b",
+  "contract/country-packs/DJ.json": "6e62a15682bbc80c257cf97883fce786e0bd29b7fda9d5cb73c8660582a07262",
+  "contract/country-packs/DK.json": "cf7f6c2fbb109b54802f36d7bf5e8942afb1c0a7b220a7b7ac9573f66e648d3b",
+  "contract/country-packs/DM.json": "2ca0b0441cc78ae6ae8209420530657f8b0ffc11fbbf5c7dbc57801ae03bc9bd",
+  "contract/country-packs/DO.json": "efe3e0a4448f34b9edcc303ff1b2484e4fb990f6ff578f6f2366bd6c507aad15",
+  "contract/country-packs/DZ.json": "fd6512a48546d47f526ae11791d91f1772f091c1799923c7c3ccbb33f1fdce29",
+  "contract/country-packs/EC.json": "de56a61d20a22135c230d7abfd444a8f1fc98752f34310e874acea5bccbc26d1",
+  "contract/country-packs/EE.json": "60bd10180170d43b1a9156299180ded293fa91dcca7b3cb5ab4545bbcef0aa66",
+  "contract/country-packs/EG.json": "7fe7fde3fa9b21bf7b68226dfeee7b787a645721687fc68f9ce7ea3a53effcd4",
+  "contract/country-packs/EH.json": "0081d3ce7a12f9d676586bee6c53ba9400d164d4a7da1e17221ff54b6eed678e",
+  "contract/country-packs/ER.json": "318b283439114a1f990c0e083959a8e6e6d4a4de20fb955c5486406abc3f0f23",
+  "contract/country-packs/ES.json": "88ca3df067c07579bfdb30f88bbfc350987f0178fadecb7fc2792f1369022eac",
+  "contract/country-packs/ET.json": "9eb832994621799da7adde6057b34ea2a730efe4535061c2051d6877aadcb516",
+  "contract/country-packs/FI.json": "4e6e0c54e1d9915a3bed59a4345235eb0476edc3010de402982b62c97e034124",
+  "contract/country-packs/FJ.json": "dff3397257af68aeb9c6ecb282542b615f8e2b0d2fe2a7478271b908d711a7ac",
+  "contract/country-packs/FK.json": "c5b2f6560202d1648299185cb40626afef8018bc1726e612f5387f53055a7e18",
+  "contract/country-packs/FM.json": "001e83863970a0f8c794bd4a9fc478e293b54da586f9dafd0ab30d9b45847bb8",
+  "contract/country-packs/FO.json": "eb85a465c207095b77c82310e9bb77d763a641de56deb562b86711829b2f8706",
+  "contract/country-packs/FR.json": "6e9b32929c3c374715a02fa22800cc5003b46a20ef5b083068d9f975c4d24c10",
+  "contract/country-packs/GA.json": "8d0d37c1dda2f71855c20453924d6d3036ab8b86bf723dff4224972f203ceac8",
+  "contract/country-packs/GB.json": "4445ef818691be1586b19c14a45d2a1d932c4542c79f54019ce291829b3cb17c",
+  "contract/country-packs/GD.json": "d1758333465522562d2c8bd23ab189df68e174689de6939bb1eb2002df517112",
+  "contract/country-packs/GE.json": "1902f770f376c3db93b8ef462769700b76e5f47bb67d0716e5485cf1e2f82ebb",
+  "contract/country-packs/GF.json": "ecbb7da83abd268c1c4b03fcf5ed072504670ce763cc68951e5beea2ade26e77",
+  "contract/country-packs/GG.json": "321705ce71856b711a6bb86b222e527bdadf9f8e6b73aeec77843cc0a1a1bbcb",
+  "contract/country-packs/GH.json": "2abffa665ca058910024916b3309557ded6946ee49df423c160374071d00e669",
+  "contract/country-packs/GI.json": "3b96b2c0c78ef2085829f7c04cd20fc8b49524eb311e00cb901a7da244a6b156",
+  "contract/country-packs/GL.json": "bd4a8df4548f48c56ed506827eb8a193d6ca85871b813af66ae9f6b1cf638729",
+  "contract/country-packs/GM.json": "3ad21ef9d33b5541987144cf73e4584cbaafafc7c6c2acac02d77172628d00c2",
+  "contract/country-packs/GN.json": "a6c8b3a9e3b6fe452049234ab735dc388a4473f09f6e32621b6a24a48db055f7",
+  "contract/country-packs/GP.json": "8cad4e20b1898cf083e3c5bf69dd88020fc1ef2c89894a3294ef466ee4bee1eb",
+  "contract/country-packs/GQ.json": "b4997e24f9158671329fc36e76e823ea9ac680e11cb7d9be9dcd9436677d969a",
+  "contract/country-packs/GR.json": "455cfb3f70468483c91a110487eead83e1a2094d6d71b8624e5e2c02f1b0afa5",
+  "contract/country-packs/GS.json": "e00bcc620c710387f4c3930a46fb662501765badb34fb2ff93da5b24e744e749",
+  "contract/country-packs/GT.json": "543495943e97927814868701536595416e000317f45568193d25ea0cd3fa8c7a",
+  "contract/country-packs/GU.json": "72b7895adb0a291000a6819296d6b5360ca29bd3c129e2918e988685a7978c8c",
+  "contract/country-packs/GW.json": "1bdb175338e2cb7d4b01b9d05f66e4c591220b2400406813a04832f687ffc3cc",
+  "contract/country-packs/GY.json": "b5923ab67307c7587bb447b6aaf0d09b5b9c2668bb35c91819a77dd7638a6b64",
+  "contract/country-packs/HK.json": "a606bb2891557c88bbd5dd960a8d5496d9a3210bdbd10820362950a924cb4bdf",
+  "contract/country-packs/HN.json": "fc4fd7fa05c8c0f6d6b407ee8e97e81316bc945acf65ca3128d2408727ca4bb3",
+  "contract/country-packs/HR.json": "e145da37f8a6fd5ce4b22031c01ef14a3d9de6ad78e8a23c7c21293ebd2d5b44",
+  "contract/country-packs/HT.json": "7213fe24b1f4f2249bea9fc27cab037d22f6777b780805bfe41fe084ae6ebd25",
+  "contract/country-packs/HU.json": "cc5d3f77f4c81148fffcdba133013edb0124cbd27749aaf0db305708424c515e",
+  "contract/country-packs/ID.json": "950947622cabdb42aa2111185b3f3f310da7bad7472db0cc8f3341ca180ecbac",
+  "contract/country-packs/IE.json": "288d72fd8e98403e43c76e5fca0a380cf30fe0c76ec4f2db0820537357edbe1f",
+  "contract/country-packs/IL.json": "8a146b3554845e260defe060b10738d799b0c711a5fb74250950ca815f01b895",
+  "contract/country-packs/IM.json": "18cafeb3cd3701203a263e2fe82fae434686fcb409ddd9bfee1a94545f5c7455",
+  "contract/country-packs/IN.json": "07fa0b4eb67bbd3406e76844cd41c6625fb9d3d00ddce3a7a7ce3bb67d3b26ac",
+  "contract/country-packs/IO.json": "966df371d47ed71f396e41ab7f0dad13be6635e69c0a8eff0a14fff11fc0720a",
+  "contract/country-packs/IQ.json": "1a0b8ec04e7b084fa59f762a07f2aa7d0f242dabf25ff2a9922aa0386199aeda",
+  "contract/country-packs/IR.json": "151738934d5c4761e290dd5682103c89eedba2c952a478611b181620872eb506",
+  "contract/country-packs/IS.json": "bdd6145439b5cf5baefade0ff259c4d05a3688b7ab912f02892a4be377abdc25",
+  "contract/country-packs/IT.json": "820b391cb4d107f32118d40f95a2c5a1d5578ef6049be33a591ed42a838a1f2f",
+  "contract/country-packs/JE.json": "afc3b2c331cc77de670a9e32fa480a51d6f58c8f9224c4f313fe98d341ae040b",
+  "contract/country-packs/JM.json": "f3a23cba9225a587a1cdf9c39c3e6202b738ecfcc40b19d434f32698b4b08ff8",
+  "contract/country-packs/JO.json": "c4d46e94b336464a881d2333a46f032c4e1c0397486a86bd2d32982ad494db3b",
+  "contract/country-packs/JP.json": "f22bf954aea84883b03035a10c7e2d90f84ce6982108ff1792fd84985686e98a",
+  "contract/country-packs/KE.json": "92f38d28a5f1b160ce9450bea9452d3faece26ef24592b62325891786e79c6b2",
+  "contract/country-packs/KG.json": "5cd5b13b4b0b3587afabd5760da96158bdd3b3337bc5c9252804ade81dddce69",
+  "contract/country-packs/KH.json": "11ba46bff87b2ed70484a2ae6a40491e5b36f0a177faff11fc2d89655eca402c",
+  "contract/country-packs/KI.json": "4b479008fa713e9b27884d349fcade4e732d94a3a02371b35c6fcd3f3cad2834",
+  "contract/country-packs/KM.json": "f15f4689ebbdd2de5a08e2dd62d1ba9e074bd2bcd407029150cbfa0ed35d9168",
+  "contract/country-packs/KN.json": "39028391f901534c9d119b1a471905082615cee37e403e0299af950aaacbb3e9",
+  "contract/country-packs/KP.json": "1c8190847a4e7a04e9ee4a72bd685f14e9f5778b6790404fad9d4b7176a75707",
+  "contract/country-packs/KR.json": "0bc30cb7d53d34a9fef5403d08ff2912854878d298f29c7c4698ce3b7fc6247d",
+  "contract/country-packs/KW.json": "46ec75e07f4c9a60d47557006c677c4fa4e821be80f1489d4ba63d5905f2ebe6",
+  "contract/country-packs/KY.json": "3a53b5d07fd496977aebc418e9e97133cfbd66f30e94aab1e890d87877ce81a4",
+  "contract/country-packs/KZ.json": "26c9a3d71f63011cf0a950a7eea756214741f685e3fa2baf8437fc348d34ada9",
+  "contract/country-packs/LA.json": "82b3d1f745403cd0b997f947cd4900351f50601eb1bdfda92d43cea8ce6b6b06",
+  "contract/country-packs/LB.json": "74184be42e49eff460c2f1930a1931074d30eeb80cfa3f498870c8a58fb70f7f",
+  "contract/country-packs/LC.json": "bbba32c3fda1a31b95b14affb1518ae610f8c1fde4877e9ce3f51f6a45b23449",
+  "contract/country-packs/LI.json": "39e55d765cd2e6cdc34bc463157814c98e6c1d031113a3fda87f16bf88e6c00f",
+  "contract/country-packs/LK.json": "e0dcbc6afae4a299bacee051c48411dcf2221063014b8d046ee7ec3523886f86",
+  "contract/country-packs/LR.json": "ddaed6ede3cc69ef78023f07fdc65e91e04dc03642b62876842a7a2477c06f3e",
+  "contract/country-packs/LS.json": "069796929a1a0810b756e4822e744460a002cdf07120ca6290a59ef472f0cc6c",
+  "contract/country-packs/LT.json": "5188f552490f4c20024a096210b03ccf8227ce162dceb09bb8c419fdd84987d0",
+  "contract/country-packs/LU.json": "09113fe88f220e940998db6712c8d4c526635940913c4793a87bbeddf12039ce",
+  "contract/country-packs/LV.json": "ccaa24568acea2a9433f3e32bd7de069ae8e0b556a2e58e5ce530ae671b0b78c",
+  "contract/country-packs/LY.json": "608c4defd7ddca761fcb3bf42bbce54e60bb1d24c884f8bc29f11502affad489",
+  "contract/country-packs/MA.json": "5062cdccd0006bb1d6e91f38012f6b0ec6e6a3b40dfbdd0a5c3c950839af169a",
+  "contract/country-packs/MC.json": "7071236b4b76fc68d8bdf54c9e3429005aa30eab0f76c56776e76608c3b34062",
+  "contract/country-packs/MD.json": "75a54bd01f676923b269e84f10940f02fa0077f9951f04c2ee23c5f3497a7848",
+  "contract/country-packs/ME.json": "86762f575b0f5386683986683b3538dcef4a1905b07af7f8bec34a4ef767ead4",
+  "contract/country-packs/MF.json": "98eeab49d7345e4384fae98230d3aa471666b540914232590e4c77cdbbfe3e11",
+  "contract/country-packs/MG.json": "96fd1d8911b7c27382b48d19b89565361fbfcb2116ab00221daca99ba125cdba",
+  "contract/country-packs/MH.json": "c4d34756274bd145ee5841f00be5a0c985de0fa7f6f0bb8e44e37d6d3f131293",
+  "contract/country-packs/MK.json": "df9bcd95cbd5881a078571a397e2a45f11c96a6234bbe0223bf43bfed9644203",
+  "contract/country-packs/ML.json": "8d06773f15ff4049b69b6a52c477c8685d7bf4938c60753e118c0bb01c4b64db",
+  "contract/country-packs/MM.json": "00eb64bac791909aef63a61aa09f51d85101829bad85a1941db39c58a9c374ac",
+  "contract/country-packs/MN.json": "902ac0bcf3c2e61535aa1b7a43c51717dc9180244d3f3768267910b232844cfe",
+  "contract/country-packs/MO.json": "ab8c908dafc2928a10ce4ac62e851a7b0c2f2bf3a4c5e53ac7c3e35a157f98a9",
+  "contract/country-packs/MP.json": "d4a86efd262c4f1d4102b79875e00731ef3a0f09f04632eb227166b597d6bb4c",
+  "contract/country-packs/MQ.json": "0c2d4e2d7bd7fd9d786f89f3e4827367153fa90b5e540071a60849e14991aa07",
+  "contract/country-packs/MR.json": "70bdd97746fc6f97b846cf2f82daf28fc7dd5b84ba0acea5cc35705d7d3c9c10",
+  "contract/country-packs/MS.json": "4ba0e214064c05c0739b938efeefb24dba6f13d112426030ffdbf9b80f0f5c05",
+  "contract/country-packs/MT.json": "d6985be26a9155c6d7b5dcb6d07426ead520135216bbbeb11eba6cf28fe7d237",
+  "contract/country-packs/MU.json": "7b4bbe6336eacc9d41fc168641ccab178207447aab998fda304a69861f7752dd",
+  "contract/country-packs/MV.json": "6f8dcde3439c70ee18a59a3edb3e8c265ef64eb0e7e88868a01d61bad36c0fac",
+  "contract/country-packs/MW.json": "420a76bbc55ac492529ef6ecccae7a2c6cec5df33ce409b42ec04714599db1a8",
+  "contract/country-packs/MX.json": "701ce5bbbe4555250b3657c16fda8c40faf99d76d32940e213159bcdc1e8a7d0",
+  "contract/country-packs/MY.json": "345f3c37b059d856f55035b46f4cc9ff9fb2f2e57219f1e9e8266be6fba278aa",
+  "contract/country-packs/MZ.json": "02d35dee1ca488b82b5dfb547e0065d651f31c9b6ca264b79517ce4fd4185e0d",
+  "contract/country-packs/NA.json": "5a1689f697adf8c25cb56b1b534f1502825d3512b1baeb023033e20d2e9e0406",
+  "contract/country-packs/NC.json": "3a55c7bd51235ee0381d6eeacf43c6fc508ecba31c9daf509a60ee729559932d",
+  "contract/country-packs/NE.json": "d99df941c4d12fcb7b5e93e2fa5b6ec13bba4a666cd0f5024c9dfeb5b20f7ad5",
+  "contract/country-packs/NF.json": "db1c8ffbcd06436516eafa4494aa10ea5f259609c96425eac0974255164a91ae",
+  "contract/country-packs/NG.json": "5b8def32f04cbf27f844ae3123e6dd2585d35ed190266f8f9771a97d400e747d",
+  "contract/country-packs/NI.json": "04f2ed09ec24d54395c7876d11932683f7a9711362d77f4c4b40899e62dbae02",
+  "contract/country-packs/NL.json": "e3686da567517582772bc01ece20957ece58f48110039480f4b478ce84902e5c",
+  "contract/country-packs/NO.json": "a0b3d7b64765d52cc91d308410d79cfcc19b34a249461053a604664744b11ab6",
+  "contract/country-packs/NP.json": "fdc9edcabac1a3deed159b4288a04780dd60b426fb5fa3da3dafbd5f24b76a98",
+  "contract/country-packs/NR.json": "faf03459d30f1e84ecb48f381afafed0d77b414d0326e8c1f8bc4dcfcbde54cd",
+  "contract/country-packs/NU.json": "8a4df54d9d108345037c15338ddeb6538185f063a1fa6a4089f782f198cf111a",
+  "contract/country-packs/NZ.json": "09a6fdf24dd6a6b01f25f55e75d155c1cd8e9fa52102c869a0df8acaf62c098d",
+  "contract/country-packs/OM.json": "12bd62ce27d58796979ad51d42f53173705194aa8277b644eb6578259c12355e",
+  "contract/country-packs/PA.json": "f195df68aecbe87e9f10807ed116c4ab0b302a52537b63afb9f81e328cfaa11d",
+  "contract/country-packs/PE.json": "ce04f2da1f092a4dd7cae662e2a8ee3b4f7b31a6697952083f449d46cdcf33cb",
+  "contract/country-packs/PF.json": "f1cb8f710012a6ad8ba992459fba71b89b4c570ced37dfb3521e47b3fbd0545d",
+  "contract/country-packs/PG.json": "3e013ae65e0ea02822df8b9d59ac0115d74b9a831422313bd4d20de9eebf4c83",
+  "contract/country-packs/PH.json": "9aae98d00031da8fde3e094486a14d76a1d36ae76e6175f0c4d0cb0d9fab474a",
+  "contract/country-packs/PK.json": "1163d49a53c6badca02c1fc2f38e3a9e1bc43ae801b122b3cc0fec1ee8f53ab7",
+  "contract/country-packs/PL.json": "28e079d5b3b9e74872f0ff2a273ddbd88d9e6bbdb6b2afe3ec3d7daf14ebf1d5",
+  "contract/country-packs/PM.json": "65f0fcdd0722b7e1468ba27b6f9b3f0b15347c762289fc8e589fc496b1eada47",
+  "contract/country-packs/PN.json": "d90ac8378ec6d0b99b17fd5166e10d57b251852b91209d8e21e9ca727d4efa6b",
+  "contract/country-packs/PR.json": "8b970d440768168a472343cdbab394bab413f2ce81624aa61ee21d7be8d6f925",
+  "contract/country-packs/PS.json": "b00154170e350f4087f69bed5eeeb2170e00ac797973989ccf2d1fc698bf3a66",
+  "contract/country-packs/PT.json": "a79fa566293cea696479affb83a2d6cabfc0efe7d8a255178429eadafae3eece",
+  "contract/country-packs/PW.json": "4ed7f56f1f658339da10c898ac21fb8a6ef1c0f1ee9d11270c1f96998372909c",
+  "contract/country-packs/PY.json": "084097106ca07013e12a5c69087f8559c1c54d23d720379f6b14bd70238801fc",
+  "contract/country-packs/QA.json": "d3e4befb08ab3fe7f035fb8ea95d3761bb3d9fa18e98883ffd0dc9f7711f0983",
+  "contract/country-packs/RE.json": "31c357538bb0a8ba4d118b28a72e74b1d814cb4e6a031ecb33af738b45a950bc",
+  "contract/country-packs/RO.json": "f909ae149d77e53bf022ec9a9dad5b5fc701aea0f74a9943aaa17af6fbce9b33",
+  "contract/country-packs/RS.json": "7eb5357e94a14ad2ee3fab1dd8f262e2963148c245f1a044a33e38132f601f4d",
+  "contract/country-packs/RU.json": "999ab92bb25dec3ede58404811d74d6855fa39bcc73070c0cf1d9db80b554909",
+  "contract/country-packs/RW.json": "ea0d0413160f8dfe3e6a91bafd63cdeaa9e11d3a9671f23127ebc7039d839a7d",
+  "contract/country-packs/SA.json": "edbe883041c0207dce5756d82a16e6889b07a003b05d20dcccbda7a6c8e7521e",
+  "contract/country-packs/SB.json": "744003a87f96809c24abf8f94b61ca5851690d462f9df4993507ea5317e4b58a",
+  "contract/country-packs/SC.json": "3163379109af5cca839d56f8faa535bdad95258876f9051592d476164fda5e0d",
+  "contract/country-packs/SD.json": "42b44685b230a363f1dd647aa4f994c1f1dd66b1b6eef58f71d12948edee9350",
+  "contract/country-packs/SE.json": "4d99a92a3d183d081dcbfc47dd1d840bd46eb38997ff5e6912acc7386da20001",
+  "contract/country-packs/SG.json": "e69ff43b9ae83aefd0b4b8edd5e50d6f1ce08943b4fa58f76639f7c2fb657886",
+  "contract/country-packs/SH.json": "770612c2bc5e49a1b135b31a8aed8ffc1c41cf0ae01c467646461a0c0c56457e",
+  "contract/country-packs/SI.json": "6793adfabece5e663a3e2d1414506ce8c6cb9d0734adb86b5bdac43083acfbfb",
+  "contract/country-packs/SJ.json": "0b62336a8090348e6f6a82bd14e8fe32c2976dcb4ec3d08f9d6a9eaf71b76b6b",
+  "contract/country-packs/SK.json": "e8ed7f6515201f7e53417cd3d4411e458e0a0c3c87765aec0fa8ce29c8f64bb0",
+  "contract/country-packs/SL.json": "20280500f258ea2de70516294474bd050e49e9197f87f86607011612a3f2424d",
+  "contract/country-packs/SM.json": "c256c051d054ec489b46d2054dc34515a3b7c97d7840f19d8afa4c65a2dc4ce9",
+  "contract/country-packs/SN.json": "b7d47501d275fed23151eff3d864e271101cec93014e024d7676a034fd1fcf40",
+  "contract/country-packs/SO.json": "bec02715eb5d684b8f5f690c2e397304313f55209ca327c99cf07a37597e1c9d",
+  "contract/country-packs/SR.json": "2ecd76061456cd9e39608882c3b38ae5f3eb15aae615416f6cb715dacbdf2ef4",
+  "contract/country-packs/SS.json": "7f7f0b1b7399f4e18ff573139fe62f5b1bdd570fa4f16749d14a7b53dbfda2eb",
+  "contract/country-packs/ST.json": "89b711d1922184b00daf7e7016a211789a527fcabe12a487df9b4adb31a735db",
+  "contract/country-packs/SV.json": "bf23b63e53f72990391596c5c4423ce5c3a212677f64836041dda321909d3770",
+  "contract/country-packs/SX.json": "3f35d2f7ac3ca335a2d7b79ee05458dbe3e64813fbd006e6407b601013f02521",
+  "contract/country-packs/SY.json": "fa2da3c5a4c101d584a22204dc1345d1de72ee66cfb4510ae8dad041c6868ec8",
+  "contract/country-packs/SZ.json": "00e339212f3a9d663dd6bfc7321af18191a7afdd72cdaafa94e8366e64fab173",
+  "contract/country-packs/TC.json": "4d7af18a1c4d0e60fbc76e7529fde8ec46cde2ad243f1a95877ac3a97b2412d5",
+  "contract/country-packs/TD.json": "2a6c31ad82206d7c59eb1510b98ce9009e8da5da4113ffcabbfb59d2cd2b551c",
+  "contract/country-packs/TF.json": "269f29cfc185e91e4c936ea1dcae48f63d8fe4f2e971773ce3638d551b418ea4",
+  "contract/country-packs/TG.json": "a6f94e5d8281069f06abd3216bcdbd5d6f330e325c58f90a3b29e4473c762b11",
+  "contract/country-packs/TH.json": "e71654306b95d684467d6087063034af792332692e17bf16f7b724e57f544eac",
+  "contract/country-packs/TJ.json": "53a601fb61a1311a584a541ba843770a80049ce0018360c3ba1532d60c09fd0b",
+  "contract/country-packs/TK.json": "0a1ca3c4d789cf752a896df039b5b85dafcfbc4d538087c7dff55d23fe425873",
+  "contract/country-packs/TL.json": "3f763731c98c8eaf50d4e9b4f9302ecc86986126e391e8fd56adebe808e6098d",
+  "contract/country-packs/TM.json": "66b1069348910606238b43220fcd42bfe53ff6a7e60de853a034bbd2e816a3dd",
+  "contract/country-packs/TN.json": "e5a50449377d2d283866383dfc2038b2e13f639d52552a9aaabf2ca56d61c3e9",
+  "contract/country-packs/TO.json": "ce40c41d0cc59489432b5b79ad70b3baa4ca1621dca8fe93cc8a5bdf953f814b",
+  "contract/country-packs/TR.json": "02993b1126e402e1a51ef7748f42fe99171a9dd05b82707b35a231050ade42a1",
+  "contract/country-packs/TT.json": "ecb16caf58403df772caa54695ee5ea25e5f6de4c26e2708ae81c2db08fb4c90",
+  "contract/country-packs/TV.json": "a35ad53fef977c80a5e2b75e0f35247c12d38613b7c300b39f431964806fbc8d",
+  "contract/country-packs/TW.json": "55f709d489ad734aef0499483c7093a8164ed811e26b869620eb73db173ae10d",
+  "contract/country-packs/TZ.json": "18dfcbb5e2ee030c92c4dc86e457cbdd2a4b3ed5f211c00e8f0f0073cc743c2e",
+  "contract/country-packs/UA.json": "dbe4062c0e1fe381297c4d09c02866d7ff82d37eecba02c4de04e724d067c9e6",
+  "contract/country-packs/UG.json": "db14f92164bb577e5e00cfb0981652f5b668ba58be98414a65b57c202b00e494",
+  "contract/country-packs/UM.json": "8a48020b361bdd146dfd9cf733543ac6dc00fae3613351a2690e650ddf6beff6",
+  "contract/country-packs/US.json": "aa267df2734580eec7907503a3616f90e95ffecd452d3582cbd4b61ec6219118",
+  "contract/country-packs/UY.json": "db3c741affe8a694cf739c038fca1fdd21248e3ea8f40daa13e8bc7b962cd1fb",
+  "contract/country-packs/UZ.json": "99881ff9320cf43f71235b1d2d0fde08fa37695f2a3abb665359359e67b2bf51",
+  "contract/country-packs/VA.json": "f2ef2eb0f45b561f0f0c3b06fee0443d5d79c81faf38febb4245aae2663f9640",
+  "contract/country-packs/VC.json": "3c213b2d4d3fa4e03dc767a7d358f8471b4594776bea1fbb5940fffc736fed15",
+  "contract/country-packs/VE.json": "91159e91376a91ac53e17a5493541082bb9b98c4044a7b79c7de538f01aad22b",
+  "contract/country-packs/VG.json": "b367be27b3a26639125beec1f274a209825185686e6f9f99345713837b1d053f",
+  "contract/country-packs/VI.json": "9fa871d7205983f4f1157cbbf03932bb24911eab3efbdc0fe2026cc1a7f9d768",
+  "contract/country-packs/VN.json": "4ff87ef46179b1e58b72255709db7ac162a17d8bbc4d76705c32ba5841bacb17",
+  "contract/country-packs/VU.json": "6096d96d3bec467d8fa49f5612e6cce0f2c482802e536ea1bb66d334f165a4e4",
+  "contract/country-packs/WF.json": "898dc264c740b7936a3be18176c2d12784c4e1a7c8126ae30a81fd8488127939",
+  "contract/country-packs/WS.json": "483f2a760547a96b3a83df389f0d76db08cc758debb5343ef2aafd68113262cf",
+  "contract/country-packs/XX.json": "1e00cf46a0a413e8de2d2237974302b01cb0da065b75231eea93ecd255fbebc9",
+  "contract/country-packs/YE.json": "b8a3bbd54de4eff5209ff804a895bbca1468d55a4b616bbdd54c0bafa3300164",
+  "contract/country-packs/YT.json": "1444db1e5cf3272acef37047c5bccbc591a1677f04cdee3e581790a2de1a55a4",
+  "contract/country-packs/ZA.json": "92b7e7c344a7340581322f2216b0a612334ff6f155a90a38c259a8a8de1e707a",
+  "contract/country-packs/ZM.json": "b03780685bc55ab920a04cbdf1ea0a3071c44c83e1fd95c1199790aef06201cc",
+  "contract/country-packs/ZW.json": "3e336fbf0372cdc0287f3de44a11b86120a9fe6266dd14541cc67b39c73f3cf5"
+ },
+ "rule": "The shared CruxOmni list (owner, 2026-12-10, LOCKED). Generated by scripts/generate-places.py; never edited by hand. Any change is made in LynkOmni and YuhShi together and recorded in both build logs.",
+ "about": "The 247 countries and territories, each with its place pack: languages, default language, locale, currencies, time zones, phone code and price band. Geography only: countries.v1.json still opens accounts and money place by place (geo rules: the place only, never GPS or a precise location).",
+ "places": [
+  {
+   "code": "AD",
+   "name": "Andorra",
+   "kind": "country",
+   "languages": [
+    "ca"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AD",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Andorra"
+   ],
+   "phoneCode": "376",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AE",
+   "name": "United Arab Emirates",
+   "kind": "country",
+   "languages": [
+    "en",
+    "ar"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AE",
+   "currencies": [
+    "AED"
+   ],
+   "timeZones": [
+    "Asia/Dubai"
+   ],
+   "phoneCode": "971",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AF",
+   "name": "Afghanistan",
+   "kind": "country",
+   "languages": [
+    "fa",
+    "ps"
+   ],
+   "defaultLanguage": "fa",
+   "regionalLanguages": [
+    "uz",
+    "tk"
+   ],
+   "locale": "fa-AF",
+   "currencies": [
+    "AFN"
+   ],
+   "timeZones": [
+    "Asia/Kabul"
+   ],
+   "phoneCode": "93",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AG",
+   "name": "Antigua and Barbuda",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AG",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/Antigua"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AI",
+   "name": "Anguilla",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AI",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/Anguilla"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as GB)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AL",
+   "name": "Albania",
+   "kind": "country",
+   "languages": [
+    "sq"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AL",
+   "currencies": [
+    "ALL"
+   ],
+   "timeZones": [
+    "Europe/Tirane"
+   ],
+   "phoneCode": "355",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AM",
+   "name": "Armenia",
+   "kind": "country",
+   "languages": [
+    "hy"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AM",
+   "currencies": [
+    "AMD"
+   ],
+   "timeZones": [
+    "Asia/Yerevan"
+   ],
+   "phoneCode": "374",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AO",
+   "name": "Angola",
+   "kind": "country",
+   "languages": [
+    "pt"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [],
+   "locale": "pt-AO",
+   "currencies": [
+    "AOA"
+   ],
+   "timeZones": [
+    "Africa/Luanda"
+   ],
+   "phoneCode": "244",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AQ",
+   "name": "Antarctica",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AQ",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Antarctica/McMurdo",
+    "Antarctica/Casey",
+    "Antarctica/Davis",
+    "Antarctica/DumontDUrville",
+    "Antarctica/Mawson",
+    "Antarctica/Palmer",
+    "Antarctica/Rothera",
+    "Antarctica/Syowa",
+    "Antarctica/Troll",
+    "Antarctica/Vostok"
+   ],
+   "phoneCode": null,
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as US)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AR",
+   "name": "Argentina",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-AR",
+   "currencies": [
+    "ARS"
+   ],
+   "timeZones": [
+    "America/Argentina/Buenos_Aires",
+    "America/Argentina/Cordoba",
+    "America/Argentina/Salta",
+    "America/Argentina/Jujuy",
+    "America/Argentina/Tucuman",
+    "America/Argentina/Catamarca",
+    "America/Argentina/La_Rioja",
+    "America/Argentina/San_Juan",
+    "America/Argentina/Mendoza",
+    "America/Argentina/San_Luis",
+    "America/Argentina/Rio_Gallegos",
+    "America/Argentina/Ushuaia"
+   ],
+   "phoneCode": "54",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AS",
+   "name": "American Samoa",
+   "kind": "territory",
+   "languages": [
+    "sm"
+   ],
+   "defaultLanguage": "sm",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "sm-AS",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Pacific/Pago_Pago"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AT",
+   "name": "Austria",
+   "kind": "country",
+   "languages": [
+    "de"
+   ],
+   "defaultLanguage": "de",
+   "regionalLanguages": [
+    "hr",
+    "sl",
+    "hu"
+   ],
+   "locale": "de-AT",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Vienna"
+   ],
+   "phoneCode": "43",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AU",
+   "name": "Australia",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "en-AU",
+   "currencies": [
+    "AUD"
+   ],
+   "timeZones": [
+    "Australia/Lord_Howe",
+    "Antarctica/Macquarie",
+    "Australia/Hobart",
+    "Australia/Melbourne",
+    "Australia/Sydney",
+    "Australia/Broken_Hill",
+    "Australia/Brisbane",
+    "Australia/Lindeman",
+    "Australia/Adelaide",
+    "Australia/Darwin",
+    "Australia/Perth",
+    "Australia/Eucla"
+   ],
+   "phoneCode": "61",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AW",
+   "name": "Aruba",
+   "kind": "territory",
+   "languages": [
+    "nl",
+    "pap"
+   ],
+   "defaultLanguage": "nl",
+   "regionalLanguages": [],
+   "locale": "nl-AW",
+   "currencies": [
+    "AWG"
+   ],
+   "timeZones": [
+    "America/Aruba"
+   ],
+   "phoneCode": "297",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AX",
+   "name": "Åland Islands",
+   "kind": "territory",
+   "languages": [
+    "sv"
+   ],
+   "defaultLanguage": "sv",
+   "regionalLanguages": [],
+   "locale": "sv-AX",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Mariehamn"
+   ],
+   "phoneCode": "358",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FI)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "AZ",
+   "name": "Azerbaijan",
+   "kind": "country",
+   "languages": [
+    "az"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-AZ",
+   "currencies": [
+    "AZN"
+   ],
+   "timeZones": [
+    "Asia/Baku"
+   ],
+   "phoneCode": "994",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BA",
+   "name": "Bosnia and Herzegovina",
+   "kind": "country",
+   "languages": [
+    "bs",
+    "hr",
+    "sr",
+    "sr-Latn"
+   ],
+   "defaultLanguage": "bs",
+   "regionalLanguages": [],
+   "locale": "bs-BA",
+   "currencies": [
+    "BAM"
+   ],
+   "timeZones": [
+    "Europe/Sarajevo"
+   ],
+   "phoneCode": "387",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BB",
+   "name": "Barbados",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-BB",
+   "currencies": [
+    "BBD"
+   ],
+   "timeZones": [
+    "America/Barbados"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BD",
+   "name": "Bangladesh",
+   "kind": "country",
+   "languages": [
+    "bn"
+   ],
+   "defaultLanguage": "bn",
+   "regionalLanguages": [],
+   "locale": "bn-BD",
+   "currencies": [
+    "BDT"
+   ],
+   "timeZones": [
+    "Asia/Dhaka"
+   ],
+   "phoneCode": "880",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BE",
+   "name": "Belgium",
+   "kind": "country",
+   "languages": [
+    "nl",
+    "fr",
+    "de"
+   ],
+   "defaultLanguage": "nl",
+   "regionalLanguages": [],
+   "locale": "nl-BE",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Brussels"
+   ],
+   "phoneCode": "32",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BF",
+   "name": "Burkina Faso",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-BF",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Ouagadougou"
+   ],
+   "phoneCode": "226",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BG",
+   "name": "Bulgaria",
+   "kind": "country",
+   "languages": [
+    "bg"
+   ],
+   "defaultLanguage": "bg",
+   "regionalLanguages": [],
+   "locale": "bg-BG",
+   "currencies": [
+    "BGN"
+   ],
+   "timeZones": [
+    "Europe/Sofia"
+   ],
+   "phoneCode": "359",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BH",
+   "name": "Bahrain",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-BH",
+   "currencies": [
+    "BHD"
+   ],
+   "timeZones": [
+    "Asia/Bahrain"
+   ],
+   "phoneCode": "973",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BI",
+   "name": "Burundi",
+   "kind": "country",
+   "languages": [
+    "rn",
+    "fr",
+    "en"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-BI",
+   "currencies": [
+    "BIF"
+   ],
+   "timeZones": [
+    "Africa/Bujumbura"
+   ],
+   "phoneCode": "257",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BJ",
+   "name": "Benin",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-BJ",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Porto-Novo"
+   ],
+   "phoneCode": "229",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BL",
+   "name": "Saint Barthélemy",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-BL",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "America/St_Barthelemy"
+   ],
+   "phoneCode": "590",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BM",
+   "name": "Bermuda",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-BM",
+   "currencies": [
+    "BMD"
+   ],
+   "timeZones": [
+    "Atlantic/Bermuda"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BN",
+   "name": "Brunei",
+   "kind": "country",
+   "languages": [
+    "ms"
+   ],
+   "defaultLanguage": "ms",
+   "regionalLanguages": [],
+   "locale": "ms-BN",
+   "currencies": [
+    "BND"
+   ],
+   "timeZones": [
+    "Asia/Brunei"
+   ],
+   "phoneCode": "673",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BO",
+   "name": "Bolivia",
+   "kind": "country",
+   "languages": [
+    "es",
+    "qu",
+    "ay"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-BO",
+   "currencies": [
+    "BOB"
+   ],
+   "timeZones": [
+    "America/La_Paz"
+   ],
+   "phoneCode": "591",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BQ",
+   "name": "Caribbean Netherlands",
+   "kind": "territory",
+   "languages": [
+    "nl"
+   ],
+   "defaultLanguage": "nl",
+   "regionalLanguages": [],
+   "locale": "nl-BQ",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/Kralendijk"
+   ],
+   "phoneCode": "599",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as NL)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BR",
+   "name": "Brazil",
+   "kind": "country",
+   "languages": [
+    "pt"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [
+    "vec"
+   ],
+   "locale": "pt-BR",
+   "currencies": [
+    "BRL"
+   ],
+   "timeZones": [
+    "America/Noronha",
+    "America/Belem",
+    "America/Fortaleza",
+    "America/Recife",
+    "America/Araguaina",
+    "America/Maceio",
+    "America/Bahia",
+    "America/Sao_Paulo",
+    "America/Campo_Grande",
+    "America/Cuiaba",
+    "America/Santarem",
+    "America/Porto_Velho",
+    "America/Boa_Vista",
+    "America/Manaus",
+    "America/Eirunepe",
+    "America/Rio_Branco"
+   ],
+   "phoneCode": "55",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BS",
+   "name": "Bahamas",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-BS",
+   "currencies": [
+    "BSD"
+   ],
+   "timeZones": [
+    "America/Nassau"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BT",
+   "name": "Bhutan",
+   "kind": "country",
+   "languages": [
+    "dz"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-BT",
+   "currencies": [
+    "INR",
+    "BTN"
+   ],
+   "timeZones": [
+    "Asia/Thimphu"
+   ],
+   "phoneCode": "975",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BW",
+   "name": "Botswana",
+   "kind": "country",
+   "languages": [
+    "en",
+    "tn"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-BW",
+   "currencies": [
+    "BWP"
+   ],
+   "timeZones": [
+    "Africa/Gaborone"
+   ],
+   "phoneCode": "267",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BY",
+   "name": "Belarus",
+   "kind": "country",
+   "languages": [
+    "be",
+    "ru"
+   ],
+   "defaultLanguage": "be",
+   "regionalLanguages": [],
+   "locale": "be-BY",
+   "currencies": [
+    "BYN"
+   ],
+   "timeZones": [
+    "Europe/Minsk"
+   ],
+   "phoneCode": "375",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "BZ",
+   "name": "Belize",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-BZ",
+   "currencies": [
+    "BZD"
+   ],
+   "timeZones": [
+    "America/Belize"
+   ],
+   "phoneCode": "501",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CA",
+   "name": "Canada",
+   "kind": "country",
+   "languages": [
+    "en",
+    "fr"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "iu",
+    "crk",
+    "chp",
+    "den",
+    "dgr",
+    "gwi"
+   ],
+   "locale": "en-CA",
+   "currencies": [
+    "CAD"
+   ],
+   "timeZones": [
+    "America/St_Johns",
+    "America/Halifax",
+    "America/Glace_Bay",
+    "America/Moncton",
+    "America/Goose_Bay",
+    "America/Blanc-Sablon",
+    "America/Toronto",
+    "America/Iqaluit",
+    "America/Atikokan",
+    "America/Winnipeg",
+    "America/Resolute",
+    "America/Rankin_Inlet",
+    "America/Regina",
+    "America/Swift_Current",
+    "America/Edmonton",
+    "America/Cambridge_Bay",
+    "America/Inuvik",
+    "America/Vancouver",
+    "America/Creston",
+    "America/Dawson_Creek",
+    "America/Fort_Nelson",
+    "America/Whitehorse",
+    "America/Dawson"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CC",
+   "name": "Cocos (Keeling) Islands",
+   "kind": "territory",
+   "languages": [
+    "ms"
+   ],
+   "defaultLanguage": "ms",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "ms-CC",
+   "currencies": [
+    "AUD"
+   ],
+   "timeZones": [
+    "Indian/Cocos"
+   ],
+   "phoneCode": "61",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as AU)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CD",
+   "name": "Congo - Kinshasa",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [
+    "sw",
+    "lua",
+    "ln",
+    "kg"
+   ],
+   "locale": "fr-CD",
+   "currencies": [
+    "CDF"
+   ],
+   "timeZones": [
+    "Africa/Kinshasa",
+    "Africa/Lubumbashi"
+   ],
+   "phoneCode": "243",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CF",
+   "name": "Central African Republic",
+   "kind": "country",
+   "languages": [
+    "sg",
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-CF",
+   "currencies": [
+    "XAF"
+   ],
+   "timeZones": [
+    "Africa/Bangui"
+   ],
+   "phoneCode": "236",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CG",
+   "name": "Congo - Brazzaville",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-CG",
+   "currencies": [
+    "XAF"
+   ],
+   "timeZones": [
+    "Africa/Brazzaville"
+   ],
+   "phoneCode": "242",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CH",
+   "name": "Switzerland",
+   "kind": "country",
+   "languages": [
+    "de",
+    "fr",
+    "it"
+   ],
+   "defaultLanguage": "de",
+   "regionalLanguages": [
+    "gsw",
+    "rm"
+   ],
+   "locale": "de-CH",
+   "currencies": [
+    "CHF"
+   ],
+   "timeZones": [
+    "Europe/Zurich"
+   ],
+   "phoneCode": "41",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CI",
+   "name": "Côte d’Ivoire",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-CI",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Abidjan"
+   ],
+   "phoneCode": "225",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CK",
+   "name": "Cook Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-CK",
+   "currencies": [
+    "NZD"
+   ],
+   "timeZones": [
+    "Pacific/Rarotonga"
+   ],
+   "phoneCode": "682",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as NZ)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CL",
+   "name": "Chile",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-CL",
+   "currencies": [
+    "CLP"
+   ],
+   "timeZones": [
+    "America/Santiago",
+    "America/Coyhaique",
+    "America/Punta_Arenas",
+    "Pacific/Easter"
+   ],
+   "phoneCode": "56",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CM",
+   "name": "Cameroon",
+   "kind": "country",
+   "languages": [
+    "fr",
+    "en"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-CM",
+   "currencies": [
+    "XAF"
+   ],
+   "timeZones": [
+    "Africa/Douala"
+   ],
+   "phoneCode": "237",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CN",
+   "name": "China",
+   "kind": "country",
+   "languages": [
+    "zh-Hans"
+   ],
+   "defaultLanguage": "zh-Hans",
+   "regionalLanguages": [
+    "ug",
+    "za",
+    "mn",
+    "bo",
+    "ko"
+   ],
+   "locale": "zh-Hans-CN",
+   "currencies": [
+    "CNY"
+   ],
+   "timeZones": [
+    "Asia/Shanghai",
+    "Asia/Urumqi"
+   ],
+   "phoneCode": "86",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CO",
+   "name": "Colombia",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-CO",
+   "currencies": [
+    "COP"
+   ],
+   "timeZones": [
+    "America/Bogota"
+   ],
+   "phoneCode": "57",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CR",
+   "name": "Costa Rica",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-CR",
+   "currencies": [
+    "CRC"
+   ],
+   "timeZones": [
+    "America/Costa_Rica"
+   ],
+   "phoneCode": "506",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CU",
+   "name": "Cuba",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-CU",
+   "currencies": [
+    "CUP"
+   ],
+   "timeZones": [
+    "America/Havana"
+   ],
+   "phoneCode": "53",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CV",
+   "name": "Cape Verde",
+   "kind": "country",
+   "languages": [
+    "pt"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [],
+   "locale": "pt-CV",
+   "currencies": [
+    "CVE"
+   ],
+   "timeZones": [
+    "Atlantic/Cape_Verde"
+   ],
+   "phoneCode": "238",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CW",
+   "name": "Curaçao",
+   "kind": "territory",
+   "languages": [
+    "nl"
+   ],
+   "defaultLanguage": "nl",
+   "regionalLanguages": [
+    "pap"
+   ],
+   "locale": "nl-CW",
+   "currencies": [
+    "XCG"
+   ],
+   "timeZones": [
+    "America/Curacao"
+   ],
+   "phoneCode": "599",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CX",
+   "name": "Christmas Island",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-CX",
+   "currencies": [
+    "AUD"
+   ],
+   "timeZones": [
+    "Indian/Christmas"
+   ],
+   "phoneCode": "61",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as AU)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CY",
+   "name": "Cyprus",
+   "kind": "country",
+   "languages": [
+    "el",
+    "tr"
+   ],
+   "defaultLanguage": "el",
+   "regionalLanguages": [],
+   "locale": "el-CY",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Asia/Nicosia",
+    "Asia/Famagusta"
+   ],
+   "phoneCode": "357",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "CZ",
+   "name": "Czechia",
+   "kind": "country",
+   "languages": [
+    "cs"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-CZ",
+   "currencies": [
+    "CZK"
+   ],
+   "timeZones": [
+    "Europe/Prague"
+   ],
+   "phoneCode": "420",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "DE",
+   "name": "Germany",
+   "kind": "country",
+   "languages": [
+    "de"
+   ],
+   "defaultLanguage": "de",
+   "regionalLanguages": [
+    "frr"
+   ],
+   "locale": "de-DE",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Berlin",
+    "Europe/Busingen"
+   ],
+   "phoneCode": "49",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "DJ",
+   "name": "Djibouti",
+   "kind": "country",
+   "languages": [
+    "fr",
+    "ar"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-DJ",
+   "currencies": [
+    "DJF"
+   ],
+   "timeZones": [
+    "Africa/Djibouti"
+   ],
+   "phoneCode": "253",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "DK",
+   "name": "Denmark",
+   "kind": "country",
+   "languages": [
+    "da"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "de",
+    "kl"
+   ],
+   "locale": "en-DK",
+   "currencies": [
+    "DKK"
+   ],
+   "timeZones": [
+    "Europe/Copenhagen"
+   ],
+   "phoneCode": "45",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "DM",
+   "name": "Dominica",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-DM",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/Dominica"
+   ],
+   "phoneCode": "1",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "DO",
+   "name": "Dominican Republic",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-DO",
+   "currencies": [
+    "DOP"
+   ],
+   "timeZones": [
+    "America/Santo_Domingo"
+   ],
+   "phoneCode": "1",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "DZ",
+   "name": "Algeria",
+   "kind": "country",
+   "languages": [
+    "ar",
+    "fr"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-DZ",
+   "currencies": [
+    "DZD"
+   ],
+   "timeZones": [
+    "Africa/Algiers"
+   ],
+   "phoneCode": "213",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "EC",
+   "name": "Ecuador",
+   "kind": "country",
+   "languages": [
+    "es",
+    "qu"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-EC",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/Guayaquil",
+    "Pacific/Galapagos"
+   ],
+   "phoneCode": "593",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "EE",
+   "name": "Estonia",
+   "kind": "country",
+   "languages": [
+    "et"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-EE",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Tallinn"
+   ],
+   "phoneCode": "372",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "EG",
+   "name": "Egypt",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-EG",
+   "currencies": [
+    "EGP"
+   ],
+   "timeZones": [
+    "Africa/Cairo"
+   ],
+   "phoneCode": "20",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "EH",
+   "name": "Western Sahara",
+   "kind": "territory",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-EH",
+   "currencies": [
+    "MAD"
+   ],
+   "timeZones": [
+    "Africa/El_Aaiun"
+   ],
+   "phoneCode": "212",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income (as MA)",
+   "sensitive": true,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ER",
+   "name": "Eritrea",
+   "kind": "country",
+   "languages": [
+    "en",
+    "ar"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "ti"
+   ],
+   "locale": "en-ER",
+   "currencies": [
+    "ERN"
+   ],
+   "timeZones": [
+    "Africa/Asmara"
+   ],
+   "phoneCode": "291",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ES",
+   "name": "Spain",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [
+    "ca",
+    "gl",
+    "eu",
+    "ast",
+    "oc"
+   ],
+   "locale": "es-ES",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Madrid",
+    "Africa/Ceuta",
+    "Atlantic/Canary"
+   ],
+   "phoneCode": "34",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ET",
+   "name": "Ethiopia",
+   "kind": "country",
+   "languages": [
+    "am"
+   ],
+   "defaultLanguage": "am",
+   "regionalLanguages": [],
+   "locale": "am-ET",
+   "currencies": [
+    "ETB"
+   ],
+   "timeZones": [
+    "Africa/Addis_Ababa"
+   ],
+   "phoneCode": "251",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "FI",
+   "name": "Finland",
+   "kind": "country",
+   "languages": [
+    "fi",
+    "sv"
+   ],
+   "defaultLanguage": "sv",
+   "regionalLanguages": [
+    "sms"
+   ],
+   "locale": "sv-FI",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Helsinki"
+   ],
+   "phoneCode": "358",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "FJ",
+   "name": "Fiji",
+   "kind": "country",
+   "languages": [
+    "en",
+    "hif",
+    "fj"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-FJ",
+   "currencies": [
+    "FJD"
+   ],
+   "timeZones": [
+    "Pacific/Fiji"
+   ],
+   "phoneCode": "679",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "FK",
+   "name": "Falkland Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-FK",
+   "currencies": [
+    "FKP"
+   ],
+   "timeZones": [
+    "Atlantic/Stanley"
+   ],
+   "phoneCode": "500",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as GB)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "FM",
+   "name": "Micronesia",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-FM",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Pacific/Chuuk",
+    "Pacific/Pohnpei",
+    "Pacific/Kosrae"
+   ],
+   "phoneCode": "691",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "FO",
+   "name": "Faroe Islands",
+   "kind": "territory",
+   "languages": [
+    "fo"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-FO",
+   "currencies": [
+    "DKK"
+   ],
+   "timeZones": [
+    "Atlantic/Faroe"
+   ],
+   "phoneCode": "298",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "FR",
+   "name": "France",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-FR",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Paris"
+   ],
+   "phoneCode": "33",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GA",
+   "name": "Gabon",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-GA",
+   "currencies": [
+    "XAF"
+   ],
+   "timeZones": [
+    "Africa/Libreville"
+   ],
+   "phoneCode": "241",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GB",
+   "name": "United Kingdom",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "cy",
+    "ga",
+    "gd"
+   ],
+   "locale": "en-GB",
+   "currencies": [
+    "GBP"
+   ],
+   "timeZones": [
+    "Europe/London"
+   ],
+   "phoneCode": "44",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GD",
+   "name": "Grenada",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GD",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/Grenada"
+   ],
+   "phoneCode": "1",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GE",
+   "name": "Georgia",
+   "kind": "country",
+   "languages": [
+    "ka"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "ab",
+    "os"
+   ],
+   "locale": "en-GE",
+   "currencies": [
+    "GEL"
+   ],
+   "timeZones": [
+    "Asia/Tbilisi"
+   ],
+   "phoneCode": "995",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GF",
+   "name": "French Guiana",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-GF",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "America/Cayenne"
+   ],
+   "phoneCode": "594",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GG",
+   "name": "Guernsey",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GG",
+   "currencies": [
+    "GBP"
+   ],
+   "timeZones": [
+    "Europe/Guernsey"
+   ],
+   "phoneCode": "44",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GH",
+   "name": "Ghana",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GH",
+   "currencies": [
+    "GHS"
+   ],
+   "timeZones": [
+    "Africa/Accra"
+   ],
+   "phoneCode": "233",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GI",
+   "name": "Gibraltar",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GI",
+   "currencies": [
+    "GIP"
+   ],
+   "timeZones": [
+    "Europe/Gibraltar"
+   ],
+   "phoneCode": "350",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GL",
+   "name": "Greenland",
+   "kind": "territory",
+   "languages": [
+    "kl"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GL",
+   "currencies": [
+    "DKK"
+   ],
+   "timeZones": [
+    "America/Nuuk",
+    "America/Danmarkshavn",
+    "America/Scoresbysund",
+    "America/Thule"
+   ],
+   "phoneCode": "299",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GM",
+   "name": "Gambia",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GM",
+   "currencies": [
+    "GMD"
+   ],
+   "timeZones": [
+    "Africa/Banjul"
+   ],
+   "phoneCode": "220",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GN",
+   "name": "Guinea",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-GN",
+   "currencies": [
+    "GNF"
+   ],
+   "timeZones": [
+    "Africa/Conakry"
+   ],
+   "phoneCode": "224",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GP",
+   "name": "Guadeloupe",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-GP",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "America/Guadeloupe"
+   ],
+   "phoneCode": "590",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GQ",
+   "name": "Equatorial Guinea",
+   "kind": "country",
+   "languages": [
+    "es",
+    "fr",
+    "pt"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-GQ",
+   "currencies": [
+    "XAF"
+   ],
+   "timeZones": [
+    "Africa/Malabo"
+   ],
+   "phoneCode": "240",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GR",
+   "name": "Greece",
+   "kind": "country",
+   "languages": [
+    "el"
+   ],
+   "defaultLanguage": "el",
+   "regionalLanguages": [],
+   "locale": "el-GR",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Athens"
+   ],
+   "phoneCode": "30",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GS",
+   "name": "South Georgia and the South Sandwich Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GS",
+   "currencies": [
+    "GBP"
+   ],
+   "timeZones": [
+    "Atlantic/South_Georgia"
+   ],
+   "phoneCode": null,
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as GB)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GT",
+   "name": "Guatemala",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [
+    "quc"
+   ],
+   "locale": "es-GT",
+   "currencies": [
+    "GTQ"
+   ],
+   "timeZones": [
+    "America/Guatemala"
+   ],
+   "phoneCode": "502",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GU",
+   "name": "Guam",
+   "kind": "territory",
+   "languages": [
+    "ch"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "en-GU",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Pacific/Guam"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GW",
+   "name": "Guinea-Bissau",
+   "kind": "country",
+   "languages": [
+    "pt"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [],
+   "locale": "pt-GW",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Bissau"
+   ],
+   "phoneCode": "245",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "GY",
+   "name": "Guyana",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-GY",
+   "currencies": [
+    "GYD"
+   ],
+   "timeZones": [
+    "America/Guyana"
+   ],
+   "phoneCode": "592",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "HK",
+   "name": "Hong Kong SAR China",
+   "kind": "territory",
+   "languages": [
+    "zh-Hant",
+    "en"
+   ],
+   "defaultLanguage": "zh-Hant",
+   "regionalLanguages": [],
+   "locale": "zh-Hant-HK",
+   "currencies": [
+    "HKD"
+   ],
+   "timeZones": [
+    "Asia/Hong_Kong"
+   ],
+   "phoneCode": "852",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": true,
+   "legalConfirmed": false
+  },
+  {
+   "code": "HN",
+   "name": "Honduras",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-HN",
+   "currencies": [
+    "HNL"
+   ],
+   "timeZones": [
+    "America/Tegucigalpa"
+   ],
+   "phoneCode": "504",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "HR",
+   "name": "Croatia",
+   "kind": "country",
+   "languages": [
+    "hr"
+   ],
+   "defaultLanguage": "hr",
+   "regionalLanguages": [
+    "it",
+    "vec"
+   ],
+   "locale": "hr-HR",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Zagreb"
+   ],
+   "phoneCode": "385",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "HT",
+   "name": "Haiti",
+   "kind": "country",
+   "languages": [
+    "ht",
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-HT",
+   "currencies": [
+    "HTG",
+    "USD"
+   ],
+   "timeZones": [
+    "America/Port-au-Prince"
+   ],
+   "phoneCode": "509",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "HU",
+   "name": "Hungary",
+   "kind": "country",
+   "languages": [
+    "hu"
+   ],
+   "defaultLanguage": "hu",
+   "regionalLanguages": [],
+   "locale": "hu-HU",
+   "currencies": [
+    "HUF"
+   ],
+   "timeZones": [
+    "Europe/Budapest"
+   ],
+   "phoneCode": "36",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ID",
+   "name": "Indonesia",
+   "kind": "country",
+   "languages": [
+    "id"
+   ],
+   "defaultLanguage": "id",
+   "regionalLanguages": [],
+   "locale": "id-ID",
+   "currencies": [
+    "IDR"
+   ],
+   "timeZones": [
+    "Asia/Jakarta",
+    "Asia/Pontianak",
+    "Asia/Makassar",
+    "Asia/Jayapura"
+   ],
+   "phoneCode": "62",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IE",
+   "name": "Ireland",
+   "kind": "country",
+   "languages": [
+    "en",
+    "ga"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-IE",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Dublin"
+   ],
+   "phoneCode": "353",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IL",
+   "name": "Israel",
+   "kind": "country",
+   "languages": [
+    "he",
+    "ar"
+   ],
+   "defaultLanguage": "he",
+   "regionalLanguages": [],
+   "locale": "he-IL",
+   "currencies": [
+    "ILS"
+   ],
+   "timeZones": [
+    "Asia/Jerusalem"
+   ],
+   "phoneCode": "972",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IM",
+   "name": "Isle of Man",
+   "kind": "territory",
+   "languages": [
+    "en",
+    "gv"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-IM",
+   "currencies": [
+    "GBP"
+   ],
+   "timeZones": [
+    "Europe/Isle_of_Man"
+   ],
+   "phoneCode": "44",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IN",
+   "name": "India",
+   "kind": "country",
+   "languages": [
+    "en",
+    "hi"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-IN",
+   "currencies": [
+    "INR"
+   ],
+   "timeZones": [
+    "Asia/Kolkata"
+   ],
+   "phoneCode": "91",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IO",
+   "name": "British Indian Ocean Territory",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-IO",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Indian/Chagos"
+   ],
+   "phoneCode": "246",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as GB)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IQ",
+   "name": "Iraq",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [
+    "ckb",
+    "az"
+   ],
+   "locale": "ar-IQ",
+   "currencies": [
+    "IQD"
+   ],
+   "timeZones": [
+    "Asia/Baghdad"
+   ],
+   "phoneCode": "964",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IR",
+   "name": "Iran",
+   "kind": "country",
+   "languages": [
+    "fa"
+   ],
+   "defaultLanguage": "fa",
+   "regionalLanguages": [],
+   "locale": "fa-IR",
+   "currencies": [
+    "IRR"
+   ],
+   "timeZones": [
+    "Asia/Tehran"
+   ],
+   "phoneCode": "98",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IS",
+   "name": "Iceland",
+   "kind": "country",
+   "languages": [
+    "is"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-IS",
+   "currencies": [
+    "ISK"
+   ],
+   "timeZones": [
+    "Atlantic/Reykjavik"
+   ],
+   "phoneCode": "354",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "IT",
+   "name": "Italy",
+   "kind": "country",
+   "languages": [
+    "it"
+   ],
+   "defaultLanguage": "it",
+   "regionalLanguages": [
+    "fr",
+    "vec"
+   ],
+   "locale": "it-IT",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Rome"
+   ],
+   "phoneCode": "39",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "JE",
+   "name": "Jersey",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-JE",
+   "currencies": [
+    "GBP"
+   ],
+   "timeZones": [
+    "Europe/Jersey"
+   ],
+   "phoneCode": "44",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "JM",
+   "name": "Jamaica",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-JM",
+   "currencies": [
+    "JMD"
+   ],
+   "timeZones": [
+    "America/Jamaica"
+   ],
+   "phoneCode": "1",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "JO",
+   "name": "Jordan",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-JO",
+   "currencies": [
+    "JOD"
+   ],
+   "timeZones": [
+    "Asia/Amman"
+   ],
+   "phoneCode": "962",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "JP",
+   "name": "Japan",
+   "kind": "country",
+   "languages": [
+    "ja"
+   ],
+   "defaultLanguage": "ja",
+   "regionalLanguages": [],
+   "locale": "ja-JP",
+   "currencies": [
+    "JPY"
+   ],
+   "timeZones": [
+    "Asia/Tokyo"
+   ],
+   "phoneCode": "81",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KE",
+   "name": "Kenya",
+   "kind": "country",
+   "languages": [
+    "en",
+    "sw"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-KE",
+   "currencies": [
+    "KES"
+   ],
+   "timeZones": [
+    "Africa/Nairobi"
+   ],
+   "phoneCode": "254",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KG",
+   "name": "Kyrgyzstan",
+   "kind": "country",
+   "languages": [
+    "ky",
+    "ru"
+   ],
+   "defaultLanguage": "ru",
+   "regionalLanguages": [],
+   "locale": "ru-KG",
+   "currencies": [
+    "KGS"
+   ],
+   "timeZones": [
+    "Asia/Bishkek"
+   ],
+   "phoneCode": "996",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KH",
+   "name": "Cambodia",
+   "kind": "country",
+   "languages": [
+    "km"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-KH",
+   "currencies": [
+    "KHR"
+   ],
+   "timeZones": [
+    "Asia/Phnom_Penh"
+   ],
+   "phoneCode": "855",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KI",
+   "name": "Kiribati",
+   "kind": "country",
+   "languages": [
+    "en",
+    "gil"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-KI",
+   "currencies": [
+    "AUD"
+   ],
+   "timeZones": [
+    "Pacific/Tarawa",
+    "Pacific/Kanton",
+    "Pacific/Kiritimati"
+   ],
+   "phoneCode": "686",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KM",
+   "name": "Comoros",
+   "kind": "country",
+   "languages": [
+    "ar",
+    "zdj",
+    "wni",
+    "fr"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-KM",
+   "currencies": [
+    "KMF"
+   ],
+   "timeZones": [
+    "Indian/Comoro"
+   ],
+   "phoneCode": "269",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KN",
+   "name": "Saint Kitts and Nevis",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-KN",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/St_Kitts"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KP",
+   "name": "North Korea",
+   "kind": "country",
+   "languages": [
+    "ko"
+   ],
+   "defaultLanguage": "ko",
+   "regionalLanguages": [],
+   "locale": "ko-KP",
+   "currencies": [
+    "KPW"
+   ],
+   "timeZones": [
+    "Asia/Pyongyang"
+   ],
+   "phoneCode": "850",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KR",
+   "name": "South Korea",
+   "kind": "country",
+   "languages": [
+    "ko"
+   ],
+   "defaultLanguage": "ko",
+   "regionalLanguages": [],
+   "locale": "ko-KR",
+   "currencies": [
+    "KRW"
+   ],
+   "timeZones": [
+    "Asia/Seoul"
+   ],
+   "phoneCode": "82",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KW",
+   "name": "Kuwait",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-KW",
+   "currencies": [
+    "KWD"
+   ],
+   "timeZones": [
+    "Asia/Kuwait"
+   ],
+   "phoneCode": "965",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KY",
+   "name": "Cayman Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-KY",
+   "currencies": [
+    "KYD"
+   ],
+   "timeZones": [
+    "America/Cayman"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "KZ",
+   "name": "Kazakhstan",
+   "kind": "country",
+   "languages": [
+    "ru",
+    "kk"
+   ],
+   "defaultLanguage": "ru",
+   "regionalLanguages": [],
+   "locale": "ru-KZ",
+   "currencies": [
+    "KZT"
+   ],
+   "timeZones": [
+    "Asia/Almaty",
+    "Asia/Qyzylorda",
+    "Asia/Qostanay",
+    "Asia/Aqtobe",
+    "Asia/Aqtau",
+    "Asia/Atyrau",
+    "Asia/Oral"
+   ],
+   "phoneCode": "7",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LA",
+   "name": "Laos",
+   "kind": "country",
+   "languages": [
+    "lo"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-LA",
+   "currencies": [
+    "LAK"
+   ],
+   "timeZones": [
+    "Asia/Vientiane"
+   ],
+   "phoneCode": "856",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LB",
+   "name": "Lebanon",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-LB",
+   "currencies": [
+    "LBP"
+   ],
+   "timeZones": [
+    "Asia/Beirut"
+   ],
+   "phoneCode": "961",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LC",
+   "name": "Saint Lucia",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-LC",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/St_Lucia"
+   ],
+   "phoneCode": "1",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LI",
+   "name": "Liechtenstein",
+   "kind": "country",
+   "languages": [
+    "de"
+   ],
+   "defaultLanguage": "de",
+   "regionalLanguages": [
+    "gsw"
+   ],
+   "locale": "de-LI",
+   "currencies": [
+    "CHF"
+   ],
+   "timeZones": [
+    "Europe/Vaduz"
+   ],
+   "phoneCode": "423",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LK",
+   "name": "Sri Lanka",
+   "kind": "country",
+   "languages": [
+    "si",
+    "ta"
+   ],
+   "defaultLanguage": "ta",
+   "regionalLanguages": [],
+   "locale": "ta-LK",
+   "currencies": [
+    "LKR"
+   ],
+   "timeZones": [
+    "Asia/Colombo"
+   ],
+   "phoneCode": "94",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LR",
+   "name": "Liberia",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-LR",
+   "currencies": [
+    "LRD"
+   ],
+   "timeZones": [
+    "Africa/Monrovia"
+   ],
+   "phoneCode": "231",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LS",
+   "name": "Lesotho",
+   "kind": "country",
+   "languages": [
+    "st",
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-LS",
+   "currencies": [
+    "ZAR",
+    "LSL"
+   ],
+   "timeZones": [
+    "Africa/Maseru"
+   ],
+   "phoneCode": "266",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LT",
+   "name": "Lithuania",
+   "kind": "country",
+   "languages": [
+    "lt"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-LT",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Vilnius"
+   ],
+   "phoneCode": "370",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LU",
+   "name": "Luxembourg",
+   "kind": "country",
+   "languages": [
+    "fr",
+    "lb",
+    "de"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-LU",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Luxembourg"
+   ],
+   "phoneCode": "352",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LV",
+   "name": "Latvia",
+   "kind": "country",
+   "languages": [
+    "lv"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-LV",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Riga"
+   ],
+   "phoneCode": "371",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "LY",
+   "name": "Libya",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-LY",
+   "currencies": [
+    "LYD"
+   ],
+   "timeZones": [
+    "Africa/Tripoli"
+   ],
+   "phoneCode": "218",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MA",
+   "name": "Morocco",
+   "kind": "country",
+   "languages": [
+    "ar",
+    "tzm"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [
+    "fr"
+   ],
+   "locale": "ar-MA",
+   "currencies": [
+    "MAD"
+   ],
+   "timeZones": [
+    "Africa/Casablanca"
+   ],
+   "phoneCode": "212",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MC",
+   "name": "Monaco",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-MC",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Monaco"
+   ],
+   "phoneCode": "377",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MD",
+   "name": "Moldova",
+   "kind": "country",
+   "languages": [
+    "ro"
+   ],
+   "defaultLanguage": "ro",
+   "regionalLanguages": [],
+   "locale": "ro-MD",
+   "currencies": [
+    "MDL"
+   ],
+   "timeZones": [
+    "Europe/Chisinau"
+   ],
+   "phoneCode": "373",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ME",
+   "name": "Montenegro",
+   "kind": "country",
+   "languages": [
+    "sr",
+    "sr-Latn"
+   ],
+   "defaultLanguage": "sr",
+   "regionalLanguages": [],
+   "locale": "sr-ME",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Podgorica"
+   ],
+   "phoneCode": "382",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MF",
+   "name": "Saint Martin (French part)",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-MF",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "America/Marigot"
+   ],
+   "phoneCode": "590",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MG",
+   "name": "Madagascar",
+   "kind": "country",
+   "languages": [
+    "mg",
+    "fr",
+    "en"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-MG",
+   "currencies": [
+    "MGA"
+   ],
+   "timeZones": [
+    "Indian/Antananarivo"
+   ],
+   "phoneCode": "261",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MH",
+   "name": "Marshall Islands",
+   "kind": "country",
+   "languages": [
+    "en",
+    "mh"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-MH",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Pacific/Majuro",
+    "Pacific/Kwajalein"
+   ],
+   "phoneCode": "692",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MK",
+   "name": "North Macedonia",
+   "kind": "country",
+   "languages": [
+    "mk"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "sq"
+   ],
+   "locale": "en-MK",
+   "currencies": [
+    "MKD"
+   ],
+   "timeZones": [
+    "Europe/Skopje"
+   ],
+   "phoneCode": "389",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ML",
+   "name": "Mali",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-ML",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Bamako"
+   ],
+   "phoneCode": "223",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MM",
+   "name": "Myanmar (Burma)",
+   "kind": "country",
+   "languages": [
+    "my"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-MM",
+   "currencies": [
+    "MMK"
+   ],
+   "timeZones": [
+    "Asia/Yangon"
+   ],
+   "phoneCode": "95",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MN",
+   "name": "Mongolia",
+   "kind": "country",
+   "languages": [
+    "mn"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-MN",
+   "currencies": [
+    "MNT"
+   ],
+   "timeZones": [
+    "Asia/Ulaanbaatar",
+    "Asia/Hovd"
+   ],
+   "phoneCode": "976",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MO",
+   "name": "Macao SAR China",
+   "kind": "territory",
+   "languages": [
+    "zh-Hant",
+    "pt"
+   ],
+   "defaultLanguage": "zh-Hant",
+   "regionalLanguages": [
+    "yue"
+   ],
+   "locale": "zh-Hant-MO",
+   "currencies": [
+    "MOP"
+   ],
+   "timeZones": [
+    "Asia/Macau"
+   ],
+   "phoneCode": "853",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": true,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MP",
+   "name": "Northern Mariana Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "en-MP",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Pacific/Saipan"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MQ",
+   "name": "Martinique",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-MQ",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "America/Martinique"
+   ],
+   "phoneCode": "596",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MR",
+   "name": "Mauritania",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-MR",
+   "currencies": [
+    "MRU"
+   ],
+   "timeZones": [
+    "Africa/Nouakchott"
+   ],
+   "phoneCode": "222",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MS",
+   "name": "Montserrat",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-MS",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/Montserrat"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as GB)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MT",
+   "name": "Malta",
+   "kind": "country",
+   "languages": [
+    "mt",
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-MT",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Malta"
+   ],
+   "phoneCode": "356",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MU",
+   "name": "Mauritius",
+   "kind": "country",
+   "languages": [
+    "fr",
+    "en"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-MU",
+   "currencies": [
+    "MUR"
+   ],
+   "timeZones": [
+    "Indian/Mauritius"
+   ],
+   "phoneCode": "230",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MV",
+   "name": "Maldives",
+   "kind": "country",
+   "languages": [
+    "dv"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-MV",
+   "currencies": [
+    "MVR"
+   ],
+   "timeZones": [
+    "Indian/Maldives"
+   ],
+   "phoneCode": "960",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MW",
+   "name": "Malawi",
+   "kind": "country",
+   "languages": [
+    "en",
+    "ny"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-MW",
+   "currencies": [
+    "MWK"
+   ],
+   "timeZones": [
+    "Africa/Blantyre"
+   ],
+   "phoneCode": "265",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MX",
+   "name": "Mexico",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [
+    "es"
+   ],
+   "locale": "es-MX",
+   "currencies": [
+    "MXN"
+   ],
+   "timeZones": [
+    "America/Mexico_City",
+    "America/Cancun",
+    "America/Merida",
+    "America/Monterrey",
+    "America/Matamoros",
+    "America/Chihuahua",
+    "America/Ciudad_Juarez",
+    "America/Ojinaga",
+    "America/Mazatlan",
+    "America/Bahia_Banderas",
+    "America/Hermosillo",
+    "America/Tijuana"
+   ],
+   "phoneCode": "52",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MY",
+   "name": "Malaysia",
+   "kind": "country",
+   "languages": [
+    "ms"
+   ],
+   "defaultLanguage": "ms",
+   "regionalLanguages": [],
+   "locale": "ms-MY",
+   "currencies": [
+    "MYR"
+   ],
+   "timeZones": [
+    "Asia/Kuala_Lumpur",
+    "Asia/Kuching"
+   ],
+   "phoneCode": "60",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "MZ",
+   "name": "Mozambique",
+   "kind": "country",
+   "languages": [
+    "pt"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [],
+   "locale": "pt-MZ",
+   "currencies": [
+    "MZN"
+   ],
+   "timeZones": [
+    "Africa/Maputo"
+   ],
+   "phoneCode": "258",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NA",
+   "name": "Namibia",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-NA",
+   "currencies": [
+    "ZAR",
+    "NAD"
+   ],
+   "timeZones": [
+    "Africa/Windhoek"
+   ],
+   "phoneCode": "264",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NC",
+   "name": "New Caledonia",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-NC",
+   "currencies": [
+    "XPF"
+   ],
+   "timeZones": [
+    "Pacific/Noumea"
+   ],
+   "phoneCode": "687",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NE",
+   "name": "Niger",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-NE",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Niamey"
+   ],
+   "phoneCode": "227",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NF",
+   "name": "Norfolk Island",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-NF",
+   "currencies": [
+    "AUD"
+   ],
+   "timeZones": [
+    "Pacific/Norfolk"
+   ],
+   "phoneCode": "672",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as AU)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NG",
+   "name": "Nigeria",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-NG",
+   "currencies": [
+    "NGN"
+   ],
+   "timeZones": [
+    "Africa/Lagos"
+   ],
+   "phoneCode": "234",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NI",
+   "name": "Nicaragua",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-NI",
+   "currencies": [
+    "NIO"
+   ],
+   "timeZones": [
+    "America/Managua"
+   ],
+   "phoneCode": "505",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NL",
+   "name": "Netherlands",
+   "kind": "country",
+   "languages": [
+    "nl"
+   ],
+   "defaultLanguage": "nl",
+   "regionalLanguages": [
+    "fy"
+   ],
+   "locale": "nl-NL",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Amsterdam"
+   ],
+   "phoneCode": "31",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NO",
+   "name": "Norway",
+   "kind": "country",
+   "languages": [
+    "nb",
+    "nn"
+   ],
+   "defaultLanguage": "nb",
+   "regionalLanguages": [
+    "se"
+   ],
+   "locale": "nb-NO",
+   "currencies": [
+    "NOK"
+   ],
+   "timeZones": [
+    "Europe/Oslo"
+   ],
+   "phoneCode": "47",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NP",
+   "name": "Nepal",
+   "kind": "country",
+   "languages": [
+    "ne"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-NP",
+   "currencies": [
+    "NPR"
+   ],
+   "timeZones": [
+    "Asia/Kathmandu"
+   ],
+   "phoneCode": "977",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NR",
+   "name": "Nauru",
+   "kind": "country",
+   "languages": [
+    "en",
+    "na"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-NR",
+   "currencies": [
+    "AUD"
+   ],
+   "timeZones": [
+    "Pacific/Nauru"
+   ],
+   "phoneCode": "674",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NU",
+   "name": "Niue",
+   "kind": "territory",
+   "languages": [
+    "en",
+    "niu"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-NU",
+   "currencies": [
+    "NZD"
+   ],
+   "timeZones": [
+    "Pacific/Niue"
+   ],
+   "phoneCode": "683",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as NZ)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "NZ",
+   "name": "New Zealand",
+   "kind": "country",
+   "languages": [
+    "mi"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "en-NZ",
+   "currencies": [
+    "NZD"
+   ],
+   "timeZones": [
+    "Pacific/Auckland",
+    "Pacific/Chatham"
+   ],
+   "phoneCode": "64",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "OM",
+   "name": "Oman",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-OM",
+   "currencies": [
+    "OMR"
+   ],
+   "timeZones": [
+    "Asia/Muscat"
+   ],
+   "phoneCode": "968",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PA",
+   "name": "Panama",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-PA",
+   "currencies": [
+    "PAB",
+    "USD"
+   ],
+   "timeZones": [
+    "America/Panama"
+   ],
+   "phoneCode": "507",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PE",
+   "name": "Peru",
+   "kind": "country",
+   "languages": [
+    "es",
+    "qu"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-PE",
+   "currencies": [
+    "PEN"
+   ],
+   "timeZones": [
+    "America/Lima"
+   ],
+   "phoneCode": "51",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PF",
+   "name": "French Polynesia",
+   "kind": "territory",
+   "languages": [
+    "fr",
+    "ty"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-PF",
+   "currencies": [
+    "XPF"
+   ],
+   "timeZones": [
+    "Pacific/Tahiti",
+    "Pacific/Marquesas",
+    "Pacific/Gambier"
+   ],
+   "phoneCode": "689",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PG",
+   "name": "Papua New Guinea",
+   "kind": "country",
+   "languages": [
+    "tpi",
+    "en",
+    "ho"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-PG",
+   "currencies": [
+    "PGK"
+   ],
+   "timeZones": [
+    "Pacific/Port_Moresby",
+    "Pacific/Bougainville"
+   ],
+   "phoneCode": "675",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PH",
+   "name": "Philippines",
+   "kind": "country",
+   "languages": [
+    "en",
+    "fil"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "ceb",
+    "ilo",
+    "hil",
+    "war",
+    "pag",
+    "mdh",
+    "tsg"
+   ],
+   "locale": "en-PH",
+   "currencies": [
+    "PHP"
+   ],
+   "timeZones": [
+    "Asia/Manila"
+   ],
+   "phoneCode": "63",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PK",
+   "name": "Pakistan",
+   "kind": "country",
+   "languages": [
+    "ur",
+    "en"
+   ],
+   "defaultLanguage": "ur",
+   "regionalLanguages": [],
+   "locale": "ur-PK",
+   "currencies": [
+    "PKR"
+   ],
+   "timeZones": [
+    "Asia/Karachi"
+   ],
+   "phoneCode": "92",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PL",
+   "name": "Poland",
+   "kind": "country",
+   "languages": [
+    "pl"
+   ],
+   "defaultLanguage": "pl",
+   "regionalLanguages": [
+    "de",
+    "csb",
+    "lt"
+   ],
+   "locale": "pl-PL",
+   "currencies": [
+    "PLN"
+   ],
+   "timeZones": [
+    "Europe/Warsaw"
+   ],
+   "phoneCode": "48",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PM",
+   "name": "Saint Pierre and Miquelon",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-PM",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "America/Miquelon"
+   ],
+   "phoneCode": "508",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PN",
+   "name": "Pitcairn Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-PN",
+   "currencies": [
+    "NZD"
+   ],
+   "timeZones": [
+    "Pacific/Pitcairn"
+   ],
+   "phoneCode": null,
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as GB)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PR",
+   "name": "Puerto Rico",
+   "kind": "territory",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "es-PR",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/Puerto_Rico"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PS",
+   "name": "Palestinian Territories",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-PS",
+   "currencies": [
+    "ILS",
+    "JOD"
+   ],
+   "timeZones": [
+    "Asia/Gaza",
+    "Asia/Hebron"
+   ],
+   "phoneCode": "970",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": true,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PT",
+   "name": "Portugal",
+   "kind": "country",
+   "languages": [
+    "pt"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [],
+   "locale": "pt-PT",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Lisbon",
+    "Atlantic/Madeira",
+    "Atlantic/Azores"
+   ],
+   "phoneCode": "351",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PW",
+   "name": "Palau",
+   "kind": "country",
+   "languages": [
+    "pau",
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-PW",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Pacific/Palau"
+   ],
+   "phoneCode": "680",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "PY",
+   "name": "Paraguay",
+   "kind": "country",
+   "languages": [
+    "gn",
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-PY",
+   "currencies": [
+    "PYG"
+   ],
+   "timeZones": [
+    "America/Asuncion"
+   ],
+   "phoneCode": "595",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "QA",
+   "name": "Qatar",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-QA",
+   "currencies": [
+    "QAR"
+   ],
+   "timeZones": [
+    "Asia/Qatar"
+   ],
+   "phoneCode": "974",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "RE",
+   "name": "Réunion",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-RE",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Indian/Reunion"
+   ],
+   "phoneCode": "262",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "RO",
+   "name": "Romania",
+   "kind": "country",
+   "languages": [
+    "ro"
+   ],
+   "defaultLanguage": "ro",
+   "regionalLanguages": [],
+   "locale": "ro-RO",
+   "currencies": [
+    "RON"
+   ],
+   "timeZones": [
+    "Europe/Bucharest"
+   ],
+   "phoneCode": "40",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "RS",
+   "name": "Serbia",
+   "kind": "country",
+   "languages": [
+    "sr",
+    "sr-Latn"
+   ],
+   "defaultLanguage": "sr",
+   "regionalLanguages": [
+    "hu",
+    "ro",
+    "hr",
+    "sk",
+    "uk"
+   ],
+   "locale": "sr-RS",
+   "currencies": [
+    "RSD"
+   ],
+   "timeZones": [
+    "Europe/Belgrade"
+   ],
+   "phoneCode": "381",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "RU",
+   "name": "Russia",
+   "kind": "country",
+   "languages": [
+    "ru"
+   ],
+   "defaultLanguage": "ru",
+   "regionalLanguages": [
+    "tt",
+    "ba",
+    "ce",
+    "av",
+    "udm",
+    "sah",
+    "kbd",
+    "myv",
+    "mdf",
+    "kum",
+    "kv",
+    "lez",
+    "krc",
+    "inh",
+    "tyv",
+    "az",
+    "ady",
+    "lbe",
+    "koi"
+   ],
+   "locale": "ru-RU",
+   "currencies": [
+    "RUB"
+   ],
+   "timeZones": [
+    "Europe/Kaliningrad",
+    "Europe/Moscow",
+    "Europe/Kirov",
+    "Europe/Volgograd",
+    "Europe/Astrakhan",
+    "Europe/Saratov",
+    "Europe/Ulyanovsk",
+    "Europe/Samara",
+    "Asia/Yekaterinburg",
+    "Asia/Omsk",
+    "Asia/Novosibirsk",
+    "Asia/Barnaul",
+    "Asia/Tomsk",
+    "Asia/Novokuznetsk",
+    "Asia/Krasnoyarsk",
+    "Asia/Irkutsk",
+    "Asia/Chita",
+    "Asia/Yakutsk",
+    "Asia/Khandyga",
+    "Asia/Vladivostok",
+    "Asia/Ust-Nera",
+    "Asia/Magadan",
+    "Asia/Sakhalin",
+    "Asia/Srednekolymsk",
+    "Asia/Kamchatka",
+    "Asia/Anadyr"
+   ],
+   "phoneCode": "7",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "RW",
+   "name": "Rwanda",
+   "kind": "country",
+   "languages": [
+    "rw",
+    "en",
+    "fr"
+   ],
+   "defaultLanguage": "rw",
+   "regionalLanguages": [],
+   "locale": "rw-RW",
+   "currencies": [
+    "RWF"
+   ],
+   "timeZones": [
+    "Africa/Kigali"
+   ],
+   "phoneCode": "250",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SA",
+   "name": "Saudi Arabia",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-SA",
+   "currencies": [
+    "SAR"
+   ],
+   "timeZones": [
+    "Asia/Riyadh"
+   ],
+   "phoneCode": "966",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SB",
+   "name": "Solomon Islands",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SB",
+   "currencies": [
+    "SBD"
+   ],
+   "timeZones": [
+    "Pacific/Guadalcanal"
+   ],
+   "phoneCode": "677",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SC",
+   "name": "Seychelles",
+   "kind": "country",
+   "languages": [
+    "fr",
+    "en"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-SC",
+   "currencies": [
+    "SCR"
+   ],
+   "timeZones": [
+    "Indian/Mahe"
+   ],
+   "phoneCode": "248",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SD",
+   "name": "Sudan",
+   "kind": "country",
+   "languages": [
+    "ar",
+    "en"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-SD",
+   "currencies": [
+    "SDG"
+   ],
+   "timeZones": [
+    "Africa/Khartoum"
+   ],
+   "phoneCode": "249",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SE",
+   "name": "Sweden",
+   "kind": "country",
+   "languages": [
+    "sv"
+   ],
+   "defaultLanguage": "sv",
+   "regionalLanguages": [
+    "fi"
+   ],
+   "locale": "sv-SE",
+   "currencies": [
+    "SEK"
+   ],
+   "timeZones": [
+    "Europe/Stockholm"
+   ],
+   "phoneCode": "46",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SG",
+   "name": "Singapore",
+   "kind": "country",
+   "languages": [
+    "en",
+    "zh-Hans",
+    "ms",
+    "ta"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SG",
+   "currencies": [
+    "SGD"
+   ],
+   "timeZones": [
+    "Asia/Singapore"
+   ],
+   "phoneCode": "65",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SH",
+   "name": "Saint Helena, Ascension and Tristan da Cunha",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SH",
+   "currencies": [
+    "SHP"
+   ],
+   "timeZones": [
+    "Atlantic/St_Helena"
+   ],
+   "phoneCode": "290",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as GB)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SI",
+   "name": "Slovenia",
+   "kind": "country",
+   "languages": [
+    "sl"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "vec"
+   ],
+   "locale": "en-SI",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Ljubljana"
+   ],
+   "phoneCode": "386",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SJ",
+   "name": "Svalbard and Jan Mayen",
+   "kind": "territory",
+   "languages": [
+    "nb"
+   ],
+   "defaultLanguage": "nb",
+   "regionalLanguages": [],
+   "locale": "nb-SJ",
+   "currencies": [
+    "NOK"
+   ],
+   "timeZones": [
+    "Arctic/Longyearbyen"
+   ],
+   "phoneCode": "47",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as NO)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SK",
+   "name": "Slovakia",
+   "kind": "country",
+   "languages": [
+    "sk"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SK",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Bratislava"
+   ],
+   "phoneCode": "421",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SL",
+   "name": "Sierra Leone",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SL",
+   "currencies": [
+    "SLE"
+   ],
+   "timeZones": [
+    "Africa/Freetown"
+   ],
+   "phoneCode": "232",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SM",
+   "name": "San Marino",
+   "kind": "country",
+   "languages": [
+    "it"
+   ],
+   "defaultLanguage": "it",
+   "regionalLanguages": [],
+   "locale": "it-SM",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/San_Marino"
+   ],
+   "phoneCode": "378",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SN",
+   "name": "Senegal",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [
+    "wo",
+    "ff",
+    "srr",
+    "dyo",
+    "sav",
+    "mfv",
+    "bjt",
+    "snf",
+    "knf",
+    "bsc",
+    "mey",
+    "tnr"
+   ],
+   "locale": "fr-SN",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Dakar"
+   ],
+   "phoneCode": "221",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SO",
+   "name": "Somalia",
+   "kind": "country",
+   "languages": [
+    "so",
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-SO",
+   "currencies": [
+    "SOS"
+   ],
+   "timeZones": [
+    "Africa/Mogadishu"
+   ],
+   "phoneCode": "252",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SR",
+   "name": "Suriname",
+   "kind": "country",
+   "languages": [
+    "nl"
+   ],
+   "defaultLanguage": "nl",
+   "regionalLanguages": [],
+   "locale": "nl-SR",
+   "currencies": [
+    "SRD"
+   ],
+   "timeZones": [
+    "America/Paramaribo"
+   ],
+   "phoneCode": "597",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SS",
+   "name": "South Sudan",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SS",
+   "currencies": [
+    "SSP"
+   ],
+   "timeZones": [
+    "Africa/Juba"
+   ],
+   "phoneCode": "211",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ST",
+   "name": "São Tomé and Príncipe",
+   "kind": "country",
+   "languages": [
+    "pt"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [],
+   "locale": "pt-ST",
+   "currencies": [
+    "STN"
+   ],
+   "timeZones": [
+    "Africa/Sao_Tome"
+   ],
+   "phoneCode": "239",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SV",
+   "name": "El Salvador",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-SV",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/El_Salvador"
+   ],
+   "phoneCode": "503",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SX",
+   "name": "Sint Maarten",
+   "kind": "territory",
+   "languages": [
+    "en",
+    "nl"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SX",
+   "currencies": [
+    "XCG"
+   ],
+   "timeZones": [
+    "America/Lower_Princes"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SY",
+   "name": "Syria",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-SY",
+   "currencies": [
+    "SYP"
+   ],
+   "timeZones": [
+    "Asia/Damascus"
+   ],
+   "phoneCode": "963",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "SZ",
+   "name": "Eswatini",
+   "kind": "country",
+   "languages": [
+    "en",
+    "ss"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-SZ",
+   "currencies": [
+    "SZL"
+   ],
+   "timeZones": [
+    "Africa/Mbabane"
+   ],
+   "phoneCode": "268",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TC",
+   "name": "Turks and Caicos Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-TC",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/Grand_Turk"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TD",
+   "name": "Chad",
+   "kind": "country",
+   "languages": [
+    "ar",
+    "fr"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-TD",
+   "currencies": [
+    "XAF"
+   ],
+   "timeZones": [
+    "Africa/Ndjamena"
+   ],
+   "phoneCode": "235",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TF",
+   "name": "French Southern Territories",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-TF",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Indian/Kerguelen"
+   ],
+   "phoneCode": null,
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TG",
+   "name": "Togo",
+   "kind": "country",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-TG",
+   "currencies": [
+    "XOF"
+   ],
+   "timeZones": [
+    "Africa/Lome"
+   ],
+   "phoneCode": "228",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TH",
+   "name": "Thailand",
+   "kind": "country",
+   "languages": [
+    "th"
+   ],
+   "defaultLanguage": "th",
+   "regionalLanguages": [],
+   "locale": "th-TH",
+   "currencies": [
+    "THB"
+   ],
+   "timeZones": [
+    "Asia/Bangkok"
+   ],
+   "phoneCode": "66",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TJ",
+   "name": "Tajikistan",
+   "kind": "country",
+   "languages": [
+    "tg"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-TJ",
+   "currencies": [
+    "TJS"
+   ],
+   "timeZones": [
+    "Asia/Dushanbe"
+   ],
+   "phoneCode": "992",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TK",
+   "name": "Tokelau",
+   "kind": "territory",
+   "languages": [
+    "tkl",
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-TK",
+   "currencies": [
+    "NZD"
+   ],
+   "timeZones": [
+    "Pacific/Fakaofo"
+   ],
+   "phoneCode": "690",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as NZ)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TL",
+   "name": "Timor-Leste",
+   "kind": "country",
+   "languages": [
+    "pt",
+    "tet"
+   ],
+   "defaultLanguage": "pt",
+   "regionalLanguages": [],
+   "locale": "pt-TL",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Asia/Dili"
+   ],
+   "phoneCode": "670",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TM",
+   "name": "Turkmenistan",
+   "kind": "country",
+   "languages": [
+    "tk"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-TM",
+   "currencies": [
+    "TMT"
+   ],
+   "timeZones": [
+    "Asia/Ashgabat"
+   ],
+   "phoneCode": "993",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TN",
+   "name": "Tunisia",
+   "kind": "country",
+   "languages": [
+    "ar",
+    "fr"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-TN",
+   "currencies": [
+    "TND"
+   ],
+   "timeZones": [
+    "Africa/Tunis"
+   ],
+   "phoneCode": "216",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TO",
+   "name": "Tonga",
+   "kind": "country",
+   "languages": [
+    "to",
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-TO",
+   "currencies": [
+    "TOP"
+   ],
+   "timeZones": [
+    "Pacific/Tongatapu"
+   ],
+   "phoneCode": "676",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TR",
+   "name": "Türkiye",
+   "kind": "country",
+   "languages": [
+    "tr"
+   ],
+   "defaultLanguage": "tr",
+   "regionalLanguages": [],
+   "locale": "tr-TR",
+   "currencies": [
+    "TRY"
+   ],
+   "timeZones": [
+    "Europe/Istanbul"
+   ],
+   "phoneCode": "90",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TT",
+   "name": "Trinidad and Tobago",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-TT",
+   "currencies": [
+    "TTD"
+   ],
+   "timeZones": [
+    "America/Port_of_Spain"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TV",
+   "name": "Tuvalu",
+   "kind": "country",
+   "languages": [
+    "tvl",
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-TV",
+   "currencies": [
+    "AUD"
+   ],
+   "timeZones": [
+    "Pacific/Funafuti"
+   ],
+   "phoneCode": "688",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TW",
+   "name": "Taiwan",
+   "kind": "territory",
+   "languages": [
+    "zh-Hant",
+    "nan",
+    "hak"
+   ],
+   "defaultLanguage": "zh-Hant",
+   "regionalLanguages": [],
+   "locale": "zh-Hant-TW",
+   "currencies": [
+    "TWD"
+   ],
+   "timeZones": [
+    "Asia/Taipei"
+   ],
+   "phoneCode": "886",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": true,
+   "legalConfirmed": false
+  },
+  {
+   "code": "TZ",
+   "name": "Tanzania",
+   "kind": "country",
+   "languages": [
+    "sw",
+    "en"
+   ],
+   "defaultLanguage": "sw",
+   "regionalLanguages": [],
+   "locale": "sw-TZ",
+   "currencies": [
+    "TZS"
+   ],
+   "timeZones": [
+    "Africa/Dar_es_Salaam"
+   ],
+   "phoneCode": "255",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "UA",
+   "name": "Ukraine",
+   "kind": "country",
+   "languages": [
+    "uk"
+   ],
+   "defaultLanguage": "uk",
+   "regionalLanguages": [
+    "ru"
+   ],
+   "locale": "uk-UA",
+   "currencies": [
+    "UAH"
+   ],
+   "timeZones": [
+    "Europe/Simferopol",
+    "Europe/Kyiv"
+   ],
+   "phoneCode": "380",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "UG",
+   "name": "Uganda",
+   "kind": "country",
+   "languages": [
+    "en",
+    "sw"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-UG",
+   "currencies": [
+    "UGX"
+   ],
+   "timeZones": [
+    "Africa/Kampala"
+   ],
+   "phoneCode": "256",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "UM",
+   "name": "United States Minor Outlying Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "en-UM",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "Pacific/Midway",
+    "Pacific/Wake"
+   ],
+   "phoneCode": null,
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as US)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "US",
+   "name": "United States",
+   "kind": "country",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-US",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/New_York"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "UY",
+   "name": "Uruguay",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-UY",
+   "currencies": [
+    "UYU"
+   ],
+   "timeZones": [
+    "America/Montevideo"
+   ],
+   "phoneCode": "598",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "UZ",
+   "name": "Uzbekistan",
+   "kind": "country",
+   "languages": [
+    "uz"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-UZ",
+   "currencies": [
+    "UZS"
+   ],
+   "timeZones": [
+    "Asia/Samarkand",
+    "Asia/Tashkent"
+   ],
+   "phoneCode": "998",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "VA",
+   "name": "Vatican City",
+   "kind": "country",
+   "languages": [
+    "it"
+   ],
+   "defaultLanguage": "it",
+   "regionalLanguages": [
+    "it"
+   ],
+   "locale": "it-VA",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Europe/Vatican"
+   ],
+   "phoneCode": "39",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as IT)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "VC",
+   "name": "Saint Vincent and the Grenadines",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-VC",
+   "currencies": [
+    "XCD"
+   ],
+   "timeZones": [
+    "America/St_Vincent"
+   ],
+   "phoneCode": "1",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "VE",
+   "name": "Venezuela",
+   "kind": "country",
+   "languages": [
+    "es"
+   ],
+   "defaultLanguage": "es",
+   "regionalLanguages": [],
+   "locale": "es-VE",
+   "currencies": [
+    "VES"
+   ],
+   "timeZones": [
+    "America/Caracas"
+   ],
+   "phoneCode": "58",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "VG",
+   "name": "British Virgin Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-VG",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/Tortola"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "VI",
+   "name": "United States Virgin Islands",
+   "kind": "territory",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "en"
+   ],
+   "locale": "en-VI",
+   "currencies": [
+    "USD"
+   ],
+   "timeZones": [
+    "America/St_Thomas"
+   ],
+   "phoneCode": "1",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "VN",
+   "name": "Vietnam",
+   "kind": "country",
+   "languages": [
+    "vi"
+   ],
+   "defaultLanguage": "vi",
+   "regionalLanguages": [],
+   "locale": "vi-VN",
+   "currencies": [
+    "VND"
+   ],
+   "timeZones": [
+    "Asia/Ho_Chi_Minh"
+   ],
+   "phoneCode": "84",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "VU",
+   "name": "Vanuatu",
+   "kind": "country",
+   "languages": [
+    "bi",
+    "en",
+    "fr"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-VU",
+   "currencies": [
+    "VUV"
+   ],
+   "timeZones": [
+    "Pacific/Efate"
+   ],
+   "phoneCode": "678",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "WF",
+   "name": "Wallis and Futuna",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-WF",
+   "currencies": [
+    "XPF"
+   ],
+   "timeZones": [
+    "Pacific/Wallis"
+   ],
+   "phoneCode": "681",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "WS",
+   "name": "Samoa",
+   "kind": "country",
+   "languages": [
+    "sm",
+    "en"
+   ],
+   "defaultLanguage": "sm",
+   "regionalLanguages": [],
+   "locale": "sm-WS",
+   "currencies": [
+    "WST"
+   ],
+   "timeZones": [
+    "Pacific/Apia"
+   ],
+   "phoneCode": "685",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "YE",
+   "name": "Yemen",
+   "kind": "country",
+   "languages": [
+    "ar"
+   ],
+   "defaultLanguage": "ar",
+   "regionalLanguages": [],
+   "locale": "ar-YE",
+   "currencies": [
+    "YER"
+   ],
+   "timeZones": [
+    "Asia/Aden"
+   ],
+   "phoneCode": "967",
+   "priceBand": "D",
+   "bandFrom": "World Bank low income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "YT",
+   "name": "Mayotte",
+   "kind": "territory",
+   "languages": [
+    "fr"
+   ],
+   "defaultLanguage": "fr",
+   "regionalLanguages": [],
+   "locale": "fr-YT",
+   "currencies": [
+    "EUR"
+   ],
+   "timeZones": [
+    "Indian/Mayotte"
+   ],
+   "phoneCode": "262",
+   "priceBand": "A",
+   "bandFrom": "World Bank high income (as FR)",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ZA",
+   "name": "South Africa",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [
+    "zu",
+    "xh",
+    "af",
+    "nso",
+    "tn",
+    "st",
+    "ts",
+    "ss",
+    "ve",
+    "nr"
+   ],
+   "locale": "en-ZA",
+   "currencies": [
+    "ZAR"
+   ],
+   "timeZones": [
+    "Africa/Johannesburg"
+   ],
+   "phoneCode": "27",
+   "priceBand": "B",
+   "bandFrom": "World Bank upper-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ZM",
+   "name": "Zambia",
+   "kind": "country",
+   "languages": [
+    "en"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-ZM",
+   "currencies": [
+    "ZMW"
+   ],
+   "timeZones": [
+    "Africa/Lusaka"
+   ],
+   "phoneCode": "260",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  },
+  {
+   "code": "ZW",
+   "name": "Zimbabwe",
+   "kind": "country",
+   "languages": [
+    "sn",
+    "en",
+    "nd"
+   ],
+   "defaultLanguage": "en",
+   "regionalLanguages": [],
+   "locale": "en-ZW",
+   "currencies": [
+    "USD",
+    "ZWG"
+   ],
+   "timeZones": [
+    "Africa/Harare"
+   ],
+   "phoneCode": "263",
+   "priceBand": "C",
+   "bandFrom": "World Bank lower-middle income",
+   "sensitive": false,
+   "legalConfirmed": false
+  }
+ ]
+}

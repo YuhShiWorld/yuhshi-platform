@@ -12,7 +12,7 @@ describe('pledge validation', () => {
     const r = validatePledge({ email: 'nope', country: 'CM', consent: true });
     expect(r).toMatchObject({ ok: false, field: 'email' });
   });
-  it('accepts only the 195 register countries', () => {
+  it('accepts only the 247 register countries and territories', () => {
     expect(validatePledge({ email: 'a@b.co', country: 'XX', consent: true })).toMatchObject({ ok: false, field: 'country' });
     expect(validatePledge({ email: 'a@b.co', country: 'VA', consent: true })).toMatchObject({ ok: true });
   });

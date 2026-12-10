@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 const steps = [
   { name: 'Discover', text: 'Find people, countries and cultures you have never met.' },
   { name: 'Exchange', text: 'Share one small thing from your world. Discover one from theirs. A YuhShi takes about a minute.' },
-  { name: 'Collect', text: 'Earn a stamp in your passport for every real exchange. All 195 countries count equally.' },
+  { name: 'Collect', text: 'Earn a stamp in your passport for every real exchange. All 247 countries and territories count equally.' },
   { name: 'Share', text: 'Keep your Fusion keepsake, and share it only when you both agree.' },
   { name: 'Return', text: 'Learn a word, make a friend, and discover something new tomorrow.' },
 ];
@@ -49,7 +49,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
           <p className="eyebrow">Coming country by country</p>
-          <h1 id="hero-title">The world is waiting. Collect all 195 countries.</h1>
+          <h1 id="hero-title">The world is waiting. Collect all 247 countries and territories.</h1>
           <p className="lead">Meet real people through one-minute cultural exchanges. Share a word, a sound or a breakfast from your world, discover theirs, and collect a stamp for every country you meet.</p>
           <a className="primary" href="#pledge">
             Get your free passport
