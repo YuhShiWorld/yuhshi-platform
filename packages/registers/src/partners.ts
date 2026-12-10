@@ -61,3 +61,28 @@ export function giftMinimumPaymentUsd(
   }
   throw new Error(`No minimum payment step keeps ${method} within the cost ceiling`);
 }
+
+/**
+ * The payment method a place pays gifts with (Giving, L25): local methods where a chosen partner offers them
+ * (Nigeria, India, dLocal's places), US cards in the United States, international cards elsewhere.
+ */
+export function giftPaymentMethodFor(country: string | null | undefined): string {
+  const c = (country ?? '').toUpperCase();
+  if (c === 'US') return 'card-us';
+  if (c === 'NG') return 'ng-local';
+  if (c === 'IN') return 'in-local';
+  const dlocal = connectors.connectors.find((x) => x.id === 'dlocal') as { countries?: string[] } | undefined;
+  if (dlocal?.countries?.includes(c)) return 'dlocal-local';
+  return 'card-international';
+}
+
+/**
+ * What one gift costs a person, and the pack they buy when it is below their payment method's minimum
+ * (owner, 2026-12-10: "the price on the button is what you'll actually be charged now"). All in US cents.
+ */
+export function giftOffer(eachCents: number, minimumUsd: number): { eachCents: number; pack: number; totalCents: number } {
+  if (eachCents <= 0) return { eachCents: 0, pack: 1, totalCents: 0 };
+  const minimum = Math.round(minimumUsd * 100);
+  const pack = eachCents >= minimum ? 1 : Math.ceil(minimum / eachCents);
+  return { eachCents, pack, totalCents: pack * eachCents };
+}
