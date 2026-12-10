@@ -1,6 +1,7 @@
 /**
- * YuhHop choices (owner, 2026-12-10): from ＋ the choices and finding someone stay inside the Go live box (the call
- * screen opens only once someone is found); in both places the choices are asked before every YuhHop, filled in from
+ * YuhHop choices (owner, 2026-12-10): from ＋ the choices, finding someone, the call and Next all stay inside ＋
+ * ("YuhHop in World works in World, YuhHop in + works in +"); only when the call is over does the person go to
+ * YuhHop in World. In both places the choices are asked before every YuhHop, filled in from
  * last time, and nothing connects before Meet someone now. Gender choices show only where the switch is on.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -51,11 +52,56 @@ describe('YuhHop from ＋', () => {
     expect(device.pathNow).not.toBe('/now');
   });
 
-  it('opens the call screen only once someone is found', async () => {
+  it('runs the whole call inside ＋, never jumping to YuhHop in World while it lasts (owner, 2026-12-10)', async () => {
+    const { device } = await openLive({ match: true });
+    await screen.findByTestId('create-live-now-choices');
+    const before = device.pathNow;
+    fireEvent.click(screen.getByTestId('create-live-now'));
+    expect(await screen.findByTestId('now-call')).toBeTruthy();
+    expect(device.pathNow).toBe(before);
+    expect(device.pathNow).not.toBe('/now');
+    expect(screen.getByTestId('create')).toBeTruthy();
+  });
+
+  it('Next asks the choices again inside ＋, then goes round the same cycle', async () => {
+    const { api, device } = await openLive({ match: true });
+    await screen.findByTestId('create-live-now-choices');
+    fireEvent.click(screen.getByTestId('create-live-now'));
+    await screen.findByTestId('now-call');
+    fireEvent.click(screen.getByTestId('now-next'));
+    await waitFor(() => expect(screen.queryByTestId('now-call')).toBeNull());
+    // Back in the ＋ box with the choices asked again; nothing connects until Meet someone now.
+    expect(await screen.findByTestId('create-live-now-choices')).toBeTruthy();
+    expect(device.pathNow).not.toBe('/now');
+    const n = queued(api).length;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(queued(api)).toHaveLength(n);
+    // Free: one short ad between matches, then finding again, still inside ＋.
+    fireEvent.click(screen.getByTestId('create-live-now'));
+    expect(await screen.findByTestId('now-ad')).toBeTruthy();
+    expect(screen.getByTestId('create-live')).toBeTruthy();
+  });
+
+  it('lets you Keep up with the other person once both pictures are clear, privately (owner, 2026-12-10)', async () => {
+    const { api } = await openLive({ match: true });
+    await screen.findByTestId('create-live-now-choices');
+    fireEvent.click(screen.getByTestId('create-live-now'));
+    await screen.findByTestId('now-call');
+    expect(screen.queryByTestId('now-keep-up')).toBeNull();
+    fireEvent.click(screen.getByTestId('now-ready'));
+    fireEvent.click(await screen.findByTestId('now-keep-up', {}, { timeout: 3000 }));
+    expect(screen.getByTestId('now-keep-up').textContent).toContain('Keeping up');
+    await waitFor(() => expect(api.ops.some((o) => o.type === 'keep_up.started' && (o as { payload?: { creator?: string } }).payload?.creator === 'usr_x1')).toBe(true));
+  });
+
+  it('goes to YuhHop in World only once the call is over', async () => {
     const { device } = await openLive({ match: true });
     await screen.findByTestId('create-live-now-choices');
     fireEvent.click(screen.getByTestId('create-live-now'));
+    await screen.findByTestId('now-call');
+    fireEvent.click(screen.getByTestId('now-end'));
     await waitFor(() => expect(device.pathNow).toBe('/now'));
+    expect(screen.queryByTestId('now-call')).toBeNull();
   });
 
   it('shows no gender choices where the switch is off, and shows them where it is on', async () => {
