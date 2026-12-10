@@ -449,13 +449,16 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
 
         <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, justifyContent: 'space-between' }} pointerEvents="box-none">
           {/* Who: name, country and the languages they speak. Never gender. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: cinema.glassStrong, borderRadius: parts.chip.radius, paddingHorizontal: space.md, paddingVertical: space.xs }} testID="now-who">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', maxWidth: '100%' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%', backgroundColor: cinema.glassStrong, borderRadius: parts.chip.radius, paddingHorizontal: space.md, paddingVertical: space.xs }} testID="now-who">
             {other?.country ? <Flag code={other.country} size={24} /> : null}
             <View style={{ flexShrink: 1 }}>
               <Text variant="label.control" color={cinema.ink} numberOfLines={1}>{name}</Text>
               {other?.country ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{w.country(other.country)}</Text> : null}
             </View>
-            {/* Keep up with them, once both pictures are clear (owner, 2026-12-10); private, the same pill as on a YuhGlint. */}
+          </View>
+            {/* Keep up with them, once both pictures are clear (owner, 2026-12-10); private, the same pill as on a YuhGlint.
+                Beside the name, or on its own line when there is no room (large text), so the name is never cut. */}
             {other && both ? <KeepUpPill userId={other.userId} name={name} testID="now-keep-up" /> : null}
           </View>
 
