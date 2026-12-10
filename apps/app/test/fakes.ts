@@ -279,7 +279,12 @@ export function fakeApi(): FakeApi {
       if (p === '/v1/drops/available' && method === 'GET') return json(200, { ok: true, available: api.dropsAvailable });
       if (p === '/v1/now' && method === 'GET')
         return json(200, { ok: true, open: api.nowOpen, preview: true, ageChecked: api.ageChecked, plus: false, gender: null, genderMatching: { open: api.nowGenderOpen }, callsLeftToday: null, quality: { wifi: 360, mobile: 360 }, ads: true, call: null });
-      if (p === '/v1/now/queue' && method === 'POST') return json(200, api.nowMatch ? { ok: true, state: 'matched' } : { ok: true, state: 'waiting' });
+      if (p === '/v1/now/queue' && method === 'POST')
+        return json(200, api.nowMatch ? { ok: true, state: 'matched', call: { id: 'nwc_1', startedAt: '2026-12-10T10:00:00.000Z', other: { userId: 'usr_x1', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH', languages: ['en'] }, youReady: false, theyReady: false, ended: null, makesOffer: true } } : { ok: true, state: 'waiting' });
+      if (p.startsWith('/v1/now/calls/') && p.endsWith('/ready') && method === 'POST')
+        return json(200, { ok: true, call: { id: 'nwc_1', startedAt: '2026-12-10T10:00:00.000Z', other: { userId: 'usr_x1', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH', languages: ['en'] }, youReady: true, theyReady: true, ended: null, makesOffer: true } });
+      if (p.startsWith('/v1/now/calls/') && method === 'POST') return json(200, { ok: true });
+      if (p.startsWith('/v1/now/calls/') && method === 'GET') return json(200, { ok: true, call: null, signals: [] });
       if (p === '/v1/now/queue' && method === 'DELETE') return json(200, { ok: true });
       return json(404, { ok: false, code: 'notFound', message: 'Not found' });
     },

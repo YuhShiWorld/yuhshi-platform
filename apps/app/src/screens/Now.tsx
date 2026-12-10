@@ -19,6 +19,7 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
+import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import type { Navigate } from './Shell';
 
@@ -41,6 +42,16 @@ export function phrasesFor(languages: readonly string[]): { lang: string; lines:
   return { lang: lang.split('-')[0]!, lines: all[lang.split('-')[0]!] ?? all.en! };
 }
 
+/**
+ * How a YuhHop started from ＋ ended (owner, 2026-12-10): the call runs inside ＋, and only once it is over does the
+ * person come to YuhHop in World, which says how it ended (reported, blocked, they left). Read once.
+ */
+let handedOver: HopEnd | null = null;
+export type HopEnd = 'next' | 'end' | 'report' | 'block' | 'they-left';
+export function handOverHopEnd(how: HopEnd) {
+  handedOver = how;
+}
+
 export function Now({ nav }: { nav: Navigate }) {
   const { w, session, snap, prefs, setPrefs } = useApp();
   const { colors } = useTheme();
@@ -52,7 +63,11 @@ export function Now({ nav }: { nav: Navigate }) {
   // The choices are asked before every YuhHop (owner, 2026-12-10), filled in from last time.
   const { wants, setWants, learning, setLearning, fit } = useHopChoices();
   const [matches, setMatches] = useState(0);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() => {
+    const how = handedOver;
+    handedOver = null;
+    return how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null;
+  });
   const stageRef = useRef<Stage>('setup');
   stageRef.current = stage;
 
@@ -112,13 +127,15 @@ export function Now({ nav }: { nav: Navigate }) {
   const after = useCallback(
     (how: 'next' | 'end' | 'report' | 'block' | 'they-left') => {
       setCall(null);
-      if (how === 'next') find();
+      // Next asks the choices again before the next person (owner, 2026-12-10: "Next still ask for the preferences
+      // and then go through same cycle").
+      if (how === 'next') setStage('confirm');
       else {
         setNotice(how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null);
         setStage('setup');
       }
     },
-    [find, w],
+    [w],
   );
 
   if (failed) {
@@ -224,7 +241,7 @@ export function Now({ nav }: { nav: Navigate }) {
 }
 
 /** One short YuhAds ad between matches for Free (owner, 2026-12-09), then finding someone carries on by itself. */
-function BetweenAd({ onDone }: { onDone: () => void }) {
+export function BetweenAd({ onDone }: { onDone: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [left, setLeft] = useState(AD_SECONDS);
@@ -270,7 +287,7 @@ function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream
     if (!v) return;
     if (src) v.src = src;
     else v.srcObject = stream ?? null;
-    void v.play?.().catch(() => undefined);
+    void Promise.resolve(v.play?.()).catch(() => undefined);
   }, [stream, src]);
   useEffect(() => {
     if (!el.current) return;
@@ -282,7 +299,7 @@ function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream
 }
 
 /** The call: the other picture fills the screen, yours sits small in a corner; tools stay one tap away. */
-function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDone: (how: 'next' | 'end' | 'report' | 'block' | 'they-left') => void }) {
+export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDone: (how: 'next' | 'end' | 'report' | 'block' | 'they-left') => void }) {
   const { w, session } = useApp();
   const cinema = useCinema();
   const insets = useSafeAreaInsets();
@@ -438,6 +455,8 @@ function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDo
               <Text variant="label.control" color={cinema.ink} numberOfLines={1}>{name}</Text>
               {other?.country ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{w.country(other.country)}</Text> : null}
             </View>
+            {/* Keep up with them, once both pictures are clear (owner, 2026-12-10); private, the same pill as on a YuhGlint. */}
+            {other && both ? <KeepUpPill userId={other.userId} name={name} testID="now-keep-up" /> : null}
           </View>
 
           {!both ? (
