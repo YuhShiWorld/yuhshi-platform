@@ -832,7 +832,7 @@ export const en = {
   "video.rail.keeping": "Keeping up",
   "video.rail.more": "More",
   "gifts.title": "YuhGifts",
-  "gifts.intro": "Send {name} a gift when a video means something to you. They get 85% of what it is worth.",
+  "gifts.intro": "Send {name} a gift when a video means something to you.",
   "gifts.notOpen": "Giving isn’t open yet. It opens country by country once the law there is confirmed. You can look at the gifts now.",
   "video.rail.gift": "YuhGifts",
   "video.watchMine": "Watch with your totals",
