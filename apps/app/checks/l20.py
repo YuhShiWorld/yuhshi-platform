@@ -54,7 +54,15 @@ KEYBOARD_CHECK = '''(id) => {
   const top = vv ? vv.offsetTop : 0, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
   const out = [];
   if (document.activeElement !== el) out.push('keyboard: field lost focus');
-  if (r.top < top || r.bottom > bottom) out.push('keyboard: field hidden under the keyboard');
+  if (r.top < top || r.bottom > bottom) {
+    // The numbers, so a failure in CI says where the field, the page and its scrolling area were.
+    let a = el.parentElement;
+    while (a && !/(auto|scroll)/.test(getComputedStyle(a).overflowY)) a = a.parentElement;
+    const s = a ? a.getBoundingClientRect() : null;
+    const n = (x) => Math.round(x);
+    out.push('keyboard: field hidden under the keyboard (field ' + n(r.top) + '-' + n(r.bottom) + ', page ' + n(top) + '-' + n(bottom) +
+      ', window ' + innerWidth + 'x' + innerHeight + (s ? ', area ' + n(s.top) + '-' + n(s.bottom) + ' scrolled ' + n(a.scrollTop) + ' of ' + n(a.scrollHeight - a.clientHeight) : ', no area') + ')');
+  }
   return out;
 }'''
 
@@ -1542,7 +1550,13 @@ def run():
                     page.wait_for_timeout(500)
                 problems = page.evaluate(CHECK)
                 if setup == 'create-live-now-keyboard':
-                    problems += page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
+                    late = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
+                    if late:
+                        # Say whether more time would have brought it back (a slow machine) or not (a real miss).
+                        page.wait_for_timeout(1500)
+                        later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
+                        late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
+                    problems += late
                 tag = f'{name}-{width}-{scheme}-{lang}' + (f'-x{zoom}' if zoom != 1 else '')
                 page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=False)
                 errs = [e for e in errors if 'Failed to load resource' not in e]
