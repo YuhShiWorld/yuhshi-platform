@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvenVolume, type Level } from '../even-volume';
+import { allowSound, onSoundAllowed, REFUSED_AFTER_MS, soundAllowed } from '../sound-first';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
@@ -489,8 +490,6 @@ const HOLD_MS = 450;
 const DOUBLE_MS = 260;
 /** iPhone and iPad browsers do not let a page change the volume, only sound on or off. */
 const fixedVolume = Platform.OS === 'web' && typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
-/** Once sound was allowed in this visit (a tap), later videos start with sound too. */
-let soundUnlocked = Platform.OS !== 'web';
 
 /**
  * One video in a set, filling the viewer. Plays at once with sound (owner, 2026-12-03). Gestures: swipe left or
@@ -628,7 +627,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     announcePlayback(w.t('video.announce.volume', { n }));
   };
   const unmute = () => {
-    soundUnlocked = true;
+    allowSound();
     setBlocked(false);
     if (handle) {
       handle.player.muted = false;
@@ -822,7 +821,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   return (
     <Animated.View style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden', transform: [{ translateX: shift }] }} testID={`watch-${item.id}`} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       <AmbientGlow id={item.id} on={!lite} />
-      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} sound={soundUnlocked} onBlocked={() => setBlocked(true)} onHandle={setHandle} />
+      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} onBlocked={() => setBlocked(true)} onSound={() => setBlocked(false)} onHandle={setHandle} />
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} /> : null}
       <View style={fill} {...responder.panHandlers} accessible={false} testID="video-surface" />
@@ -1185,13 +1184,14 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
 
 /**
  * The video in the viewer: fills it in its own shape, with its still underneath while it loads. Plays at once with
- * sound (owner, 2026-12-03); where the browser refuses sound before a first tap, it plays muted and says so.
+ * sound (owner, 2026-12-03 and 2026-12-10); where the browser refuses sound before a first tap, it plays muted and
+ * says so, and gets its sound back at the first tap or key anywhere.
  */
-function StagePlayer({ item, plan, label, sound, onBlocked, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; sound: boolean; onBlocked: () => void; onHandle: (h: Handle | null) => void }) {
+function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void }) {
   return (
     <>
       {item.still ? <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} /></View> : null}
-      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay sound={sound} onBlocked={onBlocked} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />
+      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />
     </>
   );
 }
@@ -1399,8 +1399,8 @@ function ThemedChoice({ others, place, onCountry }: { others: string[]; place: s
 }
 
 /**
- * The video itself, in its own shape. Starts muted and never plays the next one; under Data Saver on mobile data it
- * waits for a tap, with the size said first.
+ * The video itself, in its own shape. Starts with sound (owner, 2026-12-10) and never plays the next one; under Data
+ * Saver on mobile data it waits for a tap, with the size said first.
  */
 export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loudness = null, compact = false }: { id: string; copy: 'main' | 'small'; bytes: number; tapFirst: boolean; aspect: number; seconds: number; label: string; loudness?: Level | null; compact?: boolean }) {
   const { w } = useApp();
@@ -1424,18 +1424,18 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay, sound = false, onBlocked, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; sound?: boolean; onBlocked?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
+function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${id}/file?copy=${copy}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, id, copy, token]);
-  // In the viewer it plays with sound at once (owner, 2026-12-03); elsewhere muted until the person turns it on.
+  // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
   // Never loops and never moves on by itself.
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
-    p.muted = !sound;
+    p.muted = false;
     if (autoPlay) p.play();
   });
   useEvenVolume(player, loudness);
@@ -1444,18 +1444,27 @@ function Playing({ id, copy, label, style, autoPlay, sound = false, onBlocked, l
   // element exists (the setup above runs first), so videos never started there. Calling it twice is harmless.
   useEffect(() => {
     if (autoPlay) player.play();
-    if (!autoPlay || !sound || Platform.OS !== 'web') return;
-    // Browsers refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound".
+    if (!autoPlay || Platform.OS !== 'web' || soundAllowed()) return;
+    // A browser may refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound", and
+    // gets its sound back at the first tap or key anywhere.
+    let cancel = () => undefined as void;
     const t = setTimeout(() => {
-      if (!player.playing) {
-        player.muted = true;
+      if (player.playing) return;
+      player.muted = true;
+      player.play();
+      onBlocked?.();
+      cancel = onSoundAllowed(() => {
+        player.muted = false;
         player.play();
-        onBlocked?.();
-      }
-    }, 700);
-    return () => clearTimeout(t);
+        onSound?.();
+      });
+    }, REFUSED_AFTER_MS);
+    return () => {
+      clearTimeout(t);
+      cancel();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player, autoPlay, sound]);
+  }, [player, autoPlay]);
   useEffect(() => {
     onHandle?.({ player, view: view.current });
     return () => onHandle?.(null);
@@ -2648,10 +2657,11 @@ function LocalPlayer({ d }: { d: Download }) {
   return <LocalVideo uri={uri} label={d.title ?? w.t('video.untitled', { name: d.creator })} style={style} loudness={d.loudness ?? null} />;
 }
 
+/** A saved video: starts with sound when the person presses play (owner, 2026-12-10). */
 function LocalVideo({ uri, label, style, loudness }: { uri: string; label: string; style: object; loudness: Level | null }) {
   const player = useVideoPlayer({ uri }, (p) => {
     p.loop = false;
-    p.muted = true;
+    p.muted = false;
   });
   useEvenVolume(player, loudness);
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
