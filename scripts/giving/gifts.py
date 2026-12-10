@@ -197,7 +197,7 @@ def g_heartglow(t):
 def g_wingmedal(t):
     return [f'<path d="M44 14L58 50L48 54L34 18Z" fill="{t["indigo"]}"/>', f'<path d="M76 14L62 50L72 54L86 18Z" fill="{VIOLET}"/>',
             f'<circle cx="60" cy="74" r="30" fill="{AMBER}"/>', ring(60, 74, 23, 23, "#fff", 2.5, 0, None, .55),
-            wing(46, 86, -40, 1.25, t["indigo"]), spark(78, 62, 5, "#fff"), shine(60, 74, 30, .5)]
+            wing(43, 89, 12, 1.2, t["indigo"]), spark(77, 63, 5, "#fff"), shine(60, 74, 30, .5)]
 
 def g_gemspire(t):
     return [f'<path d="M60 12L88 50L60 106L32 50Z" fill="{VIOLET}"/>',
