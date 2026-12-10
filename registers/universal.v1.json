@@ -124,7 +124,7 @@
   },
   {
    "id": "video",
-   "rule": "Every video setting comes from registers/video.v1.json: three formats with their longest lengths (Glints 90 s, Yarns 3 min, Lessons 10 min) and upload limits; sets that end with no auto-advance, muted with captions on; Data Saver for anyone who has not chosen; at most 1080p and 30 frames a second, H.264 through OpenH264 (BSD) under G10; only 240p, 360p, 720p and Listen only made at first; no public counts, followers or bought reach; downloads stay inside the app without the Orbit Mark."
+   "rule": "Every video setting comes from registers/video.v1.json: three formats with their longest lengths (Glints 90 s, Yarns 3 min, Lessons 10 min) and upload limits; sets that end with no auto-advance, with sound and captions on; Data Saver for anyone who has not chosen; at most 1080p and 30 frames a second, H.264 through OpenH264 (BSD) under G10; only 240p, 360p, 720p and Listen only made at first; no public counts, followers or bought reach; downloads stay inside the app without the Orbit Mark."
   },
   {
    "id": "spelling",
@@ -165,6 +165,10 @@
   {
    "id": "player-feedback",
    "rule": "Player feedback is symbols only, in every YuhShi player (owner, 2026-12-10: \"should not show the Play or Pause words. Just show the symbols\"): a tap shows the glyph of what just happened on frosted glass while the YuhShi orbit ring traces once (PlayPulse in @yuhshi/ui); a calm play disc while paused; the orbit turning while waiting for the network; holding an edge, speed and volume as a symbol and a number. Screen readers hear the words instead. Holding the middle opens the controls circle on every phone (a compact circle on small phones, short video areas and large text), never the old panel; slide to a control and let go, or tap; it fades by itself after 5 s. Lock unlocks only by holding. Tests: apps/app/test/player.test.ts, apps/app/checks/l20.py."
+  },
+  {
+   "id": "sound-first",
+   "rule": "Every video starts with its sound, in every YuhShi app and site (owner, 2026-12-10: \"It should start with sound and this should be applicable through out the entire YuhShi ecosystem except otherwise\"). Where a web browser refuses sound before the person's first tap, click or key of a visit, the video plays muted with 'Tap for sound' and gets its sound back at the first tap or key anywhere (apps/app/src/sound-first.ts). The only exceptions are listed in registers/video.v1.json playback.exceptions. Tests: apps/app/test/sound.test.ts."
   },
   {
    "id": "gestures",

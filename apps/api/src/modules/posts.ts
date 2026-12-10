@@ -545,7 +545,7 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     openToRequests: v.open_to_requests,
     // Even volume: the turn-down every player applies, and the moment-to-moment levels for Even volume (never on music).
     loudness: { integrated: v.loudness?.integrated ?? null, gainDb: playbackGainDb(v.loudness?.integrated ?? null), shortTerm: v.music ? null : (v.loudness?.shortTerm ?? null), stepSeconds: v.loudness?.stepSeconds ?? 0.5, music: v.music },
-    // Captions on by default (sets start muted); the app shows the first track and, for dual captions, the viewer's language.
+    // Captions on by default (for people watching where sound is off); the app shows the first track and, for dual captions, the viewer's language.
     captions: v.captions ?? null,
     topic: v.topic ?? null,
     hashtags: v.hashtags ?? [],

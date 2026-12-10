@@ -1071,6 +1071,7 @@ export const en = {
   "video.keepUpPrivate": "Private: {name} never sees who keeps up with them.",
   "video.react": "Your reaction",
   "video.reactPrivate": "Only {name} sees reactions, never who, and never as a public number.",
+  "video.reactedSaid": "Reacted: {reaction}",
   "video.reaction.learned-something": "I learned something",
   "video.reaction.made-me-smile": "Made me smile",
   "video.reaction.want-to-visit": "I want to visit",

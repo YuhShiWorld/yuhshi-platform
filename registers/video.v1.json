@@ -237,6 +237,29 @@
    "what": "Owner, 2026-12-03 (replacing 'muted until tapped' and 'still first under Data Saver'): opening YuhShi, signing in or signing up lands on Watch with the video playing with sound, like YouTube Shorts. Nothing waits for a tap. Where a browser refuses sound before the first tap, the video plays muted with a 'Tap for sound' chip. Every open shows a short Data Saver tip that leads to Settings › Videos; Data Saver is a choice, never the default."
   }
  },
+ "playback": {
+  "startsWithSound": true,
+  "what": "Owner, 2026-12-10: \"It should start with sound and this should be applicable through out the entire YuhShi ecosystem except otherwise.\" Every video a person watches starts with its sound: Watch and its sets, videos in exchanges, lists and profiles, saved videos, the caption editor and the other person in a Now call. The phone apps always can. A web browser may refuse sound until the person has tapped, clicked or pressed a key once on that visit: then the video plays muted with a 'Tap for sound' chip (or the player's own sound button), and the first tap or key anywhere gives it its sound back. Even volume still turns loud videos down.",
+  "web": "apps/app/src/sound-first.ts: soundAllowed, allowSound, onSoundAllowed, onSoundRefused (the browser's own refusal, so a video still loading on a slow connection is never muted)",
+  "exceptions": [
+   {
+    "where": "staff console review queue (apps/console VideosView)",
+    "why": "reviewers are not exposed to harmful sound by surprise; they turn it on themselves"
+   },
+   {
+    "where": "your own camera and microphone preview while recording or on a call",
+    "why": "playing your own microphone back causes echo and feedback"
+   },
+   {
+    "where": "the video editor",
+    "why": "follows the creator's own Keep the sound choice"
+   },
+   {
+    "where": "hidden players that only read a video's length, frames or encode it",
+    "why": "nobody watches or hears them"
+   }
+  ]
+ },
  "quality": {
   "settings": [
    {
