@@ -553,6 +553,11 @@ describe('rule "storage" history (Cookies page)', () => {
 });
 
 describe('gifts register (L25)', () => {
+  it('never shows the receiver\'s share to the sender (owner, 2026-12-10)', async () => {
+    const { giving } = await import('../src/gifts');
+    expect(giving.rules.shareShownTo).toMatch(/^receiver only/);
+    // The words themselves are checked in packages/i18n/test/gift-share.test.ts.
+  });
   it('reads gifts by id and by collection, in register order', async () => {
     const { gift, giftsByCollection, giving } = await import('../src/gifts');
     expect(gift('wingspark').giftValueUsd).toBe(0.1);
