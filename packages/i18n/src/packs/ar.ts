@@ -1094,6 +1094,7 @@ export const ar: Pack = {
   "video.keepUpPrivate": "خاص: لا يرى {name} أبدًا من يتابع جديده.",
   "video.react": "تفاعلك",
   "video.reactPrivate": "يرى {name} وحده التفاعلات، لا من تفاعل، ولا رقمًا عامًا أبدًا.",
+  "video.reactedSaid": "تفاعلت: {reaction}",
   "video.reaction.learned-something": "تعلّمت شيئًا",
   "video.reaction.made-me-smile": "أضحكني",
   "video.reaction.want-to-visit": "أريد أن أزور",

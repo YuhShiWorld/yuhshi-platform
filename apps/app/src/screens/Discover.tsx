@@ -10,7 +10,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -511,7 +511,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const [sheet, setSheet] = useState<Sheet>(null);
   const [hiddenNote, setHiddenNote] = useState<'video' | 'creator' | 'offline' | null>(null);
   const [linkNote, setLinkNote] = useState<string | null>(null);
-  const [stamp, setStamp] = useState<string | null>(null);
+  const [seal, setSeal] = useState<SealCue | null>(null);
   const [handle, setHandle] = useState<Handle | null>(null);
   const [tools, setTools] = useState<'controls' | 'locked' | null>(null);
   const [chrome, setChrome] = useState(true);
@@ -599,7 +599,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     setReaction(kind);
     void session.queue('video.reacted', me, { video: item.id, kind }, 'essential');
     setSheet(null);
-    if (kind) setStamp(kind);
+    if (kind) {
+      // The reaction seal (owner, 2026-12-10, option A): private, in the lower third, about 1.4 s; the rail's react
+      // button stays filled to show it was kept. Screen readers hear it.
+      const word = w.t(`video.reaction.${kind}` as WordKey);
+      setSeal({ key: Date.now(), icon: REACTION_ICONS[kind] ?? 'stamp', word });
+      announcePlayback(w.t('video.reactedSaid', { reaction: word }));
+    }
   };
   // A tap shows the glyph of what just happened, never a word; screen readers hear it (owner, 2026-12-10).
   const togglePlay = () => {
@@ -815,6 +821,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   );
   // Very little room: the rail lies in rows under the details, with the smallest comfortable buttons.
   // On short screens the column keeps its order and scrolls within the space it has, never over the top row.
+  // The seal is centred across the whole video: half the rail and its gap to the side away from the rail.
+  const [railWidth, setRailWidth] = useState(0);
+  const railOnRight = railFirst === (w.dir === 'rtl');
   const railBox = cramped ? (
     <ScrollView style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</ScrollView>
   ) : rail;
@@ -850,7 +859,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
             {/* The rail on the side of the holding hand; captions and the details share the other side, low down. */}
             <View pointerEvents="box-none" style={{ flexDirection: railFirst ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: cramped ? space.xs : space.md, paddingHorizontal: edge, flexShrink: 1, minHeight: 0 }}>
-              <ScrollView style={[{ flex: 1 }, { minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
+              {/* The reaction seal sits just above the captions and the name, so it never covers them (owner, 2026-12-10). */}
+              <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0 }}>
+              <ReactionSeal cue={seal} above compact={cramped} shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
+              <ScrollView style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -866,7 +878,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                 {!item.title && item.description ? <MentionText variant="body.secondary" color={cinema.ink} text={item.description} links={item.links} testID="video-description" /> : null}
               </View>
               </ScrollView>
-              {railBox}
+              </View>
+              <View onLayout={(e) => setRailWidth(e.nativeEvent.layout.width)}>{railBox}</View>
             </View>
             <Progress handle={handle} time={playing.time} length={playing.length} share={share} bits={bits} />
             {/* The swipe hint is for touch; with no touch the Previous and Next buttons say it (owner, 2026-12-10). */}
@@ -960,7 +973,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           }}
         />
       ) : null}
-      {stamp ? <Stamp kind={stamp} reduced={reduced} onDone={() => setStamp(null)} /> : null}
       {prefs.gestureGuideSeen ? null : <GestureGuide onDone={() => setPrefs({ gestureGuideSeen: true })} />}
 
       {sheet === 'react' ? (
@@ -1296,26 +1308,6 @@ function ReactionTile({ kind, on, onPress }: { kind: string; on: boolean; onPres
       <Icon name={REACTION_ICONS[kind] ?? 'stamp'} size={iconSize.md} color={on ? neutral.white : cinema.ink} />
       <Text variant="label.control" color={on ? neutral.white : cinema.ink} style={{ flexShrink: 1 }}>{label}</Text>
     </Pressable>
-  );
-}
-
-/** The stamp a reaction lands with: YuhShi's passport-stamp motion (scale and settle), a still stamp with reduced motion. */
-function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDone: () => void }) {
-  const cinema = useCinema();
-  const { w } = useApp();
-  const [scale] = useState(() => new Animated.Value(reduced ? 1 : 1.6));
-  useEffect(() => {
-    if (!reduced) Animated.spring(scale, { toValue: 1, useNativeDriver: Platform.OS !== 'web', friction: 6, tension: 140 }).start();
-    const t = setTimeout(onDone, reduced ? 1200 : motion.expressive + 900);
-    return () => clearTimeout(t);
-  }, [reduced, scale, onDone]);
-  return (
-    <View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]} accessibilityLiveRegion="polite" testID="video-stamp">
-      <Animated.View style={{ transform: [{ scale }, { rotate: '-7deg' }], borderWidth: 3, borderStyle: 'dashed', borderColor: cinema.ink, borderRadius: radius.xl, paddingHorizontal: parts.card.padding, paddingVertical: space.lg, backgroundColor: cinema.glassStrong, alignItems: 'center', gap: space.xs }}>
-        <Icon name={REACTION_ICONS[kind] ?? 'stamp'} color={cinema.ink} />
-        <Text variant="heading.card" color={cinema.ink} align="center">{w.t(`video.reaction.${kind}` as WordKey)}</Text>
-      </Animated.View>
-    </View>
   );
 }
 

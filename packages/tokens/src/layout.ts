@@ -180,6 +180,12 @@ export const parts = {
    * a calm play disc while paused; the orbit turning while waiting for the network; a pill with symbol + number
    * for holding an edge, speed and volume. Never words on screen; screen readers hear them instead.
    */
+  /**
+   * The reaction seal (owner, 2026-12-10: option A, "Orbit seal", then "Size is perfect … centered … auto sizes"): one
+   * glass chip centred across the video, the reaction's glyph centred in a 40-point orbit ring that traces once, its
+   * word beside it; the chip as wide as its word; just above the captions and name; about 1.4 s.
+   */
+  reactionSeal: { ring: 40, ringWidth: 2.5, glyph: 20, traceMs: 520, inMs: 220, holdMs: 900, outMs: 280, reducedMs: 1200, fromBottom: 0.3 },
   playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
   /**
    * The controls circle (owner, 2026-12-03; every phone from 2026-12-10, never the old panel): a regular circle with
