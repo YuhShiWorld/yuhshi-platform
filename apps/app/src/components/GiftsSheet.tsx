@@ -1,11 +1,11 @@
 import { Image, Platform, Pressable, View } from 'react-native';
 import { SvgUri } from 'react-native-svg';
-import { countryPack, formatMoney, placeByCode } from '@yuhshi/registers';
-import { bandPriceUsd, type PriceBand } from '@yuhshi/contracts';
-import { giftsByCollection, type Gift } from '@yuhshi/registers/gifts';
+import { countryPack, formatMoney } from '@yuhshi/registers';
+import type { Words } from '@yuhshi/i18n';
+import { giftsByCollection, giving as GIVING, type Gift } from '@yuhshi/registers/gifts';
 import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Text, useTheme } from '@yuhshi/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../context';
 import { giftStills } from '../gift-art';
 
@@ -70,40 +70,67 @@ export function GiftsSheetBody({ creator, picked, onPick }: { creator: string; p
   );
 }
 
-/**
- * The gift's price for this person: the gift value in their place's price band (geo pricing), in US dollars until
- * billing brings each place's own currency (B21). Free gifts say Free. Never the receiver's share.
- */
-export function giftPrice(g: Gift, country: string | null, lang: string, free: string): string {
-  if (g.giftValueUsd === 0) return free;
-  const band = ((country && placeByCode(country)?.priceBand) || 'A') as PriceBand;
-  const p = bandPriceUsd(Math.round(g.giftValueUsd * 100), band);
-  return formatMoney(p.minor, p.currency, lang as never);
-}
+/** What Send charges now, from the server (owner, 2026-12-10). */
+export type GiftOffer = { eachCents: number; pack: number; totalCents: number; owned: number; currency: string };
 
 /** Keeps a Latin name or a price in its own direction inside right-to-left words (Unicode isolates). */
 const isolate = (t: string) => `\u2068${t}\u2069`;
 
 /**
- * Send, pinned under the gifts (owner, 2026-12-10: "Build … Send button too"): "Send <gift> · <price>", once a gift
- * is chosen. Until Giving opens in the person's country (a lawyer-confirmed switch) and the Gift Shop is built, Send
- * says so honestly instead of taking money; nothing is charged here. The receiver's share is never shown.
+ * The Send button's words (owner, 2026-12-10: the price on the button is what is charged now):
+ * - already bought: "Send Stargleam", "You have 14";
+ * - below the payment minimum: "Send Stargleam · 15 for $1.05", "$0.07 each · unused ones can be refunded";
+ * - otherwise: "Send Wingmedal · $0.35"; free: "Send Thanks · Free".
+ * Without an offer yet (waiting, offline) it names the gift only, never a guessed price.
+ */
+export function sendWords(w: Words, name: string, offer: GiftOffer | null): { label: string; under: string | null } {
+  const money = (c: number) => isolate(formatMoney(c, offer?.currency ?? 'USD', w.lang as never));
+  const gift = isolate(name);
+  if (!offer) return { label: w.t('gifts.sendOnly', { gift }), under: null };
+  if (offer.owned > 0) return { label: w.t('gifts.sendOnly', { gift }), under: w.tn('gifts.owned', offer.owned) };
+  if (offer.totalCents === 0) return { label: w.t('gifts.send', { gift, price: w.t('gifts.free') }), under: null };
+  if (offer.pack > 1) return { label: w.t('gifts.sendPack', { gift, n: offer.pack, price: money(offer.totalCents) }), under: w.t('gifts.each', { price: money(offer.eachCents), days: GIVING.rules.refundUnusedDays }) };
+  return { label: w.t('gifts.send', { gift, price: money(offer.totalCents) }), under: null };
+}
+
+/**
+ * Send, pinned under the gifts (owner, 2026-12-10). The offer comes from the server when a gift is chosen. Until
+ * Giving opens in the person's country (a lawyer-confirmed switch) and the Gift Shop is built, Send says so honestly
+ * and charges nothing. The receiver's share is never shown.
  */
 export function GiftSendBar({ picked }: { picked: Gift | null }) {
-  const { w, country } = useApp();
+  const { w, country, session, snap } = useApp();
   const [note, setNote] = useState<string | null>(null);
+  const [offer, setOffer] = useState<GiftOffer | null>(null);
+  useEffect(() => {
+    setOffer(null);
+    setNote(null);
+    if (!picked) return;
+    let live = true;
+    void session.api.get<GiftOffer>(`/v1/gifts/${picked.id}/offer`).then((r) => {
+      if (live && r.ok) setOffer(r.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [picked, session]);
   if (!picked) return <Text variant="body.secondary" tone="secondary" testID="gift-send-hint">{w.t('gifts.chooseOne')}</Text>;
   const open = country ? countryPack(country).giving?.buy === true : false;
+  const words = sendWords(w, picked.name, offer);
+  const press = () => {
+    if (!offer) return setNote(snap.connection === 'offline' ? w.t('gifts.priceOffline') : w.t('gifts.priceWaiting'));
+    setNote(open ? w.t('gifts.shopSoon') : w.t('gifts.sendNotOpen', { country: country ? w.country(country) : w.t('gifts.yourCountry') }));
+  };
   return (
     <>
-      {note ? <Banner tone="info" icon="pending" message={note} testID="gift-send-note" /> : null}
-      <Button
-        fullWidth
-        icon="rail-gift"
-        label={w.t('gifts.send', { gift: isolate(picked.name), price: isolate(giftPrice(picked, country, w.lang, w.t('gifts.free'))) })}
-        onPress={() => setNote(open ? w.t('gifts.shopSoon') : w.t('gifts.sendNotOpen', { country: country ? w.country(country) : w.t('gifts.yourCountry') }))}
-        testID="gift-send"
-      />
+      <Button fullWidth icon="rail-gift" label={words.label} onPress={press} testID="gift-send" />
+      {/* One line under Send, so the foot of the sheet stays short at large text: the honest note once tapped,
+          otherwise the price of each gift in a pack. */}
+      {note ? (
+        <Text variant="meta.footnote" tone="secondary" align="center" accessibilityLiveRegion="polite" testID="gift-send-note">{note}</Text>
+      ) : words.under ? (
+        <Text variant="meta.footnote" tone="secondary" align="center" testID="gift-send-under">{words.under}</Text>
+      ) : null}
     </>
   );
 }

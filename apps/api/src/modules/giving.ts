@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
-import { giving as gifts } from '@yuhshi/registers/gifts';
+import { giving as gifts, gift as giftById } from '@yuhshi/registers/gifts';
+import { giftMinimumPaymentUsd, giftOffer, giftPaymentMethodFor } from '@yuhshi/registers/partners';
+import { placeByCode } from '@yuhshi/registers';
+import { bandPriceUsd, type PriceBand } from '@yuhshi/contracts';
 import { requireSession, requireUser } from '../auth';
 import { requireBothContacts, requireConfirmed } from '../sign-in';
 import { fail, type AppContext } from '../server';
@@ -43,6 +46,27 @@ export async function givingSettings(db: Db, userId: string, now: Date) {
 
 export function givingModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
+    // What sending a gift charges this person now (owner, 2026-12-10): the gift value in their place's price band and,
+    // below their payment method's minimum, the pack they buy (the first is sent, the rest kept to send later). Worked
+    // out on the server from the partners' fees; never the receiver's share.
+    app.get<{ Params: { id: string } }>('/v1/gifts/:id/offer', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      let g;
+      try {
+        g = giftById(req.params.id);
+      } catch {
+        return fail(reply, 'notFound', 'This gift isn’t available.');
+      }
+      const country = (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+      const band = ((country && placeByCode(country)?.priceBand) || 'A') as PriceBand;
+      const each = g.giftValueUsd === 0 ? 0 : bandPriceUsd(Math.round(g.giftValueUsd * 100), band).minor;
+      const method = giftPaymentMethodFor(country);
+      const offer = giftOffer(each, giftMinimumPaymentUsd(method, gifts.rules));
+      // Gifts already bought and not yet sent: none until the Gift Shop keeps them.
+      return reply.send({ ok: true, gift: g.id, currency: 'USD', owned: 0, ...offer });
+    });
+
     app.get('/v1/me/giving', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;

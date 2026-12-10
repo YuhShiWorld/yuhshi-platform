@@ -247,6 +247,9 @@ class FakeApi:
             if path == '/v1/now/call':
                 return body(200, {'ok': True, 'call': call, 'signals': []})
             return body(200, {'ok': True, 'call': call})
+        if path.startswith('/v1/gifts/') and path.endswith('/offer'):
+            # What Send charges in Nigeria (band C, local methods from $1): Gemspire 70 cents, so a pack of 2.
+            return body(200, {'ok': True, 'gift': path.split('/')[3], 'currency': 'USD', 'owned': 0, 'eachCents': 70, 'pack': 2, 'totalCents': 140})
         if path == '/v1/notifications':
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})

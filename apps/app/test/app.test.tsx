@@ -615,13 +615,19 @@ describe('show all 247 and 122 (owner, 2026-12-10)', () => {
 });
 
 describe('gift Send (owner, 2026-12-10)', () => {
-  it('prices a gift in the person\'s price band, says Free for Thanks, and never the receiver\'s share', async () => {
-    const { giftPrice } = await import('../src/components/GiftsSheet');
-    const { gift } = await import('@yuhshi/registers/gifts');
-    expect(giftPrice(gift('gemspire'), 'NG', 'en', 'Free')).toBe('$0.70');
-    expect(giftPrice(gift('gemspire'), 'US', 'en', 'Free')).toBe('$1.99');
-    expect(giftPrice(gift('thanks'), 'NG', 'en', 'Free')).toBe('Free');
-    const { en } = await import('@yuhshi/i18n');
-    expect(en['gifts.send']).toBe('Send {gift} · {price}');
+  it('says what is charged now: a pack below the minimum, the plain price above it, Free, or what you already have', async () => {
+    const { sendWords } = await import('../src/components/GiftsSheet');
+    const { words } = await import('@yuhshi/i18n');
+    const w = words('en');
+    const strip = (t: string | null) => (t ?? '').replace(/[\u2068\u2069]/g, '');
+    const o = (x: Partial<{ eachCents: number; pack: number; totalCents: number; owned: number }>) => ({ eachCents: 7, pack: 15, totalCents: 105, owned: 0, currency: 'USD', ...x });
+    expect(strip(sendWords(w, 'Stargleam', o({})).label)).toBe('Send Stargleam · 15 for $1.05');
+    expect(strip(sendWords(w, 'Stargleam', o({})).under)).toBe('$0.07 each · unused ones can be refunded within 14 days');
+    expect(strip(sendWords(w, 'Wingalaxy', o({ eachCents: 10000, pack: 1, totalCents: 10000 })).label)).toBe('Send Wingalaxy · $100.00');
+    expect(strip(sendWords(w, 'Thanks', o({ eachCents: 0, pack: 1, totalCents: 0 })).label)).toBe('Send Thanks · Free');
+    const owned = sendWords(w, 'Stargleam', o({ owned: 14 }));
+    expect([strip(owned.label), strip(owned.under)]).toEqual(['Send Stargleam', 'You have 14']);
+    // No offer yet (waiting or offline): the gift's name only, never a guessed price.
+    expect(strip(sendWords(w, 'Stargleam', null).label)).toBe('Send Stargleam');
   });
 });
