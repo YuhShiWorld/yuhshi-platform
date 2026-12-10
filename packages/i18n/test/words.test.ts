@@ -77,3 +77,19 @@ describe('safety words (W4.2)', () => {
     }
   });
 });
+
+describe('avatar maker names (owner, 2026-12-10)', () => {
+  it('names every option of every part, and a ring is never read as a colour', async () => {
+    const { avatars } = await import('@yuhshi/registers');
+    const parts = avatars.parts as Record<string, { options: readonly string[] }>;
+    for (const pack of [en, ar] as Record<string, string>[]) {
+      for (const [part, { options }] of Object.entries(parts))
+        for (const o of options) {
+          const key = part === 'ring' && o !== 'none' ? `avatar.option.ring.${o}` : `avatar.option.${o}`;
+          expect(pack[key], key).toBeTruthy();
+        }
+      const colours = new Set(parts.head!.options.map((o) => pack[`avatar.option.${o}`]));
+      for (const o of parts.ring!.options) if (o !== 'none') expect(colours.has(pack[`avatar.option.ring.${o}`])).toBe(false);
+    }
+  });
+});

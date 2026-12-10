@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avatars } from '@yuhshi/registers';
-import { avatarSvg, defaultAvatar, isAvatarSpec, surpriseAvatar, type AvatarSpec } from '../src/avatar-art';
+import { avatarPartSvg, avatarSvg, defaultAvatar, isAvatarSpec, surpriseAvatar, type AvatarSpec } from '../src/avatar-art';
 
 function* every(): Generator<AvatarSpec> {
   const keys = Object.keys(avatars.parts) as (keyof AvatarSpec)[];
@@ -61,5 +61,15 @@ describe('YuhShi cover (L26)', async () => {
     expect(isCoverSpec(defaultCover)).toBe(true);
     expect(isCoverSpec({ ...defaultCover, base: 'gold' })).toBe(false);
     for (let i = 0; i < 30; i++) expect(isCoverSpec(surpriseCover())).toBe(true);
+  });
+  it('draws each option tile as a close-up of that part, and every option in a part looks different', () => {
+    for (const part of ['background', 'wings', 'ring', 'sparks', 'pattern'] as const) {
+      const drawn = (avatars.parts[part].options as readonly string[]).map((o) => avatarPartSvg({ ...defaultAvatar, [part]: o } as AvatarSpec, part, { id: 't' }));
+      expect(new Set(drawn).size, part).toBe(drawn.length);
+      for (const svg of drawn) {
+        expect(new TextEncoder().encode(svg).length).toBeLessThanOrEqual(avatars.maxSvgBytes);
+        expect(svg).not.toMatch(/<filter|<image|href="http|radialGradient/);
+      }
+    }
   });
 });
