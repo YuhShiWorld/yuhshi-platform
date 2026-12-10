@@ -723,11 +723,13 @@ export function postsModule(ctx: AppContext) {
       if (!userId) return reply;
       const format = String(req.query.format ?? 'glints');
       if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
-      const kind = ['fresh', 'country', 'different', 'keep-up'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
+      const kind = ['fresh', 'country', 'different', 'keep-up', 'from'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       const country = kind === 'country' ? String(req.query.country ?? '').toUpperCase() : null;
       if (kind === 'country' && !/^[A-Z]{2}$/.test(country!)) return fail(reply, 'invalid', 'Choose a country.', { field: 'country' });
-      // One person's videos from the YuhYarns strip or Keep Ups: only someone you keep up with, in the order they posted.
-      const creator = kind === 'keep-up' && req.query.creator !== undefined ? String(req.query.creator) : null;
+      // One person's videos: from the YuhYarns strip or Keep Ups (only someone you keep up with), or More › More from
+      // @username (anyone, within what each video lets you see), in the order they posted.
+      const creator = (kind === 'keep-up' || kind === 'from') && req.query.creator !== undefined ? String(req.query.creator) : null;
+      if (kind === 'from' && creator === null) return fail(reply, 'invalid', 'Choose whose videos to watch.', { field: 'creator' });
       if (creator !== null && !isId(creator, 'user')) return fail(reply, 'invalid', 'Choose someone you keep up with.', { field: 'creator' });
       const S = video.sets;
       const size = (S.size as Record<string, number>)[format]!;

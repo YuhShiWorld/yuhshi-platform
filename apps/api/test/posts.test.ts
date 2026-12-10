@@ -323,6 +323,9 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await app.inject({ url: '/v1/videos/sets?format=glints&kind=keep-up&creator=nobody', headers: auth(fans[0]!.sessionToken) })).statusCode).toBe(422);
     await op(fans[0]!.sessionToken, 'keep_up.stopped', fans[0]!.userId, { creator: ama.userId });
     expect((await setFor(fans[0]!.sessionToken, '&kind=keep-up')).items).toEqual([]);
+    // More › More from @username: anyone's videos you may see, without keeping up; a person must be named.
+    expect((await setFor(fans[0]!.sessionToken, `&kind=from&creator=${ama.userId}`)).items.map((x: any) => x.id)).toEqual([id]);
+    expect((await app.inject({ url: '/v1/videos/sets?format=glints&kind=from', headers: auth(fans[0]!.sessionToken) })).statusCode).toBe(422);
 
     // Comments: words stay with the video, never contact details; held for approval when the creator asks.
     const c1 = newId('comment');
