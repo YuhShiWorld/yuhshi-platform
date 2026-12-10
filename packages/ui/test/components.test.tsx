@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Avatar, Button, Card, Icon, IconButton, SyncStatus, Text, TextField, ThemeProvider } from '../src';
 
 afterEach(cleanup);
@@ -154,6 +154,23 @@ describe('shared screen parts (W3)', () => {
     fireEvent.change(screen.getByTestId('c-search'), { target: { value: 'nowhere' } });
     expect(screen.getByTestId('c-none').textContent).toBe('None for nowhere');
     expect(foldForSearch('Türkiye')).toBe('turkiye');
+  });
+
+  it('an open drop-down keeps its field on top with a fold-back chevron, and folds without choosing (owner, 2026-12-10)', async () => {
+    const { Choice } = await import('../src');
+    const onChange = vi.fn();
+    const options = ['Anyone', 'Women', 'Men', 'Non-binary people'].map((label) => ({ value: label.toLowerCase(), label }));
+    wrap(<Choice label="Who" value="anyone" onChange={onChange} options={options} layout="menu" testID="c" />);
+    const field = () => screen.getByTestId('c-menu');
+    expect(field().getAttribute('aria-expanded')).toBe('false');
+    expect(within(field()).getByTestId('icon-expand')).toBeTruthy();
+    fireEvent.click(field());
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(field().getAttribute('aria-expanded')).toBe('true');
+    expect(within(field()).getByTestId('icon-collapse')).toBeTruthy();
+    fireEvent.click(field());
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('a drop-down of 20 or fewer has no search box', async () => {
