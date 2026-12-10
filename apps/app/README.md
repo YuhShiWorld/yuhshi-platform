@@ -136,7 +136,7 @@ Two moods, one language. Clean mode (Home, Keep ups, Profile, Settings): titled 
 | --- | --- | --- |
 | Endless watching | Viewers | Discover shows sets that end ("Video 3 of 20", then "You've seen this set" with four choices); nothing plays the next video; a new set only on a tap; no video tab |
 | Unexpected data costs | Members on mobile data or slow connections | Data Saver for anyone who has not chosen; on mobile data a video waits for a tap with its size on the button; the smaller copy is used when there is one; Lite takes the smallest copy; the setting shows megabytes a minute for each choice |
-| Sound in public or a shared room | Viewers | Videos start muted and never loop |
+| Sound in public or a shared room | Viewers | Videos start with sound everywhere (owner, 2026-12-10) and never loop; Even volume turns loud videos down, and the sound button and swipe down are one move away |
 | Posting to everyone by mistake | Creators | No default for who can see a video: the post button explains what is missing until the person chooses; Everyone on YuhShi says it never reaches search engines or blocked people; visibility changes at any time |
 | Being watched or ranked | Creators, viewers | Keep up with and reactions say they are private; totals show only from 5, never who; no counts on anyone's videos |
 | Unwanted contact through comments | Members | Comments say they can't carry contact details and that a YuhShi is the way to talk; creators can turn comments off, limit them to connected people or approve each one; removing a comment is one tap |
@@ -274,7 +274,7 @@ What changed: the bottom bar is Home · Keep ups · ＋ · Watch (End set while 
 
 | Risk | What we do |
 | --- | --- |
-| Sound starts unexpectedly in a quiet or unsafe place | It is the owner's decision; Even volume still turns loud videos down, the sound button and swipe down are one move away, and browsers that refuse sound get a muted start with "Tap for sound". |
+| Sound starts unexpectedly in a quiet or unsafe place | It is the owner's decision; Even volume still turns loud videos down, the sound button and swipe down are one move away, and browsers that refuse sound get a muted start with "Tap for sound", and the sound comes back at the first tap or key anywhere. This holds for every video in the app (owner, 2026-12-10), not only Watch. |
 | Data costs on mobile data | Every open shows the Data Saver tip with Turn on; Data Saver plays the 360p copy. Nothing preloads beyond the next video, none on Data Saver. |
 | Endless watching | Sets still end ("Set finished"), nothing plays the next video by itself, a swipe is a deliberate choice, and the late-night line stays. End set is always in the bar. |
 | Safety tools hidden by full screen or a double tap | More (with Report) and Show stay one tap away when everything is hidden; Report, Block and Leave are unchanged on exchanges; Get help now is unchanged. |

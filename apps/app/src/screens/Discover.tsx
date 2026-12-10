@@ -4,12 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvenVolume, type Level } from '../even-volume';
+import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sound-first';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -489,8 +490,6 @@ const HOLD_MS = 450;
 const DOUBLE_MS = 260;
 /** iPhone and iPad browsers do not let a page change the volume, only sound on or off. */
 const fixedVolume = Platform.OS === 'web' && typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
-/** Once sound was allowed in this visit (a tap), later videos start with sound too. */
-let soundUnlocked = Platform.OS !== 'web';
 
 /**
  * One video in a set, filling the viewer. Plays at once with sound (owner, 2026-12-03). Gestures: swipe left or
@@ -512,7 +511,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const [sheet, setSheet] = useState<Sheet>(null);
   const [hiddenNote, setHiddenNote] = useState<'video' | 'creator' | 'offline' | null>(null);
   const [linkNote, setLinkNote] = useState<string | null>(null);
-  const [stamp, setStamp] = useState<string | null>(null);
+  const [seal, setSeal] = useState<SealCue | null>(null);
   const [handle, setHandle] = useState<Handle | null>(null);
   const [tools, setTools] = useState<'controls' | 'locked' | null>(null);
   const [chrome, setChrome] = useState(true);
@@ -600,7 +599,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     setReaction(kind);
     void session.queue('video.reacted', me, { video: item.id, kind }, 'essential');
     setSheet(null);
-    if (kind) setStamp(kind);
+    if (kind) {
+      // The reaction seal (owner, 2026-12-10, option A): private, in the lower third, about 1.4 s; the rail's react
+      // button stays filled to show it was kept. Screen readers hear it.
+      const word = w.t(`video.reaction.${kind}` as WordKey);
+      setSeal({ key: Date.now(), icon: REACTION_ICONS[kind] ?? 'stamp', word });
+      announcePlayback(w.t('video.reactedSaid', { reaction: word }));
+    }
   };
   // A tap shows the glyph of what just happened, never a word; screen readers hear it (owner, 2026-12-10).
   const togglePlay = () => {
@@ -628,7 +633,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     announcePlayback(w.t('video.announce.volume', { n }));
   };
   const unmute = () => {
-    soundUnlocked = true;
+    allowSound();
     setBlocked(false);
     if (handle) {
       handle.player.muted = false;
@@ -816,13 +821,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   );
   // Very little room: the rail lies in rows under the details, with the smallest comfortable buttons.
   // On short screens the column keeps its order and scrolls within the space it has, never over the top row.
+  // The seal is centred across the whole video: half the rail and its gap to the side away from the rail.
+  const [railWidth, setRailWidth] = useState(0);
+  const railOnRight = railFirst === (w.dir === 'rtl');
   const railBox = cramped ? (
     <ScrollView style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</ScrollView>
   ) : rail;
   return (
     <Animated.View style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden', transform: [{ translateX: shift }] }} testID={`watch-${item.id}`} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       <AmbientGlow id={item.id} on={!lite} />
-      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} sound={soundUnlocked} onBlocked={() => setBlocked(true)} onHandle={setHandle} />
+      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} onBlocked={() => setBlocked(true)} onSound={() => setBlocked(false)} onHandle={setHandle} />
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} /> : null}
       <View style={fill} {...responder.panHandlers} accessible={false} testID="video-surface" />
@@ -851,7 +859,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
             {/* The rail on the side of the holding hand; captions and the details share the other side, low down. */}
             <View pointerEvents="box-none" style={{ flexDirection: railFirst ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: cramped ? space.xs : space.md, paddingHorizontal: edge, flexShrink: 1, minHeight: 0 }}>
-              <ScrollView style={[{ flex: 1 }, { minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
+              {/* The reaction seal sits just above the captions and the name, so it never covers them (owner, 2026-12-10). */}
+              <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0 }}>
+              <ReactionSeal cue={seal} above compact={cramped} shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
+              <ScrollView style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -867,7 +878,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                 {!item.title && item.description ? <MentionText variant="body.secondary" color={cinema.ink} text={item.description} links={item.links} testID="video-description" /> : null}
               </View>
               </ScrollView>
-              {railBox}
+              </View>
+              <View onLayout={(e) => setRailWidth(e.nativeEvent.layout.width)}>{railBox}</View>
             </View>
             <Progress handle={handle} time={playing.time} length={playing.length} share={share} bits={bits} />
             {/* The swipe hint is for touch; with no touch the Previous and Next buttons say it (owner, 2026-12-10). */}
@@ -961,7 +973,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           }}
         />
       ) : null}
-      {stamp ? <Stamp kind={stamp} reduced={reduced} onDone={() => setStamp(null)} /> : null}
       {prefs.gestureGuideSeen ? null : <GestureGuide onDone={() => setPrefs({ gestureGuideSeen: true })} />}
 
       {sheet === 'react' ? (
@@ -1185,13 +1196,14 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
 
 /**
  * The video in the viewer: fills it in its own shape, with its still underneath while it loads. Plays at once with
- * sound (owner, 2026-12-03); where the browser refuses sound before a first tap, it plays muted and says so.
+ * sound (owner, 2026-12-03 and 2026-12-10); where the browser refuses sound before a first tap, it plays muted and
+ * says so, and gets its sound back at the first tap or key anywhere.
  */
-function StagePlayer({ item, plan, label, sound, onBlocked, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; sound: boolean; onBlocked: () => void; onHandle: (h: Handle | null) => void }) {
+function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void }) {
   return (
     <>
       {item.still ? <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} /></View> : null}
-      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay sound={sound} onBlocked={onBlocked} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />
+      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit="contain" onHandle={onHandle} />
     </>
   );
 }
@@ -1299,30 +1311,6 @@ function ReactionTile({ kind, on, onPress }: { kind: string; on: boolean; onPres
   );
 }
 
-/** The stamp a reaction lands with: YuhShi's passport-stamp motion (scale and settle), a still stamp with reduced motion. */
-function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDone: () => void }) {
-  const cinema = useCinema();
-  const { w } = useApp();
-  const [scale] = useState(() => new Animated.Value(reduced ? 1 : 1.6));
-  // The player redraws many times a second while a video plays; the timer must not restart with each redraw, or the
-  // stamp never leaves (owner, 2026-12-10: "The reaction stamp gets stuck on the screen").
-  const done = useRef(onDone);
-  done.current = onDone;
-  useEffect(() => {
-    if (!reduced) Animated.spring(scale, { toValue: 1, useNativeDriver: Platform.OS !== 'web', friction: 6, tension: 140 }).start();
-    const t = setTimeout(() => done.current(), reduced ? 1200 : motion.expressive + 900);
-    return () => clearTimeout(t);
-  }, [kind, reduced, scale]);
-  return (
-    <View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]} accessibilityLiveRegion="polite" testID="video-stamp">
-      <Animated.View style={{ transform: [{ scale }, { rotate: '-7deg' }], borderWidth: 3, borderStyle: 'dashed', borderColor: cinema.ink, borderRadius: radius.xl, paddingHorizontal: parts.card.padding, paddingVertical: space.lg, backgroundColor: cinema.glassStrong, alignItems: 'center', gap: space.xs }}>
-        <Icon name={REACTION_ICONS[kind] ?? 'stamp'} color={cinema.ink} />
-        <Text variant="heading.card" color={cinema.ink} align="center">{w.t(`video.reaction.${kind}` as WordKey)}</Text>
-      </Animated.View>
-    </View>
-  );
-}
-
 /**
  * A sheet over the stage: the shared Sheet inside the viewer, so the video stays in view; a panel at the side on wide
  * screens. It swipes on touch devices and shows Close only where swiping isn't possible (owner, 2026-12-10).
@@ -1403,8 +1391,8 @@ function ThemedChoice({ others, place, onCountry }: { others: string[]; place: s
 }
 
 /**
- * The video itself, in its own shape. Starts muted and never plays the next one; under Data Saver on mobile data it
- * waits for a tap, with the size said first.
+ * The video itself, in its own shape. Starts with sound (owner, 2026-12-10) and never plays the next one; under Data
+ * Saver on mobile data it waits for a tap, with the size said first.
  */
 export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loudness = null, compact = false }: { id: string; copy: 'main' | 'small'; bytes: number; tapFirst: boolean; aspect: number; seconds: number; label: string; loudness?: Level | null; compact?: boolean }) {
   const { w } = useApp();
@@ -1428,18 +1416,18 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay, sound = false, onBlocked, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; sound?: boolean; onBlocked?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
+function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${id}/file?copy=${copy}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, id, copy, token]);
-  // In the viewer it plays with sound at once (owner, 2026-12-03); elsewhere muted until the person turns it on.
+  // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
   // Never loops and never moves on by itself.
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
-    p.muted = !sound;
+    p.muted = false;
     if (autoPlay) p.play();
   });
   useEvenVolume(player, loudness);
@@ -1448,18 +1436,26 @@ function Playing({ id, copy, label, style, autoPlay, sound = false, onBlocked, l
   // element exists (the setup above runs first), so videos never started there. Calling it twice is harmless.
   useEffect(() => {
     if (autoPlay) player.play();
-    if (!autoPlay || !sound || Platform.OS !== 'web') return;
-    // Browsers refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound".
-    const t = setTimeout(() => {
-      if (!player.playing) {
-        player.muted = true;
+    if (!autoPlay || Platform.OS !== 'web' || soundAllowed()) return;
+    // A browser may refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound", and
+    // gets its sound back at the first tap or key anywhere.
+    let cancel = () => undefined as void;
+    const stop = onSoundRefused(() => {
+      player.muted = true;
+      player.play();
+      onBlocked?.();
+      cancel = onSoundAllowed(() => {
+        player.muted = false;
         player.play();
-        onBlocked?.();
-      }
-    }, 700);
-    return () => clearTimeout(t);
+        onSound?.();
+      });
+    });
+    return () => {
+      stop();
+      cancel();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player, autoPlay, sound]);
+  }, [player, autoPlay]);
   useEffect(() => {
     onHandle?.({ player, view: view.current });
     return () => onHandle?.(null);
@@ -2652,10 +2648,11 @@ function LocalPlayer({ d }: { d: Download }) {
   return <LocalVideo uri={uri} label={d.title ?? w.t('video.untitled', { name: d.creator })} style={style} loudness={d.loudness ?? null} />;
 }
 
+/** A saved video: starts with sound when the person presses play (owner, 2026-12-10). */
 function LocalVideo({ uri, label, style, loudness }: { uri: string; label: string; style: object; loudness: Level | null }) {
   const player = useVideoPlayer({ uri }, (p) => {
     p.loop = false;
-    p.muted = true;
+    p.muted = false;
   });
   useEvenVolume(player, loudness);
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;

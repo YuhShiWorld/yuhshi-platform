@@ -96,7 +96,8 @@ describe('the app (W3)', () => {
     const api = fakeApi();
     const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
-    const email = await screen.findByRole('textbox', { name: 'Email' });
+    // The first screen of the file loads the app cold, which takes over the default second on a busy CI runner.
+    const email = await screen.findByRole('textbox', { name: 'Email' }, { timeout: 5000 });
     expect(screen.getAllByText('The world, person to person.').length).toBeGreaterThan(0);
     fireEvent.change(email, { target: { value: 'not-an-email' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));

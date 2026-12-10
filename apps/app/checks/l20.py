@@ -196,7 +196,7 @@ class FakeApi:
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
                     y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
                 ]}})
-            return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
+            return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': False, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 # A longer glint in 2 YuhBits, cut from a YuhGo (approved YuhGlint layout).
                 {**item('V2', 'Day of the Dead, explained to Wanjiru in Nairobi', ('Sofía Ramírez', 'sofia.r'), 'MX'), 'seconds': 150, 'bits': [{'start': 0, 'end': 90}, {'start': 90, 'end': 150}], 'source': {'kind': 'yuhgo', 'countries': ['MX', 'KE'], 'dropCode': 'm4x8wdzk'}},
@@ -471,6 +471,8 @@ STATES = [
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
+    # The reaction seal (owner, 2026-12-10, option A): caught while it shows, in the lower third.
+    ('discover-reacted', '/discover', True, 'video-reacted'),
     ('discover-react-more', '/discover', True, 'video-react-more'),
     ('discover-more', '/discover', True, 'video-more'),
     ('discover-share', '/discover', True, 'video-share'),
@@ -480,6 +482,8 @@ STATES = [
     ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
     ('discover-circle', '/discover', True, 'video-circle'),
+    # Sound first (owner, 2026-12-10): a browser that refuses sound before the first tap plays muted with "Tap for sound".
+    ('discover-sound-blocked', '/discover', True, 'video-sound-blocked'),
     # Player tap, hold and More (owner, 2026-12-10): symbols only, the circle on every phone, More answering in place.
     ('discover-tap-paused', '/discover', True, 'video-tap-paused'),
     ('discover-tap-pulse', '/discover', True, 'video-tap-pulse'),
@@ -702,7 +706,9 @@ def run():
     report = []
     with sync_playwright() as p:
         # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
-        browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
+        # Videos start with sound (owner, 2026-12-10): the states show a browser that allows it, as most do after the
+        # first tap; the refusal before that tap ("Tap for sound") is its own state, 'video-sound-blocked'.
+        browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
         combos = []
         for width in (360, 390, 768, 1280):
             for scheme in ('light', 'dark'):
@@ -755,6 +761,15 @@ def run():
                     page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));")
                 if setup == 'create-low-space':
                     page.add_init_script("navigator.storage.estimate = () => Promise.resolve({ quota: 30000000, usage: 0 });")
+                if setup == 'video-sound-blocked':
+                    # What a browser does before the person's first tap: play() with sound is refused, muted play() is not.
+                    page.add_init_script("""(() => {
+                      const play = HTMLMediaElement.prototype.play;
+                      HTMLMediaElement.prototype.play = function () {
+                        if (!this.muted && !navigator.userActivation.hasBeenActive) return Promise.reject(new DOMException('sound refused', 'NotAllowedError'));
+                        return play.call(this);
+                      };
+                    })();""")
                 if (setup or '').startswith('now'):
                     page.route('**/demo-video.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
                 page.goto(base + path)
@@ -1248,12 +1263,21 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-send-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup == 'video-reacted':
+                    page.get_by_test_id('video-react').click()
+                    page.get_by_test_id('sheet-react').wait_for()
+                    page.get_by_test_id('react-learned-something').click()
+                    page.get_by_test_id('reaction-seal').wait_for()
+                    page.wait_for_timeout(250)
                 if setup in ('video-react', 'video-react-more'):
                     page.get_by_test_id('video-react').click()
                     page.get_by_test_id('sheet-react').wait_for()
                 if setup == 'video-react-more':
                     page.get_by_test_id('react-more').click()
                     page.get_by_test_id('react-group-creator').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'video-sound-blocked':
+                    page.get_by_test_id('viewer-tap-sound').wait_for()
                     page.wait_for_timeout(300)
                 if setup in ('video-controls', 'video-locked'):
                     page.get_by_test_id('video-more').click()
