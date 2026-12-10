@@ -894,7 +894,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             <Row
               icon="share"
               title={linkNote ?? w.t('links.copy')}
-              detail={item.link.replace(/^https:\/\//, '')}
+              // Shown left to right and wrappable only after a full stop or a slash, so the code is never split (L20).
+              detail={`\u2066${item.link.replace(/^https:\/\//, '').replace(/([./])/g, '$1\u200B')}\u2069`}
               onPress={async () => {
                 try {
                   if (Platform.OS === 'web') {
