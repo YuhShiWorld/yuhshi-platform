@@ -396,6 +396,11 @@ STATES = [
     ('settings', '/settings', True, None),
     ('display', '/settings/display', True, None),
     ('language', '/settings/language', True, None),
+    # Show all 247 and 122 (owner, 2026-12-10): both long drop-downs open, with search and readiness labels.
+    ('language-list', '/settings/language', True, 'language-list'),
+    ('country-list', '/settings/language', True, 'country-list'),
+    ('country-search', '/settings/language', True, 'country-search'),
+    ('now-languages', '/now', True, 'now-languages'),
     ('security', '/settings/security', True, None),
     ('security-error', '/settings/security', 'fail', None),
     ('storage', '/settings/storage', True, 'seed'),
@@ -854,6 +859,22 @@ def run():
                     page.wait_for_timeout(900)
                 if setup == 'quick-hide':
                     page.get_by_test_id('quick-hide').click()
+                    page.wait_for_timeout(300)
+                if setup == 'language-list':
+                    page.get_by_test_id('language-menu').click()
+                    page.get_by_test_id('language-search').wait_for()
+                    page.wait_for_timeout(300)
+                if setup in ('country-list', 'country-search'):
+                    page.get_by_test_id('country-menu').click()
+                    page.get_by_test_id('country-search').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'country-search':
+                    page.get_by_test_id('country-search').fill('island')
+                    page.wait_for_timeout(300)
+                if setup == 'now-languages':
+                    page.get_by_test_id('now-start').click()
+                    page.get_by_test_id('now-choices-learning-menu').click()
+                    page.get_by_test_id('now-choices-learning-search').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'scroll-end':
                     page.evaluate("document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 10) d.scrollTop = d.scrollHeight; })")

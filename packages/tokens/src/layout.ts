@@ -195,9 +195,10 @@ export const parts = {
   /**
    * Long lists drop down (owner, 2026-12-10: "Long lists like this should be minimised with a drop menu across the entire
    * YuhShi ecosystem"): a choice of 5 or more options without hints to read first shows as one field with the current
-   * choice; tapping it opens the list in place, and picking closes it.
+   * choice; tapping it opens the list in place, and picking closes it. Lists of more than 20 open with a search box
+   * (owner, 2026-12-10: all 247 places and 122 languages listed, with honest readiness, never hidden).
    */
-  choice: { menuFrom: 5 },
+  choice: { menuFrom: 5, searchFrom: 21 },
   /**
    * One gesture setting for every swipe and drag in YuhShi (owner, 2026-12-10: "as sensitive as that of YouTube … applied
    * to all screen gestures"): a release at 0.3 points per ms, or past 20% of the item (at most 120 points), completes it;

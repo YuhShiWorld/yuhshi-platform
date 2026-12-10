@@ -141,7 +141,6 @@ export function Now({ nav }: { nav: Navigate }) {
   }
 
   const choices = wantsChoices(status);
-  const learnable = (NOW.phrasebook.languages ? Object.keys(NOW.phrasebook.languages) : []).filter((l) => !(snap.me?.languages ?? []).includes(l));
   const hero = { borderRadius: parts.hero.radius, padding: cardPadding ?? parts.hero.padding, gap: parts.hero.gap };
 
   return (

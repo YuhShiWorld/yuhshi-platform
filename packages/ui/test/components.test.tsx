@@ -138,6 +138,32 @@ describe('shared screen parts (W3)', () => {
     expect(onChange).toHaveBeenCalledWith('dark');
   });
 
+  it('a long drop-down opens with search above 20 options, shows readiness and keeps not-ready items listed but not chooseable', async () => {
+    const { Choice, foldForSearch } = await import('../src');
+    const onChange = vi.fn();
+    const options = Array.from({ length: 24 }, (_, i) => ({ value: `p${i}`, label: i === 3 ? "Côte d'Ivoire" : `Place ${i}`, status: i % 2 ? 'Not open yet' : undefined, disabled: i === 5 }));
+    wrap(<Choice label="Country" value="p0" onChange={onChange} options={options} search={{ label: 'Search', empty: (q) => `None for ${q}` }} testID="c" />);
+    fireEvent.click(screen.getByTestId('c-menu'));
+    expect(screen.getAllByRole('radio')).toHaveLength(24);
+    expect(screen.getByTestId('c-p1-status').textContent).toBe('Not open yet');
+    expect(screen.getByRole('radio', { name: 'Place 1. Not open yet' })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('c-p5'));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId('c-search'), { target: { value: 'cote' } });
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('data-testid'))).toEqual(['c-p3']);
+    fireEvent.change(screen.getByTestId('c-search'), { target: { value: 'nowhere' } });
+    expect(screen.getByTestId('c-none').textContent).toBe('None for nowhere');
+    expect(foldForSearch('Türkiye')).toBe('turkiye');
+  });
+
+  it('a drop-down of 20 or fewer has no search box', async () => {
+    const { Choice } = await import('../src');
+    const options = Array.from({ length: 20 }, (_, i) => ({ value: `p${i}`, label: `Place ${i}` }));
+    wrap(<Choice label="Country" value="p0" onChange={() => undefined} options={options} search={{ label: 'Search', empty: () => '' }} testID="c" />);
+    fireEvent.click(screen.getByTestId('c-menu'));
+    expect(screen.queryByTestId('c-search')).toBeNull();
+  });
+
   it('Row opens with the whole row and mirrors its arrow right to left', async () => {
     const { Row } = await import('../src');
     const onPress = vi.fn();

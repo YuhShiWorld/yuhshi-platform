@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { navigation } from '@yuhshi/registers';
 import { App } from '../src/App';
 import { back, chainTo, initialNav, keepsPlace, navForPath, open, placeToReturn, screenForPath, switchTab, TABS, current } from '../src/nav';
 import { liteOn, readSettings, DEFAULT_PREFS } from '../src/settings';
 import { fakeApi, fakeDevice } from './fakes';
 import { caseNumber } from '../src/screens/Legal';
+import { languageOptions, placeOptions } from '../src/lists';
+import { words } from '@yuhshi/i18n';
 
 afterEach(cleanup);
 
@@ -471,8 +473,28 @@ describe('the app (W3)', () => {
     await waitFor(() => expect(api.ops.some((o) => o.type === 'appeal.filed')).toBe(true));
   });
 
+  it('lists all 122 languages and all 247 countries and territories, with honest readiness and search (owner, 2026-12-10)', async () => {
+    await signedInApp('/settings/language');
+    fireEvent.click(await screen.findByTestId('language-menu'));
+    const langs = within(screen.getByTestId('language')).getAllByRole('radio');
+    expect(langs).toHaveLength(121); // 122 languages: Norwegian "no" is served by Bokmål
+    expect(screen.getByTestId('language-fr-status').textContent).toBe('Coming soon');
+    expect(screen.getByTestId('language-fr').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.change(screen.getByTestId('language-search'), { target: { value: 'swahili' } });
+    expect(within(screen.getByTestId('language')).getAllByRole('radio').map((r) => r.getAttribute('data-testid'))).toEqual(['language-sw']);
+    fireEvent.click(screen.getByTestId('country-menu'));
+    expect(within(screen.getByTestId('country')).getAllByRole('radio')).toHaveLength(247);
+    expect(screen.getByTestId('country-TF')).toBeTruthy();
+    expect(screen.getByTestId('country-GH-status').textContent).toBe('Not open yet');
+    fireEvent.change(screen.getByTestId('country-search'), { target: { value: 'cote' } });
+    expect(within(screen.getByTestId('country')).getAllByRole('radio').map((r) => r.getAttribute('data-testid'))).toEqual(['country-CI']);
+    fireEvent.change(screen.getByTestId('country-search'), { target: { value: 'zzz' } });
+    expect(screen.getByTestId('country-none').textContent).toBe('No country or territory matches "zzz".');
+  });
+
   it('switches to Arabic, reading right to left, and back', async () => {
     const { device } = await signedInApp('/settings/language');
+    fireEvent.click(await screen.findByTestId('language-menu'));
     fireEvent.click(await screen.findByRole('radio', { name: /العربية/ }));
     await waitFor(() => expect(device.langApplied.at(-1)).toEqual({ lang: 'ar', dir: 'rtl' }));
     expect(await screen.findByRole('tab', { name: 'العالم' })).toBeTruthy();
@@ -573,3 +595,21 @@ describe('the app (W3)', () => {
   });
 });
 
+
+describe('show all 247 and 122 (owner, 2026-12-10)', () => {
+  it('YuhHop "Practise a Language" offers all 122 languages minus your own, none hidden', () => {
+    const all = languageOptions('en');
+    expect(all).toHaveLength(121);
+    const mine = languageOptions('en', ['en', 'yo']);
+    expect(mine).toHaveLength(119);
+    expect(mine.some((o) => o.value === 'en' || o.value === 'yo')).toBe(false);
+    expect(all.every((o) => o.label && o.label !== o.value)).toBe(true); // every one named, never a bare code
+  });
+
+  it('every place chooser lists all 247, each named and with its readiness', () => {
+    const list = placeOptions(words('en'), 'en');
+    expect(list).toHaveLength(247);
+    expect(new Set(list.map((o) => o.value)).size).toBe(247);
+    expect(list.every((o) => o.label && o.status === 'Not open yet')).toBe(true);
+  });
+});
