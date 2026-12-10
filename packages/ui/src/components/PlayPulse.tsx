@@ -190,7 +190,15 @@ export type SealCue = { key: number; icon: IconName; word: string };
  * faces and apart from the play/pause disc. Private to the person who reacted. Gone in about 1.4 s; with reduced
  * motion it shows still, then goes. The caller announces it to screen readers.
  */
-export function ReactionSeal({ cue, above = false, compact = false }: { cue: SealCue | null; /** Sits just above the box it is placed in (the captions and name), instead of a share of the stage. */ above?: boolean; /** Small screens, browser zoom, very large text. */ compact?: boolean }) {
+export function ReactionSeal({ cue, above = false, compact = false, shift = 0 }: {
+  cue: SealCue | null;
+  /** Sits just above the box it is placed in (the captions and name), instead of a share of the stage. */
+  above?: boolean;
+  /** Small screens, browser zoom, very large text: the ring and glyph only (the word is still announced). */
+  compact?: boolean;
+  /** Points to move it sideways so it is centred across the whole video, not just the column it sits in. */
+  shift?: number;
+}) {
   const S = parts.reactionSeal;
   const reduced = useReducedMotion();
   const [shown, setShown] = useState<SealCue | null>(null);
@@ -224,23 +232,33 @@ export function ReactionSeal({ cue, above = false, compact = false }: { cue: Sea
   return (
     <View
       pointerEvents="none"
-      style={above ? { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: space.sm, alignItems: 'center' } : { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+      style={[
+        above ? { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: space.sm, alignItems: 'center' } : { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+        shift ? { transform: [{ translateX: shift }] } : null,
+      ]}
       testID="reaction-seal"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {/* A share of the video's height from the bottom (positions, unlike padding, are measured against the height). */}
-      <Animated.View style={[{ alignItems: 'center', gap: space.xs, opacity: fade, transform: [{ scale }] }, above ? null : { position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%` }]}>
-        <View style={{ width: compact ? S.compactBox : S.box, height: compact ? S.compactBox : S.box, alignItems: 'center', justifyContent: 'center' }}>
-          <OrbitRing size={compact ? S.compactBox : S.box} progress={trace} width={S.ring} />
-          <Disc size={compact ? S.compactDisc : S.disc}>
-            <Icon name={shown.icon} size={compact ? S.compactGlyph : S.glyph} color={neutral.white} />
-          </Disc>
-        </View>
-        <View style={{ paddingHorizontal: parts.chip.paddingInline, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glass, borderWidth: 1, borderColor: cinemaDark.glassBorder }}>
-          <Text variant="label.control" color={neutral.white} style={{ fontWeight: '700' }} testID="reaction-seal-word">{shown.word}</Text>
-        </View>
-      </Animated.View>
+      {/* One chip, centred, as wide as its word (it wraps only when the screen is too narrow). Not above: a share of
+          the video's height from the bottom (positions, unlike padding, are measured against the height). */}
+      <View style={above ? { alignItems: 'center', alignSelf: 'stretch' } : { position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%`, alignItems: 'center' }}>
+        <Animated.View
+          style={[
+            { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%', borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glass, borderWidth: 1, borderColor: cinemaDark.glassBorder, padding: space.xxs, opacity: fade, transform: [{ scale }] },
+            compact ? null : { paddingEnd: parts.chip.paddingInline },
+            Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null,
+          ]}
+        >
+          <View style={{ width: S.ring, height: S.ring, alignItems: 'center', justifyContent: 'center' }}>
+            <OrbitRing size={S.ring} progress={trace} width={S.ringWidth} />
+            <Icon name={shown.icon} size={S.glyph} color={neutral.white} />
+          </View>
+          {compact ? null : (
+            <Text variant="label.control" color={neutral.white} style={{ fontWeight: '700', flexShrink: 1 }} testID="reaction-seal-word">{shown.word}</Text>
+          )}
+        </Animated.View>
+      </View>
     </View>
   );
 }

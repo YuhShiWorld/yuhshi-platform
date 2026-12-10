@@ -826,6 +826,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   );
   // Very little room: the rail lies in rows under the details, with the smallest comfortable buttons.
   // On short screens the column keeps its order and scrolls within the space it has, never over the top row.
+  // The seal is centred across the whole video: half the rail and its gap to the side away from the rail.
+  const [railWidth, setRailWidth] = useState(0);
+  const railOnRight = railFirst === (w.dir === 'rtl');
   const railBox = cramped ? (
     <ScrollView style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</ScrollView>
   ) : rail;
@@ -863,7 +866,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             <View pointerEvents="box-none" style={{ flexDirection: railFirst ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: cramped ? space.xs : space.md, paddingHorizontal: edge, flexShrink: 1, minHeight: 0 }}>
               {/* The reaction seal sits just above the captions and the name, so it never covers them (owner, 2026-12-10). */}
               <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0 }}>
-              <ReactionSeal cue={seal} above compact={cramped} />
+              <ReactionSeal cue={seal} above compact={cramped} shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
               <ScrollView style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
@@ -892,7 +895,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
               </View>
               </ScrollView>
               </View>
-              {railBox}
+              <View onLayout={(e) => setRailWidth(e.nativeEvent.layout.width)}>{railBox}</View>
             </View>
             <Progress handle={handle} time={playing.time} length={playing.length} share={share} bits={bits} />
             {/* The swipe hint is for touch; with no touch the Previous and Next buttons say it (owner, 2026-12-10). */}
