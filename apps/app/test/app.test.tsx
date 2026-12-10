@@ -190,7 +190,8 @@ describe('the app (W3)', () => {
     const next = async () => {
       await act(async () => fireEvent.click(screen.getAllByTestId('signup-next').at(-1)!));
     };
-    await screen.findByText('Set up your account');
+    // The sign-up screen loads lazily; slower CI machines need more than the default second (main went red after #128).
+    await screen.findByText('Set up your account', undefined, { timeout: 8000 });
     await next();
     fireEvent.change(screen.getByRole('textbox', { name: 'Day' }), { target: { value: '4' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Month' }), { target: { value: '7' } });

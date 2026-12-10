@@ -1883,6 +1883,7 @@ export const en = {
   "yarns.archiveEmpty": "Your stories come here after their 24 hours.",
   "yarns.archiveOff": "The archive is off, so stories are deleted after 24 hours.",
   "yarns.untitled": "A story",
+  "video.moreFrom": "More from {name}",
 } as const;
 
 export type WordKey = keyof typeof en;

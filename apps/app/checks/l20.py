@@ -450,6 +450,7 @@ STATES = [
     ('discover-more', '/discover', True, 'video-more'),
     ('discover-share', '/discover', True, 'video-share'),
     ('discover-gift', '/discover', True, 'video-gift'),
+    ('discover-gift-treasures', '/discover', True, 'video-gift-treasures'),
     ('discover-mine-watch', '/discover/mine', True, 'mine-watch'),
     ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
@@ -1191,6 +1192,12 @@ def run():
                     page.mouse.up()
                     page.get_by_test_id('video-controls').wait_for()
                     page.wait_for_timeout(300)
+                if setup == 'video-gift-treasures':
+                    page.get_by_test_id('video-gift').click()
+                    page.get_by_test_id('gifts-treasures').scroll_into_view_if_needed()
+                    page.get_by_test_id('gift-stargleam').click()
+                    page.get_by_test_id('gift-picked').scroll_into_view_if_needed()
+                    page.wait_for_timeout(500)
                 if setup == 'video-gift':
                     page.get_by_test_id('video-gift').click()
                     page.get_by_test_id('gifts-sheet').wait_for()

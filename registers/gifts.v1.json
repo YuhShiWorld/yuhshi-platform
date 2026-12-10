@@ -79,6 +79,14 @@
       ],
       "sound": "gift-sparks"
     },
+    "treasures": {
+      "name": "Treasures",
+      "colours": [
+        "#F5B942",
+        "#7860E8"
+      ],
+      "sound": "gift-treasures"
+    },
     "human-connection": {
       "name": "Human Connection",
       "colours": [
@@ -186,10 +194,10 @@
       "describe": {
         "en": "A dotted amber trail arcing between two passport-stamp frames, with a spark at its top."
       },
-      "giftValueUsd": 0.25,
+      "giftValueUsd": 0.2,
       "recipientShare": 0.85,
       "convertible": true,
-      "pack": 4,
+      "pack": 5,
       "art": {
         "light": "wishbridge-light.svg",
         "dark": "wishbridge-dark.svg",
@@ -264,6 +272,122 @@
       "status": "approved"
     },
     {
+      "id": "stargleam",
+      "name": "Stargleam",
+      "collection": "treasures",
+      "meaning": {
+        "en": "You shine"
+      },
+      "describe": {
+        "en": "A glossy amber star with violet sparks gleaming around it."
+      },
+      "giftValueUsd": 0.2,
+      "recipientShare": 0.85,
+      "convertible": true,
+      "pack": 5,
+      "art": {
+        "light": "stargleam-light.svg",
+        "dark": "stargleam-dark.svg",
+        "stillLight": "stargleam-still-light.svg",
+        "stillDark": "stargleam-still-dark.svg",
+        "liteLight": "stargleam-lite-light.svg",
+        "liteDark": "stargleam-lite-dark.svg"
+      },
+      "sound": "gift-treasures",
+      "trademark": {
+        "screen": "pending (D7 web knockout)",
+        "filing": "pending (D7)"
+      },
+      "status": "approved"
+    },
+    {
+      "id": "heartglow",
+      "name": "Heartglow",
+      "collection": "treasures",
+      "meaning": {
+        "en": "Warm thanks"
+      },
+      "describe": {
+        "en": "A coral heart glowing inside a ring of short amber rays."
+      },
+      "giftValueUsd": 0.5,
+      "recipientShare": 0.85,
+      "convertible": true,
+      "pack": 2,
+      "art": {
+        "light": "heartglow-light.svg",
+        "dark": "heartglow-dark.svg",
+        "stillLight": "heartglow-still-light.svg",
+        "stillDark": "heartglow-still-dark.svg",
+        "liteLight": "heartglow-lite-light.svg",
+        "liteDark": "heartglow-lite-dark.svg"
+      },
+      "sound": "gift-treasures",
+      "trademark": {
+        "screen": "pending (D7 web knockout)",
+        "filing": "pending (D7)"
+      },
+      "status": "approved"
+    },
+    {
+      "id": "wingmedal",
+      "name": "Wingmedal",
+      "collection": "treasures",
+      "meaning": {
+        "en": "Well done"
+      },
+      "describe": {
+        "en": "An amber medal on an indigo and violet ribbon, an indigo wing across its face."
+      },
+      "giftValueUsd": 1.0,
+      "recipientShare": 0.85,
+      "convertible": true,
+      "pack": null,
+      "art": {
+        "light": "wingmedal-light.svg",
+        "dark": "wingmedal-dark.svg",
+        "stillLight": "wingmedal-still-light.svg",
+        "stillDark": "wingmedal-still-dark.svg",
+        "liteLight": "wingmedal-lite-light.svg",
+        "liteDark": "wingmedal-lite-dark.svg"
+      },
+      "sound": "gift-treasures",
+      "trademark": {
+        "screen": "pending (D7 web knockout)",
+        "filing": "pending (D7)"
+      },
+      "status": "approved"
+    },
+    {
+      "id": "gemspire",
+      "name": "Gemspire",
+      "collection": "treasures",
+      "meaning": {
+        "en": "A rare talent"
+      },
+      "describe": {
+        "en": "A tall violet and teal gem with an amber spark at its point."
+      },
+      "giftValueUsd": 2.0,
+      "recipientShare": 0.85,
+      "convertible": true,
+      "pack": null,
+      "art": {
+        "light": "gemspire-light.svg",
+        "dark": "gemspire-dark.svg",
+        "stillLight": "gemspire-still-light.svg",
+        "stillDark": "gemspire-still-dark.svg",
+        "liteLight": "gemspire-lite-light.svg",
+        "liteDark": "gemspire-lite-dark.svg"
+      },
+      "sound": "gift-treasures",
+      "trademark": {
+        "screen": "pending (D7 web knockout)",
+        "filing": "pending (D7)"
+      },
+      "status": "approved"
+    },
+    {
       "id": "kinlean",
       "name": "Kinlean",
       "collection": "human-connection",
@@ -273,10 +397,10 @@
       "describe": {
         "en": "Two coral heads leaning together over a pair of teal wings."
       },
-      "giftValueUsd": 1.5,
+      "giftValueUsd": 0.5,
       "recipientShare": 0.85,
       "convertible": true,
-      "pack": null,
+      "pack": 2,
       "art": {
         "light": "kinlean-light.svg",
         "dark": "kinlean-dark.svg",
@@ -302,7 +426,7 @@
       "describe": {
         "en": "A wreath of coral and teal wings around a teal heart."
       },
-      "giftValueUsd": 3.0,
+      "giftValueUsd": 1.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -331,7 +455,7 @@
       "describe": {
         "en": "A coral heart sending out soft teal ripples."
       },
-      "giftValueUsd": 5.0,
+      "giftValueUsd": 2.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -360,7 +484,7 @@
       "describe": {
         "en": "Coral and teal heads joined into one constellation."
       },
-      "giftValueUsd": 10.0,
+      "giftValueUsd": 5.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -389,7 +513,7 @@
       "describe": {
         "en": "An orb swirling from indigo through violet to teal, circled by an orbit."
       },
-      "giftValueUsd": 2.0,
+      "giftValueUsd": 1.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -418,7 +542,7 @@
       "describe": {
         "en": "Three wings in indigo, violet and teal opening wide above a coral head."
       },
-      "giftValueUsd": 7.0,
+      "giftValueUsd": 2.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -447,7 +571,7 @@
       "describe": {
         "en": "A blue globe with a wave of the six YuhShi colours beneath it."
       },
-      "giftValueUsd": 15.0,
+      "giftValueUsd": 5.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -476,7 +600,7 @@
       "describe": {
         "en": "A flower whose six petals are wings, one in each YuhShi colour."
       },
-      "giftValueUsd": 25.0,
+      "giftValueUsd": 10.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -505,7 +629,7 @@
       "describe": {
         "en": "An indigo wing rising above four blue steps."
       },
-      "giftValueUsd": 3.0,
+      "giftValueUsd": 2.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -534,7 +658,7 @@
       "describe": {
         "en": "An indigo ring bursting open into blue and amber light."
       },
-      "giftValueUsd": 10.0,
+      "giftValueUsd": 5.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -563,7 +687,7 @@
       "describe": {
         "en": "A coral head with blue wings lifting off along an orbit, leaving a blue trail."
       },
-      "giftValueUsd": 20.0,
+      "giftValueUsd": 10.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -592,7 +716,7 @@
       "describe": {
         "en": "An endless amber horizon line under an indigo sky with a rising sun."
       },
-      "giftValueUsd": 50.0,
+      "giftValueUsd": 20.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -621,7 +745,7 @@
       "describe": {
         "en": "A small floating world striped in the six YuhShi colours, ringed and starlit."
       },
-      "giftValueUsd": 75.0,
+      "giftValueUsd": 50.0,
       "recipientShare": 0.85,
       "convertible": true,
       "pack": null,
@@ -719,6 +843,13 @@
         "gift-rare-worlds.ogg"
       ],
       "status": "approved"
+    },
+    "gift-treasures": {
+      "files": [
+        "gift-treasures.m4a",
+        "gift-treasures.ogg"
+      ],
+      "status": "approved"
     }
   },
   "countriesNote": "Country switches for buying, receiving and converting live in registers/countries.v1.json (giving) and open only when the lawyer's confirmation date is recorded and partners are live (L21). Free Thanks works everywhere.",
@@ -796,5 +927,20 @@
         ]
       }
     }
+  },
+  "priceLadder": {
+    "rule": "Owner, 2026-12-08: one 1-2-5 ladder; each collection four steps, starting one step above the previous collection (Rare Worlds two).",
+    "stepsUsd": [
+      0.1,
+      0.2,
+      0.5,
+      1,
+      2,
+      5,
+      10,
+      20,
+      50,
+      100
+    ]
   }
 }

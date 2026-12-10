@@ -68,6 +68,8 @@ SOUNDS = {
     "sonic-stamp": mix(1.0, (0, stamp() * K), (0.10, tone(E5, 0.9, 0.42, amp=1.2)), (0.24, tone(B5, 0.9, 0.42, amp=1.0))),
     "gift-thanks": mix(0.7, (0, stamp(0.14) * K * .7), (0.10, tone(B5, 0.9, 0.36, amp=1.4))),
     "gift-sparks": mix(1.0, (0, stamp() * K), (0.10, tone(E6, .7, .3, amp=.7)), (0.20, tone(Gs6, .7, .3, amp=.65)), (0.30, tone(B6, .9, .38, amp=.65))),
+    # Treasures (owner, 2026-12-08): a bright glint, B then E an octave up, with a soft shimmer above.
+    "gift-treasures": mix(1.1, (0, stamp() * K), (0.10, tone(B5, .8, .34, amp=.8)), (0.22, tone(E6, .9, .4, amp=.75) + tone(B6, .9, .4, amp=.25))),
     "gift-human-connection": mix(1.3, (0, stamp() * K), (0.12, tone(E5, 1.2, .5, amp=1.1) + tone(Gs5, 1.2, .5, amp=.9))),
     "gift-color-fusion": mix(1.3, (0, stamp() * K), (0.10, tone(E5, 1.2, .5, glide=B5, amp=.85))),
     "gift-momentum": mix(1.3, (0, stamp() * K), (0.10, tone(E5, .6, .3, amp=.7)), (0.20, tone(Gs5, .6, .3, amp=.7)), (0.30, tone(B5, .6, .3, amp=.7)), (0.42, tone(E6, .9, .4, amp=.7))),

@@ -63,7 +63,7 @@ def ring(cx, cy, rx, ry, col, w, rot=0, dash=None, op=1):
 FUSION = ('<linearGradient id="fu" x1="0" y1="1" x2="1" y2="0">'
           f'<stop offset="0" stop-color="{INDIGO}"/><stop offset=".5" stop-color="{VIOLET}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>')
 
-# ---------- the 18 gifts and Thanks ----------
+# ---------- the 22 gifts and Thanks ----------
 def g_thanks(t):
     return [head(60, 48, 13, CORAL),
             f'<path d="M36 74C46 84 74 84 84 74" fill="none" stroke="{t["ink"]}" stroke-width="5" stroke-linecap="round"/>',
@@ -176,26 +176,60 @@ def g_wingalaxy(t):
     out.append(shine(60, 60, 54, .12))
     return out
 
+# ---------- Treasures (owner, 2026-12-08: "new Treasures collection: Stargleam, Heartglow, Wingmedal, Gemspire") ----------
+def star(cx, cy, ro, ri, col, rot=-90):
+    pts = []
+    for i in range(10):
+        r = ro if i % 2 == 0 else ri
+        a = math.radians(rot + i * 36)
+        pts.append(f"{f(cx + r * math.cos(a))} {f(cy + r * math.sin(a))}")
+    return f'<path d="M{"L".join(pts)}Z" fill="{col}" stroke="{col}" stroke-width="6" stroke-linejoin="round"/>'
+
+def g_stargleam(t):
+    return [star(56, 64, 34, 15, AMBER), shine(56, 62, 22, .55),
+            spark(94, 28, 10, VIOLET), spark(94, 28, 4, "#fff"), spark(24, 30, 5, VIOLET), spark(100, 82, 4, AMBER)]
+
+def g_heartglow(t):
+    rays = "".join(f'<path d="M{f(60+38*math.cos(math.radians(a)))} {f(60+38*math.sin(math.radians(a)))}L{f(60+48*math.cos(math.radians(a)))} {f(60+48*math.sin(math.radians(a)))}" stroke="{AMBER}" stroke-width="5" stroke-linecap="round" opacity=".9"/>' for a in range(-90, 270, 45))
+    return [ring(60, 61, 31, 31, AMBER, 3, 0, "6 8", .7), rays,
+            heart(60, 62, 2.3, CORAL), shine(52, 55, 14, .55)]
+
+def g_wingmedal(t):
+    return [f'<path d="M44 14L58 50L48 54L34 18Z" fill="{t["indigo"]}"/>', f'<path d="M76 14L62 50L72 54L86 18Z" fill="{VIOLET}"/>',
+            f'<circle cx="60" cy="74" r="30" fill="{AMBER}"/>', ring(60, 74, 23, 23, "#fff", 2.5, 0, None, .55),
+            wing(43, 89, 12, 1.2, t["indigo"]), spark(77, 63, 5, "#fff"), shine(60, 74, 30, .5)]
+
+def g_gemspire(t):
+    return [f'<path d="M60 12L88 50L60 106L32 50Z" fill="{VIOLET}"/>',
+            f'<path d="M60 12L74 50L60 106Z" fill="{TEAL}" opacity=".85"/>',
+            f'<path d="M32 50H88L60 12Z" fill="{t["indigo"]}" opacity=".55"/>',
+            f'<path d="M46 50L60 12L74 50" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" opacity=".55"/>',
+            spark(60, 12, 9, AMBER), spark(92, 72, 5, AMBER), spark(26, 80, 4, TEAL), shine(52, 46, 18, .5)]
+
 GIFTS = [
     # id, name, collection, meaning, usd, pack, draw
     ("thanks", "Thanks", "free", "A free thank-you, a few each day", 0, None, g_thanks),
     ("wingspark", "Wingspark", "sparks", "Small appreciation", 0.10, 10, g_wingspark),
-    ("wishbridge", "Wishbridge", "sparks", "Hope and encouragement", 0.25, 4, g_wishbridge),
+    ("wishbridge", "Wishbridge", "sparks", "Hope and encouragement", 0.20, 5, g_wishbridge),
     ("orbitwink", "Orbitwink", "sparks", "Connection and recognition", 0.50, 2, g_orbitwink),
     ("dawnorbit", "Dawnorbit", "sparks", "New beginnings", 1.00, None, g_dawnorbit),
-    ("kinlean", "Kinlean", "human-connection", "Human connection", 1.50, None, g_kinlean),
-    ("wingwreath", "Wingwreath", "human-connection", "Solidarity and support", 3.00, None, g_wingwreath),
-    ("heartripple", "Heartripple", "human-connection", "Heartfelt appreciation", 5.00, None, g_heartripple),
-    ("kinstellation", "Kinstellation", "human-connection", "Community celebration", 10.00, None, g_kinstellation),
-    ("fusorbit", "Fusorbit", "color-fusion", "Different worlds blending", 2.00, None, g_fusorbit),
-    ("spectrawing", "Spectrawing", "color-fusion", "Freedom and transformation", 7.00, None, g_spectrawing),
-    ("orbiswave", "Orbiswave", "color-fusion", "Global unity", 15.00, None, g_orbiswave),
-    ("wingbloom", "Wingbloom", "color-fusion", "Meaningful appreciation", 25.00, None, g_wingbloom),
-    ("wingstep", "Wingstep", "momentum", "Determination and growth", 3.00, None, g_wingstep),
-    ("ringburst", "Ringburst", "momentum", "Milestone achievement", 10.00, None, g_ringburst),
-    ("orbitlift", "Orbitlift", "momentum", "Backing someone's ambition", 20.00, None, g_orbitlift),
-    ("everhorizon", "Everhorizon", "momentum", "Exceptional recognition", 50.00, None, g_everhorizon),
-    ("worldlet", "Worldlet", "rare-worlds", "Extraordinary inspiration", 75.00, None, g_worldlet),
+    ("stargleam", "Stargleam", "treasures", "You shine", 0.20, 5, g_stargleam),
+    ("heartglow", "Heartglow", "treasures", "Warm thanks", 0.50, 2, g_heartglow),
+    ("wingmedal", "Wingmedal", "treasures", "Well done", 1.00, None, g_wingmedal),
+    ("gemspire", "Gemspire", "treasures", "A rare talent", 2.00, None, g_gemspire),
+    ("kinlean", "Kinlean", "human-connection", "Human connection", 0.50, 2, g_kinlean),
+    ("wingwreath", "Wingwreath", "human-connection", "Solidarity and support", 1.00, None, g_wingwreath),
+    ("heartripple", "Heartripple", "human-connection", "Heartfelt appreciation", 2.00, None, g_heartripple),
+    ("kinstellation", "Kinstellation", "human-connection", "Community celebration", 5.00, None, g_kinstellation),
+    ("fusorbit", "Fusorbit", "color-fusion", "Different worlds blending", 1.00, None, g_fusorbit),
+    ("spectrawing", "Spectrawing", "color-fusion", "Freedom and transformation", 2.00, None, g_spectrawing),
+    ("orbiswave", "Orbiswave", "color-fusion", "Global unity", 5.00, None, g_orbiswave),
+    ("wingbloom", "Wingbloom", "color-fusion", "Meaningful appreciation", 10.00, None, g_wingbloom),
+    ("wingstep", "Wingstep", "momentum", "Determination and growth", 2.00, None, g_wingstep),
+    ("ringburst", "Ringburst", "momentum", "Milestone achievement", 5.00, None, g_ringburst),
+    ("orbitlift", "Orbitlift", "momentum", "Backing someone's ambition", 10.00, None, g_orbitlift),
+    ("everhorizon", "Everhorizon", "momentum", "Exceptional recognition", 20.00, None, g_everhorizon),
+    ("worldlet", "Worldlet", "rare-worlds", "Extraordinary inspiration", 50.00, None, g_worldlet),
     ("wingalaxy", "Wingalaxy", "rare-worlds", "A grand gesture of support", 100.00, None, g_wingalaxy),
 ]
 
@@ -205,6 +239,10 @@ DESCRIBE = {
     "wishbridge": "A dotted amber trail arcing between two passport-stamp frames, with a spark at its top.",
     "orbitwink": "Two amber stars on one indigo orbit, the smaller one winking.",
     "dawnorbit": "An amber sun rising on its orbit behind three indigo wings.",
+    "stargleam": "A glossy amber star with violet sparks gleaming around it.",
+    "heartglow": "A coral heart glowing inside a ring of short amber rays.",
+    "wingmedal": "An amber medal on an indigo and violet ribbon, an indigo wing across its face.",
+    "gemspire": "A tall violet and teal gem with an amber spark at its point.",
     "kinlean": "Two coral heads leaning together over a pair of teal wings.",
     "wingwreath": "A wreath of coral and teal wings around a teal heart.",
     "heartripple": "A coral heart sending out soft teal ripples.",

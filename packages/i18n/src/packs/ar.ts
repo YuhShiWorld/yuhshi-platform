@@ -1985,4 +1985,5 @@ export const ar: Pack = {
   "yarns.archiveEmpty": "تأتي قصصك إلى هنا بعد 24 ساعة.",
   "yarns.archiveOff": "الأرشيف متوقف، لذا تُحذف القصص بعد 24 ساعة.",
   "yarns.untitled": "قصة",
+  "video.moreFrom": "المزيد من {name}",
 };
