@@ -110,7 +110,7 @@ export function Choice<T extends string>({ label, options, value, onChange, test
           })}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="body.primary" numberOfLines={2} {...(chosen?.lang ? { lang: chosen.lang } : {})}>{chosen?.label ?? label}</Text>
+            <Text variant="body.primary" {...(chosen?.lang ? { lang: chosen.lang } : {})}>{chosen?.label ?? label}</Text>
             {chosen?.hint ? <Text variant="body.secondary" tone="secondary">{chosen.hint}</Text> : null}
           </View>
           <Icon name="expand" size={iconSize.md} color={colors.text.secondary} />
