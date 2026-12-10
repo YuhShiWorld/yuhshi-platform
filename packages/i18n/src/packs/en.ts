@@ -1109,7 +1109,7 @@ export const en = {
   "video.description": "Description",
   "video.descriptionHint": "Optional. Where it is, what it means, what people should know.",
   "video.whoSees": "Who can see it",
-  "video.whoSeesHint": "Choose before posting. You can change it at any time.",
+  "video.whoSeesHint": "Starts as Keep ups only. You can change it at any time.",
   "video.visibility.everyone": "Public",
   "video.visibility.everyoneHint": "Everyone on YuhShi, in every country. Never search engines or blocked people.",
   "video.visibility.connected": "Keep ups only",
