@@ -96,3 +96,11 @@ describe('dragging', () => {
     expect(sheetContentTakesDrag(0, { dx: 0, dy: 60 })).toBe(true);
   });
 });
+
+describe('names stay whole (owner, 2026-12-10, L20)', () => {
+  it('never lets G-YuhGo or G-YuhSet break at the hyphen, and leaves other hyphens alone', async () => {
+    const { keepNamesWhole } = await import('../src');
+    expect(keepNamesWhole('From a G-YuhGo and a G-YuhSet')).toBe('From a G‑YuhGo and a G‑YuhSet');
+    expect(keepNamesWhole('Two-step check')).toBe('Two-step check');
+  });
+});

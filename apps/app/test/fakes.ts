@@ -110,6 +110,8 @@ export interface FakeApi {
   withYou: number | null;
   /** YuhHop: open in the person's country (preview builds report it open). */
   nowOpen: boolean;
+  /** Drops exist in the viewer's country (none until YuhDrop is built). */
+  dropsAvailable: boolean;
 }
 
 export function fakeApi(): FakeApi {
@@ -129,6 +131,7 @@ export function fakeApi(): FakeApi {
     keeping: [],
     withYou: null,
     nowOpen: true,
+    dropsAvailable: false,
     frozen: false,
     security: {
       email: { masked: 'a***@e***.com' },
@@ -267,6 +270,7 @@ export function fakeApi(): FakeApi {
       if (p === '/v1/reports') return json(200, { ok: true, reports: [{ id: 'rpt_1', reason: 'scam', subjectKind: 'person', status: 'decided', outcome: 'limit', createdAt: '2026-11-30T10:00:00.000Z', decidedAt: '2026-11-30T12:00:00.000Z', decisionId: 'dcs_1', appealUntil: '2099-01-01T00:00:00.000Z' }] });
       if (p === '/v1/me/decisions') return json(200, { ok: true, decisions: [{ id: 'dcs_2', outcome: 'reminder', words: '', rule: 'no-harassment', decidedAt: '2026-11-30T12:00:00.000Z', appealUntil: '2099-01-01T00:00:00.000Z' }], limit: null });
       if (p.startsWith('/v1/sessions/') && method === 'DELETE') return json(200, { ok: true });
+      if (p === '/v1/drops/available' && method === 'GET') return json(200, { ok: true, available: api.dropsAvailable });
       if (p === '/v1/now' && method === 'GET')
         return json(200, { ok: true, open: api.nowOpen, preview: true, ageChecked: api.ageChecked, plus: false, gender: null, genderMatching: { open: false }, callsLeftToday: null, quality: { wifi: 360, mobile: 360 }, ads: true, call: null });
       if (p === '/v1/now/queue' && method === 'POST') return json(200, { ok: true, state: 'waiting' });

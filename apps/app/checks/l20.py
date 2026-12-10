@@ -183,7 +183,7 @@ class FakeApi:
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
                     y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
                 ]}})
-            return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
+            return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set Finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': True, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 # A longer glint in 2 YuhBits, cut from a YuhGo (approved YuhGlint layout).
                 {**item('V2', 'Day of the Dead, explained to Wanjiru in Nairobi', ('Sofía Ramírez', 'sofia.r'), 'MX'), 'seconds': 150, 'bits': [{'start': 0, 'end': 90}, {'start': 90, 'end': 150}], 'source': {'kind': 'yuhgo', 'countries': ['MX', 'KE'], 'dropCode': 'm4x8wdzk'}},
@@ -247,6 +247,9 @@ class FakeApi:
             ]})
         if path == '/v1/me/notification-settings':
             return body(200, {'ok': True, 'settings': {'reply': True, 'mention': True, 'turn': True, 'stamp': False, 'comments-waiting': True}})
+        if path == '/v1/drops/available':
+            # Drops exist only where a state shows the Drops side itself; everywhere else Discover opens on Glints.
+            return body(200, {'ok': True, 'available': self.setup in ('drops', 'strip-person')})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
         if path == '/v1/me/keep-up':
@@ -623,7 +626,7 @@ CHECK = r"""
     }
   }
   // Nothing may cover the tab bar: the middle of every tab must belong to the tab bar.
-  // Quick hide covers everything on purpose, the tab bar included, and so does an open modal dialog ("Confirm it's you").
+  // Quick hide covers everything on purpose, the tab bar included, and so does an open modal dialog ("Confirm It's You").
   for (const tab of document.querySelector('[data-testid="neutral-screen"], [role="dialog"][aria-modal="true"]') ? [] : document.querySelectorAll('[data-testid="tab-bar"] [role="tab"]')) {
     const q = tab.getBoundingClientRect();
     const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);

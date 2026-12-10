@@ -181,16 +181,26 @@ describe('Keep Ups', () => {
 });
 
 describe('Discover top (owner, 2026-12-08)', () => {
-  it('opens on Drops, says honestly there are none yet, and remembers Glints once chosen', async () => {
-    const { device } = await signedIn((api) => {
+  it('opens on Glints while no drops exist in the country, and Drops still says honestly there are none (owner, 2026-12-10)', async () => {
+    await signedIn((api) => {
       api.keeping = [{ userId: 'usr_m', displayName: 'Maria', username: 'maria.salvador' }];
     });
-    await screen.findByTestId('drops-empty');
-    expect(screen.getByRole('tab', { name: 'Drops, 1 of 2' }).getAttribute('aria-selected')).toBe('true');
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 2' }).getAttribute('aria-selected')).toBe('true'));
+    expect(screen.queryByTestId('drops-empty')).toBeNull();
     expect(screen.getByRole('button', { name: 'Post Your YuhYarn' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Maria’s YuhYarns' })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('side-drops'));
+    await screen.findByTestId('drops-empty');
+    expect(screen.getByText(/YuhHop, YuhPub, YuhGo and G.YuhGo/)).toBeTruthy();
+  });
+
+  it('opens on Drops once drops exist, and remembers Glints once chosen', async () => {
+    const { device } = await signedIn((api) => {
+      api.dropsAvailable = true;
+    });
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Drops, 1 of 2' }).getAttribute('aria-selected')).toBe('true'));
     fireEvent.click(screen.getByTestId('side-glints'));
-    await waitFor(() => expect(screen.queryByTestId('drops-empty')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 2' }).getAttribute('aria-selected')).toBe('true'));
     await waitFor(() => expect(device.prefsMap.get('yuh_prefs') ?? '').toContain('"discoverSide":"glints"'));
   });
 

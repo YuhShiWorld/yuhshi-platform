@@ -94,7 +94,7 @@ export type Item = {
   /** YuhBits (owner, 2026-12-08): the parts of a longer YuhGlint or YuhYarn, as times in its one video; null for one part. */
   bits?: { start: number; end: number }[] | null;
   /** Where it was cut from (YuhCut): the call kind, the countries in it and the drop's code while it is visible. */
-  source?: { kind: 'yuhgo' | 'g-yuhgo' | 'yuhpub' | 'yuhhop'; countries: string[]; dropCode: string | null } | null;
+  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from';
@@ -123,7 +123,8 @@ type StripPerson = { userId: string; displayName: string | null; username: strin
 
 /**
  * Discover (owner, 2026-12-08, YuhShi 2.0): the first button of the bottom bar. At the top, the title with YuhMarket and
- * the search circle, the Drops · Glints switch (opens on Drops, then remembers the last choice) and the YuhYarns strip
+ * the search circle, the Drops · Glints switch (opens on Glints until drops exist in the country, then on Drops and the
+ * last choice) and the YuhYarns strip
  * (Your YuhYarn first, then the people you keep up with). Below them the set plays in a rounded card; on short screens or
  * with very large text the top lies over the video instead, so the video keeps its room. Double tap hides everything,
  * the top included. The set still ends and nothing plays on by itself; while it plays, Discover in the bar becomes
@@ -134,8 +135,27 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   const { w, session, snap, country, prefs, setPrefs } = useApp();
   const { edge } = useSpacing();
   const { height } = useWindowDimensions();
-  const side: Side = prefs.discoverSide ?? 'drops';
-  const chooseSide = useCallback((s: Side) => void setPrefs({ discoverSide: s }), [setPrefs]);
+  // Discover opens on Drops only once drops exist in this country (owner, 2026-12-10); until then on Glints, playing at
+  // once. A side chosen during this visit is kept; the remembered side applies once drops exist.
+  const [dropsHere, setDropsHere] = useState(false);
+  const [picked, setPicked] = useState<Side | null>(null);
+  useEffect(() => {
+    let live = true;
+    void session.api.get<{ available: boolean }>(`/v1/drops/available?country=${country ?? ''}`).then((r) => {
+      if (live) setDropsHere(r.ok && r.data.available === true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [session, country]);
+  const side: Side = picked ?? (dropsHere ? (prefs.discoverSide ?? 'drops') : 'glints');
+  const chooseSide = useCallback(
+    (s: Side) => {
+      setPicked(s);
+      void setPrefs({ discoverSide: s });
+    },
+    [setPrefs],
+  );
   const [place, setPlace] = useState<Place>(EMPTY_PLACE);
   const [pick, setPick] = useState<string | null>(null);
   const [shown, setShown] = useState(true);
@@ -403,7 +423,9 @@ function ViewerEmpty({ side, place, offline, onRetry, onPost, onGlints }: { side
         </View>
         <Text variant="heading.card" color={cinema.ink} align="center">{w.t('discover.dropsEmptyTitle')}</Text>
         <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('discover.dropsEmptyBody')}</Text>
-        <Button label={w.t('discover.watchGlints')} onPress={onGlints} testID="drops-watch-glints" />
+        <View style={{ alignSelf: 'center' }}>
+          <Button label={w.t('discover.watchGlints')} onPress={onGlints} testID="drops-watch-glints" />
+        </View>
       </View>
     );
   }
@@ -2127,7 +2149,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
           />
         ) : null}
-        {live ? <Row icon="edit" title={w.t('edits.editVideoWords')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
+        {live ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
         {v.status === 'posted' && canShareOut() ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
         {live ? <MineSave v={v} /> : null}

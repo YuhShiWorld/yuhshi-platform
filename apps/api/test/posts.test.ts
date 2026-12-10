@@ -142,6 +142,9 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ topic: 'Street Food', hashtags: ['streetfood', 'jollof'] });
     // Rising YuhTopics need several different, established people: never a number, never one person alone.
     expect((await app.inject({ url: '/v1/topics/rising', headers: auth(ama.sessionToken) })).json()).toEqual({ rising: [] });
+    // Drops: none anywhere until YuhDrop is built, so Discover opens on Glints (owner, 2026-12-10); signed-in only.
+    expect((await app.inject({ url: '/v1/drops/available?country=NG', headers: auth(ama.sessionToken) })).json()).toEqual({ available: false });
+    expect((await app.inject({ url: '/v1/drops/available' })).statusCode).toBe(401);
   });
 
   it('posts a Glint only after its frames pass and a person looks at a new account’s first 3 public videos', async () => {
@@ -185,7 +188,7 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(JSON.stringify(await readStream(db, id))).toContain('video.posted');
     const set = await setFor(ana.sessionToken);
     expect(set.items[0].loudness).toMatchObject({ gainDb: 0, music: false });
-    expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: false, end: { words: 'Set finished' } });
+    expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: false, end: { words: 'Set Finished' } });
     expect(set.items).toEqual([expect.objectContaining({ id, title: 'Jollof at home', creator: expect.objectContaining({ username: 'ama.mensah' }), copies: { main: expect.objectContaining({ height: 360 }), small: null } })]);
     const part = await app.inject({ url: `/v1/videos/${id}/file`, headers: { ...auth(ana.sessionToken), range: 'bytes=0-99' } });
     expect(part.statusCode).toBe(206);

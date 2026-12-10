@@ -93,3 +93,11 @@ describe('avatar maker names (owner, 2026-12-10)', () => {
     }
   });
 });
+
+describe('Drops text (owner, 2026-12-10)', () => {
+  it('names every live type a drop can come from, in the owner\'s order, in every language', () => {
+    for (const pack of [en, ar] as Record<string, string>[])
+      // In the owner's order everywhere (2026-12-10): YuhHop, YuhPub, YuhGo, G-YuhGo.
+      expect(pack['discover.dropsEmptyBody']).toMatch(/YuhHop.*YuhPub.*YuhGo.*G-YuhGo/);
+  });
+});

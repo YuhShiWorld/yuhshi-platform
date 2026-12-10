@@ -699,6 +699,15 @@ export function postsModule(ctx: AppContext) {
     // Rising YuhTopics (owner, 2026-12-09): by how many different people chose each one in the window, countries in
     // turn, never a number or a position. Only accounts older than the window count, so new or fake accounts can't
     // push a topic; one person's many videos count once.
+    // Drops in the viewer's country (owner, 2026-12-10): Discover opens on Glints until the first drop exists there,
+    // then on Drops by itself. YuhDrop (recording a YuhGo, G-YuhGo, YuhHop or YuhPub together) comes with the calls, so
+    // until then there are none anywhere; this is where its published drops will be counted.
+    app.get<{ Querystring: { country?: string } }>('/v1/drops/available', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      return reply.send({ available: false });
+    });
+
     app.get('/v1/topics/rising', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
