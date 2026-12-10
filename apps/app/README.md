@@ -404,6 +404,8 @@ Checked in `checks/l20.py` (discover-react-more, discover-mention, discover-post
 | Throwaway accounts used for abuse | Members | New accounts capped each day until 14 days old; age check needed |
 | Ads or gifts used to pressure | Members | No ads in a call; no gifts in these calls; no rankings or leaderboards |
 | Being matched with someone the person did not choose | Members | Choices (who, language, places) are shown and confirmed before every connection (owner, 2026-12-10; PR #140); Practise a Language lists all 122 languages, places all 247, with honest readiness labels |
+| Keep up used to follow someone after a call | Members | Only once both pictures are clear; private, never shown to the other person, no message or call rights from it; a block or report ends it; only what they post to everyone or Keep ups reaches you (owner, 2026-12-10) |
+| Losing track of a call started from ＋ | Members | The whole call runs inside ＋ (choices, finding, call, Next asks the choices again); only when it is over does YuhHop in World open, saying how it ended (owner, 2026-12-10) |
 
 Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-call-ready, now-report, now-phrases, world); tests in `packages/registers/test/now.test.ts` and `apps/api/test/now.test.ts`.
 
