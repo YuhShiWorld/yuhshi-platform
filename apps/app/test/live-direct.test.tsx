@@ -1,7 +1,7 @@
 /**
  * Live direct start (owner, 2026-12-10): Meet someone now in the ＋ Create Live sheet starts finding someone straight
- * away, with no second Start on the YuhNow page. The first time, the YuhNow page is the introduction and its Start goes
- * straight in; the sheet shows the honest state when the age check is needed or YuhNow isn't open in the country.
+ * away, with no second Start on the YuhHop page. The first time, the YuhHop page is the introduction and its Start goes
+ * straight in; the sheet shows the honest state when the age check is needed or YuhHop isn't open in the country.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -57,7 +57,7 @@ describe('Live direct start', () => {
     expect(screen.queryByTestId('now-finding')).toBeNull();
   });
 
-  it('says on the sheet when YuhNow is not open in the country, with no way into a page that cannot start', async () => {
+  it('says on the sheet when YuhHop is not open in the country, with no way into a page that cannot start', async () => {
     const { api } = await openLive({ nowOpen: false, prefs: { nowIntroSeen: true } });
     await screen.findByTestId('create-live-now-closed-note');
     const button = screen.getByTestId('create-live-now-closed');

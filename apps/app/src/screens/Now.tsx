@@ -1,5 +1,5 @@
 /**
- * YuhNow (owner, 2026-12-09; registers/now.v1.json): instant 1:1 video with someone in another country who also
+ * YuhHop (owner, 2026-12-09; registers/now.v1.json): instant 1:1 video with someone in another country who also
  * tapped it. Setup (who you'd like to meet), Finding someone, the call and Report. The call goes only through YuhShi's
  * relay, so nobody sees the other's internet address; both pictures stay softened until both tap Ready; Next, Report
  * and Block are always one tap away; nothing is recorded, except the last seconds of the other picture when you Report.

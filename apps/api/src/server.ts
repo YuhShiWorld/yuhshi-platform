@@ -47,7 +47,7 @@ export interface YuhshiJobs {
   /** Earlier versions of words past 30 days are deleted (daily; edits register). */
   sweepVersions(): Promise<{ removed: number }>;
   sweepNotifications(): Promise<{ removed: number }>;
-  /** YuhNow evidence past its keeping time is deleted unless a case holds it (daily). */
+  /** YuhHop evidence past its keeping time is deleted unless a case holds it (daily). */
   sweepNowEvidence(): Promise<{ removed: number }>;
   /** YuhYarns past 24 hours deleted for people with the archive switched off (hourly). */
   sweepYarns(): Promise<{ removed: number }>;

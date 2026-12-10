@@ -108,7 +108,7 @@ export interface FakeApi {
   exchanges: unknown[];
   keeping: Array<{ userId: string; displayName: string | null; username: string | null }>;
   withYou: number | null;
-  /** YuhNow: open in the person's country (preview builds report it open). */
+  /** YuhHop: open in the person's country (preview builds report it open). */
   nowOpen: boolean;
 }
 

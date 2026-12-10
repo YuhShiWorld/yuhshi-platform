@@ -1,7 +1,7 @@
 /**
  * World (owner, 2026-12-08, YuhShi 2.0; replaces Home): top to bottom, a greeting, Your YuhShi Exchanges, YuhPassport
  * (private, never ranked), the 195 country pages, missions (no streaks) and the Language Bridge, each one tap from its
- * own screen; YuhNow (instant 1:1 video, owner 2026-12-09) sits above the exchanges. Only real things are shown: an empty part says what comes next instead of inventing content, and
+ * own screen; YuhHop (instant 1:1 video, owner 2026-12-09) sits above the exchanges. Only real things are shown: an empty part says what comes next instead of inventing content, and
  * nothing is ranked or counted for others. The people you keep up with live in Keep Ups.
  */
 import { useEffect, useState } from 'react';
@@ -59,7 +59,7 @@ export function World({ nav }: { nav: Navigate }) {
         <Text variant="body.secondary" tone="secondary">{w.t('app.tagline')}</Text>
       </View>
 
-      {/* YuhNow (owner, 2026-12-09): instant 1:1 video with someone in another country; free on every plan. */}
+      {/* YuhHop (owner, 2026-12-09): instant 1:1 video with someone in another country; free on every plan. */}
       <View
         style={[{ marginHorizontal: edge, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, ...hero }, cardLift(colors.elevation.card)]}
         {...({ dataSet: { part: 'card' } } as object)}
