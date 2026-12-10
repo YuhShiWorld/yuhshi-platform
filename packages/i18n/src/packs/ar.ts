@@ -848,7 +848,7 @@ export const ar: Pack = {
   "video.rail.keeping": "تتابع",
   "video.rail.more": "المزيد",
   "gifts.title": "YuhGifts",
-  "gifts.intro": "أرسل هدية إلى {name} حين يعني لك الفيديو شيئًا. يحصل على 85% من قيمتها.",
+  "gifts.intro": "أرسل هدية إلى {name} حين يعني لك الفيديو شيئًا.",
   "gifts.notOpen": "الإهداء غير متاح بعد. يُفتح بلدًا بعد بلد بعد تأكيد القانون فيه. يمكنك مشاهدة الهدايا الآن.",
   "video.rail.gift": "YuhGifts",
   "video.watchMine": "شاهده مع مجاميعك",
