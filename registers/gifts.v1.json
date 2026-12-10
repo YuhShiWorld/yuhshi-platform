@@ -12,6 +12,7 @@
   "rules": {
     "giftValue": "web price in the buyer's price band and currency, before tax",
     "inAppPrice": "gift value / (1 - store fee); recipient's 85% unchanged",
+    "shareShownTo": "receiver only (owner, 2026-12-10: \"Sender is not supposed to have that message, only the receiver\"): the sender sees the gift and its price, never what the receiver gets",
     "paymentCostCeiling": 0.09,
     "minimumPayment": "worked out from each method's fees in registers/connectors.v1.json (the dearest partner for the method): the smallest step in minimumPaymentStepsUsd where percent x amount + fixed fee stays within paymentCostCeiling, never below the first step",
     "minimumPaymentStepsUsd": [
