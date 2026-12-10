@@ -81,6 +81,9 @@ export function giftPrice(g: Gift, country: string | null, lang: string, free: s
   return formatMoney(p.minor, p.currency, lang as never);
 }
 
+/** Keeps a Latin name or a price in its own direction inside right-to-left words (Unicode isolates). */
+const isolate = (t: string) => `\u2068${t}\u2069`;
+
 /**
  * Send, pinned under the gifts (owner, 2026-12-10: "Build … Send button too"): "Send <gift> · <price>", once a gift
  * is chosen. Until Giving opens in the person's country (a lawyer-confirmed switch) and the Gift Shop is built, Send
@@ -97,7 +100,7 @@ export function GiftSendBar({ picked }: { picked: Gift | null }) {
       <Button
         fullWidth
         icon="rail-gift"
-        label={w.t('gifts.send', { gift: picked.name, price: giftPrice(picked, country, w.lang, w.t('gifts.free')) })}
+        label={w.t('gifts.send', { gift: isolate(picked.name), price: isolate(giftPrice(picked, country, w.lang, w.t('gifts.free'))) })}
         onPress={() => setNote(open ? w.t('gifts.shopSoon') : w.t('gifts.sendNotOpen', { country: country ? w.country(country) : w.t('gifts.yourCountry') }))}
         testID="gift-send"
       />
