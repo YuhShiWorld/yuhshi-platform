@@ -226,7 +226,7 @@ class FakeApi:
             call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'theyReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'ended': None, 'makesOffer': True}
             if path == '/v1/now':
                 plus = st != 'now-free'
-                return body(200, {'ok': True, 'open': True, 'preview': True, 'ageChecked': st != 'now-age', 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': True, 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st in ('now-report', 'now-phrases') else None})
+                return body(200, {'ok': True, 'open': st != 'create-live-now-closed', 'preview': True, 'ageChecked': st not in ('now-age', 'create-live-now-age'), 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': True, 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st in ('now-report', 'now-phrases') else None})
             if path == '/v1/now/queue':
                 return body(200, {'ok': True, 'state': 'waiting', 'wants': 'anyone', 'checkAgainMs': 1000, 'sayAfterSeconds': 3})
             if path == '/v1/now/call':
@@ -478,6 +478,9 @@ STATES = [
     ('create-live-offline', '/discover', True, 'create-live-offline'),
     ('create-live-people', '/discover', True, 'create-live-people'),
     ('create-live-now', '/discover', True, 'create-live-now'),
+    ('create-live-now-direct', '/discover', True, 'create-live-now-direct'),
+    ('create-live-now-age', '/discover', True, 'create-live-now-age'),
+    ('create-live-now-closed', '/discover', True, 'create-live-now-closed'),
     ('create-live-pub', '/discover', True, 'create-live-pub'),
     ('create-upload', '/discover', True, 'create-upload'),
     ('create-upload-multi', '/discover', True, 'create-upload-multi'),
@@ -700,7 +703,8 @@ def run():
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':
                     side = 'drops' if setup in ('drops', 'strip-person') else 'glints'
-                    page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}' }}));")
+                    seen = ', nowIntroSeen: true' if setup == 'create-live-now-direct' else ''
+                    page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}'{seen} }}));")
                 else:
                     page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ discoverSide: 'glints' }));")
                 if setup == 'seed':
@@ -1027,6 +1031,15 @@ def run():
                         page.get_by_test_id('create-live-way').get_by_role('radio').nth(0).click()
                         page.get_by_test_id('create-live-now').scroll_into_view_if_needed()
                         page.wait_for_timeout(400)
+                    if setup == 'create-live-now-direct':
+                        # Live direct start (owner, 2026-12-10): one tap lands on finding someone, no second Start.
+                        page.get_by_test_id('create-live-now').click()
+                        page.get_by_test_id('now-finding').wait_for()
+                        page.wait_for_timeout(400)
+                    if setup in ('create-live-now-age', 'create-live-now-closed'):
+                        page.get_by_test_id(setup + '-note').wait_for()
+                        page.get_by_test_id(setup + '-note').scroll_into_view_if_needed()
+                        page.wait_for_timeout(300)
                     if setup == 'create-live-people':
                         page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
                         page.get_by_test_id('create-live-people').click()

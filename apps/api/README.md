@@ -252,3 +252,4 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Paid matching against someone's wishes | Members | Both sides' preferences checked on every match; a locked preference falls back to Anyone |
 | Launch before safety is ready | Everyone | Live servers refuse matching in a country until every launch-bar item is true and the country is listed |
 | Evidence kept too long | Reported members | 90 days, then deleted by the daily job unless a decision still needs it |
+| One-tap start skipping the safety introduction (Live direct start, 2026-12-10) | New members | The YuhNow page with the safety points and choices is shown in full the first time; one tap starts matching only after that, and the server still checks age, country, limits and both sides' choices on every match |

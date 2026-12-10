@@ -1853,6 +1853,7 @@ export const en = {
   "now.subtitlesLater": "Tap a phrase to hear it. Live translated subtitles come with the Language Bridge.",
   "now.callWith": "Video call with {name}",
   "now.hdWithPlus": "HD at {height}p on Wi-Fi comes with YuhPass Plus.",
+  "create.live.nowClosed": "Not open in your country yet",
   "create.live.nowHint": "YuhNow: instant video with someone new in another country. Free.",
   "create.live.now": "Now",
   "create.live.nowSafety": "Pictures stay softened until you both tap Ready. Next, Report and Block are one tap away.",
