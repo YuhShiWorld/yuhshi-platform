@@ -1203,35 +1203,16 @@ function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDo
   );
 }
 
-/** A sheet from the bottom over the stage: the page's own colours, rounded top, a Close button, scrolls when long. */
+/**
+ * A sheet over the stage: the shared Sheet inside the viewer, so the video stays in view; a panel at the side on wide
+ * screens. It swipes on touch devices and shows Close only where swiping isn't possible (owner, 2026-12-10).
+ */
 function BottomSheet({ title, onClose, children, testID }: { title: string; onClose: () => void; children: ReactNode; testID?: string }) {
-  const cinema = useCinema();
-  const { w } = useApp();
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
-  const wide = width >= 1024;
-  const small = width < 300 || height < 480;
-  const { edge } = useSpacing();
+  const { width } = useWindowDimensions();
   return (
-    <View style={fill} testID={testID}>
-      <View onTouchEnd={onClose} style={[fill, { backgroundColor: cinema.veil }]} />
-      {/* Wide screens: a panel at the side, so the video stays in view beside the comments or details. */}
-      <View accessibilityViewIsModal style={wide ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: SIDE_PANEL, borderTopStartRadius: parts.cinema.sheetRadius, borderBottomStartRadius: parts.cinema.sheetRadius, backgroundColor: colors.background.card } : { position: 'absolute', start: 0, end: 0, bottom: 0, maxHeight: small ? '100%' : '86%', borderTopLeftRadius: parts.cinema.sheetRadius, borderTopRightRadius: parts.cinema.sheetRadius, backgroundColor: colors.background.card, paddingBottom: insets.bottom }}>
-        <View style={{ alignItems: 'center', paddingTop: space.sm }}>
-          <View style={{ width: space.xxxl + space.sm, height: space.xs + 1, borderRadius: radius.full, backgroundColor: colors.border.default }} />
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm }}>
-          <Text variant="heading.card" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} accessibilityRole="header">{title}</Text>
-          {small ? (
-            <GlassButton icon="close" solid size={touchTarget.min} accessibilityLabel={w.t('common.close')} onPress={onClose} testID="sheet-close" />
-          ) : (
-            <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onClose} testID="sheet-close" />
-          )}
-        </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.lg, gap: space.md }}>{children}</ScrollView>
-      </View>
-    </View>
+    <AppSheet open layer="overlay" side={width >= 1024} sideWidth={SIDE_PANEL} title={title} onClose={onClose} testID={testID}>
+      {children}
+    </AppSheet>
   );
 }
 

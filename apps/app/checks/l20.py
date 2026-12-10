@@ -688,7 +688,8 @@ def run():
         for width, scheme, lang, zoom in combos:
             for name, path, signed, setup in states:
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
-                ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
+                # Phones and tablets are touch devices (sheets swipe, no Close); 1280 px is a computer with a mouse (Close shows).
+                ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
                 page = ctx.new_page()
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)

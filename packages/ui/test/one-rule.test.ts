@@ -124,4 +124,11 @@ describe('one control shape', () => {
       }
     }
   });
+
+  it('every sheet is the shared Sheet: none draws its own Close, handle or sheet corners (owner, 2026-12-10)', () => {
+    const own = [...files('apps/app/src', /\.tsx$/), ...files('apps/console', /\.tsx$/), ...files('apps/site', /\.tsx$/), ...files('packages/ui/src', /\.tsx$/)]
+      .filter((f) => !f.endsWith(join('components', 'Sheet.tsx')))
+      .filter((f) => /sheet-close|parts\.sheet\.(handle|radius)|parts\.cinema\.sheetRadius/.test(read(f)));
+    expect(own).toEqual([]);
+  });
 });
