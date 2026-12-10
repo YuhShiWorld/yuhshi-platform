@@ -240,7 +240,7 @@
  "playback": {
   "startsWithSound": true,
   "what": "Owner, 2026-12-10: \"It should start with sound and this should be applicable through out the entire YuhShi ecosystem except otherwise.\" Every video a person watches starts with its sound: Watch and its sets, videos in exchanges, lists and profiles, saved videos, the caption editor and the other person in a Now call. The phone apps always can. A web browser may refuse sound until the person has tapped, clicked or pressed a key once on that visit: then the video plays muted with a 'Tap for sound' chip (or the player's own sound button), and the first tap or key anywhere gives it its sound back. Even volume still turns loud videos down.",
-  "web": "apps/app/src/sound-first.ts: soundAllowed, allowSound, onSoundAllowed",
+  "web": "apps/app/src/sound-first.ts: soundAllowed, allowSound, onSoundAllowed, onSoundRefused (the browser's own refusal, so a video still loading on a slow connection is never muted)",
   "exceptions": [
    {
     "where": "staff console review queue (apps/console VideosView)",

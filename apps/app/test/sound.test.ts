@@ -83,4 +83,35 @@ describe('sound on the web', () => {
       delete (navigator as unknown as { userActivation?: unknown }).userActivation;
     }
   });
+
+  it("mutes only on the browser's own refusal, keeps it out of the error log, and nothing else", async () => {
+    const m = await import('../src/sound-first');
+    const refusal = (name: string) => Object.assign(new Event('unhandledrejection', { cancelable: true }), { reason: { name } });
+    const muteMe = vi.fn();
+    const gone = vi.fn();
+    m.onSoundRefused(muteMe);
+    m.onSoundRefused(gone)();
+    // Something else going wrong (or a video still loading) is not a refusal of sound.
+    const other = refusal('TypeError');
+    window.dispatchEvent(other);
+    expect(other.defaultPrevented).toBe(false);
+    expect(muteMe).not.toHaveBeenCalled();
+    const refused = refusal('NotAllowedError');
+    window.dispatchEvent(refused);
+    expect(refused.defaultPrevented).toBe(true);
+    expect(muteMe).toHaveBeenCalledTimes(1);
+    expect(gone).not.toHaveBeenCalled();
+    // The refusal holds for the whole visit: a video that starts later is told at once.
+    const later = vi.fn();
+    m.onSoundRefused(later);
+    expect(later).toHaveBeenCalledTimes(1);
+    // After the first tap, nothing is refused any more.
+    m.allowSound();
+    const afterTap = vi.fn();
+    m.onSoundRefused(afterTap);
+    const again = refusal('NotAllowedError');
+    window.dispatchEvent(again);
+    expect(afterTap).not.toHaveBeenCalled();
+    expect(again.defaultPrevented).toBe(false);
+  });
 });

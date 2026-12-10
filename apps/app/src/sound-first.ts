@@ -9,6 +9,9 @@ import { Platform } from 'react-native';
  */
 let allowed = Platform.OS !== 'web';
 const waiting = new Set<() => void>();
+// The browser refused a video's sound in this visit (before the first tap), and who is waiting to hear about it.
+let refused = false;
+const refusals = new Set<() => void>();
 
 type Nav = Navigator & { userActivation?: { hasBeenActive?: boolean }; getAutoplayPolicy?: (type: string) => string };
 
@@ -27,6 +30,8 @@ export function soundAllowed(): boolean {
 /** The person tapped, clicked or pressed a key: sound is allowed from now on, and muted videos get it back. */
 export function allowSound(): void {
   allowed = true;
+  refused = false;
+  refusals.clear();
   const fns = [...waiting];
   waiting.clear();
   for (const fn of fns) fn();
@@ -44,8 +49,30 @@ export function onSoundAllowed(fn: () => void): () => void {
   };
 }
 
-/** Milliseconds to wait before deciding that the browser refused to play with sound. */
-export const REFUSED_AFTER_MS = 700;
+/**
+ * Runs `fn` once when the browser refuses to play a video with sound (at once if it already has in this visit, as the
+ * refusal holds for the whole page); never once sound is allowed. Returns a function that cancels it. A video that is
+ * still loading is not refused, so a slow connection never mutes it.
+ */
+export function onSoundRefused(fn: () => void): () => void {
+  if (soundAllowed()) return () => undefined;
+  if (refused) {
+    fn();
+    return () => undefined;
+  }
+  refusals.add(fn);
+  return () => {
+    refusals.delete(fn);
+  };
+}
+
+function refuse(): void {
+  if (allowed) return;
+  refused = true;
+  const fns = [...refusals];
+  refusals.clear();
+  for (const fn of fns) fn();
+}
 
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
   // A click (a tap or a mouse) or a key is the person's own act. Muted videos get their sound back just after it, so
@@ -57,4 +84,12 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
     setTimeout(allowSound, 0);
   };
   for (const type of types) window.addEventListener(type, first, true);
+  // A browser that refuses sound rejects the video's play() with NotAllowedError, which the player itself doesn't catch.
+  // That refusal is expected (the video then plays muted with "Tap for sound"), so it isn't reported as an error.
+  window.addEventListener('unhandledrejection', (e) => {
+    const reason = (e as PromiseRejectionEvent).reason as { name?: string } | undefined;
+    if (allowed || reason?.name !== 'NotAllowedError') return;
+    e.preventDefault();
+    refuse();
+  });
 }

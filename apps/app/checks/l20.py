@@ -480,6 +480,8 @@ STATES = [
     ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
     ('discover-circle', '/discover', True, 'video-circle'),
+    # Sound first (owner, 2026-12-10): a browser that refuses sound before the first tap plays muted with "Tap for sound".
+    ('discover-sound-blocked', '/discover', True, 'video-sound-blocked'),
     # Player tap, hold and More (owner, 2026-12-10): symbols only, the circle on every phone, More answering in place.
     ('discover-tap-paused', '/discover', True, 'video-tap-paused'),
     ('discover-tap-pulse', '/discover', True, 'video-tap-pulse'),
@@ -702,7 +704,9 @@ def run():
     report = []
     with sync_playwright() as p:
         # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
-        browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
+        # Videos start with sound (owner, 2026-12-10): the states show a browser that allows it, as most do after the
+        # first tap; the refusal before that tap ("Tap for sound") is its own state, 'video-sound-blocked'.
+        browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
         combos = []
         for width in (360, 390, 768, 1280):
             for scheme in ('light', 'dark'):
@@ -755,6 +759,15 @@ def run():
                     page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));")
                 if setup == 'create-low-space':
                     page.add_init_script("navigator.storage.estimate = () => Promise.resolve({ quota: 30000000, usage: 0 });")
+                if setup == 'video-sound-blocked':
+                    # What a browser does before the person's first tap: play() with sound is refused, muted play() is not.
+                    page.add_init_script("""(() => {
+                      const play = HTMLMediaElement.prototype.play;
+                      HTMLMediaElement.prototype.play = function () {
+                        if (!this.muted && !navigator.userActivation.hasBeenActive) return Promise.reject(new DOMException('sound refused', 'NotAllowedError'));
+                        return play.call(this);
+                      };
+                    })();""")
                 if (setup or '').startswith('now'):
                     page.route('**/demo-video.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
                 page.goto(base + path)
@@ -1254,6 +1267,9 @@ def run():
                 if setup == 'video-react-more':
                     page.get_by_test_id('react-more').click()
                     page.get_by_test_id('react-group-creator').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'video-sound-blocked':
+                    page.get_by_test_id('viewer-tap-sound').wait_for()
                     page.wait_for_timeout(300)
                 if setup in ('video-controls', 'video-locked'):
                     page.get_by_test_id('video-more').click()

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvenVolume, type Level } from '../even-volume';
-import { allowSound, onSoundAllowed, REFUSED_AFTER_MS, soundAllowed } from '../sound-first';
+import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sound-first';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
@@ -1448,8 +1448,7 @@ function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudnes
     // A browser may refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound", and
     // gets its sound back at the first tap or key anywhere.
     let cancel = () => undefined as void;
-    const t = setTimeout(() => {
-      if (player.playing) return;
+    const stop = onSoundRefused(() => {
       player.muted = true;
       player.play();
       onBlocked?.();
@@ -1458,9 +1457,9 @@ function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudnes
         player.play();
         onSound?.();
       });
-    }, REFUSED_AFTER_MS);
+    });
     return () => {
-      clearTimeout(t);
+      stop();
       cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
