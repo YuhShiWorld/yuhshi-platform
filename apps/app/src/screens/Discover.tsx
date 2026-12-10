@@ -861,7 +861,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
             {/* The rail on the side of the holding hand; captions and the details share the other side, low down. */}
             <View pointerEvents="box-none" style={{ flexDirection: railFirst ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: cramped ? space.xs : space.md, paddingHorizontal: edge, flexShrink: 1, minHeight: 0 }}>
-              <ScrollView style={[{ flex: 1 }, { minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
+              {/* The reaction seal sits just above the captions and the name, so it never covers them (owner, 2026-12-10). */}
+              <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0 }}>
+              <ReactionSeal cue={seal} above compact={cramped} />
+              <ScrollView style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -888,6 +891,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                 {!item.title && item.description ? <MentionText variant="body.secondary" color={cinema.ink} text={item.description} links={item.links} testID="video-description" /> : null}
               </View>
               </ScrollView>
+              </View>
               {railBox}
             </View>
             <Progress handle={handle} time={playing.time} length={playing.length} share={share} bits={bits} />
@@ -982,7 +986,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           }}
         />
       ) : null}
-      <ReactionSeal cue={seal} />
       {prefs.gestureGuideSeen ? null : <GestureGuide onDone={() => setPrefs({ gestureGuideSeen: true })} />}
 
       {sheet === 'react' ? (

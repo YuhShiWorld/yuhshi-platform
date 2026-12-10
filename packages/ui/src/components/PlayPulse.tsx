@@ -190,7 +190,7 @@ export type SealCue = { key: number; icon: IconName; word: string };
  * faces and apart from the play/pause disc. Private to the person who reacted. Gone in about 1.4 s; with reduced
  * motion it shows still, then goes. The caller announces it to screen readers.
  */
-export function ReactionSeal({ cue }: { cue: SealCue | null }) {
+export function ReactionSeal({ cue, above = false, compact = false }: { cue: SealCue | null; /** Sits just above the box it is placed in (the captions and name), instead of a share of the stage. */ above?: boolean; /** Small screens, browser zoom, very large text. */ compact?: boolean }) {
   const S = parts.reactionSeal;
   const reduced = useReducedMotion();
   const [shown, setShown] = useState<SealCue | null>(null);
@@ -224,17 +224,17 @@ export function ReactionSeal({ cue }: { cue: SealCue | null }) {
   return (
     <View
       pointerEvents="none"
-      style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+      style={above ? { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: space.sm, alignItems: 'center' } : { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
       testID="reaction-seal"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {/* A share of the video's height from the bottom (positions, unlike padding, are measured against the height). */}
-      <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%`, alignItems: 'center', gap: space.xs, opacity: fade, transform: [{ scale }] }}>
-        <View style={{ width: S.box, height: S.box, alignItems: 'center', justifyContent: 'center' }}>
-          <OrbitRing size={S.box} progress={trace} width={S.ring} />
-          <Disc size={S.disc}>
-            <Icon name={shown.icon} size={S.glyph} color={neutral.white} />
+      <Animated.View style={[{ alignItems: 'center', gap: space.xs, opacity: fade, transform: [{ scale }] }, above ? null : { position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%` }]}>
+        <View style={{ width: compact ? S.compactBox : S.box, height: compact ? S.compactBox : S.box, alignItems: 'center', justifyContent: 'center' }}>
+          <OrbitRing size={compact ? S.compactBox : S.box} progress={trace} width={S.ring} />
+          <Disc size={compact ? S.compactDisc : S.disc}>
+            <Icon name={shown.icon} size={compact ? S.compactGlyph : S.glyph} color={neutral.white} />
           </Disc>
         </View>
         <View style={{ paddingHorizontal: parts.chip.paddingInline, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glass, borderWidth: 1, borderColor: cinemaDark.glassBorder }}>
