@@ -157,6 +157,10 @@
   {
    "id": "gender-matching",
    "rule": "Gender-based matching in YuhNow is in YuhPass Plus; both sides must agree, so nobody is reached against their own preference; women-only matching is free for women on every plan; people describe their own gender (woman, man, non-binary, self-described, prefer not to say), never shown publicly or searchable; a preference, not a promise. Switched off in every country until counsel clears equal-treatment and consumer rules there. The one exception to no pay-to-connect. Owner, 2026-12-09. Register: registers/now.v1.json gender. Test: packages/registers/test/now.test.ts."
+  },
+  {
+   "id": "sheets",
+   "rule": "Every sheet in every YuhShi app and site is the shared Sheet (@yuhshi/ui). On touch devices it swipes: drag the handle, the title row or content already at the top; two stops (half and full) for tall sheets; a drag down past about a quarter, or a flick, closes. Close is drawn only where swiping isn't possible: a mouse or trackpad as the main pointer, a TV, or keyboard use. A screen reader always has a Close it can reach (not drawn), the escape gesture and Android Back; the handle is announced \"Drag to resize or close\" with expand, shrink and close actions. A tap outside, Back and Esc always close. Reduced motion moves it at once. Owner, 2026-12-10. Tests: packages/ui/test/sheet.test.tsx, packages/ui/test/one-rule.test.ts."
   }
  ]
 }
