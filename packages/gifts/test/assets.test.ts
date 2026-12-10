@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(join(root, p));
 describe('gift assets', () => {
   it('every committed picture matches the approved set byte for byte', () => {
     const manifest = read('assets/manifest-art.sha256').toString().trim().split('\n').map((l) => l.split(/\s+/));
-    expect(manifest).toHaveLength(114);
+    expect(manifest).toHaveLength(138);
     for (const [hash, file] of manifest) {
       expect(createHash('sha256').update(read(`assets/art/${file}`)).digest('hex'), file).toBe(hash);
     }

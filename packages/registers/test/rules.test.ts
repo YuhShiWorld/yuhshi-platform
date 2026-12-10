@@ -558,9 +558,25 @@ describe('gifts register (L25)', () => {
     expect(gift('wingspark').giftValueUsd).toBe(0.1);
     expect(() => gift('crown')).toThrow();
     const cols = giftsByCollection();
-    expect(cols.map((c) => c.id)).toEqual(['free', 'sparks', 'human-connection', 'color-fusion', 'momentum', 'rare-worlds']);
+    expect(cols.map((c) => c.id)).toEqual(['free', 'sparks', 'treasures', 'human-connection', 'color-fusion', 'momentum', 'rare-worlds']);
     expect(cols.flatMap((c) => c.gifts)).toHaveLength(giving.gifts.length);
-    expect(giving.gifts).toHaveLength(19);
+    expect(giving.gifts).toHaveLength(23);
+    expect(giftsByCollection().find((c) => c.id === 'treasures')!.gifts.map((g) => g.name)).toEqual(['Stargleam', 'Heartglow', 'Wingmedal', 'Gemspire']);
+  });
+
+  it('one 1-2-5 price ladder (owner, 2026-12-08): each collection four steps, one step above the previous', async () => {
+    const { giftsByCollection, giving } = await import('../src/gifts');
+    const ladder = (giving as unknown as { priceLadder: { stepsUsd: number[] } }).priceLadder.stepsUsd;
+    expect(ladder).toEqual([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100]);
+    const prices = Object.fromEntries(giftsByCollection().filter((c) => c.id !== 'free').map((c) => [c.id, c.gifts.map((g) => g.giftValueUsd)]));
+    expect(prices).toEqual({
+      sparks: [0.1, 0.2, 0.5, 1],
+      treasures: [0.2, 0.5, 1, 2],
+      'human-connection': [0.5, 1, 2, 5],
+      'color-fusion': [1, 2, 5, 10],
+      momentum: [2, 5, 10, 20],
+      'rare-worlds': [50, 100],
+    });
   });
 });
 

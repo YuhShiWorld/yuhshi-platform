@@ -69,6 +69,6 @@ describe('fixed words and internal names', () => {
 describe('gift names are reserved (L25)', () => {
   it('no one can take a gift name or a Giving word as a username', async () => {
     const { isReservedUsername } = await import('../src/usernames');
-    for (const n of ['wingspark', 'wingalaxy', 'kinstellation', 'thanks', 'giftshop', 'giving']) expect(isReservedUsername(n), n).toBe(true);
+    for (const n of ['wingspark', 'wingalaxy', 'kinstellation', 'stargleam', 'gemspire', 'thanks', 'giftshop', 'giving']) expect(isReservedUsername(n), n).toBe(true);
   });
 });
