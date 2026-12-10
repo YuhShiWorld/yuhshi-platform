@@ -200,7 +200,8 @@ export function AvatarMaker({ nav }: { nav: Navigate }) {
           <Block>
             <View accessibilityRole="radiogroup" accessibilityLabel={w.t(`avatar.part.${k}` as WordKey)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: parts.tile.gap }}>
               {(avatars.parts[k].options as readonly string[]).map((o) => {
-                const label = w.t(`avatar.option.${o}` as WordKey);
+                // Ring options have their own names, so the flat orbit ring is never read as the colour Blue (owner, 2026-12-10).
+                const label = w.t((k === 'ring' && o !== 'none' ? `avatar.option.ring.${o}` : `avatar.option.${o}`) as WordKey);
                 const selected = spec[k] === o;
                 const swatch = k === 'head' ? colours[o] : null;
                 return (
