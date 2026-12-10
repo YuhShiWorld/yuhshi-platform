@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 1868,
+ "words": 1873,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 1868
+   "failures": 1873
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 1868
+   "failures": 1873
   },
   {
    "id": 8,
@@ -268,6 +268,16 @@
   "7 country.search: no record of two passes for this text",
   "6 country.noResults: no back-translation record for this text",
   "7 country.noResults: no record of two passes for this text",
+  "6 country.notOpenYet: no back-translation record for this text",
+  "7 country.notOpenYet: no record of two passes for this text",
+  "6 country.unavailableByLaw: no back-translation record for this text",
+  "7 country.unavailableByLaw: no record of two passes for this text",
+  "6 language.search: no back-translation record for this text",
+  "7 language.search: no record of two passes for this text",
+  "6 language.noResults: no back-translation record for this text",
+  "7 language.noResults: no record of two passes for this text",
+  "6 language.comingSoon: no back-translation record for this text",
+  "7 language.comingSoon: no record of two passes for this text",
   "6 display.theme: no back-translation record for this text",
   "7 display.theme: no record of two passes for this text",
   "6 display.themeSystem: no back-translation record for this text",

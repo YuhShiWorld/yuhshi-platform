@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { borderWidth, control, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -6,6 +6,7 @@ import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Icon } from './Icon';
 import { Segmented } from './Segmented';
+import { TextField } from './TextField';
 
 export interface ChoiceOption<T extends string> {
   value: T;
@@ -13,6 +14,15 @@ export interface ChoiceOption<T extends string> {
   hint?: string;
   /** Language chooser: the option's own language, so screen readers say it correctly. */
   lang?: string;
+  /**
+   * Honest readiness, shown on the row and never by hiding it (owner, 2026-12-10: "All 122 languages and 247 countries
+   * and territories should be listed where applicable even if not yet built"), such as "Not open yet" or "Coming soon".
+   */
+  status?: string;
+  /** Listed but not chooseable yet (an app language still in translation testing); its status says why. */
+  disabled?: boolean;
+  /** Other words the search finds it by (a code, an English name). */
+  keywords?: string;
 }
 
 export interface ChoiceProps<T extends string> {
@@ -30,6 +40,28 @@ export interface ChoiceProps<T extends string> {
    * down (owner, 2026-12-10); `layout="menu"` asks for the drop-down at any length, `layout="full"` keeps every row shown.
    */
   layout?: 'auto' | 'list' | 'menu' | 'full';
+  /**
+   * The search box of a long drop-down (more than 20 options, `parts.choice.searchFrom`): its label, and the words when
+   * nothing matches. Every list of places or languages passes it.
+   */
+  search?: { label: string; empty: (query: string) => string };
+}
+
+/** Folds case and accents so "cote" finds "Côte d'Ivoire" and "turkiye" finds "Türkiye". */
+export function foldForSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+}
+
+/** The options a search finds: by name, code or other words, in list order. */
+export function searchChoices<O extends { value: string; label: string; keywords?: string }>(options: ReadonlyArray<O>, query: string): O[] {
+  const q = foldForSearch(query.trim());
+  if (!q) return [...options];
+  return options.filter((o) => foldForSearch(`${o.label} ${o.keywords ?? ''}`).includes(q) || o.value.toLowerCase() === q);
+}
+
+/** Whether a drop-down opens with a search box: more than 20 options. */
+export function choiceHasSearch(count: number): boolean {
+  return count >= parts.choice.searchFrom;
 }
 
 /** Whether a choice shows as one tab-style row: 2 to 4 options with short names. */
@@ -45,11 +77,14 @@ export function choiceIsSegmented(options: ReadonlyArray<{ label: string; lang?:
 }
 
 /** One choice from a short list (radio group): words and a tick, never colour alone. */
-export function Choice<T extends string>({ label, options, value, onChange, testID, flush = false, layout = 'auto' }: ChoiceProps<T>) {
-  const { colors } = useTheme();
+export function Choice<T extends string>({ label, options, value, onChange, testID, flush = false, layout = 'auto', search }: ChoiceProps<T>) {
+  const { colors, rtl } = useTheme();
   const { rowInline } = useSpacing();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const menu = choiceIsMenu(options, layout);
+  const searching = menu && open && !!search && choiceHasSearch(options.length);
+  const shown = useMemo(() => (searching ? searchChoices(options, query) : options), [searching, options, query]);
   if (menu && !open) {
     // Closed: one field with the current choice and a chevron; tapping it opens the list in place.
     const chosen = options.find((o) => o.value === value);
@@ -75,7 +110,7 @@ export function Choice<T extends string>({ label, options, value, onChange, test
           })}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="body.primary" {...(chosen?.lang ? { lang: chosen.lang } : {})}>{chosen?.label ?? label}</Text>
+            <Text variant="body.primary" numberOfLines={2} {...(chosen?.lang ? { lang: chosen.lang } : {})}>{chosen?.label ?? label}</Text>
             {chosen?.hint ? <Text variant="body.secondary" tone="secondary">{chosen.hint}</Text> : null}
           </View>
           <Icon name="expand" size={iconSize.md} color={colors.text.secondary} />
@@ -85,7 +120,10 @@ export function Choice<T extends string>({ label, options, value, onChange, test
   }
   const pick = (v: T) => {
     onChange(v);
-    if (menu) setOpen(false);
+    if (menu) {
+      setOpen(false);
+      setQuery('');
+    }
   };
   if (!menu && choiceIsSegmented(options, layout)) {
     return (
@@ -95,17 +133,30 @@ export function Choice<T extends string>({ label, options, value, onChange, test
     );
   }
   return (
+    <View>
+      {searching ? (
+        <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.xs }}>
+          <TextField label={search.label} value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" autoFocus testID={testID ? `${testID}-search` : undefined} />
+        </View>
+      ) : null}
+      {searching && !shown.length ? (
+        <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.sm }}>
+          <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={testID ? `${testID}-none` : undefined}>{search.empty(query.trim())}</Text>
+        </View>
+      ) : null}
     <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID}>
-      {options.map((o) => {
+      {shown.map((o) => {
         const on = o.value === value;
+        const said = [o.label, o.hint, o.status].filter(Boolean).join('. ');
         return (
           <Pressable
             key={o.value}
             accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
+            accessibilityState={{ checked: on, disabled: !!o.disabled }}
             aria-checked={on}
-            accessibilityLabel={o.hint ? `${o.label}. ${o.hint}` : o.label}
-            {...(o.lang ? { lang: o.lang } : {})}
+            aria-disabled={o.disabled ? true : undefined}
+            disabled={o.disabled}
+            accessibilityLabel={said}
             onPress={() => pick(o.value)}
             testID={testID ? `${testID}-${o.value}` : undefined}
             style={({ pressed }) => ({
@@ -135,12 +186,20 @@ export function Choice<T extends string>({ label, options, value, onChange, test
               {on ? <Icon name="check" size={iconSize.sm - space.xs} color={colors.brand.onFill} /> : null}
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-              <Text variant="body.primary">{o.label}</Text>
+              {/* The name in its own language (screen readers say it right) without turning the row round. */}
+              <Text variant="body.primary" tone={o.disabled ? 'secondary' : 'primary'} {...(o.lang ? { lang: o.lang, align: rtl ? 'right' : 'left' } : {})}>{o.label}</Text>
               {o.hint ? <Text variant="body.secondary" tone="secondary">{o.hint}</Text> : null}
+              {/* Under the name, so long names never squeeze at large text or on small phones. */}
+              {o.status ? (
+                <Text variant="meta.footnote" tone="secondary" testID={testID ? `${testID}-${o.value}-status` : undefined}>
+                  {o.status}
+                </Text>
+              ) : null}
             </View>
           </Pressable>
         );
       })}
+    </View>
     </View>
   );
 }

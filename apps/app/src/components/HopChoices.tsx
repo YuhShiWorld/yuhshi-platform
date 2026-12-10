@@ -14,6 +14,7 @@ import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/register
 import { space } from '@yuhshi/tokens';
 import { Choice, Text, useCinema, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { languageLabel, languageOptions } from '../lists';
 
 export type HopCallView = {
   id: string;
@@ -45,13 +46,9 @@ export function wantsChoices(s: Pick<HopStatus, 'plus' | 'gender' | 'genderMatch
   }));
 }
 
-/** A language's name in the reader's language (CLDR). */
+/** A language's name in the reader's language (CLDR, or the register's English name). */
 export function languageName(code: string, ui: string): string {
-  try {
-    return new Intl.DisplayNames([ui], { type: 'language' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
+  return languageLabel(code, ui);
 }
 
 /** The choices themselves, kept from last time (filled in, never assumed). */
@@ -129,7 +126,8 @@ export function HopChoices({
   const ink = onStage ? cinema.ink : colors.text.primary;
   const soft = onStage ? cinema.inkSoft : colors.text.secondary;
   const choices = wantsChoices(status);
-  const learnable = (NOW.phrasebook.languages ? Object.keys(NOW.phrasebook.languages) : []).filter((l) => !(snap.me?.languages ?? []).includes(l));
+  // All 122 languages minus the person's own (owner, 2026-12-10): chooseable as soon as they are in the register.
+  const learnable = languageOptions(w.lang, snap.me?.languages ?? []);
   const gendered = status.genderMatching.open;
   const heading = (title: WordKey, hint: WordKey) => (
     <View style={{ gap: space.xxs }}>
@@ -178,8 +176,9 @@ export function HopChoices({
           label={w.t('now.learning')}
           value={learning ?? 'none'}
           onChange={(v) => onLearning(v === 'none' ? null : v)}
-          options={[{ value: 'none', label: w.t('now.learning.none') }, ...learnable.map((l) => ({ value: l, label: languageName(l, w.lang) }))]}
+          options={[{ value: 'none', label: w.t('now.learning.none') }, ...learnable]}
           layout="menu"
+          search={{ label: w.t('language.search'), empty: (query) => w.t('language.noResults', { query }) }}
           flush
           testID={`${testID}-learning`}
         />
