@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
-import { Sheet, sheetContentTakesDrag, sheetDragEnd, sheetShowsClose, ThemeProvider } from '../src';
+import { gestureDistance, gestureEnd, gestureStarts, Sheet, sheetContentTakesDrag, sheetDragEnd, sheetShowsClose, ThemeProvider } from '../src';
 
 afterEach(() => {
   cleanup();
@@ -78,16 +78,21 @@ describe('when Close shows', () => {
 describe('dragging', () => {
   const short = { start: 300, half: 400, full: 300, resizable: false };
   const tall = { start: 700, half: 400, full: 700, resizable: true };
-  it('a drag down past a quarter of the sheet, or a quick flick, closes', () => {
-    expect(sheetDragEnd({ ...short, dy: 70, vy: 0.2 })).toEqual({ to: 'natural', height: 300 });
-    expect(sheetDragEnd({ ...short, dy: 90, vy: 0.2 })).toEqual({ to: 'close' });
-    expect(sheetDragEnd({ ...short, dy: 20, vy: 2 })).toEqual({ to: 'close' });
+  it('as easy as YouTube (owner, 2026-12-10): a drag past 20% (at most 120 points) or a flick at 0.3 closes; less springs back', () => {
+    expect(sheetDragEnd({ ...short, dy: 50, vy: 0.1 })).toEqual({ to: 'natural', height: 300 });
+    expect(sheetDragEnd({ ...short, dy: 61, vy: 0.1 })).toEqual({ to: 'close' });
+    expect(sheetDragEnd({ ...short, dy: 15, vy: 0.3 })).toEqual({ to: 'close' });
+    expect(sheetDragEnd({ ...short, dy: 15, vy: 0.29 })).toEqual({ to: 'natural', height: 300 });
   });
-  it('a tall sheet has half and full stops: down to half, up to full, further down closes', () => {
-    expect(sheetDragEnd({ ...tall, dy: 250, vy: 0.3 })).toEqual({ to: 'half', height: 400 });
-    expect(sheetDragEnd({ ...tall, start: 400, dy: -200, vy: -0.3 })).toEqual({ to: 'full', height: 700 });
-    expect(sheetDragEnd({ ...tall, start: 400, dy: -20, vy: -1 })).toEqual({ to: 'full', height: 700 });
-    expect(sheetDragEnd({ ...tall, start: 400, dy: 120, vy: 0.3 })).toEqual({ to: 'close' });
+  it('a tall sheet closes from full without stopping at half; a slow release near the middle settles at half; up from half opens fully', () => {
+    expect(sheetDragEnd({ ...tall, dy: 121, vy: 0.2 })).toEqual({ to: 'close' });
+    expect(sheetDragEnd({ ...tall, dy: 40, vy: 0.5 })).toEqual({ to: 'close' });
+    expect(sheetDragEnd({ ...tall, dy: 300, vy: 0.02 })).toEqual({ to: 'half', height: 400 });
+    expect(sheetDragEnd({ ...tall, dy: 80, vy: 0.1 })).toEqual({ to: 'full', height: 700 });
+    expect(sheetDragEnd({ ...tall, start: 400, dy: -121, vy: -0.1 })).toEqual({ to: 'full', height: 700 });
+    expect(sheetDragEnd({ ...tall, start: 400, dy: -20, vy: -0.4 })).toEqual({ to: 'full', height: 700 });
+    expect(sheetDragEnd({ ...tall, start: 400, dy: -30, vy: -0.1 })).toEqual({ to: 'half', height: 400 });
+    expect(sheetDragEnd({ ...tall, start: 400, dy: 81, vy: 0.1 })).toEqual({ to: 'close' });
   });
   it('a drag inside scrolled content scrolls; only at the top does a drag down move the sheet', () => {
     expect(sheetContentTakesDrag(120, { dx: 0, dy: 60 })).toBe(false);
@@ -102,5 +107,54 @@ describe('names stay whole (owner, 2026-12-10, L20)', () => {
     const { keepNamesWhole } = await import('../src');
     expect(keepNamesWhole('From a G-YuhGo and a G-YuhSet')).toBe('From a G‑YuhGo and a G‑YuhSet');
     expect(keepNamesWhole('Two-step check')).toBe('Two-step check');
+  });
+});
+
+describe('one gesture setting for YuhShi (owner, 2026-12-10)', () => {
+  it('completes a flick at 0.3 points per ms or a drag past 20% of the item, at most 120 points, and springs back otherwise', () => {
+    expect(gestureDistance(300)).toBe(60);
+    expect(gestureDistance(2000)).toBe(120);
+    expect(gestureEnd({ delta: 10, velocity: 0.3, size: 800 })).toBe('complete');
+    expect(gestureEnd({ delta: 119, velocity: 0.1, size: 800 })).toBe('back');
+    expect(gestureEnd({ delta: 120, velocity: 0.1, size: 800 })).toBe('complete');
+    expect(gestureEnd({ delta: 200, velocity: -0.4, size: 800 })).toBe('back');
+  });
+  it('starts after 6 points, mostly along its own direction', () => {
+    expect(gestureStarts(6, 0)).toBe(false);
+    expect(gestureStarts(7, 0)).toBe(true);
+    expect(gestureStarts(12, 10)).toBe(false);
+  });
+});
+
+describe('the veil follows the sheet (owner, 2026-12-10)', () => {
+  it('never animates the Modal itself, so no dim layer trails behind a closing sheet', () => {
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'components', 'Sheet.tsx'), 'utf8') as string;
+    expect(src).toContain('animationType="none"');
+    expect(src).not.toMatch(/animationType=\{[^}]*'slide'/);
+    expect(src).toMatch(/opacity: veil/);
+  });
+});
+
+describe('long lists drop down (owner, 2026-12-10)', () => {
+  it('shows one field with the choice, opens the list in place, and closes when picked; short lists and lists with hints stay shown', async () => {
+    const { Choice, choiceIsMenu } = await import('../src');
+    const five = ['a', 'b', 'c', 'd', 'e'].map((v) => ({ value: v, label: `Option ${v}` }));
+    expect(choiceIsMenu(five)).toBe(true);
+    expect(choiceIsMenu(five.slice(0, 4))).toBe(false);
+    expect(choiceIsMenu(five.map((o) => ({ ...o, hint: 'Read this first' })))).toBe(false);
+    expect(choiceIsMenu(five, 'full')).toBe(false);
+    expect(choiceIsMenu(five.slice(0, 3), 'menu')).toBe(true);
+    const picked: string[] = [];
+    render(
+      <ThemeProvider preference="light">
+        <Choice label="Language" options={five} value="a" onChange={(v) => picked.push(v)} testID="lang" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId('lang-c')).toBeNull();
+    fireEvent.click(screen.getByTestId('lang-menu'));
+    fireEvent.click(screen.getByTestId('lang-c'));
+    expect(picked).toEqual(['c']);
+    expect(screen.queryByTestId('lang-c')).toBeNull();
+    expect(screen.getByTestId('lang-menu')).toBeTruthy();
   });
 });

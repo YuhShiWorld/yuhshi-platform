@@ -1866,6 +1866,7 @@ export const ar: Pack = {
   "now.freeLine": "مجاني وبلا حد للوقت، بدقة {height}p.",
   "now.hdLine": "دقة عالية {height}p عبر Wi-Fi مع خطتك.",
   "now.start": "ابدأ",
+  "now.confirmLead": "تحقّق من اختياراتك أدناه، ثم اضغط «تعرّف على شخص الآن».",
   "now.finding": "نبحث عن شخص في بلد آخر…",
   "now.callsLeft.zero": "لا مكالمات متبقية اليوم ما دام حسابك جديدًا",
   "now.callsLeft.one": "بقيت مكالمة واحدة اليوم ما دام حسابك جديدًا",

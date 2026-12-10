@@ -160,11 +160,27 @@
   },
   {
    "id": "sheets",
-   "rule": "Every sheet in every YuhShi app and site is the shared Sheet (@yuhshi/ui). On touch devices it swipes: drag the handle, the title row or content already at the top; two stops (half and full) for tall sheets; a drag down past about a quarter, or a flick, closes. Close is drawn only where swiping isn't possible: a mouse or trackpad as the main pointer, a TV, or keyboard use. A screen reader always has a Close it can reach (not drawn), the escape gesture and Android Back; the handle is announced \"Drag to resize or close\" with expand, shrink and close actions. A tap outside, Back and Esc always close. Reduced motion moves it at once. Owner, 2026-12-10. Tests: packages/ui/test/sheet.test.tsx, packages/ui/test/one-rule.test.ts."
+   "rule": "Every sheet in every YuhShi app and site is the shared Sheet (@yuhshi/ui). On touch devices it swipes: drag the handle, the title row or content already at the top; two stops (half and full) for tall sheets; a flick (0.3 points per ms) or a drag past 20% of the sheet (at most 120 points) closes, from any stop; the Modal never animates itself and the veil fades with the sheet. Close is drawn only where swiping isn't possible: a mouse or trackpad as the main pointer, a TV, or keyboard use. A screen reader always has a Close it can reach (not drawn), the escape gesture and Android Back; the handle is announced \"Drag to resize or close\" with expand, shrink and close actions. A tap outside, Back and Esc always close. Reduced motion moves it at once. Owner, 2026-12-10. Tests: packages/ui/test/sheet.test.tsx, packages/ui/test/one-rule.test.ts."
   },
   {
    "id": "player-feedback",
    "rule": "Player feedback is symbols only, in every YuhShi player (owner, 2026-12-10: \"should not show the Play or Pause words. Just show the symbols\"): a tap shows the glyph of what just happened on frosted glass while the YuhShi orbit ring traces once (PlayPulse in @yuhshi/ui); a calm play disc while paused; the orbit turning while waiting for the network; holding an edge, speed and volume as a symbol and a number. Screen readers hear the words instead. Holding the middle opens the controls circle on every phone (a compact circle on small phones, short video areas and large text), never the old panel; slide to a control and let go, or tap; it fades by itself after 5 s. Lock unlocks only by holding. Tests: apps/app/test/player.test.ts, apps/app/checks/l20.py."
+  },
+  {
+   "id": "gestures",
+   "rule": "Every swipe in every YuhShi app and site uses the one gesture setting (parts.gesture, gestureEnd and gestureStarts in @yuhshi/ui): YouTube-like, a flick at 0.3 points per ms or a drag past 20% of the item (at most 120 points) completes it. Every gesture also has a button where there is no touch (a mouse or trackpad as the main pointer, a TV, keyboard use; useInputKind), never on touch devices; screen readers keep announced actions. Owner, 2026-12-10. Tests: packages/ui/test/sheet.test.tsx, packages/ui/test/one-rule.test.ts."
+  },
+  {
+   "id": "long-lists",
+   "rule": "Long lists drop down across YuhShi (owner, 2026-12-10: 'Long lists like this should be minimised with a drop menu across the entire YuhShi ecosystem'): a choice of 5 or more options without hints that must be read first shows as one field with the current choice, opening the list in place and closing when picked (Choice in @yuhshi/ui, parts.choice.menuFrom). Short choices stay a tab row; choices whose hints must be read first stay shown. Test: packages/ui/test/sheet.test.tsx."
+  },
+  {
+   "id": "save-ring",
+   "rule": "Save to phone shows the locked YuhShi Orbit ring round the Save icon (OrbitProgress in @yuhshi/ui, parts.saveRing), with no words on screen while saving or when done; screen readers hear the percent at 25, 50, 75 and 100 and Saved. Owner, 2026-12-10. Test: apps/app/test/player.test.ts, packages/ui/test/orbit.test.tsx."
+  },
+  {
+   "id": "hop-choices",
+   "rule": "YuhHop choices are confirmed before every session, from the ＋ Go live box and from YuhHop in World, with the one HopChoices part, filled in from last time; nothing connects before Meet someone now; from ＋ the call screen opens only once someone is found; gender choices only where the switch is on. Owner, 2026-12-10. Test: apps/app/test/hop-choices.test.tsx."
   }
  ]
 }

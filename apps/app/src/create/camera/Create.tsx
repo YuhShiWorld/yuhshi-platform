@@ -17,9 +17,10 @@ import { countriesAlphabetical } from '@yuhshi/geo';
 import { create } from '@yuhshi/registers';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../../context';
-import { askToStartNow } from '../../now-intent';
+import { HopChoices, useHopChoices, useHopStatus } from '../../components/HopChoices';
+import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
 import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../../components/Hashtags';
@@ -336,14 +337,15 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const swipe = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        // The one gesture setting (owner, 2026-12-10): a flick or a short drag changes mode.
+        onMoveShouldSetPanResponder: (_e, g) => gestureStarts(g.dx, g.dy),
         onPanResponderRelease: (_e, g) => {
-          if (Math.abs(g.dx) < 50) return;
+          if (gestureEnd({ delta: Math.abs(g.dx), velocity: Math.sign(g.dx) * g.vx, size: width }) !== 'complete') return;
           const forward = isRtl ? g.dx > 0 : g.dx < 0;
           setMode(stepMode(mode, forward ? 1 : -1));
         },
       }),
-    [mode, isRtl, setMode],
+    [mode, isRtl, setMode, width],
   );
 
   const lengthWords = (s: number) => (s < 120 ? w.t('create.seconds', { n: s }) : w.t('create.minutes', { n: Math.round(s / 60) }));
@@ -380,9 +382,9 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                 {mode === 'yuhshi' ? <YuhShiPanel onCountry={() => setSheet('country')} onOpenScreen={(id) => { onClose(); onOpenScreen(id); }} country={country} /> : null}
                 {mode === 'live' ? <LivePanel
                     onPeople={() => setSheet('people')}
-                    onNow={() => {
-                      // Live direct start (owner, 2026-12-10): one tap starts matching; no second Start on the YuhHop page.
-                      askToStartNow();
+                    onMatched={() => {
+                      // YuhHop from ＋ (owner, 2026-12-10): choices and finding stay in this box; the call screen opens
+                      // only once someone is found.
                       onClose();
                       onOpenScreen('world.now');
                     }}
@@ -1040,26 +1042,53 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
 }
 
 type NowGate = 'ready' | 'age' | 'closed' | 'unknown';
+const HOP_POLL = NOW_REGISTER.calls.signalPollMs;
 
-function LivePanel({ onPeople, onNow, onAge, offline }: { onPeople: () => void; onNow: () => void; onAge: () => void; offline: boolean }) {
+function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => void; onMatched: () => void; onAge: () => void; offline: boolean }) {
   const { w, snap, session } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('now');
   const [audience, setAudience] = useState<Audience>(C.live.defaultAudience as Audience);
   const [except, setExcept] = useState<string[]>([]);
   const [locked, setLocked] = useState<string | null>(null);
-  // YuhHop's honest state shows on the sheet itself, so the button never leads to a page that can't start.
-  const [nowGate, setNowGate] = useState<NowGate>('unknown');
+  // YuhHop (owner, 2026-12-10): its honest state, its choices and finding someone all stay inside this box; the
+  // choices are asked every time, filled in from last time, and nothing connects before Meet someone now.
+  const hop = useHopStatus(way === 'now' && !offline);
+  const hopStatus = hop.status;
+  const nowGate: NowGate = !hopStatus ? 'unknown' : !hopStatus.ageChecked ? 'age' : !hopStatus.open ? 'closed' : 'ready';
+  const { wants, setWants, learning, setLearning, fit } = useHopChoices();
   useEffect(() => {
-    if (way !== 'now' || offline) return;
+    if (hopStatus) fit(hopStatus);
+  }, [hopStatus, fit]);
+  const [finding, setFinding] = useState(false);
+  const [hopNote, setHopNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!finding) return;
     let live = true;
-    void session.api.get<{ open: boolean; ageChecked: boolean }>('/v1/now').then((r) => {
-      if (live) setNowGate(!r.ok ? 'unknown' : !r.data.ageChecked ? 'age' : !r.data.open ? 'closed' : 'ready');
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      const r = await session.api.post<{ state: 'waiting' | 'matched' }>('/v1/now/queue', { wants, learning });
+      if (!live) return;
+      if (!r.ok) {
+        setFinding(false);
+        return setHopNote(r.kind === 'offline' ? w.t('now.offline') : (r.message ?? w.t('now.failed')));
+      }
+      if (r.data.state === 'matched') {
+        setFinding(false);
+        return onMatched();
+      }
+      timer = setTimeout(() => void tick(), HOP_POLL);
+    };
+    void tick();
     return () => {
       live = false;
+      if (timer) clearTimeout(timer);
     };
-  }, [way, offline, session]);
+  }, [finding, session, wants, learning, w, onMatched]);
+  const stopFinding = () => {
+    setFinding(false);
+    void session.api.del('/v1/now/queue');
+  };
   const weak = snap.connection === 'weak';
   const main =
     way === 'live' ? (
@@ -1071,7 +1100,11 @@ function LivePanel({ onPeople, onNow, onAge, offline }: { onPeople: () => void; 
       ) : nowGate === 'closed' && !offline ? (
         <Button fullWidth icon="time-capsule" label={w.t('create.live.nowClosed')} disabled onPress={() => undefined} testID="create-live-now-closed" />
       ) : (
-        <Button fullWidth icon="video" label={w.t('now.open')} disabled={offline} onPress={onNow} testID="create-live-now" />
+        finding ? (
+          <Button fullWidth variant="secondary" icon="close" label={w.t('common.cancel')} onPress={stopFinding} testID="create-live-now-cancel" />
+        ) : (
+          <Button fullWidth icon="video" label={w.t('now.open')} disabled={offline || !hopStatus} onPress={() => { setHopNote(null); setFinding(true); }} testID="create-live-now" />
+        )
       )
     ) : (
       <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onPress={onPeople} testID="create-live-people" />
@@ -1099,6 +1132,31 @@ function LivePanel({ onPeople, onNow, onAge, offline }: { onPeople: () => void; 
       {/* The reason sits with the words above, so at large text the pinned button keeps room (owner, 2026-12-10). */}
       {way === 'now' && !offline && nowGate === 'age' ? <Banner tone="info" icon="safety" message={w.t('now.ageFirst')} testID="create-live-now-age-note" /> : null}
       {way === 'now' && !offline && nowGate === 'closed' ? <Banner tone="info" icon="time-capsule" message={w.t('now.notOpen')} testID="create-live-now-closed-note" /> : null}
+      {way === 'now' && !offline && nowGate === 'ready' && hopStatus ? (
+        finding ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} accessibilityLiveRegion="polite" testID="create-live-now-finding">
+            <Icon name="synced" size={iconSize.sm} color={cinema.ink} />
+            <Text variant="body.primary" color={cinema.ink} style={{ flex: 1 }}>{w.t('now.finding')}</Text>
+          </View>
+        ) : (
+          <HopChoices
+            status={hopStatus}
+            wants={wants}
+            onWants={setWants}
+            learning={learning}
+            onLearning={setLearning}
+            onGender={(g) => {
+              hop.setStatus({ ...hopStatus, gender: g });
+              void session.api.put('/v1/me/gender', { gender: g });
+            }}
+            onLocked={setHopNote}
+            onStage
+            safety={false}
+            testID="create-live-now-choices"
+          />
+        )
+      ) : null}
+      {way === 'now' && hopNote ? <Banner tone="info" icon="lock" message={hopNote} testID="create-live-now-note" /> : null}
       {way === 'live' ? (
         <>
           <Text variant="label.control" color={cinema.ink}>{w.t('create.live.audience')}</Text>

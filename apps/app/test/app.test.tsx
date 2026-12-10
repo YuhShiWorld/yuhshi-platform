@@ -264,7 +264,7 @@ describe('the app (W3)', () => {
     const code = (await screen.findByRole('textbox', { name: 'Code shown on that device' })) as HTMLInputElement;
     expect(code.value).toBe('482913');
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    expect(await screen.findByText("Confirm It's You")).toBeTruthy();
+    expect(await screen.findByText("Confirm it's you")).toBeTruthy();
     fireEvent.change(await screen.findByTestId('confirm-password'), { target: { value: 'correct horse battery staple' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByText('Approved.')).toBeTruthy();
@@ -336,7 +336,7 @@ describe('the app (W3)', () => {
     expect(screen.getByText(/^On since .*2026$/)).toBeTruthy();
   });
 
-  it('Security: "Someone Else Got Into My Account" signs out everywhere after one more tap', async () => {
+  it('Security: "Someone else got into my account" signs out everywhere after one more tap', async () => {
     const { api } = await signedInApp('/settings/security');
     fireEvent.click(await screen.findByTestId('pause'));
     expect(api.frozen).toBe(false);

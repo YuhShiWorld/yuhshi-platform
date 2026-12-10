@@ -188,7 +188,7 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(JSON.stringify(await readStream(db, id))).toContain('video.posted');
     const set = await setFor(ana.sessionToken);
     expect(set.items[0].loudness).toMatchObject({ gainDb: 0, music: false });
-    expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: false, end: { words: 'Set Finished' } });
+    expect(set).toMatchObject({ size: 20, complete: false, autoAdvance: false, startsMuted: false, end: { words: 'Set finished' } });
     expect(set.items).toEqual([expect.objectContaining({ id, title: 'Jollof at home', creator: expect.objectContaining({ username: 'ama.mensah' }), copies: { main: expect.objectContaining({ height: 360 }), small: null } })]);
     const part = await app.inject({ url: `/v1/videos/${id}/file`, headers: { ...auth(ana.sessionToken), range: 'bytes=0-99' } });
     expect(part.statusCode).toBe(206);

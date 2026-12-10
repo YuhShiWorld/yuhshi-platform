@@ -207,7 +207,7 @@ describe('Discover top (owner, 2026-12-08)', () => {
   it('opens YuhMarket with an honest placeholder and Back to Discover', async () => {
     const { device } = await signedIn(() => undefined);
     fireEvent.click(await screen.findByTestId('discover-market'));
-    expect(await screen.findByText('YuhMarket Opens Soon')).toBeTruthy();
+    expect(await screen.findByText('YuhMarket opens soon')).toBeTruthy();
     expect(device.pathNow).toBe('/market');
     fireEvent.click(screen.getByRole('button', { name: 'Back to Discover' }));
     await waitFor(() => expect(device.pathNow).toBe('/discover'));

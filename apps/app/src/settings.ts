@@ -40,8 +40,6 @@ export interface Prefs {
   circleHintSeen?: boolean;
   /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */
   discoverSide?: 'drops' | 'glints';
-  /** YuhHop: the introduction (safety and choices) was seen once, so the Live sheet starts matching directly (owner, 2026-12-10). */
-  nowIntroSeen?: boolean;
   /** YuhHop: who the person last chose to meet and the language they practise, kept for the next start. */
   nowWants?: GenderPreference;
   nowLearning?: string | null;

@@ -8,7 +8,7 @@ import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAud
 import type { WordKey } from '@yuhshi/i18n';
 import { exchanges, photos } from '@yuhshi/registers';
 import { parts, radius, space } from '@yuhshi/tokens';
-import { Button, Check, Text, useTheme } from '@yuhshi/ui';
+import { Button, Check, Icon, OrbitProgress, Text, useTheme, type OrbitPhase } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { savePhoto } from '../save/save';
 import { editPhoto } from '../create/host';
@@ -342,8 +342,11 @@ function TurnVideoPlayer({ exchangeId, id, label, aspect, loudness }: { exchange
 export function SaveVideoButton({ uri, username, codes, testID = 'save-video', fullWidth = false }: { uri: string; username: string | null; codes: string[]; testID?: string; fullWidth?: boolean }) {
   const { w, lite } = useApp();
   const headers = useAuthHeaders();
-  const [busy, setBusy] = useState<number | null>(null);
+  // The YuhShi Orbit ring round the Save icon, no words on screen (owner, 2026-12-10, LOCKED); a failure still says why.
+  const [ring, setRing] = useState<{ phase: OrbitPhase; progress: number }>({ phase: 'idle', progress: 0 });
   const [note, setNote] = useState<string | null>(null);
+  const words = useMemo(() => ({ progress: (percent: number) => w.t('save.making', { percent }), saved: w.t('save.videoSaved') }), [w]);
+  const busy = ring.phase === 'saving';
   return (
     <View style={{ gap: space.xs }}>
       <Button
@@ -351,18 +354,26 @@ export function SaveVideoButton({ uri, username, codes, testID = 'save-video', f
         fullWidth={fullWidth}
         variant="secondary"
         icon="download"
+        leading={(color) => (
+          <View style={{ marginVertical: -parts.saveRing.stroke * 2, marginHorizontal: -parts.saveRing.stroke }}>
+            <OrbitProgress phase={ring.phase} progress={ring.progress} onStage={false} size={parts.saveRing.box * 0.62} rtl={w.dir === 'rtl'} lite={lite} words={words} onSettled={() => setRing({ phase: 'idle', progress: 0 })} testID={`${testID}-ring`}>
+              <Icon name="download" size={20} color={color} />
+            </OrbitProgress>
+          </View>
+        )}
         label={w.t('save.button')}
-        loading={busy !== null}
+        {...(busy ? { accessibilityValue: { min: 0, max: 100, now: Math.round(ring.progress * 100) } } : {})}
         onPress={async () => {
-          setBusy(0);
+          if (ring.phase !== 'idle') return;
+          setRing({ phase: 'saving', progress: 0 });
           setNote(null);
-          const r = await saveVideo({ uri, ...(headers ? { headers } : {}), username, codes, rtl: w.dir === 'rtl', lite, onProgress: (k) => setBusy(Math.round(k * 100)) });
-          setBusy(null);
-          setNote(w.t(r === 'saved' ? 'save.videoSaved' : r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'));
+          const r = await saveVideo({ uri, ...(headers ? { headers } : {}), username, codes, rtl: w.dir === 'rtl', lite, onProgress: (k) => setRing({ phase: 'saving', progress: k }) });
+          if (r === 'saved') return setRing({ phase: 'saved', progress: 1 });
+          setRing((x) => ({ ...x, phase: 'failed' }));
+          setNote(w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'));
         }}
         testID={testID}
       />
-      {busy !== null ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('save.making', { percent: busy })}</Text> : null}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );

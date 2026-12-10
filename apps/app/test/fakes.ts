@@ -112,6 +112,10 @@ export interface FakeApi {
   nowOpen: boolean;
   /** Drops exist in the viewer's country (none until YuhDrop is built). */
   dropsAvailable: boolean;
+  /** YuhHop: the next queue call finds someone. */
+  nowMatch: boolean;
+  /** YuhHop: gender-based matching switched on in this country. */
+  nowGenderOpen: boolean;
 }
 
 export function fakeApi(): FakeApi {
@@ -132,6 +136,8 @@ export function fakeApi(): FakeApi {
     withYou: null,
     nowOpen: true,
     dropsAvailable: false,
+    nowMatch: false,
+    nowGenderOpen: false,
     frozen: false,
     security: {
       email: { masked: 'a***@e***.com' },
@@ -272,8 +278,8 @@ export function fakeApi(): FakeApi {
       if (p.startsWith('/v1/sessions/') && method === 'DELETE') return json(200, { ok: true });
       if (p === '/v1/drops/available' && method === 'GET') return json(200, { ok: true, available: api.dropsAvailable });
       if (p === '/v1/now' && method === 'GET')
-        return json(200, { ok: true, open: api.nowOpen, preview: true, ageChecked: api.ageChecked, plus: false, gender: null, genderMatching: { open: false }, callsLeftToday: null, quality: { wifi: 360, mobile: 360 }, ads: true, call: null });
-      if (p === '/v1/now/queue' && method === 'POST') return json(200, { ok: true, state: 'waiting' });
+        return json(200, { ok: true, open: api.nowOpen, preview: true, ageChecked: api.ageChecked, plus: false, gender: null, genderMatching: { open: api.nowGenderOpen }, callsLeftToday: null, quality: { wifi: 360, mobile: 360 }, ads: true, call: null });
+      if (p === '/v1/now/queue' && method === 'POST') return json(200, api.nowMatch ? { ok: true, state: 'matched' } : { ok: true, state: 'waiting' });
       if (p === '/v1/now/queue' && method === 'DELETE') return json(200, { ok: true });
       return json(404, { ok: false, code: 'notFound', message: 'Not found' });
     },

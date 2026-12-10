@@ -19,54 +19,20 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
-import { takeStartNow } from '../now-intent';
+import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import type { Navigate } from './Shell';
 
-type CallView = {
-  id: string;
-  startedAt: string;
-  other: { userId: string; username: string | null; displayName: string | null; country: string | null; languages: string[] } | null;
-  youReady: boolean;
-  theyReady: boolean;
-  ended: { at: string; reason: string } | null;
-  makesOffer: boolean;
-};
-type Status = {
-  open: boolean;
-  preview: boolean;
-  ageChecked: boolean;
-  plus: boolean;
-  gender: Gender | null;
-  genderMatching: { open: boolean; womenOnlyFree?: boolean };
-  callsLeftToday: number | null;
-  quality: { wifi: number; mobile: number };
-  ads: boolean;
-  call: CallView | null;
-};
+type CallView = HopCallView;
+type Status = HopStatus;
 type Signal = { kind: 'offer' | 'answer' | 'candidate'; body: unknown };
-type Stage = 'setup' | 'finding' | 'ad' | 'call' | 'ended';
+type Stage = 'setup' | 'confirm' | 'finding' | 'ad' | 'call' | 'ended';
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
 const POLL = NOW.calls.signalPollMs;
 const AD_SECONDS = NOW.ads.maxSeconds;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
-/** Which wants a person may pick: Plus picks any; women may pick women for free; otherwise only Anyone. */
-export function wantsChoices(s: Pick<Status, 'plus' | 'gender' | 'genderMatching'>): { value: GenderPreference; locked: boolean }[] {
-  return (NOW.gender.preferences as readonly GenderPreference[]).map((value) => ({
-    value,
-    locked: value !== 'anyone' && !(s.genderMatching.open && (s.plus || (value === 'women' && s.gender === 'woman'))),
-  }));
-}
-
-/** A language's name in the reader's language (CLDR). */
-function languageName(code: string, ui: string): string {
-  try {
-    return new Intl.DisplayNames([ui], { type: 'language' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
+export { wantsChoices };
 
 /** The phrase list for a call: the other person's language when we have it, otherwise English. */
 export function phrasesFor(languages: readonly string[]): { lang: string; lines: readonly string[] } {
@@ -83,17 +49,8 @@ export function Now({ nav }: { nav: Navigate }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>('setup');
   const [call, setCall] = useState<CallView | null>(null);
-  // The last choices are kept, so a start from the Live sheet uses them (owner, 2026-12-10).
-  const [wants, setWantsState] = useState<GenderPreference>(prefs.nowWants ?? 'anyone');
-  const [learning, setLearningState] = useState<string | null>(prefs.nowLearning ?? null);
-  const setWants = (v: GenderPreference) => {
-    setWantsState(v);
-    setPrefs({ nowWants: v });
-  };
-  const setLearning = (v: string | null) => {
-    setLearningState(v);
-    setPrefs({ nowLearning: v });
-  };
+  // The choices are asked before every YuhHop (owner, 2026-12-10), filled in from last time.
+  const { wants, setWants, learning, setLearning, fit } = useHopChoices();
   const [matches, setMatches] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const stageRef = useRef<Stage>('setup');
@@ -104,19 +61,13 @@ export function Now({ nav }: { nav: Navigate }) {
     if (!r.ok) return setFailed(r.kind === 'offline' ? w.t('now.offline') : r.message ?? w.t('now.failed'));
     setFailed(null);
     setStatus(r.data);
-    // A kept choice that is no longer allowed (a plan ended, a country closed it) falls back to Anyone.
-    if (wantsChoices(r.data).find((c) => c.value === wants)?.locked !== false) setWantsState('anyone');
-    const startAsked = takeStartNow();
+    fit(r.data);
+    // A call already going (matched from the ＋ box, or the app reopened) shows at once.
     if (r.data.call && !r.data.call.ended) {
       setCall(r.data.call);
       setStage('call');
-    } else if (startAsked && prefs.nowIntroSeen && r.data.ageChecked && r.data.open) {
-      // Live direct start (owner, 2026-12-10): straight into finding someone. The first time, the page itself is the
-      // introduction, and its Start goes straight in too.
-      setStage('finding');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, w]);
+  }, [session, w, fit]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -151,10 +102,9 @@ export function Now({ nav }: { nav: Navigate }) {
 
   const find = useCallback(() => {
     setNotice(null);
-    if (!prefs.nowIntroSeen) setPrefs({ nowIntroSeen: true });
     // One short ad between matches for Free (never before the first match, never in a call).
     setStage(status?.ads && matches > 0 ? 'ad' : 'finding');
-  }, [status, matches, prefs.nowIntroSeen, setPrefs]);
+  }, [status, matches]);
   const cancel = useCallback(() => {
     void session.api.del('/v1/now/queue');
     setStage('setup');
@@ -230,61 +180,36 @@ export function Now({ nav }: { nav: Navigate }) {
               </View>
             ) : stage === 'ad' ? (
               <BetweenAd onDone={() => setStage('finding')} />
+            ) : stage === 'confirm' ? (
+              <Text variant="body.primary" color={colors.brand.onFill} testID="now-confirm-lead">{w.t('now.confirmLead')}</Text>
             ) : (
-              <Button variant="connection" fullWidth icon="video" label={w.t('now.start')} onPress={find} testID="now-start" />
+              <Button variant="connection" fullWidth icon="video" label={w.t('now.start')} onPress={() => setStage('confirm')} testID="now-start" />
             )}
             {status.callsLeftToday !== null ? <Text variant="meta.footnote" color={colors.brand.onFill} testID="now-cap">{w.tn('now.callsLeft', status.callsLeftToday)}</Text> : null}
           </View>
 
-          <Section title={w.t('now.whoTitle')} hint={w.t('now.whoHint')}>
+          {stage === 'confirm' ? (
             <Padded>
-              <Choice
-                label={w.t('now.wants')}
-                value={wants}
-                onChange={(v) => {
-                  const c = choices.find((x) => x.value === v);
-                  if (c?.locked) return setNotice(status.genderMatching.open ? w.t('now.plusOnly') : w.t('now.genderClosed'));
-                  setWants(v);
-                }}
-                options={choices.map((c) => ({ value: c.value, label: w.t(`now.wants.${c.value}` as WordKey), hint: c.locked ? (status.genderMatching.open ? w.t('now.lockedPlus') : w.t('now.lockedCounsel')) : undefined }))}
-                layout="list"
-                flush
-                testID="now-wants"
-              />
-            </Padded>
-            <Text variant="meta.footnote" tone="secondary" style={{ paddingHorizontal: edge }} testID="now-wants-note">{w.t('now.bothAgree')}</Text>
-          </Section>
-
-          <Section title={w.t('now.youTitle')} hint={w.t('now.youHint')}>
-            <Padded>
-              <Choice
-                label={w.t('now.you')}
-                value={status.gender ?? 'prefer-not-to-say'}
-                onChange={(g) => {
+              <HopChoices
+                status={status}
+                wants={wants}
+                onWants={setWants}
+                learning={learning}
+                onLearning={setLearning}
+                onGender={(g) => {
                   setStatus({ ...status, gender: g });
                   void session.api.put('/v1/me/gender', { gender: g });
                 }}
-                options={(NOW.gender.choices as readonly Gender[]).map((g) => ({ value: g, label: w.t(`now.gender.${g}` as WordKey) }))}
-                layout="list"
-                flush
-                testID="now-gender"
+                onLocked={setNotice}
+                testID="now-choices"
               />
+              {/* Asked every time (owner, 2026-12-10): nothing connects until this button. */}
+              <View style={{ gap: space.sm, marginTop: space.lg }} testID="now-confirm">
+                <Button fullWidth icon="video" label={w.t('now.open')} onPress={find} testID="now-confirm-start" />
+                <Button variant="secondary" fullWidth label={w.t('common.cancel')} onPress={() => setStage('setup')} testID="now-confirm-cancel" />
+              </View>
             </Padded>
-          </Section>
-
-          <Section title={w.t('now.languageTitle')} hint={w.t('now.languageHint')}>
-            <Padded>
-              <Choice
-                label={w.t('now.learning')}
-                value={learning ?? 'none'}
-                onChange={(v) => setLearning(v === 'none' ? null : v)}
-                options={[{ value: 'none', label: w.t('now.learning.none') }, ...learnable.map((l) => ({ value: l, label: languageName(l, w.lang) }))]}
-                layout="list"
-                flush
-                testID="now-learning"
-              />
-            </Padded>
-          </Section>
+          ) : null}
 
           <Section title={w.t('now.safetyTitle')}>
             {(['ready', 'relay', 'report', 'never'] as const).map((k) => (
