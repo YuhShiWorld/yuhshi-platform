@@ -5,6 +5,7 @@
  */
 import { currencies, storageItem } from '@yuhshi/registers';
 import { chooseableLanguages, pickLanguage } from '@yuhshi/i18n';
+import type { GenderPreference } from '@yuhshi/registers/now';
 import type { Platform, PrefName } from './platform';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -37,6 +38,11 @@ export interface Prefs {
   gestureGuideSeen?: boolean;
   /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */
   discoverSide?: 'drops' | 'glints';
+  /** YuhNow: the introduction (safety and choices) was seen once, so the Live sheet starts matching directly (owner, 2026-12-10). */
+  nowIntroSeen?: boolean;
+  /** YuhNow: who the person last chose to meet and the language they practise, kept for the next start. */
+  nowWants?: GenderPreference;
+  nowLearning?: string | null;
 }
 
 export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'balanced', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, dualCaptions: true };

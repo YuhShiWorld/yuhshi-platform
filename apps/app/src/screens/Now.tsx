@@ -19,6 +19,7 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
+import { takeStartNow } from '../now-intent';
 import type { Navigate } from './Shell';
 
 type CallView = {
@@ -75,15 +76,24 @@ export function phrasesFor(languages: readonly string[]): { lang: string; lines:
 }
 
 export function Now({ nav }: { nav: Navigate }) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, prefs, setPrefs } = useApp();
   const { colors } = useTheme();
   const { edge, cardPadding } = useSpacing();
   const [status, setStatus] = useState<Status | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>('setup');
   const [call, setCall] = useState<CallView | null>(null);
-  const [wants, setWants] = useState<GenderPreference>('anyone');
-  const [learning, setLearning] = useState<string | null>(null);
+  // The last choices are kept, so a start from the Live sheet uses them (owner, 2026-12-10).
+  const [wants, setWantsState] = useState<GenderPreference>(prefs.nowWants ?? 'anyone');
+  const [learning, setLearningState] = useState<string | null>(prefs.nowLearning ?? null);
+  const setWants = (v: GenderPreference) => {
+    setWantsState(v);
+    setPrefs({ nowWants: v });
+  };
+  const setLearning = (v: string | null) => {
+    setLearningState(v);
+    setPrefs({ nowLearning: v });
+  };
   const [matches, setMatches] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const stageRef = useRef<Stage>('setup');
@@ -94,10 +104,18 @@ export function Now({ nav }: { nav: Navigate }) {
     if (!r.ok) return setFailed(r.kind === 'offline' ? w.t('now.offline') : r.message ?? w.t('now.failed'));
     setFailed(null);
     setStatus(r.data);
+    // A kept choice that is no longer allowed (a plan ended, a country closed it) falls back to Anyone.
+    if (wantsChoices(r.data).find((c) => c.value === wants)?.locked !== false) setWantsState('anyone');
+    const startAsked = takeStartNow();
     if (r.data.call && !r.data.call.ended) {
       setCall(r.data.call);
       setStage('call');
+    } else if (startAsked && prefs.nowIntroSeen && r.data.ageChecked && r.data.open) {
+      // Live direct start (owner, 2026-12-10): straight into finding someone. The first time, the page itself is the
+      // introduction, and its Start goes straight in too.
+      setStage('finding');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, w]);
   useEffect(() => {
     void load();
@@ -133,9 +151,10 @@ export function Now({ nav }: { nav: Navigate }) {
 
   const find = useCallback(() => {
     setNotice(null);
+    if (!prefs.nowIntroSeen) setPrefs({ nowIntroSeen: true });
     // One short ad between matches for Free (never before the first match, never in a call).
     setStage(status?.ads && matches > 0 ? 'ad' : 'finding');
-  }, [status, matches]);
+  }, [status, matches, prefs.nowIntroSeen, setPrefs]);
   const cancel = useCallback(() => {
     void session.api.del('/v1/now/queue');
     setStage('setup');
