@@ -417,3 +417,14 @@ Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-c
 - **More:** the shared sheet with four round shortcuts (Previous, Next, Controls, Captions) and two groups (Download for later, Copy link, More from @username; Not interested with Undo, Not from this creator with Undo, Report in red). Answers show in their own row, never a pop-up. New endpoint `POST /v1/videos/unhide` for Undo.
 - **Safety risk assessment:** none changed. Report stays one tap away in More; the circle and Lock never hide Report for more than a hold; Undo only brings back what the person hid themselves.
 
+
+## Safety risk assessment (S1): text fields above the keyboard (owner, 2026-12-10)
+
+Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view above the on-screen keyboard on every device. The app's root and every pop-up end where the keyboard starts (`KeyboardRoom`), every scrolling area brings the focused field back into view (`KeyboardScroll`), and the web app uses `interactive-widget=resizes-content`.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Typing blind into a hidden field (a report, a safety note, a search) and sending something by mistake | Members | The field is brought back into view, 16 points clear of the keyboard, whenever it is focused and whenever the keyboard or the screen changes size |
+| A sheet's main action or a report button pushed under the keyboard | Members | Sheets and pop-ups end where the keyboard starts, so their pinned buttons stay above it |
+| Sudden movement for people sensitive to motion | Members | With reduced motion the field is moved into view at once, never animated |
+| A screen reader losing its place | Members using a screen reader | Nothing changes focus or what is read; only the scroll position moves |

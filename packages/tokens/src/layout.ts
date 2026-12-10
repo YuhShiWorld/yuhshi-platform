@@ -212,6 +212,13 @@ export const parts = {
    */
   gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, settleNearHalf: 0.15, slow: 0.1 },
   /**
+   * The on-screen keyboard (owner, 2026-12-10: "the text field should stay above the keyboard area at all times ... across
+   * the entire YuhShi ecosystem ... across all devices"): the field being typed in keeps at least `gap` points clear of
+   * the keyboard and of its scrolling area's edges; anything covering less than `minInset` points is not a keyboard (a
+   * phone's own bars, a toolbar); the field is brought into view `settleDuration` ms after the keyboard or the layout moves.
+   */
+  keyboard: { gap: space.lg, minInset: 80, settleDuration: 60 },
+  /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its
    * leading end, a swell and eight sparks at the end, a gradient tick, then everything fades.

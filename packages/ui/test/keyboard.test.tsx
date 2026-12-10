@@ -1,0 +1,214 @@
+/**
+ * Rule "keyboard" (registers/universal.v1.json; owner, 2026-12-10: "the text field should stay above the keyboard area
+ * at all times ... across all applicable areas in the entire YuhShi ecosystem" and "across all devices as well"): the
+ * field being typed in is never hidden by the on-screen keyboard, whether the device makes the page shorter (Android,
+ * Chrome) or draws the keyboard over it (iOS, Safari, in-app browsers).
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { View } from 'react-native';
+import { parts } from '@yuhshi/tokens';
+import universal from '../../../registers/universal.v1.json';
+import { KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+
+const root = join(process.cwd(), '..', '..');
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+function files(dir: string, ext: RegExp, out: string[] = []): string[] {
+  for (const name of readdirSync(join(root, dir))) {
+    if (name === 'node_modules' || name === 'dist' || name === '.next') continue;
+    const p = join(dir, name);
+    if (statSync(join(root, p)).isDirectory()) files(p, ext, out);
+    else if (ext.test(name)) out.push(p);
+  }
+  return out;
+}
+const code = [...files('apps/app/src', /\.tsx?$/), ...files('packages/ui/src', /\.tsx?$/)];
+
+/** The opening tags of a JSX element in a file (up to the `>` that closes the tag, braces respected). */
+function openingTags(text: string, name: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(new RegExp(`<${name}\\b`, 'g'))) {
+    let depth = 0;
+    for (let j = m.index!; j < text.length; j++) {
+      const c = text[j];
+      if (c === '{') depth++;
+      else if (c === '}') depth--;
+      else if (c === '>' && depth === 0) {
+        out.push(text.slice(m.index!, j + 1));
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+const G = parts.keyboard.gap;
+
+// The browser's visual viewport (what the keyboard shrinks), there from the start as in every current browser.
+const vv = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+
+describe('where the keyboard is', () => {
+  it('a browser that draws the keyboard over the page reports how much it covers', () => {
+    expect(keyboardInsetFromViewport({ innerHeight: 800, height: 500, offsetTop: 0, scale: 1 })).toBe(300);
+    // Safari panned the page up to show the field: the keyboard still covers the bottom from the page's view.
+    expect(keyboardInsetFromViewport({ innerHeight: 800, height: 500, offsetTop: 120, scale: 1 })).toBe(180);
+  });
+  it('a browser that made the page shorter, pinch zoom and small bars are not a keyboard', () => {
+    expect(keyboardInsetFromViewport({ innerHeight: 500, height: 500, offsetTop: 0, scale: 1 })).toBe(0);
+    expect(keyboardInsetFromViewport({ innerHeight: 800, height: 400, offsetTop: 0, scale: 2 })).toBe(0);
+    expect(keyboardInsetFromViewport({ innerHeight: 800, height: 750, offsetTop: 0, scale: 1 })).toBe(0);
+  });
+  it('a view reaches under the keyboard only by the part below its top edge, and not at all once the page is shorter', () => {
+    expect(keyboardOverlap(800, 500)).toBe(300);
+    expect(keyboardOverlap(500, 500)).toBe(0);
+    expect(keyboardOverlap(800, null)).toBe(0);
+    // A phone's own bar or a slightly shorter window is not counted twice.
+    expect(keyboardOverlap(548, 500)).toBe(0);
+  });
+});
+
+describe('bringing the field into view', () => {
+  it('scrolls a field under the keyboard up until it is a gap clear of it', () => {
+    expect(revealDelta({ fieldTop: 600, fieldBottom: 648, viewTop: 0, viewBottom: 500 })).toBe(648 + G - 500);
+  });
+  it('scrolls a field above the area down until it is a gap clear of the top', () => {
+    expect(revealDelta({ fieldTop: -40, fieldBottom: 8, viewTop: 0, viewBottom: 500 })).toBe(-40 - G);
+  });
+  it('leaves a field that is already in view alone', () => {
+    expect(revealDelta({ fieldTop: 100, fieldBottom: 148, viewTop: 0, viewBottom: 500 })).toBe(0);
+  });
+  it('keeps the top of a field taller than the room in view, never pushing it off the top', () => {
+    expect(revealDelta({ fieldTop: 300, fieldBottom: 900, viewTop: 0, viewBottom: 500 })).toBe(300 - G);
+  });
+});
+
+describe('on a page (the Live panel, sheets, pop-ups)', () => {
+  const rects: Record<string, { top: number; height: number }> = {};
+  beforeAll(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const r = rects[this.getAttribute('data-testid') ?? ''] ?? { top: 0, height: 0 };
+      return { x: 0, y: r.top, left: 0, top: r.top, width: 360, height: r.height, right: 360, bottom: r.top + r.height, toJSON() {} } as DOMRect;
+    });
+    (HTMLElement.prototype as unknown as { scroll: (o: { top: number }) => void }).scroll = function (this: HTMLElement, o: { top: number }) {
+      this.scrollTop = o.top;
+    };
+  });
+  afterEach(() => cleanup());
+
+  it('a scrolling area brings the focused field back above the keyboard when the area gets shorter', async () => {
+    // The panel is 600 high and the field sits near its bottom, in view.
+    rects.panel = { top: 0, height: 600 };
+    rects.search = { top: 500, height: 48 };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardScroll testID="panel">
+          <View style={{ height: 500 }} />
+          <TextField label="Search languages" testID="search" />
+        </KeyboardScroll>
+      </ThemeProvider>,
+    );
+    const panel = screen.getByTestId('panel');
+    const field = screen.getByTestId('search');
+    act(() => void fireEvent.focus(field));
+    await new Promise((r) => setTimeout(r, parts.keyboard.settleDuration * 2));
+    expect(panel.scrollTop).toBe(0);
+    // The keyboard opens: the panel shrinks to 300 and the field is now below its bottom (the bug in the Live panel).
+    rects.panel = { top: 0, height: 300 };
+    // The panel's own layout change (what the browser reports when it resizes) brings the field back.
+    const layout = (panel as unknown as { __reactLayoutHandler?: (e: unknown) => void }).__reactLayoutHandler;
+    expect(layout).toBeTypeOf('function');
+    act(() => layout!({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 300 } } }));
+    await waitFor(() => expect(panel.scrollTop).toBe(548 + G - 300));
+  });
+
+  it('where the keyboard is drawn over the page (iOS, Safari), the area makes room at its end and lifts the field above it', async () => {
+    rects.sheet = { top: 0, height: window.innerHeight };
+    rects.note = { top: 600, height: 48 };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardScroll testID="sheet" contentContainerStyle={{ paddingBottom: 8 }}>
+          <View style={{ height: 600 }} />
+          <TextField label="Note" testID="note" />
+        </KeyboardScroll>
+      </ThemeProvider>,
+    );
+    const sheet = screen.getByTestId('sheet');
+    act(() => void fireEvent.focus(screen.getByTestId('note')));
+    vv.height = window.innerHeight - 300;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await waitFor(() => expect(sheet.scrollTop).toBe(648 + G - (window.innerHeight - 300)));
+    expect(getComputedStyle(sheet.firstElementChild as HTMLElement).paddingBottom).toBe(`${8 + 300}px`);
+    vv.height = window.innerHeight;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await waitFor(() => expect(getComputedStyle(sheet.firstElementChild as HTMLElement).paddingBottom).toBe('8px'));
+  });
+
+  it('a field outside any scrolling area is left to the page itself', () => {
+    rects.alone = { top: 0, height: 48 };
+    const into = vi.fn();
+    render(
+      <ThemeProvider preference="light">
+        <TextField label="Name" testID="alone" />
+      </ThemeProvider>,
+    );
+    const field = screen.getByTestId('alone') as HTMLElement & { scrollIntoView: (o: unknown) => void };
+    field.scrollIntoView = into;
+    act(() => void fireEvent.focus(field));
+    return waitFor(() => expect(into).toHaveBeenCalledWith({ block: 'nearest' }));
+  });
+
+  it('a room ends where a keyboard drawn over the page starts', async () => {
+    rects.room = { top: 0, height: window.innerHeight };
+    render(
+      <KeyboardRoom testID="room">
+        <View />
+      </KeyboardRoom>,
+    );
+    const room = screen.getByTestId('room');
+    expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/);
+    vv.height = window.innerHeight - 300;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await waitFor(() => expect(getComputedStyle(room).paddingBottom).toBe('300px'));
+    vv.height = window.innerHeight;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+  });
+});
+
+describe('rule "keyboard" across the ecosystem', () => {
+  it('is in the universal register', () => {
+    expect(universal.rules.map((r) => r.id)).toContain('keyboard');
+  });
+
+  it('every vertical scrolling area in the app and @yuhshi/ui is a KeyboardScroll (horizontal strips have no fields)', () => {
+    const plain = code
+      .filter((f) => !f.endsWith('keyboard.tsx'))
+      .flatMap((f) => openingTags(read(f), 'ScrollView').filter((t) => !/\bhorizontal\b/.test(t)).map((t) => `${f}: ${t.slice(0, 80)}`));
+    expect(plain).toEqual([]);
+    for (const list of ['FlatList', 'SectionList', 'VirtualizedList']) expect(code.filter((f) => new RegExp(`<${list}\\b`).test(read(f)))).toEqual([]);
+  });
+
+  it('the app\'s root and every Modal end where the keyboard starts', () => {
+    expect(read('apps/app/src/App.tsx')).toMatch(/<KeyboardRoom\b/);
+    for (const f of code) {
+      const text = read(f);
+      const modals = openingTags(text, 'Modal').length;
+      if (modals) expect(openingTags(text, 'KeyboardRoom').length, f).toBeGreaterThanOrEqual(modals);
+    }
+  });
+
+  it('text is typed only in TextField and HandleField, and both keep themselves in view', () => {
+    const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
+    expect(typing.sort()).toEqual(['packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/TextField.tsx']);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box\.current\)[\s\S]*reveal\.blur\(box\.current\)/);
+  });
+
+  it('web pages make room for the keyboard and keep a gap round the field being typed in', () => {
+    expect(read('apps/app/public/index.html')).toMatch(/interactive-widget=resizes-content/);
+    for (const layout of ['apps/console/app/layout.tsx', 'apps/site/app/[lang]/layout.tsx']) expect(read(layout), layout).toMatch(/interactiveWidget: 'resizes-content'/);
+    for (const css of ['apps/console/app/globals.css', 'apps/site/app/[lang]/globals.css']) expect(read(css), css).toMatch(/input, select, textarea \{ scroll-margin-block: var\(--yh-keyboard-gap\); \}/);
+  });
+});

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 import { borderWidth, control, space, typography } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -6,6 +6,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { useFieldReveal } from '../keyboard';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
   /** Visible label, always shown (placeholders are not labels). */
@@ -18,6 +19,9 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
 export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: TextFieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+  // The field stays above the keyboard while it is typed in (rule "keyboard").
+  const reveal = useFieldReveal();
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
   const t = typography['body.primary'];
   const borderColor = error ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
   const describedBy = error ?? hint;
@@ -31,8 +35,9 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
         aria-invalid={error ? true : undefined}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         placeholderTextColor={colors.text.muted}
-        onFocus={(e) => { setFocused(true); onFocus?.(e); }}
-        onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+        ref={box}
+        onFocus={(e) => { setFocused(true); reveal.focus(box.current); onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); reveal.blur(box.current); onBlur?.(e); }}
         style={{
           minHeight: control.height,
           paddingHorizontal: control.paddingInline,

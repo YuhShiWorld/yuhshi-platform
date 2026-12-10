@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { borderWidth, control, radius, space, touchTarget, typography } from '@yuhshi/tokens';
 import { USERNAME_MAX, normaliseUsername } from '@yuhshi/contracts';
@@ -7,6 +7,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { useFieldReveal } from '../keyboard';
 
 export type HandleStatus =
   | { state: 'idle' }
@@ -34,6 +35,9 @@ export interface HandleFieldProps {
 export function HandleField({ label, hint, value, onChangeText, status, suggestionsLabel, onSubmitEditing, testID = 'handle' }: HandleFieldProps) {
   const { colors, rtl } = useTheme();
   const [focused, setFocused] = useState(false);
+  // The box stays above the keyboard while it is typed in (rule "keyboard").
+  const reveal = useFieldReveal();
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
   const t = typography['body.primary'];
   const problem = status.state === 'problem';
   const borderColor = problem ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
@@ -74,8 +78,9 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
           inputMode="text"
           maxLength={USERNAME_MAX}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          ref={box}
+          onFocus={() => { setFocused(true); reveal.focus(box.current); }}
+          onBlur={() => { setFocused(false); reveal.blur(box.current); }}
           {...({ dir: 'ltr' } as object)}
           style={{ flex: 1, minWidth: 0, paddingVertical: space.sm, color: colors.text.primary, fontFamily: fontFamilyFor(t.fontWeight), fontSize: t.fontSize, writingDirection: 'ltr', textAlign: 'left', ...({ outlineStyle: 'none' } as object) }}
         />

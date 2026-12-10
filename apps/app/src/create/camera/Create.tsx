@@ -7,7 +7,7 @@
  * Never: beauty or face-changing filters, fake counts, numbers on rising topics, or anything that leaves YuhShi.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import Svg, { Circle } from 'react-native-svg';
@@ -17,7 +17,7 @@ import { countriesAlphabetical } from '@yuhshi/geo';
 import { create } from '@yuhshi/registers';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
@@ -747,12 +747,12 @@ function CameraOff({ state, onRetry }: { state: 'off' | 'none'; onRetry: () => v
   const cinema = useCinema();
   const { edge } = useSpacing();
   return (
-    <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.lg, alignItems: 'center', gap: space.sm }} testID="create-camera-off">
+    <KeyboardScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.lg, alignItems: 'center', gap: space.sm }} testID="create-camera-off">
       <Icon name="camera-off" size={iconSize.lg} color={cinema.ink} />
       <Text variant="heading.card" color={cinema.ink} align="center">{w.t(state === 'off' ? 'create.cameraOff' : 'create.noCamera')}</Text>
       <Text variant="body.secondary" color={cinema.ink} align="center">{w.t(state === 'off' ? (canOpenSettings ? 'create.cameraOffPhone' : 'create.cameraOffWeb') : 'create.noCameraLine')}</Text>
       {state === 'off' ? <Button size="sm" variant="secondary" label={w.t(canOpenSettings ? 'create.openSettings' : 'create.tryAgain')} onPress={canOpenSettings ? openSettings : onRetry} testID="create-camera-retry" /> : null}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
@@ -784,7 +784,7 @@ function Rail(props: {
     { id: 'more', label: w.t('create.more'), onPress: props.onMore },
   ];
   return (
-    <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.xs, paddingVertical: space.sm, gap: space.xxs, alignItems: 'flex-end' }} testID="create-rail">
+    <KeyboardScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.xs, paddingVertical: space.sm, gap: space.xxs, alignItems: 'flex-end' }} testID="create-rail">
       {items.filter((it) => !props.collapsed || it.id === 'flip' || it.id === 'more').map((it) => (
         <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           {/* Words beside the icons for 2.5 s (and on a long press); afterwards only a choice that is on stays shown. */}
@@ -800,7 +800,7 @@ function Rail(props: {
           </Pressable>
         </View>
       ))}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
@@ -967,10 +967,10 @@ function Panel({ title, children, footer, testID }: { title: string; children: R
   return (
     <View style={{ paddingHorizontal: edge, paddingBottom: space.sm, flexShrink: 1, minHeight: 0, alignItems: 'center' }} testID={testID}>
       <View style={{ width: '100%', maxWidth: parts.camera.panelMaxWidth, flexShrink: 1, minHeight: 0, borderRadius: parts.camera.panelRadius, backgroundColor: cinema.glassSolid, borderWidth: 1, borderColor: cinema.glassBorder, overflow: 'hidden' }}>
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: compact ? parts.compact.cardPadding : space.md, gap: space.md }}>
+        <KeyboardScroll style={{ flexShrink: 1 }} contentContainerStyle={{ padding: compact ? parts.compact.cardPadding : space.md, gap: space.md }}>
           <Text variant="heading.card" color={cinema.ink}>{title}</Text>
           {children}
-        </ScrollView>
+        </KeyboardScroll>
         {footer ? <View style={{ padding: compact ? parts.compact.cardPadding : space.md, paddingTop: space.sm, gap: space.sm }}>{footer}</View> : null}
       </View>
     </View>

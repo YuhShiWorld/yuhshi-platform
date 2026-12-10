@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Platform as RNPlatform, ScrollView, View } from 'react-native';
+import { Platform as RNPlatform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { parts, space } from '@yuhshi/tokens';
-import { Row, Text, TextField, useTheme } from '@yuhshi/ui';
+import { Row, Text, TextField, useTheme, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { jumpTargets } from '../nav';
 import { countries } from '@yuhshi/registers';
@@ -95,7 +95,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
       testID="jump"
     >
       <TopBar title={w.t('search.title')} back={{ label: w.t('common.close'), onPress: onClose }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: parts.page.edge }}>
+      <KeyboardScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: parts.page.edge }}>
         <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: space.md }}>
         <Padded>
           <View style={{ paddingTop: space.md }}>
@@ -139,7 +139,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
           )}
         </View>
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   );
 }
