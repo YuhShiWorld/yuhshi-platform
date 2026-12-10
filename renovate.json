@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "YuhShi keeps every library, tool and service at its newest version (owner, 2026-12-08). Every update is a pull request that must pass all of CI (licences G10, typecheck, tests, build, screen checks L20) before it merges; small and medium updates merge themselves once green, big ones wait for review.",
+  "description": "YuhShi keeps every library, tool and service at its newest version (owner, 2026-12-08), once it is a day old: pnpm 12 refuses packages published less than a day ago, so Renovate waits the same day and never proposes one pnpm will refuse (2026-12-10). Every update is a pull request that must pass all of CI (licences G10, typecheck, tests, build, screen checks L20) before it merges; small and medium updates merge themselves once green, big ones wait for review.",
   "extends": ["config:recommended", ":dependencyDashboard", ":maintainLockFilesWeekly"],
   "timezone": "Africa/Douala",
   "schedule": ["* 0-6 * * *"],
@@ -9,9 +9,11 @@
   "labels": ["dependencies"],
   "rangeStrategy": "auto",
   "postUpdateOptions": ["pnpmDedupe"],
+  "minimumReleaseAge": "1 day",
+  "internalChecksFilter": "strict",
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "description": "Security fixes skip the schedule and merge themselves once CI is green.",
+    "description": "Security fixes skip the schedule and merge themselves once CI is green. They wait the same day as every package, because pnpm refuses anything newer (owner, 2026-12-10).",
     "schedule": ["at any time"],
     "automerge": true,
     "labels": ["security"]
