@@ -8,7 +8,7 @@ The YuhShi app (W3): one codebase (Expo SDK 58, React Native 0.88, react-native-
 - **Sign-in** in the ways-in register's order: email link, username, passkey (web), then Google, Microsoft and Apple where they are connected for the person's country. "Last used" beside the last way. Results of outside sign-in in plain words. Signed-in addresses opened while signed out come back after sign-in.
 - **Settings**: language and country (currency follows the country only), display (theme, Lite mode, media on slow connections), security (devices, sign out everywhere, ways in, passkeys), storage (what is kept on the device against the register's budgets, every waiting change with its status) and sign out.
 - **Offline first** with `@yuhshi/sync`: IndexedDB on the web, SQLite on phones and Lite. The app opens signed in with no connection. Work kept locked on a shared phone is sealed with its owner's key from YuhShi (`GET /v1/me/lock-key`), held only in memory.
-- **Words** from `@yuhshi/i18n`. Arabic is a draft for right-to-left checks and shows only in preview builds until language advisors review it.
+- **Words** from `@yuhshi/i18n`. Arabic is a draft for right-to-left checks and shows only in preview builds until it passes the full translation testing (11 checks; no native-speaker review).
 
 ## Commands
 

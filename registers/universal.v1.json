@@ -80,7 +80,7 @@
   },
   {
    "id": "words",
-   "rule": "Every screen word comes from @yuhshi/i18n: an English source pack and one pack per language with every key, the same {placeholders} and the language's own plural forms. No filler, internal names or popularity words. A pack is shown to people only after YuhShi's paid language advisors review it; preview builds show drafts for checks. Right-to-left languages mirror the layout and the back and forward arrows."
+   "rule": "Every screen word comes from @yuhshi/i18n: an English source pack and one pack per language with every key, the same {placeholders} and the language's own plural forms. No filler, internal names or popularity words. A pack is shown to people only after it passes the full translation testing (rule \"translation-testing\"); preview builds show drafts for checks. Right-to-left languages mirror the layout and the back and forward arrows."
   },
   {
    "id": "app-shell",
@@ -181,6 +181,10 @@
   {
    "id": "hop-choices",
    "rule": "YuhHop choices are confirmed before every session, from the ＋ Go live box and from YuhHop in World, with the one HopChoices part, filled in from last time; nothing connects before Meet someone now; from ＋ the call screen opens only once someone is found; gender choices only where the switch is on. Owner, 2026-12-10. Test: apps/app/test/hop-choices.test.tsx."
+  },
+  {
+   "id": "translation-testing",
+   "rule": "No native-speaker review anywhere in YuhShi or the LynkOmni ecosystem (owner, 2026-12-10, LOCKED). Every language of the shared CruxOmni list (122 languages, 247 countries and territories; LynkOmni's list is the master copy) is system-translated and is shown to people only when every word passes the full translation testing at 100%: 11 checks (names, placeholders, numbers and markup unchanged; nothing left in English; nothing added, missing or repeated; fits its space; the glossary for the language; back-translation keeps the meaning; two independent passes agree; plural forms complete; spelling, letters and script; the same YuhShi voice; a stricter check for crucial texts: legal, payment, privacy, safety, consent and the age check). Every wave must pass before its languages can be chosen, and every result is kept in packages/i18n/results. Owner, 2026-12-10. Test: packages/i18n/test/translation-testing.test.ts."
   }
  ]
 }
