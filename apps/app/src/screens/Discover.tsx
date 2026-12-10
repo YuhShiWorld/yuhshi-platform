@@ -1319,11 +1319,15 @@ function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDo
   const cinema = useCinema();
   const { w } = useApp();
   const [scale] = useState(() => new Animated.Value(reduced ? 1 : 1.6));
+  // The player redraws many times a second while a video plays; the timer must not restart with each redraw, or the
+  // stamp never leaves (owner, 2026-12-10: "The reaction stamp gets stuck on the screen").
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
     if (!reduced) Animated.spring(scale, { toValue: 1, useNativeDriver: Platform.OS !== 'web', friction: 6, tension: 140 }).start();
-    const t = setTimeout(onDone, reduced ? 1200 : motion.expressive + 900);
+    const t = setTimeout(() => done.current(), reduced ? 1200 : motion.expressive + 900);
     return () => clearTimeout(t);
-  }, [reduced, scale, onDone]);
+  }, [kind, reduced, scale]);
   return (
     <View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]} accessibilityLiveRegion="polite" testID="video-stamp">
       <Animated.View style={{ transform: [{ scale }, { rotate: '-7deg' }], borderWidth: 3, borderStyle: 'dashed', borderColor: cinema.ink, borderRadius: radius.xl, paddingHorizontal: parts.card.padding, paddingVertical: space.lg, backgroundColor: cinema.glassStrong, alignItems: 'center', gap: space.xs }}>
