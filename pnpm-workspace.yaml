@@ -2,3 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
   - "services/*"
+allowBuilds:
+  core-js: false
+  esbuild: false
+  tesseract.js: false
+permissions:
+  expo-sqlite:
+    skills: false
