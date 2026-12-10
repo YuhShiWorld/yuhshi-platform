@@ -131,4 +131,13 @@ describe('one control shape', () => {
       .filter((f) => /sheet-close|parts\.sheet\.(handle|radius)|parts\.cinema\.sheetRadius/.test(read(f)));
     expect(own).toEqual([]);
   });
+
+  it('every swipe uses the one gesture setting; controls you drag directly (sliders, trim handles, the time bar) are not swipes (owner, 2026-12-10)', () => {
+    const direct = [join('components', 'Slider.tsx'), join('video', 'Trim.tsx'), join('components', 'Sheet.tsx')];
+    const all = [...files('apps/app/src', /\.tsx?$/), ...files('packages/ui/src', /\.tsx?$/)];
+    const own = all.filter((f) => /PanResponder\.create/.test(read(f)) && !direct.some((d) => f.endsWith(d)) && !/gestureEnd|gestureStarts/.test(read(f)));
+    expect(own).toEqual([]);
+    const numbers = all.filter((f) => !f.endsWith('gesture.ts') && /\b(SWIPE|FLICK|CLOSE_SHARE)\s*=/.test(read(f)));
+    expect(numbers).toEqual([]);
+  });
 });

@@ -44,6 +44,19 @@ def serve():
     return httpd
 
 
+
+def open_menu(page, tid=None):
+    """Long lists drop down (owner, 2026-12-10): open the drop-down before choosing from it."""
+    if tid:
+        m = page.get_by_test_id(tid + '-menu')
+        if m.count():
+            m.first.click()
+        return
+    if page.get_by_role('radio').count() == 0:
+        m = page.locator('[data-testid$="-menu"]')
+        if m.count():
+            m.first.click()
+
 FREE_POINT = """([x0, x1]) => {
   // A point on the open video (not under a control), so a tap or a hold reaches the gesture surface.
   const s = document.querySelector('[data-testid="video-surface"]');
@@ -228,7 +241,7 @@ class FakeApi:
             call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'theyReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'ended': None, 'makesOffer': True}
             if path == '/v1/now':
                 plus = st != 'now-free'
-                return body(200, {'ok': True, 'open': st != 'create-live-now-closed', 'preview': True, 'ageChecked': st not in ('now-age', 'create-live-now-age'), 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': True, 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st in ('now-report', 'now-phrases') else None})
+                return body(200, {'ok': True, 'open': st != 'create-live-now-closed', 'preview': True, 'ageChecked': st not in ('now-age', 'create-live-now-age'), 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': st != 'create-live-now-nogender', 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st in ('now-report', 'now-phrases') else None})
             if path == '/v1/now/queue':
                 return body(200, {'ok': True, 'state': 'waiting', 'wants': 'anyone', 'checkAgainMs': 1000, 'sayAfterSeconds': 3})
             if path == '/v1/now/call':
@@ -247,6 +260,9 @@ class FakeApi:
             ]})
         if path == '/v1/me/notification-settings':
             return body(200, {'ok': True, 'settings': {'reply': True, 'mention': True, 'turn': True, 'stamp': False, 'comments-waiting': True}})
+        if path == '/v1/drops/available':
+            # Drops exist only where a state shows the Drops side itself; everywhere else Discover opens on Glints.
+            return body(200, {'ok': True, 'available': self.setup in ('drops', 'strip-person')})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
         if path == '/v1/me/keep-up':
@@ -488,6 +504,9 @@ STATES = [
     ('create-live-people', '/discover', True, 'create-live-people'),
     ('create-live-now', '/discover', True, 'create-live-now'),
     ('create-live-now-direct', '/discover', True, 'create-live-now-direct'),
+    ('create-live-now-choices', '/discover', True, 'create-live-now-choices'),
+    ('create-live-now-nogender', '/discover', True, 'create-live-now-nogender'),
+    ('now-confirm', '/now', True, 'now-confirm'),
     ('create-live-now-age', '/discover', True, 'create-live-now-age'),
     ('create-live-now-closed', '/discover', True, 'create-live-now-closed'),
     ('create-live-pub', '/discover', True, 'create-live-pub'),
@@ -713,7 +732,7 @@ def run():
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':
                     side = 'drops' if setup in ('drops', 'strip-person') else 'glints'
-                    seen = ', nowIntroSeen: true' if setup == 'create-live-now-direct' else ''
+                    seen = ''
                     page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}'{seen} }}));")
                 else:
                     page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ discoverSide: 'glints' }));")
@@ -765,6 +784,7 @@ def run():
                     page.get_by_test_id('continue-qr').click()
                     page.wait_for_timeout(600)
                 if setup == 'recover-friends':
+                    open_menu(page)
                     page.get_by_role('radio').nth(2).click()
                     page.get_by_test_id('recover-who').fill('ama.mensah')
                     page.get_by_test_id('recover-start').click()
@@ -842,6 +862,7 @@ def run():
                     page.get_by_test_id('report-username').fill('@kofi.b')
                     page.get_by_test_id('report-why').click()
                     page.get_by_test_id('report-reasons').wait_for()
+                    open_menu(page)
                     page.get_by_role('radio', name='Someone may hurt themselves', exact=False).first.click() if lang == 'en' else page.get_by_role('radio').nth(3).click()
                     page.wait_for_timeout(200)
                 if setup in ('report', 'report-send'):
@@ -868,9 +889,11 @@ def run():
                 if setup == 'legal':
                     page.get_by_test_id('signin-legal-row').click()
                     page.wait_for_timeout(500)
+                    open_menu(page)
                     page.get_by_role('radio').first.click()
                     page.wait_for_timeout(200)
                 if setup in ('legal-kind', 'legal-empty', 'legal-send'):
+                    open_menu(page)
                     page.get_by_role('radio').first.click()
                     page.wait_for_timeout(200)
                 if setup == 'legal-empty':
@@ -914,6 +937,7 @@ def run():
                     page.get_by_test_id('feedback-safety-concern-xch_4').click()
                     page.wait_for_timeout(200)
                 if setup == 'languages':
+                    open_menu(page, 'yuhshi-meet')
                     page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
                     page.wait_for_timeout(300)
                     page.get_by_test_id('languages').scroll_into_view_if_needed()
@@ -1014,6 +1038,7 @@ def run():
                         else:
                             # Little room: the rail keeps Flip and More, and More holds the timer.
                             page.get_by_test_id('create-more').click()
+                            open_menu(page, 'create-more-timer')
                             page.get_by_test_id('create-more-timer').get_by_role('radio').nth(1).click()
                             page.keyboard.press('Escape')
                             page.wait_for_timeout(400)
@@ -1030,27 +1055,36 @@ def run():
                     if setup == 'create-low-space':
                         page.get_by_test_id('create-status-space').wait_for()
                     if setup in ('create-live-audience', 'create-live-pub'):
+                        open_menu(page, 'create-live-way')
                         page.get_by_test_id('create-live-way').get_by_role('radio').nth(1).click()
                         page.wait_for_timeout(200)
                     if setup == 'create-live-audience':
+                        open_menu(page, 'create-live-audience')
                         page.get_by_test_id('create-live-audience').get_by_role('radio').nth(2).click()
                         page.get_by_test_id('create-live-schedule').click()
                         page.get_by_test_id('create-live-locked').wait_for()
                         page.wait_for_timeout(200)
                     if setup == 'create-live-now':
+                        open_menu(page, 'create-live-way')
                         page.get_by_test_id('create-live-way').get_by_role('radio').nth(0).click()
                         page.get_by_test_id('create-live-now').scroll_into_view_if_needed()
                         page.wait_for_timeout(400)
                     if setup == 'create-live-now-direct':
-                        # Live direct start (owner, 2026-12-10): one tap lands on finding someone, no second Start.
+                        # YuhHop from ＋ (owner, 2026-12-10): finding someone stays inside the Go live box.
                         page.get_by_test_id('create-live-now').click()
-                        page.get_by_test_id('now-finding').wait_for()
+                        page.get_by_test_id('create-live-now-finding').wait_for()
+                        page.wait_for_timeout(400)
+                    if setup in ('create-live-now-choices', 'create-live-now-nogender'):
+                        # The choices inside the box, asked every time (with and without the gender switch).
+                        page.get_by_test_id('create-live-now-choices').wait_for()
+                        page.get_by_test_id('create-live-now-choices').scroll_into_view_if_needed()
                         page.wait_for_timeout(400)
                     if setup in ('create-live-now-age', 'create-live-now-closed'):
                         page.get_by_test_id(setup + '-note').wait_for()
                         page.get_by_test_id(setup + '-note').scroll_into_view_if_needed()
                         page.wait_for_timeout(300)
                     if setup == 'create-live-people':
+                        open_menu(page, 'create-live-way')
                         page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
                         page.get_by_test_id('create-live-people').click()
                         page.get_by_test_id('create-people-soon').wait_for()
@@ -1114,8 +1148,14 @@ def run():
                     page.get_by_test_id('turn-fix-xch_3-share' if setup == 'turn-fix' else 'turn-remove-xch_3-share').click()
                     page.get_by_test_id('turn-fix-words-xch_3-share' if setup == 'turn-fix' else 'turn-remove-yes-xch_3-share').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
-                if setup == 'now-finding':
+                if setup in ('now-finding', 'now-confirm'):
+                    # Asked every time (owner, 2026-12-10): Start shows the choices; Meet someone now connects.
                     page.get_by_test_id('now-start').click()
+                    page.get_by_test_id('now-choices').wait_for()
+                if setup == 'now-confirm':
+                    page.wait_for_timeout(400)
+                if setup == 'now-finding':
+                    page.get_by_test_id('now-confirm-start').click()
                     page.get_by_test_id('now-finding').wait_for()
                     page.wait_for_timeout(400)
                 if setup in ('now-call', 'now-call-ready', 'now-report', 'now-phrases'):
@@ -1304,6 +1344,7 @@ def run():
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'))
                     page.get_by_test_id('video-editor-done').click()
                     page.get_by_test_id('post-format').wait_for()
+                    open_menu(page, 'post-visibility')
                     page.get_by_test_id('post-visibility').get_by_role('radio').first.click()
                     page.get_by_test_id('post-send').click()
                     page.get_by_test_id('post-making-light').wait_for(timeout=20000)
@@ -1345,6 +1386,7 @@ def run():
                     page.get_by_test_id('caption-add').click()
                     page.get_by_test_id('caption-line-0').wait_for()
                     page.get_by_test_id('caption-more-languages').click()
+                    open_menu(page, 'caption-second')
                     page.get_by_test_id('caption-second').get_by_role('radio').nth(1).click()
                     page.get_by_test_id('caption-second-0').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
@@ -1406,6 +1448,7 @@ def run():
                     page.get_by_test_id('age-start').click()
                     page.wait_for_timeout(300)
                 if setup == 'age-on-device':
+                    open_menu(page)
                     page.get_by_role('radio').first.click()
                     page.get_by_test_id('age-start').click()
                     page.wait_for_timeout(500)

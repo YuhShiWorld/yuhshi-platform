@@ -345,7 +345,7 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
             </View>
           ) : (
             <View style={{ paddingBlock: space.md }}>
-              <Button variant="secondary" label={w.t('security.someoneElse')} onPress={() => setOpen('pause')} testID="pause" />
+              <Button variant="secondary" label={w.t('security.someoneElseAction')} onPress={() => setOpen('pause')} testID="pause" />
             </View>
           )}
         </Padded>

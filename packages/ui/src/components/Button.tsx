@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { control, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -12,6 +13,10 @@ export interface ButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IconName;
+  /** Drawn in place of the icon (the Orbit save ring round the Save icon); takes the text colour. */
+  leading?: (color: string) => ReactNode;
+  /** For a button that shows progress (screen readers hear the percent). */
+  accessibilityValue?: { min: number; max: number; now: number };
   disabled?: boolean;
   /** Shows a spinner, keeps the label for screen readers and blocks repeat taps. */
   loading?: boolean;
@@ -26,7 +31,7 @@ export interface ButtonProps {
 }
 
 export function Button({
-  label, onPress, variant = 'primary', size = 'md', icon, disabled = false, loading = false,
+  label, onPress, variant = 'primary', size = 'md', icon, leading, accessibilityValue, disabled = false, loading = false,
   fullWidth = false, accessibilityHint, accessibilityLabel, selected, testID,
 }: ButtonProps) {
   const { colors } = useTheme();
@@ -38,7 +43,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: inactive, busy: loading, ...(selected === undefined ? {} : { selected }) }}
+      accessibilityState={{ disabled: inactive, busy: loading || accessibilityValue !== undefined, ...(selected === undefined ? {} : { selected }) }}
+      {...(accessibilityValue ? { accessibilityValue } : {})}
       {...(selected === undefined ? {} : { 'aria-pressed': selected })}
       aria-busy={loading}
       aria-disabled={inactive}
@@ -67,6 +73,8 @@ export function Button({
     >
       {loading ? (
         <ActivityIndicator color={c.text} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+      ) : leading ? (
+        leading(c.text)
       ) : icon ? (
         <Icon name={icon} size={20} color={c.text} />
       ) : null}

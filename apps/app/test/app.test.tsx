@@ -191,7 +191,7 @@ describe('the app (W3)', () => {
       await act(async () => fireEvent.click(screen.getAllByTestId('signup-next').at(-1)!));
     };
     // The sign-up screen loads lazily; slower CI machines need more than the default second (main went red after #128).
-    await screen.findByText('Set up your account', undefined, { timeout: 8000 });
+    await screen.findByText('Set Up Your Account', undefined, { timeout: 8000 });
     await next();
     fireEvent.change(screen.getByRole('textbox', { name: 'Day' }), { target: { value: '4' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Month' }), { target: { value: '7' } });
@@ -236,7 +236,7 @@ describe('the app (W3)', () => {
     api.signedIn = true;
     const device = fakeDevice(api, { path: '/world', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
     render(<App platform={device} />);
-    expect(await screen.findByText('Set up your account')).toBeTruthy();
+    expect(await screen.findByText('Set Up Your Account')).toBeTruthy();
     expect(screen.queryByTestId('tab-bar')).toBeNull();
   });
 
@@ -311,7 +311,7 @@ describe('the app (W3)', () => {
     const { api } = await signedInApp('/settings/security');
     fireEvent.click(await screen.findByTestId('two-step-app-start'));
     await screen.findByTestId('confirm-sheet');
-    for (const name of ['Passkey', 'Password', 'Two-step check (2FA)']) expect(screen.getByRole('radio', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}\\. Not set up yet$`) })).toBeTruthy();
+    for (const name of ['Passkey', 'Password', 'Two-step Check (2FA)']) expect(screen.getByRole('radio', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}\\. Not set up yet$`) })).toBeTruthy();
     expect(screen.getByTestId('confirm-codes')).toBeTruthy();
     // Nothing is ticked while nothing is set up; tapping one says how to set it up.
     expect(screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true);
@@ -410,11 +410,11 @@ describe('the app (W3)', () => {
     // World holds YuhPassport and the Language Bridge (owner, 2026-12-08).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-passport'));
-    expect(await screen.findByText('Your passport to 195 countries')).toBeTruthy();
+    expect(await screen.findByText('Your Passport to 195 Countries')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-phrasebook'));
-    expect(await screen.findByText('Your phrasebook')).toBeTruthy();
+    expect(await screen.findByText('Your Phrasebook')).toBeTruthy();
   });
 
   it('goes to Settings and back, with Back saying where it goes and the address following', async () => {
@@ -422,7 +422,7 @@ describe('the app (W3)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Profile' }));
     fireEvent.click(await screen.findByRole('link', { name: /Settings/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Storage/ }));
-    await screen.findByText('Storage on this device');
+    await screen.findByText('Storage on This Device');
     expect(device.pathNow).toBe('/settings/storage');
     fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
     await waitFor(() => expect(device.pathNow).toBe('/settings'));

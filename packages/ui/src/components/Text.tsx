@@ -20,9 +20,17 @@ export interface TextProps extends RNTextProps {
   bold?: boolean;
 }
 
+/**
+ * YuhShi names with a hyphen (G-YuhGo, G-YuhSet) never break at the hyphen (owner, 2026-12-10, L20): a line could
+ * otherwise end in "G-". Only the shown text changes; screen readers read the same name.
+ */
+export function keepNamesWhole(text: string): string {
+  return text.replace(/\bG-(?=Yuh)/g, 'G\u2011');
+}
+
 const headingVariants: TypographyToken[] = ['display.hero', 'heading.screen', 'heading.section', 'heading.card'];
 
-export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', bold = false, style, ...rest }: TextProps) {
+export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', bold = false, style, children, ...rest }: TextProps) {
   const { colors, rtl } = useTheme();
   const t = typography[variant];
   // A caller can pin the direction (usernames and addresses always read left to right).
@@ -47,6 +55,8 @@ export function Text({ variant = 'body.primary', tone = 'primary', color, align 
       {...({ dir: rtl ? 'rtl' : 'auto' } as object)}
       style={[base, style]}
       {...rest}
-    />
+    >
+      {typeof children === 'string' ? keepNamesWhole(children) : Array.isArray(children) ? children.map((c) => (typeof c === 'string' ? keepNamesWhole(c) : c)) : children}
+    </RNText>
   );
 }

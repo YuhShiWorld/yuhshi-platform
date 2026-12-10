@@ -570,8 +570,8 @@ export function SignIn() {
               {last('passkey')}
             </View>
           ) : null}
-          <Button fullWidth variant="secondary" label={w.t('device.title')} disabled={offline} onPress={() => reset({ kind: 'device', mode: 'other' })} testID="continue-other-device" />
-          {platform.kind === 'web' ? <Button fullWidth variant="secondary" label={w.t('qr.title')} loading={busy === 'device'} disabled={offline} onPress={() => void startDevice('qr')} testID="continue-qr" /> : null}
+          <Button fullWidth variant="secondary" label={w.t('device.button')} disabled={offline} onPress={() => reset({ kind: 'device', mode: 'other' })} testID="continue-other-device" />
+          {platform.kind === 'web' ? <Button fullWidth variant="secondary" label={w.t('qr.button')} loading={busy === 'device'} disabled={offline} onPress={() => void startDevice('qr')} testID="continue-qr" /> : null}
           <Button fullWidth variant="ghost" label={w.t('signIn.withPassword')} onPress={() => reset({ kind: 'password' })} testID="continue-password" />
           <Button fullWidth variant="ghost" label={w.t('signIn.useUsername')} onPress={() => reset({ kind: 'username' })} testID="continue-username-start" />
 

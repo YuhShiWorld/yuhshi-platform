@@ -142,6 +142,9 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ topic: 'Street Food', hashtags: ['streetfood', 'jollof'] });
     // Rising YuhTopics need several different, established people: never a number, never one person alone.
     expect((await app.inject({ url: '/v1/topics/rising', headers: auth(ama.sessionToken) })).json()).toEqual({ rising: [] });
+    // Drops: none anywhere until YuhDrop is built, so Discover opens on Glints (owner, 2026-12-10); signed-in only.
+    expect((await app.inject({ url: '/v1/drops/available?country=NG', headers: auth(ama.sessionToken) })).json()).toEqual({ available: false });
+    expect((await app.inject({ url: '/v1/drops/available' })).statusCode).toBe(401);
   });
 
   it('posts a Glint only after its frames pass and a person looks at a new account’s first 3 public videos', async () => {

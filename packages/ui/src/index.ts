@@ -38,3 +38,5 @@ export * from './components/Slider';
 export * from './components/Segmented';
 export * from './components/OptionRow';
 export * from './components/ToolBar';
+export * from './gesture';
+export * from './components/OrbitProgress';

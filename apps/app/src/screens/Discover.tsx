@@ -9,7 +9,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -94,7 +94,7 @@ export type Item = {
   /** YuhBits (owner, 2026-12-08): the parts of a longer YuhGlint or YuhYarn, as times in its one video; null for one part. */
   bits?: { start: number; end: number }[] | null;
   /** Where it was cut from (YuhCut): the call kind, the countries in it and the drop's code while it is visible. */
-  source?: { kind: 'yuhgo' | 'g-yuhgo' | 'yuhpub' | 'yuhhop'; countries: string[]; dropCode: string | null } | null;
+  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from';
@@ -123,7 +123,8 @@ type StripPerson = { userId: string; displayName: string | null; username: strin
 
 /**
  * Discover (owner, 2026-12-08, YuhShi 2.0): the first button of the bottom bar. At the top, the title with YuhMarket and
- * the search circle, the Drops · Glints switch (opens on Drops, then remembers the last choice) and the YuhYarns strip
+ * the search circle, the Drops · Glints switch (opens on Glints until drops exist in the country, then on Drops and the
+ * last choice) and the YuhYarns strip
  * (Your YuhYarn first, then the people you keep up with). Below them the set plays in a rounded card; on short screens or
  * with very large text the top lies over the video instead, so the video keeps its room. Double tap hides everything,
  * the top included. The set still ends and nothing plays on by itself; while it plays, Discover in the bar becomes
@@ -134,8 +135,27 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   const { w, session, snap, country, prefs, setPrefs } = useApp();
   const { edge } = useSpacing();
   const { height } = useWindowDimensions();
-  const side: Side = prefs.discoverSide ?? 'drops';
-  const chooseSide = useCallback((s: Side) => void setPrefs({ discoverSide: s }), [setPrefs]);
+  // Discover opens on Drops only once drops exist in this country (owner, 2026-12-10); until then on Glints, playing at
+  // once. A side chosen during this visit is kept; the remembered side applies once drops exist.
+  const [dropsHere, setDropsHere] = useState(false);
+  const [picked, setPicked] = useState<Side | null>(null);
+  useEffect(() => {
+    let live = true;
+    void session.api.get<{ available: boolean }>(`/v1/drops/available?country=${country ?? ''}`).then((r) => {
+      if (live) setDropsHere(r.ok && r.data.available === true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [session, country]);
+  const side: Side = picked ?? (dropsHere ? (prefs.discoverSide ?? 'drops') : 'glints');
+  const chooseSide = useCallback(
+    (s: Side) => {
+      setPicked(s);
+      void setPrefs({ discoverSide: s });
+    },
+    [setPrefs],
+  );
   const [place, setPlace] = useState<Place>(EMPTY_PLACE);
   const [pick, setPick] = useState<string | null>(null);
   const [shown, setShown] = useState(true);
@@ -403,7 +423,9 @@ function ViewerEmpty({ side, place, offline, onRetry, onPost, onGlints }: { side
         </View>
         <Text variant="heading.card" color={cinema.ink} align="center">{w.t('discover.dropsEmptyTitle')}</Text>
         <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('discover.dropsEmptyBody')}</Text>
-        <Button label={w.t('discover.watchGlints')} onPress={onGlints} testID="drops-watch-glints" />
+        <View style={{ alignSelf: 'center' }}>
+          <Button label={w.t('discover.watchGlints')} onPress={onGlints} testID="drops-watch-glints" />
+        </View>
       </View>
     );
   }
@@ -461,8 +483,7 @@ function SetPill({ at, total, tight }: { at: number; total: number; tight: boole
 }
 const brandTeal = gradients.signature.stops[gradients.signature.stops.length - 1]!;
 
-/** Swipe and hold distances, in points. */
-const SWIPE = 56;
+/** Hold and double-tap timings; swipe distances and speeds come from the one gesture setting (`parts.gesture`). */
 const HOLD_MS = 450;
 const DOUBLE_MS = 260;
 /** iPhone and iPad browsers do not let a page change the volume, only sound on or off. */
@@ -676,7 +697,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             if (Math.hypot(gs.dx, gs.dy) > parts.controlsCircle.aimFrom) aimRef.current?.aim(s.x0 + gs.dx, s.ly0 + gs.dy);
             return;
           }
-          if (Math.abs(gs.dx) > 10 || Math.abs(gs.dy) > 10) {
+          if (Math.abs(gs.dx) > parts.gesture.start || Math.abs(gs.dy) > parts.gesture.start) {
             if (!s.moved && s.timer && !s.hold) clearTimeout(s.timer);
             s.moved = true;
           }
@@ -692,10 +713,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           if (s.moved) {
             // Owner, 2026-12-08 (items 13 and 17): up and down move between glints; left and right between the YuhBits of
             // this video (mirrored in Arabic); a video in one part gives a gentle bounce.
-            if (Math.abs(gs.dy) > Math.abs(gs.dx) && Math.abs(gs.dy) > SWIPE) {
-              if (gs.dy < 0) onNext();
-              else if (at > 0) onPrevious();
-            } else if (Math.abs(gs.dx) > SWIPE) moveBit(rtl ? gs.dx > 0 : gs.dx < 0);
+            // As easy as YouTube (owner, 2026-12-10): a flick or a short drag, from the one gesture setting.
+            if (Math.abs(gs.dy) >= Math.abs(gs.dx)) {
+              if (gestureEnd({ delta: Math.abs(gs.dy), velocity: Math.sign(gs.dy) * gs.vy, size: size.height }) === 'complete') {
+                if (gs.dy < 0) onNext();
+                else if (at > 0) onPrevious();
+              }
+            } else if (gestureEnd({ delta: Math.abs(gs.dx), velocity: Math.sign(gs.dx) * gs.vx, size: size.width }) === 'complete') moveBit(rtl ? gs.dx > 0 : gs.dx < 0);
             return;
           }
           // A tap: once pauses or plays, twice hides or shows everything.
@@ -752,6 +776,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const bit = Math.max(0, bits.findIndex((b, k) => playing.time < b.end || k === bits.length - 1));
   // A sheet or the controls cover the viewer: the details and buttons under them step aside so nothing shows through.
   const covered = sheet !== null || tools !== null;
+  const input = useInputKind();
   const mineVideo = item.creator !== null && item.creator.userId === me;
   const keepUp = () => {
     const on = !keeping;
@@ -759,17 +784,21 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator: item.creator!.userId }, 'essential');
   };
   // Save to phone, straight from the rail: the copy is made on the phone with the YuhShi mark, its progress said over the video.
-  const [saving, setSaving] = useState(false);
+  // Save to phone: the YuhShi Orbit ring round the Save icon shows the progress, with no words on screen (owner,
+  // 2026-12-10, LOCKED); screen readers hear it. A refusal or a failure still says why in a short message.
+  const [saveRing, setSaveRing] = useState<{ phase: OrbitPhase; progress: number }>({ phase: 'idle', progress: 0 });
+  const saving = saveRing.phase !== 'idle';
   const save = async () => {
     if (!item.saveable && !mineVideo) return say(w.t('video.saveOff', { name: who }), 4000);
     if (!canSaveVideo()) return say(w.t('save.videoCant'), 4000);
     if (saving) return;
-    setSaving(true);
-    say(w.t('save.making', { percent: 0 }), 60_000);
-    const r = await saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], rtl: w.dir === 'rtl', lite, onProgress: (k) => say(w.t('save.making', { percent: Math.round(k * 100) }), 60_000) });
-    setSaving(false);
-    say(w.t(r === 'saved' ? 'save.videoSaved' : r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), 3000);
+    setSaveRing({ phase: 'saving', progress: 0 });
+    const r = await saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], rtl: w.dir === 'rtl', lite, onProgress: (k) => setSaveRing({ phase: 'saving', progress: k }) });
+    if (r === 'saved') return setSaveRing({ phase: 'saved', progress: 1 });
+    setSaveRing((x) => ({ ...x, phase: 'failed' }));
+    say(w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), 3000);
   };
+  const ringWords = useMemo(() => ({ progress: (percent: number) => w.t('save.making', { percent }), saved: w.t('save.videoSaved') }), [w]);
   // Your own video: your private totals under the icons, each from 5 (owner, 2026-12-08); nobody else gets them.
   const totals = mineVideo ? item.totals : undefined;
   const count = (n: number | null | undefined) => (n ? w.number(n, { notation: 'compact', maximumFractionDigits: 1 }) : null);
@@ -785,7 +814,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. */}
       {item.creator && !mineVideo ? <RailButton size={railIcon} icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
       <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOff', { name: who }), 4000))} testID="video-share" />
-      <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} testID="video-save" />
+      <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: () => setSaveRing({ phase: 'idle', progress: 0 }), testID: 'video-save-ring' }} testID="video-save" />
       <RailButton size={railIcon} icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
     </View>
   );
@@ -856,7 +885,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
               {railBox}
             </View>
             <Progress handle={handle} time={playing.time} length={playing.length} share={share} bits={bits} />
-            {at < total - 1 ? (
+            {/* The swipe hint is for touch; with no touch the Previous and Next buttons say it (owner, 2026-12-10). */}
+            {at < total - 1 && !input.buttons ? (
               <View pointerEvents="none" style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, minHeight: touchTarget.min - space.sm, borderRadius: radius.full, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="video-swipe-next">
                 <Icon name="collapse" size={iconSize.sm} color={cinema.ink} />
                 <Text variant="label.control" color={cinema.ink}>{w.t(item.format === 'yarns' ? 'video.swipeNextYarn' : 'video.swipeNext')}</Text>
@@ -871,6 +901,17 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <GlassButton icon="more" solid={solid} accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more-hidden" />
         </View>
       )}
+
+      {/* No touch (a mouse or trackpad, a TV, the keyboard): Previous and Next as buttons at the start edge, since there is
+          no swipe (owner, 2026-12-10). Touch devices swipe and never see them. */}
+      {input.buttons && chrome && !covered ? (
+        <View pointerEvents="box-none" style={[fill, { justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: edge }]}>
+          <View style={{ gap: space.sm }} testID="video-arrows">
+            {at > 0 ? <GlassButton icon="collapse" solid={solid} accessibilityLabel={w.t('video.previous')} onPress={onPrevious} testID="video-arrow-previous" /> : null}
+            <GlassButton icon="expand" solid={solid} accessibilityLabel={w.t('video.next')} onPress={onNext} testID="video-arrow-next" />
+          </View>
+        </View>
+      ) : null}
 
       {chrome && tip && cramped && !covered ? (
         // Very little room: the Data Saver tip floats over the video for its few seconds instead of pushing the details away.
@@ -2127,7 +2168,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
           />
         ) : null}
-        {live ? <Row icon="edit" title={w.t('edits.editVideoWords')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
+        {live ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
         {v.status === 'posted' && canShareOut() ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
         {live ? <MineSave v={v} /> : null}

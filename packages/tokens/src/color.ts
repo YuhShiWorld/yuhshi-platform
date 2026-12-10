@@ -27,6 +27,18 @@ export const fusion = {
   teal: '#20C6B2',
 } as const;
 
+/** The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): track, burst sparks and the spark's glow. */
+export const saveRingColor = {
+  trackOnStage: 'rgba(255,255,255,0.22)',
+  trackOnLight: 'rgba(81,65,215,0.14)',
+  spark: '#FFFFFF',
+  /** On light screens the spark is Spirit indigo, so it stays clear against white. */
+  sparkOnLight: '#5141D7',
+  sparkGlow: '#20C6B2',
+  burst: ['#A69AFF', '#20C6B2'],
+  lite: '#5141D7',
+} as const;
+
 /** Neutral foundation (§16.8). */
 export const neutral = {
   white: '#FFFFFF',

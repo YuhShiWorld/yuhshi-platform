@@ -193,6 +193,24 @@ export const parts = {
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */
   cinema: { scrimTop: 0.55, scrimBottom: 0.88, sheetRadius: 28 },
   /**
+   * Long lists drop down (owner, 2026-12-10: "Long lists like this should be minimised with a drop menu across the entire
+   * YuhShi ecosystem"): a choice of 5 or more options without hints to read first shows as one field with the current
+   * choice; tapping it opens the list in place, and picking closes it.
+   */
+  choice: { menuFrom: 5 },
+  /**
+   * One gesture setting for every swipe and drag in YuhShi (owner, 2026-12-10: "as sensitive as that of YouTube … applied
+   * to all screen gestures"): a release at 0.3 points per ms, or past 20% of the item (at most 120 points), completes it;
+   * the gesture starts after 6 points; the other direction needs 1.5 times as much movement to count.
+   */
+  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, settleNearHalf: 0.15, slow: 0.1 },
+  /**
+   * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
+   * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its
+   * leading end, a swell and eight sparks at the end, a gradient tick, then everything fades.
+   */
+  saveRing: { box: 52, radius: 23, stroke: 3, strokeSwell: 4.5, sparkSize: 7, iconDim: 0.45, easeMs: 240, burst: 8, burstMs: 550, swellMs: 280, holdMs: 1100, fadeMs: 260, announceAt: [25, 50, 75, 100] },
+  /**
    * Pull-up sheets (owner, 2026-12-03): extras such as attachments, cards, emoji, platform lists and video actions
    * sit one tap away in a sheet, so the main action (Send, Post, Save) always stays in view. One part for every
    * sheet in the app, console and site.

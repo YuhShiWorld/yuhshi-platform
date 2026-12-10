@@ -86,3 +86,21 @@ describe('the controls circle opens on every phone', () => {
     expect(tools).not.toMatch(/video-controls-close" \/>\s*<GlassButton icon="close"/);
   });
 });
+
+describe('the YuhShi Orbit save ring (owner, 2026-12-10, LOCKED)', () => {
+  it('saving shows no words on screen: the progress and "Saved" go only to screen readers through the ring', () => {
+    for (const [f, text] of all) {
+      // Words for saving appear only inside the ring's screen-reader words, never in say(), a toast or a Text.
+      for (const m of text.matchAll(/w\.t\('save\.(making|videoSaved)'/g)) {
+        const line = text.slice(text.lastIndexOf('\n', m.index) + 1, text.indexOf('\n', m.index));
+        expect(line, `${f}: ${line.trim()}`).toMatch(/progress: \(percent: number\) =>|saved: w\.t/);
+      }
+    }
+  });
+  it('every Save to phone uses the ring', () => {
+    const saves = all.filter(([, t]) => /await saveVideo\(/.test(t));
+    expect(saves.length).toBeGreaterThan(0);
+    for (const [f, t] of saves) expect(t, f).toMatch(/OrbitProgress|ring=\{\{ phase: saveRing\.phase/);
+  });
+});
+

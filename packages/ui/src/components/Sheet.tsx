@@ -6,6 +6,7 @@ import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Button } from './Button';
+import { gestureEnd, gestureStarts, showsGestureButtons, useInputKind, type InputKind } from '../gesture';
 
 export interface SheetProps {
   open: boolean;
@@ -31,92 +32,38 @@ export interface SheetProps {
   testID?: string;
 }
 
-/** What the device can do, for the sheet rule (owner, 2026-12-10). */
-export interface SheetDevice {
-  web: boolean;
-  tv: boolean;
-  /** Web: `(any-pointer: fine)` matches (a mouse or trackpad is present). */
-  finePointer: boolean;
-  /** Web: `(pointer: coarse)` matches (the main pointer is a finger). */
-  coarsePointer: boolean;
-  /** The person is using the keyboard (the last input was a key, not a pointer). */
-  keyboard: boolean;
-}
+/** What the device can do (the shared input check, `useInputKind` in `gesture.ts`). */
+export type SheetDevice = InputKind;
 
-/**
- * Close shows only where swiping isn't possible (owner, 2026-12-10, every YuhShi app and site): a computer with a
- * mouse or trackpad and no touch as its main pointer, a TV, or keyboard-only use. Phones and tablets swipe.
- */
-export function sheetShowsClose(d: SheetDevice): boolean {
-  if (d.tv || d.keyboard) return true;
-  if (!d.web) return false;
-  return d.finePointer && !d.coarsePointer;
-}
+/** Close shows only where swiping isn't possible (the shared rule, `showsGestureButtons`). */
+export const sheetShowsClose = showsGestureButtons;
 
 export type SheetStop = 'natural' | 'half' | 'full';
 
 /**
- * Where a drag ends (owner, 2026-12-10): two stops, half and full height, for a sheet taller than half the screen;
- * a drag down past about a quarter of the lowest stop, or a quick flick down, closes it.
+ * Where a drag ends (owner, 2026-12-10: "as sensitive as that of YouTube"), with the shared gesture setting
+ * (`parts.gesture`): a flick down (0.3 points per ms) or a drag past 20% of the sheet (at most 120 points) closes it
+ * from any stop. A tall sheet has half and full stops: a slow release near the middle settles at half, and a flick or
+ * short drag up from half opens it fully. Anything less springs back.
  */
 export function sheetDragEnd(g: { dy: number; vy: number; start: number; half: number; full: number; resizable: boolean }): { to: 'close' } | { to: SheetStop; height: number } {
-  const lowest = g.resizable ? g.half : g.start;
+  const G = parts.gesture;
+  const back = { to: (g.resizable ? (g.start <= g.half + 1 ? 'half' : 'full') : 'natural') as SheetStop, height: g.start };
   const end = g.start - g.dy;
-  if (g.vy > FLICK || end < lowest - lowest * CLOSE_SHARE) return { to: 'close' };
-  if (!g.resizable) return { to: 'natural', height: g.start };
-  if (g.vy < -FLICK / 2) return { to: 'full', height: g.full };
-  return end > (g.half + g.full) / 2 ? { to: 'full', height: g.full } : { to: 'half', height: g.half };
+  if (g.dy > 0) {
+    if (g.resizable && g.start > g.half + 1 && Math.abs(g.vy) < G.slow && Math.abs(end - g.half) <= g.full * G.settleNearHalf) return { to: 'half', height: g.half };
+    return gestureEnd({ delta: g.dy, velocity: g.vy, size: g.start }) === 'complete' ? { to: 'close' } : back;
+  }
+  if (g.resizable && g.start <= g.half + 1) return gestureEnd({ delta: -g.dy, velocity: -g.vy, size: g.full }) === 'complete' ? { to: 'full', height: g.full } : back;
+  return back;
 }
 
 /** A drag inside the content closes the sheet only when the content is already at the top and the drag is downwards. */
 export function sheetContentTakesDrag(scrollTop: number, g: Pick<PanResponderGestureState, 'dx' | 'dy'>): boolean {
-  return scrollTop <= 0 && g.dy > DRAG_START && g.dy > Math.abs(g.dx) * 1.5;
+  return scrollTop <= 0 && g.dy > 0 && gestureStarts(g.dy, g.dx);
 }
 
-const FLICK = 1.1;
-const CLOSE_SHARE = 0.25;
-const DRAG_START = 6;
 const HALF = 0.5;
-
-// ---------- the device, watched (web: pointer media queries and the last input; native: TV or not) ----------
-
-let lastInput: 'pointer' | 'keyboard' = 'pointer';
-const inputListeners = new Set<() => void>();
-let watching = false;
-function watchInput() {
-  if (watching || Platform.OS !== 'web' || typeof document === 'undefined') return;
-  watching = true;
-  const set = (v: 'pointer' | 'keyboard') => {
-    if (lastInput === v) return;
-    lastInput = v;
-    inputListeners.forEach((l) => l());
-  };
-  document.addEventListener('keydown', (e) => {
-    if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) set('keyboard');
-  }, true);
-  document.addEventListener('pointerdown', () => set('pointer'), true);
-}
-
-function media(q: string): boolean {
-  return Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(q).matches;
-}
-
-export function useSheetDevice(): SheetDevice {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    watchInput();
-    const l = () => tick((n) => n + 1);
-    inputListeners.add(l);
-    return () => void inputListeners.delete(l);
-  }, []);
-  return {
-    web: Platform.OS === 'web',
-    tv: Platform.isTV === true,
-    finePointer: media('(any-pointer: fine)'),
-    coarsePointer: media('(pointer: coarse)'),
-    keyboard: lastInput === 'keyboard',
-  };
-}
 
 function useScreenReader(): boolean {
   const [on, setOn] = useState(false);
@@ -142,7 +89,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   const { colors } = useTheme();
   const { height, fontScale } = useWindowDimensions();
   const { edge } = useSpacing();
-  const device = useSheetDevice();
+  const device = useInputKind();
   const screenReader = useScreenReader();
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
@@ -153,7 +100,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   const room = layer === 'overlay' ? (area ?? height) : height;
   const full = !side && fontScale >= parts.sheet.fullScreenFontScale;
   const swipes = !side;
-  const closeShown = side || sheetShowsClose(device);
+  const closeShown = side || device.buttons;
 
   // Size and drag. The natural height is measured once open; a set height takes over only while dragging or at a stop.
   const maxHeight = full ? room : room * parts.sheet.maxHeight;
@@ -166,18 +113,34 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   const startHeight = useRef(0);
   const scrollTop = useRef(0);
   const native = Platform.OS !== 'web';
+  // Opening: the sheet slides up with its own `drop` (the Modal itself never animates, so nothing trails behind it).
   useEffect(() => {
     if (!open) return;
     setNatural(null);
     setStop('natural');
     setSized(false);
-    drop.setValue(0);
-  }, [open, drop]);
+    if (reduced) {
+      drop.setValue(0);
+      return;
+    }
+    drop.setValue(room);
+    Animated.timing(drop, { toValue: 0, duration: motion.panel, useNativeDriver: Platform.OS !== 'web' }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, drop, reduced]);
   const fullHeight = Math.min(natural ?? maxHeight, maxHeight);
   const resizable = swipes && !full && fullHeight > half + space.xxl;
   const current = () => (stop === 'half' ? half : stop === 'full' ? fullHeight : (natural ?? fullHeight));
+  // The veil follows the sheet (owner, 2026-12-10: no faint shadow after a swipe down): full while the sheet is up, fading
+  // as it moves down, gone when it is down; it comes back if the sheet settles back.
+  const veil = drop.interpolate({ inputRange: [0, Math.max(1, natural ?? maxHeight)], outputRange: [1, 0], extrapolate: 'clamp' });
 
+  const closing = useRef(false);
+  useEffect(() => {
+    if (open) closing.current = false;
+  }, [open]);
   const close = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
     if (reduced) return onClose();
     Animated.timing(drop, { toValue: current() + insets.bottom, duration: motion.panel, useNativeDriver: native }).start(() => onClose());
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -197,15 +160,20 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
     [reduced, size, drop, native],
   );
 
+  // The drag reads the latest sizes through a ref, so its tracker is made once and never rebuilt mid-drag (a rebuilt
+  // tracker starts again from zero, and a sheet over the video then never went far enough to close).
+  const latest = useRef({ current, resizable, half, fullHeight, close, settle, swipes });
+  latest.current = { current, resizable, half, fullHeight, close, settle, swipes };
   const pan = useMemo(() => {
     const begin = () => {
-      startHeight.current = current();
+      startHeight.current = latest.current.current();
       size.setValue(startHeight.current);
       setSized(true);
     };
     const move = (_: unknown, g: PanResponderGestureState) => {
-      const lowest = resizable ? half : startHeight.current;
-      const highest = resizable ? fullHeight : startHeight.current;
+      const { resizable: tall, half: mid, fullHeight: top } = latest.current;
+      const lowest = tall ? mid : startHeight.current;
+      const highest = tall ? top : startHeight.current;
       const target = startHeight.current - g.dy;
       if (target >= lowest) {
         size.setValue(Math.min(target, highest));
@@ -216,17 +184,19 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
       }
     };
     const end = (_: unknown, g: PanResponderGestureState) => {
-      const r = sheetDragEnd({ dy: g.dy, vy: g.vy, start: startHeight.current, half, full: fullHeight, resizable });
-      if (r.to === 'close') close();
-      else settle(r.to, r.height);
+      const L = latest.current;
+      const r = sheetDragEnd({ dy: g.dy, vy: g.vy, start: startHeight.current, half: L.half, full: L.fullHeight, resizable: L.resizable });
+      if (r.to === 'close') L.close();
+      else L.settle(r.to, r.height);
     };
     const handlers = { onPanResponderGrant: begin, onPanResponderMove: move, onPanResponderRelease: end, onPanResponderTerminate: end };
     return {
-      bar: PanResponder.create({ onMoveShouldSetPanResponder: (_e, g) => swipes && Math.abs(g.dy) > DRAG_START && Math.abs(g.dy) > Math.abs(g.dx), ...handlers }),
-      content: PanResponder.create({ onMoveShouldSetPanResponderCapture: (_e, g) => swipes && sheetContentTakesDrag(scrollTop.current, g), ...handlers }),
+      // The handle and the title row claim the touch from its start and keep it, so nothing behind the sheet (the video
+      // stage's own gestures) can take the drag; a press without movement springs back and changes nothing.
+      bar: PanResponder.create({ onStartShouldSetPanResponder: () => latest.current.swipes, onMoveShouldSetPanResponder: (_e, g) => latest.current.swipes && gestureStarts(g.dy, g.dx), onPanResponderTerminationRequest: () => false, ...handlers }),
+      content: PanResponder.create({ onMoveShouldSetPanResponderCapture: (_e, g) => latest.current.swipes && sheetContentTakesDrag(scrollTop.current, g), onPanResponderTerminationRequest: () => false, ...handlers }),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [swipes, resizable, half, fullHeight, close, settle, stop, natural]);
+  }, [size, drop]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     if (!sized && natural === null) setNatural(Math.round(e.nativeEvent.layout.height));
@@ -251,14 +221,16 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
 
   const body = (
     <View style={[{ flex: 1, justifyContent: 'flex-end' }, layer === 'overlay' ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} onLayout={layer === 'overlay' ? (e) => setArea(Math.round(e.nativeEvent.layout.height)) : undefined} testID={testID}>
-      <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.veil }} />
+      <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, opacity: veil }} testID={testID ? `${testID}-veil` : 'sheet-veil'}>
+        <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={{ flex: 1, backgroundColor: cinema.veil }} />
+      </Animated.View>
       <Animated.View style={[side ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: sideWidth } : full ? null : { width: '100%', maxWidth: parts.sheet.maxWidth, alignSelf: 'center' }, { transform: [{ translateY: drop }] }]}>
         <Animated.View
           accessibilityViewIsModal
           aria-modal
           role="dialog"
           aria-label={title}
-          onAccessibilityEscape={onClose}
+          onAccessibilityEscape={close}
           onLayout={onLayout}
           style={[{ backgroundColor: colors.background.card, paddingBottom: insets.bottom + space.sm, overflow: 'hidden' }, panel, sized && !side ? { height: size, maxHeight: undefined } : null]}
           {...({ dataSet: { part: 'sheet' } } as object)}
@@ -276,7 +248,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
                   const a = e.nativeEvent.actionName;
                   if (a === 'increment') resize('expand');
                   else if (a === 'decrement') resize('shrink');
-                  else if (a === 'escape') onClose();
+                  else if (a === 'escape') close();
                 }}
                 style={{ alignItems: 'center', paddingTop: full ? space.xs : space.sm, paddingBottom: space.xxs }}
                 testID={testID ? `${testID}-handle` : 'sheet-handle'}
@@ -287,9 +259,9 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm, minHeight: closeShown ? undefined : parts.sheet.handleHeight }}>
               <Text variant="heading.card" style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }} accessibilityRole="header">{title}</Text>
               {closeShown ? (
-                <Button size="sm" variant="secondary" label={closeLabel} onPress={onClose} testID={testID ? `${testID}-close` : 'sheet-close'} />
+                <Button size="sm" variant="secondary" label={closeLabel} onPress={close} testID={testID ? `${testID}-close` : 'sheet-close'} />
               ) : screenReader ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={screenReaderOnly} testID={testID ? `${testID}-close-reader` : 'sheet-close-reader'} />
+                <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={screenReaderOnly} testID={testID ? `${testID}-close-reader` : 'sheet-close-reader'} />
               ) : null}
             </View>
           </View>
@@ -313,7 +285,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
 
   if (layer === 'overlay') return open ? body : null;
   return (
-    <Modal visible={open} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={open} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
       {body}
     </Modal>
   );
