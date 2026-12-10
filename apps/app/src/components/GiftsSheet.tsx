@@ -1,9 +1,10 @@
 import { Image, Platform, Pressable, View } from 'react-native';
 import { SvgUri } from 'react-native-svg';
-import { countryPack } from '@yuhshi/registers';
+import { countryPack, formatMoney, placeByCode } from '@yuhshi/registers';
+import { bandPriceUsd, type PriceBand } from '@yuhshi/contracts';
 import { giftsByCollection, type Gift } from '@yuhshi/registers/gifts';
 import { parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Text, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Text, useTheme } from '@yuhshi/ui';
 import { useState } from 'react';
 import { useApp } from '../context';
 import { giftStills } from '../gift-art';
@@ -28,11 +29,10 @@ function GiftStill({ id, lite }: { id: string; lite: boolean }) {
  * The receiver's share is never shown to the sender (owner, 2026-12-10: "Sender is not supposed to have that message,
  * only the receiver"); the receiver sees it with their own gifts and earnings.
  */
-export function GiftsSheetBody({ creator }: { creator: string }) {
+export function GiftsSheetBody({ creator, picked, onPick }: { creator: string; picked: Gift | null; onPick: (g: Gift) => void }) {
   const { w, country, lite } = useApp();
   const open = country ? countryPack(country).giving?.buy === true : false;
   const { colors } = useTheme();
-  const [picked, setPicked] = useState<Gift | null>(null);
   const meaning = (g: Gift) => (g.meaning as Record<string, string>)[w.lang] ?? g.meaning.en;
   return (
     <View style={{ gap: space.md }} testID="gifts-sheet">
@@ -48,7 +48,7 @@ export function GiftsSheetBody({ creator }: { creator: string }) {
                 accessibilityRole="button"
                 accessibilityLabel={`${g.name}. ${meaning(g)}`}
                 accessibilityState={{ selected: picked?.id === g.id }}
-                onPress={() => setPicked(g)}
+                onPress={() => onPick(g)}
                 testID={`gift-${g.id}`}
                 style={({ pressed }) => ({ width: STILL + space.lg, alignItems: 'center', gap: space.xxs, paddingVertical: space.xs, borderRadius: radius.lg, opacity: pressed ? 0.7 : 1, borderWidth: parts.focus.width, borderColor: picked?.id === g.id ? colors.brand.text : 'transparent' })}
               >
@@ -67,5 +67,40 @@ export function GiftsSheetBody({ creator }: { creator: string }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/**
+ * The gift's price for this person: the gift value in their place's price band (geo pricing), in US dollars until
+ * billing brings each place's own currency (B21). Free gifts say Free. Never the receiver's share.
+ */
+export function giftPrice(g: Gift, country: string | null, lang: string, free: string): string {
+  if (g.giftValueUsd === 0) return free;
+  const band = ((country && placeByCode(country)?.priceBand) || 'A') as PriceBand;
+  const p = bandPriceUsd(Math.round(g.giftValueUsd * 100), band);
+  return formatMoney(p.minor, p.currency, lang as never);
+}
+
+/**
+ * Send, pinned under the gifts (owner, 2026-12-10: "Build … Send button too"): "Send <gift> · <price>", once a gift
+ * is chosen. Until Giving opens in the person's country (a lawyer-confirmed switch) and the Gift Shop is built, Send
+ * says so honestly instead of taking money; nothing is charged here. The receiver's share is never shown.
+ */
+export function GiftSendBar({ picked }: { picked: Gift | null }) {
+  const { w, country } = useApp();
+  const [note, setNote] = useState<string | null>(null);
+  if (!picked) return <Text variant="body.secondary" tone="secondary" testID="gift-send-hint">{w.t('gifts.chooseOne')}</Text>;
+  const open = country ? countryPack(country).giving?.buy === true : false;
+  return (
+    <>
+      {note ? <Banner tone="info" icon="pending" message={note} testID="gift-send-note" /> : null}
+      <Button
+        fullWidth
+        icon="rail-gift"
+        label={w.t('gifts.send', { gift: picked.name, price: giftPrice(picked, country, w.lang, w.t('gifts.free')) })}
+        onPress={() => setNote(open ? w.t('gifts.shopSoon') : w.t('gifts.sendNotOpen', { country: country ? w.country(country) : w.t('gifts.yourCountry') }))}
+        testID="gift-send"
+      />
+    </>
   );
 }

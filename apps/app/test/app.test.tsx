@@ -613,3 +613,15 @@ describe('show all 247 and 122 (owner, 2026-12-10)', () => {
     expect(list.every((o) => o.label && o.status === 'Not open yet')).toBe(true);
   });
 });
+
+describe('gift Send (owner, 2026-12-10)', () => {
+  it('prices a gift in the person\'s price band, says Free for Thanks, and never the receiver\'s share', async () => {
+    const { giftPrice } = await import('../src/components/GiftsSheet');
+    const { gift } = await import('@yuhshi/registers/gifts');
+    expect(giftPrice(gift('gemspire'), 'NG', 'en', 'Free')).toBe('$0.70');
+    expect(giftPrice(gift('gemspire'), 'US', 'en', 'Free')).toBe('$1.99');
+    expect(giftPrice(gift('thanks'), 'NG', 'en', 'Free')).toBe('Free');
+    const { en } = await import('@yuhshi/i18n');
+    expect(en['gifts.send']).toBe('Send {gift} · {price}');
+  });
+});
