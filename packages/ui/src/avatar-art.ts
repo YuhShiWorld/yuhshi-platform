@@ -73,6 +73,64 @@ export function avatarSvg(spec: AvatarSpec, opts: { lite?: boolean; id?: string 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${defs.join('')}</defs><g clip-path="url(#${id}c)">${art.join('')}</g></svg>`;
 }
 
+/** The parts a person picks one by one in the avatar maker (everything but the colour, which is a swatch). */
+export type AvatarPart = Exclude<keyof AvatarSpec, 'head'>;
+
+/**
+ * A close-up of one part for the avatar maker's option tiles (owner, 2026-12-10): the full avatar at tile size
+ * made every option look the same, so each tile shows only the part being chosen, drawn large on the person's
+ * own background, with the head as a faint shape for placement. "None" shows a soft slash. Flat (no gloss).
+ */
+export function avatarPartSvg(spec: AvatarSpec, part: AvatarPart, opts: { id?: string } = {}): string {
+  const id = opts.id ?? 'p';
+  const head = C[spec.head]!;
+  const wing = wingColour(spec.head, spec.background);
+  const defs: string[] = [];
+  let bg: string;
+  if (spec.background === 'fusion') {
+    defs.push(`<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5141D7"/><stop offset=".5" stop-color="#7860E8"/><stop offset="1" stop-color="#20C6B2"/></linearGradient>`);
+    bg = `url(#${id}f)`;
+  } else {
+    bg = spec.background === 'soft' ? tint(head, 0.82) : tint(C[spec.background]!, 0.55);
+  }
+  // Each part is framed where it sits on the avatar, so it fills the tile.
+  const frame: Record<AvatarPart, [number, number, number]> = { background: [0, 0, 100], wings: [12, 8, 76], ring: [8, 16, 84], sparks: [6, 4, 92], pattern: [12, 0, 64] };
+  const [x, y, size] = frame[part];
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const art: string[] = [`<rect x="-20" y="-20" width="140" height="140" fill="${bg}"/>`];
+  const ghost = `<circle cx="50" cy="58" r="22" fill="${head}" opacity=".35"/>`;
+  const slash = `<path d="M${x + size * 0.28} ${y + size * 0.72}L${x + size * 0.72} ${y + size * 0.28}" stroke="#fff" stroke-width="${size * 0.06}" stroke-linecap="round" opacity=".8"/>`;
+  const option = spec[part];
+  if (part === 'pattern') {
+    if (option === 'dots') art.push('<g fill="#fff" opacity=".75">' + [15, 35, 55, 75].flatMap((px) => [12, 30, 48].map((py) => `<circle cx="${px}" cy="${py}" r="3.2"/>`)).join('') + '</g>');
+    if (option === 'waves') art.push('<path d="M0 16q12-8 25 0t25 0 25 0 25 0M0 30q12-8 25 0t25 0 25 0 25 0M0 44q12-8 25 0t25 0 25 0 25 0" fill="none" stroke="#fff" stroke-width="3.5" opacity=".75"/>');
+    if (option === 'rays') art.push('<g stroke="#fff" stroke-width="4" opacity=".65">' + [-60, -30, 0, 30, 60].map((a) => `<path d="M44 64L44 -20" transform="rotate(${a} 44 64)"/>`).join('') + '</g>');
+  }
+  if (part === 'wings') {
+    art.push(ghost);
+    const leaf = 'M50 66C30 64 14 50 16 30C33 31 46 45 50 66Z';
+    if (option === 'leaf') art.push(`<path d="${leaf}" fill="${wing}"/>`);
+    if (option === 'leaf-pair') art.push(`<path d="${leaf}" fill="${wing}"/><path d="${leaf}" fill="${wing}" transform="matrix(-1 0 0 1 100 0)"/>`);
+    if (option === 'sprout') art.push(`<path d="M50 36C44 28 44 20 50 14C56 20 56 28 50 36Z" fill="${wing}"/>`);
+  }
+  if (part === 'ring') {
+    art.push(ghost);
+    if (option !== 'none') {
+      const rot = option === 'tilted' ? ' transform="rotate(-18 50 58)"' : '';
+      art.push(`<ellipse cx="50" cy="58" rx="36" ry="10" fill="none" stroke="${C.horizon}" stroke-width="4.5"${rot}/>`);
+    }
+  }
+  if (part === 'sparks') {
+    const star = (sx: number, sy: number, r: number) => `<path d="M${sx} ${sy - r}L${sx + r * 0.3} ${sy - r * 0.3}L${sx + r} ${sy}L${sx + r * 0.3} ${sy + r * 0.3}L${sx} ${sy + r}L${sx - r * 0.3} ${sy + r * 0.3}L${sx - r} ${sy}L${sx - r * 0.3} ${sy - r * 0.3}Z"/>`;
+    const pts = option === 'few' ? [[66, 30, 14], [30, 70, 9], [74, 74, 8]] : option === 'many' ? [[66, 28, 12], [30, 70, 8], [74, 74, 8], [28, 28, 9], [50, 12, 6], [88, 50, 6], [50, 88, 6]] : [];
+    if (pts.length) art.push(`<g fill="#fff">${pts.map(([sx, sy, r]) => star(sx!, sy!, r!)).join('')}</g>`);
+  }
+  if (option === 'none') art.push(slash);
+  defs.push(`<clipPath id="${id}c"><circle cx="${cx}" cy="${cy}" r="${size / 2}"/></clipPath>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${size} ${size}"><defs>${defs.join('')}</defs><g clip-path="url(#${id}c)">${art.join('')}</g></svg>`;
+}
+
 // ---------- YuhShi cover (L26) ----------
 
 

@@ -13,7 +13,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { avatars, photos } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
 import { SvgXml } from 'react-native-svg';
-import { Avatar, Banner, Button, Choice, Icon, Text, coverSvg, defaultAvatar, defaultCover, surpriseAvatar, surpriseCover, useTheme, type AvatarSpec, type CoverSpec } from '@yuhshi/ui';
+import { Avatar, Banner, Button, Choice, Icon, Text, avatarPartSvg, coverSvg, defaultAvatar, defaultCover, surpriseAvatar, surpriseCover, useTheme, type AvatarPart, type AvatarSpec, type CoverSpec } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useMyAvatarPicture, useMyPicture, type CoverUse, type PhotoState, type Use, type Who } from '../picture-state';
 import { ProfileHeader } from '../components/ProfileHeader';
@@ -200,7 +200,8 @@ export function AvatarMaker({ nav }: { nav: Navigate }) {
           <Block>
             <View accessibilityRole="radiogroup" accessibilityLabel={w.t(`avatar.part.${k}` as WordKey)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: parts.tile.gap }}>
               {(avatars.parts[k].options as readonly string[]).map((o) => {
-                const label = w.t(`avatar.option.${o}` as WordKey);
+                // Ring options have their own names, so the flat orbit ring is never read as the colour Blue (owner, 2026-12-10).
+                const label = w.t((k === 'ring' && o !== 'none' ? `avatar.option.ring.${o}` : `avatar.option.${o}`) as WordKey);
                 const selected = spec[k] === o;
                 const swatch = k === 'head' ? colours[o] : null;
                 return (
@@ -208,7 +209,10 @@ export function AvatarMaker({ nav }: { nav: Navigate }) {
                     {swatch ? (
                       <View style={{ flex: 1, borderRadius: parts.tile.radius, backgroundColor: swatch, borderWidth: parts.control.borderWidth, borderColor: colors.border.control }} />
                     ) : (
-                      <Avatar name={label} size={40} lite picture={{ kind: 'avatar', spec: { ...spec, [k]: o } as AvatarSpec }} />
+                      // A close-up of just this part (owner, 2026-12-10): the whole avatar at this size made every option look alike.
+                      <View style={{ flex: 1, borderRadius: parts.tile.radius, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                        <SvgXml xml={avatarPartSvg({ ...spec, [k]: o } as AvatarSpec, k as AvatarPart, { id: `t-${k}-${o}` })} width="100%" height="100%" />
+                      </View>
                     )}
                   </Tile>
                 );
