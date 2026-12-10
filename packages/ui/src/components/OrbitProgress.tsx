@@ -158,7 +158,7 @@ export function OrbitProgress({ phase, progress, onStage = true, children, size 
         {phase === 'saving' ? (
           <G testID={`${testID}-spark`}>
             {lite ? null : <Circle cx={sp.x} cy={sp.y} r={R.sparkSize * 1.1} fill="url(#orbit-glow)" />}
-            <Path d={spark(sp.x, sp.y, R.sparkSize / 2 + 1)} fill={saveRingColor.spark} transform={reduced ? undefined : `rotate(${sp.angle * 2} ${sp.x} ${sp.y})`} />
+            <Path d={spark(sp.x, sp.y, R.sparkSize / 2 + 1)} fill={onStage ? saveRingColor.spark : saveRingColor.sparkOnLight} transform={reduced ? undefined : `rotate(${sp.angle * 2} ${sp.x} ${sp.y})`} />
           </G>
         ) : null}
         {saved && burstT < 1
