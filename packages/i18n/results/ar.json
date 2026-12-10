@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 1863,
+ "words": 1868,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 1863
+   "failures": 1868
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 1863
+   "failures": 1868
   },
   {
    "id": 8,
@@ -2557,6 +2557,8 @@
   "7 password.noMatch: no record of two passes for this text",
   "6 device.title: no back-translation record for this text",
   "7 device.title: no record of two passes for this text",
+  "6 device.button: no back-translation record for this text",
+  "7 device.button: no record of two passes for this text",
   "6 device.intro: no back-translation record for this text",
   "7 device.intro: no record of two passes for this text",
   "6 device.whoHint: no back-translation record for this text",
@@ -2583,6 +2585,8 @@
   "7 device.again: no record of two passes for this text",
   "6 qr.title: no back-translation record for this text",
   "7 qr.title: no record of two passes for this text",
+  "6 qr.button: no back-translation record for this text",
+  "7 qr.button: no record of two passes for this text",
   "6 qr.howTo: no back-translation record for this text",
   "7 qr.howTo: no record of two passes for this text",
   "6 qr.label: no back-translation record for this text",
@@ -2957,6 +2961,8 @@
   "7 security.ended: no record of two passes for this text",
   "6 security.someoneElse: no back-translation record for this text",
   "7 security.someoneElse: no record of two passes for this text",
+  "6 security.someoneElseAction: no back-translation record for this text",
+  "7 security.someoneElseAction: no record of two passes for this text",
   "6 security.someoneElseHint: no back-translation record for this text",
   "7 security.someoneElseHint: no record of two passes for this text",
   "6 security.pauseConfirm: no back-translation record for this text",
@@ -3439,6 +3445,8 @@
   "7 edits.usernameUndone: no record of two passes for this text",
   "6 edits.editVideoWords: no back-translation record for this text",
   "7 edits.editVideoWords: no record of two passes for this text",
+  "6 edits.editVideoWordsAction: no back-translation record for this text",
+  "7 edits.editVideoWordsAction: no record of two passes for this text",
   "6 edits.editVideoWordsDetail: no back-translation record for this text",
   "7 edits.editVideoWordsDetail: no record of two passes for this text",
   "6 edits.videoWordsHint: no back-translation record for this text",
@@ -3707,6 +3715,8 @@
   "7 now.hdLine: no record of two passes for this text",
   "6 now.start: no back-translation record for this text",
   "7 now.start: no record of two passes for this text",
+  "6 now.confirmLead: no back-translation record for this text",
+  "7 now.confirmLead: no record of two passes for this text",
   "6 now.finding: no back-translation record for this text",
   "7 now.finding: no record of two passes for this text",
   "6 now.callsLeft.one: no back-translation record for this text",

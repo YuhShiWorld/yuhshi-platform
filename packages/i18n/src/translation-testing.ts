@@ -161,9 +161,10 @@ export function testTranslations(
     if (latinLang) {
       if (text === en && /[a-z]{3,}.*\s.*[a-z]{3,}/.test(bare(en)) && !same.has(key)) fail(2, key, 'same as English');
     } else {
-      const enWords = new Set(all(bare(en), /\p{Script=Latin}+/gu));
+      // A name the source writes in sentence case ("No drops yet") keeps its capital in other scripts ("Drops").
+      const enWords = new Set(all(bare(en), /\p{Script=Latin}+/gu).map((x) => x.toLowerCase()));
       for (const w of all(bare(text), /\p{Script=Latin}+/gu)) {
-        if (!enWords.has(w)) fail(9, key, `Latin letters not from the source: ${w}`);
+        if (!enWords.has(w.toLowerCase())) fail(9, key, `Latin letters not from the source: ${w}`);
         else if (/^[a-z]/.test(w) && w.length >= 3 && !same.has(key) && !ENGLISH_ON_PURPOSE.test(key)) fail(2, key, `English word left: ${w}`);
       }
     }
