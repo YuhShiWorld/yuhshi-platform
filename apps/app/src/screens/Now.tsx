@@ -16,6 +16,7 @@ import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/register
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, GlassButton, Icon, Row, Skeleton, Text, useCinema, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
@@ -287,7 +288,18 @@ function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream
     if (!v) return;
     if (src) v.src = src;
     else v.srcObject = stream ?? null;
-    void Promise.resolve(v.play?.()).catch(() => undefined);
+    // The other person is heard at once (owner, 2026-12-10, sound first). Where a browser refuses sound before a
+    // first tap, the picture plays muted and the sound comes back at the first tap or key.
+    let cancel = () => undefined as void;
+    void Promise.resolve(v.play?.()).catch(() => {
+      if (v.muted) return;
+      v.muted = true;
+      void Promise.resolve(v.play?.()).catch(() => undefined);
+      cancel = onSoundAllowed(() => {
+        v.muted = false;
+      });
+    });
+    return () => cancel();
   }, [stream, src]);
   useEffect(() => {
     if (!el.current) return;
@@ -440,7 +452,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave('end')} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: cinema.background }} testID="now-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('now.callWith', { name })}>
         {remote || sampleSrc ? (
-          <VideoTile stream={remote} src={sampleSrc} muted={Boolean(sampleSrc)} soft={!both} label={w.t('now.theirPicture', { name })} testID="now-remote" />
+          <VideoTile stream={remote} src={sampleSrc} muted={false} soft={!both} label={w.t('now.theirPicture', { name })} testID="now-remote" />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge }} testID="now-connecting">
             <Text variant="body.primary" color={cinema.ink}>{w.t('now.connecting')}</Text>
