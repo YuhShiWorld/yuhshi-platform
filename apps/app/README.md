@@ -389,9 +389,9 @@ Checked in `checks/l20.py` (notifications, notifications-empty, notifications-th
 
 Checked in `checks/l20.py` (discover-react-more, discover-mention, discover-post-except, create-live-audience); tests in `packages/registers/test/links.test.ts` and `apps/api/test/edits.test.ts`.
 
-## Safety risk assessment (S1): YuhNow, instant video with strangers (owner, 2026-12-09)
+## Safety risk assessment (S1): YuhHop, instant video with strangers (owner, 2026-12-09)
 
-- **What changed:** World has a YuhNow card above the exchanges; `/now` sets who you'd like to meet (Anyone, or by gender with YuhPass Plus; women-only free for women), how you describe yourself (private), and a language to practise; Start finds someone in another country; the call fills the screen with both pictures softened until both tap Ready, and Report, Block, Phrases, End and Next always on screen. Free sees one short ad between matches, never in a call.
+- **What changed:** World has a YuhHop card above the exchanges; `/now` sets who you'd like to meet (Anyone, or by gender with YuhPass Plus; women-only free for women), how you describe yourself (private), and a language to practise; Start finds someone in another country; the call fills the screen with both pictures softened until both tap Ready, and Report, Block, Phrases, End and Next always on screen. Free sees one short ad between matches, never in a call.
 - **Data:** your gender description (optional, private); who you were matched with and when (server); in a call, small still frames of the other picture once a second, in memory only, the last 10 sent only on Report.
 
 | Risk | Who could be hurt | What stops it |

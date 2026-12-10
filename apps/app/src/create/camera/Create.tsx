@@ -381,7 +381,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                 {mode === 'live' ? <LivePanel
                     onPeople={() => setSheet('people')}
                     onNow={() => {
-                      // Live direct start (owner, 2026-12-10): one tap starts matching; no second Start on the YuhNow page.
+                      // Live direct start (owner, 2026-12-10): one tap starts matching; no second Start on the YuhHop page.
                       askToStartNow();
                       onClose();
                       onOpenScreen('world.now');
@@ -1048,7 +1048,7 @@ function LivePanel({ onPeople, onNow, onAge, offline }: { onPeople: () => void; 
   const [audience, setAudience] = useState<Audience>(C.live.defaultAudience as Audience);
   const [except, setExcept] = useState<string[]>([]);
   const [locked, setLocked] = useState<string | null>(null);
-  // YuhNow's honest state shows on the sheet itself, so the button never leads to a page that can't start.
+  // YuhHop's honest state shows on the sheet itself, so the button never leads to a page that can't start.
   const [nowGate, setNowGate] = useState<NowGate>('unknown');
   useEffect(() => {
     if (way !== 'now' || offline) return;
@@ -1065,7 +1065,7 @@ function LivePanel({ onPeople, onNow, onAge, offline }: { onPeople: () => void; 
     way === 'live' ? (
       <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-go" />
     ) : way === 'now' ? (
-      // YuhNow (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
+      // YuhHop (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
       nowGate === 'age' && !offline ? (
         <Button fullWidth icon="safety" label={w.t('now.checkAge')} onPress={onAge} testID="create-live-now-age" />
       ) : nowGate === 'closed' && !offline ? (
@@ -1127,11 +1127,11 @@ function LivePanel({ onPeople, onNow, onAge, offline }: { onPeople: () => void; 
 
 /**
  * How to go live, as the approved ＋ Create design (2026-12-09): one tile each with its icon, name and who it reaches;
- * Plus marked at the tile's top corner; the chosen tile outlined in Pulse coral. YuhNow first (owner, 2026-12-09:
+ * Plus marked at the tile's top corner; the chosen tile outlined in Pulse coral. YuhHop first (owner, 2026-12-09:
  * "Now · Live · YuhGo · G-YuhGo"). Large text or a narrow panel turns the tiles into rows.
  */
 const WAYS: { id: Way; icon: IconName; name: (w: { t: (k: WordKey) => string }) => string; who: WordKey; plus?: boolean }[] = [
-  { id: 'now', icon: 'video', name: () => 'YuhNow', who: 'create.live.whoNow' },
+  { id: 'now', icon: 'video', name: () => 'YuhHop', who: 'create.live.whoNow' },
   { id: 'live', icon: 'live', name: (w) => w.t('create.live.everyone'), who: 'create.live.whoLive', plus: true },
   { id: 'go', icon: 'video', name: () => 'YuhGo', who: 'create.live.whoGo' },
   { id: 'group', icon: 'friends', name: () => 'G-YuhGo', who: 'create.live.whoGroup' },

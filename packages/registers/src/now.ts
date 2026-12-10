@@ -1,4 +1,4 @@
-// YuhNow (owner, 2026-12-09; registers/now.v1.json): instant 1:1 video with strangers who both tapped it, through
+// YuhHop (owner, 2026-12-09; registers/now.v1.json): instant 1:1 video with strangers who both tapped it, through
 // YuhShi's relay only, with gender-based matching in YuhPass Plus (both sides must agree; women-only free for women).
 import nowRegister from '../../../registers/now.v1.json';
 
@@ -52,7 +52,7 @@ export function allowedPreference(o: { asked: GenderPreference; gender: Gender |
   return o.plus ? o.asked : 'anyone';
 }
 
-/** Whether YuhNow is open to the public in a country: only when every part of the launch bar is met there. */
+/** Whether YuhHop is open to the public in a country: only when every part of the launch bar is met there. */
 export function nowOpen(country: string | null): boolean {
   const s = nowRegister.launchBar.status as Record<string, boolean>;
   return Object.values(s).every(Boolean) && country !== null && (nowRegister.launchBar.openCountries as readonly string[]).includes(country);

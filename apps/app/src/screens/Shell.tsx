@@ -32,7 +32,7 @@ const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.D
 const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
 const YarnArchive = lazy(() => import('./YarnArchive').then((m) => ({ default: m.YarnArchive })));
-// YuhNow carries the call, so it loads only when opened.
+// YuhHop carries the call, so it loads only when opened.
 const Now = lazy(() => import('./Now').then((m) => ({ default: m.Now })));
 const Countries = lazy(() => import('./Countries').then((m) => ({ default: m.Countries })));
 const Market = lazy(() => import('./Market').then((m) => ({ default: m.Market })));

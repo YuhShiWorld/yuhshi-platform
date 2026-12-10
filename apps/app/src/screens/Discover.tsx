@@ -94,7 +94,7 @@ export type Item = {
   /** YuhBits (owner, 2026-12-08): the parts of a longer YuhGlint or YuhYarn, as times in its one video; null for one part. */
   bits?: { start: number; end: number }[] | null;
   /** Where it was cut from (YuhCut): the call kind, the countries in it and the drop's code while it is visible. */
-  source?: { kind: 'yuhgo' | 'g-yuhgo' | 'yuhpub' | 'yuhnow'; countries: string[]; dropCode: string | null } | null;
+  source?: { kind: 'yuhgo' | 'g-yuhgo' | 'yuhpub' | 'yuhhop'; countries: string[]; dropCode: string | null } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from';

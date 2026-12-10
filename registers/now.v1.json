@@ -1,8 +1,8 @@
 {
  "version": 1,
- "decided": "owner, 2026-12-09: beat Caakus brief (\"Agreed\", \"Agree\", \"Go ahead\", \"YuhNow agreed\"), then: always relay, gender matching off until counsel, four-part launch bar; paying for it (owner, 2026-12-09: \"Approve\"): HD for Plus, one ad between matches for Free",
- "name": "YuhNow",
- "what": "Instant 1:1 video with strangers who both tapped YuhNow; Next and one-tap Report always on screen; works in the browser at app.yuhshi.com",
+ "decided": "owner, 2026-12-09: beat Caakus brief (\"Agreed\", \"Agree\", \"Go ahead\", \"YuhHop agreed\"), then: always relay, gender matching off until counsel, four-part launch bar; paying for it (owner, 2026-12-09: \"Approve\"): HD for Plus, one ad between matches for Free",
+ "name": "YuhHop",
+ "what": "Instant 1:1 video with strangers who both tapped YuhHop; Next and one-tap Report always on screen; works in the browser at app.yuhshi.com",
  "plans": "every plan, no time limit",
  "matching": {
   "waitSeconds": {
@@ -59,7 +59,7 @@
   "what": "sponsored country missions: meet people from a featured country; a sponsor's name on the mission, never inside a call",
   "rewards": "no paid perks and no rankings"
  },
- "gifts": "never in YuhNow calls",
+ "gifts": "never in YuhHop calls",
  "safety": {
   "ageCheckFirst": true,
   "softStartUntilBothReady": true,
@@ -75,10 +75,10 @@
    "limit": 20,
    "trustedAfterDays": 14
   },
-  "humanReview": "around the clock (24/7) while YuhNow is open anywhere"
+  "humanReview": "around the clock (24/7) while YuhHop is open anywhere"
  },
  "launchBar": {
-  "rule": "YuhNow opens to the public in a country only when all four are true (owner, 2026-12-09); until then it is preview only",
+  "rule": "YuhHop opens to the public in a country only when all four are true (owner, 2026-12-09); until then it is preview only",
   "items": [
    "on-phone nudity check built and tested",
    "Report saves evidence",

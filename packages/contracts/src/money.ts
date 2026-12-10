@@ -66,7 +66,7 @@ export function accountName(owner: 'user' | 'yuhshi' | 'provider', purpose: stri
 export const planPrices = {
   pass: {
     free: { monthly: 0, yearly: 0 },
-    /** Raised for gender-based matching in YuhNow (owner, 2026-12-09: "about $1 more", "Ok"). */
+    /** Raised for gender-based matching in YuhHop (owner, 2026-12-09: "about $1 more", "Ok"). */
     plus: { monthly: 999, yearly: 7999 },
     pro: { monthly: 2499, yearly: 19999 },
     max: { monthly: 3499, yearly: 27999 },

@@ -1,7 +1,7 @@
 /**
  * Live direct start (owner, 2026-12-10): Meet someone now in the ＋ Create Live sheet starts matching straight away.
- * The sheet leaves a one-shot request here; the YuhNow screen takes it once it knows the person may start (age
- * checked, YuhNow open in their country, introduction seen). The server still decides whether matching may start.
+ * The sheet leaves a one-shot request here; the YuhHop screen takes it once it knows the person may start (age
+ * checked, YuhHop open in their country, introduction seen). The server still decides whether matching may start.
  */
 let pending = false;
 

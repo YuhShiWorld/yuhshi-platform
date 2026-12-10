@@ -240,7 +240,7 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Offensive codes | Blocked-word list in every launch language |
 | Old handles taken over to impersonate | Previous usernames stay held by their owner and redirect to the current one |
 
-## Safety risk assessment (S1): YuhNow and gender-based matching (owner, 2026-12-09, `registers/now.v1.json`)
+## Safety risk assessment (S1): YuhHop and gender-based matching (owner, 2026-12-09, `registers/now.v1.json`)
 
 - **What it does:** `/v1/now` (status), `/v1/now/queue` (match: different countries, both sides' gender choices met, language exchange, never blocked or reported either way, not the same pair within 7 days), `/v1/now/relay` (10-minute TURN password, relay only), `/v1/now/call` and `/v1/now/calls/:id/signal|ready|next|end|report|block`, `/v1/me/gender`; job `sweepNowEvidence` (daily).
 - **Data:** `users.gender` (self-described, optional), `users.pass_plan`; `now_queue` (dropped after 30 seconds without a check); `now_calls` (who, when, how it ended; never the picture or sound); `now_signals` (connection messages, deleted when taken or when the call ends); `now_evidence` (up to 10 small still frames on Report, in file storage under `safety/now/`, deleted after 90 days unless a case holds them).
@@ -252,4 +252,4 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Paid matching against someone's wishes | Members | Both sides' preferences checked on every match; a locked preference falls back to Anyone |
 | Launch before safety is ready | Everyone | Live servers refuse matching in a country until every launch-bar item is true and the country is listed |
 | Evidence kept too long | Reported members | 90 days, then deleted by the daily job unless a decision still needs it |
-| One-tap start skipping the safety introduction (Live direct start, 2026-12-10) | New members | The YuhNow page with the safety points and choices is shown in full the first time; one tap starts matching only after that, and the server still checks age, country, limits and both sides' choices on every match |
+| One-tap start skipping the safety introduction (Live direct start, 2026-12-10) | New members | The YuhHop page with the safety points and choices is shown in full the first time; one tap starts matching only after that, and the server still checks age, country, limits and both sides' choices on every match |
