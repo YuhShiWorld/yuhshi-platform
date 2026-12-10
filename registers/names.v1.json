@@ -700,6 +700,11 @@
    "name": "YuhPlug",
    "nowCalled": "YuhStore",
    "since": "2026-12-08"
+  },
+  {
+   "name": "YuhNow",
+   "nowCalled": "YuhHop",
+   "since": "2026-12-10"
   }
  ]
 }

@@ -36,6 +36,8 @@ export interface Prefs {
   cameraLengths?: Partial<Record<string, number>>;
   /** The viewer's first-time gesture guide was seen (owner, 2026-12-03). */
   gestureGuideSeen?: boolean;
+  /** The controls circle's one-time hint "Slide to a control and let go" was seen (owner, 2026-12-10). */
+  circleHintSeen?: boolean;
   /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */
   discoverSide?: 'drops' | 'glints';
   /** YuhHop: the introduction (safety and choices) was seen once, so the Live sheet starts matching directly (owner, 2026-12-10). */

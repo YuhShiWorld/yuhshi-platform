@@ -174,6 +174,22 @@ export const parts = {
     iconShadow: 'drop-shadow(0px 1px 2px rgba(23, 25, 42, 0.65)) drop-shadow(0px 0px 6px rgba(23, 25, 42, 0.35))',
     textShadow: { textShadowColor: 'rgba(23, 25, 42, 0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   },
+  /**
+   * Player feedback (owner, 2026-12-10: "Just show the symbols … the standard across the entire YuhShi ecosystem"):
+   * the glyph of what just happened on a frosted disc while the YuhShi orbit ring traces once round it, then fades;
+   * a calm play disc while paused; the orbit turning while waiting for the network; a pill with symbol + number
+   * for holding an edge, speed and volume. Never words on screen; screen readers hear them instead.
+   */
+  playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
+  /**
+   * The controls circle (owner, 2026-12-03; every phone from 2026-12-10, never the old panel): a regular circle with
+   * short labels, a compact one (small phones, short video areas, large text) with icons only. Controls glide out
+   * with a small stagger; slide to a control and let go, or tap; it fades by itself after autoCloseMs untouched.
+   * Lock: hold the lock disc for unlockMs to unlock, the orbit ring filling as you hold.
+   */
+  controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 112, radiusMax: 150, radiusShare: 0.36, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
+  /** Grouped rows in a sheet (More): rounded, hairline separators, a gap between groups; round shortcuts above. */
+  group: { radius: radius.lg, gap: space.sm, shortcut: 52, shortcutGap: space.xs },
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */
   cinema: { scrimTop: 0.55, scrimBottom: 0.88, sheetRadius: 28 },
   /**

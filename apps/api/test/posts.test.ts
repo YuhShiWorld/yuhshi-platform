@@ -275,6 +275,11 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await setFor(viewer.sessionToken, '&kind=country&country=BR')).items.map((i: any) => i.creator.username)).toEqual(['ana.souza']);
     await app.inject({ method: 'POST', url: '/v1/videos/hide', headers: auth(viewer.sessionToken), payload: { target: makers[1]!.userId } });
     expect((await setFor(viewer.sessionToken, '&kind=country&country=BR')).items).toEqual([]);
+    // Undo in the same row of More: the creator comes back.
+    expect((await app.inject({ method: 'POST', url: '/v1/videos/unhide', headers: auth(viewer.sessionToken), payload: { target: makers[1]!.userId } })).json()).toEqual({ ok: true });
+    expect((await setFor(viewer.sessionToken, '&kind=country&country=BR')).items.map((i: any) => i.creator.username)).toEqual(['ana.souza']);
+    expect((await app.inject({ method: 'POST', url: '/v1/videos/unhide', headers: auth(viewer.sessionToken), payload: { target: 'nope' } })).statusCode).toBe(422);
+    await app.inject({ method: 'POST', url: '/v1/videos/hide', headers: auth(viewer.sessionToken), payload: { target: makers[1]!.userId } });
     // Blocked either way: gone from sets and the profile.
     await op(viewer.sessionToken, 'block.added', newId('block'), { username: 'raj.patel' });
     expect((await setFor(viewer.sessionToken)).items.map((i: any) => i.creator.username)).not.toContain('raj.patel');

@@ -161,6 +161,10 @@
   {
    "id": "sheets",
    "rule": "Every sheet in every YuhShi app and site is the shared Sheet (@yuhshi/ui). On touch devices it swipes: drag the handle, the title row or content already at the top; two stops (half and full) for tall sheets; a drag down past about a quarter, or a flick, closes. Close is drawn only where swiping isn't possible: a mouse or trackpad as the main pointer, a TV, or keyboard use. A screen reader always has a Close it can reach (not drawn), the escape gesture and Android Back; the handle is announced \"Drag to resize or close\" with expand, shrink and close actions. A tap outside, Back and Esc always close. Reduced motion moves it at once. Owner, 2026-12-10. Tests: packages/ui/test/sheet.test.tsx, packages/ui/test/one-rule.test.ts."
+  },
+  {
+   "id": "player-feedback",
+   "rule": "Player feedback is symbols only, in every YuhShi player (owner, 2026-12-10: \"should not show the Play or Pause words. Just show the symbols\"): a tap shows the glyph of what just happened on frosted glass while the YuhShi orbit ring traces once (PlayPulse in @yuhshi/ui); a calm play disc while paused; the orbit turning while waiting for the network; holding an edge, speed and volume as a symbol and a number. Screen readers hear the words instead. Holding the middle opens the controls circle on every phone (a compact circle on small phones, short video areas and large text), never the old panel; slide to a control and let go, or tap; it fades by itself after 5 s. Lock unlocks only by holding. Tests: apps/app/test/player.test.ts, apps/app/checks/l20.py."
   }
  ]
 }

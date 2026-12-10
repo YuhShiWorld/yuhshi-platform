@@ -84,6 +84,8 @@ export const cinemaDark = {
   scrimBottomTint: 'rgba(23, 25, 42, 0.6)',
   /** The Fusion midpoint as a soft light (radial menu centre). */
   glow: 'rgba(120, 96, 232, 0.45)',
+  /** A chosen control on glass (sound on, captions on, Even volume on): Spirit, see-through. */
+  selected: 'rgba(81, 65, 215, 0.78)',
 } as const;
 
 export type CinemaColors = { readonly [K in keyof typeof cinemaDark]: string };
@@ -107,6 +109,7 @@ export const cinemaLight: CinemaColors = {
   scrimTopTint: 'rgba(246, 247, 251, 0.7)',
   scrimBottomTint: 'rgba(246, 247, 251, 0.86)',
   glow: 'rgba(120, 96, 232, 0.3)',
+  selected: 'rgba(81, 65, 215, 0.85)',
 };
 
 /** The viewing colours for a theme. */

@@ -845,6 +845,15 @@ export function postsModule(ctx: AppContext) {
       await ctx.db.query('INSERT INTO video_hidden (user_id, target, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, target, ctx.now().toISOString()]);
       return reply.send({ ok: true });
     });
+    // Undo, in the same row of More (owner, 2026-12-10): the video or creator comes back to this person's sets.
+    app.post<{ Body: { target?: unknown } }>('/v1/videos/unhide', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const target = String(req.body?.target ?? '');
+      if (!(isId(target, 'video') || isId(target, 'user'))) return fail(reply, 'invalid', 'Choose a video or a person.', { field: 'target' });
+      await ctx.db.query('DELETE FROM video_hidden WHERE user_id = $1 AND target = $2', [userId, target]);
+      return reply.send({ ok: true });
+    });
 
     // Viewing history: see, pause and clear (kept 90 days, for sets only).
     app.get('/v1/me/video-history', async (req, reply) => {

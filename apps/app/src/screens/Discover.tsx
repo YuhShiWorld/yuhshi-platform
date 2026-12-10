@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -9,9 +9,9 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName } from '@yuhshi/ui';
+import { announcePlayback, Avatar, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
 import { useStage } from '../stage';
-import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type Handle } from './watch-tools';
+import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
@@ -481,12 +481,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
   const themed = useCinema();
   const cinema = cinemaDark;
+  // The sheets follow the person's theme (only the stage is always dark).
+  const themedColors = useTheme().colors;
   const { w, session, snap, prefs, setPrefs, platform, lite } = useApp();
   const reduced = useReducedMotion();
   const [reaction, setReaction] = useState(item.mine?.reaction ?? null);
   const [keeping, setKeeping] = useState(item.mine?.keepingUp ?? false);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [hiddenNote, setHiddenNote] = useState<string | null>(null);
+  const [hiddenNote, setHiddenNote] = useState<'video' | 'creator' | 'offline' | null>(null);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [stamp, setStamp] = useState<string | null>(null);
   const [handle, setHandle] = useState<Handle | null>(null);
@@ -495,6 +497,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // Discover's top hides and shows with everything else (double tap).
   useEffect(() => onChrome?.(chrome), [chrome, onChrome]);
   const [flash, setFlash] = useState<string | null>(null);
+  // Playback feedback is symbols only (owner, 2026-12-10): a tap pulse, a pill for edges, speed and volume.
+  const [cue, setCue] = useState<PlayCue | null>(null);
+  const [pill, setPill] = useState<PlayPillValue>(null);
+  const pillTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showPill = (v: PlayPillValue, ms: number | null = 900) => {
+    if (pillTimer.current) clearTimeout(pillTimer.current);
+    setPill(v);
+    if (ms) pillTimer.current = setTimeout(() => setPill(null), ms);
+  };
+  const aimRef = useRef<CircleAim | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [tip, setTip] = useState(() => prefs.videoQuality !== 'data-saver' && takeSaverTip());
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -568,23 +580,30 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     setSheet(null);
     if (kind) setStamp(kind);
   };
+  // A tap shows the glyph of what just happened, never a word; screen readers hear it (owner, 2026-12-10).
   const togglePlay = () => {
     if (!handle) return;
-    if (playing.playing) handle.player.pause();
+    const pausing = playing.playing;
+    if (pausing) handle.player.pause();
     else handle.player.play();
-    say(playing.playing ? w.t('video.controls.pause') : w.t('video.controls.play'));
+    setCue({ key: Date.now(), glyph: pausing ? 'pause' : 'play' });
+    buzz(8);
+    announcePlayback(w.t(pausing ? 'video.announce.paused' : 'video.announce.playing'));
   };
   const setVolume = (v: number) => {
     if (!handle) return;
     const p = handle.player;
     if (fixedVolume) {
       p.muted = v <= 0;
-      return say(p.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn'));
+      showPill({ icon: p.muted ? 'sound-off' : 'sound' });
+      return announcePlayback(w.t(p.muted ? 'video.controls.soundOff' : 'video.controls.soundOn'));
     }
     const level = Math.max(0, Math.min(1, v));
     p.volume = level;
     p.muted = level === 0;
-    say(w.t('viewer.volume', { n: Math.round(level * 100) }));
+    const n = Math.round(level * 100);
+    showPill({ icon: level === 0 ? 'sound-off' : 'sound', text: `${n}%` });
+    announcePlayback(w.t('video.announce.volume', { n }));
   };
   const unmute = () => {
     soundUnlocked = true;
@@ -596,7 +615,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   };
 
   // The gesture surface: one responder under the controls, which keep their own taps.
-  const g = useRef({ x0: 0, y0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, vol0: 1, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
+  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, vol0: 1, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
   const endHold = () => {
     const s = g.current;
     if (s.timer) clearTimeout(s.timer);
@@ -606,6 +625,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     if (!handle) return;
     if (s.hold === 'ff') handle.player.playbackRate = s.rate0;
     if (s.hold === 'rw' && s.wasPlaying) handle.player.play();
+    if (s.hold === 'ff' || s.hold === 'rw') setPill(null);
   };
   const responder = useMemo(
     () =>
@@ -616,24 +636,31 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           const s = g.current;
           s.x0 = e.nativeEvent.locationX;
           s.y0 = e.nativeEvent.pageY;
+          s.ly0 = e.nativeEvent.locationY;
           s.t0 = Date.now();
           s.moved = false;
           s.hold = null;
           s.vol0 = handle?.player.muted ? 0 : (handle?.player.volume ?? 1);
           s.timer = setTimeout(() => {
             if (!handle || s.moved) return;
+            // A hold answers at once: the Data Saver tip makes way for the symbol it shows.
+            setTip(false);
             const share = size.width ? s.x0 / size.width : 0.5;
             if (share > 0.7) {
               s.hold = 'ff';
               s.rate0 = handle.player.playbackRate;
               handle.player.playbackRate = 2;
-              say(w.t('viewer.ff'));
+              showPill({ icon: 'speed', text: '2×' }, null);
+              buzz(8);
+              announcePlayback(w.t('video.announce.ff'));
             } else if (share < 0.3) {
               s.hold = 'rw';
               s.wasPlaying = handle.player.playing;
               handle.player.pause();
               s.rw = setInterval(() => handle.player.seekBy(-0.5), 250);
-              say(w.t('viewer.rw'));
+              showPill({ icon: 'skip-back' }, null);
+              buzz(8);
+              announcePlayback(w.t('video.announce.rw'));
             } else {
               s.hold = 'circle';
               buzz();
@@ -644,6 +671,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         },
         onPanResponderMove: (_e, gs) => {
           const s = g.current;
+          // Still holding after the circle opened: slide to a control (it grows) and let go to use it.
+          if (s.hold === 'circle') {
+            if (Math.hypot(gs.dx, gs.dy) > parts.controlsCircle.aimFrom) aimRef.current?.aim(s.x0 + gs.dx, s.ly0 + gs.dy);
+            return;
+          }
           if (Math.abs(gs.dx) > 10 || Math.abs(gs.dy) > 10) {
             if (!s.moved && s.timer && !s.hold) clearTimeout(s.timer);
             s.moved = true;
@@ -654,6 +686,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           const held = s.hold;
           endHold();
           s.hold = null;
+          // Letting go of the circle: on a control uses it; without moving, the circle stays open and nothing is touched.
+          if (held === 'circle' && Math.hypot(gs.dx, gs.dy) > parts.controlsCircle.aimFrom) aimRef.current?.fire(s.x0 + gs.dx, s.ly0 + gs.dy);
           if (held) return;
           if (s.moved) {
             // Owner, 2026-12-08 (items 13 and 17): up and down move between glints; left and right between the YuhBits of
@@ -857,8 +891,50 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       ) : null}
       </OnVideo>
 
-      {tools === 'controls' && handle ? <ControlsCircle handle={handle} solid={solid} onClose={() => setTools(null)} onLock={() => setTools('locked')} captions={captionMode} /> : null}
-      {tools === 'locked' ? <Locked onUnlock={() => setTools(null)} /> : null}
+      {/* Playback feedback, symbols only (owner, 2026-12-10): never words over the video. */}
+      <PlayWaiting on={active && playing.waiting && !tools && !blocked} />
+      <PlayResting on={Boolean(handle) && active && !playing.playing && !playing.waiting && !tools && !blocked && sheet === null} />
+      <PlayPulse cue={cue} />
+      <PlayPill value={pill} />
+
+      {tools === 'controls' && handle ? (
+        <ControlsCircle
+          handle={handle}
+          solid={solid}
+          onClose={() => setTools(null)}
+          onLock={() => {
+            setTools('locked');
+            announcePlayback(w.t('video.announce.locked'));
+          }}
+          captions={captionMode}
+          aimRef={aimRef}
+          firstTime={!prefs.circleHintSeen}
+          onHintSeen={() => setPrefs({ circleHintSeen: true })}
+          onAct={(what, rate) => {
+            buzz(8);
+            if (what === 'back10' || what === 'fwd10') announcePlayback(w.t(what === 'back10' ? 'video.controls.back10Long' : 'video.controls.fwd10Long'));
+            else if (what === 'play' || what === 'pause') announcePlayback(w.t(what === 'pause' ? 'video.announce.paused' : 'video.announce.playing'));
+            else if (what === 'speed') announcePlayback(w.t('video.announce.speed', { n: String(rate ?? 1) }));
+            else announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
+          }}
+        />
+      ) : null}
+      {tools === 'controls' && handle ? (
+        // While the circle is open the progress line stays usable (owner, 2026-12-10).
+        <View pointerEvents="box-none" style={[fill, { justifyContent: 'flex-end', paddingBottom: space.xs }]}>
+          <View style={{ width: column ?? '100%', alignSelf: 'center' }}>
+            <Progress handle={handle} time={playing.time} length={playing.length} share={share} bits={bits} />
+          </View>
+        </View>
+      ) : null}
+      {tools === 'locked' ? (
+        <Locked
+          onUnlock={() => {
+            setTools(null);
+            announcePlayback(w.t('video.announce.unlocked'));
+          }}
+        />
+      ) : null}
       {stamp ? <Stamp kind={stamp} reduced={reduced} onDone={() => setStamp(null)} /> : null}
       {prefs.gestureGuideSeen ? null : <GestureGuide onDone={() => setPrefs({ gestureGuideSeen: true })} />}
 
@@ -880,61 +956,74 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       ) : null}
       <ShareOutSheet id={item.id} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} />
       {sheet === 'more' ? (
+        // More (owner, 2026-12-10): the shared swipe sheet, minimal: four round shortcuts, then two calm groups; every
+        // answer shows in its own row, never a pop-up.
         <BottomSheet title={w.t('video.more')} onClose={() => setSheet(null)} testID="sheet-more">
-          {hiddenNote ? <Banner tone="success" icon="check" message={hiddenNote} testID="video-hidden" /> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" variant="secondary" icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); onPrevious(); }} testID="video-previous" />
-            <Button size="sm" variant="secondary" icon="forward" label={w.t('video.next')} onPress={() => { setSheet(null); onNext(); }} testID="video-next" />
-            <Button size="sm" variant="secondary" icon="speed" label={w.t('viewer.circle')} onPress={() => { setSheet(null); setTools('controls'); }} testID="video-open-controls" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: parts.group.gap, columnGap: parts.group.shortcutGap }} testID="video-more-shortcuts">
+            <Shortcut icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); onPrevious(); }} testID="video-previous" />
+            <Shortcut icon="forward" label={w.t('video.next')} disabled={at >= total - 1} onPress={() => { setSheet(null); onNext(); }} testID="video-next" />
+            <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
+            <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
           </View>
-          {captionMode !== 'none' ? <Row icon="captions" title={prefs.captions ? w.t('viewer.captionsOff') : w.t('viewer.captionsOn')} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" /> : null}
-          <DownloadButton item={item} who={who} />
-          {item.link ? (
-            // Its yuhshi.com address (never app.yuhshi.com): copied on the web, the phone's share sheet on phones.
+          <RowGroup testID="video-more-keep">
+            <DownloadButton item={item} who={who} />
+            {item.link ? (
+              // Its yuhshi.com address (never app.yuhshi.com): copied on the web, the phone's share sheet on phones.
+              <Row
+                icon="share"
+                title={w.t('links.copy')}
+                // Shown left to right and wrappable only after a full stop or a slash, so the code is never split (L20).
+                detail={`⁦${item.link.replace(/^https:\/\//, '').replace(/([./])/g, '$1​')}⁩`}
+                trailing={linkNote ? <Text variant="label.control" color={themedColors.brand.text} accessibilityLiveRegion="polite" testID="video-copied">{linkNote}</Text> : undefined}
+                onPress={async () => {
+                  try {
+                    if (Platform.OS === 'web') {
+                      await navigator.clipboard.writeText(item.link!);
+                      setLinkNote(w.t('video.more.copied'));
+                      setTimeout(() => setLinkNote(null), 1800);
+                    } else await Share.share({ message: item.link! });
+                  } catch {
+                    setLinkNote(w.t('links.cantCopy'));
+                  }
+                }}
+                action
+                testID="video-copy-link"
+              />
+            ) : null}
+            {item.creator && !mineVideo ? (
+              // More › More from @username (approved YuhGlint layout): a set of this person's videos that you may see.
+              <Row icon="profile" title={w.t('video.moreFrom', { name: item.creator.username ? handleText(item.creator.username) : who })} onPress={() => { setSheet(null); onMoreFrom(item.creator!.userId); }} testID="video-more-from" />
+            ) : null}
+          </RowGroup>
+          <RowGroup testID="video-more-less">
             <Row
-              icon="share"
-              title={linkNote ?? w.t('links.copy')}
-              // Shown left to right and wrappable only after a full stop or a slash, so the code is never split (L20).
-              detail={`\u2066${item.link.replace(/^https:\/\//, '').replace(/([./])/g, '$1\u200B')}\u2069`}
+              icon="hide"
+              title={hiddenNote === 'video' ? w.t('video.more.fewer') : w.t('video.notThis')}
+              trailing={hiddenNote === 'video' ? <Text variant="label.control" color={themedColors.brand.text} testID="video-undo">{w.t('common.undo')}</Text> : hiddenNote === 'offline' ? <Text variant="meta.footnote" tone="secondary">{w.t('video.needsConnection')}</Text> : undefined}
               onPress={async () => {
-                try {
-                  if (Platform.OS === 'web') {
-                    await navigator.clipboard.writeText(item.link!);
-                    setLinkNote(w.t('links.copied'));
-                  } else await Share.share({ message: item.link! });
-                } catch {
-                  setLinkNote(w.t('links.cantCopy'));
-                }
+                const undo = hiddenNote === 'video';
+                const r = await session.api.post(undo ? '/v1/videos/unhide' : '/v1/videos/hide', { target: item.id });
+                setHiddenNote(r.ok ? (undo ? null : 'video') : 'offline');
               }}
-              testID="video-copy-link"
+              action
+                testID="video-not-this"
             />
-          ) : null}
-          {item.creator && !mineVideo ? (
-            // More › More from @username (approved YuhGlint layout): a set of this person's videos that you may see.
-            <Row icon="profile" title={w.t('video.moreFrom', { name: item.creator.username ? handleText(item.creator.username) : who })} onPress={() => { setSheet(null); onMoreFrom(item.creator!.userId); }} testID="video-more-from" />
-          ) : null}
-          <Row
-            icon="hide"
-            title={w.t('video.notThis')}
-            onPress={async () => {
-              const r = await session.api.post('/v1/videos/hide', { target: item.id });
-              setHiddenNote(r.ok ? w.t('video.hiddenVideo') : w.t('video.needsConnection'));
-            }}
-            testID="video-not-this"
-          />
-          {item.creator ? (
-            <Row
-              icon="block"
-              title={w.t('video.notCreator', { name: who })}
-              onPress={async () => {
-                const r = await session.api.post('/v1/videos/hide', { target: item.creator!.userId });
-                setHiddenNote(r.ok ? w.t('video.hiddenCreator', { name: who }) : w.t('video.needsConnection'));
-              }}
-              testID="video-not-creator"
-            />
-          ) : null}
-          <Row icon="settings" title={w.t('video.quality')} detail={w.t(`video.quality.${prefs.videoQuality}` as WordKey)} onPress={() => nav.open('settings.video')} testID="video-settings-from-player" />
-          <Row icon="report" title={w.t('video.report')} onPress={() => nav.open('settings.safety.report')} testID="video-report" />
+            {item.creator && !mineVideo ? (
+              <Row
+                icon="block"
+                title={hiddenNote === 'creator' ? w.t('video.hiddenCreator', { name: who }) : w.t('video.notCreator', { name: who })}
+                trailing={hiddenNote === 'creator' ? <Text variant="label.control" color={themedColors.brand.text}>{w.t('common.undo')}</Text> : undefined}
+                onPress={async () => {
+                  const undo = hiddenNote === 'creator';
+                  const r = await session.api.post(undo ? '/v1/videos/unhide' : '/v1/videos/hide', { target: item.creator!.userId });
+                  setHiddenNote(r.ok ? (undo ? null : 'creator') : 'offline');
+                }}
+                action
+                testID="video-not-creator"
+              />
+            ) : null}
+            <Row icon="report" danger title={w.t('video.report')} onPress={() => nav.open('settings.safety.report')} testID="video-report" />
+          </RowGroup>
         </BottomSheet>
       ) : null}
     </Animated.View>
@@ -1208,6 +1297,36 @@ function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDo
  * A sheet over the stage: the shared Sheet inside the viewer, so the video stays in view; a panel at the side on wide
  * screens. It swipes on touch devices and shows Close only where swiping isn't possible (owner, 2026-12-10).
  */
+/** A round shortcut with one word under it (More's top row); every gesture also has a button here (L24). */
+function Shortcut({ icon, label, name, selected = false, disabled = false, onPress, testID }: { icon: IconName; label: string; name?: string; selected?: boolean; disabled?: boolean; onPress: () => void; testID?: string }) {
+  const { colors } = useTheme();
+  const G = parts.group;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={name ?? label}
+      accessibilityState={{ selected, disabled }}
+      aria-selected={selected}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      // No shrinking below its word: at large text the four wrap to two rows instead of breaking a word.
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: parts.group.shortcut, alignItems: 'center', gap: space.xs, opacity: disabled ? 0.38 : 1, transform: [{ scale: pressed ? parts.press.scale : 1 }] })}
+    >
+      <View style={{ width: G.shortcut, height: G.shortcut, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.brand.fill : colors.background.secondary }}>
+        <Icon name={icon} size={iconSize.md} color={selected ? colors.brand.onFill : colors.brand.text} />
+      </View>
+      <Text variant="meta.footnote" align="center" style={{ fontWeight: '600' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A calm group of rows: rounded, hairline separators, a small gap between groups. */
+function RowGroup({ children, testID }: { children: ReactNode; testID?: string }) {
+  const { colors } = useTheme();
+  return <View style={{ borderRadius: parts.group.radius, overflow: 'hidden', backgroundColor: colors.background.secondary, marginTop: parts.group.gap }} testID={testID}>{children}</View>;
+}
+
 function BottomSheet({ title, onClose, children, testID }: { title: string; onClose: () => void; children: ReactNode; testID?: string }) {
   const { width } = useWindowDimensions();
   return (
@@ -2377,6 +2496,7 @@ function downloadCopy(c: Copies): { copy: 'main' | 'small'; bytes: number } | nu
 /** Download for later: size first, Wi-Fi only unless the person allows mobile data, sealed for this account. */
 function DownloadButton({ item, who }: { item: Item; who: string }) {
   const { w, session, snap, platform, prefs, lite } = useApp();
+  const { colors } = useTheme();
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [note, setNote] = useState<string | null>(null);
   const me = snap.me?.userId ?? '';
@@ -2387,44 +2507,46 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
   const pick = downloadCopy(item.copies);
   if (!pick) return null;
   const waitWifi = platform.meteredData() && !prefs.downloadsOnMobileData;
+  // More (owner, 2026-12-10): one row; its size at the end, then progress and "Saved" in the same place.
   if (state === 'done') {
     return (
-      <View style={{ gap: space.xs }}>
-        <Text variant="body.secondary" tone="secondary" testID="downloaded">{w.t('video.downloaded')}</Text>
-        <Button size="sm" variant="secondary" icon="delete" label={w.t('video.removeDownload')} onPress={async () => { await removeDownload(item.id); setState('idle'); setNote(null); }} testID="download-remove" />
-      </View>
+      <Row
+        icon="delete"
+        title={w.t('video.removeDownload')}
+        detail={w.t('video.downloaded')}
+        trailing={<Text variant="label.control" color={colors.state.success.text} testID="downloaded">{w.t('video.more.saved')}</Text>}
+        onPress={async () => { await removeDownload(item.id); setState('idle'); setNote(null); }}
+        action
+        testID="download-remove"
+      />
     );
   }
+  const off = waitWifi || snap.connection === 'offline';
   return (
-    <View style={{ gap: space.xs }}>
-      <Button
-        size="sm"
-        variant="secondary"
-        icon="download"
-        label={w.t('video.download', { size: w.size(pick.bytes) })}
-        loading={state === 'busy'}
-        disabled={waitWifi || snap.connection === 'offline'}
-        onPress={async () => {
-          const limit = (lite ? DL.spaceMb.lite : DL.spaceMb.free) * 1024 * 1024;
-          if ((await bytesUsed(me)) + pick.bytes > limit) return setNote(w.t('video.downloadFull', { size: w.size(limit) }));
-          setState('busy');
-          setNote(null);
-          const sealer = await session.fileSealer();
-          const res = sealer ? await fetch(`${platform.apiBase}/v1/videos/${item.id}/file?copy=${pick.copy}`, { credentials: 'same-origin' }).catch(() => null) : null;
-          if (!sealer || !res?.ok) {
-            setState('idle');
-            return setNote(w.t('video.needsConnection'));
-          }
-          const sealed = await sealer.sealBytes(new Uint8Array(await res.arrayBuffer()));
-          const now = new Date().toISOString();
-          await addDownload({ id: item.id, ownerId: me, format: item.format, title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: now, openedAt: now, loudness: item.loudness ?? null }, sealed);
-          setState('done');
-        }}
+    <Row
+      icon="download"
+      title={w.t('video.more.download')}
+      detail={note ?? (waitWifi ? w.t('video.downloadWifi') : w.t('video.downloadHint', { days: DL.expiresAfterDaysUnopened }))}
+      trailing={state === 'busy' ? <ActivityIndicator color={colors.brand.text} /> : <Text variant="label.control" color={off ? colors.text.muted : colors.brand.text} style={{ fontVariant: ['tabular-nums'] }}>{w.size(pick.bytes)}</Text>}
+      onPress={off || state === 'busy' ? undefined : async () => {
+        const limit = (lite ? DL.spaceMb.lite : DL.spaceMb.free) * 1024 * 1024;
+        if ((await bytesUsed(me)) + pick.bytes > limit) return setNote(w.t('video.downloadFull', { size: w.size(limit) }));
+        setState('busy');
+        setNote(null);
+        const sealer = await session.fileSealer();
+        const res = sealer ? await fetch(`${platform.apiBase}/v1/videos/${item.id}/file?copy=${pick.copy}`, { credentials: 'same-origin' }).catch(() => null) : null;
+        if (!sealer || !res?.ok) {
+          setState('idle');
+          return setNote(w.t('video.needsConnection'));
+        }
+        const sealed = await sealer.sealBytes(new Uint8Array(await res.arrayBuffer()));
+        const now = new Date().toISOString();
+        await addDownload({ id: item.id, ownerId: me, format: item.format, title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: now, openedAt: now, loudness: item.loudness ?? null }, sealed);
+        setState('done');
+      }}
+      action
         testID="download"
-      />
-      <Text variant="meta.footnote" tone="secondary">{waitWifi ? w.t('video.downloadWifi') : w.t('video.downloadHint', { days: DL.expiresAfterDaysUnopened })}</Text>
-      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
-    </View>
+    />
   );
 }
 
