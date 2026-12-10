@@ -190,12 +190,13 @@ export function useFieldReveal(): FieldReveal {
 
 /**
  * The one scrolling area for YuhShi (a ScrollView): it keeps the field being typed in visible above the keyboard.
- * When a field inside it is focused, and again whenever the keyboard opens, moves or the area changes size, it scrolls
+ * When a field inside it is focused, and again whenever the keyboard opens, moves, the area changes size or what it
+ * holds grows or shrinks, it scrolls
  * the field back into view; if the area itself reaches under the keyboard it adds that much room at the end, so even
  * the last field can come up. Horizontal strips may stay plain ScrollViews.
  */
 export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, ScrollViewProps>(function KeyboardScroll(
-  { onScroll, onLayout, contentContainerStyle, keyboardShouldPersistTaps = 'handled', scrollEventThrottle = 32, children, ...rest },
+  { onScroll, onLayout, onContentSizeChange, contentContainerStyle, keyboardShouldPersistTaps = 'handled', scrollEventThrottle = 32, children, ...rest },
   ref,
 ) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -256,6 +257,12 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
         onLayout={(e: LayoutChangeEvent) => {
           onLayout?.(e);
           if (field.current || top !== null) reveal();
+        }}
+        // What is above the field can grow while it is focused (a narrower screen wraps the words above it, a note
+        // appears): the field moves down without the area changing size, so bring it back then too.
+        onContentSizeChange={(w: number, h: number) => {
+          onContentSizeChange?.(w, h);
+          if (field.current) reveal();
         }}
         contentContainerStyle={[contentContainerStyle, room ? { paddingBottom: (typeof end === 'number' ? end : 0) + room } : null]}
         {...rest}

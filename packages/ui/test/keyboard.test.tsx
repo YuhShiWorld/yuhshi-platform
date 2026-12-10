@@ -124,6 +124,29 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(panel.scrollTop).toBe(548 + G - 300));
   });
 
+  it('brings the field back when the words above it wrap onto more lines while it is focused (a narrower screen)', async () => {
+    rects.narrow = { top: 0, height: 300 };
+    rects.lang = { top: 500, height: 48 };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardScroll testID="narrow">
+          <View style={{ height: 500 }} />
+          <TextField label="Search languages" testID="lang" />
+        </KeyboardScroll>
+      </ThemeProvider>,
+    );
+    const area = screen.getByTestId('narrow');
+    act(() => void fireEvent.focus(screen.getByTestId('lang')));
+    await waitFor(() => expect(area.scrollTop).toBe(548 + G - 300));
+    // The column gets narrower (wide screens, a shorter window): the words above wrap and push the field 120 down,
+    // while the area itself keeps its size. Only what it holds reports the change.
+    rects.lang = { top: 300 - G - 48 + 120, height: 48 };
+    const content = (area.firstElementChild as unknown as { __reactLayoutHandler?: (e: unknown) => void }).__reactLayoutHandler;
+    expect(content).toBeTypeOf('function');
+    act(() => content!({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 668 } } }));
+    await waitFor(() => expect(area.scrollTop).toBe(548 + G - 300 + 120));
+  });
+
   it('where the keyboard is drawn over the page (iOS, Safari), the area makes room at its end and lifts the field above it', async () => {
     rects.sheet = { top: 0, height: window.innerHeight };
     rects.note = { top: 600, height: 48 };
