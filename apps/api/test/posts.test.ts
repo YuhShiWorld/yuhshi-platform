@@ -291,6 +291,17 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(ids).toHaveLength(8);
   });
 
+  it('ends Keep up both ways when either person blocks (owner, 2026-12-10)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    await op(ama.sessionToken, 'keep_up.started', ama.userId, { creator: kofi.userId });
+    await op(kofi.sessionToken, 'keep_up.started', kofi.userId, { creator: ama.userId });
+    expect(await db.query('SELECT 1 FROM keep_up')).toHaveLength(2);
+    await op(ama.sessionToken, 'block.added', newId('block'), { username: 'kofi.boateng' });
+    expect(await db.query('SELECT 1 FROM keep_up')).toHaveLength(0);
+    expect(await op(kofi.sessionToken, 'keep_up.started', kofi.userId, { creator: ama.userId })).toMatchObject({ state: 'failed' });
+  });
+
   it('keeps reactions and Keep up with private both ways, with totals only from 5, and checks comments', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const { id } = await postVideo(ama.sessionToken, { visibility: 'everyone' });

@@ -20,6 +20,7 @@ import { canSaveVideo, saveVideo } from '../save/save-video';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
+import { KeepUpPill } from '../components/KeepUp';
 import { AppSheet } from '../components/AppSheet';
 import { Bell, Padded, Page, Section } from '../components/Chrome';
 import { useUnread } from '../dots';
@@ -778,11 +779,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const covered = sheet !== null || tools !== null;
   const input = useInputKind();
   const mineVideo = item.creator !== null && item.creator.userId === me;
-  const keepUp = () => {
-    const on = !keeping;
-    setKeeping(on);
-    void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator: item.creator!.userId }, 'essential');
-  };
   // Save to phone, straight from the rail: the copy is made on the phone with the YuhShi mark, its progress said over the video.
   // Save to phone: the YuhShi Orbit ring round the Save icon shows the progress, with no words on screen (owner,
   // 2026-12-10, LOCKED); screen readers hear it. A refusal or a failure still says why in a short message.
@@ -863,19 +859,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                   {item.country ? <Flag code={item.country} size={24} ring={cinema.ink} /> : null}
                   <Text variant="body.primary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, parts.rail.textShadow]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
                   {item.creator && !mineVideo ? (
-                    // A small glass Keep up pill beside the name (approved YuhGlint layout).
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: keeping }}
-                      accessibilityLabel={keeping ? w.t('video.keepingUpName', { name: who }) : w.t('video.keepUpWith', { name: who })}
-                      onPress={keepUp}
-                      hitSlop={space.xs}
-                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: touchTarget.min - space.sm, paddingHorizontal: parts.chip.paddingInline, borderRadius: parts.chip.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, opacity: pressed ? 0.8 : 1 })}
-                      testID="keep-up"
-                    >
-                      {keeping ? <Icon name="check" size={iconSize.sm} color={cinema.ink} /> : null}
-                      <Text variant="label.control" color={cinema.ink} style={{ fontWeight: '700' }}>{keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}</Text>
-                    </Pressable>
+                    // A small glass Keep up pill beside the name (approved YuhGlint layout); the same part as in calls.
+                    <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} />
                   ) : null}
                 </View>
                 {item.title ? <Text variant="body.secondary" color={cinema.ink} style={parts.rail.textShadow}>{item.title}</Text> : null}
