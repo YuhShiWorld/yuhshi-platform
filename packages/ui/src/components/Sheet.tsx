@@ -252,7 +252,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   const body = (
     <View style={[{ flex: 1, justifyContent: 'flex-end' }, layer === 'overlay' ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} onLayout={layer === 'overlay' ? (e) => setArea(Math.round(e.nativeEvent.layout.height)) : undefined} testID={testID}>
       <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.veil }} />
-      <Animated.View style={[side ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: sideWidth } : null, { transform: [{ translateY: drop }] }]}>
+      <Animated.View style={[side ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: sideWidth } : full ? null : { width: '100%', maxWidth: parts.sheet.maxWidth, alignSelf: 'center' }, { transform: [{ translateY: drop }] }]}>
         <Animated.View
           accessibilityViewIsModal
           aria-modal

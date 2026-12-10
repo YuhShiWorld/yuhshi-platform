@@ -181,5 +181,6 @@ export const parts = {
    * sit one tap away in a sheet, so the main action (Send, Post, Save) always stays in view. One part for every
    * sheet in the app, console and site.
    */
-  sheet: { radius: 28, handleWidth: 40, handleHeight: 5, maxHeight: 0.86, fullScreenFontScale: 1.5, gap: space.md },
+  // maxWidth: on wide screens a bottom sheet keeps a reading width, centred, instead of stretching across a desktop.
+  sheet: { radius: 28, handleWidth: 40, handleHeight: 5, maxHeight: 0.86, fullScreenFontScale: 1.5, gap: space.md, maxWidth: 640 },
 } as const;
