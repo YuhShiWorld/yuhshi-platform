@@ -182,6 +182,69 @@ export function PlayPill({ value }: { value: PlayPillValue }) {
   );
 }
 
+export type SealCue = { key: number; icon: IconName; word: string };
+
+/**
+ * The reaction seal (owner, 2026-12-10, option A): the same family as PlayPulse (frosted disc, orbit ring tracing
+ * once) with the reaction's glyph and its word in a pill under it, in the lower third of the video so it stays off
+ * faces and apart from the play/pause disc. Private to the person who reacted. Gone in about 1.4 s; with reduced
+ * motion it shows still, then goes. The caller announces it to screen readers.
+ */
+export function ReactionSeal({ cue }: { cue: SealCue | null }) {
+  const S = parts.reactionSeal;
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState<SealCue | null>(null);
+  const fade = useRef(new Animated.Value(0)).current;
+  const trace = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!cue) return;
+    setShown(cue);
+    fade.stopAnimation();
+    trace.stopAnimation();
+    if (reduced) {
+      fade.setValue(1);
+      trace.setValue(1);
+      const t = setTimeout(() => setShown(null), S.reducedMs);
+      return () => clearTimeout(t);
+    }
+    fade.setValue(0);
+    trace.setValue(0);
+    Animated.parallel([
+      Animated.timing(trace, { toValue: 1, duration: S.traceMs, easing: Easing.bezier(0.3, 0.7, 0.2, 1), useNativeDriver: false }),
+      Animated.sequence([
+        Animated.timing(fade, { toValue: 1, duration: S.inMs, easing: Easing.out(Easing.back(1.6)), useNativeDriver: native }),
+        Animated.delay(S.holdMs),
+        Animated.timing(fade, { toValue: 0, duration: S.outMs, useNativeDriver: native }),
+      ]),
+    ]).start(({ finished }) => finished && setShown(null));
+    return undefined;
+  }, [cue, reduced, fade, trace, S]);
+  if (!shown) return null;
+  const scale = reduced ? 1 : fade.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+      testID="reaction-seal"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {/* A share of the video's height from the bottom (positions, unlike padding, are measured against the height). */}
+      <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%`, alignItems: 'center', gap: space.xs, opacity: fade, transform: [{ scale }] }}>
+        <View style={{ width: S.box, height: S.box, alignItems: 'center', justifyContent: 'center' }}>
+          <OrbitRing size={S.box} progress={trace} width={S.ring} />
+          <Disc size={S.disc}>
+            <Icon name={shown.icon} size={S.glyph} color={neutral.white} />
+          </Disc>
+        </View>
+        <View style={{ paddingHorizontal: parts.chip.paddingInline, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glass, borderWidth: 1, borderColor: cinemaDark.glassBorder }}>
+          <Text variant="label.control" color={neutral.white} style={{ fontWeight: '700' }} testID="reaction-seal-word">{shown.word}</Text>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
 /** Tells screen readers what the player did ("Paused", "Back 10 seconds"); nothing is shown. */
 export function announcePlayback(words: string) {
   if (Platform.OS !== 'web') return AccessibilityInfo.announceForAccessibility?.(words);

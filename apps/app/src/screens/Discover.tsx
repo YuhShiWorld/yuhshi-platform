@@ -9,7 +9,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -511,7 +511,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const [sheet, setSheet] = useState<Sheet>(null);
   const [hiddenNote, setHiddenNote] = useState<'video' | 'creator' | 'offline' | null>(null);
   const [linkNote, setLinkNote] = useState<string | null>(null);
-  const [stamp, setStamp] = useState<string | null>(null);
+  const [seal, setSeal] = useState<SealCue | null>(null);
   const [handle, setHandle] = useState<Handle | null>(null);
   const [tools, setTools] = useState<'controls' | 'locked' | null>(null);
   const [chrome, setChrome] = useState(true);
@@ -599,7 +599,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     setReaction(kind);
     void session.queue('video.reacted', me, { video: item.id, kind }, 'essential');
     setSheet(null);
-    if (kind) setStamp(kind);
+    if (kind) {
+      // The reaction seal (owner, 2026-12-10, option A): private, in the lower third, about 1.4 s; the rail's react
+      // button stays filled to show it was kept. Screen readers hear it.
+      const word = w.t(`video.reaction.${kind}` as WordKey);
+      setSeal({ key: Date.now(), icon: REACTION_ICONS[kind] ?? 'stamp', word });
+      announcePlayback(w.t('video.reactedSaid', { reaction: word }));
+    }
   };
   // A tap shows the glyph of what just happened, never a word; screen readers hear it (owner, 2026-12-10).
   const togglePlay = () => {
@@ -976,7 +982,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           }}
         />
       ) : null}
-      {stamp ? <Stamp kind={stamp} reduced={reduced} onDone={() => setStamp(null)} /> : null}
+      <ReactionSeal cue={seal} />
       {prefs.gestureGuideSeen ? null : <GestureGuide onDone={() => setPrefs({ gestureGuideSeen: true })} />}
 
       {sheet === 'react' ? (
@@ -1311,30 +1317,6 @@ function ReactionTile({ kind, on, onPress }: { kind: string; on: boolean; onPres
       <Icon name={REACTION_ICONS[kind] ?? 'stamp'} size={iconSize.md} color={on ? neutral.white : cinema.ink} />
       <Text variant="label.control" color={on ? neutral.white : cinema.ink} style={{ flexShrink: 1 }}>{label}</Text>
     </Pressable>
-  );
-}
-
-/** The stamp a reaction lands with: YuhShi's passport-stamp motion (scale and settle), a still stamp with reduced motion. */
-function Stamp({ kind, reduced, onDone }: { kind: string; reduced: boolean; onDone: () => void }) {
-  const cinema = useCinema();
-  const { w } = useApp();
-  const [scale] = useState(() => new Animated.Value(reduced ? 1 : 1.6));
-  // The player redraws many times a second while a video plays; the timer must not restart with each redraw, or the
-  // stamp never leaves (owner, 2026-12-10: "The reaction stamp gets stuck on the screen").
-  const done = useRef(onDone);
-  done.current = onDone;
-  useEffect(() => {
-    if (!reduced) Animated.spring(scale, { toValue: 1, useNativeDriver: Platform.OS !== 'web', friction: 6, tension: 140 }).start();
-    const t = setTimeout(() => done.current(), reduced ? 1200 : motion.expressive + 900);
-    return () => clearTimeout(t);
-  }, [kind, reduced, scale]);
-  return (
-    <View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]} accessibilityLiveRegion="polite" testID="video-stamp">
-      <Animated.View style={{ transform: [{ scale }, { rotate: '-7deg' }], borderWidth: 3, borderStyle: 'dashed', borderColor: cinema.ink, borderRadius: radius.xl, paddingHorizontal: parts.card.padding, paddingVertical: space.lg, backgroundColor: cinema.glassStrong, alignItems: 'center', gap: space.xs }}>
-        <Icon name={REACTION_ICONS[kind] ?? 'stamp'} color={cinema.ink} />
-        <Text variant="heading.card" color={cinema.ink} align="center">{w.t(`video.reaction.${kind}` as WordKey)}</Text>
-      </Animated.View>
-    </View>
   );
 }
 

@@ -469,6 +469,8 @@ STATES = [
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
+    # The reaction seal (owner, 2026-12-10, option A): caught while it shows, in the lower third.
+    ('discover-reacted', '/discover', True, 'video-reacted'),
     ('discover-react-more', '/discover', True, 'video-react-more'),
     ('discover-more', '/discover', True, 'video-more'),
     ('discover-share', '/discover', True, 'video-share'),
@@ -1234,6 +1236,12 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-send-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup == 'video-reacted':
+                    page.get_by_test_id('video-react').click()
+                    page.get_by_test_id('sheet-react').wait_for()
+                    page.get_by_test_id('react-learned-something').click()
+                    page.get_by_test_id('reaction-seal').wait_for()
+                    page.wait_for_timeout(250)
                 if setup in ('video-react', 'video-react-more'):
                     page.get_by_test_id('video-react').click()
                     page.get_by_test_id('sheet-react').wait_for()

@@ -180,6 +180,12 @@ export const parts = {
    * a calm play disc while paused; the orbit turning while waiting for the network; a pill with symbol + number
    * for holding an edge, speed and volume. Never words on screen; screen readers hear them instead.
    */
+  /**
+   * The reaction seal (owner, 2026-12-10: option A, "Orbit seal", with refinements): the reaction's glyph on the
+   * frosted disc of PlayPulse, a little larger, while the orbit ring traces once; its word in a small pill under it; in
+   * the lower third (above the name and caption, off faces and away from the play/pause disc); about 1.4 s.
+   */
+  reactionSeal: { box: 92, disc: 76, glyph: 34, ring: 3, traceMs: 520, inMs: 220, holdMs: 900, outMs: 280, reducedMs: 1200, fromBottom: 0.3 },
   playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
   /**
    * The controls circle (owner, 2026-12-03; every phone from 2026-12-10, never the old panel): a regular circle with
