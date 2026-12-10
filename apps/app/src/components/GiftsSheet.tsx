@@ -25,6 +25,8 @@ function GiftStill({ id, lite }: { id: string; lite: boolean }) {
  * culture contributions, never exchanges, chats, messages or games). Shown only on other people's YuhGlints and
  * YuhYarns. Until Giving opens in the person's country (a lawyer-confirmed switch in registers/countries.v1.json) and
  * the Gift Shop is built, the sheet shows the gifts and says honestly that giving is not open yet.
+ * The receiver's share is never shown to the sender (owner, 2026-12-10: "Sender is not supposed to have that message,
+ * only the receiver"); the receiver sees it with their own gifts and earnings.
  */
 export function GiftsSheetBody({ creator }: { creator: string }) {
   const { w, country, lite } = useApp();
