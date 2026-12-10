@@ -405,3 +405,12 @@ Checked in `checks/l20.py` (discover-react-more, discover-mention, discover-post
 | Ads or gifts used to pressure | Members | No ads in a call; no gifts in these calls; no rankings or leaderboards |
 
 Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-call-ready, now-report, now-phrases, world); tests in `packages/registers/test/now.test.ts` and `apps/api/test/now.test.ts`.
+
+## Player tap, hold and More (owner, 2026-12-10)
+
+- **Tap:** symbols only (`PlayPulse`): the glyph of what just happened on frosted glass while the YuhShi orbit ring traces once; a calm play disc while paused (`PlayResting`); the orbit turning while waiting for the network (`PlayWaiting`); holding an edge, speed and volume as a symbol and a number (`PlayPill`). Screen readers hear the words (`announcePlayback`). Light haptic on phones.
+- **Hold the middle:** the controls circle on every phone, regular or compact (`circleSize`, `parts.controlsCircle`), never the old panel. Controls glide out; slide to one and let go, or tap; speed taps to step and holds for every speed; no Close button (tap outside, Esc, Back, or 5 s untouched); a one-time hint. The progress line stays usable while it is open.
+- **Lock:** hold the lock disc for 0.7 s to unlock, the orbit ring filling; a tap does nothing.
+- **More:** the shared sheet with four round shortcuts (Previous, Next, Controls, Captions) and two groups (Download for later, Copy link, More from @username; Not interested with Undo, Not from this creator with Undo, Report in red). Answers show in their own row, never a pop-up. New endpoint `POST /v1/videos/unhide` for Undo.
+- **Safety risk assessment:** none changed. Report stays one tap away in More; the circle and Lock never hide Report for more than a hold; Undo only brings back what the person hid themselves.
+

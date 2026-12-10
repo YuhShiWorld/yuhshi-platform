@@ -1,15 +1,15 @@
 /**
- * Premium Fusion player tools (owner, 2026-12-03): the expanded controls (play, ±10 s, a seek bar, speed, sound,
- * Even volume, picture in picture, lock), the radial quick actions with a list alternative, and the ambient glow
- * around the video. Every control is a labelled button; nothing is gesture-only.
+ * Player tools (owner, 2026-12-03; tap, hold and More redesign 2026-12-10): the controls circle on every phone
+ * (regular or compact, never the old panel), Lock with hold to unlock, and the ambient glow around the video. Every
+ * control is a named button; every gesture also has a button (More › Controls).
  */
-import { useEffect, useState, type ReactElement } from 'react';
-import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { Animated, Easing, PixelRatio, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
 import { isPictureInPictureSupported } from 'expo-video';
-import { brand, gradients, neutral, parts, radius, space, toCssGradient } from '@yuhshi/tokens';
-import { Button, GlassButton, Icon, Text, useCinema, useSpacing, type IconName } from '@yuhshi/ui';
+import { brand, cinemaDark, fusion, gradients, iconSize, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { Icon, OrbitRing, Text, useReducedMotion, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
@@ -28,205 +28,219 @@ export function usePlayerState(handle: Handle | null) {
       p.addListener?.('timeUpdate', () => tick((n) => n + 1)),
       p.addListener?.('playingChange', () => tick((n) => n + 1)),
       p.addListener?.('mutedChange', () => tick((n) => n + 1)),
+      p.addListener?.('statusChange', () => tick((n) => n + 1)),
     ];
     return () => subs.forEach((s) => s?.remove());
   }, [handle]);
   const p = handle?.player;
-  return { time: p?.currentTime ?? 0, length: p?.duration ?? 0, playing: p?.playing ?? false, muted: p?.muted ?? true, rate: p?.playbackRate ?? 1 };
+  // Waiting for the network: the player wants to play but has no picture yet.
+  return { time: p?.currentTime ?? 0, length: p?.duration ?? 0, playing: p?.playing ?? false, muted: p?.muted ?? true, rate: p?.playbackRate ?? 1, waiting: p?.status === 'loading' };
 }
 
-const clock = (s: number) => {
-  const t = Math.max(0, Math.floor(s));
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-};
+/** Which circle fits (owner, 2026-12-10): never the old panel; a compact circle on small phones, short video areas and large text. */
+export function circleSize(width: number, height: number, fontScale = PixelRatio.getFontScale()): 'regular' | 'compact' {
+  const C = parts.controlsCircle;
+  return width < C.compactBelowWidth || height < C.compactBelowHeight || fontScale >= C.compactFontScale ? 'compact' : 'regular';
+}
+
+/** The circle's radius for the space it has. */
+export function circleRadius(width: number, height: number, kind: 'regular' | 'compact'): number {
+  const C = parts.controlsCircle;
+  const m = Math.min(width, height);
+  const want = kind === 'compact' ? Math.max(C.compactRadiusMin, m * C.compactShare) : Math.max(C.radiusMin, Math.min(C.radiusMax, m * C.radiusShare));
+  // Never past the video's edges (browser zoom, very large text): every control stays whole, the centre stays clear.
+  const half = (kind === 'compact' ? C.buttonCompact : C.labelWidth) / 2;
+  const room = Math.min(width / 2 - half - space.xs, height / 2 - (kind === 'compact' ? C.buttonCompact : C.button) / 2 - space.xs);
+  return Math.max(C.centre / 2 + C.buttonCompact / 2, Math.min(want, room));
+}
+
+/** Lets the video's own gesture aim at a control while the finger is still down, and use it on letting go. */
+export type CircleAim = { aim: (x: number, y: number) => void; fire: (x: number, y: number) => void };
+
+type Item = { key: string; angle: number; icon: IconName; label: string; name: string; selected?: boolean; act: () => void; hold?: () => void };
 
 /**
- * The expanded controls, over the paused or playing video: big play in the middle with ±10 s beside it, and a glass
- * panel with the time, the seek bar (also adjustable with a screen reader), speed, sound, Even volume, picture in
- * picture and lock.
+ * The controls circle (owner, 2026-12-03; on every phone from 2026-12-10), opened by pressing and holding the middle
+ * of the video. Play or pause in the middle; −10 s left, +10 s right; speed (top), sound, Even volume, captions, small
+ * player and Lock around it, kept left to right in every language (video timelines). Controls glide out from the
+ * centre; slide to one and let go, or let go first and tap. Speed: tap to step, hold for every speed. No Close
+ * button: tap outside, Esc, Back, or it fades by itself after 5 s untouched.
  */
-export function ControlsPanel({ handle, solid, onClose, onLock, captions = 'none' }: { handle: Handle; solid: boolean; onClose: () => void; onLock: () => void; captions?: 'none' | 'one' | 'two' }) {
-  const cinema = useCinema();
+export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none', aimRef, firstTime, onHintSeen, onAct }: {
+  handle: Handle;
+  solid: boolean;
+  onClose: () => void;
+  onLock: () => void;
+  captions?: 'none' | 'one' | 'two';
+  aimRef?: MutableRefObject<CircleAim | null>;
+  firstTime?: boolean;
+  onHintSeen?: () => void;
+  onAct?: (what: 'back10' | 'fwd10' | 'play' | 'pause' | 'speed' | 'sound' | 'mute', rate?: number) => void;
+}) {
+  const cinema = cinemaDark;
   const { w, prefs, setPrefs } = useApp();
-  const insets = useSafeAreaInsets();
-  const { edge } = useSpacing();
-  const s = usePlayerState(handle);
-  const p = handle.player;
-  const seek = (by: number) => p.seekBy(by);
-  const pip = Platform.OS === 'web' ? typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && (document as { pictureInPictureEnabled?: boolean }).pictureInPictureEnabled === true : isPictureInPictureSupported();
-  const share = s.length > 0 ? Math.min(1, s.time / s.length) : 0;
-  return (
-    <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-controls">
-      <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.veil }} />
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.md, paddingHorizontal: edge, gap: space.xl }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-          <GlassButton icon="close" solid={solid} accessibilityLabel={w.t('video.controls.close')} onPress={onClose} testID="video-controls-close" />
-        </View>
-        {/* Tapping the open video above the controls also closes them. */}
-        <Pressable accessible={false} onPress={onClose} style={{ flexGrow: 1, minHeight: space.xl }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xl, direction: 'ltr' }}>
-          <GlassButton icon="skip-back" solid={solid} label={w.t('video.controls.back10')} accessibilityLabel={w.t('video.controls.back10Long')} onPress={() => seek(-10)} testID="video-back10" />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={s.playing ? w.t('video.controls.pause') : w.t('video.controls.play')}
-            onPress={() => (s.playing ? p.pause() : p.play())}
-            testID="video-playpause"
-            style={[{ width: space.xxxl * 2, height: space.xxxl * 2, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.spirit }, Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature) } as object) : null]}
-          >
-            <GlyphIcon name={s.playing ? 'pause' : 'play'} />
-          </Pressable>
-          <GlassButton icon="skip-forward" solid={solid} label={w.t('video.controls.fwd10')} accessibilityLabel={w.t('video.controls.fwd10Long')} onPress={() => seek(10)} testID="video-fwd10" />
-        </View>
-        <View style={{ borderRadius: radius.xl, padding: parts.card.padding, gap: space.lg, backgroundColor: solid ? cinema.glassSolid : cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }}>
-          <View style={{ gap: space.sm }}>
-            <View
-              accessible
-              accessibilityRole="adjustable"
-              accessibilityLabel={w.t('video.controls.position')}
-              accessibilityValue={{ text: `${clock(s.time)} / ${clock(s.length)}` }}
-              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-              onAccessibilityAction={(e) => seek(e.nativeEvent.actionName === 'increment' ? 10 : -10)}
-              style={{ height: space.xl, justifyContent: 'center', direction: 'ltr' }}
-              testID="video-seek"
-            >
-              <View style={{ height: space.xs + 2, borderRadius: radius.full, backgroundColor: cinema.glassBorder }}>
-                <View style={[{ width: `${share * 100}%`, height: space.xs + 2, borderRadius: radius.full, backgroundColor: brand.human }, Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature) } as object) : null]} />
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', direction: 'ltr' }}>
-              <Text variant="meta.footnote" color={cinema.inkSoft}>{clock(s.time)}</Text>
-              <Text variant="meta.footnote" color={cinema.inkSoft}>{clock(s.length)}</Text>
-            </View>
-          </View>
-          <View style={{ gap: space.sm }}>
-            <Text variant="label.control" color={cinema.inkSoft}>{w.t('video.controls.speed')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} accessibilityRole="radiogroup">
-              {SPEEDS.map((r) => (
-                <Button key={r} size="sm" variant={s.rate === r ? 'primary' : 'secondary'} selected={s.rate === r} label={`${r}×`} accessibilityLabel={w.t('video.controls.speedValue', { n: String(r) })} onPress={() => { p.preservesPitch = true; p.playbackRate = r; }} testID={`video-speed-${r}`} />
-              ))}
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: space.md }}>
-            <GlassButton icon={s.muted ? 'sound-off' : 'sound'} solid={solid} selected={!s.muted} label={s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn')} accessibilityLabel={s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff')} onPress={() => { p.muted = !s.muted; }} testID="video-sound" />
-            {captions !== 'none' ? <GlassButton icon="captions" solid={solid} selected={prefs.captions} label={w.t('captions.short')} accessibilityLabel={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-switch" /> : null}
-            {captions === 'two' && prefs.captions ? <GlassButton icon="translate" solid={solid} selected={prefs.dualCaptions} label={w.t('captions.dualShort')} accessibilityLabel={prefs.dualCaptions ? w.t('captions.dualOff') : w.t('captions.dualOn')} onPress={() => setPrefs({ dualCaptions: !prefs.dualCaptions })} testID="video-dual-switch" /> : null}
-            <GlassButton icon="settings" solid={solid} selected={prefs.evenVolume} label={w.t('video.evenVolume')} accessibilityLabel={w.t('video.evenVolumeSwitch')} onPress={() => setPrefs({ evenVolume: !prefs.evenVolume })} testID="video-even" />
-            {pip ? <GlassButton icon="picture-in-picture" solid={solid} label={w.t('video.controls.pip')} accessibilityLabel={w.t('video.controls.pipLong')} onPress={() => void handle.view?.startPictureInPicture().catch(() => undefined)} testID="video-pip" /> : null}
-            <GlassButton icon="lock" solid={solid} label={w.t('video.controls.lock')} accessibilityLabel={w.t('video.controls.lockLong')} onPress={onLock} testID="video-lock" />
-          </View>
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
-
-function GlyphIcon({ name }: { name: IconName }) {
-  const cinema = useCinema();
-  // The play and pause glyph on the gradient button: white in both themes (the gradient is the same), larger than a
-  // rail icon.
-  void cinema;
-  return <Icon name={name} color={neutral.white} size={32} />;
-}
-
-/**
- * The controls circle (owner, 2026-12-03), opened by pressing and holding the middle of the video: pause or play in
- * the middle, −10 s on the left and +10 s on the right, and speed, sound, Even volume, captions, small player and
- * lock around it. Where a circle can't fit (small screens, large text) the same controls open as the panel list.
- */
-export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none' }: { handle: Handle; solid: boolean; onClose: () => void; onLock: () => void; captions?: 'none' | 'one' | 'two' }) {
-  const cinema = useCinema();
-  const { w, prefs, setPrefs } = useApp();
+  const reduced = useReducedMotion();
+  const C = parts.controlsCircle;
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const [aimed, setAimed] = useState<string | null>(null);
+  const [speeds, setSpeeds] = useState(false);
   const s = usePlayerState(handle);
   const p = handle.player;
-  if (box && !radialFits(box.width, box.height)) return <ControlsPanel handle={handle} solid={solid} onClose={onClose} onLock={onLock} captions={captions} />;
+  const out = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+
+  // It fades by itself after 5 s untouched; every use starts the 5 s again.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const poke = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(onClose, C.autoCloseMs);
+  };
+  useEffect(() => {
+    poke();
+    if (reduced) out.setValue(1);
+    else Animated.spring(out, { toValue: 1, friction: 7, tension: 90, useNativeDriver: Platform.OS !== 'web' }).start();
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (firstTime) onHintSeen?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Esc closes it on computers.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const pip = Platform.OS === 'web' ? typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && (document as { pictureInPictureEnabled?: boolean }).pictureInPictureEnabled === true : isPictureInPictureSupported();
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(s.rate as (typeof SPEEDS)[number]) + 1) % SPEEDS.length] ?? 1;
-  type Item = { key: string; angle: number; el: ReactElement };
+  const setRate = (r: number) => {
+    p.preservesPitch = true;
+    p.playbackRate = r;
+    onAct?.('speed', r);
+  };
   const items: Item[] = [
-    { key: 'back10', angle: 180, el: <GlassButton icon="skip-back" solid={solid} label={w.t('video.controls.back10')} accessibilityLabel={w.t('video.controls.back10Long')} onPress={() => p.seekBy(-10)} testID="video-back10" /> },
-    { key: 'fwd10', angle: 0, el: <GlassButton icon="skip-forward" solid={solid} label={w.t('video.controls.fwd10')} accessibilityLabel={w.t('video.controls.fwd10Long')} onPress={() => p.seekBy(10)} testID="video-fwd10" /> },
-    { key: 'speed', angle: -135, el: <GlassButton icon="speed" solid={solid} label={`${s.rate}×`} accessibilityLabel={w.t('video.controls.speedValue', { n: String(nextSpeed) })} onPress={() => { p.preservesPitch = true; p.playbackRate = nextSpeed; }} testID="video-speed-next" /> },
-    { key: 'sound', angle: -90, el: <GlassButton icon={s.muted ? 'sound-off' : 'sound'} solid={solid} selected={!s.muted} label={s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn')} accessibilityLabel={s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff')} onPress={() => { p.muted = !s.muted; }} testID="video-sound" /> },
-    { key: 'even', angle: -45, el: <GlassButton icon="settings" solid={solid} selected={prefs.evenVolume} label={w.t('video.evenVolume')} accessibilityLabel={w.t('video.evenVolumeSwitch')} onPress={() => setPrefs({ evenVolume: !prefs.evenVolume })} testID="video-even" /> },
-    { key: 'lock', angle: 90, el: <GlassButton icon="lock" solid={solid} label={w.t('video.controls.lock')} accessibilityLabel={w.t('video.controls.lockLong')} onPress={onLock} testID="video-lock" /> },
-    ...(captions !== 'none' ? [{ key: 'captions', angle: 135, el: <GlassButton icon="captions" solid={solid} selected={prefs.captions} label={w.t('captions.short')} accessibilityLabel={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-switch" /> }] : []),
-    ...(pip ? [{ key: 'pip', angle: 45, el: <GlassButton icon="picture-in-picture" solid={solid} label={w.t('video.controls.pip')} accessibilityLabel={w.t('video.controls.pipLong')} onPress={() => void handle.view?.startPictureInPicture().catch(() => undefined)} testID="video-pip" /> }] : []),
+    { key: 'back10', angle: 180, icon: 'skip-back', label: w.t('video.controls.back10'), name: w.t('video.controls.back10Long'), act: () => { p.seekBy(-10); onAct?.('back10'); } },
+    { key: 'fwd10', angle: 0, icon: 'skip-forward', label: w.t('video.controls.fwd10'), name: w.t('video.controls.fwd10Long'), act: () => { p.seekBy(10); onAct?.('fwd10'); } },
+    { key: 'speed', angle: -90, icon: 'speed', label: `${s.rate}×`, name: w.t('video.controls.speedValue', { n: String(nextSpeed) }), act: () => setRate(nextSpeed), hold: () => setSpeeds(true) },
+    { key: 'sound', angle: -140, icon: s.muted ? 'sound-off' : 'sound', label: s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn'), name: s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff'), selected: !s.muted, act: () => { p.muted = !s.muted; onAct?.(s.muted ? 'sound' : 'mute'); } },
+    { key: 'even', angle: -40, icon: 'settings', label: w.t('video.evenVolume'), name: w.t('video.evenVolumeSwitch'), selected: prefs.evenVolume, act: () => setPrefs({ evenVolume: !prefs.evenVolume }) },
+    { key: 'lock', angle: 90, icon: 'lock', label: w.t('video.controls.lock'), name: w.t('video.controls.lockLong'), act: onLock },
+    ...(captions !== 'none' ? [{ key: 'captions', angle: 140, icon: 'captions' as IconName, label: w.t('captions.short'), name: prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn'), selected: prefs.captions, act: () => setPrefs({ captions: !prefs.captions }) }] : []),
+    ...(pip ? [{ key: 'pip', angle: 40, icon: 'picture-in-picture' as IconName, label: w.t('video.controls.pip'), name: w.t('video.controls.pipLong'), act: () => void handle.view?.startPictureInPicture().catch(() => undefined) }] : []),
   ];
-  const size = parts.rail.button;
-  const cell = size * 2;
+  const togglePlay = () => {
+    if (s.playing) p.pause();
+    else p.play();
+    onAct?.(s.playing ? 'pause' : 'play');
+  };
+
+  const kind = box ? circleSize(box.width, box.height) : 'regular';
+  const compact = kind === 'compact';
+  const r = box ? circleRadius(box.width, box.height, kind) : 0;
+  const cx = (box?.width ?? 0) / 2;
+  const cy = (box?.height ?? 0) * 0.46;
+  const size = compact ? C.buttonCompact : C.button;
+  const spots = items.map((it) => ({ it, x: cx + r * Math.cos((it.angle * Math.PI) / 180), y: cy + r * Math.sin((it.angle * Math.PI) / 180) }));
+
+  // Slide to select: the nearest control within reach grows while the finger is on it; letting go there uses it.
+  const nearest = (x: number, y: number) => {
+    let best: { key: string; d: number } | null = null;
+    for (const sp of spots) {
+      const d = Math.hypot(sp.x - x, sp.y - y);
+      if (!best || d < best.d) best = { key: sp.it.key, d };
+    }
+    const dc = Math.hypot(cx - x, cy - y);
+    if (dc < C.centre / 2 && (!best || dc < best.d)) return 'centre';
+    return best && best.d <= C.aimReach ? best.key : null;
+  };
+  if (aimRef) {
+    aimRef.current = {
+      aim: (x, y) => setAimed(nearest(x, y)),
+      fire: (x, y) => {
+        const k = nearest(x, y);
+        setAimed(null);
+        poke();
+        if (k === 'centre') togglePlay();
+        else if (k) items.find((it) => it.key === k)?.act();
+      },
+    };
+  }
+
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-controls" accessibilityViewIsModal onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+      {/* Tapping outside the circle closes it; there is no Close button (owner, 2026-12-10). */}
       <Pressable accessibilityRole="button" accessibilityLabel={w.t('viewer.circleClose')} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.veil }} testID="video-controls-close" />
-      {box ? (() => {
-        const r = Math.max(112, Math.min(160, Math.min(box.width, box.height) * 0.34));
-        const cx = box.width / 2;
-        const cy = box.height / 2;
-        return (
-          <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')}>
-            <View pointerEvents="none" style={[{ position: 'absolute', left: cx - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: solid ? cinema.glassSolid : cinema.glass }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]} />
-            {items.map((it) => {
-              const a = (it.angle * Math.PI) / 180;
-              return (
-                <View key={it.key} style={{ position: 'absolute', left: cx + r * Math.cos(a) - cell / 2, top: cy + r * Math.sin(a) - size / 2 - space.sm, width: cell, alignItems: 'center' }}>
-                  {it.el}
-                </View>
-              );
-            })}
+      {box ? (
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')} testID={compact ? 'video-circle-compact' : 'video-circle-regular'}>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: cx - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: solid ? cinema.glassSolid : cinema.glass, opacity: out, transform: [{ scale: out.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]} />
+          {spots.map(({ it, x, y }, k) => {
+            const from = out.interpolate({ inputRange: [0, 1], outputRange: [Math.min(1, k * C.stagger / 200), 1], extrapolate: 'clamp' });
+            const dx = out.interpolate({ inputRange: [0, 1], outputRange: [(cx - x) * 0.85, 0] });
+            const dy = out.interpolate({ inputRange: [0, 1], outputRange: [(cy - y) * 0.85, 0] });
+            return (
+              <Animated.View key={it.key} style={{ position: 'absolute', left: x - C.labelWidth / 2, top: y - size / 2, width: C.labelWidth, alignItems: 'center', gap: space.xxs, opacity: from, transform: [{ translateX: dx }, { translateY: dy }] }}>
+                <CircleButton item={it} size={size} solid={solid} aimed={aimed === it.key} onPress={() => { it.act(); poke(); }} onHold={it.hold ? () => { it.hold!(); poke(); } : undefined} />
+                {compact ? null : <Text variant="meta.footnote" color={cinema.ink} style={[{ fontWeight: '600', fontVariant: ['tabular-nums'] }, parts.rail.textShadow]} numberOfLines={1}>{it.label}</Text>}
+              </Animated.View>
+            );
+          })}
+          <Animated.View style={{ position: 'absolute', left: cx - C.centre / 2, top: cy - C.centre / 2, opacity: out, transform: [{ scale: out.interpolate({ inputRange: [0, 1], outputRange: [0.6, aimed === 'centre' ? C.aimScale : 1] }) }] }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={s.playing ? w.t('video.controls.pause') : w.t('video.controls.play')}
-              onPress={() => (s.playing ? p.pause() : p.play())}
+              onPress={() => { togglePlay(); poke(); }}
               testID="video-playpause"
-              style={[{ position: 'absolute', left: cx - space.xxxl, top: cy - space.xxxl, width: space.xxxl * 2, height: space.xxxl * 2, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.spirit }, Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature), boxShadow: `0 0 48px 8px ${cinema.glow}` } as object) : null]}
+              style={[{ width: C.centre, height: C.centre, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.spirit }, Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature), boxShadow: `0 0 44px 6px ${cinema.glow}` } as object) : null]}
             >
-              <GlyphIcon name={s.playing ? 'pause' : 'play'} />
+              <Icon name={s.playing ? 'pause' : 'play'} color={neutral.white} size={parts.playPulse.glyph} />
             </Pressable>
-          </View>
-        );
-      })() : null}
+          </Animated.View>
+          {speeds ? (
+            // Holding speed: every speed in a row above the circle.
+            <View style={{ position: 'absolute', left: 0, right: 0, top: Math.max(space.sm, cy - r - size - space.xxl), alignItems: 'center' }} accessibilityRole="radiogroup" testID="video-speeds">
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.sm }}>
+                {SPEEDS.map((v) => (
+                  <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: s.rate === v }} aria-checked={s.rate === v} accessibilityLabel={w.t('video.controls.speedValue', { n: String(v) })} onPress={() => { setRate(v); setSpeeds(false); poke(); }} testID={`video-speed-${v}`} style={{ minHeight: touchTarget.min, minWidth: touchTarget.min, paddingHorizontal: parts.chip.paddingInline, borderRadius: parts.chip.radius, alignItems: 'center', justifyContent: 'center', backgroundColor: s.rate === v ? brand.spirit : cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }}>
+                    <Text variant="label.control" color={cinema.ink} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>{`${v}×`}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {firstTime ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: Math.min(box.height - space.xxxl, cy + r + size + space.md), alignItems: 'center', paddingHorizontal: space.md }} testID="video-circle-hint">
+              <Text variant="meta.footnote" color={cinema.inkSoft} align="center" style={parts.rail.textShadow}>{w.t('viewer.circleHint')}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
 
-export type RadialAction = { key: string; icon: IconName; label: string; onPress: () => void; danger?: boolean };
-
-/**
- * Radial quick actions, opened by pressing and holding the video. The same actions are always in More as a list, and
- * the radial gives way to that list where there is no room for a circle (small screens, large text).
- */
-export function RadialMenu({ actions, solid, onList, onClose }: { actions: RadialAction[]; solid: boolean; onList: () => void; onClose: () => void }) {
-  const cinema = useCinema();
-  const { w } = useApp();
-  const { width, height } = useWindowDimensions();
-  const r = Math.max(104, Math.min(150, Math.min(width, height) * 0.32));
-  const cx = width / 2;
-  const cy = height * 0.45;
+/** One control on the circle: a glass disc that grows while a sliding finger is on it; speed also holds. */
+function CircleButton({ item, size, solid, aimed, onPress, onHold }: { item: Item; size: number; solid: boolean; aimed: boolean; onPress: () => void; onHold?: () => void }) {
+  const cinema = cinemaDark;
+  const reduced = useReducedMotion();
+  const lit = aimed || item.selected;
   return (
-    <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-radial" accessibilityViewIsModal>
-      <Pressable accessibilityRole="button" accessibilityLabel={w.t('video.radial.close')} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.scrimBottomTint }} />
-      <View pointerEvents="none" style={[{ position: 'absolute', left: cx - space.xxxl, top: cy - space.xxxl, width: space.xxxl * 2, height: space.xxxl * 2, borderRadius: radius.full, backgroundColor: brand.spirit, opacity: 0.85 }, Platform.OS === 'web' ? ({ boxShadow: `0 0 60px 12px ${cinema.glow}` } as object) : null]} />
-      {actions.map((a, k) => {
-        const angle = -Math.PI / 2 + (k * 2 * Math.PI) / actions.length;
-        const x = cx + r * Math.cos(angle);
-        const y = cy + r * Math.sin(angle);
-        return (
-          <View key={a.key} style={{ position: 'absolute', left: x - parts.rail.button, top: y - parts.rail.button / 2 - space.sm, width: parts.rail.button * 2, alignItems: 'center' }}>
-            <GlassButton icon={a.icon} solid={solid} size={parts.rail.button} label={a.label} accessibilityLabel={a.label} onPress={() => { onClose(); a.onPress(); }} testID={`radial-${a.key}`} />
-          </View>
-        );
-      })}
-      <View style={{ position: 'absolute', bottom: space.xxl, left: 0, right: 0, alignItems: 'center', paddingHorizontal: space.md, gap: space.sm }}>
-        <Text variant="body.secondary" color={cinema.inkSoft} align="center">{w.t('video.radial.hint')}</Text>
-        <Button variant="secondary" label={w.t('video.radial.list')} onPress={() => { onClose(); onList(); }} testID="radial-list" />
-      </View>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
+      accessibilityState={item.selected !== undefined ? { selected: item.selected } : undefined}
+      onPress={onPress}
+      onLongPress={onHold}
+      delayLongPress={parts.controlsCircle.speedHoldMs}
+      testID={`video-${item.key === 'speed' ? 'speed-next' : item.key === 'captions' ? 'captions-switch' : item.key}`}
+      style={({ pressed }) => [
+        { width: size, height: size, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: aimed ? fusion.violet : lit ? cinema.selected : solid ? cinema.glassSolid : cinema.glass, transform: [{ scale: aimed ? parts.controlsCircle.aimScale : pressed && !reduced ? parts.press.scale : 1 }] },
+        Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)`, transitionProperty: 'transform, background-color', transitionDuration: reduced ? '0ms' : `${parts.press.duration}ms` } as object) : null,
+      ]}
+    >
+      <Icon name={item.icon} size={iconSize.md} color={neutral.white} />
+    </Pressable>
   );
-}
-
-/** Whether there is room for the radial circle; otherwise the list is used. */
-export function radialFits(width: number, height: number): boolean {
-  return width >= 320 && height >= 560;
 }
 
 /**
@@ -274,17 +288,58 @@ export function AmbientGlow({ id, on }: { id: string; on: boolean }) {
   );
 }
 
-/** While locked, only this shows: a single Unlock button, so pocket taps never act. */
+/**
+ * Locked (owner, 2026-12-10): everything hidden; a small lock disc low in the middle. Hold it for under a second to
+ * unlock, the orbit ring filling as you hold; a tap does nothing, so pockets and children can't unlock it. Screen
+ * readers unlock with the disc's own action.
+ */
 export function Locked({ onUnlock }: { onUnlock: () => void }) {
   const { w } = useApp();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const C = parts.controlsCircle;
+  const fill = useRef(new Animated.Value(0)).current;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const start = () => {
+    fill.setValue(0);
+    if (!reduced) Animated.timing(fill, { toValue: 1, duration: C.unlockMs, easing: Easing.linear, useNativeDriver: false }).start();
+    else fill.setValue(1);
+    timer.current = setTimeout(() => {
+      buzzUnlock();
+      onUnlock();
+    }, C.unlockMs);
+  };
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    fill.stopAnimation();
+    fill.setValue(0);
+  };
+  useEffect(() => stop, []);
+  const ring = C.unlockDisc + space.sm;
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-locked">
-      <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} />
-      <View style={{ position: 'absolute', bottom: insets.bottom + space.xl, left: 0, right: 0, alignItems: 'center' }}>
-        <GlassButton icon="lock" label={w.t('video.controls.unlock')} accessibilityLabel={w.t('video.controls.unlockLong')} onPress={onUnlock} testID="video-unlock" />
+      <View style={{ position: 'absolute', bottom: insets.bottom + space.giant + space.xl, left: 0, right: 0, alignItems: 'center' }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={w.t('video.lock.holdToUnlock')}
+          accessibilityActions={[{ name: 'activate', label: w.t('video.controls.unlockLong') }]}
+          onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && onUnlock()}
+          onPressIn={start}
+          onPressOut={stop}
+          testID="video-unlock"
+          style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <OrbitRing size={ring} progress={fill} />
+          <View style={[{ width: C.unlockDisc, height: C.unlockDisc, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: cinemaDark.glass, borderWidth: 1, borderColor: cinemaDark.glassBorder }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]}>
+            <Icon name="lock" size={iconSize.md} color={neutral.white} />
+          </View>
+        </Pressable>
       </View>
     </View>
   );
 }
 
+function buzzUnlock() {
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined') (navigator as { vibrate?: (ms: number) => boolean }).vibrate?.(8);
+}

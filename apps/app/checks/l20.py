@@ -99,6 +99,8 @@ class FakeApi:
             return body(503, {'ok': False, 'code': 'unavailable', 'message': 'x'})
         if path == '/v1/legal/notices':
             return body(201, {'ok': True, 'caseId': 'cas_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'dueBy': '2026-12-04T10:00:00.000Z'})
+        if path in ('/v1/videos/hide', '/v1/videos/unhide') and self.signed_in:
+            return body(200, {'ok': True})
         if not self.signed_in:
             return body(401, {'ok': False, 'code': 'unauthenticated', 'message': 'Please sign in to continue.'})
         if path == '/v1/me':
@@ -455,6 +457,13 @@ STATES = [
     ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
     ('discover-circle', '/discover', True, 'video-circle'),
+    # Player tap, hold and More (owner, 2026-12-10): symbols only, the circle on every phone, More answering in place.
+    ('discover-tap-paused', '/discover', True, 'video-tap-paused'),
+    ('discover-tap-pulse', '/discover', True, 'video-tap-pulse'),
+    ('discover-hold-ff', '/discover', True, 'video-hold-ff'),
+    ('discover-circle-aim', '/discover', True, 'video-circle-aim'),
+    ('discover-circle-speeds', '/discover', True, 'video-circle-speeds'),
+    ('discover-more-answered', '/discover', True, 'video-more-answered'),
     ('discover-locked', '/discover', True, 'video-locked'),
     ('discover-download', '/discover', True, 'video-download'),
     ('discover-downloads', '/discover', True, 'video-downloads'),
@@ -1192,6 +1201,50 @@ def run():
                     page.wait_for_timeout(900)
                     page.mouse.up()
                     page.get_by_test_id('video-controls').wait_for()
+                    page.wait_for_timeout(300)
+                if setup in ('video-tap-paused', 'video-tap-pulse', 'video-hold-ff', 'video-circle-aim', 'video-circle-speeds'):
+                    spot = page.evaluate(FREE_POINT, [0.8, 0.9] if setup == 'video-hold-ff' else [0.35, 0.65])
+                    if not spot:
+                        # No open video there (very little room): the same controls from More.
+                        page.get_by_test_id('video-more').click()
+                        page.get_by_test_id('video-open-controls').click()
+                        page.get_by_test_id('video-controls').wait_for()
+                    else:
+                        x, y = spot
+                        if setup in ('video-tap-paused', 'video-tap-pulse'):
+                            page.mouse.click(x, y)
+                            if setup == 'video-tap-pulse':
+                                page.get_by_test_id('play-pulse').wait_for()
+                                page.wait_for_timeout(150)
+                            else:
+                                page.get_by_test_id('play-resting').wait_for()
+                        else:
+                            page.mouse.move(x, y)
+                            page.mouse.down()
+                            page.wait_for_timeout(700)
+                            if setup == 'video-hold-ff':
+                                page.get_by_test_id('play-pill').wait_for()
+                            else:
+                                page.get_by_test_id('video-controls').wait_for()
+                                page.wait_for_timeout(450)
+                                if setup == 'video-circle-aim':
+                                    # Slide toward +10 s (right of the middle) and hold there: it grows.
+                                    b = page.get_by_test_id('video-fwd10').bounding_box()
+                                    if b:
+                                        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2, steps=6)
+                                        page.wait_for_timeout(250)
+                                if setup == 'video-circle-speeds':
+                                    page.mouse.up()
+                                    page.get_by_test_id('video-speed-next').hover()
+                                    page.mouse.down()
+                                    page.wait_for_timeout(700)
+                                    page.mouse.up()
+                                    page.get_by_test_id('video-speeds').wait_for()
+                if setup == 'video-more-answered':
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('sheet-more').wait_for()
+                    page.get_by_test_id('video-not-this').click()
+                    page.get_by_test_id('video-undo').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'video-gift-treasures':
                     page.get_by_test_id('video-gift').click()
