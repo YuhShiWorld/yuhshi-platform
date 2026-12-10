@@ -242,6 +242,8 @@ class FakeApi:
             if path == '/v1/now':
                 plus = st != 'now-free'
                 return body(200, {'ok': True, 'open': st != 'create-live-now-closed', 'preview': True, 'ageChecked': st not in ('now-age', 'create-live-now-age'), 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': st != 'create-live-now-nogender', 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st in ('now-report', 'now-phrases') else None})
+            if path == '/v1/now/queue' and st in ('create-live-now-call', 'create-live-now-keep-up'):
+                return body(200, {'ok': True, 'state': 'matched', 'call': call})
             if path == '/v1/now/queue':
                 return body(200, {'ok': True, 'state': 'waiting', 'wants': 'anyone', 'checkAgainMs': 1000, 'sayAfterSeconds': 3})
             if path == '/v1/now/call':
@@ -511,6 +513,9 @@ STATES = [
     ('create-live-people', '/discover', True, 'create-live-people'),
     ('create-live-now', '/discover', True, 'create-live-now'),
     ('create-live-now-direct', '/discover', True, 'create-live-now-direct'),
+    # The YuhHop call runs inside ＋ (owner, 2026-12-10), with Keep up once both are ready.
+    ('create-live-now-call', '/discover', True, 'create-live-now-call'),
+    ('create-live-now-keep-up', '/discover', True, 'create-live-now-keep-up'),
     ('create-live-now-choices', '/discover', True, 'create-live-now-choices'),
     ('create-live-now-nogender', '/discover', True, 'create-live-now-nogender'),
     ('now-confirm', '/now', True, 'now-confirm'),
@@ -1096,6 +1101,15 @@ def run():
                         # YuhHop from ＋ (owner, 2026-12-10): finding someone stays inside the Go live box.
                         page.get_by_test_id('create-live-now').click()
                         page.get_by_test_id('create-live-now-finding').wait_for()
+                        page.wait_for_timeout(400)
+                    if setup in ('create-live-now-call', 'create-live-now-keep-up'):
+                        page.get_by_test_id('create-live-now').click()
+                        page.get_by_test_id('now-call').wait_for()
+                        page.wait_for_timeout(600)
+                    if setup == 'create-live-now-keep-up':
+                        page.get_by_test_id('now-ready').click()
+                        page.get_by_test_id('now-keep-up').wait_for(timeout=5000)
+                        page.get_by_test_id('now-keep-up').click()
                         page.wait_for_timeout(400)
                     if setup in ('create-live-now-choices', 'create-live-now-nogender'):
                         # The choices inside the box, asked every time (with and without the gender switch).

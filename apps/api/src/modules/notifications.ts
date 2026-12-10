@@ -31,6 +31,8 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
 /** A block clears what the blocked person caused, both ways. */
 export async function clearBetween(db: Db, a: string, b: string): Promise<void> {
   await db.query('DELETE FROM notifications WHERE (user_id = $1 AND actor_id = $2) OR (user_id = $2 AND actor_id = $1)', [a, b]);
+  // A block ends Keep up both ways too, so nothing started in a call (or anywhere) outlives it (owner, 2026-12-10).
+  await db.query('DELETE FROM keep_up WHERE (user_id = $1 AND creator_id = $2) OR (user_id = $2 AND creator_id = $1)', [a, b]);
 }
 
 /** Notifications older than the register's 90 days are deleted. */
