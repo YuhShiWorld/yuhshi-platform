@@ -1143,7 +1143,7 @@ export const ar: Pack = {
   "video.description": "الوصف",
   "video.descriptionHint": "اختياري. أين هو، وماذا يعني، وما يجب أن يعرفه الناس.",
   "video.whoSees": "من يمكنه رؤيته",
-  "video.whoSeesHint": "اختر قبل النشر. يمكنك تغييره في أي وقت.",
+  "video.whoSeesHint": "يبدأ بـ «المتابعون المتبادلون فقط». يمكنك تغييره في أي وقت.",
   "video.visibility.everyone": "عام",
   "video.visibility.everyoneHint": "الجميع على YuhShi في كل البلدان. لا محركات بحث ولا من حظرتهم.",
   "video.visibility.connected": "المتابعون المتبادلون فقط",
