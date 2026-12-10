@@ -85,45 +85,46 @@ export function Choice<T extends string>({ label, options, value, onChange, test
   const menu = choiceIsMenu(options, layout);
   const searching = menu && open && !!search && choiceHasSearch(options.length);
   const shown = useMemo(() => (searching ? searchChoices(options, query) : options), [searching, options, query]);
-  if (menu && !open) {
-    // Closed: one field with the current choice and a chevron; tapping it opens the list in place.
-    const chosen = options.find((o) => o.value === value);
-    return (
-      <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.xs }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: false }}
-          aria-expanded={false}
-          accessibilityLabel={`${label}: ${chosen?.label ?? ''}`}
-          onPress={() => setOpen(true)}
-          testID={testID ? `${testID}-menu` : undefined}
-          style={({ pressed }) => ({
-            minHeight: control.height,
-            borderRadius: control.radius,
-            borderWidth: control.borderWidth,
-            borderColor: colors.border.control,
-            paddingHorizontal: control.paddingInline,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.sm,
-            backgroundColor: pressed ? colors.background.secondary : 'transparent',
-          })}
-        >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="body.primary" {...(chosen?.lang ? { lang: chosen.lang } : {})}>{chosen?.label ?? label}</Text>
-            {chosen?.hint ? <Text variant="body.secondary" tone="secondary">{chosen.hint}</Text> : null}
-          </View>
-          <Icon name="expand" size={iconSize.md} color={colors.text.secondary} />
-        </Pressable>
-      </View>
-    );
-  }
+  const fold = () => {
+    setOpen(false);
+    setQuery('');
+  };
+  // The field with the current choice. Closed, its chevron points down and tapping opens the list in place; open, it
+  // stays on top with the chevron pointing up, so the list can always be folded back without choosing (owner, 2026-12-10).
+  const chosen = options.find((o) => o.value === value);
+  const field = (
+    <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.xs }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        accessibilityLabel={`${label}: ${chosen?.label ?? ''}`}
+        onPress={() => (open ? fold() : setOpen(true))}
+        testID={testID ? `${testID}-menu` : undefined}
+        style={({ pressed }) => ({
+          minHeight: control.height,
+          borderRadius: control.radius,
+          borderWidth: control.borderWidth,
+          borderColor: open ? colors.brand.text : colors.border.control,
+          paddingHorizontal: control.paddingInline,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          backgroundColor: pressed ? colors.background.secondary : 'transparent',
+        })}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="body.primary" {...(chosen?.lang ? { lang: chosen.lang } : {})}>{chosen?.label ?? label}</Text>
+          {chosen?.hint ? <Text variant="body.secondary" tone="secondary">{chosen.hint}</Text> : null}
+        </View>
+        <Icon name={open ? 'collapse' : 'expand'} size={iconSize.md} color={open ? colors.brand.text : colors.text.secondary} />
+      </Pressable>
+    </View>
+  );
+  if (menu && !open) return field;
   const pick = (v: T) => {
     onChange(v);
-    if (menu) {
-      setOpen(false);
-      setQuery('');
-    }
+    if (menu) fold();
   };
   if (!menu && choiceIsSegmented(options, layout)) {
     return (
@@ -134,6 +135,7 @@ export function Choice<T extends string>({ label, options, value, onChange, test
   }
   return (
     <View>
+      {menu ? field : null}
       {searching ? (
         <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.xs }}>
           <TextField label={search.label} value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" autoFocus testID={testID ? `${testID}-search` : undefined} />
