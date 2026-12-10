@@ -33,7 +33,7 @@ describe('screen words (W3, L6)', () => {
     for (const pack of Object.values(PACKS)) for (const [k, v] of Object.entries(pack)) for (const b of banned) expect(v.toLowerCase(), k).not.toContain(b.toLowerCase());
   });
 
-  it('shows packs to people only after advisor review; previews show drafts for checks', () => {
+  it('shows packs to people only after they pass the translation testing; previews show drafts for checks', () => {
     expect(chooseableLanguages(false).map((l) => l.code)).toEqual(['en']);
     expect(chooseableLanguages(true).map((l) => l.code)).toEqual(['en', 'ar']);
     expect(pickLanguage(['ar-EG', 'en'], true)).toBe('ar');

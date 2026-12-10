@@ -1,0 +1,63 @@
+{
+ "lang": "en",
+ "words": 1868,
+ "passed": true,
+ "checks": [
+  {
+   "id": 1,
+   "name": "Names, placeholders, numbers and markup unchanged",
+   "failures": 0
+  },
+  {
+   "id": 2,
+   "name": "Nothing left in English",
+   "failures": 0
+  },
+  {
+   "id": 3,
+   "name": "Nothing added, missing or repeated",
+   "failures": 0
+  },
+  {
+   "id": 4,
+   "name": "Fits its space",
+   "failures": 0
+  },
+  {
+   "id": 5,
+   "name": "Glossary for the language",
+   "failures": 0
+  },
+  {
+   "id": 6,
+   "name": "Back-translation keeps the meaning",
+   "failures": 0
+  },
+  {
+   "id": 7,
+   "name": "Two independent passes agree",
+   "failures": 0
+  },
+  {
+   "id": 8,
+   "name": "Plural forms complete",
+   "failures": 0
+  },
+  {
+   "id": 9,
+   "name": "Spelling, letters and script",
+   "failures": 0
+  },
+  {
+   "id": 10,
+   "name": "The same YuhShi voice",
+   "failures": 0
+  },
+  {
+   "id": 11,
+   "name": "Stricter check for crucial texts",
+   "failures": 0
+  }
+ ],
+ "failures": []
+}

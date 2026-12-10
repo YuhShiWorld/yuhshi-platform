@@ -60,7 +60,7 @@ export function isCountry(code: string | null | undefined): code is string {
   return !!code && COUNTRIES.has(code.toUpperCase());
 }
 
-/** Preview builds (app previews and the L20 checks) also offer language packs still being reviewed. */
+/** Preview builds (app previews and the L20 checks) also offer language packs still going through the translation testing. */
 export const PREVIEW = process.env.EXPO_PUBLIC_PREVIEW === '1';
 
 export function readSettings(p: Platform): DeviceSettings {

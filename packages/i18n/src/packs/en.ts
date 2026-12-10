@@ -111,7 +111,7 @@ export const en = {
   'settings.signOut': 'Sign out',
 
   'language.title': 'Language',
-  'language.reviewing': 'Draft: being reviewed by language advisors',
+  'language.testing': 'Draft: still going through the translation tests',
   'language.restart': 'Restart YuhShi to switch the reading direction.',
   'language.restartNow': 'Restart now',
   'country.title': 'Country',

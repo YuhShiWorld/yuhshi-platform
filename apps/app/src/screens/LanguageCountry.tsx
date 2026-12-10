@@ -43,7 +43,7 @@ export function LanguageCountry() {
           value={lang}
           onChange={setLang}
           testID="language"
-          options={languages.map((l) => ({ value: l.code, label: l.autonym, lang: l.code, ...(l.reviewed ? {} : { hint: w.t('language.reviewing') }) }))}
+          options={languages.map((l) => ({ value: l.code, label: l.autonym, lang: l.code, ...(l.tested ? {} : { hint: w.t('language.testing') }) }))}
         />
         {restartNeeded ? (
           <Padded>

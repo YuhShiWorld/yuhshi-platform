@@ -3,6 +3,7 @@ import { ar } from './packs/ar';
 import type { Pack } from './pack';
 
 export { en, ar };
+export * from './translation-testing';
 export type { WordKey, Pack };
 
 export type Direction = 'ltr' | 'rtl';
@@ -12,22 +13,25 @@ export interface LanguageInfo {
   /** The language's own name, shown in the chooser so everyone can find theirs. */
   autonym: string;
   dir: Direction;
-  /** Reviewed by YuhShi's paid language advisors (Master Blueprint §39, L6). Unreviewed packs show only in preview builds. */
-  reviewed: boolean;
+  /**
+   * Passed the full translation testing: all 11 checks at 100% (owner, 2026-12-10, LOCKED; Master Blueprint L6;
+   * no native-speaker review). Packs that haven't passed show only in preview builds.
+   */
+  tested: boolean;
 }
 
 export const LANGUAGES: readonly LanguageInfo[] = [
-  { code: 'en', autonym: 'English', dir: 'ltr', reviewed: true },
-  { code: 'ar', autonym: 'العربية', dir: 'rtl', reviewed: false },
+  { code: 'en', autonym: 'English', dir: 'ltr', tested: true },
+  { code: 'ar', autonym: 'العربية', dir: 'rtl', tested: false },
 ];
 
 const PACKS: Record<string, Pack> = { en, ar };
 
 export const SOURCE_LANGUAGE = 'en';
 
-/** Languages people can choose. Preview builds also show packs still being reviewed. */
+/** Languages people can choose. Preview builds also show packs still being tested. */
 export function chooseableLanguages(preview: boolean): LanguageInfo[] {
-  return LANGUAGES.filter((l) => l.reviewed || preview);
+  return LANGUAGES.filter((l) => l.tested || preview);
 }
 
 export function languageInfo(code: string): LanguageInfo {
