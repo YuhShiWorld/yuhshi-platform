@@ -19,6 +19,7 @@ import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../../context';
+import { askToStartNow } from '../../now-intent';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
 import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../../components/Hashtags';
@@ -377,7 +378,20 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               <View style={{ flex: 1, minHeight: 0, justifyContent: 'flex-end', overflow: 'hidden' }}>
                 {record && !locked && (camera.state === 'off' || camera.state === 'none') ? <CameraOff state={camera.state} onRetry={camera.retry} /> : null}
                 {mode === 'yuhshi' ? <YuhShiPanel onCountry={() => setSheet('country')} onOpenScreen={(id) => { onClose(); onOpenScreen(id); }} country={country} /> : null}
-                {mode === 'live' ? <LivePanel onPeople={() => setSheet('people')} onNow={() => { onClose(); onOpenScreen('world.now'); }} offline={offline} /> : null}
+                {mode === 'live' ? <LivePanel
+                    onPeople={() => setSheet('people')}
+                    onNow={() => {
+                      // Live direct start (owner, 2026-12-10): one tap starts matching; no second Start on the YuhNow page.
+                      askToStartNow();
+                      onClose();
+                      onOpenScreen('world.now');
+                    }}
+                    onAge={() => {
+                      onClose();
+                      onOpenScreen('settings.age-check');
+                    }}
+                    offline={offline}
+                  /> : null}
                 {locked ? <LessonLocked onGlint={() => setMode('glints')} /> : null}
               </View>
               {record && !locked && camera.state === 'on' && !recording ? (
@@ -1025,20 +1039,40 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
   );
 }
 
-function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: () => void; offline: boolean }) {
-  const { w, snap } = useApp();
+type NowGate = 'ready' | 'age' | 'closed' | 'unknown';
+
+function LivePanel({ onPeople, onNow, onAge, offline }: { onPeople: () => void; onNow: () => void; onAge: () => void; offline: boolean }) {
+  const { w, snap, session } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('now');
   const [audience, setAudience] = useState<Audience>(C.live.defaultAudience as Audience);
   const [except, setExcept] = useState<string[]>([]);
   const [locked, setLocked] = useState<string | null>(null);
+  // YuhNow's honest state shows on the sheet itself, so the button never leads to a page that can't start.
+  const [nowGate, setNowGate] = useState<NowGate>('unknown');
+  useEffect(() => {
+    if (way !== 'now' || offline) return;
+    let live = true;
+    void session.api.get<{ open: boolean; ageChecked: boolean }>('/v1/now').then((r) => {
+      if (live) setNowGate(!r.ok ? 'unknown' : !r.data.ageChecked ? 'age' : !r.data.open ? 'closed' : 'ready');
+    });
+    return () => {
+      live = false;
+    };
+  }, [way, offline, session]);
   const weak = snap.connection === 'weak';
   const main =
     way === 'live' ? (
       <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-go" />
     ) : way === 'now' ? (
       // YuhNow (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
-      <Button fullWidth icon="video" label={w.t('now.open')} disabled={offline} onPress={onNow} testID="create-live-now" />
+      nowGate === 'age' && !offline ? (
+        <Button fullWidth icon="safety" label={w.t('now.checkAge')} onPress={onAge} testID="create-live-now-age" />
+      ) : nowGate === 'closed' && !offline ? (
+        <Button fullWidth icon="time-capsule" label={w.t('create.live.nowClosed')} disabled onPress={() => undefined} testID="create-live-now-closed" />
+      ) : (
+        <Button fullWidth icon="video" label={w.t('now.open')} disabled={offline} onPress={onNow} testID="create-live-now" />
+      )
     ) : (
       <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onPress={onPeople} testID="create-live-people" />
     );
@@ -1062,6 +1096,9 @@ function LivePanel({ onPeople, onNow, offline }: { onPeople: () => void; onNow: 
         }}
       />
       <Text variant="body.secondary" color={cinema.inkSoft} testID="create-live-way-hint">{w.t(way === 'now' ? 'create.live.nowHint' : way === 'live' ? 'create.live.everyoneHint' : way === 'go' ? 'create.live.goHint' : 'create.live.groupHint')}</Text>
+      {/* The reason sits with the words above, so at large text the pinned button keeps room (owner, 2026-12-10). */}
+      {way === 'now' && !offline && nowGate === 'age' ? <Banner tone="info" icon="safety" message={w.t('now.ageFirst')} testID="create-live-now-age-note" /> : null}
+      {way === 'now' && !offline && nowGate === 'closed' ? <Banner tone="info" icon="time-capsule" message={w.t('now.notOpen')} testID="create-live-now-closed-note" /> : null}
       {way === 'live' ? (
         <>
           <Text variant="label.control" color={cinema.ink}>{w.t('create.live.audience')}</Text>
