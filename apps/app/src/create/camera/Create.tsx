@@ -19,7 +19,8 @@ import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../../context';
-import { HopChoices, useHopChoices, useHopStatus } from '../../components/HopChoices';
+import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
+import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
@@ -92,7 +93,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   // Room for the whole rail; with little room (small phones, large text) it keeps Flip and More, and More holds the rest.
   const [middle, setMiddle] = useState(0);
   const railFits = middle >= 6 * (touchTarget.min + space.xxs) + space.md;
-  const camera = useCamera(true);
+  // YuhHop from ＋ (owner, 2026-12-10: "YuhHop in + works in +"): the call runs here, over the camera, which pauses so
+  // the call has the camera to itself. Next asks the choices again here; only when the call is over does the person go
+  // to YuhHop in World.
+  const [hopCall, setHopCall] = useState<{ call: HopCallView; plus: boolean } | null>(null);
+  const camera = useCamera(!hopCall);
   const record = records(mode) ? mode : null;
   const lessonsOpen = false;
   const locked = mode === 'lessons' && !lessonsOpen;
@@ -354,6 +359,19 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
 
   return (
     <>
+      {hopCall ? (
+        <CallStage
+          call={hopCall.call}
+          plus={hopCall.plus}
+          onDone={(how) => {
+            setHopCall(null);
+            if (how === 'next') return;
+            handOverHopEnd(how);
+            onClose();
+            onOpenScreen('world.now');
+          }}
+        />
+      ) : null}
       <OnVideo>
         <CameraFrame column={columnWidth}>
           {camera.surface}
@@ -382,12 +400,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                 {mode === 'yuhshi' ? <YuhShiPanel onCountry={() => setSheet('country')} onOpenScreen={(id) => { onClose(); onOpenScreen(id); }} country={country} /> : null}
                 {mode === 'live' ? <LivePanel
                     onPeople={() => setSheet('people')}
-                    onMatched={() => {
-                      // YuhHop from ＋ (owner, 2026-12-10): choices and finding stay in this box; the call screen opens
-                      // only once someone is found.
-                      onClose();
-                      onOpenScreen('world.now');
-                    }}
+                    onMatched={(call, plus) => setHopCall({ call, plus })}
                     onAge={() => {
                       onClose();
                       onOpenScreen('settings.age-check');
@@ -1044,7 +1057,7 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
 type NowGate = 'ready' | 'age' | 'closed' | 'unknown';
 const HOP_POLL = NOW_REGISTER.calls.signalPollMs;
 
-function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => void; onMatched: () => void; onAge: () => void; offline: boolean }) {
+function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; offline: boolean }) {
   const { w, snap, session } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('now');
@@ -1062,20 +1075,24 @@ function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => vo
   }, [hopStatus, fit]);
   const [finding, setFinding] = useState(false);
   const [hopNote, setHopNote] = useState<string | null>(null);
+  // Free sees one short ad between matches, never before the first and never in a call (owner, 2026-12-09).
+  const [matches, setMatches] = useState(0);
+  const [ad, setAd] = useState(false);
   useEffect(() => {
     if (!finding) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
-      const r = await session.api.post<{ state: 'waiting' | 'matched' }>('/v1/now/queue', { wants, learning });
+      const r = await session.api.post<{ state: 'waiting' | 'matched'; call?: HopCallView }>('/v1/now/queue', { wants, learning });
       if (!live) return;
       if (!r.ok) {
         setFinding(false);
         return setHopNote(r.kind === 'offline' ? w.t('now.offline') : (r.message ?? w.t('now.failed')));
       }
-      if (r.data.state === 'matched') {
+      if (r.data.state === 'matched' && r.data.call) {
         setFinding(false);
-        return onMatched();
+        setMatches((n) => n + 1);
+        return onMatched(r.data.call, hopStatus?.plus ?? false);
       }
       timer = setTimeout(() => void tick(), HOP_POLL);
     };
@@ -1084,7 +1101,7 @@ function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => vo
       live = false;
       if (timer) clearTimeout(timer);
     };
-  }, [finding, session, wants, learning, w, onMatched]);
+  }, [finding, session, wants, learning, w, onMatched, hopStatus]);
   const stopFinding = () => {
     setFinding(false);
     void session.api.del('/v1/now/queue');
@@ -1100,10 +1117,21 @@ function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => vo
       ) : nowGate === 'closed' && !offline ? (
         <Button fullWidth icon="time-capsule" label={w.t('create.live.nowClosed')} disabled onPress={() => undefined} testID="create-live-now-closed" />
       ) : (
-        finding ? (
-          <Button fullWidth variant="secondary" icon="close" label={w.t('common.cancel')} onPress={stopFinding} testID="create-live-now-cancel" />
+        finding || ad ? (
+          <Button fullWidth variant="secondary" icon="close" label={w.t('common.cancel')} onPress={() => { setAd(false); stopFinding(); }} testID="create-live-now-cancel" />
         ) : (
-          <Button fullWidth icon="video" label={w.t('now.open')} disabled={offline || !hopStatus} onPress={() => { setHopNote(null); setFinding(true); }} testID="create-live-now" />
+          <Button
+            fullWidth
+            icon="video"
+            label={w.t('now.open')}
+            disabled={offline || !hopStatus}
+            onPress={() => {
+              setHopNote(null);
+              if (hopStatus?.ads && matches > 0) setAd(true);
+              else setFinding(true);
+            }}
+            testID="create-live-now"
+          />
         )
       )
     ) : (
@@ -1133,7 +1161,14 @@ function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => vo
       {way === 'now' && !offline && nowGate === 'age' ? <Banner tone="info" icon="safety" message={w.t('now.ageFirst')} testID="create-live-now-age-note" /> : null}
       {way === 'now' && !offline && nowGate === 'closed' ? <Banner tone="info" icon="time-capsule" message={w.t('now.notOpen')} testID="create-live-now-closed-note" /> : null}
       {way === 'now' && !offline && nowGate === 'ready' && hopStatus ? (
-        finding ? (
+        ad ? (
+          <BetweenAd
+            onDone={() => {
+              setAd(false);
+              setFinding(true);
+            }}
+          />
+        ) : finding ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} accessibilityLiveRegion="polite" testID="create-live-now-finding">
             <Icon name="synced" size={iconSize.sm} color={cinema.ink} />
             <Text variant="body.primary" color={cinema.ink} style={{ flex: 1 }}>{w.t('now.finding')}</Text>
