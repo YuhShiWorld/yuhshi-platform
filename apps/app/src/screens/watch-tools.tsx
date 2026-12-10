@@ -172,7 +172,7 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
       {/* Tapping outside the circle closes it; there is no Close button (owner, 2026-12-10). */}
       <Pressable accessibilityRole="button" accessibilityLabel={w.t('viewer.circleClose')} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.veil }} testID="video-controls-close" />
       {box ? (
-        <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')} testID={compact ? 'video-circle-compact' : 'video-circle-regular'}>
+        <View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }, Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : null]} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')} testID={compact ? 'video-circle-compact' : 'video-circle-regular'}>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: cx - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: solid ? cinema.glassSolid : cinema.glass, opacity: out, transform: [{ scale: out.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]} />
           {spots.map(({ it, x, y }, k) => {
             const from = out.interpolate({ inputRange: [0, 1], outputRange: [Math.min(1, k * C.stagger / 200), 1], extrapolate: 'clamp' });
@@ -198,10 +198,11 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
           </Animated.View>
           {speeds ? (
             // Holding speed: every speed in a row above the circle.
-            <View style={{ position: 'absolute', left: 0, right: 0, top: Math.max(space.sm, cy - r - size - space.xxl), alignItems: 'center' }} accessibilityRole="radiogroup" testID="video-speeds">
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.sm }}>
+            // Anchored above the speed control, so a second row (narrow screens, large text) grows upward, never over it.
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: box.height - (cy - r - size / 2 - space.sm), alignItems: 'center' }} accessibilityRole="radiogroup" testID="video-speeds">
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xxs, paddingHorizontal: space.xs }}>
                 {SPEEDS.map((v) => (
-                  <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: s.rate === v }} aria-checked={s.rate === v} accessibilityLabel={w.t('video.controls.speedValue', { n: String(v) })} onPress={() => { setRate(v); setSpeeds(false); poke(); }} testID={`video-speed-${v}`} style={{ minHeight: touchTarget.min, minWidth: touchTarget.min, paddingHorizontal: parts.chip.paddingInline, borderRadius: parts.chip.radius, alignItems: 'center', justifyContent: 'center', backgroundColor: s.rate === v ? brand.spirit : cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }}>
+                  <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: s.rate === v }} aria-checked={s.rate === v} accessibilityLabel={w.t('video.controls.speedValue', { n: String(v) })} onPress={() => { setRate(v); setSpeeds(false); poke(); }} testID={`video-speed-${v}`} style={{ minHeight: touchTarget.min, minWidth: touchTarget.min, paddingHorizontal: space.xs, borderRadius: parts.chip.radius, alignItems: 'center', justifyContent: 'center', backgroundColor: s.rate === v ? brand.spirit : cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }}>
                     <Text variant="label.control" color={cinema.ink} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>{`${v}×`}</Text>
                   </Pressable>
                 ))}
