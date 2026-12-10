@@ -1,5 +1,5 @@
 /**
- * Countries (World, owner 2026-12-08): all 195 countries in the reader's own alphabetical order, never ranked or
+ * Countries (World, owner 2026-12-08): all 247 countries and territories (owner, 2026-12-10) in the reader's own alphabetical order, never ranked or
  * ordered by size, members or money. Search finds a country by its name in your language or in English, or by its
  * two-letter code. Choosing one plays YuhGlints from there in Discover; its own page (culture, phrases, missions)
  * fills in on the same template with the country pages (W6).

@@ -23,6 +23,10 @@ import safety from '../../../registers/safety.v1.json';
 import crisis from '../../../registers/crisis.v1.json';
 import photos from '../../../registers/photos.v1.json';
 import avatars from '../../../registers/avatars.v1.json';
+import placesRegister from '../../../registers/places.v1.json';
+import languagesRegister from '../../../registers/languages.v1.json';
+import scriptsRegister from '../../../registers/scripts.v1.json';
+import languageWaves from '../../../registers/language-waves.v1.json';
 
 export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, currencies };
 // Partner registers (partners, connectors, coverage) are staff and server only: '@yuhshi/registers/partners'.
@@ -294,3 +298,23 @@ import createRegister from '../../../registers/create.v1.json';
 /** Create and Save (L27): the Orbit Mark on saved files, what may be saved and how (rule "create"). */
 export const create = createRegister;
 export { titleCaseProblems, toTitleCase, SMALL_WORDS } from './case';
+
+/**
+ * The shared CruxOmni list (owner, 2026-12-10, LOCKED): all 247 countries and territories and all 122 languages,
+ * generated from LynkOmni v0.184.0 by scripts/generate-places.py. Every list of places or languages reads these,
+ * whatever each item's readiness (owner: "listed where applicable even if not yet built").
+ */
+export type Place = (typeof placesRegister.places)[number];
+export type LanguageEntry = (typeof languagesRegister.languages)[number];
+export const places: readonly Place[] = placesRegister.places;
+export const languages: readonly LanguageEntry[] = languagesRegister.languages;
+export const scripts = scriptsRegister.scripts as Record<string, { font: string; direction: 'ltr' | 'rtl'; noForcedCase: boolean }>;
+export { languageWaves };
+/** Every language code people can choose from: the 121 plus Norwegian "no" (served by Bokmål). */
+export const languageCodes: readonly string[] = [...languages.map((l) => l.code), ...Object.keys(languagesRegister.aliases)];
+export const placeByCode = (code: string): Place | undefined => places.find((p) => p.code === code.toUpperCase());
+export const languageByCode = (code: string): LanguageEntry | undefined => {
+  const c = (languagesRegister.aliases as Record<string, string>)[code] ?? code;
+  return languages.find((l) => l.code === c);
+};
+

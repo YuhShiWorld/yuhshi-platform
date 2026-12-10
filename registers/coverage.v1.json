@@ -122,17 +122,169 @@
   }
  },
  "summary": {
-  "age-check": 189,
-  "seller-check": 189,
-  "identity-check": 189,
-  "card-payments": 189,
+  "age-check": 241,
+  "seller-check": 241,
+  "identity-check": 241,
+  "card-payments": 241,
   "local-payment-methods": 83,
   "payouts": 83,
-  "text-messages": 189,
+  "text-messages": 241,
   "ussd": 10
  },
  "countries": {
+  "AD": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "AE": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "AF": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "AG": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "AI": {
    "age-check": {
     "partners": [
      "incode"
@@ -206,47 +358,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "DZ": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "AD": {
+  "AM": {
    "age-check": {
     "partners": [
      "incode"
@@ -323,7 +435,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "AG": {
+  "AQ": {
    "age-check": {
     "partners": [
      "incode"
@@ -401,7 +513,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "AM": {
+  "AS": {
    "age-check": {
     "partners": [
      "incode"
@@ -427,47 +539,6 @@
    },
    "payouts": {
     "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "AU": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
    },
    "text-messages": {
     "partners": [
@@ -520,6 +591,121 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "AU": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "AW": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "AX": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "AZ": {
    "age-check": {
     "partners": [
@@ -557,7 +743,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "BS": {
+  "BA": {
    "age-check": {
     "partners": [
      "incode"
@@ -594,7 +780,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "BH": {
+  "BB": {
    "age-check": {
     "partners": [
      "incode"
@@ -672,423 +858,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "BB": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BY": {
-   "age-check": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   },
-   "seller-check": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   },
-   "identity-check": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   },
-   "card-payments": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   },
-   "local-payment-methods": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   },
-   "payouts": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   },
-   "text-messages": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   },
-   "ussd": {
-    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
-   }
-  },
   "BE": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BZ": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BJ": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BT": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BO": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BA": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BW": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BR": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal",
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal",
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BN": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "BG": {
    "age-check": {
     "partners": [
      "incode"
@@ -1173,6 +943,84 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "BG": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BH": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "BI": {
    "age-check": {
     "partners": [
@@ -1213,7 +1061,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "CV": {
+  "BJ": {
    "age-check": {
     "partners": [
      "incode",
@@ -1253,7 +1101,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "KH": {
+  "BL": {
    "age-check": {
     "partners": [
      "incode"
@@ -1290,7 +1138,276 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "CM": {
+  "BM": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BN": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BO": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BQ": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BR": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal",
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal",
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BT": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BW": {
    "age-check": {
     "partners": [
      "incode",
@@ -1315,16 +1432,73 @@
     ]
    },
    "local-payment-methods": {
-    "partners": [
-     "flutterwave",
-     "dlocal"
-    ]
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
    },
    "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
     "partners": [
-     "flutterwave",
-     "dlocal"
+     "infobip",
+     "twilio"
     ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "BY": {
+   "age-check": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
+   "seller-check": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
+   "identity-check": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
+   "card-payments": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
+   "local-payment-methods": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
+   "payouts": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
+   "text-messages": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   },
+   "ussd": {
+    "gap": "Global payment, identity and cloud partners suspended service under sanctions; recheck with each partner"
+   }
+  },
+  "BZ": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -1377,6 +1551,83 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "CC": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "CD": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "CF": {
    "age-check": {
     "partners": [
@@ -1417,7 +1668,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "TD": {
+  "CG": {
    "age-check": {
     "partners": [
      "incode",
@@ -1434,6 +1685,135 @@
     "partners": [
      "incode",
      "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "CH": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "CI": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "flutterwave",
+     "paystack",
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "flutterwave",
+     "paystack",
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "africas-talking",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "partners": [
+     "africas-talking"
+    ]
+   }
+  },
+  "CK": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
     ]
    },
    "card-payments": {
@@ -1485,6 +1865,52 @@
    },
    "payouts": {
     "partners": [
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "CM": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "flutterwave",
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "flutterwave",
      "dlocal"
     ]
    },
@@ -1580,126 +2006,6 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "KM": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "CG": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "CD": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
   "CR": {
    "age-check": {
     "partners": [
@@ -1741,98 +2047,6 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "CI": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "flutterwave",
-     "paystack",
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "flutterwave",
-     "paystack",
-     "dlocal"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "africas-talking",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "partners": [
-     "africas-talking"
-    ]
-   }
-  },
-  "HR": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
   "CU": {
    "age-check": {
     "gap": "Under comprehensive US sanctions; global partners do not serve Cuba"
@@ -1857,6 +2071,120 @@
    },
    "ussd": {
     "gap": "Under comprehensive US sanctions; global partners do not serve Cuba"
+   }
+  },
+  "CV": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "CW": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "CX": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
   "CY": {
@@ -1941,7 +2269,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "DK": {
+  "DE": {
    "age-check": {
     "partners": [
      "incode"
@@ -2011,6 +2339,47 @@
    },
    "payouts": {
     "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "DK": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
    },
    "text-messages": {
     "partners": [
@@ -2100,6 +2469,46 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "DZ": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "EC": {
    "age-check": {
     "partners": [
@@ -2129,6 +2538,47 @@
    "payouts": {
     "partners": [
      "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "EE": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
     ]
    },
    "text-messages": {
@@ -2187,7 +2637,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "SV": {
+  "EH": {
    "age-check": {
     "partners": [
      "incode"
@@ -2201,50 +2651,6 @@
    "identity-check": {
     "partners": [
      "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "GQ": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
     ]
    },
    "card-payments": {
@@ -2308,7 +2714,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "EE": {
+  "ES": {
    "age-check": {
     "partners": [
      "incode"
@@ -2338,46 +2744,6 @@
     "partners": [
      "stripe"
     ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SZ": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -2433,6 +2799,47 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "FI": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "FJ": {
    "age-check": {
     "partners": [
@@ -2470,7 +2877,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "FI": {
+  "FK": {
    "age-check": {
     "partners": [
      "incode"
@@ -2492,14 +2899,84 @@
     ]
    },
    "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "FM": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
     "partners": [
      "stripe"
     ]
    },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
    "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "FO": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
     "partners": [
      "stripe"
     ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -2592,173 +3069,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "GM": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "GE": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "DE": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "GH": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "flutterwave",
-     "paystack",
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "flutterwave",
-     "paystack",
-     "dlocal"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "GR": {
+  "GB": {
    "age-check": {
     "partners": [
      "incode"
@@ -2836,6 +3147,474 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "GE": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GF": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GG": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GH": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "flutterwave",
+     "paystack",
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "flutterwave",
+     "paystack",
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GI": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GL": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GM": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GN": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GP": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GQ": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GR": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "GS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "GT": {
    "age-check": {
     "partners": [
@@ -2877,23 +3656,20 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "GN": {
+  "GU": {
    "age-check": {
     "partners": [
-     "incode",
-     "smile-id"
+     "incode"
     ]
    },
    "seller-check": {
     "partners": [
-     "incode",
-     "smile-id"
+     "incode"
     ]
    },
    "identity-check": {
     "partners": [
-     "incode",
-     "smile-id"
+     "incode"
     ]
    },
    "card-payments": {
@@ -2994,7 +3770,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "HT": {
+  "HK": {
    "age-check": {
     "partners": [
      "incode"
@@ -3072,7 +3848,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "HU": {
+  "HR": {
    "age-check": {
     "partners": [
      "incode"
@@ -3113,7 +3889,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "IS": {
+  "HT": {
    "age-check": {
     "partners": [
      "incode"
@@ -3150,7 +3926,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "IN": {
+  "HU": {
    "age-check": {
     "partners": [
      "incode"
@@ -3173,15 +3949,11 @@
    },
    "local-payment-methods": {
     "partners": [
-     "razorpay",
-     "dlocal",
      "stripe"
     ]
    },
    "payouts": {
     "partners": [
-     "razorpay",
-     "dlocal",
      "stripe"
     ]
    },
@@ -3227,69 +3999,6 @@
      "dlocal",
      "xendit"
     ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "IR": {
-   "age-check": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   },
-   "seller-check": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   },
-   "identity-check": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   },
-   "card-payments": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   },
-   "local-payment-methods": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   },
-   "payouts": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   },
-   "text-messages": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   },
-   "ussd": {
-    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
-   }
-  },
-  "IQ": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -3379,6 +4088,225 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "IM": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "IN": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "razorpay",
+     "dlocal",
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "razorpay",
+     "dlocal",
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "IO": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "IQ": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "IR": {
+   "age-check": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
+   "seller-check": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
+   "identity-check": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
+   "card-payments": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
+   "local-payment-methods": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
+   "payouts": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
+   "text-messages": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   },
+   "ussd": {
+    "gap": "Under comprehensive US and EU sanctions; global partners do not serve Iran"
+   }
+  },
+  "IS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "IT": {
    "age-check": {
     "partners": [
@@ -3420,7 +4348,81 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "JE": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "JM": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "JO": {
    "age-check": {
     "partners": [
      "incode"
@@ -3498,80 +4500,6 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "JO": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "KZ": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
   "KE": {
    "age-check": {
     "partners": [
@@ -3626,7 +4554,158 @@
     ]
    }
   },
+  "KG": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "KH": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "KI": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "KM": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "KN": {
    "age-check": {
     "partners": [
      "incode"
@@ -3763,7 +4842,44 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "KG": {
+  "KY": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "KZ": {
    "age-check": {
     "partners": [
      "incode"
@@ -3837,47 +4953,6 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "LV": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
   "LB": {
    "age-check": {
     "partners": [
@@ -3915,23 +4990,98 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "LS": {
+  "LC": {
    "age-check": {
     "partners": [
-     "incode",
-     "smile-id"
+     "incode"
     ]
    },
    "seller-check": {
     "partners": [
-     "incode",
-     "smile-id"
+     "incode"
     ]
    },
    "identity-check": {
     "partners": [
-     "incode",
-     "smile-id"
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "LI": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "LK": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
     ]
    },
    "card-payments": {
@@ -3995,7 +5145,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "LY": {
+  "LS": {
    "age-check": {
     "partners": [
      "incode",
@@ -4024,47 +5174,6 @@
    },
    "payouts": {
     "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "LI": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
    },
    "text-messages": {
     "partners": [
@@ -4158,6 +5267,279 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "LV": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "LY": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MA": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MC": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MD": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "ME": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MF": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "MG": {
    "age-check": {
     "partners": [
@@ -4198,55 +5580,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "MW": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "flutterwave"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "flutterwave"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "africas-talking",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "partners": [
-     "africas-talking",
-     "infobip"
-    ]
-   }
-  },
-  "MY": {
+  "MH": {
    "age-check": {
     "partners": [
      "incode"
@@ -4268,18 +5602,10 @@
     ]
    },
    "local-payment-methods": {
-    "partners": [
-     "dlocal",
-     "xendit",
-     "stripe"
-    ]
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
    },
    "payouts": {
-    "partners": [
-     "dlocal",
-     "xendit",
-     "stripe"
-    ]
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -4291,7 +5617,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "MV": {
+  "MK": {
    "age-check": {
     "partners": [
      "incode"
@@ -4368,7 +5694,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "MT": {
+  "MM": {
    "age-check": {
     "partners": [
      "incode"
@@ -4390,14 +5716,10 @@
     ]
    },
    "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
    },
    "payouts": {
-    "partners": [
-     "stripe"
-    ]
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -4409,7 +5731,118 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "MH": {
+  "MN": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MO": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MP": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MQ": {
    "age-check": {
     "partners": [
      "incode"
@@ -4486,6 +5919,84 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "MS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MT": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "MU": {
    "age-check": {
     "partners": [
@@ -4524,6 +6035,91 @@
    },
    "ussd": {
     "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MV": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "MW": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "flutterwave"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "flutterwave"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "africas-talking",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "partners": [
+     "africas-talking",
+     "infobip"
+    ]
    }
   },
   "MX": {
@@ -4569,7 +6165,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "FM": {
+  "MY": {
    "age-check": {
     "partners": [
      "incode"
@@ -4591,201 +6187,17 @@
     ]
    },
    "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
     "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "MD": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
+     "dlocal",
+     "xendit",
      "stripe"
     ]
    },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
    "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
     "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "MC": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
+     "dlocal",
+     "xendit",
      "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "MN": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "ME": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "MA": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal"
     ]
    },
    "text-messages": {
@@ -4815,43 +6227,6 @@
     "partners": [
      "incode",
      "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "MM": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
     ]
    },
    "card-payments": {
@@ -4917,7 +6292,7 @@
     ]
    }
   },
-  "NR": {
+  "NC": {
    "age-check": {
     "partners": [
      "incode"
@@ -4943,166 +6318,6 @@
    },
    "payouts": {
     "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "NP": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "NL": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "NZ": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "NI": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal"
-    ]
    },
    "text-messages": {
     "partners": [
@@ -5131,6 +6346,43 @@
     "partners": [
      "incode",
      "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "NF": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
     ]
    },
    "card-payments": {
@@ -5206,7 +6458,130 @@
     ]
    }
   },
-  "MK": {
+  "NI": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "NL": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "NO": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "NP": {
    "age-check": {
     "partners": [
      "incode"
@@ -5243,7 +6618,81 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "NO": {
+  "NR": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "NU": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "NZ": {
    "age-check": {
     "partners": [
      "incode"
@@ -5321,163 +6770,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "PK": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "PW": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
   "PA": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "PG": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "PY": {
    "age-check": {
     "partners": [
      "incode"
@@ -5559,6 +6852,80 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "PF": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "PG": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "PH": {
    "age-check": {
     "partners": [
@@ -5590,6 +6957,47 @@
     "partners": [
      "dlocal",
      "xendit"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "PK": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal"
     ]
    },
    "text-messages": {
@@ -5643,6 +7051,154 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "PM": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "PN": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "PR": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "PS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "PT": {
    "age-check": {
     "partners": [
@@ -5684,7 +7240,122 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "PW": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "PY": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "QA": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "RE": {
    "age-check": {
     "partners": [
      "incode"
@@ -5751,6 +7422,43 @@
     "partners": [
      "stripe"
     ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "RS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -5839,7 +7547,7 @@
     ]
    }
   },
-  "KN": {
+  "SA": {
    "age-check": {
     "partners": [
      "incode"
@@ -5876,7 +7584,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "LC": {
+  "SB": {
    "age-check": {
     "partners": [
      "incode"
@@ -5913,7 +7621,171 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "VC": {
+  "SC": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SD": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SE": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SG": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "xendit",
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "xendit",
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SH": {
    "age-check": {
     "partners": [
      "incode"
@@ -5950,7 +7822,48 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "WS": {
+  "SI": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SJ": {
    "age-check": {
     "partners": [
      "incode"
@@ -5976,6 +7889,91 @@
    },
    "payouts": {
     "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SK": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SL": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "flutterwave"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "flutterwave"
+    ]
    },
    "text-messages": {
     "partners": [
@@ -5988,83 +7986,6 @@
    }
   },
   "SM": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "ST": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SA": {
    "age-check": {
     "partners": [
      "incode"
@@ -6147,500 +8068,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "RS": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SC": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SL": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "flutterwave"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "flutterwave"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SG": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "xendit",
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "xendit",
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SK": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SI": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SB": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
   "SO": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "ZA": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal",
-     "flutterwave",
-     "paystack"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal",
-     "flutterwave",
-     "paystack"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "africas-talking",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "partners": [
-     "africas-talking",
-     "infobip"
-    ]
-   }
-  },
-  "SS": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "ES": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "LK": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "SD": {
    "age-check": {
     "partners": [
      "incode",
@@ -6717,7 +8145,87 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "SE": {
+  "SS": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "ST": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "SV": {
    "age-check": {
     "partners": [
      "incode"
@@ -6740,12 +8248,12 @@
    },
    "local-payment-methods": {
     "partners": [
-     "stripe"
+     "dlocal"
     ]
    },
    "payouts": {
     "partners": [
-     "stripe"
+     "dlocal"
     ]
    },
    "text-messages": {
@@ -6758,7 +8266,7 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "CH": {
+  "SX": {
    "age-check": {
     "partners": [
      "incode"
@@ -6780,14 +8288,10 @@
     ]
    },
    "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
    },
    "payouts": {
-    "partners": [
-     "stripe"
-    ]
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -6825,7 +8329,586 @@
     "gap": "US and EU sanctions were eased in 2025, but global partners have not yet reopened; recheck with each partner"
    }
   },
+  "SZ": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TC": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TD": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TF": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TG": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TH": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal",
+     "xendit",
+     "stripe"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal",
+     "xendit",
+     "stripe"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "TJ": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TK": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TL": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TM": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TN": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TO": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TR": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TT": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TV": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "TW": {
    "age-check": {
     "partners": [
      "incode"
@@ -6911,321 +8994,7 @@
     ]
    }
   },
-  "TH": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal",
-     "xendit",
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal",
-     "xendit",
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TL": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TG": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TO": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TT": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TN": {
-   "age-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode",
-     "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TR": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "dlocal"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TM": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "TV": {
+  "UA": {
    "age-check": {
     "partners": [
      "incode"
@@ -7311,7 +9080,7 @@
     ]
    }
   },
-  "UA": {
+  "UM": {
    "age-check": {
     "partners": [
      "incode"
@@ -7337,88 +9106,6 @@
    },
    "payouts": {
     "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "AE": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "GB": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "payouts": {
-    "partners": [
-     "stripe"
-    ]
    },
    "text-messages": {
     "partners": [
@@ -7549,7 +9236,44 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
-  "VU": {
+  "VA": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "VC": {
    "age-check": {
     "partners": [
      "incode"
@@ -7627,6 +9351,80 @@
     "gap": "No USSD partner found; basic phones here get text messages only."
    }
   },
+  "VG": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "VI": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
   "VN": {
    "age-check": {
     "partners": [
@@ -7659,6 +9457,117 @@
      "dlocal",
      "xendit"
     ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "VU": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "WF": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "WS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
    },
    "text-messages": {
     "partners": [
@@ -7705,6 +9614,95 @@
    },
    "ussd": {
     "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "YT": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "ZA": {
+   "age-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode",
+     "smile-id"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "partners": [
+     "dlocal",
+     "flutterwave",
+     "paystack"
+    ]
+   },
+   "payouts": {
+    "partners": [
+     "dlocal",
+     "flutterwave",
+     "paystack"
+    ]
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "africas-talking",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "partners": [
+     "africas-talking",
+     "infobip"
+    ]
    }
   },
   "ZM": {
@@ -7771,80 +9769,6 @@
     "partners": [
      "incode",
      "smile-id"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "VA": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "card-payments": {
-    "partners": [
-     "stripe"
-    ]
-   },
-   "local-payment-methods": {
-    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
-   },
-   "payouts": {
-    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
-   },
-   "text-messages": {
-    "partners": [
-     "infobip",
-     "twilio"
-    ]
-   },
-   "ussd": {
-    "gap": "No USSD partner found; basic phones here get text messages only."
-   }
-  },
-  "PS": {
-   "age-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "seller-check": {
-    "partners": [
-     "incode"
-    ]
-   },
-   "identity-check": {
-    "partners": [
-     "incode"
     ]
    },
    "card-payments": {

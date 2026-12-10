@@ -11,7 +11,7 @@ import { PREVIEW } from '../settings';
 
 const CODES = Object.keys((currencies as { countries: Record<string, unknown> }).countries);
 
-/** Language and country: separate choices. The currency follows the country only (owner rule). All 195 countries are listed equally. */
+/** Language and country: separate choices. The currency follows the country only (owner rule). All 247 countries and territories are listed equally. */
 export function LanguageCountry() {
   const { w, lang, setLang, country, setCountry, restartNeeded, platform, session, snap } = useApp();
   const [accountNote, setAccountNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);

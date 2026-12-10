@@ -61,7 +61,7 @@ function Panel() {
         <Row icon="lock" title="Security" detail="Devices, ways in and passkeys" onPress={() => {}} />
         <Choice label="Theme" value="system" onChange={() => {}} options={[{ value: 'system', label: 'Same as this device' }, { value: 'dark', label: 'Dark' }]} />
       </View>
-      <EmptyState kind="first-use" icon="passport" title="Your passport to 195 countries" body="Stamps you collect through exchanges will appear here." />
+      <EmptyState kind="first-use" icon="passport" title="Your passport to 247 countries and territories" body="Stamps you collect through exchanges will appear here." />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Avatar name="Mei Tanaka" hue="#FF705E" size={32} />
         <Avatar name="Leïla Benali" hue="#F5B942" size={32} />

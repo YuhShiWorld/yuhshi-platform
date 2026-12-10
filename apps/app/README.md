@@ -403,6 +403,7 @@ Checked in `checks/l20.py` (discover-react-more, discover-mention, discover-post
 | Gender used to target or out people | Women, non-binary people | Gender never shown or returned to anyone else; both sides' choices must match; a preference, not a promise; off until counsel clears it |
 | Throwaway accounts used for abuse | Members | New accounts capped each day until 14 days old; age check needed |
 | Ads or gifts used to pressure | Members | No ads in a call; no gifts in these calls; no rankings or leaderboards |
+| Being matched with someone the person did not choose | Members | Choices (who, language, places) are shown and confirmed before every connection (owner, 2026-12-10; PR #140); Practise a Language lists all 122 languages, places all 247, with honest readiness labels |
 
 Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-call-ready, now-report, now-phrases, world); tests in `packages/registers/test/now.test.ts` and `apps/api/test/now.test.ts`.
 

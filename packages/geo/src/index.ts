@@ -32,7 +32,7 @@ export function countryFlag(code: string): string {
 }
 
 /**
- * All 195 countries in alphabetical order in the reader's own language.
+ * All 247 countries and territories in alphabetical order in the reader's own language.
  * Equal value: never ranked, never ordered by size, users or revenue (bp 6, 14).
  */
 export function countriesAlphabetical(locale = 'en'): Array<CountryRecord & { name: string }> {

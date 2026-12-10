@@ -2,7 +2,7 @@ import { countries } from '@yuhshi/registers';
 import { coverage } from '@yuhshi/registers/partners';
 import { countryName, type Connector } from './model';
 
-/** All 195 countries, sorted by English name. */
+/** All 247 countries and territories, sorted by English name. */
 export const ALL_COUNTRIES: readonly string[] = Object.keys(coverage.countries).sort((a, b) => countryName(a).localeCompare(countryName(b), 'en'));
 
 const excluded = new Set(Object.keys(coverage.excluded));

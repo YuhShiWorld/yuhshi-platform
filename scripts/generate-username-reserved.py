@@ -19,8 +19,8 @@ from babel.core import get_global
 
 ROOT = Path(__file__).resolve().parent.parent
 GEO = (ROOT / "packages/geo/src/countries.ts").read_text()
-CODES = re.findall(r"code: '([A-Z]{2})'", GEO)
-assert len(CODES) == 195, len(CODES)
+CODES = [p["code"] for p in json.loads((ROOT / "registers/places.v1.json").read_text())["places"]]
+assert len(CODES) == 247, len(CODES)  # the shared CruxOmni list (owner, 2026-12-10)
 
 # Words that may not appear anywhere in a username (impersonation of the company and its products).
 BRAND_WORDS = ["yuhshi", "cruxomni", "lynkomni"]
