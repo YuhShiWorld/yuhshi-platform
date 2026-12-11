@@ -31,6 +31,14 @@ export function hashtagOf(words: string): string {
     .slice(0, topicsRegister.hashtags.maxLength);
 }
 
+/** At most 5 hashtags on anything that takes them, a YuhTopic's tag included (owner, 2026-12-11). */
+export const HASHTAG_LIMIT: number = topicsRegister.hashtags.limit;
+
+/** The first hashtags up to the limit, in their order. */
+export function withinLimit<T>(list: readonly T[]): T[] {
+  return list.slice(0, HASHTAG_LIMIT);
+}
+
 /** Whether a place may carry hashtags: only where things are published, never comments or messages. */
 export function hashtagsAllowedIn(place: string): boolean {
   return (topicsRegister.hashtags.allowedIn as readonly string[]).includes(place);

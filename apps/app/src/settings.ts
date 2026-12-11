@@ -30,6 +30,11 @@ export interface Prefs {
   captions: boolean;
   /** Captions in the video's own words instead of the person's language (owner, 2026-12-11: one language at a time). */
   originalCaptions: boolean;
+  /**
+   * The language captions are shown in (owner, 2026-12-11: "the option to change to any of the 122 languages"): unset
+   * follows the app's language. A language the video has no captions in yet shows the video's own words until it does.
+   */
+  captionLanguage?: string | null;
   /** ＋ Create: the camera opens on YuhShi the first time, then on the mode used last (owner, 2026-12-09). */
   cameraMode?: 'glints' | 'yarns' | 'yuhshi' | 'live' | 'lessons';
   /** ＋ Create: each recording mode remembers its own length, in seconds. */

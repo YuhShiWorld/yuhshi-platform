@@ -140,7 +140,7 @@
   },
   {
    "id": "topics",
-   "rule": "YuhTopics are Title Case (Street Food); members may add their own, checked by Kind Words, and the same words in any capitalisation are one YuhTopic. Hashtags are always lower case (#streetfood), live in their own Hashtags field at the end of the form, and only where things are published (videos, posts, YuhMarket listings, events, lessons, courses), never in comments or messages. Rising YuhTopics are counted from different people (one person's many videos count once), never show numbers, positions or people, take countries in turn, and are protected against one person or fake accounts pushing a topic. Owner, 2026-12-09. Register: registers/topics.v1.json. Test: packages/registers/test/topics.test.ts."
+   "rule": "YuhTopics are Title Case (Street Food); members may add their own, checked by Kind Words, and the same words in any capitalisation are one YuhTopic. Hashtags are always lower case (#streetfood), live in their own Hashtags field at the end of the form (never mixed into the text), at most 5 (owner, 2026-12-11), and only where things are published (videos, posts, YuhMarket listings, events, lessons, courses), never in comments or messages. Rising YuhTopics are counted from different people (one person's many videos count once), never show numbers, positions or people, take countries in turn, and are protected against one person or fake accounts pushing a topic. Owner, 2026-12-09. Register: registers/topics.v1.json. Test: packages/registers/test/topics.test.ts."
   },
   {
    "id": "edits",

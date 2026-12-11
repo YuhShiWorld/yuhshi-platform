@@ -213,7 +213,7 @@ class FakeApi:
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'commentCount': 1240 if i == 'V1' else 3, 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'commentCount': 1240 if i == 'V1' else 3, 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'hashtags': HASHTAGS if i == 'V1' else [], 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
@@ -397,6 +397,10 @@ async ([user]) => {
 
 # Captions in two languages: the video's own line (Yoruba) and the viewer's (English), which is the one shown (one
 # language, two lines at most), long enough to wrap; one key word.
+# Hashtags under the title (owner, 2026-12-11): more than the few shown, so the +N and the full list are both checked.
+# At most 5 (owner, 2026-12-11), in their own section of the details.
+HASHTAGS = ['womenempowerment', 'strongwomen', 'womenofpower', 'womeninspiringwomen', 'beautyandstrength']
+
 CAPTIONS = {'tracks': [
     {'lang': 'yo', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'Ìsàlẹ̀ ìkòkò ni gbogbo ènìyàn fẹ́ràn jùlọ, ẹ wò ó bí ó ti dùn tó'}]},
     {'lang': 'en', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'The bottom of the pot is everyone’s favourite part, look how good it is', 'k': [7]}]},
@@ -606,6 +610,12 @@ STATES = [
     ('discover-mine-shared', '/discover/mine', True, 'mine-shared'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
+    # The title line over the video and its details (owner, 2026-12-11): YuhLike, YuhViews, YuhDate, the full description.
+    ('discover-title', '/discover', True, 'video-title'),
+    ('discover-details', '/discover', True, 'video-details'),
+    ('discover-details-end', '/discover', True, 'video-details-end'),
+    ('discover-caption-language', '/discover', True, 'video-caption-language'),
+    ('discover-caption-language-open', '/discover', True, 'video-caption-language-open'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
     ('discover-mine-caption-keys', '/discover/mine', True, 'mine-caption-keys'),
     ('discover-mine-words', '/discover/mine', True, 'mine-words'),
@@ -1280,6 +1290,24 @@ def run():
                 if setup == 'video-captions':
                     page.get_by_test_id('video-captions').wait_for()
                     page.wait_for_timeout(300)
+                if setup in ('video-caption-language', 'video-caption-language-open'):
+                    # Caption language while watching (owner, 2026-12-11): every language, the video's own first.
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('sheet-more').wait_for()
+                    page.get_by_test_id('video-caption-language-menu').scroll_into_view_if_needed()
+                    if setup == 'video-caption-language-open':
+                        open_menu(page, 'video-caption-language')
+                        page.get_by_test_id('video-caption-language-search').wait_for()
+                    page.wait_for_timeout(400)
+                if setup == 'video-title':
+                    page.get_by_test_id('video-title').wait_for()
+                    page.wait_for_timeout(400)
+                if setup in ('video-details', 'video-details-end'):
+                    page.get_by_test_id('video-title').click()
+                    page.get_by_test_id('sheet-details').wait_for()
+                    if setup == 'video-details-end':
+                        page.get_by_test_id('details-about').scroll_into_view_if_needed()
+                    page.wait_for_timeout(500)
                 if setup in ('mine-captions', 'mine-caption-keys', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations'):
                     page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-manage-vid_M2').click()

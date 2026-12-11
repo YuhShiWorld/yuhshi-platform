@@ -644,6 +644,30 @@
    "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
   },
   {
+   "name": "YuhViews",
+   "kind": "service",
+   "plainWord": "Views",
+   "description": "How many different people watched a video, each once; only the creator sees it, from 5.",
+   "spoken": {
+    "respelling": "You-Views",
+    "ipa": "/ˈjuː.vjuːz/"
+   },
+   "mark": "show",
+   "note": "Owner, 2026-12-11: \"So for the Like, Views Date we should have YuhLike YuhViews YuhDate\" (the three tiles in a video's details)"
+  },
+  {
+   "name": "YuhDate",
+   "kind": "service",
+   "plainWord": "Date Posted",
+   "description": "The day a video was posted, in your own calendar and language.",
+   "spoken": {
+    "respelling": "You-Date",
+    "ipa": "/ˈjuː.deɪt/"
+   },
+   "mark": "events",
+   "note": "Owner, 2026-12-11: \"So for the Like, Views Date we should have YuhLike YuhViews YuhDate\" (the three tiles in a video's details)"
+  },
+  {
    "name": "YuhComment",
    "kind": "service",
    "plainWord": "Comments",

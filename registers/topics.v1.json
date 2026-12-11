@@ -40,11 +40,16 @@
   "mark": "#",
   "pattern": "^[\\p{Ll}\\p{Lo}\\p{M}\\p{N}_]{1,40}$",
   "maxLength": 40,
-  "limit": null,
-  "limitNote": "no limit on how many (owner, 2026-12-08), within the field's own length",
+  "limit": 5,
+  "limitNote": "at most 5 on anything that takes hashtags, a YuhTopic's tag included (owner, 2026-12-11: \"only at most 5 hashtags are to be used for input areas\"); this replaces \"no limit\" (2026-12-08). The field counts them and takes no more; the server refuses a sixth",
   "field": "every input that takes hashtags has its own Hashtags field at the end",
   "inMainText": "typing # in the main text shows: Hashtags go in the Hashtags field below, with Move them",
   "screenReaders": "a tag that comes from a YuhTopic is read as the YuhTopic's name (hashtag Street Food)",
+  "onVideo": {
+   "place": "never mixed into the title or description over the video; the video shows one minimal title line, and the hashtags have their own section in the video's details (owner, 2026-12-11: \"they have a hashtag section\")",
+   "details": "the Hashtags section of the details: each tag whole, lower case, at most 5",
+   "screenReaders": "Hashtags, then every tag read as hashtag and its words (a YuhTopic's tag by the YuhTopic's name)"
+  },
   "allowedIn": [
    "videos",
    "posts",

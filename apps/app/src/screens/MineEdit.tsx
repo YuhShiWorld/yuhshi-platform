@@ -12,7 +12,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, OptionRow, Row, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
-import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../components/Hashtags';
+import { addTags, HashtagNotice, HashtagsField, topicTag, withTopic, type Tag } from '../components/Hashtags';
 import { TopicPicker } from '../components/Topics';
 
 type Words = { title: string | null; description: string | null; topic: string | null; hashtags: string[] };
@@ -102,12 +102,12 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
         {tab === 'words' ? (
           <>
             <Text variant="meta.footnote" tone="secondary">{w.t('edits.videoWordsHint')}</Text>
-            <TextField label={w.t('video.titleField')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} testID={`mine-title-${v.id}`} />
+            <TextField label={w.t('video.titleField')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID={`mine-title-${v.id}`} />
             <View style={{ gap: space.sm }}>
-              <TextField label={w.t('video.description')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} testID={`mine-description-${v.id}`} />
-              <HashtagNotice text={description} onMove={(rest, moved) => { setDescription(rest); setTags((t) => addTags(t, moved)); }} />
+              <TextField label={w.t('video.description')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID={`mine-description-${v.id}`} />
+              <HashtagNotice text={description} have={tags} onMove={(rest, moved) => { setDescription(rest); setTags((t) => addTags(t, moved)); }} />
             </View>
-            <TopicPicker value={topic} onChange={(t) => { setTopic(t); setTags((old) => (t ? addTags(old.filter((o) => !o.topic), [topicTag(t)]) : old.filter((o) => !o.topic))); }} testID={`mine-topic-${v.id}`} />
+            <TopicPicker value={topic} onChange={(t) => { setTopic(t); setTags((old) => withTopic(old, t)); }} testID={`mine-topic-${v.id}`} />
             <HashtagsField value={tags} onChange={setTags} testID={`mine-hashtags-${v.id}`} />
           </>
         ) : tab === 'earlier' ? (
@@ -134,8 +134,8 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
               options={[...new Set([...langs, 'en', 'fr', 'ar', 'pt', 'yo', 'hi'])].filter((l) => l !== w.lang).map((l) => ({ value: l, label: nameOf(w.lang, l), marked: Boolean(v.translations?.[l]) }))}
               testID={`mine-translation-lang-${v.id}`}
             />
-            <TextField label={w.t('edits.translatedTitle')} value={tTitle} onChangeText={setTTitle} maxLength={video.posting.titleMaxChars} testID={`mine-translation-title-${v.id}`} />
-            <TextField label={w.t('edits.translatedDescription')} value={tDescription} onChangeText={setTDescription} multiline maxLength={video.posting.descriptionMaxChars} testID={`mine-translation-description-${v.id}`} />
+            <TextField label={w.t('edits.translatedTitle')} value={tTitle} onChangeText={setTTitle} maxLength={video.posting.titleMaxChars} counter testID={`mine-translation-title-${v.id}`} />
+            <TextField label={w.t('edits.translatedDescription')} value={tDescription} onChangeText={setTDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID={`mine-translation-description-${v.id}`} />
           </>
         )}
       </View>
