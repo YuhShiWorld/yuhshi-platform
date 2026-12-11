@@ -51,7 +51,8 @@ describe('rule "prompts"', () => {
   it('a notice is one short line on a small chip, with the full sentence read out', () => {
     const ui = read('packages', 'ui', 'src', 'components', 'PlayPulse.tsx');
     const prompt = ui.slice(ui.indexOf('export function PlayPrompt'), ui.indexOf('export type SealCue'));
-    expect(prompt).toMatch(/numberOfLines=\{1\}/);
+    // One short line; with very large text it wraps once rather than cut the words off.
+    expect(prompt).toMatch(/numberOfLines=\{2\}/);
     expect(prompt).toMatch(/announcePlayback\(cue\.said \?\? cue\.text\)/);
     const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
     expect(discover).toContain('<PlayPrompt');

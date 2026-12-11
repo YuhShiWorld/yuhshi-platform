@@ -1372,22 +1372,19 @@ def run():
                     page.keyboard.press('ArrowDown')
                     page.get_by_test_id('watch-vid_V2').wait_for()
                     page.wait_for_timeout(700)
+                    # The arrow key put the screen in keyboard use; the first tap after it must still land (a touch
+                    # laptop or a tablet with a keyboard), so the layout holds still until the press is over.
                     share = page.get_by_test_id('watch-vid_V2').get_by_test_id('video-share')
                     share.click()
                     try:
-                        page.get_by_test_id('play-prompt').first.wait_for(timeout=3000)
+                        page.get_by_test_id('play-prompt').first.wait_for(timeout=5000)
                     except Exception:
-                        # Say what the first press met: what sits at Share's middle, what has focus, and any page errors.
+                        # Say what the press met: what sits at Share's middle, what has focus, and any page errors.
                         box = share.bounding_box()
                         hit = page.evaluate("""([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e && out.length < 8; e = e.parentElement) out.push((e.dataset?.testid || e.tagName) + (getComputedStyle(e).pointerEvents === 'none' ? ':none' : '')); return out; }""", [box['x'] + box['width'] / 2, box['y'] + box['height'] / 2]) if box else None
                         focus = page.evaluate("() => document.activeElement?.dataset?.testid ?? document.activeElement?.tagName ?? null")
-                        said = page.evaluate("() => document.getElementById('yh-announce')?.textContent ?? null")
-                        print('L20 video-prompt: first press missed; box', box, 'hit', hit, 'focus', focus, 'announced', repr(said), 'errors', errors[-5:])
-                        # Then Share by keyboard, as a keyboard or TV remote would press it.
-                        share.focus()
-                        page.keyboard.press('Enter')
-                        page.get_by_test_id('play-prompt').first.wait_for(timeout=5000)
-                        print('L20 video-prompt: Share by keyboard showed the notice')
+                        print('L20 video-prompt: the press on Share showed nothing; box', box, 'hit', hit, 'focus', focus, 'errors', errors[-5:])
+                        raise
                     page.wait_for_timeout(250)
                 if setup == 'video-circle-volume':
                     page.get_by_test_id('video-more').click()

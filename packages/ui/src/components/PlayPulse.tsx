@@ -196,9 +196,9 @@ export type PromptCue = {
 
 /**
  * A notice over the video (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen and last at most
- * same time like the reaction stamp"): one line on a small glass chip, an optional symbol before it, centred low on the
- * video (just above the name and captions with `above`), fading in and out over the one prompt timing
- * (`parts.prompt`, the same as the reaction seal). It reads the full sentence to screen readers.
+ * same time like the reaction stamp"): one line on a small glass chip (two, never cut off, at very large text sizes),
+ * an optional symbol before it, centred low on the video (just above the name and captions with `above`, across the
+ * whole width), fading in and out over the one prompt timing (`parts.prompt`, the same as the reaction seal). It reads the full sentence to screen readers.
  */
 /** The notice last drawn and when its time is up, shared by every place a notice can be drawn. */
 const promptSeen = { key: 0, until: 0 };
@@ -238,8 +238,10 @@ export function PlayPrompt({ cue, above = false, shift = 0 }: { cue: PromptCue |
     <View
       pointerEvents="none"
       style={[
-        above ? { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: space.sm, alignItems: 'center' } : { position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%`, alignItems: 'center', paddingHorizontal: space.md },
-        shift ? { transform: [{ translateX: shift }] } : null,
+        // Above the details it spans the whole video, the rail's side included, so a short line has the full width
+        // before it would wrap; `shift` is half the rail and its gap, on the rail's side.
+        above ? { position: 'absolute', left: shift < 0 ? shift * 2 : 0, right: shift > 0 ? -shift * 2 : 0, bottom: '100%', paddingBottom: space.sm, alignItems: 'center' } : { position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%`, alignItems: 'center', paddingHorizontal: space.md },
+        !above && shift ? { transform: [{ translateX: shift }] } : null,
       ]}
       testID="play-prompt"
       accessibilityElementsHidden
@@ -253,7 +255,7 @@ export function PlayPrompt({ cue, above = false, shift = 0 }: { cue: PromptCue |
           ]}
         >
           {shown.icon ? <Icon name={shown.icon} size={S.glyph} color={neutral.white} /> : null}
-          <Text variant="label.control" color={neutral.white} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }} testID="play-prompt-text">{shown.text}</Text>
+          <Text variant="label.control" color={neutral.white} numberOfLines={2} style={{ flexShrink: 1, fontWeight: '600', textAlign: 'center' }} testID="play-prompt-text">{shown.text}</Text>
         </Animated.View>
       </View>
     </View>

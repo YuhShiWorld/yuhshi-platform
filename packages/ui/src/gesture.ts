@@ -69,7 +69,14 @@ function watchInput() {
     },
     true,
   );
-  document.addEventListener('pointerdown', () => set('pointer'), true);
+  // Back to pointer once the press is over, never on the way down: the layout changes with it (the swipe hint shows,
+  // the arrows go), and a change between down and up moves the button from under the finger or the mouse, so the
+  // press is lost (a touch laptop or a tablet with a keyboard, after the arrow keys). A tap or a click switches just
+  // after it lands; a swipe or a drag, which has no click, a moment after it ends.
+  const later = (ms: number) => () => setTimeout(() => set('pointer'), ms);
+  document.addEventListener('click', later(0), true);
+  document.addEventListener('pointerup', later(G.pointerSettleMs), true);
+  document.addEventListener('pointercancel', later(0), true);
 }
 
 function media(q: string): boolean {
