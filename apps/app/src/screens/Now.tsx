@@ -13,8 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
-import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, GlassButton, Icon, Row, Skeleton, Text, useCinema, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom } from '@yuhshi/ui';
+import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { Banner, Button, Check, Choice, Flag, Icon, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -313,7 +313,8 @@ function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream
 /** The call: the other picture fills the screen, yours sits small in a corner; tools stay one tap away. */
 export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDone: (how: 'next' | 'end' | 'report' | 'block' | 'they-left') => void }) {
   const { w, session } = useApp();
-  const cinema = useCinema();
+  // The call is always on its picture (OnVideo below), so its own words use the dark viewing colours too.
+  const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
   const { edge } = useSpacing();
   const { width, height } = useWindowDimensions();
@@ -451,56 +452,62 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave('end')} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="now-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('now.callWith', { name })}>
-        {remote || sampleSrc ? (
-          <VideoTile stream={remote} src={sampleSrc} muted={false} soft={!both} label={w.t('now.theirPicture', { name })} testID="now-remote" />
-        ) : (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge }} testID="now-connecting">
-            <Text variant="body.primary" color={cinema.ink}>{w.t('now.connecting')}</Text>
-          </View>
-        )}
+        {/* The clean pass-through standard (owner, 2026-12-11), the same as the ＋ camera: the picture fills the screen
+            and the menus sit straight on it, white on dark glass in both themes, with soft scrims top and bottom. */}
+        <OnVideo>
+          {remote || sampleSrc ? (
+            <VideoTile stream={remote} src={sampleSrc} muted={false} soft={!both} label={w.t('now.theirPicture', { name })} testID="now-remote" />
+          ) : (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge }} testID="now-connecting">
+              <Text variant="body.primary" color={cinema.ink}>{w.t('now.connecting')}</Text>
+            </View>
+          )}
+          <PassThroughScrims />
 
-        <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, justifyContent: 'space-between' }} pointerEvents="box-none">
-          {/* Who: name, country and the languages they speak. Never gender. */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', maxWidth: '100%' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%', backgroundColor: cinema.glassStrong, borderRadius: parts.chip.radius, paddingHorizontal: space.md, paddingVertical: space.xs }} testID="now-who">
-            {other?.country ? <Flag code={other.country} size={24} /> : null}
-            <View style={{ flexShrink: 1 }}>
-              <Text variant="label.control" color={cinema.ink} numberOfLines={1}>{name}</Text>
-              {other?.country ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{w.country(other.country)}</Text> : null}
-            </View>
-          </View>
-            {/* Keep up with them, once both pictures are clear (owner, 2026-12-10); private, the same pill as on a YuhGlint.
-                Beside the name, or on its own line when there is no room (large text), so the name is never cut. */}
-            {other && both ? <KeepUpPill userId={other.userId} name={name} testID="now-keep-up" /> : null}
-          </View>
+          <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, justifyContent: 'space-between' }} pointerEvents="box-none">
+            {/* Top, as on the camera: End as the bare close at the start; who they are (name and country, never
+                gender) and Keep up as the same pill as Add sound. Keep up shows once both pictures are clear (owner,
+                2026-12-10), private; it moves under the name only when there is no room, so the name is never cut. */}
+            <PassThroughBar
+              start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('now.end')} onPress={() => void leave('end')} testID="now-end" />}
+              end={other && both ? <KeepUpPill userId={other.userId} name={name} testID="now-keep-up" /> : undefined}
+            >
+              <PassThroughPill
+                leading={other?.country ? <Flag code={other.country} size={iconSize.sm} /> : undefined}
+                label={name}
+                detail={other?.country ? w.country(other.country) : undefined}
+                testID="now-who"
+              />
+            </PassThroughBar>
 
-          {!both ? (
-            <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: 420 }} testID="now-soft">
-              <Icon name="hide" color={cinema.ink} />
-              <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{view.youReady ? w.t('now.waitingForThem', { name }) : w.t('now.softStart')}</Text>
-              {!view.youReady ? <Button fullWidth icon="show" label={w.t('now.ready')} onPress={() => void ready()} testID="now-ready" /> : null}
-            </View>
-          ) : <View />}
+            {!both ? (
+              <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: 420 }} testID="now-soft">
+                <Icon name="hide" color={cinema.ink} />
+                <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{view.youReady ? w.t('now.waitingForThem', { name }) : w.t('now.softStart')}</Text>
+                {!view.youReady ? <Button fullWidth icon="show" label={w.t('now.ready')} onPress={() => void ready()} testID="now-ready" /> : null}
+              </View>
+            ) : <View />}
 
-          <View style={{ gap: space.md }}>
-            {/* Your picture, small, mirrored like a mirror. */}
-            <View style={{ alignSelf: 'flex-end', width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassSolid, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
-              {camera === 'on' ? <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" /> : (
-                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }}>
-                  <Icon name="camera-off" color={cinema.inkSoft} />
-                  <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{camera === 'asking' ? w.t('now.cameraAsking') : w.t('now.cameraOff')}</Text>
-                </View>
-              )}
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm }} testID="now-tools">
-              <GlassButton icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} testID="now-report" />
-              <GlassButton icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} testID="now-block" />
-              <GlassButton icon="phrasebook" label={w.t('now.phrases')} accessibilityLabel={w.t('now.phrases')} onPress={() => setSheet('phrases')} testID="now-phrases" />
-              <GlassButton icon="close" label={w.t('now.end')} accessibilityLabel={w.t('now.end')} onPress={() => void leave('end')} testID="now-end" />
-              <GlassButton icon="skip-forward" solid label={w.t('now.next')} accessibilityLabel={w.t('now.next')} onPress={() => void leave('next')} testID="now-next" />
+            <View style={{ gap: space.md }}>
+              {/* Your picture, small, mirrored like a mirror. */}
+              <View style={{ alignSelf: 'flex-end', width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
+                {camera === 'on' ? <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" /> : (
+                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }}>
+                    <Icon name="camera-off" color={cinema.inkSoft} />
+                    <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{camera === 'asking' ? w.t('now.cameraAsking') : w.t('now.cameraOff')}</Text>
+                  </View>
+                )}
+              </View>
+              {/* Bottom, as on the camera: glass tiles with the word under them; Next is the one main action. */}
+              <PassThroughTools testID="now-tools">
+                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} testID="now-report" />
+                <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} testID="now-block" />
+                <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} testID="now-phrases" />
+                <PassThroughTile icon="skip-forward" strong label={w.t('now.next')} onPress={() => void leave('next')} testID="now-next" />
+              </PassThroughTools>
             </View>
           </View>
-        </View>
+        </OnVideo>
 
         <AppSheet open={sheet === 'report'} title={w.t('now.reportTitle', { name })} onClose={() => setSheet(null)} testID="now-report-sheet">
           <View style={{ gap: space.md }}>

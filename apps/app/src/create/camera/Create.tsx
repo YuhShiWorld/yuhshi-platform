@@ -17,7 +17,7 @@ import { countriesAlphabetical } from '@yuhshi/geo';
 import { create } from '@yuhshi/registers';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, promptMs, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, KeyboardGroup, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, GlassPill, Icon, KeyboardGroup, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
@@ -376,7 +376,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         <CameraFrame column={columnWidth}>
           {camera.surface}
           {grid && camera.state === 'on' ? <Grid /> : null}
-          <Scrims />
+          <PassThroughScrims />
           {countdown !== null ? <Countdown n={countdown} /> : null}
           <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }} {...swipe.panHandlers}>
             <TopRow
@@ -621,18 +621,6 @@ function CameraFrame({ column, children }: { column: number; children: ReactNode
   );
 }
 
-function Scrims() {
-  const cinema = useCinema();
-  const web = Platform.OS === 'web';
-  const fill = { position: 'absolute' as const, left: 0, right: 0 };
-  return (
-    <>
-      <View pointerEvents="none" style={[fill, { top: 0, height: '30%' }, web ? ({ backgroundImage: cinema.scrimTopImage } as object) : { backgroundColor: cinema.scrimTopTint }]} />
-      <View pointerEvents="none" style={[fill, { bottom: 0, height: '45%' }, web ? ({ backgroundImage: cinema.scrimBottomImage } as object) : { backgroundColor: cinema.scrimBottomTint }]} />
-    </>
-  );
-}
-
 function Grid() {
   const line = { position: 'absolute' as const, backgroundColor: 'rgba(255,255,255,0.35)' };
   return (
@@ -647,49 +635,26 @@ function Grid() {
   );
 }
 
-/** Glass pill on the camera: words always readable over any picture. */
-function Glass({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
-  const cinema = useCinema();
-  return (
-    <View testID={testID} style={[{ borderRadius: parts.camera.chipRadius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, paddingHorizontal: parts.chip.paddingInline, paddingVertical: space.xxs, flexDirection: 'row', alignItems: 'center', gap: space.xs }, style]}>
-      {children}
-    </View>
-  );
-}
-
 function TopRow(props: { onClose: () => void; sound: boolean; onSound: () => void; clips: Clip[]; recording: boolean; used: number; length: number; status: 'space' | 'offline' | 'saved' | null; spaceSeconds: number | null; onFree: () => void }) {
   const { w } = useApp();
   const cinema = useCinema();
-  const { edge, compact } = useSpacing();
+  const { edge } = useSpacing();
   const { colors } = useTheme();
   const showLine = props.recording || props.clips.length > 0;
   return (
     <View style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget.min }}>
-        <RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('create.close')} onPress={props.onClose} testID="create-close" />
-        <View style={{ flex: 1 }} />
-        {props.sound ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={w.t('create.sound')} onPress={props.onSound} testID="create-sound-open" style={{ minHeight: touchTarget.min, minWidth: touchTarget.min, justifyContent: 'center', alignItems: 'center' }}>
-            {/* Little room (small phones, large text): the icon alone; its name is still read out. */}
-            {compact ? (
-              <Icon name="music" color={cinema.ink} />
-            ) : (
-              <Glass>
-                <Icon name="music" size={iconSize.sm} color={cinema.ink} />
-                <Text variant="label.control" color={cinema.ink}>{w.t('create.addSound')}</Text>
-              </Glass>
-            )}
-          </Pressable>
-        ) : null}
-      </View>
+      <PassThroughBar
+        start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('create.close')} onPress={props.onClose} testID="create-close" />}
+        end={props.sound ? <PassThroughPill icon="music" label={w.t('create.addSound')} accessibilityLabel={w.t('create.sound')} onPress={props.onSound} compactIcon testID="create-sound-open" /> : undefined}
+      />
       {showLine ? (
         <View style={{ alignItems: 'center' }}>
-          <Glass testID="create-time">
+          <GlassPill testID="create-time">
             {props.recording ? <View style={{ width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse }} /> : null}
             <Text variant="data.value" color={cinema.ink} accessibilityLabel={w.t('create.timeA11y', { used: clock(props.used), length: clock(props.length) })}>
               {`\u2066${clock(props.used)} / ${clock(props.length)}\u2069`}
             </Text>
-          </Glass>
+          </GlassPill>
         </View>
       ) : null}
       {showLine ? <Segments clips={props.clips} used={props.used} length={props.length} /> : null}
@@ -697,7 +662,7 @@ function TopRow(props: { onClose: () => void; sound: boolean; onSound: () => voi
         <View style={{ alignItems: 'center' }} accessibilityLiveRegion="polite">
           {props.status === 'space' ? (
             <Pressable accessibilityRole="button" onPress={props.onFree} testID="create-status-space" style={{ minHeight: touchTarget.min, justifyContent: 'center', maxWidth: '100%' }}>
-              <View style={{ borderRadius: parts.camera.chipRadius, backgroundColor: colors.state.warning.fill, paddingHorizontal: parts.chip.paddingInline, paddingVertical: space.xxs, flexDirection: 'row', gap: space.xs, alignItems: 'center', maxWidth: '100%' }}>
+              <View style={{ borderRadius: parts.passThrough.pillRadius, backgroundColor: colors.state.warning.fill, paddingHorizontal: parts.passThrough.pillPaddingInline, paddingVertical: parts.passThrough.pillPaddingBlock, flexDirection: 'row', gap: parts.passThrough.pillGap, alignItems: 'center', maxWidth: '100%' }}>
                 <Icon name="storage" size={iconSize.sm} color={colors.state.warning.onFill} />
                 <Text variant="label.control" color={colors.state.warning.onFill} style={{ flexShrink: 1 }}>
                   {w.t('create.lowSpace', { time: clock(Math.max(0, props.spaceSeconds ?? 0)) })}
@@ -705,10 +670,10 @@ function TopRow(props: { onClose: () => void; sound: boolean; onSound: () => voi
               </View>
             </Pressable>
           ) : (
-            <Glass testID={`create-status-${props.status}`}>
+            <GlassPill testID={`create-status-${props.status}`}>
               <Icon name={props.status === 'offline' ? 'offline' : 'saved-locally'} size={iconSize.sm} color={cinema.ink} />
               <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }}>{w.t(props.status === 'offline' ? 'create.offline' : 'create.saved')}</Text>
-            </Glass>
+            </GlassPill>
           )}
         </View>
       ) : null}
@@ -789,11 +754,11 @@ function Rail(props: {
         <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           {/* Words beside the icons for 2.5 s (and on a long press); afterwards only a choice that is on stays shown. */}
           {props.labels || it.selected ? (
-            <Glass>
+            <GlassPill>
               <Text variant="label.control" color={cinema.ink} numberOfLines={1}>
                 {props.labels ? (it.value ? `${it.label} · ${it.value}` : it.label) : it.value}
               </Text>
-            </Glass>
+            </GlassPill>
           ) : null}
           <Pressable onLongPress={props.onLongPress} delayLongPress={400}>
             <RailButton icon={RAIL_ICON[it.id]!} size={iconSize.md + 4} selected={it.selected} accessibilityLabel={it.value ? `${it.label}, ${it.value}` : it.label} onPress={it.onPress} testID={`create-${it.id}`} />
@@ -834,10 +799,10 @@ function Bottom(props: {
     <View style={{ paddingHorizontal: edge, paddingBottom: space.sm, gap: space.sm, alignItems: 'center' }}>
       {props.onIdea ? (
         <Pressable accessibilityRole="button" onPress={props.onIdea} testID="create-idea" style={{ minHeight: touchTarget.min, justifyContent: 'center', maxWidth: '100%' }}>
-          <Glass>
+          <GlassPill>
             <Icon name="idea" size={iconSize.sm} color={cinema.ink} />
             <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }} accessibilityLiveRegion="polite">{props.prompt ?? w.t('create.idea')}</Text>
-          </Glass>
+          </GlassPill>
         </Pressable>
       ) : null}
       {props.postsLine ? (
@@ -846,34 +811,21 @@ function Bottom(props: {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', gap: space.sm }}>
         <View style={{ flex: 1, alignItems: 'flex-start', minWidth: 0 }}>
           {props.recording ? null : between ? (
-            <SideButton icon="undo" label={w.t('create.undoClip')} onPress={props.onUndo} testID="create-undo" />
+            <PassThroughTile icon="undo" label={w.t('create.undoClip')} onPress={props.onUndo} testID="create-undo" />
           ) : (
-            <SideButton icon="photo" label={w.t('create.upload')} onPress={props.onUpload} testID="create-upload-open" />
+            <PassThroughTile icon="photo" label={w.t('create.upload')} onPress={props.onUpload} testID="create-upload-open" />
           )}
         </View>
         <RecordButton {...props} />
         <View style={{ flex: 1, alignItems: 'flex-end', minWidth: 0 }}>
           {props.recording ? null : between ? (
-            <SideButton icon="forward" label={w.t('create.next')} onPress={props.onNext} strong testID="create-next" />
+            <PassThroughTile icon="forward" label={w.t('create.next')} onPress={props.onNext} strong testID="create-next" />
           ) : (
-            <SideButton icon="saved-locally" label={props.drafts ? w.t('create.draftsCount', { n: props.drafts }) : w.t('create.drafts')} onPress={props.onDrafts} testID="create-drafts-open" />
+            <PassThroughTile icon="saved-locally" label={props.drafts ? w.t('create.draftsCount', { n: props.drafts }) : w.t('create.drafts')} onPress={props.onDrafts} testID="create-drafts-open" />
           )}
         </View>
       </View>
     </View>
-  );
-}
-
-function SideButton({ icon, label, onPress, strong = false, testID }: { icon: IconName; label: string; onPress: () => void; strong?: boolean; testID?: string }) {
-  const cinema = useCinema();
-  const { colors } = useTheme();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => ({ alignItems: 'center', gap: space.xxs, minWidth: touchTarget.min, maxWidth: '100%', opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ width: parts.camera.tile, height: parts.camera.tile, borderRadius: parts.camera.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: strong ? colors.brand.fill : cinema.glassStrong, borderWidth: 1, borderColor: strong ? colors.brand.fill : cinema.glassBorder }}>
-        <Icon name={icon} color={strong ? colors.brand.onFill : cinema.ink} />
-      </View>
-      <Text variant="meta.footnote" color={cinema.ink} align="center" style={[{ fontWeight: '600' }, parts.rail.textShadow]}>{label}</Text>
-    </Pressable>
   );
 }
 
