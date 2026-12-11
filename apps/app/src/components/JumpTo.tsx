@@ -6,6 +6,7 @@ import { KeyboardGroup, Row, Text, TextField, useTheme, KeyboardScroll } from '@
 import { useApp } from '../context';
 import { jumpTargets } from '../nav';
 import { countries } from '@yuhshi/registers';
+import { findMatches, foldForSearch, SEARCH_WORDS_FROM } from '@yuhshi/registers/find';
 import { CONTENT_MAX, Padded, TopBar } from './Chrome';
 
 /**
@@ -31,11 +32,6 @@ export function useJumpKeys(open: () => void) {
 /** Other words people use for a screen (owner 2026-12-03: someone typing "dark" finds Appearance). */
 const ALSO: Partial<Record<string, WordKey>> = { 'settings.display': 'jump.also.display' };
 
-/** Lower case without accents, so "securite" finds "Sécurité". */
-function fold(s: string): string {
-  return s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
-}
-
 export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<string, WordKey>; onGo: (id: string) => void; onCountry: (code: string) => void; onClose: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
@@ -48,21 +44,13 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
         .map((s) => ({ id: s.id, title: w.t(titles[s.id]!), english: s.title, also: ALSO[s.id] ? w.t(ALSO[s.id]!) : '', where: s.parent && titles[s.parent] ? w.t(titles[s.parent]!) : null })),
     [titles, w],
   );
-  const found = useMemo(() => {
-    const q = fold(query.trim());
-    if (!q) return all;
-    // Names that start with the words come first, then names that contain them (also the English name, for Latin keyboards).
-    const starts = all.filter((s) => fold(s.title).startsWith(q));
-    const has = all.filter((s) => !starts.includes(s) && (fold(s.title).includes(q) || fold(s.english).includes(q) || fold(s.also).includes(q) || (s.where && fold(s.where).includes(q))));
-    return [...starts, ...has];
-  }, [all, query]);
+  // The one search rule (rule "search"): screens whose name starts with what was typed first, then other words of the
+  // name, the English name (for Latin keyboards), other words for it and the screen it sits in. "securite" finds "Sécurité".
+  const found = useMemo(() => findMatches(all, query, { name: (s) => s.title, also: (s) => [s.english, s.also, s.where] }), [all, query]);
   const places = useMemo(() => {
-    const q = fold(query.trim());
-    if (q.length < 2) return [] as { code: string; name: string }[];
-    return Object.keys((countries as { countries: Record<string, unknown> }).countries)
-      .map((code) => ({ code, name: w.country(code) }))
-      .filter((c) => fold(c.name).includes(q) || c.code.toLowerCase() === q)
-      .slice(0, 8);
+    if (foldForSearch(query.trim()).length < SEARCH_WORDS_FROM) return [] as { code: string; name: string }[];
+    const list = Object.keys((countries as { countries: Record<string, unknown> }).countries).map((code) => ({ code, name: w.country(code) }));
+    return findMatches(list, query, { name: (c) => c.name, code: (c) => c.code }).slice(0, 8);
   }, [query, w]);
   useEffect(() => setActive(0), [query]);
 

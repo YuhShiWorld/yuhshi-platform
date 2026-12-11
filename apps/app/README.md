@@ -30,6 +30,17 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 
 Two moods, one language. Clean mode (Home, Keep ups, Profile, Settings): titled sections are cards on the soft canvas (`background.canvas`, `elevation.card`). Immersive mode (Watch, live, exchanges, camera and editors): the stage (`cinema.background`, Universe Night in dark), solid glass with Data Saver on and on Lite. Taps press in (`pressStyle`), and the change between moods is eased over 280 ms (`moodStyle`), none of it with reduced motion. Flags are YuhShi's own (`Flag` in `@yuhshi/ui`).
 
+## Safety risk assessment (S1): one search rule (owner, 2026-12-11)
+
+Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of languages and places, Search, Countries, Create's country sheet and the staff console's country and partner filters) finds things with `findMatches` in `@yuhshi/registers/find`: names that start with what was typed first, then, from two letters, other words of the name, other names (English or native) and an exact code. Never letters from the middle of a word.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Choosing the wrong country or language because a list full of unrelated names was shown | Members, staff switching partners on by country | Only names whose words start with what was typed are shown, names that start with it first |
+| Something hard to find after the change (a name known by another word, a native or English name) | Members | From two letters other words of the name, English and native names and exact codes still find it, listed after |
+| Different results on different phones | Members | Case and accents are folded without the device's locale, so Turkish or other locales give the same results |
+| Search revealing people or private items | Members | None changed: these searches cover screens, places, languages and partners only; people search does not exist yet |
+
 ## Safety risk assessment (S1): Home (Hybrid Premium Layout V1, 2026-12-08)
 
 | Risk | Who could be hurt | What stops it |

@@ -1,7 +1,7 @@
 /**
  * Countries (World, owner 2026-12-08): all 247 countries and territories (owner, 2026-12-10) in the reader's own alphabetical order, never ranked or
- * ordered by size, members or money. Search finds a country by its name in your language or in English, or by its
- * two-letter code. Choosing one plays YuhGlints from there in Discover; its own page (culture, phrases, missions)
+ * ordered by size, members or money. Search follows the one search rule (rule "search"): names in your language that
+ * start with what you type first, then other words of the name, the English name and the two-letter code. Choosing one plays YuhGlints from there in Discover; its own page (culture, phrases, missions)
  * fills in on the same template with the country pages (W6).
  */
 import { useMemo, useState } from 'react';
@@ -12,16 +12,12 @@ import { Flag, KeyboardGroup, Row, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Padded, Section } from '../components/Chrome';
 import { requestWatch } from '../viewer-bus';
+import { findMatches } from '@yuhshi/registers/find';
 import type { Navigate } from './Shell';
 
-/** Lower case without accents, so "cote" finds "Côte d’Ivoire". */
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
-
-/** The countries matching a search, in the list's own order (names first, then English names, then codes). */
-export function findCountries(list: ReadonlyArray<{ code: string; name: string; englishName: string }>, query: string) {
-  const q = fold(query.trim());
-  if (!q) return [...list];
-  return list.filter((c) => fold(c.name).includes(q) || fold(c.englishName).includes(q) || c.code.toLowerCase() === q);
+/** The countries matching a search (rule "search"): "d" finds the countries whose name starts with D, and only those. */
+export function findCountries<C extends { code: string; name: string; englishName: string }>(list: ReadonlyArray<C>, query: string): C[] {
+  return findMatches(list, query, { name: (c) => c.name, also: (c) => [c.englishName], code: (c) => c.code });
 }
 
 export function Countries({ nav }: { nav: Navigate }) {
