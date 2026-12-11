@@ -12,6 +12,10 @@
  * 3. `TextField` and `HandleField` tell the nearest `KeyboardScroll` when they are focused (`useFieldReveal`).
  * 4. A search field and its suggestions sit in one `KeyboardGroup`: the field goes to the top of the room above the
  *    keyboard and the suggestions fill the rest (owner, 2026-12-11).
+ * 5. Bottom bars (the tab bar, Create's mode strip) step aside while someone types on a touch screen (`KeyboardHides`),
+ *    so what is typed in sits on the keyboard with `parts.keyboard.dock` clear, the same space as the docked writing
+ *    bar of comments (owner, 2026-12-11: "should be same as that of the Comment ... through out the entire YuhShi
+ *    ecosystem").
  *
  * It moves as the keyboard opens, not after (owner, 2026-12-11: "it should appear at the top of the keyboard the same
  * time with the Keyboard"): the field moves in the next frame, without an animation of its own, and on touch screens
@@ -311,9 +315,75 @@ const pageReveal: FieldReveal = {
 
 const RevealContext = createContext<FieldReveal>(pageReveal);
 
+// The field being typed in now, anywhere (null while none is). A field left for another one in the same moment hands
+// over without a gap, so bottom bars do not flash back between two fields.
+let typingField: FieldRef | null = null;
+const typingListeners = new Set<() => void>();
+function setTyping(next: FieldRef | null) {
+  if (next === typingField) return;
+  typingField = next;
+  typingListeners.forEach((l) => l());
+}
+function subscribeTyping(l: () => void) {
+  typingListeners.add(l);
+  return () => void typingListeners.delete(l);
+}
+
+/** Whether this device brings up a keyboard on the screen when a field is focused (phones, tablets, touch browsers). */
+export function onScreenKeyboard(): boolean {
+  if (Platform.OS !== 'web') return true;
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)')?.matches;
+}
+
+/**
+ * True while someone types with the on-screen keyboard: from the moment a field is focused on a touch screen (before
+ * the keyboard has risen, so nothing jumps after it), or whenever a keyboard covers the page. False on computers.
+ */
+export function useKeyboardOpen(): boolean {
+  const field = useSyncExternalStore(subscribeTyping, () => typingField, () => null);
+  const top = useKeyboardTop();
+  return top !== null || (field !== null && onScreenKeyboard());
+}
+
+/**
+ * A bottom bar (the tab bar, Create's mode strip): it steps aside while someone types on a touch screen, so the field,
+ * its suggestions and its button sit on the keyboard with `parts.keyboard.dock` clear, as the comments bar does
+ * (owner, 2026-12-11), and comes back when the keyboard goes.
+ */
+export function KeyboardHides({ children }: { children?: ReactNode }) {
+  return useKeyboardOpen() ? null : <>{children}</>;
+}
+
 /** For text fields: call `focus(ref, group)` on focus and `blur(ref)` on blur (ref objects) so the field stays above the keyboard. */
 export function useFieldReveal(): FieldReveal {
-  return useContext(RevealContext);
+  const reveal = useContext(RevealContext);
+  // A field that goes away while focused (its sheet closed) is never blurred: it stops counting as typed in.
+  const mine = useRef<FieldRef | null>(null);
+  useEffect(
+    () => () => {
+      if (mine.current && typingField === mine.current) setTyping(null);
+    },
+    [],
+  );
+  return useMemo<FieldReveal>(
+    () => ({
+      focus: (field, group) => {
+        mine.current = field;
+        setTyping(field);
+        reveal.focus(field, group);
+      },
+      blur: (field) => {
+        reveal.blur(field);
+        // Wait a frame: when focus moves straight to another field, that field takes over first.
+        const leave = () => {
+          if (typingField === field) setTyping(null);
+        };
+        if (typeof requestAnimationFrame === 'undefined') leave();
+        else requestAnimationFrame(leave);
+      },
+    }),
+    [reveal],
+  );
 }
 
 const GroupContext = createContext<FieldRef | null>(null);

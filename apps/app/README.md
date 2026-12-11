@@ -450,6 +450,7 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 | A sheet's main action or a report button pushed under the keyboard | Members | Sheets and pop-ups end where the keyboard starts, so their pinned buttons stay above it |
 | Sudden movement for people sensitive to motion | Members | With reduced motion the field is moved into view at once, never animated |
 | A screen reader losing its place | Members using a screen reader | Nothing changes focus or what is read; only the scroll position moves |
+| Losing the way out while the bottom bar is away (owner, 2026-12-11: bottom bars step aside while typing, so the field sits on the keyboard like the comments bar) | Members | The tab bar and Create's mode strip come back the moment the keyboard goes (Done, Back, or tapping outside); the side rail on wide screens and every bar on computers never go; nothing a bar does is needed to finish typing |
 
 ## Safety risk assessment (S1): Report on content asks who (owner, 2026-12-11)
 

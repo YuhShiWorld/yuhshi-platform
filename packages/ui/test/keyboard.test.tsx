@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { View } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
-import { Button, KeyboardGroup, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+import { Button, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
 const root = join(process.cwd(), '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -188,6 +188,52 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(getComputedStyle(sheet.firstElementChild as HTMLElement).paddingBottom).toBe('8px'));
   });
 
+  it('bottom bars step aside while someone types on a touch screen and come back after, so the field sits on the keyboard like the comments bar', async () => {
+    // Owner, 2026-12-11: the space under a field "should be same as that of the Comment ... through out the entire
+    // YuhShi ecosystem", with the Live bottom bar removed while typing.
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
+    try {
+      render(
+        <ThemeProvider preference="light">
+          <TextField label="Search languages" testID="dock-search" />
+          <TextField label="Note" testID="dock-note" />
+          <KeyboardHides>
+            <View testID="dock-bar" />
+          </KeyboardHides>
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('dock-bar')).toBeTruthy();
+      act(() => void fireEvent.focus(screen.getByTestId('dock-search')));
+      expect(screen.queryByTestId('dock-bar')).toBeNull();
+      // Moving straight to another field keeps the bar away: no flash between two fields.
+      act(() => {
+        fireEvent.blur(screen.getByTestId('dock-search'));
+        fireEvent.focus(screen.getByTestId('dock-note'));
+      });
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      expect(screen.queryByTestId('dock-bar')).toBeNull();
+      act(() => void fireEvent.blur(screen.getByTestId('dock-note')));
+      await waitFor(() => expect(screen.getByTestId('dock-bar')).toBeTruthy());
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
+  it('on a computer, with no keyboard on the screen, bottom bars stay', () => {
+    render(
+      <ThemeProvider preference="light">
+        <TextField label="Search" testID="desk-search" />
+        <KeyboardHides>
+          <View testID="desk-bar" />
+        </KeyboardHides>
+      </ThemeProvider>,
+    );
+    act(() => void fireEvent.focus(screen.getByTestId('desk-search')));
+    expect(screen.getByTestId('desk-bar')).toBeTruthy();
+    act(() => void fireEvent.blur(screen.getByTestId('desk-search')));
+  });
+
   it('on a touch screen the field moves the moment it is focused, to where it will sit above the keyboard, without an animation of its own', async () => {
     // Owner, 2026-12-11: "it should appear at the top of the keyboard the same time with the Keyboard". The keyboard
     // seen last (300 high, in the test above) is still on its way: the field already sits a gap above where it will be.
@@ -353,6 +399,15 @@ describe('rule "keyboard" across the ecosystem', () => {
     const searching = code.filter((f) => openingTags(read(f), 'TextField').some((t) => /label=\{[^}]*search/i.test(t)));
     expect(searching.length).toBeGreaterThanOrEqual(4);
     for (const f of searching) expect(read(f), f).toMatch(/<KeyboardGroup\b/);
+  });
+
+  it('every bottom bar steps aside while typing, and panels sit the dock space clear of the keyboard', () => {
+    const chrome = read('apps/app/src/components/Chrome.tsx');
+    expect(chrome).toMatch(/export function TabBar[\s\S]*useKeyboardOpen\(\)[\s\S]*if \(typing && !wide\) return null;/);
+    const create = read('apps/app/src/create/camera/Create.tsx');
+    expect(create).toMatch(/<KeyboardHides>\s*<ModeStrip\b/);
+    expect(create).toMatch(/function Panel\([\s\S]*?paddingBottom: parts\.keyboard\.dock/);
+    expect(parts.keyboard.dock).toBeLessThanOrEqual(parts.keyboard.gap);
   });
 
   it('web pages make room for the keyboard and keep a gap round the field being typed in', () => {
