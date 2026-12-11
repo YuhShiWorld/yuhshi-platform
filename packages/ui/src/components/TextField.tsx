@@ -14,9 +14,11 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
   hint?: string;
   /** Error message: shown with an icon and text, never colour alone. */
   error?: string;
+  /** Shows how many of the allowed characters are used ("66/100") beside the hint; needs maxLength. */
+  counter?: boolean;
 }
 
-export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, counter = false, onFocus, onBlur, ...rest }: TextFieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   // The field stays above the keyboard while it is typed in (rule "keyboard").
@@ -25,7 +27,10 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const t = typography['body.primary'];
   const borderColor = error ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
-  const describedBy = error ?? hint;
+  // Characters as people count them (an emoji is one), the same way the server counts them.
+  const used = [...(rest.value ?? '')].length;
+  const count = counter && rest.maxLength ? `${used}/${rest.maxLength}` : null;
+  const describedBy = [error ?? hint, count].filter(Boolean).join(' ') || undefined;
   return (
     // Label, box and hint from the one control definition, so every field in YuhShi looks and spaces the same.
     <View style={{ gap: control.fieldGap }}>
@@ -54,13 +59,22 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
         }}
         {...rest}
       />
-      {error ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" accessible>
-          <Icon name="failed" size={16} color={colors.state.error.text} />
-          <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }}>{error}</Text>
+      {error || hint || count ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+          <View style={{ flex: 1 }}>
+            {error ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" accessible>
+                <Icon name="failed" size={16} color={colors.state.error.text} />
+                <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }}>{error}</Text>
+              </View>
+            ) : hint ? (
+              <Text variant={control.hint} tone="secondary">{hint}</Text>
+            ) : null}
+          </View>
+          {count ? (
+            <Text variant={control.hint} tone={used >= (rest.maxLength ?? 0) ? 'primary' : 'secondary'} style={{ fontVariant: ['tabular-nums'] }} testID={rest.testID ? `${rest.testID}-count` : undefined}>{count}</Text>
+          ) : null}
         </View>
-      ) : hint ? (
-        <Text variant={control.hint} tone="secondary">{hint}</Text>
       ) : null}
     </View>
   );

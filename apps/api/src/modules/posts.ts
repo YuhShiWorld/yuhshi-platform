@@ -6,7 +6,7 @@ import { labelsForText } from '@yuhshi/scan';
 import { safety } from '@yuhshi/registers';
 import { platformById } from '@yuhshi/registers/platforms';
 import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEdited } from '@yuhshi/registers/edits';
-import { hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
+import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
 import { bitsFor, captionWords, cleanCaptions, lengthProblem, mayMention, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
@@ -260,6 +260,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (topic !== null && (!topic || offPlatform(topic))) return no('invalid', 'Choose a YuhTopic from the list, or add your own.');
     const rawTags = Array.isArray(payload.hashtags) ? payload.hashtags : [];
     const hashtags = [...new Set(rawTags.map((t) => hashtagOf(String(t))).filter(Boolean))];
+    // At most 5 hashtags, a YuhTopic's tag included (owner, 2026-12-11).
+    if (hashtags.length > HASHTAG_LIMIT) return no('invalid', `Use up to ${HASHTAG_LIMIT} hashtags.`);
     if (rawTags.length > 200 || hashtags.join(' ').length > P.descriptionMaxChars || offPlatform(hashtags.join(' '))) return no('invalid', 'These hashtags can’t be used. Keep them short and about the video.');
     const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
     if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
@@ -979,6 +981,8 @@ export function postsModule(ctx: AppContext) {
       const shown = await countBy("SELECT video_id, count(*)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'shown' GROUP BY video_id");
       const shares = await countBy("SELECT subject AS video_id, count(*)::int AS n FROM events WHERE type = 'video.shared_out' AND subject = ANY($1) GROUP BY subject");
       const saves = await countBy('SELECT video_id, count(*)::int AS n FROM video_saves WHERE video_id = ANY($1) GROUP BY video_id');
+      // YuhViews (owner, 2026-12-11): different people who watched, each person once; the creator's own plays never count.
+      const views = await countBy('SELECT video_id, count(*)::int AS n FROM video_views WHERE video_id = ANY($1) GROUP BY video_id');
       const from = (n: number | undefined) => (n !== undefined && n >= FROM ? n : null);
       return reply.send({
         ok: true,
@@ -997,7 +1001,7 @@ export function postsModule(ctx: AppContext) {
             commentsWaiting: waiting.get(v.id) ?? 0,
             // Private totals only from 5, so nobody can be picked out; never who reacted.
             reactions: total >= FROM ? { total, kinds: Object.fromEntries(mine.filter((r) => r.n >= FROM).map((r) => [r.kind, r.n])) } : null,
-            totals: { reactions: from(total), comments: from(shown.get(v.id)), shares: from(shares.get(v.id)), saves: from(saves.get(v.id)) },
+            totals: { reactions: from(total), comments: from(shown.get(v.id)), shares: from(shares.get(v.id)), saves: from(saves.get(v.id)), views: from(views.get(v.id)) },
           };
         }),
       });

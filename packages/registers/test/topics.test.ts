@@ -1,7 +1,7 @@
 /** Rule "topics": YuhTopics, hashtags and rising YuhTopics (owner, 2026-12-09, ＋ Create brief decisions 7 and 8). */
 import { describe, expect, it } from 'vitest';
 import { create, names, universal } from '../src/index';
-import { hashtagOf, hashtagsAllowedIn, hashtagsIn, risingTopics, topicKey, topicName, topics } from '../src/topics';
+import { HASHTAG_LIMIT, hashtagOf, hashtagsAllowedIn, hashtagsIn, risingTopics, topicKey, topicName, topics, withinLimit } from '../src/topics';
 
 describe('rule "topics"', () => {
   it('is a universal rule', () => {
@@ -30,7 +30,13 @@ describe('rule "topics"', () => {
   it('allows hashtags only where things are published, never in comments or messages', () => {
     for (const p of ['videos', 'posts', 'market-listings', 'events', 'lessons', 'courses']) expect(hashtagsAllowedIn(p), p).toBe(true);
     for (const p of ['comments', 'messages']) expect(hashtagsAllowedIn(p), p).toBe(false);
-    expect(topics.hashtags.limit).toBeNull();
+  });
+
+  it('takes at most 5 hashtags, a YuhTopic\'s tag included (owner, 2026-12-11)', () => {
+    expect(topics.hashtags.limit).toBe(5);
+    expect(HASHTAG_LIMIT).toBe(5);
+    expect(withinLimit(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(withinLimit(['a'])).toEqual(['a']);
   });
 
   it('moves hashtags out of the main text ("Move them")', () => {
