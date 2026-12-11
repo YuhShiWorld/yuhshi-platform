@@ -871,8 +871,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
               </View>
             ) : null}
             {blocked ? (
-              <View style={{ alignItems: 'center' }}>
-                <Button size="sm" icon="sound" label={w.t('viewer.tapForSound')} onPress={unmute} testID="viewer-tap-sound" />
+              // Web only, before the first tap: a small speaker in the top corner, not a big pill (owner, 2026-12-11:
+              // "Small speaker icon"). Screen readers still hear "Tap for sound"; a tap anywhere on the video also works.
+              <View style={{ alignItems: 'flex-start', paddingHorizontal: edge }}>
+                <GlassButton icon="sound-off" size={touchTarget.min} solid={solid} accessibilityLabel={w.t('viewer.tapForSound')} onPress={unmute} testID="viewer-tap-sound" />
               </View>
             ) : null}
           </View>

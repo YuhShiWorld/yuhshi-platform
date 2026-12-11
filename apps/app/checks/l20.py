@@ -1368,10 +1368,12 @@ def run():
                                     page.get_by_test_id('video-speeds').wait_for()
                 if setup == 'video-prompt':
                     # The second glint keeps its video in YuhShi: Share says so in one short line.
+                    page.get_by_test_id('watch-vid_V1').wait_for()
                     page.keyboard.press('ArrowDown')
+                    page.get_by_test_id('watch-vid_V2').wait_for()
                     page.wait_for_timeout(700)
-                    page.get_by_test_id('video-share').last.click()
-                    page.get_by_test_id('play-prompt').wait_for()
+                    page.get_by_test_id('watch-vid_V2').get_by_test_id('video-share').click()
+                    page.get_by_test_id('play-prompt').first.wait_for()
                     page.wait_for_timeout(250)
                 if setup == 'video-circle-volume':
                     page.get_by_test_id('video-more').click()

@@ -312,9 +312,13 @@ function overVideo(): object {
 /** A control's short word over video, on its own small glass chip so it reads on any picture. */
 function CircleLabel({ text }: { text: string }) {
   const cinema = cinemaDark;
+  // The chip's own padding sits outside the label width, so a label that fitted before still fits whole.
+  const pad = space.xs + space.xxs;
   return (
-    <View style={[{ maxWidth: '100%', borderRadius: parts.chip.radius, paddingHorizontal: space.xs + space.xxs, paddingVertical: 1, backgroundColor: cinema.glassStrong }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]}>
+    <View style={{ width: parts.controlsCircle.labelWidth + pad * 2, alignItems: 'center' }}>
+    <View style={[{ maxWidth: '100%', borderRadius: parts.chip.radius, paddingHorizontal: pad, paddingVertical: 1, backgroundColor: cinema.glassStrong }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]}>
       <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{text}</Text>
+    </View>
     </View>
   );
 }

@@ -134,4 +134,16 @@ describe('volume, with both gestures', () => {
     expect(discover).toMatch(/input\.buttons && chrome && !covered[\s\S]*testID="video-volume"/);
     expect(discover).toMatch(/e\.key === 'm' \|\| e\.key === 'M'/);
   });
+
+  it('shows Tap for sound as a small speaker icon in the top corner, still named for screen readers (owner, 2026-12-11)', () => {
+    const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
+    expect(discover).toMatch(/<GlassButton icon="sound-off" size=\{touchTarget\.min\}[^>]*accessibilityLabel=\{w\.t\('viewer\.tapForSound'\)\}[^>]*testID="viewer-tap-sound"/);
+    expect(discover).not.toMatch(/label=\{w\.t\('viewer\.tapForSound'\)\}/);
+  });
+
+  it('keeps each circle label whole: the chip padding sits outside the label width', () => {
+    const tools = read('apps', 'app', 'src', 'screens', 'watch-tools.tsx');
+    const label = tools.slice(tools.indexOf('function CircleLabel'), tools.indexOf('export function VolumeControl'));
+    expect(label).toMatch(/width: parts\.controlsCircle\.labelWidth \+ pad \* 2/);
+  });
 });
