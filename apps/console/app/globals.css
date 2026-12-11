@@ -87,6 +87,8 @@ input:not([type='checkbox']), select, textarea {
   background: var(--yh-background-card); border: var(--yh-control-border) solid var(--yh-border-control); border-radius: var(--yh-control-radius);
 }
 textarea { font-size: var(--yh-type-body-secondary-size); line-height: 1.5; resize: vertical; }
+/* The field being typed in stays clear of the on-screen keyboard and the page edges (rule "keyboard", parts.keyboard). */
+input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 [aria-invalid='true'] { border-color: var(--yh-state-error-text) !important; border-width: 2px !important; }
 .error { margin: 0; color: var(--yh-state-error-text); font-size: var(--yh-type-meta-footnote-size); line-height: var(--yh-type-meta-footnote-line-height); }
 .error::before { content: '! '; font-weight: 700; }

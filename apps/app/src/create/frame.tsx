@@ -5,10 +5,10 @@
  * and video editors, and the place every future editor starts from.
  */
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { create } from '@yuhshi/registers';
 import { iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Icon, OptionRow, RailButton, Segmented, Slider, Text, TextField, ToolBar, useTheme, type IconName, type Tool } from '@yuhshi/ui';
+import { Button, Icon, OptionRow, RailButton, Segmented, Slider, Text, TextField, ToolBar, useTheme, type IconName, type Tool, KeyboardScroll } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { useSpacing } from '@yuhshi/ui';
@@ -75,9 +75,9 @@ export function EditorFrame<T extends string>(props: {
   );
   const panel = props.tool && props.panel ? (
     <View style={{ maxHeight: wide ? undefined : Math.max(160, height * 0.42), flexShrink: 1, borderTopWidth: 1, borderTopColor: colors.border.subtle, backgroundColor: colors.background.card }} testID={`${props.testPrefix}-panel`}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.md, gap: space.md }}>
+      <KeyboardScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.md, gap: space.md }}>
         {props.panel}
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   ) : null;
   const tools = props.blocked ?? (
@@ -107,7 +107,7 @@ export function EditorFrame<T extends string>(props: {
         // Short screens (landscape phones, 200% text): picture, status and panel scroll together above the tools,
         // so nothing ever overlaps.
         <>
-          <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.md }}>
+          <KeyboardScroll style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.md }}>
             <View style={{ height: Math.max(140, Math.round(height * 0.4)), paddingHorizontal: edge, paddingTop: space.sm, alignItems: 'center', justifyContent: 'center' }}>{props.picture}</View>
             <View style={{ paddingHorizontal: edge, paddingTop: space.xs }}>{status}</View>
             {props.tool && props.panel ? (
@@ -115,7 +115,7 @@ export function EditorFrame<T extends string>(props: {
                 {props.panel}
               </View>
             ) : null}
-          </ScrollView>
+          </KeyboardScroll>
           {tools}
         </>
       ) : (

@@ -7,6 +7,7 @@ import { Text } from './Text';
 import { Icon } from './Icon';
 import { Segmented } from './Segmented';
 import { TextField } from './TextField';
+import { KeyboardGroup } from '../keyboard';
 
 export interface ChoiceOption<T extends string> {
   value: T;
@@ -133,8 +134,9 @@ export function Choice<T extends string>({ label, options, value, onChange, test
       </View>
     );
   }
+  // The search box and its list are one group, so the list shows under it above the keyboard (rule "keyboard").
   return (
-    <View>
+    <KeyboardGroup>
       {menu ? field : null}
       {searching ? (
         <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.xs }}>
@@ -202,6 +204,6 @@ export function Choice<T extends string>({ label, options, value, onChange, test
         );
       })}
     </View>
-    </View>
+    </KeyboardGroup>
   );
 }

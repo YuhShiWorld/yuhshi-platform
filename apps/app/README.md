@@ -421,3 +421,30 @@ Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-c
 - **More:** the shared sheet with four round shortcuts (Previous, Next, Controls, Captions) and two groups (Download for later, Copy link, More from @username; Not interested with Undo, Not from this creator with Undo, Report in red). Answers show in their own row, never a pop-up. New endpoint `POST /v1/videos/unhide` for Undo.
 - **Safety risk assessment:** none changed. Report stays one tap away in More; the circle and Lock never hide Report for more than a hold; Undo only brings back what the person hid themselves.
 
+
+## Safety risk assessment (S1): text fields above the keyboard (owner, 2026-12-10)
+
+Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view above the on-screen keyboard on every device. The app's root and every pop-up end where the keyboard starts (`KeyboardRoom`), every scrolling area brings the focused field back into view (`KeyboardScroll`), and the web app uses `interactive-widget=resizes-content`.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Typing blind into a hidden field (a report, a safety note, a search) and sending something by mistake | Members | The field is brought back into view, 16 points clear of the keyboard, whenever it is focused and whenever the keyboard or the screen changes size |
+| A sheet's main action or a report button pushed under the keyboard | Members | Sheets and pop-ups end where the keyboard starts, so their pinned buttons stay above it |
+| Sudden movement for people sensitive to motion | Members | With reduced motion the field is moved into view at once, never animated |
+| A screen reader losing its place | Members using a screen reader | Nothing changes focus or what is read; only the scroll position moves |
+
+## Safety risk assessment (S1): Report on content asks who (owner, 2026-12-11)
+
+- **What changed:** Report in a video's More opens a sheet over the video that asks at once who: its creator (their @username, filled in) or somebody else taking part in it (typed @username). Then the same reasons, note and Also block as Report someone. A YuhShi's Report (after a safety concern) names the other person and asks nothing, because only the two of you take part. Report someone in Safety stays the way to report anyone, from anywhere. All three use one form (`components/Report.tsx`).
+- **Taking part** (`registers/safety.v1.json` `fromContent`): a video's creator, and anyone with a comment or reply showing on it (a comment still waiting for approval counts when the creator reports, since only they see it); a YuhShi's two people. The server checks this whatever the phone sent (`takingPart` in `apps/api/src/modules/safety.ts`), and the form asks `GET /v1/videos/:id/taking-part` first so the person hears at once.
+- **Data:** a report now keeps the video or YuhShi it came from (`reports.from_kind`, `from_id`) so the reviewer looks there first. Nothing new is collected from the reporter or shown to the person reported.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A video used to report someone who has nothing to do with it (pile-ons, false reports) | Members | Only people taking part can be named from a video, checked on the server; anyone else goes through Report someone, which is rate limited the same way |
+| Learning whether a username exists, or who commented, by trying names | Members | Unknown names get the same answer as people not taking part; the check only answers for a video the person may already watch |
+| Reporting a commenter hides the creator's video too | Creators | Somebody else is reported as a person (only they are hidden); only a report of the creator hides the video |
+| Reporting gets harder offline | Members | The report is saved on the phone and sent later; the server's answer (including "not taking part") shows in the outbox |
+| The reviewer can't see where it happened | Members | The queue says "About a person taking part in a video" or "About a video and its creator" and keeps the video's id |
+
+Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discover-report-elsewhere, yuhshi-feedback-report, report-*); tests in `apps/app/test/report.test.tsx`, `apps/api/test/safety.test.ts` and `apps/console/test/console.test.ts`.

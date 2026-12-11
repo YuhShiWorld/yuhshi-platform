@@ -22,6 +22,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // The page ends where the on-screen keyboard starts, so the field being typed in stays in view (rule "keyboard").
+  interactiveWidget: 'resizes-content',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: lightTheme.background.main },
     { media: '(prefers-color-scheme: dark)', color: darkTheme.background.main },

@@ -12,7 +12,7 @@ import json
 import os
 import socketserver
 import sys
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 import threading
 from functools import partial
 
@@ -43,6 +43,28 @@ def serve():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
+
+
+# Rule "keyboard" (owner, 2026-12-10): the field being typed in is focused and fully in view above the keyboard.
+KEYBOARD_CHECK = '''(id) => {
+  const el = document.querySelector('[data-testid="' + id + '"]');
+  if (!el) return ['keyboard: field missing'];
+  const r = el.getBoundingClientRect();
+  const vv = window.visualViewport;
+  const top = vv ? vv.offsetTop : 0, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  const out = [];
+  if (document.activeElement !== el) out.push('keyboard: field lost focus');
+  if (r.top < top || r.bottom > bottom) {
+    // The numbers, so a failure in CI says where the field, the page and its scrolling area were.
+    let a = el.parentElement;
+    while (a && !/(auto|scroll)/.test(getComputedStyle(a).overflowY)) a = a.parentElement;
+    const s = a ? a.getBoundingClientRect() : null;
+    const n = (x) => Math.round(x);
+    out.push('keyboard: field hidden under the keyboard (field ' + n(r.top) + '-' + n(r.bottom) + ', page ' + n(top) + '-' + n(bottom) +
+      ', window ' + innerWidth + 'x' + innerHeight + (s ? ', area ' + n(s.top) + '-' + n(s.bottom) + ' scrolled ' + n(a.scrollTop) + ' of ' + n(a.scrollHeight - a.clientHeight) : ', no area') + ')');
+  }
+  return out;
+}'''
 
 
 def open_menu(page, tid=None):
@@ -215,6 +237,10 @@ class FakeApi:
                 {'id': 'cmt_4', 'words': '', 'status': 'removed', 'at': '2026-12-02T09:30:00.000Z', 'person': None, 'mine': False, 'parentId': None, 'replyTo': None},
                 {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
             ]})
+        if path.startswith('/v1/videos/') and path.endswith('/taking-part'):
+            # Report from a video (owner, 2026-12-11): its creator and the people with comments showing take part.
+            who = (parse_qs(urlparse(route.request.url).query).get('username') or [''])[0].lstrip('@').lower()
+            return body(200, {'ok': True, 'taking': who in ('someone.with.a.long.username', 'kofi.b', 'ana.souza')})
         if path == '/v1/videos/available':
             return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
         if path.startswith('/v1/videos/'):
@@ -496,6 +522,11 @@ STATES = [
     ('discover-circle-aim', '/discover', True, 'video-circle-aim'),
     ('discover-circle-speeds', '/discover', True, 'video-circle-speeds'),
     ('discover-more-answered', '/discover', True, 'video-more-answered'),
+    # Report on a video (owner, 2026-12-11): who first (the creator or somebody else), the creator filled in, and
+    # somebody not taking part pointed to Report someone in Safety.
+    ('discover-report-who', '/discover', True, 'video-report-who'),
+    ('discover-report-creator', '/discover', True, 'video-report-creator'),
+    ('discover-report-elsewhere', '/discover', True, 'video-report-elsewhere'),
     ('discover-locked', '/discover', True, 'video-locked'),
     ('discover-download', '/discover', True, 'video-download'),
     ('discover-downloads', '/discover', True, 'video-downloads'),
@@ -524,6 +555,8 @@ STATES = [
     ('create-live-now-call', '/discover', True, 'create-live-now-call'),
     ('create-live-now-keep-up', '/discover', True, 'create-live-now-keep-up'),
     ('create-live-now-choices', '/discover', True, 'create-live-now-choices'),
+    # Keyboard (owner, 2026-12-10): with Search languages focused and the keyboard open, the field stays in view above it.
+    ('create-live-now-keyboard', '/discover', True, 'create-live-now-keyboard'),
     ('create-live-now-nogender', '/discover', True, 'create-live-now-nogender'),
     ('now-confirm', '/now', True, 'now-confirm'),
     ('create-live-now-age', '/discover', True, 'create-live-now-age'),
@@ -594,6 +627,8 @@ STATES = [
     ('video-editor-hdr', '/yuhshi', True, 'video-editor-hdr'),
     ('yuhshi-country', '/yuhshi', True, 'no-country'),
     ('yuhshi-feedback', '/yuhshi', True, 'feedback'),
+    # Report from a YuhShi names the other person and asks nothing (owner, 2026-12-11).
+    ('yuhshi-feedback-report', '/yuhshi', True, 'feedback-report'),
     ('yuhshi-languages', '/yuhshi', True, 'languages'),
     ('passport', '/world', True, None),
     ('jump-none', '/settings', True, 'jump-none'),
@@ -979,10 +1014,15 @@ def run():
                     if setup == 'editor-blur':
                         page.get_by_test_id('editor-add-blur').click()
                     page.wait_for_timeout(400)
-                if setup == 'feedback':
+                if setup in ('feedback', 'feedback-report'):
                     page.get_by_test_id('feedback-xch_4').scroll_into_view_if_needed()
                     page.get_by_test_id('feedback-safety-concern-xch_4').click()
                     page.wait_for_timeout(200)
+                if setup == 'feedback-report':
+                    page.get_by_test_id('feedback-send-xch_4').click()
+                    page.get_by_test_id('feedback-report-xch_4').click()
+                    page.get_by_test_id('report-named').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'languages':
                     open_menu(page, 'yuhshi-meet')
                     page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
@@ -1130,11 +1170,21 @@ def run():
                         page.get_by_test_id('now-keep-up').wait_for(timeout=5000)
                         page.get_by_test_id('now-keep-up').click()
                         page.wait_for_timeout(400)
-                    if setup in ('create-live-now-choices', 'create-live-now-nogender'):
+                    if setup in ('create-live-now-choices', 'create-live-now-nogender', 'create-live-now-keyboard'):
                         # The choices inside the box, asked every time (with and without the gender switch).
                         page.get_by_test_id('create-live-now-choices').wait_for()
                         page.get_by_test_id('create-live-now-choices').scroll_into_view_if_needed()
                         page.wait_for_timeout(400)
+                    if setup == 'create-live-now-keyboard':
+                        # The Live panel's language search (the owner's report): focus it, then the keyboard takes the
+                        # bottom 300 points and the page gets shorter, as on Android; the field must come back into view.
+                        open_menu(page, 'create-live-now-choices-learning')
+                        search = page.get_by_test_id('create-live-now-choices-learning-search')
+                        search.wait_for()
+                        search.focus()
+                        page.wait_for_timeout(300)
+                        page.set_viewport_size({'width': width // zoom, 'height': (800 - 300) // zoom})
+                        page.wait_for_timeout(500)
                     if setup in ('create-live-now-age', 'create-live-now-closed'):
                         page.get_by_test_id(setup + '-note').wait_for()
                         page.get_by_test_id(setup + '-note').scroll_into_view_if_needed()
@@ -1351,6 +1401,23 @@ def run():
                                     page.wait_for_timeout(700)
                                     page.mouse.up()
                                     page.get_by_test_id('video-speeds').wait_for()
+                if setup in ('video-report-who', 'video-report-creator', 'video-report-elsewhere'):
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('sheet-more').wait_for()
+                    page.get_by_test_id('video-report').click()
+                    page.get_by_test_id('report-who').wait_for()
+                    if setup == 'video-report-creator':
+                        page.get_by_test_id('report-who').get_by_role('radio').nth(0).click()
+                        page.get_by_test_id('report-named').wait_for()
+                    if setup == 'video-report-elsewhere':
+                        page.get_by_test_id('report-who').get_by_role('radio').nth(1).click()
+                        page.get_by_test_id('report-username').fill('@dan.o')
+                        page.get_by_test_id('report-why').click()
+                        page.get_by_test_id('report-reasons').wait_for()
+                        page.get_by_test_id('report-reasons').get_by_role('radio').nth(5).click()
+                        page.get_by_test_id('report-send').click()
+                        page.get_by_test_id('report-elsewhere').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'video-more-answered':
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('sheet-more').wait_for()
@@ -1534,6 +1601,14 @@ def run():
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)
                 problems = page.evaluate(CHECK)
+                if setup == 'create-live-now-keyboard':
+                    late = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
+                    if late:
+                        # Say whether more time would have brought it back (a slow machine) or not (a real miss).
+                        page.wait_for_timeout(1500)
+                        later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
+                        late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
+                    problems += late
                 tag = f'{name}-{width}-{scheme}-{lang}' + (f'-x{zoom}' if zoom != 1 else '')
                 page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=False)
                 errs = [e for e in errors if 'Failed to load resource' not in e]

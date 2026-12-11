@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cinema, motion, parts, radius, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -7,6 +7,7 @@ import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Button } from './Button';
 import { gestureEnd, gestureStarts, showsGestureButtons, useInputKind, type InputKind } from '../gesture';
+import { KeyboardRoom, KeyboardScroll } from '../keyboard';
 
 export interface SheetProps {
   open: boolean;
@@ -95,9 +96,10 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled?.().then(setReduced).catch(() => undefined);
   }, []);
-  // An overlay sheet measures the space it sits in (the video stage), not the whole window.
+  // The sheet measures the space it sits in: the video stage for an overlay, and for both the room left above the
+  // keyboard (rule "keyboard"), so a sheet never reaches under the keyboard or off the top of the screen.
   const [area, setArea] = useState<number | null>(null);
-  const room = layer === 'overlay' ? (area ?? height) : height;
+  const room = area ?? height;
   const full = !side && fontScale >= parts.sheet.fullScreenFontScale;
   const swipes = !side;
   const closeShown = side || device.buttons;
@@ -220,7 +222,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
       };
 
   const body = (
-    <View style={[{ flex: 1, justifyContent: 'flex-end' }, layer === 'overlay' ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} onLayout={layer === 'overlay' ? (e) => setArea(Math.round(e.nativeEvent.layout.height)) : undefined} testID={testID}>
+    <View style={[{ flex: 1, justifyContent: 'flex-end' }, layer === 'overlay' ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} onLayout={(e) => setArea(Math.round(e.nativeEvent.layout.height))} testID={testID}>
       <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, opacity: veil }} testID={testID ? `${testID}-veil` : 'sheet-veil'}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={{ flex: 1, backgroundColor: cinema.veil }} />
       </Animated.View>
@@ -232,7 +234,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
           aria-label={title}
           onAccessibilityEscape={close}
           onLayout={onLayout}
-          style={[{ backgroundColor: colors.background.card, paddingBottom: insets.bottom + space.sm, overflow: 'hidden' }, panel, sized && !side ? { height: size, maxHeight: undefined } : null]}
+          style={[{ backgroundColor: colors.background.card, paddingBottom: insets.bottom + space.sm, overflow: 'hidden' }, panel, sized && !side ? { height: size, maxHeight: room } : null]}
           {...({ dataSet: { part: 'sheet' } } as object)}
         >
           <View {...(swipes ? pan.bar.panHandlers : {})}>
@@ -266,7 +268,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
             </View>
           </View>
           <View style={{ flexShrink: 1 }} {...(swipes ? pan.content.panHandlers : {})}>
-            <ScrollView
+            <KeyboardScroll
               style={{ flexShrink: 1 }}
               scrollEventThrottle={16}
               onScroll={(e) => {
@@ -275,7 +277,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
               contentContainerStyle={{ paddingHorizontal: edge, paddingVertical: space.lg, gap: parts.sheet.gap }}
             >
               {children}
-            </ScrollView>
+            </KeyboardScroll>
           </View>
           {footer ? <View style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}>{footer}</View> : null}
         </Animated.View>
@@ -286,7 +288,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   if (layer === 'overlay') return open ? body : null;
   return (
     <Modal visible={open} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
-      {body}
+      <KeyboardRoom>{body}</KeyboardRoom>
     </Modal>
   );
 }

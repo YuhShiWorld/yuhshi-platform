@@ -7,16 +7,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { newId, type DecisionAboutMe, type MyReport } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
-import { reportReason, safety } from '@yuhshi/registers';
+import { safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, EmptyState, HandleField, Row, Skeleton, Text, TextField, Waiting, handleText } from '@yuhshi/ui';
+import { Banner, Button, EmptyState, Row, Skeleton, Text, TextField, Waiting, handleText } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { AppSheet } from '../components/AppSheet';
+import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
 import { CounterNoticeBox } from './Legal';
 import type { Navigate } from './Shell';
-
-type ReasonId = (typeof safety.reasons)[number]['id'];
 
 /** The hub: every safety tool one tap away. */
 export function Safety({ nav }: { nav: Navigate }) {
@@ -39,105 +37,12 @@ export function Safety({ nav }: { nav: Navigate }) {
   );
 }
 
-/** Report someone by username. Hidden from the reporter at once; works offline. */
+/** Report someone by username: anyone, from anywhere (the Generate report way in). Hidden from the reporter at once; works offline. */
 export function ReportSomeone({ nav }: { nav: Navigate }) {
-  const { w, session, snap } = useApp();
-  const [username, setUsername] = useState('');
-  const [reason, setReason] = useState<ReasonId | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [note, setNote] = useState('');
-  const [alsoBlock, setAlsoBlock] = useState<'yes' | 'no'>('yes');
-  const [errors, setErrors] = useState<{ who?: string; why?: string; note?: string }>({});
-  const [done, setDone] = useState<null | 'sent' | 'saved'>(null);
-  const [full, setFull] = useState(false);
-  const offline = snap.connection === 'offline';
-  const chosen = reason ? reportReason(reason) : undefined;
-
-  async function send() {
-    const who = username.trim().replace(/^@/, '');
-    const next = {
-      ...(who.length >= 3 ? {} : { who: w.t('safety.chooseWho') }),
-      ...(reason ? {} : { why: w.t('safety.chooseWhy') }),
-      ...(note.length <= safety.noteMaxChars ? {} : { note: w.t('safety.noteHint') }),
-    };
-    setErrors(next);
-    if (next.who || next.why || next.note) return;
-    const ok = await session.queue('report.filed', newId('report'), {
-      subjectKind: 'person',
-      username: who,
-      reason,
-      ...(note.trim() ? { note: note.trim() } : {}),
-      alsoBlock: alsoBlock === 'yes',
-    });
-    if (!ok) return setFull(true);
-    setDone(offline ? 'saved' : 'sent');
-  }
-
-  if (done) {
-    return (
-      <Page testID="report-done">
-        <Padded>
-          <View style={{ gap: space.lg }}>
-            <Banner tone="success" icon={done === 'sent' ? 'check' : 'saved-locally'} message={w.t(done === 'sent' ? 'safety.sent' : 'safety.sentOffline')} testID="report-sent" />
-            <Button label={w.t('common.back')} variant="secondary" onPress={nav.back} />
-          </View>
-        </Padded>
-      </Page>
-    );
-  }
-
   return (
     <Page testID="report">
       <Padded>
-        <View style={{ gap: space.lg }}>
-          <HandleField
-            label={w.t('safety.who')}
-            value={username}
-            onChangeText={setUsername}
-            status={errors.who ? { state: 'problem', message: errors.who } : { state: 'idle' }}
-            testID="report-username"
-          />
-          {/* The reasons open in a sheet (owner 2026-12-03), so the form stays short and Send stays near. */}
-          <View style={{ gap: space.xs }}>
-            <Text variant="label.control">{w.t('safety.why')}</Text>
-            <Row icon="report" title={reason ? w.t(`safety.reason.${reason}` as WordKey) : w.t('safety.chooseReason')} detail={reason ? w.t(`safety.hint.${reason}` as WordKey) : undefined} onPress={() => setPicking(true)} testID="report-why" />
-          </View>
-          <AppSheet open={picking} title={w.t('safety.why')} onClose={() => setPicking(false)} testID="report-reasons">
-            <Choice layout="list"
-              label={w.t('safety.why')}
-              value={reason}
-              onChange={(r) => {
-                setReason(r);
-                setPicking(false);
-              }}
-              options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey), hint: w.t(`safety.hint.${r.id}` as WordKey) }))}
-              testID="report-reason"
-              flush
-            />
-          </AppSheet>
-          {errors.why ? <Banner tone="warning" icon="failed" message={errors.why} testID="report-why-error" /> : null}
-          {chosen?.queue === 'urgent' ? <Banner tone="info" icon="safety" message={w.t('safety.urgentNote')} testID="report-urgent" /> : null}
-          {reason === 'self-harm' || reason === 'threat' ? (
-            <Banner tone="error" icon="safety" message={w.t('safety.helpBanner')} action={{ label: w.t('help.title'), onPress: () => nav.open('settings.safety.help') }} testID="report-help" />
-          ) : null}
-          <TextField label={w.t('safety.note')} hint={w.t('safety.noteHint')} error={errors.note} value={note} onChangeText={setNote} multiline maxLength={safety.noteMaxChars} testID="report-note" />
-          <Choice layout="list"
-            label={w.t('safety.alsoBlock')}
-            value={alsoBlock}
-            onChange={setAlsoBlock}
-            options={[
-              { value: 'yes', label: w.t('common.on'), hint: w.t('safety.alsoBlockHint') },
-              { value: 'no', label: w.t('common.off') },
-            ]}
-            testID="report-block"
-            flush
-          />
-          {full ? <Banner tone="warning" icon="storage" message={w.t('safety.phoneFull')} /> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-            <Button label={w.t('safety.send')} onPress={() => void send()} testID="report-send" />
-            <Button label={w.t('common.cancel')} variant="ghost" onPress={nav.back} />
-          </View>
-        </View>
+        <ReportForm nav={nav} onCancel={nav.back} testID="report-form" />
       </Padded>
     </Page>
   );
