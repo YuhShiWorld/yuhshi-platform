@@ -4,7 +4,7 @@
 set -euo pipefail
 SRC="${1:?path to a yuhshi-icons clone}"
 cp "$SRC/ui/src/index.ts" packages/icons/src/index.ts
-# Country flags (owner, 2026-12-08): one module per flag, loaded only when shown.
+# Country flags (owner, 2026-12-11): every flag in one flag file (all.ts), loaded once and kept, so flags show at once.
 rm -rf packages/icons/src/flags
 mkdir -p packages/icons/src/flags
 cp "$SRC"/flags/src/*.ts packages/icons/src/flags/
