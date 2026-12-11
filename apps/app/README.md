@@ -210,7 +210,7 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | --- | --- | --- |
 | Captions used to move people off YuhShi (phone numbers, addresses, other apps, payment details) | Viewers | The server runs the same text check as titles and comments on every line, at posting and on every change; a refused line says why |
 | Captions that say something different from the video (misleading or hateful words added later) | Viewers, people in the video | Only the creator can write or change them; they are part of the video, so Report covers them and a removed video's captions can't be changed; deleting the video deletes them |
-| A translation shown as if the creator said it | Viewers, creators | Lines from a machine are labelled "Machine-made"; nothing is sent to outside caption or translation services; until Language Bridge models run on the phone, a translation shows only when the creator wrote it |
+| A translation shown as if the creator said it | Viewers, creators | Captions from a machine say "Machine-made" in More, under Captions, and to screen readers there; nothing is drawn under the line over the video (owner, 2026-12-11); nothing is sent to outside caption or translation services; until Language Bridge models run on the phone, a translation shows only when the creator wrote it |
 | Captions covering safety controls | Viewers | Captions sit in the overlay's flow above the name and the action rail, never over Leave, Report or the safety buttons; at large text the overlay scrolls |
 | Words too fast or too long to read, or flashing | Deaf and hard-of-hearing viewers, slow readers | Each line shows 0.8 to 7 seconds, at most 84 characters, never overlapping; words appear in their places as they are said, spread over the first 80% of the line so the whole line stays up to read; nothing moves or flashes |
 | Viewers who don't want them | Viewers | Captions turn off in the player and in Settings > Videos, and Settings can show the video's own words instead of the viewer's language; the choices stay on the phone |
@@ -341,6 +341,7 @@ Checked in `checks/l20.py` (video-editor-enhanced, video-editor-hdr with an HLG 
 | Calls without consent | Members | YuhGo and G-YuhGo list only people you keep up with; each person says yes or no; Leave, Block and Report stay one tap away in every call (said on the panel now, built with calls) |
 | Lessons posted by people who aren't teachers | Learners | Lesson is locked with the reason and a way on (Make a YuhGlint instead) until YuhLearn's teacher check exists |
 | Blind members hearing "streetfood" as one word | Blind members | A tag from a YuhTopic is read as "hashtag Street Food"; every rail button, the record button and the mode strip have full spoken names |
+| Hashtags crowding the video or covering its controls | Viewers | Over a video they sit under the name and the title, in the overlay's flow beside the action rail, never over Leave, Report or the safety buttons; the first 3 show whole with +N, a tap shows the rest, and long lists scroll inside the details; screen readers hear every tag (owner, 2026-12-11) |
 
 Checked in `checks/l20.py` (create-yuhshi … create-camera-off, 22 states) at every width, light and dark, Arabic, 200% text and the smallest phones; tests in `test/camera.test.ts` and `test/camera-screen.test.tsx`.
 

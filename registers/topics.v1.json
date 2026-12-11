@@ -45,6 +45,12 @@
   "field": "every input that takes hashtags has its own Hashtags field at the end",
   "inMainText": "typing # in the main text shows: Hashtags go in the Hashtags field below, with Move them",
   "screenReaders": "a tag that comes from a YuhTopic is read as the YuhTopic's name (hashtag Street Food)",
+  "onVideo": {
+   "place": "over the video, under the creator's name and the title, after the captions (owner, 2026-12-11: \"Let caption, title, hashtags take their place\")",
+   "shown": 3,
+   "more": "the first few in full, then +N; a tap shows them all and folds them again; each tag stays whole, never cut or broken",
+   "screenReaders": "Hashtags, then every tag read as hashtag and its words"
+  },
   "allowedIn": [
    "videos",
    "posts",

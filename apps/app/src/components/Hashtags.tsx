@@ -7,9 +7,9 @@
  */
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { hashtagOf, hashtagsIn, topicName } from '@yuhshi/registers/topics';
+import { hashtagOf, hashtagsIn, topicName, topics } from '@yuhshi/registers/topics';
 import { parts, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Icon, Text, TextField, useTheme } from '@yuhshi/ui';
+import { Banner, Icon, Text, TextField, useCinema, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 
 export type Tag = { tag: string; topic: string | null };
@@ -96,5 +96,41 @@ export function HashtagNotice({ text, onMove, testID = 'hashtags-notice' }: { te
       action={{ label: w.t('hashtags.move'), onPress: () => onMove(found.rest, found.tags.map((tag) => ({ tag, topic: null }))) }}
       testID={testID}
     />
+  );
+}
+
+/**
+ * The hashtags over a video, under its title (registers/topics.v1.json hashtags.onVideo): lower case, each whole, the
+ * first few and how many more; a tap shows them all and a second tap folds them again. Each tag is its own word, so a
+ * tag is never cut or broken at any width or text size; long lists scroll inside the details like the title does.
+ */
+export function VideoHashtags({ tags, topic = null }: { tags: readonly string[]; topic?: string | null }) {
+  const { w } = useApp();
+  const cinema = useCinema();
+  const [open, setOpen] = useState(false);
+  if (!tags.length) return null;
+  const first = topics.hashtags.onVideo.shown;
+  const shown = open ? tags : tags.slice(0, first);
+  const more = tags.length - shown.length;
+  const folds = tags.length > first;
+  const word = { fontWeight: '600' as const };
+  // The video's YuhTopic tag is read as the YuhTopic's name ("hashtag Street Food"), like the Hashtags field.
+  const spoken = (t: string) => w.t('hashtags.spoken', { name: topic && hashtagOf(topic) === t ? topicName(topic) : t });
+  return (
+    <Pressable
+      accessibilityRole={folds ? 'button' : 'text'}
+      accessibilityLabel={`${w.t('hashtags.label')}: ${tags.map(spoken).join(', ')}`}
+      accessibilityState={folds ? { expanded: open } : undefined}
+      aria-expanded={folds ? open : undefined}
+      disabled={!folds}
+      onPress={() => setOpen(!open)}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: 0, alignSelf: 'flex-start', maxWidth: '100%' }}
+      testID="video-hashtags"
+    >
+      {shown.map((t) => (
+        <Text key={t} variant="body.secondary" color={cinema.ink} style={[word, parts.rail.textShadow, { flexShrink: 1 }]}>{`#${t}`}</Text>
+      ))}
+      {more > 0 ? <Text variant="body.secondary" color={cinema.ink} style={[word, parts.rail.textShadow]} testID="video-hashtags-more">{`+${w.number(more)}`}</Text> : null}
+    </Pressable>
   );
 }
