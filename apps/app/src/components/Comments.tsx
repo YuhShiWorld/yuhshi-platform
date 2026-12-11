@@ -477,26 +477,62 @@ function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
   return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : 'comments.voice')}${time}`;
 }
 
-/** YuhShi's own stickers (registers/video.v1.json comments.attachments.stickers), drawn in the icon style. */
+type StickerGroup = keyof typeof A.stickerGroups;
+const STICKER_GROUPS = Object.keys(A.stickerGroups) as StickerGroup[];
+/** Rows of stickers in the strip, which scrolls sideways, so the box and Send stay in view above the keyboard. */
+const STICKER_ROWS = 2;
+
+/**
+ * YuhShi's own stickers (registers/video.v1.json comments.attachments), drawn in the icon style and grouped by mood or
+ * moment (owner, 2026-12-11): a tab per group, opening on Greetings, or on the group of the sticker already chosen.
+ */
 function StickerPicker({ chosen, onPick, testID }: { chosen: string | null; onPick: (id: string) => void; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
+  const [group, setGroup] = useState<StickerGroup>(
+    () => STICKER_GROUPS.find((g) => chosen !== null && (A.stickerGroups[g] as readonly string[]).includes(chosen)) ?? STICKER_GROUPS[0]!,
+  );
+  const cell = C.stickerPick + space.sm;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }} accessibilityLabel={w.t('comments.stickers')} testID={testID}>
-      {A.stickers.map((k) => (
-        <Pressable
-          key={k}
-          accessibilityRole="button"
-          accessibilityLabel={w.t(`comments.stickerName.${k}` as WordKey)}
-          accessibilityState={{ selected: chosen === k }}
-          onPress={() => onPick(k)}
-          style={{ width: C.stickerPick + space.sm, height: C.stickerPick + space.sm, alignItems: 'center', justifyContent: 'center', borderRadius: parts.card.radius, backgroundColor: chosen === k ? colors.background.secondary : 'transparent' }}
-          testID={`${testID}-${k}`}
-        >
-          <Icon name={stickerIcon(k)} size={C.stickerPick} color={colors.brand.text} />
-        </Pressable>
-      ))}
-    </ScrollView>
+    <View style={{ gap: space.xs }} testID={testID}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        // Marked for the screen checks: a row that scrolls sideways inside itself may run past the edge.
+        {...({ dataSet: { part: 'scroll-row' } } as object)}
+        contentContainerStyle={{ gap: space.xs }}
+        accessibilityLabel={w.t('comments.stickerGroups')}
+      >
+        {STICKER_GROUPS.map((g) => (
+          <Button
+            key={g}
+            size="sm"
+            variant={g === group ? 'primary' : 'secondary'}
+            label={w.t(`comments.stickerGroup.${g}` as WordKey)}
+            selected={g === group}
+            onPress={() => setGroup(g)}
+            testID={`${testID}-group-${g}`}
+          />
+        ))}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} {...({ dataSet: { part: 'scroll-row' } } as object)} accessibilityLabel={w.t('comments.stickers')}>
+        <View style={{ flexDirection: 'column', flexWrap: 'wrap', alignContent: 'flex-start', height: cell * STICKER_ROWS + space.xs * (STICKER_ROWS - 1), gap: space.xs }}>
+          {(A.stickerGroups[group] as readonly string[]).map((k) => (
+            <Pressable
+              key={k}
+              accessibilityRole="button"
+              accessibilityLabel={w.t(`comments.stickerName.${k}` as WordKey)}
+              accessibilityState={{ selected: chosen === k }}
+              onPress={() => onPick(k)}
+              style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', borderRadius: parts.card.radius, backgroundColor: chosen === k ? colors.background.secondary : 'transparent' }}
+              testID={`${testID}-${k}`}
+            >
+              <Icon name={stickerIcon(k)} size={C.stickerPick} color={colors.brand.text} />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
