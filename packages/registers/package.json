@@ -32,6 +32,7 @@
     "./notifications": "./src/notifications.ts",
     "./links": "./src/links.ts",
     "./now": "./src/now.ts",
-    "./emoji": "./src/emoji.ts"
+    "./emoji": "./src/emoji.ts",
+    "./find": "./src/find.ts"
   }
 }

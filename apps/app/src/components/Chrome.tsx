@@ -7,7 +7,7 @@ import { PixelRatio, Platform as RNPlatform, Pressable, View, useWindowDimension
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, brand, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, cardLift, GlassButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll } from '@yuhshi/ui';
+import { Banner, cardLift, GlassButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll, useKeyboardOpen } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { endViewerSet, useViewerPlaying } from '../viewer-bus';
@@ -241,6 +241,9 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {} }: { tabs: 
   const { width } = useWindowDimensions();
   const { edge } = useSpacing();
   const playing = useViewerPlaying();
+  // While someone types on a touch screen the bottom bar steps aside, so what is typed in sits on the keyboard like
+  // the comments bar (owner, 2026-12-11; rule "keyboard"). The side rail on wide screens stays.
+  const typing = useKeyboardOpen();
   const slots = tabs.length + 1;
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
   const compact = !wide && (width / slots < space.giant || PixelRatio.getFontScale() > 1.6);
@@ -310,6 +313,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {} }: { tabs: 
     </Pressable>
   );
   const order = [...tabs.slice(0, 2).map(item), create, ...tabs.slice(2).map(item)];
+  if (typing && !wide) return null;
   return (
     <View
       accessibilityRole="tablist"

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HOW_SURE_WORDS, ROLE_WORDS, STATUS_WORDS, envSummary, type Connector } from '../lib/model';
 import { iconSvg } from '@yuhshi/icons';
+import { promptMs } from '@yuhshi/tokens';
 import { EnvPanel } from './EnvPanel';
 
 // Decorative: the summary already says it can open; the icon (from @yuhshi/icons) is hidden from screen readers.
@@ -30,7 +31,8 @@ export function ConnectorCard(props: { connector: Connector; me: string; open: b
       await navigator.clipboard.writeText(c.requestMessage);
       setCopied(true);
       props.announce(`Request message for ${c.name} copied.`);
-      setTimeout(() => setCopied(false), 2500);
+      // The one prompt timing across YuhShi (owner, 2026-12-11), the same as the app's notices.
+      setTimeout(() => setCopied(false), promptMs);
     } catch {
       props.announce('Copying is blocked in this browser. Select the message and copy it by hand.');
     }

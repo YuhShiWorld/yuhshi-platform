@@ -29,3 +29,13 @@ export function Rect(props: { x?: number; y?: number; width?: number; height?: n
 export function Circle(props: { cx?: number; cy?: number; r?: number; stroke?: string; strokeWidth?: number; fill?: string }) {
   return <circle cx={props.cx} cy={props.cy} r={props.r} stroke={props.stroke} strokeWidth={props.strokeWidth} fill={props.fill} />;
 }
+// The orbit ring's gradient (the volume ring, the lock ring).
+export function Defs({ children }: { children?: React.ReactNode }) {
+  return <defs>{children}</defs>;
+}
+export function LinearGradient({ children, id }: { children?: React.ReactNode; id?: string }) {
+  return <linearGradient id={id}>{children}</linearGradient>;
+}
+export function Stop(props: { offset?: string; stopColor?: string }) {
+  return <stop offset={props.offset} stopColor={props.stopColor} />;
+}
