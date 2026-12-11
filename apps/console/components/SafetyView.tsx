@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { safety } from '@yuhshi/registers';
 import { call } from '../lib/api';
-import { OUTCOME_LABEL } from '../lib/safety';
+import { OUTCOME_LABEL, aboutWords } from '../lib/safety';
 
 export interface QueueItem {
   id: string;
@@ -12,6 +12,8 @@ export interface QueueItem {
   subjectKind: string;
   subjectId: string | null;
   note: string | null;
+  /** Reported from a video or a YuhShi (owner, 2026-12-11): where to look first. */
+  from?: { kind: string; id: string } | null;
   reportedAt: string;
   overdue: boolean;
   person: { userId: string; displayName: string | null; username: string | null; earlierDecisions: number } | null;
@@ -28,6 +30,7 @@ export interface AppealItem {
 
 const reasonWords = (id: string) => safety.reasons.find((r) => r.id === id)?.words.en ?? id;
 const outcomeOf = (id: string) => safety.outcomes.find((o) => o.id === id);
+
 const guidelineWords = (id: string) => safety.guidelines.find((g) => g.id === id)?.words.en ?? id;
 
 function when(iso: string): string {
@@ -135,7 +138,7 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
           <span className="name">{reasonWords(item.reason)}</span>
         </div>
         <p className="muted small">
-          {item.subjectKind === 'person' ? 'About a person' : `About a ${item.subjectKind}`} · reported {when(item.reportedAt)}
+          {aboutWords(item)} · reported {when(item.reportedAt)}
         </p>
         {item.person ? (
           <p>
