@@ -24,6 +24,7 @@ import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { KeepUpPill } from '../components/KeepUp';
 import { AppSheet } from '../components/AppSheet';
+import { ReportForm } from '../components/Report';
 import { Bell, Padded, Page, Section } from '../components/Chrome';
 import { useUnread } from '../dots';
 import { editVideo, videoEditorAvailable } from '../create/video/host';
@@ -116,7 +117,7 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 
 // Reactions (owner, 2026-12-09): 18 from the register, each with its own icon; quick picks first, More reactions grouped.
 const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
-type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | null;
+type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | 'report' | null;
 
 type Side = 'drops' | 'glints';
 const SIDES: Side[] = ['drops', 'glints'];
@@ -1061,8 +1062,20 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                 testID="video-not-creator"
               />
             ) : null}
-            <Row icon="report" danger title={w.t('video.report')} onPress={() => nav.open('settings.safety.report')} testID="video-report" />
+            <Row icon="report" danger title={w.t('video.report')} onPress={() => setSheet('report')} testID="video-report" />
           </RowGroup>
+        </BottomSheet>
+      ) : null}
+      {sheet === 'report' ? (
+        // Report (owner, 2026-12-11): asks at once whether it's the creator or somebody else taking part in this video.
+        <BottomSheet title={w.t('video.report')} onClose={() => setSheet(null)} testID="sheet-report">
+          <ReportForm
+            nav={nav}
+            about={{ from: { kind: 'post', id: item.id }, creator: item.creator && !mineVideo ? { userId: item.creator.userId, username: item.creator.username, name: who } : null }}
+            onDone={() => setSheet(null)}
+            onCancel={() => setSheet(null)}
+            testID="video-report-form"
+          />
         </BottomSheet>
       ) : null}
     </Animated.View>

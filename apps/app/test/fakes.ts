@@ -116,6 +116,8 @@ export interface FakeApi {
   nowMatch: boolean;
   /** YuhHop: gender-based matching switched on in this country. */
   nowGenderOpen: boolean;
+  /** Report from a video: the usernames taking part in it (its creator and people with comments showing). */
+  takingPart: string[];
 }
 
 export function fakeApi(): FakeApi {
@@ -139,6 +141,7 @@ export function fakeApi(): FakeApi {
     nowMatch: false,
     nowGenderOpen: false,
     frozen: false,
+    takingPart: [],
     security: {
       email: { masked: 'a***@e***.com' },
       phone: null,
@@ -246,6 +249,7 @@ export function fakeApi(): FakeApi {
       if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
       if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping, withYou: api.withYou });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
+      if (/^\/v1\/videos\/[^/]+\/taking-part$/.test(p)) return json(200, { ok: true, taking: api.takingPart.includes(String(u.searchParams.get('username') ?? '').replace(/^@/, '').toLowerCase()) });
       if (p === '/v1/ops') {
         const ops = body.ops as Array<{ opId: string; type: string }>;
         api.ops.push(...ops);
