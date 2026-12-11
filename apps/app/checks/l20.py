@@ -10,6 +10,7 @@ answers the API from a fake, so every state can be reached.
 import http.server
 import json
 import os
+import math
 import socketserver
 import sys
 from urllib.parse import parse_qs, urlparse
@@ -521,6 +522,10 @@ STATES = [
     ('discover-hold-ff', '/discover', True, 'video-hold-ff'),
     ('discover-circle-aim', '/discover', True, 'video-circle-aim'),
     ('discover-circle-speeds', '/discover', True, 'video-circle-speeds'),
+    # Notices, the circle over any picture and volume (owner, 2026-12-11): one small line for the prompt timing; Sound held
+    # and slid in the circle; a slide along the rail's edge; the Sound button where there is no touch.
+    ('discover-prompt', '/discover', True, 'video-prompt'),
+    ('discover-circle-volume', '/discover', True, 'video-circle-volume'),
     ('discover-more-answered', '/discover', True, 'video-more-answered'),
     # Report on a video (owner, 2026-12-11): who first (the creator or somebody else), the creator filled in, and
     # somebody not taking part pointed to Report someone in Safety.
@@ -1413,6 +1418,52 @@ def run():
                                     page.wait_for_timeout(700)
                                     page.mouse.up()
                                     page.get_by_test_id('video-speeds').wait_for()
+                if setup == 'video-prompt':
+                    # The second glint keeps its video in YuhShi: Share says so in one short line.
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.keyboard.press('ArrowDown')
+                    page.get_by_test_id('watch-vid_V2').wait_for()
+                    page.wait_for_timeout(700)
+                    # The arrow key put the screen in keyboard use; the first tap after it must still land (a touch
+                    # laptop or a tablet with a keyboard), so the layout holds still until the press is over.
+                    share = page.get_by_test_id('watch-vid_V2').get_by_test_id('video-share')
+                    share.click()
+                    try:
+                        page.get_by_test_id('play-prompt').first.wait_for(timeout=5000)
+                    except Exception:
+                        # Say what the press met: what sits at Share's middle, what has focus, and any page errors.
+                        box = share.bounding_box()
+                        hit = page.evaluate("""([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e && out.length < 8; e = e.parentElement) out.push((e.dataset?.testid || e.tagName) + (getComputedStyle(e).pointerEvents === 'none' ? ':none' : '')); return out; }""", [box['x'] + box['width'] / 2, box['y'] + box['height'] / 2]) if box else None
+                        focus = page.evaluate("() => document.activeElement?.dataset?.testid ?? document.activeElement?.tagName ?? null")
+                        print('L20 video-prompt: the press on Share showed nothing; box', box, 'hit', hit, 'focus', focus, 'errors', errors[-5:])
+                        raise
+                    page.wait_for_timeout(250)
+                if setup == 'video-circle-volume':
+                    # The volume ring round Play and Pause (owner, 2026-12-11): press it on the left (a quarter) and turn it
+                    # up to the top (half), still held, so the ring, its knob and the percent at the top all show.
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('video-open-controls').click()
+                    page.get_by_test_id('video-controls').wait_for()
+                    page.wait_for_timeout(350)
+                    # Where the circle is too tight for the ring (large zoom on a narrow screen) there is none.
+                    ring = page.get_by_test_id('video-volume-ring')
+                    b = ring.bounding_box() if ring.count() else None
+                    if b:
+                        cx, cy = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+                        mid = 48
+                        page.mouse.move(cx - mid, cy)
+                        page.mouse.down()
+                        for k in range(1, 7):
+                            a = math.pi - k * math.pi / 12
+                            page.mouse.move(cx + mid * math.cos(a), cy - mid * math.sin(a))
+                        try:
+                            page.get_by_test_id('play-pill').wait_for(timeout=5000)
+                        except Exception:
+                            # Say what the press met: what sits where it started, and any page errors.
+                            hit = page.evaluate("""([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e && out.length < 8; e = e.parentElement) out.push((e.dataset?.testid || e.tagName) + (getComputedStyle(e).pointerEvents === 'none' ? ':none' : '')); return out; }""", [cx - mid, cy])
+                            print('L20 video-circle-volume: turning the ring showed no level; ring', b, 'hit', hit, 'errors', errors[-5:])
+                            raise
+                        page.wait_for_timeout(150)
                 if setup in ('video-report-who', 'video-report-creator', 'video-report-elsewhere'):
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('sheet-more').wait_for()

@@ -16,7 +16,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countriesAlphabetical } from '@yuhshi/geo';
 import { create } from '@yuhshi/registers';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
-import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
+import { brand, iconSize, neutral, parts, promptMs, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, KeyboardGroup, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
@@ -205,10 +205,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     const t = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
     return () => clearTimeout(t);
   }, [countdown, startClip]);
-  // "Saved on your phone" shows for a moment after each clip.
+  // "Saved on your phone" shows for the one prompt timing after each clip (owner, 2026-12-11).
   useEffect(() => {
     if (!saved) return;
-    const t = setTimeout(() => setSaved(false), 3000);
+    const t = setTimeout(() => setSaved(false), promptMs);
     return () => clearTimeout(t);
   }, [saved]);
 

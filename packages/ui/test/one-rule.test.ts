@@ -133,7 +133,8 @@ describe('one control shape', () => {
   });
 
   it('every swipe uses the one gesture setting; controls you drag directly (sliders, trim handles, the time bar) are not swipes (owner, 2026-12-10)', () => {
-    const direct = [join('components', 'Slider.tsx'), join('video', 'Trim.tsx'), join('components', 'Sheet.tsx')];
+    // The volume ring is a dial turned directly under the finger (owner, 2026-12-11), like a slider.
+    const direct = [join('components', 'Slider.tsx'), join('video', 'Trim.tsx'), join('components', 'Sheet.tsx'), join('screens', 'VolumeRing.tsx')];
     const all = [...files('apps/app/src', /\.tsx?$/), ...files('packages/ui/src', /\.tsx?$/)];
     const own = all.filter((f) => /PanResponder\.create/.test(read(f)) && !direct.some((d) => f.endsWith(d)) && !/gestureEnd|gestureStarts/.test(read(f)));
     expect(own).toEqual([]);
