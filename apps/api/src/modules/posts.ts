@@ -73,7 +73,7 @@ type Post = {
   saveable: boolean;
 };
 
-export const VIDEO_OPS = new Set(['video.shared_out', 'video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
+export const VIDEO_OPS = new Set(['video.shared_out', 'video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'comment.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
 
 const P = video.posting;
 const DAY = 24 * 3600_000;
@@ -306,6 +306,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       // Gone for everyone: files, comments, reactions and anyone's history of it; downloads go at their next sync.
       await dropFiles(ctx, v.copies);
       await tx.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL, captions = NULL WHERE id = $1", [v.id, now.toISOString()]);
+      await tx.query('DELETE FROM comment_reactions WHERE comment_id IN (SELECT id FROM video_comments WHERE video_id = $1)', [v.id]);
       for (const t of ['video_comments', 'video_reactions', 'video_views', 'video_saves']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
       await tx.query('DELETE FROM video_hidden WHERE target = $1', [v.id]);
       return { payload: {} };
@@ -335,6 +336,20 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (kind === null) await tx.query('DELETE FROM video_reactions WHERE video_id = $1 AND user_id = $2', [v.id, userId]);
     else await tx.query('INSERT INTO video_reactions (video_id, user_id, kind, at) VALUES ($1, $2, $3, $4) ON CONFLICT (video_id, user_id) DO UPDATE SET kind = $3, at = $4', [v.id, userId, kind, now.toISOString()]);
     return { payload: { video: v.id, kind } };
+  }
+
+  // A private reaction on someone else's comment (owner, 2026-12-11; L23): never on your own, never across a block.
+  if (type === 'comment.reacted') {
+    if (subject !== userId) return no('invalid', 'Reactions are kept in your own account.');
+    const id = typeof payload.comment === 'string' && isId(payload.comment, 'comment') ? payload.comment : null;
+    const c = id ? (await tx.query<{ id: string; video_id: string; user_id: string; status: string }>('SELECT id, video_id, user_id, status FROM video_comments WHERE id = $1', [id]))[0] : undefined;
+    const v = c ? await postFor(tx, c.video_id) : null;
+    if (!c || !v || c.status !== 'shown' || c.user_id === userId || !(await maySee(tx, userId, v)) || (await blockedBetween(tx, userId, c.user_id))) return no('notFound', 'This comment isn’t available.');
+    const kind = payload.kind === null ? null : String(payload.kind ?? '');
+    if (kind !== null && !REACTIONS.includes(kind)) return no('invalid', 'Choose a reaction from the list.');
+    if (kind === null) await tx.query('DELETE FROM comment_reactions WHERE comment_id = $1 AND user_id = $2', [c.id, userId]);
+    else await tx.query('INSERT INTO comment_reactions (comment_id, user_id, kind, at) VALUES ($1, $2, $3, $4) ON CONFLICT (comment_id, user_id) DO UPDATE SET kind = $3, at = $4', [c.id, userId, kind, now.toISOString()]);
+    return { payload: { comment: c.id, kind } };
   }
 
   if (type === 'video.commented') {
@@ -1033,6 +1048,16 @@ export function postsModule(ctx: AppContext) {
       const who = await people(ctx.db, [...new Set(rows.flatMap((r) => (r.reply_to ? [r.user_id, r.reply_to] : [r.user_id])))], now);
       // Tappable @mentions: only handles that open someone for this viewer (old handles map to the current one).
       const links = await linkable(ctx.db, userId, rows.map((r) => r.words));
+      // Reactions on comments stay private (L23): you see your own; the writer sees totals and kinds from 5, never who.
+      const ids = rows.map((r) => r.id);
+      const myReactions = new Map((await ctx.db.query<{ comment_id: string; kind: string }>('SELECT comment_id, kind FROM comment_reactions WHERE user_id = $1 AND comment_id = ANY($2)', [userId, ids])).map((r) => [r.comment_id, r.kind]));
+      const mineIds = rows.filter((r) => r.user_id === userId).map((r) => r.id);
+      const kinds = mineIds.length ? await ctx.db.query<{ comment_id: string; kind: string; n: number }>('SELECT comment_id, kind, count(*)::int AS n FROM comment_reactions WHERE comment_id = ANY($1) GROUP BY comment_id, kind', [mineIds]) : [];
+      const totalsFor = (id: string) => {
+        const k = kinds.filter((r) => r.comment_id === id);
+        const total = k.reduce((n, r) => n + r.n, 0);
+        return total >= FROM ? { total, kinds: Object.fromEntries(k.sort((a, b) => b.n - a.n).map((r) => [r.kind, r.n])) } : null;
+      };
       return reply.send({
         ok: true,
         setting: v.comments,
@@ -1055,6 +1080,7 @@ export function postsModule(ctx: AppContext) {
             replyTo: c.reply_to ? (who.get(c.reply_to) ?? null) : null,
             edited: showsEdited({ editedAt: c.edited_at ? iso(c.edited_at) : null, firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }),
             ...(mine ? { editSeconds: c.edits < EDITS.words.maxEdits ? left : 0, editsLeft: Math.max(0, EDITS.words.maxEdits - c.edits) } : {}),
+            ...(mine ? { reactions: totalsFor(c.id) } : { reaction: myReactions.get(c.id) ?? null }),
           };
         }),
       });
@@ -1124,6 +1150,7 @@ export function postsModule(ctx: AppContext) {
       else if (action === 'remove') {
         // A top comment with replies becomes "Comment removed" and the replies stay (owner, 2026-12-09).
         const kept = await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM video_comments WHERE parent_id = $1', [req.params.commentId]);
+        await ctx.db.query('DELETE FROM comment_reactions WHERE comment_id = $1', [req.params.commentId]);
         if ((kept[0]?.n ?? 0) > 0) await ctx.db.query("UPDATE video_comments SET status = 'removed', words = '' WHERE id = $1", [req.params.commentId]);
         else await ctx.db.query('DELETE FROM video_comments WHERE id = $1', [req.params.commentId]);
       }

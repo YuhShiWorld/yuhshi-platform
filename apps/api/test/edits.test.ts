@@ -264,6 +264,45 @@ describe('editing and change rules', () => {
     await db.query("UPDATE video_posts SET comments = 'off' WHERE id = $1", [id]);
     expect(await counted(leo.sessionToken)).toBeNull();
   });
+
+  it('keeps reactions on comments private: you see your own, the writer sees totals from 5, never who (owner, 2026-12-11; L23)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    const said = newId('comment');
+    await op(ana.sessionToken, 'video.commented', said, { video: id, words: 'Lovely' });
+    const comments = async (token: string) => (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(token) })).json().comments;
+    // Never on your own comment, never a kind that isn't in the list.
+    expect(await op(ana.sessionToken, 'comment.reacted', ana.userId, { comment: said, kind: 'beautiful' })).toMatchObject({ state: 'failed', code: 'notFound' });
+    expect(await op(ama.sessionToken, 'comment.reacted', ama.userId, { comment: said, kind: 'dislike' })).toMatchObject({ state: 'failed', code: 'invalid' });
+    expect(await op(ama.sessionToken, 'comment.reacted', ana.userId, { comment: said, kind: 'beautiful' })).toMatchObject({ state: 'failed', code: 'invalid' });
+    expect(await op(ama.sessionToken, 'comment.reacted', ama.userId, { comment: said, kind: 'beautiful' })).toMatchObject({ state: 'delivered' });
+    expect((await comments(ama.sessionToken))[0]).toMatchObject({ id: said, reaction: 'beautiful' });
+    // Four reactions: Ana sees nothing yet. Five: a total and kinds, with no one named.
+    const others = [];
+    for (const n of [1, 2, 3, 4]) others.push(await member(`p${n}@example.com`, `person.${n}`));
+    for (const p of others.slice(0, 3)) await op(p.sessionToken, 'comment.reacted', p.userId, { comment: said, kind: 'thank-you' });
+    let mine = (await comments(ana.sessionToken))[0];
+    expect(mine.reactions).toBeNull();
+    expect(mine).not.toHaveProperty('reaction');
+    await op(others[3]!.sessionToken, 'comment.reacted', others[3]!.userId, { comment: said, kind: 'thank-you' });
+    mine = (await comments(ana.sessionToken))[0];
+    expect(mine.reactions).toEqual({ total: 5, kinds: { 'thank-you': 4, beautiful: 1 } });
+    expect(JSON.stringify(mine)).not.toContain(ama.userId);
+    // Nobody else sees a total.
+    expect((await comments(others[0]!.sessionToken))[0]).not.toHaveProperty('reactions');
+    // Taking one back drops below 5.
+    await op(ama.sessionToken, 'comment.reacted', ama.userId, { comment: said, kind: null });
+    expect((await comments(ama.sessionToken))[0].reaction).toBeNull();
+    expect((await comments(ana.sessionToken))[0].reactions).toBeNull();
+    // Across a block: refused.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, ama.userId, clock.toISOString()]);
+    expect(await op(ama.sessionToken, 'comment.reacted', ama.userId, { comment: said, kind: 'beautiful' })).toMatchObject({ state: 'failed', code: 'notFound' });
+    // Removing the comment takes its reactions with it.
+    await app.inject({ method: 'POST', url: `/v1/videos/${id}/comments/${said}`, headers: auth(ana.sessionToken), payload: { action: 'remove' } });
+    expect((await db.query('SELECT 1 FROM comment_reactions WHERE comment_id = $1', [said])).length).toBe(0);
+  });
 });
 
 describe('web addresses, @mentions and Except… (owner, 2026-12-09)', () => {

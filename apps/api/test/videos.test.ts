@@ -190,7 +190,7 @@ describe('video and sign-language turns (W6.4, L27)', () => {
   it('refuses video events that don\'t fit their rules, so no words can reach the permanent log (L28)', async () => {
     const { ama } = await paired();
     const subject = newId('media');
-    for (const type of ['video.submitted', 'video.commented', 'video.reacted', 'keep_up.started']) {
+    for (const type of ['video.submitted', 'video.commented', 'video.reacted', 'comment.reacted', 'keep_up.started']) {
       expect(await op(ama.sessionToken, type, subject, { words: 'call me on +234 800 000 0000' })).toMatchObject({ state: 'failed', code: 'invalid' });
     }
     expect(JSON.stringify(await readStream(db, subject))).not.toContain('+234');

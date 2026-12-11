@@ -444,3 +444,18 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 | Coloured @names hard to read or not read out | Members with low vision or screen readers | The words are the platform's own text box under a mirror, so the caret, selection and screen reader are unchanged; highlighted names also turn bold |
 
 Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply, discover-mention, discover-comment-edit, discover-comment-undo, discover-comment-typing, discover-comment-time, note-thread) at every width, light and dark, Arabic, 200% text; tests in `packages/ui/test/composer.test.tsx`, `packages/ui/test/keyboard.test.tsx`, `packages/i18n/test/words.test.ts`, `test/comments.test.ts` and `apps/api/test/edits.test.ts`.
+
+## Safety risk assessment (S1): private reactions on comments (owner, 2026-12-11, `registers/video.v1.json` comments.reactions)
+
+- **What changed:** a React action under someone else's comment opens a drop-down: the video's five quick picks in a row, More reactions for the rest in their groups, and the line "Only Kofi sees reactions to this comment, never who, and never as a public number." Choosing one shows it on the React button (your own only); choosing it again takes it back. On your own comment you see "6 reactions" with the three kinds given most, once there are 5 or more. No dislike, no public number, no list of who reacted.
+- **Data:** one row per person per comment (`comment_reactions`: comment, person, kind, time), sent through the outbox as `comment.reacted`. Removing the comment or deleting the video removes its reactions.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A reaction count used to rank people or pile on | Members | No public number anywhere; only the writer sees a total, from 5, and it never sorts comments |
+| Finding out who reacted | Members | The writer gets only a total and kinds, never names, and nothing below 5, so one reaction can't be traced |
+| Reactions used to reach someone who blocked you | Members | Refused either way across a block, and on comments you can't see; the refusal looks the same as a missing comment |
+| A negative reaction used to shame | Members | Only the reviewed kinds from the video list; there is no dislike |
+| Reactions left behind on removed words | Members | Removing a comment or deleting the video removes its reactions |
+
+Checked in `checks/l20.py` (discover-comment-react, discover-comment-react-more, with Ama's own comment showing its total) at every width, light and dark, Arabic, 200% text; tests in `apps/api/test/edits.test.ts`, `apps/api/test/videos.test.ts` (no words in the op) and `test/comments.test.ts`.

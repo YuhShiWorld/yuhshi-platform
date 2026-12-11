@@ -18,7 +18,8 @@ import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { edits } from '@yuhshi/registers/edits';
 import { control, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Composer, handleText, handlesIn, Skeleton, Text, TextField, useTheme, type ComposerHandle } from '@yuhshi/ui';
+import { Avatar, Button, Composer, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
+import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
@@ -27,7 +28,21 @@ import { UndoBar, useUndo } from './Undo';
 const C = parts.composer;
 
 type Person = { userId: string; username: string | null; displayName: string | null; country: string | null; nameScript?: string | null; changedName?: boolean; previousUsername?: string | null };
-export type Comment = { id: string; words: string; status: 'shown' | 'waiting' | 'removed'; at: string; person: Person | null; mine: boolean; edited?: boolean; editSeconds?: number; editsLeft?: number; parentId?: string | null; replyTo?: Person | null };
+export type Comment = {
+  id: string; words: string; status: 'shown' | 'waiting' | 'removed'; at: string; person: Person | null; mine: boolean; edited?: boolean; editSeconds?: number; editsLeft?: number; parentId?: string | null; replyTo?: Person | null;
+  /** Your own reaction to someone else's comment. */
+  reaction?: string | null;
+  /** On your own comment only: the total and kinds from 5, never who (L23). */
+  reactions?: { total: number; kinds: Record<string, number> } | null;
+};
+
+// Reactions on comments use the video's 18 (registers/video.v1.json reactions), and stay private (owner, 2026-12-11; L23).
+const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
+
+/** The kinds the writer sees beside the total: the most given first, at most three icons. */
+export function topKinds(totals: { kinds: Record<string, number> } | null | undefined, n = 3): string[] {
+  return Object.entries(totals?.kinds ?? {}).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
+}
 
 /** Top comments newest first; each thread's replies in the order they were written (owner, 2026-12-11). */
 export function arrange(list: Comment[]): { top: Comment; replies: Comment[] }[] {
@@ -60,6 +75,9 @@ export function useComments(videoId: string, owner: boolean) {
   // @handles that will reach someone from this box (asked of the server as they are typed), per person replied to.
   const [reach, setReach] = useState<Record<string, boolean>>({});
   const bar = useRef<ComposerHandle>(null);
+  // Your reactions, kept here at once and sent through the outbox (they go when the phone is back online).
+  const [given, setGiven] = useState<Record<string, string | null>>({});
+  const [reacting, setReacting] = useState<string | null>(null);
   const undo = useUndo(edits.words.undoSendSeconds);
   const load = useCallback(async () => {
     const r = await session.api.get<{ comments: Comment[]; links?: Record<string, string> }>(`/v1/videos/${videoId}/comments`);
@@ -115,6 +133,14 @@ export function useComments(videoId: string, owner: boolean) {
     setNote(w.t('edits.saved'));
     void load();
   };
+  const reactionOf = (c: Comment) => (c.id in given ? given[c.id] : c.reaction) ?? null;
+  const react = (c: Comment, k: string) => {
+    // Choosing the same one again takes it back.
+    const kind = k === reactionOf(c) ? null : k;
+    setGiven((g) => ({ ...g, [c.id]: kind }));
+    setReacting(null);
+    void session.queue('comment.reacted', snap.me?.userId ?? '', { comment: c.id, kind }, 'essential');
+  };
   const handleOf = (p: Person | null) => (p?.username ? `@${p.username} ` : '');
   const startReply = (c: Comment, top: string) => {
     setReplying({ id: c.id, top, person: c.person });
@@ -151,7 +177,7 @@ export function useComments(videoId: string, owner: boolean) {
   const lastMine = [...(list ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).reverse().find((c) => c.mine && secondsLeft(c) > 0 && (c.editsLeft ?? 0) > 0);
   return {
     videoId, owner, list, shown, links, error, words, setWords, note, editing, setEditing, openThreads, setOpenThreads, replying,
-    now, undo, bar, mentions, secondsLeft, act, remove, saveEdit, startReply, cancelReply, send, lastMine,
+    now, undo, bar, mentions, secondsLeft, act, remove, saveEdit, startReply, cancelReply, send, lastMine, reactionOf, react, reacting, setReacting,
   };
 }
 export type CommentsState = ReturnType<typeof useComments>;
@@ -209,6 +235,7 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
   const canEdit = left > 0 && (item.editsLeft ?? 0) > 0;
   const ago = w.ago(item.at, c.now);
   const when = w.when(item.at);
+  const mineKind = c.reactionOf(item);
   return (
     <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID={`comment-${item.id}`}>
       <Avatar name={name} size={isReply ? C.replyAvatar : C.avatar} />
@@ -249,8 +276,22 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
           />
         )}
         {item.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{c.owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
+        {item.mine && item.reactions ? <Totals totals={item.reactions} testID={`comment-reactions-${item.id}`} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, marginStart: -space.sm }}>
           {c.owner && item.status === 'waiting' ? <Button size="sm" label={w.t('video.approve')} onPress={() => void c.act(item.id, 'approve')} testID={`approve-${item.id}`} /> : null}
+          {item.status === 'shown' && !item.mine && c.editing?.id !== item.id ? (
+            // React opens the drop-down; once chosen, the button shows your reaction (never a count).
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={mineKind ? REACTION_ICONS[mineKind] : 'rail-react'}
+              label={mineKind ? w.t(`video.reaction.${mineKind}` as WordKey) : w.t('comments.react')}
+              accessibilityLabel={mineKind ? w.t('comments.reacted', { name, kind: w.t(`video.reaction.${mineKind}` as WordKey) }) : w.t('comments.reactTo', { name })}
+              selected={!!mineKind || c.reacting === item.id}
+              onPress={() => c.setReacting(c.reacting === item.id ? null : item.id)}
+              testID={`react-${item.id}`}
+            />
+          ) : null}
           {item.status === 'shown' && !item.mine && c.editing?.id !== item.id ? (
             <Button size="sm" variant="ghost" label={w.t('replies.reply')} accessibilityLabel={w.t('replies.replyTo', { name })} onPress={() => c.startReply(item, top)} testID={`reply-${item.id}`} />
           ) : null}
@@ -259,7 +300,55 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
           ) : null}
           {c.owner || item.mine ? <Button size="sm" variant="ghost" label={w.t('video.removeComment')} onPress={() => c.remove(item.id)} testID={`remove-${item.id}`} /> : null}
         </View>
+        {c.reacting === item.id && item.status === 'shown' && !item.mine ? <ReactPanel name={name} chosen={mineKind} onPick={(k) => c.react(item, k)} testID={`react-panel-${item.id}`} /> : null}
       </View>
+    </View>
+  );
+}
+
+/**
+ * The React drop-down under a comment (owner, 2026-12-11; L23): the five quick picks in a row, More reactions for the
+ * rest in their groups, and a line saying only the writer sees reactions. No dislike, no public number.
+ */
+function ReactPanel({ name, chosen, onPick, testID }: { name: string; chosen: string | null; onPick: (kind: string) => void; testID?: string }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const [more, setMore] = useState(false);
+  const tile = (k: string) => (
+    <View key={k} style={{ alignItems: 'center', width: C.reactionTile }}>
+      <IconButton icon={REACTION_ICONS[k] ?? 'rail-react'} accessibilityLabel={w.t(`video.reaction.${k}` as WordKey)} selected={chosen === k} onPress={() => onPick(k)} testID={`${testID}-${k}`} />
+      <Text variant="meta.footnote" tone={chosen === k ? 'primary' : 'secondary'} numberOfLines={2} style={{ textAlign: 'center' }}>{w.t(`video.reaction.${k}` as WordKey)}</Text>
+    </View>
+  );
+  return (
+    <View
+      accessibilityRole="menu"
+      style={{ gap: space.sm, padding: space.sm, borderRadius: C.radius, borderWidth: 1, borderColor: colors.border.subtle, backgroundColor: colors.background.secondary }}
+      testID={testID}
+    >
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>{video.reactions.quickPicks.map(tile)}</View>
+      {more
+        ? video.reactions.groups.map((g) => (
+            <View key={g} style={{ gap: space.xxs }}>
+              <Text variant="meta.footnote" tone="secondary">{w.t(`video.reactionGroup.${g}` as WordKey)}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>{video.reactions.list.filter((r) => r.group === g && !r.quick).map((r) => tile(r.id))}</View>
+            </View>
+          ))
+        : null}
+      <Button size="sm" variant="ghost" icon={more ? 'collapse' : 'expand'} label={w.t(more ? 'video.fewerReactions' : 'video.moreReactions')} selected={more} onPress={() => setMore((m) => !m)} testID={`${testID}-more`} />
+      <Text variant="meta.footnote" tone="secondary">{w.t('comments.reactPrivate', { name })}</Text>
+    </View>
+  );
+}
+
+/** What the writer of a comment sees, from 5: a total and the kinds given most, never who (L23). */
+function Totals({ totals, testID }: { totals: { total: number; kinds: Record<string, number> }; testID?: string }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }} testID={testID}>
+      {topKinds(totals).map((k) => <Icon key={k} name={REACTION_ICONS[k] ?? 'rail-react'} size={C.reactionIcon} color={colors.text.secondary} />)}
+      <Text variant="meta.footnote" tone="secondary">{w.tn('video.reactionsTotal', totals.total)}</Text>
     </View>
   );
 }

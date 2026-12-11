@@ -240,6 +240,8 @@ class FakeApi:
                 {'id': 'cmt_3', 'words': '@kofi.b we call it kanzo, and yes, we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:20:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': 'cmt_1', 'replyTo': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}},
                 {'id': 'cmt_4', 'words': '', 'status': 'removed', 'at': '2026-12-02T09:30:00.000Z', 'person': None, 'mine': False, 'parentId': None, 'replyTo': None},
                 {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
+                # Private reactions on comments (owner, 2026-12-11; L23): the writer sees a total and kinds from 5, never who.
+                {'id': 'cmt_6', 'words': 'We add a little palm oil at the end.', 'status': 'shown', 'at': '2026-12-02T09:50:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True, 'editSeconds': 0, 'editsLeft': 0, 'reactions': {'total': 6, 'kinds': {'thank-you': 3, 'learned-something': 2, 'want-to-try': 1}}},
             ]})
         if path == '/v1/videos/available':
             return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
@@ -497,6 +499,8 @@ STATES = [
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
     ('discover-comment-typing', '/discover', True, 'comment-typing'),
     ('discover-comment-time', '/discover', True, 'comment-time'),
+    ('discover-comment-react', '/discover', True, 'comment-react'),
+    ('discover-comment-react-more', '/discover', True, 'comment-react-more'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     # The reaction seal (owner, 2026-12-10, option A): caught while it shows, in the lower third.
@@ -1305,6 +1309,15 @@ def run():
                     page.get_by_test_id('comment-cmt_1').wait_for()
                     page.get_by_test_id('comment-words-vid_V1').fill('@kofi.b and @nobody.here, this is how my aunt does it too')
                     page.wait_for_timeout(900)
+                if setup in ('comment-react', 'comment-react-more'):
+                    # The React drop-down on someone else's comment: five quick picks, More reactions, private.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('react-cmt_1').click()
+                    page.get_by_test_id('react-panel-cmt_1').wait_for()
+                    if setup == 'comment-react-more':
+                        page.get_by_test_id('react-panel-cmt_1-more').click()
+                    page.get_by_test_id('react-panel-cmt_1').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
                 if setup == 'comment-time':
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-time-cmt_1').click()
