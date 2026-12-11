@@ -166,24 +166,30 @@ export function KeyboardRoom({ style, children, onLayout, ...rest }: ViewProps &
   );
 }
 
+/**
+ * A text field's own ref. The field passes the ref itself, not what it holds: a field that focuses as it appears
+ * (autoFocus) is focused before React fills its ref, so the node is read only when it is measured.
+ */
+export type FieldRef = { readonly current: unknown };
+
 /** What a text field tells the nearest scrolling area when it is focused or left. */
 export interface FieldReveal {
-  focus: (field: unknown) => void;
-  blur: (field: unknown) => void;
+  focus: (field: FieldRef) => void;
+  blur: (field: FieldRef) => void;
 }
 
 // Outside any KeyboardScroll the browser brings the field into view itself (the page's own scrolling).
 const pageReveal: FieldReveal = {
   focus: (field) => {
     if (Platform.OS !== 'web') return;
-    setTimeout(() => (field as { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null)?.scrollIntoView?.({ block: 'nearest' }), K.settleDuration);
+    setTimeout(() => (field.current as { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null)?.scrollIntoView?.({ block: 'nearest' }), K.settleDuration);
   },
   blur: () => undefined,
 };
 
 const RevealContext = createContext<FieldReveal>(pageReveal);
 
-/** For text fields: call `focus(ref)` on focus and `blur(ref)` on blur so the field stays above the keyboard. */
+/** For text fields: call `focus(ref)` on focus and `blur(ref)` on blur (the ref object) so the field stays above the keyboard. */
 export function useFieldReveal(): FieldReveal {
   return useContext(RevealContext);
 }
@@ -202,7 +208,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(ref, () => scroll.current as ComponentRef<typeof ScrollView>);
   const y = useRef(0);
-  const field = useRef<unknown>(null);
+  const field = useRef<FieldRef | null>(null);
   const reduced = useReducedMotion();
   const top = useKeyboardTop();
   const [room, setRoom] = useState(0);
@@ -213,7 +219,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   };
   const run = useCallback(async () => {
     const f = field.current;
-    const [area, box] = await Promise.all([measure(scroll.current), f ? measure(f) : Promise.resolve(null)]);
+    const [area, box] = await Promise.all([measure(scroll.current), f ? measure(f.current) : Promise.resolve(null)]);
     if (!area) return;
     // Room at the end for an area that reaches under the keyboard (one that the layout could not make shorter).
     const under = keyboardOverlap(area.y + area.height, top);

@@ -79,8 +79,8 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
           maxLength={USERNAME_MAX}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           ref={box}
-          onFocus={() => { setFocused(true); reveal.focus(box.current); }}
-          onBlur={() => { setFocused(false); reveal.blur(box.current); }}
+          onFocus={() => { setFocused(true); reveal.focus(box); }}
+          onBlur={() => { setFocused(false); reveal.blur(box); }}
           {...({ dir: 'ltr' } as object)}
           style={{ flex: 1, minWidth: 0, paddingVertical: space.sm, color: colors.text.primary, fontFamily: fontFamilyFor(t.fontWeight), fontSize: t.fontSize, writingDirection: 'ltr', textAlign: 'left', ...({ outlineStyle: 'none' } as object) }}
         />

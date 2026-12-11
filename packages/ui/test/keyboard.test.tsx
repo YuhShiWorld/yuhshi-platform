@@ -124,6 +124,22 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(panel.scrollTop).toBe(548 + G - 300));
   });
 
+  it('a field that focuses as it appears (a drop-down\'s search box) is brought into view too', async () => {
+    // React focuses an autoFocus field before it fills the field's ref, so the area must read the ref when it measures.
+    rects.drop = { top: 0, height: 300 };
+    rects.find = { top: 500, height: 48 };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardScroll testID="drop">
+          <View style={{ height: 500 }} />
+          <TextField label="Search languages" autoFocus testID="find" />
+        </KeyboardScroll>
+      </ThemeProvider>,
+    );
+    expect(document.activeElement).toBe(screen.getByTestId('find'));
+    await waitFor(() => expect(screen.getByTestId('drop').scrollTop).toBe(548 + G - 300));
+  });
+
   it('brings the field back when the words above it wrap onto more lines while it is focused (a narrower screen)', async () => {
     rects.narrow = { top: 0, height: 300 };
     rects.lang = { top: 500, height: 48 };
@@ -226,7 +242,7 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('text is typed only in TextField and HandleField, and both keep themselves in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/TextField.tsx']);
-    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box\.current\)[\s\S]*reveal\.blur\(box\.current\)/);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box\)[\s\S]*reveal\.blur\(box\)/);
   });
 
   it('web pages make room for the keyboard and keep a gap round the field being typed in', () => {
