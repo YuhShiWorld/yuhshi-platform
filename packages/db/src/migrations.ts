@@ -1020,6 +1020,36 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE reports ADD COLUMN from_id text;
     `,
   },
+  {
+    id: '039_comment_reactions',
+    sql: `
+      -- Private reactions on comments (owner, 2026-12-11; L23): only the comment's writer sees totals, from 5, never who.
+      CREATE TABLE comment_reactions (
+        comment_id text NOT NULL REFERENCES video_comments(id) ON DELETE CASCADE,
+        user_id    text NOT NULL REFERENCES users(id),
+        kind       text NOT NULL,
+        at         timestamptz NOT NULL,
+        PRIMARY KEY (comment_id, user_id)
+      );
+    `,
+  },
+  {
+    id: '040_comment_media',
+    sql: `
+      -- Photos, voice notes and short videos in comments (owner, 2026-12-11): checked like YuhShi turn media, kept as
+      -- long as the comment and deleted with it or with the video. Never under the 90-day exchange rule (that rule
+      -- covers exchange media only). One attachment, or one YuhShi sticker, per comment.
+      ALTER TABLE media_items ALTER COLUMN exchange_id DROP NOT NULL;
+      ALTER TABLE media_items ADD COLUMN video_id text;
+      ALTER TABLE media_items ADD COLUMN comment_id text;
+      ALTER TABLE profile_photos ADD COLUMN video_id text;
+      ALTER TABLE profile_photos ADD COLUMN comment_id text;
+      ALTER TABLE video_comments ADD COLUMN attachment_kind text;
+      ALTER TABLE video_comments ADD COLUMN attachment_id text;
+      CREATE INDEX media_items_comment ON media_items (video_id, comment_id) WHERE video_id IS NOT NULL;
+      CREATE INDEX profile_photos_comment ON profile_photos (video_id, comment_id) WHERE video_id IS NOT NULL;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

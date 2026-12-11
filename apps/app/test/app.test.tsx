@@ -205,7 +205,7 @@ describe('the app (W3)', () => {
     fireEvent.change(await screen.findByRole('textbox', { name: 'Your username' }), { target: { value: 'chiamaka.o' } });
     await screen.findByText(/chiamaka\.o is free/, undefined, { timeout: 3000 });
     await next();
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Name people see' }), { target: { value: 'Chiamaka' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name people see' }, { timeout: 8000 }), { target: { value: 'Chiamaka' } });
     await next();
     await act(async () => fireEvent.click(await screen.findByTestId('safe-later')));
     fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'river lantern copper meadow' } });

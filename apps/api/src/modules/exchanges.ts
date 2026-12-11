@@ -15,6 +15,8 @@ import { sizeFor } from '@yuhshi/scan';
 import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 import type { OpResult } from './sync';
 import { audioLoudness, intake, videoType } from '../video';
+import { storeAudioFile } from './audio-files';
+import { media } from '@yuhshi/registers/media';
 import { playbackGainDb } from '@yuhshi/loudness';
 
 /**
@@ -215,7 +217,8 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (photo && !(await tx.query("SELECT 1 FROM profile_photos WHERE id = $1 AND user_id = $2 AND exchange_id = $3 AND status IN ('checking', 'held', 'shown')", [photo, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This photo can't be used. Choose another one.") };
     }
-    if (voice && !(await tx.query('SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND deleted_at IS NULL', [voice, userId, x.id])).length) {
+    // The sound slot carries a voice note or a sound file (registers/media.v1.json).
+    if (voice && !(await tx.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND kind IN ('voice', 'audio') AND deleted_at IS NULL", [voice, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This voice note can't be used. Record it again.") };
     }
     // A video must be this person's own, for this exchange, and not refused; the other person sees it once shown.
@@ -413,9 +416,9 @@ export function exchangesModule(ctx: AppContext) {
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
         const turns = blocked
           ? []
-          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; edits: number; opened_at: string | Date | null; removed_at: string | Date | null; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean; video_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null }>(
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; edits: number; opened_at: string | Date | null; removed_at: string | Date | null; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean; video_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_kind: string | null; voice_seconds: number | null }>(
               `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.edits, t.opened_at, t.removed_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
-                      t.video_id, v.status AS video_status, v.seconds, v.width, v.height, t.signed, v.loudness AS video_loudness, a.loudness AS voice_loudness
+                      t.video_id, v.status AS video_status, v.seconds, v.width, v.height, t.signed, v.loudness AS video_loudness, a.loudness AS voice_loudness, a.kind AS voice_kind, a.seconds AS voice_seconds
                  FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id LEFT JOIN media_items v ON v.id = t.video_id LEFT JOIN media_items a ON a.id = t.media_id
                 WHERE t.exchange_id = $1 ORDER BY t.created_at`,
               [x.id],
@@ -463,7 +466,7 @@ export function exchangesModule(ctx: AppContext) {
             at: iso(t.created_at),
             // The other person sees a photo only once YuhShi's scan has shown it; held or refused stays "checking" for them.
             photo: t.photo_id ? { id: t.photo_id, status: t.photo_status === 'shown' ? 'shown' : t.user_id === userId ? (t.photo_status === 'refused' ? 'refused' : 'checking') : 'checking' } : null,
-            voice: t.media_id ? { id: t.media_id, loudness: loudnessView(t.voice_loudness) } : null,
+            voice: t.media_id ? { id: t.media_id, loudness: loudnessView(t.voice_loudness), ...(t.voice_kind === 'audio' ? { file: true, seconds: t.voice_seconds != null ? Math.round(t.voice_seconds) : null } : {}) } : null,
             // A video, like a photo, reaches the other person only once YuhShi's scan of its frames has shown it.
             video: t.video_id
               ? { id: t.video_id, status: t.video_status === 'shown' ? 'shown' : t.user_id === userId ? (t.video_status === 'refused' ? 'refused' : 'checking') : 'checking', seconds: t.seconds === null ? null : Math.round(t.seconds), aspect: t.width && t.height ? Math.round((t.width / t.height) * 1000) / 1000 : null, signed: t.signed, loudness: loudnessView(t.video_loudness) }
@@ -627,6 +630,18 @@ export function exchangesModule(ctx: AppContext) {
     // Video turns (L27): sent as the file itself, read and cleaned on the server, checked frame by frame before
     // the other person sees it. One upload a person may wait at a time per exchange.
     app.addContentTypeParser(['application/octet-stream', 'video/mp4', 'video/webm'], { parseAs: 'buffer', bodyLimit: VIDEO.maxBytes + 1024 }, (_req, body, done) => done(null, body));
+    // A sound file chosen on the phone or computer (owner, 2026-12-11; registers/media.v1.json audioFile): sent as the
+    // file itself, made clean and small here, and used in a turn's sound slot like a voice note.
+    app.post<{ Params: { id: string }; Body: Buffer }>('/v1/exchanges/:id/audio', { bodyLimit: media.kinds.audioFile.pickedMaxBytes + 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const x = await participant(userId, req.params.id, true);
+      if (!x) return fail(reply, 'notFound', "This YuhShi isn't available.");
+      if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding sound is paused while a person reviews your account.');
+      const r = await storeAudioFile(ctx, req.body, userId, { exchangeId: x.id, participants: [x.asker_id, x.partner_id].filter((p): p is string => !!p), key: (id) => `media/${x.id}/${id}` });
+      if (!r.ok) return fail(reply, 'invalid', r.message, { field: 'data' });
+      return reply.status(201).send({ ok: true, id: r.id, seconds: r.seconds });
+    });
     app.post<{ Params: { id: string }; Body: Buffer }>('/v1/exchanges/:id/video', { bodyLimit: VIDEO.maxBytes + 1024 }, async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;

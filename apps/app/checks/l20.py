@@ -213,7 +213,7 @@ class FakeApi:
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'commentCount': 1240 if i == 'V1' else 3, 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
@@ -229,6 +229,10 @@ class FakeApi:
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
+        if path.startswith('/v1/videos/') and path.endswith('/mentions'):
+            # @names that will reach someone light up in the docked bar (owner, 2026-12-11).
+            asked = json.loads(route.request.post_data or '{}').get('names', [])
+            return body(200, {'ok': True, 'names': [n for n in asked if n in ('kofi.b', 'ana.souza')]})
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
             return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'links': {'kofi.b': 'kofi.b'}, 'comments': [
                 {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'mine': False, 'edited': True},
@@ -237,6 +241,11 @@ class FakeApi:
                 {'id': 'cmt_3', 'words': '@kofi.b we call it kanzo, and yes, we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:20:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': 'cmt_1', 'replyTo': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}},
                 {'id': 'cmt_4', 'words': '', 'status': 'removed', 'at': '2026-12-02T09:30:00.000Z', 'person': None, 'mine': False, 'parentId': None, 'replyTo': None},
                 {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
+                # Private reactions on comments (owner, 2026-12-11; L23): the writer sees a total and kinds from 5, never who.
+                {'id': 'cmt_6', 'words': 'We add a little palm oil at the end.', 'status': 'shown', 'at': '2026-12-02T09:50:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True, 'editSeconds': 0, 'editsLeft': 0, 'reactions': {'total': 6, 'kinds': {'thank-you': 3, 'learned-something': 2, 'want-to-try': 1}}},
+                # A sticker and a video still being checked (owner, 2026-12-11): others see "on its way", never the video.
+                {'id': 'cmt_7', 'words': '', 'status': 'shown', 'at': '2026-12-02T10:00:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'sticker', 'id': 'thank-you'}},
+                {'id': 'cmt_8', 'words': 'This is how we do it at home', 'status': 'shown', 'at': '2026-12-02T10:05:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'video', 'id': 'med_c1', 'status': 'checking', 'mine': False, 'seconds': 12}},
             ]})
         if path.startswith('/v1/videos/') and path.endswith('/taking-part'):
             # Report from a video (owner, 2026-12-11): its creator and the people with comments showing take part.
@@ -500,6 +509,14 @@ STATES = [
     ('discover-mention', '/discover', True, 'mention-person'),
     ('discover-reply', '/discover', True, 'thread-reply'),
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
+    ('discover-comment-typing', '/discover', True, 'comment-typing'),
+    ('discover-comment-time', '/discover', True, 'comment-time'),
+    ('discover-comment-react', '/discover', True, 'comment-react'),
+    ('discover-comment-react-more', '/discover', True, 'comment-react-more'),
+    ('discover-comment-attach', '/discover', True, 'comment-attach'),
+    ('discover-comment-stickers', '/discover', True, 'comment-stickers'),
+    ('discover-comment-emoji', '/discover', True, 'comment-emoji'),
+    ('discover-comment-sticker-shown', '/discover', True, 'comment-sticker-shown'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     # The reaction seal (owner, 2026-12-10, option A): caught while it shows, in the lower third.
@@ -764,6 +781,21 @@ CHECK = r"""
   return [...new Set(problems)].slice(0, 10);
 }
 """
+
+
+SHEET_STATE = """(v) => {
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const box = q(`comment-words-${v}`);
+  const field = box && (box.matches('input,textarea') ? box : box.querySelector('input,textarea'));
+  const send = q(`comment-send-${v}`);
+  const sheet = q('sheet-talk');
+  const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
+  return JSON.stringify({
+    words: field ? field.value : null, active: document.activeElement && (document.activeElement.getAttribute('data-testid') || document.activeElement.tagName),
+    sendDisabled: send ? send.getAttribute('aria-disabled') : null, tabBar: !!q('tab-bar'), sheet: r(sheet), list: r(q(`comments-${v}`)), view: window.innerHeight,
+    text: sheet ? sheet.innerText.replace(/\\s+/g, ' ').slice(0, 400) : null,
+  });
+}"""
 
 
 def run():
@@ -1333,6 +1365,12 @@ def run():
                 if setup == 'comment-undo':
                     page.get_by_test_id('comment-words-vid_V1').fill('Jollof or waakye tonight?')
                     page.get_by_test_id('comment-send-vid_V1').click()
+                    try:
+                        page.get_by_test_id('comment-undo-vid_V1-undo').wait_for(timeout=8000)
+                    except Exception:
+                        # Say what the screen held when Undo never came, so the log alone shows why.
+                        print(f'comment-undo at {width}px: ' + page.evaluate(SHEET_STATE, 'vid_V1'), flush=True)
+                        raise
                     page.get_by_test_id('comment-undo-vid_V1-undo').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
                 if setup == 'mine-caption-keys':
@@ -1345,6 +1383,43 @@ def run():
                     page.get_by_test_id('mine-captions-vid_M2').click()
                     page.get_by_test_id('caption-line-0').wait_for()
                     page.get_by_test_id('caption-line-0').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'comment-typing':
+                    # The docked bar while typing: the label moves above the words, a known @name lights up.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-cmt_1').wait_for()
+                    page.get_by_test_id('comment-words-vid_V1').fill('@kofi.b and @nobody.here, this is how my aunt does it too')
+                    page.wait_for_timeout(900)
+                if setup in ('comment-react', 'comment-react-more'):
+                    # The React drop-down on someone else's comment: five quick picks, More reactions, private.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('react-cmt_1').click()
+                    page.get_by_test_id('react-panel-cmt_1').wait_for()
+                    if setup == 'comment-react-more':
+                        page.get_by_test_id('react-panel-cmt_1-more').click()
+                    page.get_by_test_id('react-panel-cmt_1').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup in ('comment-attach', 'comment-stickers', 'comment-emoji'):
+                    # The bar's tools: Add (photo, video, voice note, sticker), YuhShi's stickers and the full emoji picker, each a panel in the keyboard's place under the bar.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-cmt_1').wait_for()
+                    page.get_by_test_id('comment-emoji-vid_V1' if setup == 'comment-emoji' else 'comment-attach-vid_V1').click()
+                    if setup == 'comment-stickers':
+                        page.get_by_test_id('comment-add-sticker-vid_V1').click()
+                        page.get_by_test_id('comment-stickers-vid_V1-thank-you').click()
+                        page.get_by_test_id('comment-attach-vid_V1').click()
+                        page.get_by_test_id('comment-add-sticker-vid_V1').click()
+                    if setup == 'comment-emoji':
+                        # The emoji list loads the first time the picker opens.
+                        page.get_by_test_id('comment-emojis-vid_V1-grid').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'comment-sticker-shown':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-sticker-thank-you').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'comment-time':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-time-cmt_1').click()
                     page.wait_for_timeout(300)
                 if setup == 'video-comments':
                     page.get_by_test_id('video-comments').click()
@@ -1636,7 +1711,7 @@ def run():
                 if setup in ('turn-attach', 'turn-cards', 'turn-card-chosen'):
                     page.get_by_test_id('composer-xch_2').scroll_into_view_if_needed()
                     page.get_by_test_id('cards-xch_2' if setup != 'turn-attach' else 'attach-xch_2').click()
-                    page.get_by_test_id('cards-sheet-xch_2' if setup != 'turn-attach' else 'attach-sheet-xch_2').wait_for()
+                    page.get_by_test_id('cards-panel-xch_2' if setup != 'turn-attach' else 'attach-panel-xch_2').wait_for()
                     page.wait_for_timeout(500)
                 if setup == 'turn-card-chosen':
                     page.get_by_test_id('card-what-does-that-mean').click()
@@ -1644,7 +1719,8 @@ def run():
                     page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
                 if setup == 'turn-empty':
-                    page.get_by_test_id('turn-send-xch_2').click()
+                    # The docked bar (rule 24): with nothing written or added, Send stays dimmed, so no empty turn can go.
+                    page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(200)
                 if setup == 'jump-dark':
                     page.keyboard.press('Control+k')

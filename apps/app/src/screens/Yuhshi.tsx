@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countryPack, exchanges, type ExchangeLength } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, IconButton, Row, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
-import { AppSheet } from '../components/AppSheet';
+import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField, useInputKind } from '@yuhshi/ui';
+import { EmojiPicker } from '../components/EmojiPicker';
 import { ReportSheet } from '../components/Report';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -15,7 +15,7 @@ import { SafeReminder } from '../components/SafeReminder';
 import type { Level } from '../even-volume';
 import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
-import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from '../components/TurnMedia';
+import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
 
 /**
@@ -23,7 +23,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null; file?: boolean; seconds?: number | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -378,7 +378,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 testID={`save-ok-${x.id}-${t.step}`}
               />
             ) : null}
-            {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} loudness={t.voice.loudness ?? null} /> : null}
+            {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} file={t.voice.file} seconds={t.voice.seconds ?? null} loudness={t.voice.loudness ?? null} /> : null}
             {t.video ? (
               <TurnVideo
                 exchangeId={x.id}
@@ -470,9 +470,10 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 }
 
 /**
- * Writing a turn (owner 2026-12-03): the words, then one row with Attach, Cards and Send, so Send is always in view.
- * Photo, voice note and video are in the Attach sheet; the 12 cards in the Cards sheet. What was added shows as a
- * chip with a way to take it off.
+ * Writing a turn (owner 2026-12-03; the docked bar, owner 2026-12-11, rule 24): the same `Composer` as comments, with
+ * "Your turn as Ama" in the empty box, Attach, Cards and Emoji at its start and Send at its end, so Send is always in view and
+ * the bar keeps itself above the keyboard. Photo, voice note and video are in the Attach sheet; the 12 cards in the
+ * Cards sheet. What was added shows as a chip with a way to take it off.
  */
 function TurnComposer(p: {
   x: ExchangeView;
@@ -497,85 +498,136 @@ function TurnComposer(p: {
 }) {
   const { w, snap } = useApp();
   const { x } = p;
-  const [sheet, setSheet] = useState<'attach' | 'cards' | null>(null);
+  // Attach, cards and emoji open as panels in the keyboard's place, the same as the comment bar (rule 24; owner,
+  // 2026-12-11: a way back to typing, "well organised", on every kind of device).
+  const [sheet, setSheet] = useState<'attach' | 'cards' | 'emoji' | null>(null);
+  const touch = !useInputKind().buttons;
+  const words = useRef<{ focus: () => void } | null>(null);
   const photoStart: StartRef = useRef(null);
   const voiceStart: StartRef = useRef(null);
+  const soundStart: StartRef = useRef(null);
   const videoStart: StartRef = useRef(null);
+  const [voiceIsFile, setVoiceIsFile] = useState(false);
   const offline = snap.connection === 'offline';
-  // Send stays on the same line as Attach and Cards: where the labels would push it to a second line
-  // (small phones, large text), Attach and Cards become icons that still say what they do.
-  const { fontScale } = useWindowDimensions();
-  const [rowWidth, setRowWidth] = useState(0);
-  const iconsOnly = rowWidth > 0 && rowWidth < 300 * Math.min(Math.max(fontScale, 1), 2);
-  // Close the sheet first, then start: the photo and video editors open over the whole app.
+  const me = snap.me?.displayName ?? snap.me?.username ?? null;
+  // Close the panel first, then start: the photo and video editors open over the whole app.
   const begin = (r: StartRef) => {
     setSheet(null);
     setTimeout(() => r.current?.(), 0);
   };
+  const closePanel = useCallback(() => setSheet(null), []);
+  const toggle = (s: 'attach' | 'cards' | 'emoji') => {
+    if (sheet !== s) return setSheet(s);
+    setSheet(null);
+    if (touch) words.current?.focus();
+  };
+  const tool = (s: 'attach' | 'cards' | 'emoji', icon: 'add' | 'text' | 'emoji', label: string, testID: string, disabled = false) => (
+    <IconButton
+      icon={sheet === s && touch ? 'keyboard' : icon}
+      accessibilityLabel={sheet === s && touch ? w.t('composer.backToTyping') : label}
+      selected={sheet === s && !touch}
+      disabled={disabled}
+      onPress={() => toggle(s)}
+      testID={testID}
+    />
+  );
   const chips: { key: string; label: string; clear: () => void }[] = [
     ...(p.photo ? [{ key: 'photo', label: w.t('turn.chip.photo'), clear: () => p.setPhoto(null) }] : []),
-    ...(p.voice ? [{ key: 'voice', label: w.t('turn.chip.voice'), clear: () => p.setVoice(null) }] : []),
+    ...(p.voice ? [{ key: 'voice', label: w.t(voiceIsFile ? 'comments.sound' : 'turn.chip.voice'), clear: () => p.setVoice(null) }] : []),
     ...(p.video ? [{ key: 'video', label: w.t('turn.chip.video'), clear: () => p.setVideo(null) }] : []),
     ...(p.card ? [{ key: 'card', label: `“${w.t(`yuhshi.card.${p.card}` as WordKey)}”`, clear: () => p.setCard(null) }] : []),
   ];
   return (
     <View style={{ gap: space.md }} testID={`composer-${x.id}`}>
       <Text variant="body.primary">{p.next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
-      <TextField label={w.t('yuhshi.words')} hint={w.t('yuhshi.wordsHintShort', { n: exchanges.turns.textMaxChars })} error={p.problem ?? undefined} value={p.words} onChangeText={p.setWords} multiline maxLength={exchanges.turns.textMaxChars} testID={`turn-words-${x.id}`} />
       {/* The media tools run here without buttons of their own: their notes and the voice note's Stop show in the turn. */}
       <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} start={photoStart} />
-      <VoiceButton exchangeId={x.id} onAdded={p.setVoice} start={voiceStart} />
+      <VoiceButton
+        exchangeId={x.id}
+        onAdded={(id, _s, kind) => {
+          p.setVoice(id);
+          setVoiceIsFile(kind === 'audio');
+        }}
+        start={voiceStart}
+      />
+      <SoundFileButton
+        exchangeId={x.id}
+        onAdded={(id) => {
+          p.setVoice(id);
+          setVoiceIsFile(true);
+        }}
+        start={soundStart}
+      />
       <VideoButton exchangeId={x.id} onAdded={(v) => p.setVideo(v.id)} start={videoStart} />
-      {chips.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID={`turn-chips-${x.id}`}>
-          {chips.map((c) => (
-            <Button key={c.key} size="sm" variant="secondary" icon="close" label={c.label} accessibilityLabel={w.t('turn.chip.remove', { item: c.label })} onPress={c.clear} testID={`chip-${c.key}-${x.id}`} />
-          ))}
-        </View>
-      ) : null}
       {p.video ? <Check flush label={w.t('turn.markSigned')} checked={p.signed} onChange={p.setSigned} testID={`signed-new-${x.id}`} /> : null}
       {p.photo || p.video ? <Check flush label={w.t(p.video && !p.photo ? 'save.letThemVideo' : 'save.letThem', { name: p.who })} checked={p.saveOk} onChange={p.setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
-        {iconsOnly ? (
+      <Composer
+        ref={words as never}
+        label={me ? w.t('turns.writeAs', { name: me }) : w.t('yuhshi.words')}
+        hint={w.t('yuhshi.wordsHintShort', { n: exchanges.turns.textMaxChars })}
+        value={p.words}
+        onChangeText={p.setWords}
+        onSend={p.onSend}
+        sendLabel={w.t('yuhshi.send')}
+        maxLength={exchanges.turns.textMaxChars}
+        // A turn can be a photo, a voice note, a video or a card with no words.
+        canSend={!!(p.words.trim() || p.card || p.photo || p.voice || p.video)}
+        note={p.problem}
+        tools={
           <>
-            <IconButton icon="add" accessibilityLabel={w.t('turn.attach')} disabled={offline} onPress={() => setSheet('attach')} testID={`attach-${x.id}`} />
-            <IconButton icon="text" accessibilityLabel={w.t('turn.cardsButton')} onPress={() => setSheet('cards')} testID={`cards-${x.id}`} />
+            {tool('attach', 'add', w.t('turn.attach'), `attach-${x.id}`, offline && sheet !== 'attach')}
+            {tool('cards', 'text', w.t('turn.cardsButton'), `cards-${x.id}`)}
+            {tool('emoji', 'emoji', w.t('comments.emoji'), `emoji-${x.id}`)}
           </>
-        ) : (
-          <>
-            <Button size="sm" variant="secondary" icon="add" label={w.t('turn.attach')} disabled={offline} onPress={() => setSheet('attach')} testID={`attach-${x.id}`} />
-            <Button size="sm" variant="secondary" icon="text" label={w.t('turn.cardsButton')} onPress={() => setSheet('cards')} testID={`cards-${x.id}`} />
-          </>
-        )}
-        <View style={{ flexGrow: 1, alignItems: 'flex-end' }}>
-          <Button label={w.t('yuhshi.send')} onPress={p.onSend} testID={`turn-send-${x.id}`} />
-        </View>
-      </View>
-      <AppSheet open={sheet === 'attach'} title={w.t('turn.attachTitle')} onClose={() => setSheet(null)} testID={`attach-sheet-${x.id}`}>
-        <Text variant="meta.footnote" tone="secondary">{w.t('turn.attachHint')}</Text>
-        <Row icon="photo" title={w.t('turn.addPhoto')} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
-        <Row icon="audio" title={w.t('turn.recordVoice')} onPress={() => begin(voiceStart)} testID={`voice-${x.id}`} />
-        <Row icon="video" title={w.t('turn.addVideo')} onPress={() => begin(videoStart)} testID={`video-${x.id}`} />
-      </AppSheet>
-      <AppSheet open={sheet === 'cards'} title={w.t('yuhshi.cards')} onClose={() => setSheet(null)} testID={`cards-sheet-${x.id}`}>
-        <Text variant="meta.footnote" tone="secondary">{w.t('turn.cardsHint')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">
-          {exchanges.cards.map((c) => (
-            <Button
-              key={c}
-              size="sm"
-              variant={p.card === c ? 'primary' : 'secondary'}
-              selected={p.card === c}
-              label={w.t(`yuhshi.card.${c}` as WordKey)}
-              onPress={() => {
-                p.setCard(p.card === c ? null : c);
-                setSheet(null);
-              }}
-              testID={`card-${c}`}
-            />
-          ))}
-        </View>
-      </AppSheet>
+        }
+        attached={
+          chips.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID={`turn-chips-${x.id}`}>
+              {chips.map((c) => (
+                <Button key={c.key} size="sm" variant="secondary" icon="close" label={c.label} accessibilityLabel={w.t('turn.chip.remove', { item: c.label })} onPress={c.clear} testID={`chip-${c.key}-${x.id}`} />
+              ))}
+            </View>
+          ) : null
+        }
+        panel={
+          sheet === 'attach' ? (
+            <View style={{ gap: space.xs }} testID={`attach-panel-${x.id}`}>
+              <Text variant="meta.footnote" tone="secondary">{w.t('turn.attachHint')}</Text>
+              <Row icon="photo" title={w.t('turn.addPhoto')} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
+              <Row icon="audio" title={w.t('turn.recordVoice')} onPress={() => begin(voiceStart)} testID={`voice-${x.id}`} />
+              <Row icon="audio-postcard" title={w.t('turn.addSound')} onPress={() => begin(soundStart)} testID={`sound-${x.id}`} />
+              <Row icon="video" title={w.t('turn.addVideo')} onPress={() => begin(videoStart)} testID={`video-${x.id}`} />
+            </View>
+          ) : sheet === 'emoji' ? (
+            <EmojiPicker fill onPick={(e) => p.setWords(p.words + e)} testID={`turn-emojis-${x.id}`} />
+          ) : sheet === 'cards' ? (
+            <View style={{ gap: space.sm }} testID={`cards-panel-${x.id}`}>
+              <Text variant="meta.footnote" tone="secondary">{w.t('turn.cardsHint')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">
+                {exchanges.cards.map((c) => (
+                  <Button
+                    key={c}
+                    size="sm"
+                    variant={p.card === c ? 'primary' : 'secondary'}
+                    selected={p.card === c}
+                    label={w.t(`yuhshi.card.${c}` as WordKey)}
+                    onPress={() => {
+                      p.setCard(p.card === c ? null : c);
+                      setSheet(null);
+                    }}
+                    testID={`card-${c}`}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null
+        }
+        onPanelClose={closePanel}
+        panelCloseLabel={w.t('composer.backToTyping')}
+        panelTestID={`turn-panel-${x.id}`}
+        testID={`turn-words-${x.id}`}
+        sendTestID={`turn-send-${x.id}`}
+      />
     </View>
   );
 }
