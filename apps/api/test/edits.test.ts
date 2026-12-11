@@ -5,6 +5,7 @@ import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { MemoryFileStore } from '@yuhshi/providers';
+import { encodeJpeg } from '@yuhshi/scan';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildServer } from '../src/server';
@@ -302,6 +303,100 @@ describe('editing and change rules', () => {
     // Removing the comment takes its reactions with it.
     await app.inject({ method: 'POST', url: `/v1/videos/${id}/comments/${said}`, headers: auth(ana.sessionToken), payload: { action: 'remove' } });
     expect((await db.query('SELECT 1 FROM comment_reactions WHERE comment_id = $1', [said])).length).toBe(0);
+  });
+
+  it('lets a comment carry one photo, voice note, short video or YuhShi sticker, checked like turn media and kept with the comment (owner, 2026-12-11)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    const comments = async (token: string) => (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(token) })).json().comments as Array<Record<string, any>>;
+    const one = async (token: string, cid: string) => (await comments(token)).find((c) => c.id === cid)!;
+    const up = (token: string, kind: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/v1/videos/${id}/comment-media/${kind}`, headers: auth(token), payload });
+    const open = (token: string, kind: string, mid: string) => app.inject({ url: `/v1/videos/${id}/comment-media/${kind}/${mid}`, headers: auth(token) });
+    const photo = async (w = 640, h = 480) => {
+      const data = new Uint8Array(w * h * 4);
+      for (let i = 0; i < data.length; i += 4) [data[i], data[i + 1], data[i + 2], data[i + 3]] = [(i / 4) % 255, 90, 160, 255];
+      return Buffer.from(await encodeJpeg({ data, width: w, height: h })).toString('base64');
+    };
+
+    // A photo is rebuilt and scanned before it is used; until it is in a comment only its writer can open it.
+    const p = (await up(ana.sessionToken, 'photos', { data: await photo() })).json();
+    expect(p).toMatchObject({ ok: true, status: 'shown' });
+    expect((await open(ana.sessionToken, 'photos', p.id)).statusCode).toBe(200);
+    expect((await open(kofi.sessionToken, 'photos', p.id)).statusCode).toBe(404);
+    // A sticker from YuhShi's own set, or a photo, with no words; never a sticker that isn't in the set.
+    const stuck = newId('comment');
+    expect(await op(ana.sessionToken, 'video.commented', stuck, { video: id, words: '', attachment: { kind: 'sticker', id: 'thank-you' } })).toMatchObject({ state: 'delivered' });
+    expect(await op(ana.sessionToken, 'video.commented', newId('comment'), { video: id, words: '', attachment: { kind: 'sticker', id: 'dislike' } })).toMatchObject({ state: 'failed', code: 'invalid' });
+    expect(await op(ana.sessionToken, 'video.commented', newId('comment'), { video: id, words: '' })).toMatchObject({ state: 'failed', code: 'invalid' });
+    // Someone else's photo can't be used; your own only once.
+    expect(await op(kofi.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'Mine', attachment: { kind: 'photo', id: p.id } })).toMatchObject({ state: 'failed', code: 'invalid' });
+    const pictured = newId('comment');
+    expect(await op(ana.sessionToken, 'video.commented', pictured, { video: id, words: 'From the market', attachment: { kind: 'photo', id: p.id } })).toMatchObject({ state: 'delivered' });
+    expect(await op(ana.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'Again', attachment: { kind: 'photo', id: p.id } })).toMatchObject({ state: 'failed', code: 'invalid' });
+    // Everyone who can read the comment sees it.
+    expect((await one(kofi.sessionToken, stuck)).attachment).toEqual({ kind: 'sticker', id: 'thank-you' });
+    expect((await one(kofi.sessionToken, pictured)).attachment).toEqual({ kind: 'photo', id: p.id, status: 'shown', mine: false });
+    expect((await open(kofi.sessionToken, 'photos', p.id)).statusCode).toBe(200);
+
+    // A photo the scan holds stays "checking" for others and can't be opened.
+    images.set(['child']);
+    const held = (await up(ana.sessionToken, 'photos', { data: await photo(800, 600) })).json();
+    images.set([]);
+    expect(held.status).toBe('held');
+    const waiting = newId('comment');
+    await op(ana.sessionToken, 'video.commented', waiting, { video: id, words: '', attachment: { kind: 'photo', id: held.id } });
+    expect((await one(kofi.sessionToken, waiting)).attachment).toMatchObject({ kind: 'photo', status: 'checking' });
+    expect((await open(kofi.sessionToken, 'photos', held.id)).statusCode).toBe(404);
+
+    // A voice note, read from its bytes.
+    expect((await up(ana.sessionToken, 'voice', { data: Buffer.from('not audio at all').toString('base64') })).json()).toMatchObject({ ok: false, code: 'invalid' });
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(4000, 7)]).toString('base64');
+    const voice = (await up(ana.sessionToken, 'voice', { data: webm })).json();
+    const spoken = newId('comment');
+    expect(await op(ana.sessionToken, 'video.commented', spoken, { video: id, words: '', attachment: { kind: 'voice', id: voice.id } })).toMatchObject({ state: 'delivered' });
+    expect((await open(kofi.sessionToken, 'voice', voice.id)).statusCode).toBe(200);
+
+    // A short video: a clean copy, checked frame by frame before others see it.
+    const clip = (await app.inject({ method: 'POST', url: `/v1/videos/${id}/comment-media/video`, headers: { ...auth(ana.sessionToken), 'content-type': 'video/mp4' }, payload: fixture('portrait.mp4') })).json();
+    expect(clip).toMatchObject({ ok: true, status: 'checking', seconds: 3 });
+    const filmed = newId('comment');
+    await op(ana.sessionToken, 'video.commented', filmed, { video: id, words: 'Look', attachment: { kind: 'video', id: clip.id } });
+    expect((await one(kofi.sessionToken, filmed)).attachment).toMatchObject({ kind: 'video', status: 'checking', seconds: 3 });
+    expect((await one(ana.sessionToken, filmed)).attachment).toMatchObject({ kind: 'video', status: 'checking', mine: true });
+    expect((await open(kofi.sessionToken, 'video', clip.id)).statusCode).toBe(404);
+    expect((await open(ana.sessionToken, 'video', clip.id)).statusCode).toBe(200);
+    await app.jobs.checkVideos();
+    expect((await one(kofi.sessionToken, filmed)).attachment.status).toBe('shown');
+    expect((await open(kofi.sessionToken, 'video', clip.id)).statusCode).toBe(200);
+
+    // Never across a block.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [kofi.userId, ana.userId, clock.toISOString()]);
+    expect((await open(kofi.sessionToken, 'photos', p.id)).statusCode).toBe(404);
+    await db.query('DELETE FROM blocks');
+
+    // Kept as long as the comment: removing it deletes the photo and its files.
+    const key = (await db.query<{ file_key: string }>('SELECT file_key FROM profile_photos WHERE id = $1', [p.id]))[0]!.file_key;
+    await app.inject({ method: 'POST', url: `/v1/videos/${id}/comments/${pictured}`, headers: auth(ana.sessionToken), payload: { action: 'remove' } });
+    expect((await db.query('SELECT 1 FROM profile_photos WHERE id = $1', [p.id])).length).toBe(0);
+    expect([...files.keys()].some((k) => k.startsWith(key))).toBe(false);
+    // Not under the 90-day exchange rule.
+    const was = clock;
+    later(100 * 24 * 60);
+    await app.jobs.expireMedia();
+    clock = was;
+    expect((await db.query('SELECT 1 FROM media_items WHERE id = $1 AND deleted_at IS NULL', [voice.id])).length).toBe(1);
+    // Sent but never used: cleared after a day.
+    const unsent = (await up(ana.sessionToken, 'photos', { data: await photo() })).json();
+    later(25 * 60);
+    await app.jobs.checkVideoPosts();
+    expect((await db.query('SELECT 1 FROM profile_photos WHERE id = $1', [unsent.id])).length).toBe(0);
+    // Deleting the video deletes every comment's media.
+    expect(await op(ama.sessionToken, 'video.deleted', id, {})).toMatchObject({ state: 'delivered' });
+    expect((await db.query('SELECT 1 FROM media_items WHERE video_id = $1', [id])).length).toBe(0);
+    expect((await db.query("SELECT 1 FROM profile_photos WHERE video_id = $1 AND status <> 'escalated'", [id])).length).toBe(0);
   });
 });
 

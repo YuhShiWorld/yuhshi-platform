@@ -63,13 +63,21 @@ export function useAuthHeaders(): Record<string, string> | undefined {
  */
 export type StartRef = { current: (() => void) | null };
 
-export function PhotoButton({ exchangeId, onAdded, start }: { exchangeId: string; onAdded: (id: string) => void; start?: StartRef }) {
+/**
+ * Where a tool sends and fetches its media: a YuhShi turn by default, or a comment's (`/v1/videos/{id}/comment-media`,
+ * owner 2026-12-11: the same checks as turn media). `quiet` leaves the "added" notes to the caller (comments show a chip).
+ */
+type Place = { base?: string; quiet?: boolean };
+const baseOf = (exchangeId: string, base?: string) => base ?? `/v1/exchanges/${exchangeId}`;
+
+export function PhotoButton({ exchangeId, onAdded, start, camera, base, quiet }: { exchangeId: string; onAdded: (id: string, status: 'shown' | 'held' | 'checking') => void; start?: StartRef; camera?: StartRef } & Place) {
   const { w, session, snap } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const offline = snap.connection === 'offline';
-  async function pick() {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  async function pick(from: 'library' | 'camera' = 'library') {
+    if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setNote(w.t('comments.cameraNeeded'));
+    const picked = from === 'camera' ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     if (picked.canceled || !picked.assets[0]) return;
     const a = picked.assets[0];
     if (Math.min(a.width, a.height) < KIND.minSidePx) return setNote(w.t('turn.photoSmall', { px: KIND.minSidePx }));
@@ -80,14 +88,15 @@ export function PhotoButton({ exchangeId, onAdded, start }: { exchangeId: string
     if (!edited) return;
     setBusy(true);
     setNote(null);
-    const r = await session.api.post<{ id: string; status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>(`/v1/exchanges/${exchangeId}/photos`, { data: edited });
+    const r = await session.api.post<{ id: string; status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>(`${baseOf(exchangeId, base)}/photos`, { data: edited });
     setBusy(false);
     if (!r.ok) return setNote(r.kind === 'offline' ? w.t('turn.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
     if (r.data.status === 'refused') return setNote(w.t(`turn.refused.${r.data.reason === 'contact-details' || r.data.reason === 'payment-details' ? r.data.reason : 'other'}` as WordKey));
-    onAdded(r.data.id);
-    setNote(r.data.status === 'shown' ? w.t('turn.photoAdded') : w.t('turn.photoChecking'));
+    onAdded(r.data.id, r.data.status);
+    if (!quiet) setNote(r.data.status === 'shown' ? w.t('turn.photoAdded') : w.t('turn.photoChecking'));
   }
   if (start) start.current = offline ? null : () => void pick();
+  if (camera) camera.current = offline ? null : () => void pick('camera');
   if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
@@ -97,7 +106,7 @@ export function PhotoButton({ exchangeId, onAdded, start }: { exchangeId: string
   );
 }
 
-export function VoiceButton({ exchangeId, onAdded, start: startRef }: { exchangeId: string; onAdded: (id: string) => void; start?: StartRef }) {
+export function VoiceButton({ exchangeId, onAdded, start: startRef, base, quiet }: { exchangeId: string; onAdded: (id: string, seconds: number) => void; start?: StartRef } & Place) {
   const { w, session, snap } = useApp();
   const recorder = useAudioRecorder(VOICE_OPTIONS);
   const state = useAudioRecorderState(recorder, 250);
@@ -120,11 +129,11 @@ export function VoiceButton({ exchangeId, onAdded, start: startRef }: { exchange
     if (!recorder.uri) return;
     setBusy(true);
     const data = await base64Of(recorder.uri);
-    const r = await session.api.post<{ id: string }>(`/v1/exchanges/${exchangeId}/voice`, { data });
+    const r = await session.api.post<{ id: string }>(`${baseOf(exchangeId, base)}/voice`, { data });
     setBusy(false);
     if (!r.ok) return setNote(r.kind === 'offline' ? w.t('turn.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
-    onAdded(r.data.id);
-    setNote(w.t('turn.voiceAdded', { seconds }));
+    onAdded(r.data.id, seconds);
+    if (!quiet) setNote(w.t('turn.voiceAdded', { seconds }));
   }
   // Long notes stop on their own at the register's limit; never a countdown.
   useEffect(() => {
@@ -181,19 +190,19 @@ export function SavePhotoButton({ uri, username, own }: { uri: string; username:
 }
 
 /** A photo in a turn: the picture once YuhShi has shown it, otherwise an honest "Checking". */
-export function TurnPhoto({ exchangeId, photo, canSave, own, username }: { exchangeId: string; photo: { id: string; status: 'shown' | 'checking' | 'refused' }; canSave?: boolean; own?: boolean; username?: string | null }) {
+export function TurnPhoto({ exchangeId, photo, canSave, own, username, base, checkingOwn }: { exchangeId: string; photo: { id: string; status: 'shown' | 'checking' | 'refused' }; canSave?: boolean; own?: boolean; username?: string | null; base?: string; checkingOwn?: string }) {
   const { w, platform, lite } = useApp();
   const { colors } = useTheme();
   const headers = useAuthHeaders();
   if (photo.status !== 'shown') {
     return (
       <View style={{ borderRadius: radius.md, borderWidth: parts.card.border, borderColor: colors.border.subtle, padding: space.md }}>
-        <Text variant="body.secondary" tone="secondary">{photo.status === 'refused' ? w.t('turn.photoRefused') : own ? w.t('turn.photoChecking') : w.t('turn.photoCheckingThem')}</Text>
+        <Text variant="body.secondary" tone="secondary">{photo.status === 'refused' ? w.t('turn.photoRefused') : own ? (checkingOwn ?? w.t('turn.photoChecking')) : w.t('turn.photoCheckingThem')}</Text>
       </View>
     );
   }
   const width = lite ? KIND.maxSidePxLite : KIND.maxSidePx / 2;
-  const uri = `${platform.apiBase}/v1/exchanges/${exchangeId}/photos/${photo.id}?w=${width}`;
+  const uri = `${platform.apiBase}${baseOf(exchangeId, base)}/photos/${photo.id}?w=${width}`;
   return (
     <View style={{ gap: space.sm }}>
     <Image
@@ -202,16 +211,16 @@ export function TurnPhoto({ exchangeId, photo, canSave, own, username }: { excha
       resizeMode="contain"
       style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.background.secondary }}
     />
-    {canSave ? <SavePhotoButton uri={`${platform.apiBase}/v1/exchanges/${exchangeId}/photos/${photo.id}?w=${KIND.maxSidePx}`} username={username ?? null} own={Boolean(own)} /> : null}
+    {canSave ? <SavePhotoButton uri={`${platform.apiBase}${baseOf(exchangeId, base)}/photos/${photo.id}?w=${KIND.maxSidePx}`} username={username ?? null} own={Boolean(own)} /> : null}
     </View>
   );
 }
 
 /** A voice note in a turn: play and pause, read as words for screen readers. */
-export function TurnVoice({ exchangeId, id, loudness = null }: { exchangeId: string; id: string; loudness?: Level | null }) {
+export function TurnVoice({ exchangeId, id, loudness = null, base, seconds }: { exchangeId: string; id: string; loudness?: Level | null; base?: string; seconds?: number | null }) {
   const { w, platform, prefs } = useApp();
   const headers = useAuthHeaders();
-  const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/exchanges/${exchangeId}/voice/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers]);
+  const source = useMemo(() => ({ uri: `${platform.apiBase}${baseOf(exchangeId, base)}/voice/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers, base]);
   const player = useAudioPlayer(source);
   const status = useAudioPlayerStatus(player);
   const playing = status.playing;
@@ -225,7 +234,7 @@ export function TurnVoice({ exchangeId, id, loudness = null }: { exchangeId: str
       size="sm"
       variant="secondary"
       icon="audio-postcard"
-      label={playing ? w.t('turn.pauseVoice') : w.t('turn.playVoice')}
+      label={`${playing ? w.t('turn.pauseVoice') : w.t('turn.playVoice')}${seconds ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''}`}
       onPress={() => {
         if (playing) player.pause();
         else {
@@ -244,7 +253,7 @@ export function TurnVoice({ exchangeId, id, loudness = null }: { exchangeId: str
  * sent as the file itself with its size said first, then checked by YuhShi frame by frame before the other
  * person sees it. A person may mark it as sign language.
  */
-export function VideoButton({ exchangeId, onAdded, start }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void; start?: StartRef }) {
+export function VideoButton({ exchangeId, onAdded, start, base, quiet }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void; start?: StartRef } & Place) {
   const { w, session, snap, lite } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -269,11 +278,11 @@ export function VideoButton({ exchangeId, onAdded, start }: { exchangeId: string
     const type = edited === 'as-chosen' ? ([a.mimeType, blob.type].find((t): t is string => !!t && (VIDEO.types as readonly string[]).includes(t)) ?? 'application/octet-stream') : 'video/mp4';
     setBusy(true);
     setNote(w.t('turn.videoSending', { size: w.size(blob.size) }));
-    const r = await session.api.upload<{ id: string; status: 'checking'; seconds: number }>(`/v1/exchanges/${exchangeId}/video`, blob, type);
+    const r = await session.api.upload<{ id: string; status: 'checking'; seconds: number }>(`${baseOf(exchangeId, base)}/video`, blob, type);
     setBusy(false);
     if (!r.ok) return setNote(r.kind === 'offline' ? w.t('turn.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
     onAdded({ id: r.data.id, seconds: r.data.seconds });
-    setNote(w.t('turn.videoAdded', { seconds: r.data.seconds }));
+    setNote(quiet ? null : w.t('turn.videoAdded', { seconds: r.data.seconds }));
   }
   if (start) start.current = offline ? null : () => void pick();
   if (start && !note && !busy) return null;
@@ -288,7 +297,7 @@ export function VideoButton({ exchangeId, onAdded, start }: { exchangeId: string
 type VideoState = { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null };
 
 /** A video in a turn: the player once YuhShi has shown it, otherwise an honest "Checking"; sign language said in words. */
-export function TurnVideo({ exchangeId, video, own, canSave, username, codes }: { exchangeId: string; video: VideoState; own?: boolean; canSave?: boolean; username?: string | null; codes?: string[] }) {
+export function TurnVideo({ exchangeId, video, own, canSave, username, codes, base, checkingOwn }: { exchangeId: string; video: VideoState; own?: boolean; canSave?: boolean; username?: string | null; codes?: string[]; base?: string; checkingOwn?: string }) {
   const { w, platform } = useApp();
   const { colors } = useTheme();
   const signed = video.signed ? (
@@ -307,19 +316,19 @@ export function TurnVideo({ exchangeId, video, own, canSave, username, codes }: 
   return (
     <View style={{ gap: space.xs }}>
       {signed}
-      <TurnVideoPlayer exchangeId={exchangeId} id={video.id} loudness={video.loudness ?? null} aspect={video.aspect ?? 9 / 16} label={video.signed ? `${w.t('turn.videoLabel')}, ${w.t('turn.signed')}` : w.t('turn.videoLabel')} />
-      {own && video.status === 'checking' ? <Text variant="meta.footnote" tone="secondary">{w.t('turn.videoChecking')}</Text> : null}
-      {canSave && video.status === 'shown' && canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}/v1/exchanges/${exchangeId}/video/${video.id}`} username={username ?? null} codes={codes ?? []} /> : null}
+      <TurnVideoPlayer exchangeId={exchangeId} base={base} id={video.id} loudness={video.loudness ?? null} aspect={video.aspect ?? 9 / 16} label={video.signed ? `${w.t('turn.videoLabel')}, ${w.t('turn.signed')}` : w.t('turn.videoLabel')} />
+      {own && video.status === 'checking' ? <Text variant="meta.footnote" tone="secondary">{checkingOwn ?? w.t('turn.videoChecking')}</Text> : null}
+      {canSave && video.status === 'shown' && canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}${baseOf(exchangeId, base)}/video/${video.id}`} username={username ?? null} codes={codes ?? []} /> : null}
     </View>
   );
 }
 
-function TurnVideoPlayer({ exchangeId, id, label, aspect, loudness }: { exchangeId: string; id: string; label: string; aspect: number; loudness: Level | null }) {
+function TurnVideoPlayer({ exchangeId, base, id, label, aspect, loudness }: { exchangeId: string; base?: string | undefined; id: string; label: string; aspect: number; loudness: Level | null }) {
   const { platform } = useApp();
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const headers = useAuthHeaders();
-  const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/exchanges/${exchangeId}/video/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers]);
+  const source = useMemo(() => ({ uri: `${platform.apiBase}${baseOf(exchangeId, base)}/video/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers, base]);
   // Never plays by itself and never loops: the person presses play.
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
