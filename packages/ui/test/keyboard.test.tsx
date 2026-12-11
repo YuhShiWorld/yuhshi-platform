@@ -217,7 +217,7 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     // Owner, 2026-12-11: "the suggestions pushed up as well and not hidden below the text field".
     rects.results = { top: 0, height: 300 };
     rects.query = { top: 100, height: 48 };
-    rects['query-group'] = { top: 100, height: 800 };
+    rects['query-group'] = { top: 76, height: 824 };
     render(
       <ThemeProvider preference="light">
         <KeyboardScroll testID="results">
@@ -230,22 +230,22 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
       </ThemeProvider>,
     );
     act(() => void fireEvent.focus(screen.getByTestId('query')));
-    await waitFor(() => expect(screen.getByTestId('results').scrollTop).toBe(100 - G));
+    // The group's top (with the label "Search languages") goes to the top, not the box under the label.
+    await waitFor(() => expect(screen.getByTestId('results').scrollTop).toBe(76 - G));
   });
 
-  it('a search field outside any scrolling area goes to the top of the page, its suggestions under it', () => {
+  it('a search field outside any scrolling area takes its group (label included) to the top of the page, its suggestions under it', () => {
     rects.top = { top: 0, height: 48 };
     const into = vi.fn();
     render(
       <ThemeProvider preference="light">
-        <KeyboardGroup>
+        <KeyboardGroup testID="top-group">
           <TextField label="Search" testID="top" />
         </KeyboardGroup>
       </ThemeProvider>,
     );
-    const field = screen.getByTestId('top') as HTMLElement & { scrollIntoView: (o: unknown) => void };
-    field.scrollIntoView = into;
-    act(() => void fireEvent.focus(field));
+    (screen.getByTestId('top-group') as HTMLElement & { scrollIntoView: (o: unknown) => void }).scrollIntoView = into;
+    act(() => void fireEvent.focus(screen.getByTestId('top')));
     return waitFor(() => expect(into).toHaveBeenCalledWith({ block: 'start' }));
   });
 
