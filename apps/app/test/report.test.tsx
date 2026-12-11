@@ -106,6 +106,23 @@ describe('Report on a video', () => {
   });
 });
 
+describe('Also block them', () => {
+  it('is one labelled tick box, ticked to start, and unticking it sends no block', async () => {
+    const { api } = await show({ from: { kind: 'post', id: VIDEO }, creator: KOFI });
+    fireEvent.click(await screen.findByRole('radio', { name: /@kofi/ }));
+    const box = await screen.findByRole('checkbox', { name: /Also block them\. They won't be able to reach you/ });
+    expect(box.getAttribute('aria-checked')).toBe('true');
+    // No bare On and Off choice any more (owner, 2026-12-11: "The On and Off is for what?").
+    expect(screen.queryByRole('radio', { name: /^On/ })).toBeNull();
+    fireEvent.click(box);
+    expect(box.getAttribute('aria-checked')).toBe('false');
+    await pickReason();
+    fireEvent.click(screen.getByTestId('report-send'));
+    await waitFor(() => expect(filed(api)).toBeTruthy());
+    expect(filed(api)!.payload).toMatchObject({ alsoBlock: false });
+  });
+});
+
 describe('Report from a YuhShi', () => {
   it('names the other person and asks nothing', async () => {
     const { api } = await show({ from: { kind: 'exchange', id: 'xch_01JD3Z8K7Q2M4N5P6R7S8T9V0X' }, only: KOFI });

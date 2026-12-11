@@ -11,7 +11,7 @@ import { newId, type ReportFrom } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { reportReason, safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, HandleField, Row, Text, TextField, handleText } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, HandleField, Row, Text, TextField, handleText } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import type { Navigate } from '../screens/Shell';
@@ -45,7 +45,7 @@ export function ReportForm({ nav, about, onDone, onCancel, testID = 'report' }: 
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [picking, setPicking] = useState(false);
   const [note, setNote] = useState('');
-  const [alsoBlock, setAlsoBlock] = useState<'yes' | 'no'>('yes');
+  const [alsoBlock, setAlsoBlock] = useState(true);
   const [errors, setErrors] = useState<{ who?: string; why?: string; note?: string }>({});
   const [elsewhere, setElsewhere] = useState(false);
   const [sending, setSending] = useState(false);
@@ -88,7 +88,7 @@ export function ReportForm({ nav, about, onDone, onCancel, testID = 'report' }: 
       ...subject,
       reason,
       ...(note.trim() ? { note: note.trim() } : {}),
-      alsoBlock: alsoBlock === 'yes',
+      alsoBlock,
       ...(about ? { from: about.from } : {}),
     });
     if (!ok) return setFull(true);
@@ -199,18 +199,8 @@ export function ReportForm({ nav, about, onDone, onCancel, testID = 'report' }: 
         <Banner tone="error" icon="safety" message={w.t('safety.helpBanner')} action={{ label: w.t('help.title'), onPress: () => nav.open('settings.safety.help') }} testID="report-help" />
       ) : null}
       <TextField label={w.t('safety.note')} hint={w.t('safety.noteHint')} error={errors.note} value={note} onChangeText={setNote} multiline maxLength={safety.noteMaxChars} testID="report-note" />
-      <Choice
-        layout="list"
-        label={w.t('safety.alsoBlock')}
-        value={alsoBlock}
-        onChange={setAlsoBlock}
-        options={[
-          { value: 'yes', label: w.t('common.on'), hint: w.t('safety.alsoBlockHint') },
-          { value: 'no', label: w.t('common.off') },
-        ]}
-        testID="report-block"
-        flush
-      />
+      {/* One tick box that says what it does, as on the Now call report (owner, 2026-12-11: "The On and Off is for what?"). */}
+      <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="report-block" flush />
       {full ? <Banner tone="warning" icon="storage" message={w.t('safety.phoneFull')} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
         <Button label={w.t('safety.send')} loading={sending} onPress={() => void send()} testID="report-send" />
