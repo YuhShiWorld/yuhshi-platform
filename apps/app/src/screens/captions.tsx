@@ -366,7 +366,9 @@ export function CaptionView({ cue, time, testID }: { cue: Cue | null; time: numb
       {cue && layout ? (
         <View accessible accessibilityLabel={cue.t} style={{ alignItems: 'center', gap: parts.caption.rowGap, maxWidth: parts.page.readingWidth + parts.page.edge * 2 }} testID={`${testID}-line`}>
           {rows.map((row) => (
-            <View key={`${cue.s}-${row[0]!.i}`} style={{ flexDirection: 'row', justifyContent: 'center', maxWidth: '100%', direction: rtl ? 'rtl' : 'ltr' }}>
+            // Rows are balanced from an estimate; where a font draws wider than it (very narrow screens, 200% zoom), the
+            // row wraps inside the screen instead of running past its edge, so no word is ever cut.
+            <View key={`${cue.s}-${row[0]!.i}`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '100%', direction: rtl ? 'rtl' : 'ltr' }}>
               {row.map((p) => (
                 <Word key={`${cue.s}-${p.i}`} text={p.t} variant={layout.variant} color={p.key ? captionColors.key : captionColors.ink} shown={time >= (starts[p.i] ?? cue.s)} reduced={reduced} />
               ))}
