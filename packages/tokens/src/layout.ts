@@ -221,8 +221,11 @@ export const parts = {
    * right after the field (owner, 2026-12-11: "the action button that is needed right after should show up same time
    * with the input or tect field. For search or selection, the same sense should apply") comes up with it: a button
    * starting within `actionReach` points below the field (or below its suggestions) and in line with it.
+   * While someone types on a touch screen, bottom bars step aside and what is typed in sits on the keyboard `dock`
+   * points clear of it, the same space as the comments' docked writing bar and every sheet's bottom (owner, 2026-12-11:
+   * "should be same as that of the Comment ... through out the entire YuhShi ecosystem").
    */
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4, actionReach: 120 },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4, actionReach: 120, dock: space.sm },
   /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its

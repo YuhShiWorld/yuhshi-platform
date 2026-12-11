@@ -17,7 +17,7 @@ import { countriesAlphabetical } from '@yuhshi/geo';
 import { create } from '@yuhshi/registers';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, KeyboardGroup, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, KeyboardGroup, KeyboardHides, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
@@ -477,7 +477,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                 length={length}
               />
             ) : null}
-            <ModeStrip mode={mode} onMode={setMode} compact={compact} disabled={recording || countdown !== null} />
+            {/* The mode strip is Create's bottom bar: it steps aside while someone types, so a panel's field, its list and
+                its button sit on the keyboard like the comments bar (owner, 2026-12-11; rule "keyboard"). */}
+            <KeyboardHides>
+              <ModeStrip mode={mode} onMode={setMode} compact={compact} disabled={recording || countdown !== null} />
+            </KeyboardHides>
           </View>
         </CameraFrame>
       </OnVideo>
@@ -965,7 +969,7 @@ function Panel({ title, children, footer, testID }: { title: string; children: R
   const cinema = useCinema();
   const { edge, compact } = useSpacing();
   return (
-    <View style={{ paddingHorizontal: edge, paddingBottom: space.sm, flexShrink: 1, minHeight: 0, alignItems: 'center' }} testID={testID}>
+    <View style={{ paddingHorizontal: edge, paddingBottom: parts.keyboard.dock, flexShrink: 1, minHeight: 0, alignItems: 'center' }} testID={testID}>
       <View style={{ width: '100%', maxWidth: parts.camera.panelMaxWidth, flexShrink: 1, minHeight: 0, borderRadius: parts.camera.panelRadius, backgroundColor: cinema.glassSolid, borderWidth: 1, borderColor: cinema.glassBorder, overflow: 'hidden' }}>
         <KeyboardScroll style={{ flexShrink: 1 }} contentContainerStyle={{ padding: compact ? parts.compact.cardPadding : space.md, gap: space.md }}>
           <Text variant="heading.card" color={cinema.ink}>{title}</Text>
