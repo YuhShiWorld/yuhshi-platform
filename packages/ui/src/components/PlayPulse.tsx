@@ -6,6 +6,8 @@
  * - PlayResting: a small, calm play disc while paused;
  * - PlayWaiting: the same disc with the orbit turning while waiting for the network;
  * - PlayPill: holding an edge, speed and volume as a symbol and a number at the top.
+ * - PlayPrompt: any other short notice over a video (sharing off, Data Saver on, YuhBit 2 of 3) as one small line,
+ *   for the one prompt duration (owner, 2026-12-11).
  * Over video they are always white on dark glass (both themes). Nothing here is read out: the player announces
  * "Paused", "Playing" and the rest to screen readers itself (announcePlayback).
  */
@@ -49,15 +51,16 @@ function Disc({ size, children }: { size: number; children?: ReactNode }) {
 }
 
 /**
- * A ring that fills from 0 to 1 along the orbit gradient (the tap trace, hold to unlock). `progress` is an
+ * A ring that fills from 0 to 1 along the orbit gradient (the tap trace, hold to unlock; from the bottom, the volume
+ * ring). `progress` is an
  * Animated value between 0 and 1.
  */
-export function OrbitRing({ size, progress, width = P.ring }: { size: number; progress: Animated.Value; width?: number }) {
+export function OrbitRing({ size, progress, width = P.ring, from = 'top' }: { size: number; progress: Animated.Value; width?: number; from?: 'top' | 'bottom' }) {
   const r = size / 2 - width;
   const length = 2 * Math.PI * r;
   const id = useRef(`orbit-${Math.random().toString(36).slice(2, 8)}`).current;
   return (
-    <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }} pointerEvents="none">
+    <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: from === 'bottom' ? '90deg' : '-90deg' }] }} pointerEvents="none">
       <OrbitGradient id={id} />
       <AnimatedCircle
         cx={size / 2}
@@ -177,6 +180,84 @@ export function PlayPill({ value }: { value: PlayPillValue }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: parts.chip.gap, paddingHorizontal: parts.chip.paddingInline + space.xxs, paddingVertical: parts.chip.paddingBlock + space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glassStrong, borderWidth: 1, borderColor: cinemaDark.glassBorder, direction: 'ltr' }}>
         <Icon name={value.icon} size={space.lg + space.xxs} color={neutral.white} />
         {value.text ? <Text variant="label.control" color={neutral.white} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value.text}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+export type PromptCue = {
+  /** When it was asked for (Date.now()); a new key shows it again. */
+  key: number;
+  /** One short line shown on screen. */
+  text: string;
+  /** The full sentence for screen readers, when the line is shortened. Defaults to the line. */
+  said?: string;
+  icon?: IconName;
+};
+
+/**
+ * A notice over the video (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen and last at most
+ * same time like the reaction stamp"): one line on a small glass chip (two, never cut off, at very large text sizes),
+ * an optional symbol before it, centred low on the video (just above the name and captions with `above`, across the
+ * whole width), fading in and out over the one prompt timing (`parts.prompt`, the same as the reaction seal). It reads the full sentence to screen readers.
+ */
+/** The notice last drawn and when its time is up, shared by every place a notice can be drawn. */
+const promptSeen = { key: 0, until: 0 };
+
+export function PlayPrompt({ cue, above = false, shift = 0 }: { cue: PromptCue | null; above?: boolean; shift?: number }) {
+  const S = parts.prompt;
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState<PromptCue | null>(null);
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!cue) return;
+    // Drawn again (the details shown or hidden) after its time is up: it is not shown a second time. The time counts
+    // from when it was first drawn, not from when it was asked for, so a slow screen still shows it.
+    if (cue.key === promptSeen.key && Date.now() > promptSeen.until) return;
+    if (cue.key !== promptSeen.key) {
+      promptSeen.key = cue.key;
+      promptSeen.until = Date.now() + (reduced ? S.reducedMs : S.inMs + S.holdMs);
+    }
+    setShown(cue);
+    announcePlayback(cue.said ?? cue.text);
+    fade.stopAnimation();
+    if (reduced) {
+      fade.setValue(1);
+      const t = setTimeout(() => setShown(null), S.reducedMs);
+      return () => clearTimeout(t);
+    }
+    fade.setValue(0);
+    Animated.sequence([
+      Animated.timing(fade, { toValue: 1, duration: S.inMs, easing: Easing.out(Easing.quad), useNativeDriver: native }),
+      Animated.delay(S.holdMs),
+      Animated.timing(fade, { toValue: 0, duration: S.outMs, useNativeDriver: native }),
+    ]).start(({ finished }) => finished && setShown(null));
+    return undefined;
+  }, [cue, reduced, fade, S]);
+  if (!shown) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        // Above the details it spans the whole video, the rail's side included, so a short line has the full width
+        // before it would wrap; `shift` is half the rail and its gap, on the rail's side.
+        above ? { position: 'absolute', left: shift < 0 ? shift * 2 : 0, right: shift > 0 ? -shift * 2 : 0, bottom: '100%', paddingBottom: space.sm, alignItems: 'center' } : { position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%`, alignItems: 'center', paddingHorizontal: space.md },
+        !above && shift ? { transform: [{ translateX: shift }] } : null,
+      ]}
+      testID="play-prompt"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={{ width: '100%', maxWidth: S.maxWidth, alignItems: 'center' }}>
+        <Animated.View
+          style={[
+            { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%', borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glassStrong, borderWidth: 1, borderColor: cinemaDark.glassBorder, paddingHorizontal: parts.chip.paddingInline, paddingVertical: parts.chip.paddingBlock, opacity: fade },
+            Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null,
+          ]}
+        >
+          {shown.icon ? <Icon name={shown.icon} size={S.glyph} color={neutral.white} /> : null}
+          <Text variant="label.control" color={neutral.white} numberOfLines={2} style={{ flexShrink: 1, fontWeight: '600', textAlign: 'center' }} testID="play-prompt-text">{shown.text}</Text>
+        </Animated.View>
       </View>
     </View>
   );
