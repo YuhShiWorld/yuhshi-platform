@@ -23,8 +23,10 @@ export interface SheetProps {
   /** The screen's safe-area insets (the app passes them; this package has no safe-area dependency). */
   insets?: { top: number; bottom: number };
   /**
-   * Where the sheet lives: `modal` (default, over everything) or `overlay` (inside its parent, such as the video
-   * stage, so the picture stays in view). `side` turns it into a panel at the end side on wide screens.
+   * Where a side panel lives: `modal` (default, over everything) or `overlay` (inside its parent, such as the video
+   * stage, so the picture stays in view). A sheet from the bottom always opens over the whole app and covers the bottom
+   * bar, like Facebook's (owner, 2026-12-11: "If a menu or what ever is opened, it fills out the bottom bar"), so
+   * `overlay` changes only side panels. `side` turns it into a panel at the end side on wide screens.
    */
   layer?: 'modal' | 'overlay';
   side?: boolean;
@@ -128,6 +130,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   const roomRef = useRef<ComponentRef<typeof View>>(null);
   const room = area ?? height;
   const swipes = !side;
+  const inside = layer === 'overlay' && side;
   const closeShown = side || device.buttons;
 
   // Drag (owner, 2026-12-11: one fixed height, no kick): the sheet keeps the height it is drawn at and only moves down
@@ -205,7 +208,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
       };
 
   const body = (
-    <View style={[{ flex: 1, justifyContent: 'flex-end' }, layer === 'overlay' ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} ref={roomRef} onLayout={(e) => {
+    <View style={[{ flex: 1, justifyContent: 'flex-end' }, inside ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} ref={roomRef} onLayout={(e) => {
         setArea(Math.round(e.nativeEvent.layout.height));
         (roomRef.current as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => {
           if (Number.isFinite(y)) setRoomTop(Math.round(y));
@@ -267,7 +270,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
     </View>
   );
 
-  if (layer === 'overlay') return open ? body : null;
+  if (inside) return open ? body : null;
   return (
     <Modal visible={open} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
       <KeyboardRoom>{body}</KeyboardRoom>

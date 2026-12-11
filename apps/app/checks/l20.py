@@ -712,6 +712,8 @@ CHECK = r"""
     for (const el of document.querySelectorAll('[data-part="sheet"]')) {
       const q = el.getBoundingClientRect();
       if (q.height && q.top < line - 2 && q.height > 240 + 2) problems.push('sheet above the standard height: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30));
+      // It opens over the whole app and covers the bottom bar, like Facebook's (owner, 2026-12-11).
+      if (q.height && q.bottom < H - 2) problems.push('sheet leaves the bottom bar showing: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30));
     }
     // A centred pop-up ("Confirm it's you") is never taller than a sheet may be.
     for (const el of document.querySelectorAll('[data-testid="confirm-sheet"]')) {
