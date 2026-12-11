@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { View } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
-import { KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+import { KeyboardGroup, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
 const root = join(process.cwd(), '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -85,6 +85,8 @@ describe('bringing the field into view', () => {
   });
 });
 
+const behaviours: string[] = [];
+
 describe('on a page (the Live panel, sheets, pop-ups)', () => {
   const rects: Record<string, { top: number; height: number }> = {};
   beforeAll(() => {
@@ -92,7 +94,8 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
       const r = rects[this.getAttribute('data-testid') ?? ''] ?? { top: 0, height: 0 };
       return { x: 0, y: r.top, left: 0, top: r.top, width: 360, height: r.height, right: 360, bottom: r.top + r.height, toJSON() {} } as DOMRect;
     });
-    (HTMLElement.prototype as unknown as { scroll: (o: { top: number }) => void }).scroll = function (this: HTMLElement, o: { top: number }) {
+    (HTMLElement.prototype as unknown as { scroll: (o: { top: number; behavior?: string }) => void }).scroll = function (this: HTMLElement, o: { top: number; behavior?: string }) {
+      behaviours.push(o.behavior ?? 'auto');
       this.scrollTop = o.top;
     };
   });
@@ -113,7 +116,7 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     const panel = screen.getByTestId('panel');
     const field = screen.getByTestId('search');
     act(() => void fireEvent.focus(field));
-    await new Promise((r) => setTimeout(r, parts.keyboard.settleDuration * 2));
+    await new Promise((r) => setTimeout(r, 50));
     expect(panel.scrollTop).toBe(0);
     // The keyboard opens: the panel shrinks to 300 and the field is now below its bottom (the bug in the Live panel).
     rects.panel = { top: 0, height: 300 };
@@ -185,6 +188,67 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(getComputedStyle(sheet.firstElementChild as HTMLElement).paddingBottom).toBe('8px'));
   });
 
+  it('on a touch screen the field moves the moment it is focused, to where it will sit above the keyboard, without an animation of its own', async () => {
+    // Owner, 2026-12-11: "it should appear at the top of the keyboard the same time with the Keyboard". The keyboard
+    // seen last (300 high, in the test above) is still on its way: the field already sits a gap above where it will be.
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
+    try {
+      rects.soon = { top: 0, height: window.innerHeight };
+      rects.reply = { top: 600, height: 48 };
+      render(
+        <ThemeProvider preference="light">
+          <KeyboardScroll testID="soon">
+            <View style={{ height: 600 }} />
+            <TextField label="Reply" testID="reply" />
+          </KeyboardScroll>
+        </ThemeProvider>,
+      );
+      behaviours.length = 0;
+      act(() => void fireEvent.focus(screen.getByTestId('reply')));
+      await waitFor(() => expect(screen.getByTestId('soon').scrollTop).toBe(648 + G - (window.innerHeight - 300)));
+      expect(behaviours).not.toContain('smooth');
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
+  it('a search field goes to the top of the room so its suggestions show under it, not hidden below it', async () => {
+    // Owner, 2026-12-11: "the suggestions pushed up as well and not hidden below the text field".
+    rects.results = { top: 0, height: 300 };
+    rects.query = { top: 100, height: 48 };
+    rects['query-group'] = { top: 100, height: 800 };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardScroll testID="results">
+          <View style={{ height: 100 }} />
+          <KeyboardGroup testID="query-group">
+            <TextField label="Search languages" testID="query" />
+            <View style={{ height: 752 }} />
+          </KeyboardGroup>
+        </KeyboardScroll>
+      </ThemeProvider>,
+    );
+    act(() => void fireEvent.focus(screen.getByTestId('query')));
+    await waitFor(() => expect(screen.getByTestId('results').scrollTop).toBe(100 - G));
+  });
+
+  it('a search field outside any scrolling area goes to the top of the page, its suggestions under it', () => {
+    rects.top = { top: 0, height: 48 };
+    const into = vi.fn();
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardGroup>
+          <TextField label="Search" testID="top" />
+        </KeyboardGroup>
+      </ThemeProvider>,
+    );
+    const field = screen.getByTestId('top') as HTMLElement & { scrollIntoView: (o: unknown) => void };
+    field.scrollIntoView = into;
+    act(() => void fireEvent.focus(field));
+    return waitFor(() => expect(into).toHaveBeenCalledWith({ block: 'start' }));
+  });
+
   it('a field outside any scrolling area is left to the page itself', () => {
     rects.alone = { top: 0, height: 48 };
     const into = vi.fn();
@@ -242,7 +306,13 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('text is typed only in TextField and HandleField, and both keep themselves in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/TextField.tsx']);
-    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box\)[\s\S]*reveal\.blur\(box\)/);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group\)[\s\S]*reveal\.blur\(box\)/);
+  });
+
+  it('every search field sits in a KeyboardGroup with its suggestions or results', () => {
+    const searching = code.filter((f) => openingTags(read(f), 'TextField').some((t) => /label=\{[^}]*search/i.test(t)));
+    expect(searching.length).toBeGreaterThanOrEqual(4);
+    for (const f of searching) expect(read(f), f).toMatch(/<KeyboardGroup\b/);
   });
 
   it('web pages make room for the keyboard and keep a gap round the field being typed in', () => {
