@@ -111,6 +111,14 @@ describe('safety review (W4.3)', () => {
     expect(src).toMatch(/safety\.guidelines\.map/);
     expect(src).not.toMatch(/<textarea|type="text"/);
   });
+
+  it('says where a report from content came from: its creator, or someone else taking part (owner, 2026-12-11)', async () => {
+    const { aboutWords } = await import('../lib/safety');
+    expect(aboutWords({ subjectKind: 'person' })).toBe('About a person');
+    expect(aboutWords({ subjectKind: 'post', from: { kind: 'post', id: 'vid_1' } })).toBe('About a video and its creator');
+    expect(aboutWords({ subjectKind: 'person', from: { kind: 'post', id: 'vid_1' } })).toBe('About a person taking part in a video');
+    expect(aboutWords({ subjectKind: 'person', from: { kind: 'exchange', id: 'xch_1' } })).toBe('About a person taking part in a YuhShi');
+  });
 });
 
 describe('brand (CLAUDE.md rule 12)', () => {

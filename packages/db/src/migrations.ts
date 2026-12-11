@@ -1013,6 +1013,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
+    id: '038_report_from',
+    sql: `
+      -- Report from content (owner, 2026-12-11): the video or YuhShi a report was made from, for the reviewer.
+      ALTER TABLE reports ADD COLUMN from_kind text;
+      ALTER TABLE reports ADD COLUMN from_id text;
+    `,
+  },
+  {
     id: '039_comment_reactions',
     sql: `
       -- Private reactions on comments (owner, 2026-12-11; L23): only the comment's writer sees totals, from 5, never who.
