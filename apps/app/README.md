@@ -427,3 +427,4 @@ Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-c
 - **Lock:** hold the lock disc for 0.7 s to unlock, the orbit ring filling; a tap does nothing.
 - **More:** the shared sheet with four round shortcuts (Previous, Next, Controls, Captions) and two groups (Download for later, Copy link, More from @username; Not interested with Undo, Not from this creator with Undo, Report in red). Answers show in their own row, never a pop-up. New endpoint `POST /v1/videos/unhide` for Undo.
 - **Safety risk assessment:** none changed. Report stays one tap away in More; the circle and Lock never hide Report for more than a hold; Undo only brings back what the person hid themselves.
+
