@@ -59,12 +59,19 @@ describe('when Close shows', () => {
     fireEvent.click(hidden);
     expect(onClose).toHaveBeenCalled();
   });
-  it('keyboard use shows Close', () => {
+  it('keyboard use shows Close', async () => {
     pointers(false, true);
     show();
     act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' })));
     expect(screen.getByTestId('sheet-close')).toBeTruthy();
+    // Pressing down keeps the layout still, so the press lands where it started; the click hands back to touch.
     act(() => void document.dispatchEvent(new Event('pointerdown')));
+    expect(screen.getByTestId('sheet-close')).toBeTruthy();
+    await act(async () => {
+      document.dispatchEvent(new Event('click'));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.queryByTestId('sheet-close')).toBeNull();
   });
   it('a tap outside always closes', () => {
     pointers(false, true);

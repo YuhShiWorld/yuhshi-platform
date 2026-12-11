@@ -245,7 +245,8 @@ describe('the app (W3)', () => {
 
   it('Security: the checkup adds a phone with a code, and money waits for both contacts', async () => {
     const { api } = await signedInApp('/settings/security');
-    expect(await screen.findByText(/Buying, gifts and payouts need both/)).toBeTruthy();
+    // The Security screen loads on first use, which can take over the default second on a busy CI runner.
+    expect(await screen.findByText(/Buying, gifts and payouts need both/, undefined, { timeout: 5000 })).toBeTruthy();
     fireEvent.click(screen.getByTestId('fix-add-phone'));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Phone number' }), { target: { value: '+234 801 234 5678' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send a code' }));

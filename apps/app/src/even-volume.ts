@@ -23,16 +23,41 @@ type VolumePlayer = {
   addListener?: (event: 'timeUpdate', fn: (e: { currentTime: number }) => void) => { remove(): void };
 };
 
-/** Applies Even volume to an expo-video player for as long as it is shown. */
+/**
+ * The person's own volume (owner, 2026-12-11: volume gestures), from 0.01 to 1, on top of Even volume: every player
+ * plays at Even volume's level times this, so turning a loud video down never undoes the evening out, and a level set
+ * on one video carries to the next for the rest of the visit. Silence is sound off (`muted`), never level 0.
+ */
+let personal = 1;
+const listeners = new Set<() => void>();
+const gains = new WeakMap<object, number>();
+export function personalVolume(): number {
+  return personal;
+}
+export function setPersonalVolume(v: number): void {
+  personal = Math.max(0.01, Math.min(1, v));
+  listeners.forEach((f) => f());
+}
+const apply = (player: VolumePlayer, gain: number) => {
+  gains.set(player, gain);
+  player.volume = gain * personal;
+};
+
+/** Applies Even volume (and the person's own level) to an expo-video player for as long as it is shown. */
 export function useEvenVolume(player: VolumePlayer, level: Level | null | undefined): void {
   const { prefs } = useApp();
   const steady = prefs.evenVolume !== false;
   useEffect(() => {
-    player.volume = volumeAt(level, 0, steady);
+    const again = () => apply(player, gains.get(player) ?? 1);
+    listeners.add(again);
+    return () => void listeners.delete(again);
+  }, [player]);
+  useEffect(() => {
+    apply(player, volumeAt(level, 0, steady));
     if (!level || !steady || level.music || !level.shortTerm || !player.addListener) return;
     player.timeUpdateEventInterval = 0.25;
     const sub = player.addListener('timeUpdate', ({ currentTime }) => {
-      player.volume = volumeAt(level, currentTime, true);
+      apply(player, volumeAt(level, currentTime, true));
     });
     return () => sub.remove();
   }, [player, level, steady]);
