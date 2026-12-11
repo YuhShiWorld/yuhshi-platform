@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 4071,
+ "words": 4075,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 2173
+   "failures": 2177
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 2173
+   "failures": 2177
   },
   {
    "id": 8,
@@ -1223,6 +1223,10 @@
   "7 save.videoCantShort: no record of two passes for this text",
   "6 save.videoFailedShort: no back-translation record for this text",
   "7 save.videoFailedShort: no record of two passes for this text",
+  "6 save.stop: no back-translation record for this text",
+  "7 save.stop: no record of two passes for this text",
+  "6 save.stopped: no back-translation record for this text",
+  "7 save.stopped: no record of two passes for this text",
   "6 editor.title: no back-translation record for this text",
   "7 editor.title: no record of two passes for this text",
   "6 editor.less: no back-translation record for this text",
@@ -4552,6 +4556,10 @@
   "7 video.more.fewer: no record of two passes for this text",
   "6 video.more.download: no back-translation record for this text",
   "7 video.more.download: no record of two passes for this text",
+  "6 video.stopDownload: no back-translation record for this text",
+  "7 video.stopDownload: no record of two passes for this text",
+  "6 video.downloadStopped: no back-translation record for this text",
+  "7 video.downloadStopped: no record of two passes for this text",
   "6 video.more.saved: no back-translation record for this text",
   "7 video.more.saved: no record of two passes for this text",
   "6 common.undo: no back-translation record for this text",

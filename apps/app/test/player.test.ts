@@ -98,9 +98,18 @@ describe('the YuhShi Orbit save ring (owner, 2026-12-10, LOCKED)', () => {
     }
   });
   it('every Save to phone uses the ring', () => {
-    const saves = all.filter(([, t]) => /await saveVideo\(/.test(t));
+    const saves = all.filter(([, t]) => /saveVideo\(\{/.test(t));
     expect(saves.length).toBeGreaterThan(0);
     for (const [f, t] of saves) expect(t, f).toMatch(/OrbitProgress|ring=\{\{ phase: saveRing\.phase/);
+  });
+  it('every Save to phone stops on a second tap: it runs through useSaveRing and passes the stop signal on (owner, 2026-12-11)', () => {
+    const saves = all.filter(([f, t]) => /saveVideo\(\{/.test(t) && !/src\/save\//.test(f));
+    expect(saves.length).toBeGreaterThanOrEqual(2);
+    for (const [f, t] of saves) {
+      expect(t, f).toMatch(/useSaveRing\(w\.t\('save\.stopped'\)\)/);
+      expect(t, f).toMatch(/saver\.run\(\(signal, onProgress\) => saveVideo\(\{[^\n]*signal \}\)\)/);
+      expect(t, f).toMatch(/w\.t\('save\.stop'\)/);
+    }
   });
 });
 

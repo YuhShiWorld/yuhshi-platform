@@ -192,7 +192,7 @@
   },
   {
    "id": "save-ring",
-   "rule": "Save to phone shows the locked YuhShi Orbit ring round the Save icon (OrbitProgress in @yuhshi/ui, parts.saveRing), with no words on screen while saving or when done; screen readers hear the percent at 25, 50, 75 and 100 and Saved. Owner, 2026-12-10. Test: apps/app/test/player.test.ts, packages/ui/test/orbit.test.tsx."
+   "rule": "Save to phone shows the locked YuhShi Orbit ring round the Save icon (OrbitProgress in @yuhshi/ui, parts.saveRing), with no words on screen while saving or when done; screen readers hear the percent at 25, 50, 75 and 100 and Saved. Owner, 2026-12-10. Tap to save, tap again to stop (owner, 2026-12-11: 'tap to save, tap again to stop save. This is to ensure people dont save by mistake'): a tap while the ring fills stops the copy at once, the ring goes back to the plain icon and no partial file is downloaded or kept; screen readers call the button Stop saving while it saves and hear that it stopped. Every Save to phone runs through useSaveRing (apps/app/src/save/use-save-ring.ts) and Download for later stops the same way. Test: apps/app/test/player.test.ts, apps/app/test/save-stop.test.tsx, packages/ui/test/orbit.test.tsx."
   },
   {
    "id": "hop-choices",

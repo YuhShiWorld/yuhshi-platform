@@ -11,7 +11,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
+import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -20,6 +20,7 @@ import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import type { Gift } from '@yuhshi/registers/gifts';
 import { canSaveVideo, saveVideo } from '../save/save-video';
+import { useSaveRing } from '../save/use-save-ring';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
@@ -814,16 +815,15 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // Save to phone, straight from the rail: the copy is made on the phone with the YuhShi mark, its progress said over the video.
   // Save to phone: the YuhShi Orbit ring round the Save icon shows the progress, with no words on screen (owner,
   // 2026-12-10, LOCKED); screen readers hear it. A refusal or a failure still says why in a short message.
-  const [saveRing, setSaveRing] = useState<{ phase: OrbitPhase; progress: number }>({ phase: 'idle', progress: 0 });
-  const saving = saveRing.phase !== 'idle';
+  // Tap to save, tap again while the ring fills to stop it; nothing is kept (owner, 2026-12-11, `useSaveRing`).
+  const saver = useSaveRing(w.t('save.stopped'));
+  const saveRing = saver.ring;
   const save = async () => {
+    if (saver.saving) return saver.stop();
     if (!item.saveable && !mineVideo) return say(w.t('video.saveOffShort'), { said: w.t('video.saveOff', { name: who }), icon: 'rail-save' });
     if (!canSaveVideo()) return say(w.t('save.videoCantShort'), { said: w.t('save.videoCant'), icon: 'rail-save' });
-    if (saving) return;
-    setSaveRing({ phase: 'saving', progress: 0 });
-    const r = await saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], rtl: w.dir === 'rtl', lite, onProgress: (k) => setSaveRing({ phase: 'saving', progress: k }) });
-    if (r === 'saved') return setSaveRing({ phase: 'saved', progress: 1 });
-    setSaveRing((x) => ({ ...x, phase: 'failed' }));
+    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], rtl: w.dir === 'rtl', lite, onProgress, signal }));
+    if (r === null || r === 'saved') return;
     say(w.t(r === 'unsupported' ? 'save.videoCantShort' : 'save.videoFailedShort'), { said: w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), icon: 'rail-save' });
   };
   const ringWords = useMemo(() => ({ progress: (percent: number) => w.t('save.making', { percent }), saved: w.t('save.videoSaved') }), [w]);
@@ -842,7 +842,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. */}
       {item.creator && !mineVideo ? <RailButton size={railIcon} icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
       <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))} testID="video-share" />
-      <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: () => setSaveRing({ phase: 'idle', progress: 0 }), testID: 'video-save-ring' }} testID="video-save" />
+      <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={saver.saving ? w.t('save.stop') : w.t('video.rail.save')} disabled={saveRing.phase === 'saved' || saveRing.phase === 'failed'} onPress={() => void save()} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: saver.settle, testID: 'video-save-ring' }} testID="video-save" />
       <RailButton size={railIcon} icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
     </View>
   );
@@ -2444,6 +2444,8 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
   const { colors } = useTheme();
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [note, setNote] = useState<string | null>(null);
+  // Tap to download, tap again while it downloads to stop it; nothing is kept (owner, 2026-12-11, as Save to phone).
+  const running = useRef<AbortController | null>(null);
   const me = snap.me?.userId ?? '';
   useEffect(() => {
     if (downloadsSupported() && me) void listDownloads(me).then((l) => l.some((d) => d.id === item.id) && setState('done'));
@@ -2473,18 +2475,37 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
       title={w.t('video.more.download')}
       detail={note ?? (waitWifi ? w.t('video.downloadWifi') : w.t('video.downloadHint', { days: DL.expiresAfterDaysUnopened }))}
       trailing={state === 'busy' ? <ActivityIndicator color={colors.brand.text} /> : <Text variant="label.control" color={off ? colors.text.muted : colors.brand.text} style={{ fontVariant: ['tabular-nums'] }}>{w.size(pick.bytes)}</Text>}
-      onPress={off || state === 'busy' ? undefined : async () => {
+      {...(state === 'busy' ? { accessibilityLabel: w.t('video.stopDownload') } : {})}
+      onPress={state === 'busy' ? () => {
+        const c = running.current;
+        running.current = null;
+        c?.abort();
+        setState('idle');
+        announcePlayback(w.t('video.downloadStopped'));
+      } : off ? undefined : async () => {
         const limit = (lite ? DL.spaceMb.lite : DL.spaceMb.free) * 1024 * 1024;
         if ((await bytesUsed(me)) + pick.bytes > limit) return setNote(w.t('video.downloadFull', { size: w.size(limit) }));
+        const c = new AbortController();
+        running.current = c;
         setState('busy');
         setNote(null);
         const sealer = await session.fileSealer();
-        const res = sealer ? await fetch(`${platform.apiBase}/v1/videos/${item.id}/file?copy=${pick.copy}`, { credentials: 'same-origin' }).catch(() => null) : null;
+        const res = sealer && !c.signal.aborted ? await fetch(`${platform.apiBase}/v1/videos/${item.id}/file?copy=${pick.copy}`, { credentials: 'same-origin', signal: c.signal }).catch(() => null) : null;
+        if (running.current !== c) return;
         if (!sealer || !res?.ok) {
+          running.current = null;
           setState('idle');
           return setNote(w.t('video.needsConnection'));
         }
-        const sealed = await sealer.sealBytes(new Uint8Array(await res.arrayBuffer()));
+        const bytes = await res.arrayBuffer().catch(() => null);
+        const sealed = bytes && running.current === c ? await sealer.sealBytes(new Uint8Array(bytes)) : null;
+        // Stopped while it came in: nothing is kept.
+        if (running.current !== c) return;
+        running.current = null;
+        if (!sealed) {
+          setState('idle');
+          return setNote(w.t('video.needsConnection'));
+        }
         const now = new Date().toISOString();
         await addDownload({ id: item.id, ownerId: me, format: item.format, title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: now, openedAt: now, loudness: item.loudness ?? null }, sealed);
         setState('done');

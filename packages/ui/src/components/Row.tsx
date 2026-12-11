@@ -17,6 +17,8 @@ export interface RowProps {
   /** Extra content on the trailing side, e.g. a status. */
   trailing?: ReactNode;
   accessibilityHint?: string;
+  /** What screen readers call the row when it differs from its title and detail (Stop downloading while a download runs). */
+  accessibilityLabel?: string;
   /** A row you tick (choosing several): read as a checkbox, with a tick in place of the arrow. */
   checked?: boolean;
   /** A risky action (Report): title and icon in the error colour, always last in its group. */
@@ -27,7 +29,7 @@ export interface RowProps {
 }
 
 /** A list row for settings and lists: whole row is the touch target (≥ 48), with words never cut off. */
-export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, checked, danger = false, action = false, testID }: RowProps) {
+export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, danger = false, action = false, testID }: RowProps) {
   const ticking = checked !== undefined;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
@@ -70,7 +72,7 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
     <Pressable
       accessibilityRole={ticking ? 'checkbox' : action ? 'button' : 'link'}
       {...(ticking ? { accessibilityState: { checked }, 'aria-checked': checked } : {})}
-      accessibilityLabel={detail ? `${title}. ${detail}` : title}
+      accessibilityLabel={accessibilityLabel ?? (detail ? `${title}. ${detail}` : title)}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
       testID={testID}
