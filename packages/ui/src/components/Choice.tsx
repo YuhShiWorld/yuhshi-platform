@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { findMatches, foldForSearch } from '@yuhshi/registers/find';
 import { borderWidth, control, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
@@ -47,16 +48,16 @@ export interface ChoiceProps<T extends string> {
   search?: { label: string; empty: (query: string) => string };
 }
 
-/** Folds case and accents so "cote" finds "Côte d'Ivoire" and "turkiye" finds "Türkiye". */
-export function foldForSearch(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
-}
+/** Folds case and accents so "cote" finds "Côte d'Ivoire" and "turkiye" finds "Türkiye" (rule "search"). */
+export { foldForSearch };
 
-/** The options a search finds: by name, code or other words, in list order. */
+/**
+ * The options a search finds, by the one search rule (rule "search", owner 2026-12-11): names that start with what was
+ * typed first, then from two letters names with another word starting with it, then other words (English or native
+ * names) and an exact code. Never by letters from the middle of a word.
+ */
 export function searchChoices<O extends { value: string; label: string; keywords?: string }>(options: ReadonlyArray<O>, query: string): O[] {
-  const q = foldForSearch(query.trim());
-  if (!q) return [...options];
-  return options.filter((o) => foldForSearch(`${o.label} ${o.keywords ?? ''}`).includes(q) || o.value.toLowerCase() === q);
+  return findMatches(options, query, { name: (o) => o.label, also: (o) => [o.keywords], code: (o) => o.value });
 }
 
 /** Whether a drop-down opens with a search box: more than 20 options. */

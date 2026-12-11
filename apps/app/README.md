@@ -417,3 +417,14 @@ Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-c
 - **More:** the shared sheet with four round shortcuts (Previous, Next, Controls, Captions) and two groups (Download for later, Copy link, More from @username; Not interested with Undo, Not from this creator with Undo, Report in red). Answers show in their own row, never a pop-up. New endpoint `POST /v1/videos/unhide` for Undo.
 - **Safety risk assessment:** none changed. Report stays one tap away in More; the circle and Lock never hide Report for more than a hold; Undo only brings back what the person hid themselves.
 
+
+## Safety risk assessment (S1): one search rule (owner, 2026-12-11)
+
+Rule "search" (CLAUDE.md rule 26): every search field (drop-down searches of languages and places, Search, Countries, Create's country sheet and the staff console's country and partner filters) finds things with `findMatches` in `@yuhshi/registers/find`: names that start with what was typed first, then, from two letters, other words of the name, other names (English or native) and an exact code. Never letters from the middle of a word.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Choosing the wrong country or language because a list full of unrelated names was shown | Members, staff switching partners on by country | Only names whose words start with what was typed are shown, names that start with it first |
+| Something hard to find after the change (a name known by another word, a native or English name) | Members | From two letters other words of the name, English and native names and exact codes still find it, listed after |
+| Different results on different phones | Members | Case and accents are folded without the device's locale, so Turkish or other locales give the same results |
+| Search revealing people or private items | Members | None changed: these searches cover screens, places, languages and partners only; people search does not exist yet |
