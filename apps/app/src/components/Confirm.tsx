@@ -7,9 +7,9 @@
  * Quick hide or Get help now.
  */
 import { useEffect, useState } from 'react';
-import { Modal, ScrollView, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import { cinema, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, Text, TextField, useTheme, useSpacing } from '@yuhshi/ui';
+import { Banner, Button, Choice, Text, TextField, useTheme, useSpacing, KeyboardScroll, KeyboardRoom } from '@yuhshi/ui';
 import type { ApiResult } from '../api';
 import { useApp } from '../context';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
@@ -216,9 +216,9 @@ export function ConfirmHost() {
 
   return (
     <Modal transparent animationType="fade" visible onRequestClose={() => done(false)}>
-      <View style={{ flex: 1, backgroundColor: cinema.veil, justifyContent: 'center', padding: sp.edge }}>
+      <KeyboardRoom style={{ backgroundColor: cinema.veil, justifyContent: 'center', padding: sp.edge }}>
         <View role="dialog" aria-modal aria-label={w.t('confirm.title')} accessibilityViewIsModal style={{ width: '100%', maxWidth: SHEET_MAX, alignSelf: 'center', backgroundColor: colors.background.card, borderRadius: parts.card.radius, maxHeight: '90%' }} testID="confirm-sheet">
-          <ScrollView contentContainerStyle={{ padding: sp.cardPadding ?? parts.card.padding, gap: space.md }}>
+          <KeyboardScroll contentContainerStyle={{ padding: sp.cardPadding ?? parts.card.padding, gap: space.md }}>
             <Text variant="heading.section" accessibilityRole="header">{w.t('confirm.title')}</Text>
             <Text variant="body.secondary" tone="secondary">{w.t('confirm.body')}</Text>
             {error ? <Banner tone="warning" icon="failed" message={error} testID="confirm-error" /> : null}
@@ -261,9 +261,9 @@ export function ConfirmHost() {
               </>
             ) : null}
             <Button variant="ghost" label={w.t('common.cancel')} onPress={() => done(false)} testID="confirm-cancel" />
-          </ScrollView>
+          </KeyboardScroll>
         </View>
-      </View>
+      </KeyboardRoom>
     </Modal>
   );
 }

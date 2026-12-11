@@ -13,7 +13,7 @@ import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { directionOf } from '@yuhshi/i18n';
-import { ThemeProvider, Waiting, useTheme } from '@yuhshi/ui';
+import { ThemeProvider, Waiting, useTheme, KeyboardRoom } from '@yuhshi/ui';
 import { platform as devicePlatform, type Platform } from './platform';
 import { readSettings } from './settings';
 import { AppSession } from './session';
@@ -104,7 +104,8 @@ function Root({ ready }: { ready: boolean }) {
     );
   return (
     // The whole app reads in the language's direction; on the web this is also set on <html dir>.
-    <View style={{ flex: 1, backgroundColor: colors.background.canvas }} {...{ dir: w.dir, lang: w.lang }}>
+    // The app ends where the on-screen keyboard starts, on every device (rule "keyboard").
+    <KeyboardRoom style={{ backgroundColor: colors.background.canvas }} {...{ dir: w.dir, lang: w.lang }}>
       <StatusBar style={statusBarStyle(scheme, immersive)} animated />
       {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
       <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>
@@ -113,6 +114,6 @@ function Root({ ready }: { ready: boolean }) {
       {hidden ? <NeutralScreen /> : null}
       {snap.status === 'signed-in' ? <SaveHost /> : null}
       {snap.status === 'signed-in' ? <ConfirmHost /> : null}
-    </View>
+    </KeyboardRoom>
   );
 }

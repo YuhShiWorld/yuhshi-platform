@@ -3,11 +3,11 @@
  * (bottom on phones, a side rail on wide screens), the honest sync status and the connection banner.
  */
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { PixelRatio, Platform as RNPlatform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { PixelRatio, Platform as RNPlatform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, brand, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, cardLift, GlassButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo } from '@yuhshi/ui';
+import { Banner, cardLift, GlassButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { endViewerSet, useViewerPlaying } from '../viewer-bus';
@@ -385,7 +385,7 @@ export function Page({ children, testID, footer, onScrollY }: { children: ReactN
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const scroll = (
-    <ScrollView
+    <KeyboardScroll
       testID={testID}
       {...(onScrollY ? { onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => onScrollY(e.nativeEvent.contentOffset.y), scrollEventThrottle: 32 } : {})}
       style={{ flex: 1, backgroundColor: colors.background.canvas }}
@@ -393,7 +393,7 @@ export function Page({ children, testID, footer, onScrollY }: { children: ReactN
       keyboardShouldPersistTaps="handled"
     >
       <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: parts.page.sectionGap }}>{children}</View>
-    </ScrollView>
+    </KeyboardScroll>
   );
   if (!footer) return scroll;
   // A page's main action stays in view under the scrolling part (owner 2026-12-03: Post is never scrolled away).

@@ -8,13 +8,13 @@
  * women), off in every country until counsel clears it there.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, GlassButton, Icon, Row, Skeleton, Text, useCinema, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, GlassButton, Icon, Row, Skeleton, Text, useCinema, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -450,7 +450,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
 
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave('end')} statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: cinema.background }} testID="now-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('now.callWith', { name })}>
+      <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="now-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('now.callWith', { name })}>
         {remote || sampleSrc ? (
           <VideoTile stream={remote} src={sampleSrc} muted={false} soft={!both} label={w.t('now.theirPicture', { name })} testID="now-remote" />
         ) : (
@@ -520,14 +520,14 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
         </AppSheet>
 
         <AppSheet open={sheet === 'phrases'} title={w.t('now.phrasesTitle', { language: languageName(phrases.lang, w.lang) })} onClose={() => setSheet(null)} testID="now-phrases-sheet">
-          <ScrollView contentContainerStyle={{ gap: space.xs }}>
+          <KeyboardScroll contentContainerStyle={{ gap: space.xs }}>
             {phrases.lines.map((line, i) => (
               <Phrase key={i} line={line} lang={phrases.lang} meaning={w.t(`now.phrase.${NOW.phrasebook.ids[i]}` as WordKey)} />
             ))}
             <Text variant="meta.footnote" tone="secondary">{w.t('now.subtitlesLater')}</Text>
-          </ScrollView>
+          </KeyboardScroll>
         </AppSheet>
-      </View>
+      </KeyboardRoom>
     </Modal>
   );
 }

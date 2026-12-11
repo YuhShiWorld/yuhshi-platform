@@ -39,4 +39,5 @@ export * from './components/Segmented';
 export * from './components/OptionRow';
 export * from './components/ToolBar';
 export * from './gesture';
+export * from './keyboard';
 export * from './components/OrbitProgress';

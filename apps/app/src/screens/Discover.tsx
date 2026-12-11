@@ -10,7 +10,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -309,9 +309,9 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
         />
       ) : (
         // Scrolls when the words need more room than the screen has (very large text, small phones).
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+        <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
           <ViewerEmpty side={side} place={place} offline={offline} onRetry={() => update({ problem: null })} onPost={() => nav.open('discover.post')} onGlints={() => chooseSide('glints')} />
-        </ScrollView>
+        </KeyboardScroll>
       )}
     </View>
   );
@@ -827,7 +827,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // The seal is centred across the whole video: half the rail and its gap to the side away from the rail.
   const [railWidth, setRailWidth] = useState(0);
   const railBox = cramped ? (
-    <ScrollView style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</ScrollView>
+    <KeyboardScroll style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</KeyboardScroll>
   ) : rail;
   return (
     <Animated.View style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden', transform: [{ translateX: shift }] }} testID={`watch-${item.id}`} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
@@ -867,7 +867,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
               <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0 }}>
               <ReactionSeal cue={seal} above compact={cramped} shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
               <PlayPrompt cue={prompt} above shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
-              <ScrollView style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
+              <KeyboardScroll style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -882,7 +882,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                 {item.title ? <Text variant="body.secondary" color={cinema.ink} style={parts.rail.textShadow}>{item.title}</Text> : null}
                 {!item.title && item.description ? <MentionText variant="body.secondary" color={cinema.ink} text={item.description} links={item.links} testID="video-description" /> : null}
               </View>
-              </ScrollView>
+              </KeyboardScroll>
               </View>
               <View onLayout={(e) => setRailWidth(e.nativeEvent.layout.width)}>{railBox}</View>
             </View>
@@ -1193,7 +1193,7 @@ function GestureGuide({ onDone }: { onDone: () => void }) {
   ];
   return (
     <View style={[fill, { backgroundColor: cinema.veil, justifyContent: 'center', padding: edge }]} accessibilityViewIsModal testID="viewer-guide">
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+      <KeyboardScroll contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
         <View style={{ alignSelf: 'center', width: '100%', maxWidth: parts.page.readingWidth, borderRadius: parts.card.radius, padding: parts.card.padding, gap: space.md, backgroundColor: cinema.glassSolid }}>
           <Text variant="heading.card" color={cinema.ink} accessibilityRole="header">{w.t('viewer.hint.title')}</Text>
           {lines.map(([icon, key]) => (
@@ -1204,7 +1204,7 @@ function GestureGuide({ onDone }: { onDone: () => void }) {
           ))}
           <Button fullWidth label={w.t('viewer.hint.ok')} onPress={onDone} testID="viewer-guide-ok" />
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   );
 }
@@ -1398,7 +1398,7 @@ function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDiffe
   const hour = new Date().getHours();
   const late = hour >= 22 || hour < 5;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: cinema.background }} contentContainerStyle={{ paddingTop: space.xl, paddingBottom: space.xxl, paddingHorizontal: edge, gap: space.lg, maxWidth: parts.page.readingWidth, width: '100%', alignSelf: 'center' }} testID="video-end">
+    <KeyboardScroll style={{ flex: 1, backgroundColor: cinema.background }} contentContainerStyle={{ paddingTop: space.xl, paddingBottom: space.xxl, paddingHorizontal: edge, gap: space.lg, maxWidth: parts.page.readingWidth, width: '100%', alignSelf: 'center' }} testID="video-end">
       <View style={{ alignItems: 'center', gap: space.md }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs, maxWidth: 240 }} accessible accessibilityLabel={w.t('video.position', { n: set.items.length, of: set.items.length })}>
           {set.items.map((v) => <View key={v.id} style={{ width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brandTeal }} />)}
@@ -1417,7 +1417,7 @@ function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDiffe
         <ThemedChoice others={others} place={place} onCountry={onCountry} />
       </View>
       <Button fullWidth variant="secondary" label={w.t('video.done')} onPress={onDone} testID="video-done" />
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 function ThemedChoice({ others, place, onCountry }: { others: string[]; place: string | null; onCountry: (c: string) => void }) {
