@@ -6,6 +6,7 @@ import { countryPack, exchanges, type ExchangeLength } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
+import { EmojiPicker } from '../components/EmojiPicker';
 import { ReportSheet } from '../components/Report';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -471,7 +472,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 
 /**
  * Writing a turn (owner 2026-12-03; the docked bar, owner 2026-12-11, rule 24): the same `Composer` as comments, with
- * "Your turn as Ama" in the empty box, Attach and Cards at its start and Send at its end, so Send is always in view and
+ * "Your turn as Ama" in the empty box, Attach, Cards and Emoji at its start and Send at its end, so Send is always in view and
  * the bar keeps itself above the keyboard. Photo, voice note and video are in the Attach sheet; the 12 cards in the
  * Cards sheet. What was added shows as a chip with a way to take it off.
  */
@@ -498,7 +499,7 @@ function TurnComposer(p: {
 }) {
   const { w, snap } = useApp();
   const { x } = p;
-  const [sheet, setSheet] = useState<'attach' | 'cards' | null>(null);
+  const [sheet, setSheet] = useState<'attach' | 'cards' | 'emoji' | null>(null);
   const photoStart: StartRef = useRef(null);
   const voiceStart: StartRef = useRef(null);
   const videoStart: StartRef = useRef(null);
@@ -539,6 +540,7 @@ function TurnComposer(p: {
           <>
             <IconButton icon="add" accessibilityLabel={w.t('turn.attach')} disabled={offline} onPress={() => setSheet('attach')} testID={`attach-${x.id}`} />
             <IconButton icon="text" accessibilityLabel={w.t('turn.cardsButton')} onPress={() => setSheet('cards')} testID={`cards-${x.id}`} />
+            <IconButton icon="emoji" accessibilityLabel={w.t('comments.emoji')} onPress={() => setSheet('emoji')} testID={`emoji-${x.id}`} />
           </>
         }
         attached={
@@ -558,6 +560,9 @@ function TurnComposer(p: {
         <Row icon="photo" title={w.t('turn.addPhoto')} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
         <Row icon="audio" title={w.t('turn.recordVoice')} onPress={() => begin(voiceStart)} testID={`voice-${x.id}`} />
         <Row icon="video" title={w.t('turn.addVideo')} onPress={() => begin(videoStart)} testID={`video-${x.id}`} />
+      </AppSheet>
+      <AppSheet open={sheet === 'emoji'} title={w.t('comments.emoji')} onClose={() => setSheet(null)} testID={`emoji-sheet-${x.id}`}>
+        <EmojiPicker onPick={(e) => p.setWords(p.words + e)} testID={`turn-emojis-${x.id}`} />
       </AppSheet>
       <AppSheet open={sheet === 'cards'} title={w.t('yuhshi.cards')} onClose={() => setSheet(null)} testID={`cards-sheet-${x.id}`}>
         <Text variant="meta.footnote" tone="secondary">{w.t('turn.cardsHint')}</Text>

@@ -24,6 +24,7 @@ import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
 import { useWritingBar } from '../typing';
+import { EmojiPicker } from './EmojiPicker';
 import { UndoBar, useUndo } from './Undo';
 import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
 
@@ -532,20 +533,6 @@ function StickerPicker({ chosen, onPick, testID }: { chosen: string | null; onPi
           ))}
         </View>
       </ScrollView>
-    </View>
-  );
-}
-
-/** A short emoji row set in the register; the phone's own emoji keyboard works too. */
-function EmojiPicker({ onPick, testID }: { onPick: (e: string) => void; testID?: string }) {
-  const { w } = useApp();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xxs }} accessibilityLabel={w.t('comments.emoji')} testID={testID}>
-      {A.emoji.map((e, i) => (
-        <Pressable key={e} accessibilityRole="button" accessibilityLabel={w.t('comments.addEmoji', { emoji: e })} onPress={() => onPick(e)} hitSlop={space.xxs} style={{ width: C.emojiPick, height: C.emojiPick, alignItems: 'center', justifyContent: 'center' }} testID={`${testID}-${i}`}>
-          <Text variant="body.primary" style={{ fontSize: C.emojiPick * 0.55, lineHeight: C.emojiPick * 0.75 }}>{e}</Text>
-        </Pressable>
-      ))}
     </View>
   );
 }

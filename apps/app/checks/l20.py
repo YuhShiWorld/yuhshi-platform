@@ -1368,7 +1368,7 @@ def run():
                     page.get_by_test_id('react-panel-cmt_1').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup in ('comment-attach', 'comment-stickers', 'comment-emoji'):
-                    # The bar's tools: Add (photo, video, voice note, sticker), YuhShi's stickers and a short emoji set, above the box.
+                    # The bar's tools: Add (photo, video, voice note, sticker), YuhShi's stickers and the full emoji picker, above the box.
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-cmt_1').wait_for()
                     page.get_by_test_id('comment-emoji-vid_V1' if setup == 'comment-emoji' else 'comment-attach-vid_V1').click()
@@ -1377,6 +1377,9 @@ def run():
                         page.get_by_test_id('comment-stickers-vid_V1-thank-you').click()
                         page.get_by_test_id('comment-attach-vid_V1').click()
                         page.get_by_test_id('comment-add-sticker-vid_V1').click()
+                    if setup == 'comment-emoji':
+                        # The emoji list loads the first time the picker opens.
+                        page.get_by_test_id('comment-emojis-vid_V1-grid').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'comment-sticker-shown':
                     page.get_by_test_id('video-comments').click()
