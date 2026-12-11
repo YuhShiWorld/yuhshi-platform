@@ -210,7 +210,7 @@ export const parts = {
    * to all screen gestures"): a release at 0.3 points per ms, or past 20% of the item (at most 120 points), completes it;
    * the gesture starts after 6 points; the other direction needs 1.5 times as much movement to count.
    */
-  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, settleNearHalf: 0.15, slow: 0.1 },
+  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5 },
   /**
    * The on-screen keyboard (owner, 2026-12-10: "the text field should stay above the keyboard area at all times ... across
    * the entire YuhShi ecosystem ... across all devices"): the field being typed in keeps at least `gap` points clear of

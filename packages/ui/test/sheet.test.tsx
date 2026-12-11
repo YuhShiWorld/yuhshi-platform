@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
-import { gestureDistance, gestureEnd, gestureStarts, Sheet, sheetContentTakesDrag, sheetDragEnd, sheetMaxHeight, sheetShowsClose, sheetTopLine, ThemeProvider } from '../src';
+import { gestureDistance, gestureEnd, gestureStarts, Sheet, sheetContentTakesDrag, sheetDragEnd, sheetDragOffset, sheetMaxHeight, sheetShowsClose, sheetTopLine, ThemeProvider } from '../src';
 
 afterEach(() => {
   cleanup();
@@ -20,7 +20,7 @@ function pointers(fine: boolean, coarse: boolean) {
 const show = (onClose = () => {}) =>
   render(
     <ThemeProvider preference="light">
-      <Sheet open title="Phrases in English" closeLabel="Close" words={{ handle: 'Drag to resize or close', expand: 'Expand', shrink: 'Shrink' }} onClose={onClose} testID="sheet">
+      <Sheet open title="Phrases in English" closeLabel="Close" words={{ handle: 'Drag down to close' }} onClose={onClose} testID="sheet">
         <></>
       </Sheet>
     </ThemeProvider>,
@@ -47,7 +47,7 @@ describe('when Close shows', () => {
     pointers(false, true);
     show();
     expect(screen.queryByTestId('sheet-close')).toBeNull();
-    expect(screen.getByLabelText('Drag to resize or close')).toBeTruthy();
+    expect(screen.getByLabelText('Drag down to close')).toBeTruthy();
   });
   it('keeps a Close a screen reader can reach on a phone, not drawn on screen', async () => {
     vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
@@ -76,23 +76,18 @@ describe('when Close shows', () => {
 });
 
 describe('dragging', () => {
-  const short = { start: 300, half: 400, full: 300, resizable: false };
-  const tall = { start: 700, half: 400, full: 700, resizable: true };
-  it('as easy as YouTube (owner, 2026-12-10): a drag past 20% (at most 120 points) or a flick at 0.3 closes; less springs back', () => {
-    expect(sheetDragEnd({ ...short, dy: 50, vy: 0.1 })).toEqual({ to: 'natural', height: 300 });
-    expect(sheetDragEnd({ ...short, dy: 61, vy: 0.1 })).toEqual({ to: 'close' });
-    expect(sheetDragEnd({ ...short, dy: 15, vy: 0.3 })).toEqual({ to: 'close' });
-    expect(sheetDragEnd({ ...short, dy: 15, vy: 0.29 })).toEqual({ to: 'natural', height: 300 });
+  it('as easy as YouTube (owner, 2026-12-10): a drag past 20% (at most 120 points) or a flick at 0.3 closes; less settles back', () => {
+    expect(sheetDragEnd({ dy: 50, vy: 0.1, height: 300 })).toBe('back');
+    expect(sheetDragEnd({ dy: 61, vy: 0.1, height: 300 })).toBe('close');
+    expect(sheetDragEnd({ dy: 15, vy: 0.3, height: 300 })).toBe('close');
+    expect(sheetDragEnd({ dy: 15, vy: 0.29, height: 300 })).toBe('back');
+    expect(sheetDragEnd({ dy: 121, vy: 0.2, height: 700 })).toBe('close');
+    expect(sheetDragEnd({ dy: 119, vy: 0.2, height: 700 })).toBe('back');
   });
-  it('a tall sheet closes from full without stopping at half; a slow release near the middle settles at half; up from half opens fully', () => {
-    expect(sheetDragEnd({ ...tall, dy: 121, vy: 0.2 })).toEqual({ to: 'close' });
-    expect(sheetDragEnd({ ...tall, dy: 40, vy: 0.5 })).toEqual({ to: 'close' });
-    expect(sheetDragEnd({ ...tall, dy: 300, vy: 0.02 })).toEqual({ to: 'half', height: 400 });
-    expect(sheetDragEnd({ ...tall, dy: 80, vy: 0.1 })).toEqual({ to: 'full', height: 700 });
-    expect(sheetDragEnd({ ...tall, start: 400, dy: -121, vy: -0.1 })).toEqual({ to: 'full', height: 700 });
-    expect(sheetDragEnd({ ...tall, start: 400, dy: -20, vy: -0.4 })).toEqual({ to: 'full', height: 700 });
-    expect(sheetDragEnd({ ...tall, start: 400, dy: -30, vy: -0.1 })).toEqual({ to: 'half', height: 400 });
-    expect(sheetDragEnd({ ...tall, start: 400, dy: 81, vy: 0.1 })).toEqual({ to: 'close' });
+  it('one fixed height, no kick (owner, 2026-12-11): a drag only moves the sheet down, never up, and a drag up settles back', () => {
+    expect(sheetDragOffset(80)).toBe(80);
+    expect(sheetDragOffset(-40)).toBe(0);
+    expect(sheetDragEnd({ dy: -200, vy: -2, height: 700 })).toBe('back');
   });
   it('a drag inside scrolled content scrolls; only at the top does a drag down move the sheet', () => {
     expect(sheetContentTakesDrag(120, { dx: 0, dy: 60 })).toBe(false);
