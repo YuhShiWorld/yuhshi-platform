@@ -132,6 +132,22 @@ export function cinemaFor(scheme: 'light' | 'dark'): CinemaColors {
 /** Dark viewing colours, for what is always drawn on video itself (saved and shared files). Screens use `cinemaFor`. */
 export const cinema = cinemaDark;
 
+/**
+ * Captions over video (owner, 2026-12-11: "Standard Clean Captions with subtle word highlighting", YouTube style). The
+ * same in both themes, like every major player, so they read the same over any picture: white words on a soft,
+ * see-through black backing that hugs each line, and the creator's key words in soft yellow. Not new brand colours:
+ * caption colours are the broadcast standard, used only for words over video. White and yellow keep at least 4.5:1 over
+ * any video, black or white (tokens test).
+ */
+export const captionColors = {
+  ink: '#FFFFFF',
+  /** The second language under the first: a little softer, still 4.5:1. */
+  inkSoft: 'rgba(255, 255, 255, 0.88)',
+  backing: 'rgba(8, 8, 8, 0.64)',
+  /** A key word the creator marked: soft yellow (occasional, never flashing). */
+  key: '#FFE27A',
+} as const;
+
 /** Functional state fills (§16.9). Never the only signal — pair with label or icon. */
 export const state = {
   success: '#16A34A',

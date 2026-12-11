@@ -203,8 +203,12 @@ Two moods, one language. Clean mode (Home, Keep ups, Profile, Settings): titled 
 | Captions covering safety controls | Viewers | Captions sit in the overlay's flow above the name and the action rail, never over Leave, Report or the safety buttons; at large text the overlay scrolls |
 | Words too fast or too long to read, or flashing | Deaf and hard-of-hearing viewers, slow readers | Each line shows 0.8 to 7 seconds, at most 84 characters, never overlapping; nothing moves or flashes |
 | Viewers who don't want them | Viewers | Captions and the second line each turn off in the player and in Settings > Videos; the choice stays on the phone |
+| Captions hard to read over bright or busy video (2026-12-11, Standard Clean Captions) | Deaf and hard-of-hearing viewers, people watching without sound | White Figtree semibold on a soft black backing per row, the same in both themes; white, the second language and key words keep at least 4.5:1 over black, white and grey video (tokens test); at most two balanced rows, a size smaller before a third |
+| Key words used to mislead or to push people (shouting colour, flashing) | Viewers | At most three per line, only the creator marks them, one soft yellow, never flashing or moving; they are part of the captions, so the text check and Report cover them |
+| Captions hiding the creator's face or the controls (2026-12-11) | Viewers, people in the video | Rows hug the words instead of one big box, low and centred above the name; when the details are hidden they sit low over the video on their own, still clear of Show and More |
+| Motion that bothers some viewers | Viewers with motion sensitivity | A line fades in over 140 ms and not at all with reduced motion; words never bounce, flash or change colour |
 
-Accessibility: every editor control is a labelled button or field (keyboard, screen reader, 200% text, right to left). Checked with `checks/l20.py` (discover-captions, discover-post-captions, discover-post-caption-start, discover-mine-captions, discover-controls, settings-video).
+Accessibility: every editor control is a labelled button or field (keyboard, screen reader, 200% text, right to left); key-word toggles are checkboxes with their word as the name. Each caption language is read as one line by screen readers. Checked with `checks/l20.py` (discover-captions, discover-post-captions, discover-post-caption-start, discover-mine-captions, discover-mine-caption-keys, discover-controls, settings-video).
 
 ## Safety risk assessment (S1): Save to phone for YuhGlints and YuhYarns (L27, registers/video.v1.json saveToPhone)
 

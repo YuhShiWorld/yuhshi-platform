@@ -189,6 +189,10 @@
   {
    "id": "translation-testing",
    "rule": "No native-speaker review anywhere in YuhShi or the LynkOmni ecosystem (owner, 2026-12-10, LOCKED). Every language of the shared CruxOmni list (122 languages, 247 countries and territories; LynkOmni's list is the master copy) is system-translated and is shown to people only when every word passes the full translation testing at 100%: 11 checks (names, placeholders, numbers and markup unchanged; nothing left in English; nothing added, missing or repeated; fits its space; the glossary for the language; back-translation keeps the meaning; two independent passes agree; plural forms complete; spelling, letters and script; the same YuhShi voice; a stricter check for crucial texts: legal, payment, privacy, safety, consent and the age check). Every wave must pass before its languages can be chosen, and every result is kept in packages/i18n/results. Owner, 2026-12-10. Test: packages/i18n/test/translation-testing.test.ts."
+  },
+  {
+   "id": "captions",
+   "rule": "Standard Clean Captions everywhere captions show (owner, 2026-12-11, YouTube style): the one CaptionView in the app (player, caption editor) and the same look burned into saved and shared copies. Figtree semibold (the locked font) in white on a soft see-through black backing that hugs each row, the same in both themes; centred low over the video and above the creator's name, never over Leave, Report or the safety buttons, and still shown when the details are hidden; at most two balanced rows (captionRows), stepping down a size before a third; key words the creator marks in soft yellow; a gentle fade as a line arrives and none with reduced motion; no bouncing, flashing or colour changes. Values only from captionColors, parts.caption and the video.caption type tokens. Owner, 2026-12-11. Test: apps/app/test/captions.test.ts."
   }
  ]
 }

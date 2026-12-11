@@ -435,6 +435,8 @@
   "minCueSeconds": 0.8,
   "maxCueSeconds": 7,
   "readingCharsPerSecond": 15,
+  "keyWords": 3,
+  "style": "Standard Clean Captions (owner, 2026-12-11, YouTube style): Figtree semibold (the locked YuhShi font, Noto for other scripts), white on a soft see-through black backing that hugs each line, bottom centre within the safe area and above the creator's name, at most two balanced lines (stepping down one size before a third line), a gentle fade as each line arrives (none with reduced motion), and up to three key words per line that the creator marks, shown in soft yellow. The same look in both themes, in the player, the caption editor and captions burned into saved and shared copies.",
   "checks": "the same text check as titles and comments (no phone numbers, addresses, other apps or payment details); captions are part of the video, so a report covers them",
   "never": [
    "covering the safety, Leave or Report buttons",

@@ -1,4 +1,4 @@
-import { brand, cinema, fusion, space, themes } from '@yuhshi/tokens';
+import { brand, captionColors, fusion, parts, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
 import { withEnhance } from './enhance';
@@ -6,7 +6,7 @@ import { drawFinish, drawText } from '../render';
 import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
 import { signaturePose } from './signature';
 import type { VideoEdit } from './timeline';
-import { cueAt, type CaptionTrack } from '@yuhshi/registers/video';
+import { captionRows, cueAt, type CaptionPiece, type CaptionTrack, type Cue } from '@yuhshi/registers/video';
 
 /** How the picture goes into a different shape (Share Out, L22): cropped from the middle or kept whole over a blur. */
 export interface Layout {
@@ -248,13 +248,15 @@ export class FramePainter {
   }
 
   /**
-   * The caption lines at `time` seconds of the original: the video's own line, then the second language, smaller.
-   * Always above the platform's own buttons and the mark's bottom places. The mark's places are all at the left or
-   * right edge (locked), so captions that would reach a middle place keep to the column between the places.
+   * The caption lines at `time` seconds of the original, in the same clean look as the player (owner, 2026-12-11):
+   * Figtree semibold in white, each row on its own soft black backing, key words in soft yellow, the second language
+   * softer and smaller underneath. Always above the platform's own buttons and the mark's bottom places. The mark's
+   * places are all at the left or right edge (locked), so captions that would reach a middle place keep to the column
+   * between the places.
    */
   private drawCaptions(time: number, username: string | null) {
     const c = this.captions!;
-    const all = [cueAt(c.first, time)?.t, cueAt(c.second, time)?.t].filter((x): x is string => !!x);
+    const all = [cueAt(c.first, time), cueAt(c.second, time)].map((q, i) => (q ? { cue: q, soft: i > 0 } : null)).filter((x): x is { cue: Cue; soft: boolean } => !!x);
     if (!all.length) return;
     const { ctx, width: w, height: h } = this;
     const S = create.mark.signature;
@@ -262,35 +264,38 @@ export class FramePainter {
     const logoH = lw / 3.79;
     const markBlock = logoH + Math.max(12, Math.round(logoH * 0.42)) * 1.3;
     const middle = { top: h / 2 - markBlock / 2, bottom: h / 2 + markBlock / 2 };
+    const family = 'Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif';
     // The mark is as wide as the logo or its @username line, whichever is wider.
-    ctx.font = `600 ${Math.max(12, Math.round(logoH * 0.42))}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    ctx.font = `600 ${Math.max(12, Math.round(logoH * 0.42))}px ${family}`;
     const markWidth = Math.max(lw, username ? ctx.measureText(`@${username}`).width : 0);
     const base = Math.max(14, Math.round(Math.min(w, h) * 0.042));
     ctx.save();
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    const layout = (size: number, max: number, lines: string[] = all) => {
-      const font = (soft: boolean) => `${soft ? 500 : 600} ${soft ? Math.round(size * 0.86) : size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
-      const rows: { text: string; soft: boolean }[] = [];
-      lines.forEach((line, i) => {
-        ctx.font = font(i > 0);
-        let row = '';
-        for (const word of line.split(' ')) {
-          const next = row ? `${row} ${word}` : word;
-          if (ctx.measureText(next).width > max && row) {
-            rows.push({ text: row, soft: i > 0 });
-            row = word;
-          } else row = next;
+    type Row = { pieces: CaptionPiece[]; soft: boolean; width: number; rtl: boolean };
+    const widthOf = (pieces: CaptionPiece[]) => pieces.reduce((n, p) => n + ctx.measureText(p.t).width, 0);
+    const layout = (size: number, max: number, lines = all) => {
+      const font = (soft: boolean) => `${soft ? 500 : 600} ${soft ? Math.round(size * 0.88) : size}px ${family}`;
+      const rows: Row[] = [];
+      for (const { cue, soft } of lines) {
+        ctx.font = font(soft);
+        const rtl = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(cue.t);
+        const chars = Math.max(8, Math.floor(max / (size * (soft ? 0.88 : 1) * parts.caption.charEm)));
+        for (const pieces of captionRows(cue, chars)) {
+          // A row still too wide for the room (wide letters) wraps again by words.
+          if (widthOf(pieces) <= max) rows.push({ pieces, soft, width: widthOf(pieces), rtl });
+          else for (const part of captionRows({ t: pieces.map((p) => p.t).join(''), k: [] }, Math.max(4, Math.floor(chars * 0.75)))) rows.push({ pieces: part, soft, width: widthOf(part), rtl });
         }
-        if (row) rows.push({ text: row, soft: i > 0 });
-      });
-      const lh = size * 1.28;
-      const pad = { x: size * 0.6, y: size * 0.4 };
+      }
+      const lh = size * 1.3;
+      const pad = { x: size * 0.45, y: size * 0.1 };
+      const gap = size * 0.12;
+      const between = size * 0.35;
+      const heights = rows.map((r) => (r.soft ? lh * 0.88 : lh) + pad.y * 2);
+      const height = heights.reduce((n, x) => n + x, 0) + rows.slice(1).reduce((n, r, i) => n + (r.soft !== rows[i]!.soft ? between : gap), 0);
       const bottom = Math.min(h * (1 - c.bottom), h * (1 - S.insetOfHeight) - markBlock - size * 0.5);
-      const top = bottom - rows.length * lh - pad.y * 2;
-      return { size, font, rows, lh, pad, bottom, top, clear: top >= middle.bottom + size * 0.5 || bottom <= middle.top };
+      const top = bottom - height;
+      return { size, font, rows, heights, pad, gap, between, bottom, top, clear: top >= middle.bottom + size * 0.5 || bottom <= middle.top };
     };
-    // Full width first, then a little smaller, then the column between the mark's side places.
     // Full width first, a little smaller, then without the second language for this moment, then the column between
     // the mark's side places. Captions never cover the mark.
     const side = w * S.insetOfWidth + markWidth;
@@ -307,19 +312,27 @@ export class FramePainter {
       L = t();
       if (L.clear) break;
     }
-    let wide = 0;
-    for (const r of L.rows) {
-      ctx.font = L.font(r.soft);
-      wide = Math.max(wide, ctx.measureText(r.text).width);
-    }
-    ctx.fillStyle = cinema.scrim;
-    ctx.beginPath();
-    ctx.roundRect(w / 2 - wide / 2 - L.pad.x, L.top, wide + L.pad.x * 2, L.bottom - L.top, L.size * 0.5);
-    ctx.fill();
+    let y = L.top;
     L.rows.forEach((r, i) => {
+      if (i > 0) y += r.soft !== L.rows[i - 1]!.soft ? L.between : L.gap;
+      const rowH = L.heights[i]!;
       ctx.font = L.font(r.soft);
-      ctx.fillStyle = r.soft ? cinema.inkSoft : cinema.ink;
-      ctx.fillText(r.text, w / 2, L.top + L.pad.y + L.lh * (i + 0.78));
+      ctx.fillStyle = captionColors.backing;
+      ctx.beginPath();
+      ctx.roundRect(w / 2 - r.width / 2 - L.pad.x, y, r.width + L.pad.x * 2, rowH, Math.max(3, L.size * (parts.caption.radius / 18)));
+      ctx.fill();
+      // Pieces in reading order: from the left, or from the right in a right-to-left language.
+      let x = r.rtl ? w / 2 + r.width / 2 : w / 2 - r.width / 2;
+      ctx.textAlign = r.rtl ? 'right' : 'left';
+      ctx.direction = r.rtl ? 'rtl' : 'ltr';
+      const baseline = y + L.pad.y + (rowH - L.pad.y * 2) * 0.78;
+      for (const p of r.pieces) {
+        ctx.fillStyle = p.key ? captionColors.key : r.soft ? captionColors.inkSoft : captionColors.ink;
+        ctx.fillText(p.t, x, baseline);
+        const pw = ctx.measureText(p.t).width;
+        x += r.rtl ? -pw : pw;
+      }
+      y += rowH;
     });
     ctx.restore();
   }

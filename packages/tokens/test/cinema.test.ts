@@ -45,3 +45,26 @@ describe('viewing colours follow the theme (owner, 2026-12-03)', () => {
     }
   });
 });
+
+describe('captions over video (owner, 2026-12-11: clean YouTube style)', () => {
+  it('white, the second language and key words stay readable on the backing over any video, black or white', async () => {
+    const { captionColors: c } = await import('../src');
+    for (const video of ['#000000', '#FFFFFF', '#808080', '#FFE27A']) {
+      const behind = over(c.backing, video);
+      expect(contrastRatio(c.ink, behind)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(over(c.inkSoft, behind), behind)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(c.key, behind)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('caption sizes come from the locked type scale, semibold', async () => {
+    const { typography, typeScale } = await import('../src');
+    const sizes: number[] = Object.values(typeScale).map((t) => t.fontSize);
+    for (const k of ['video.caption', 'video.captionSmall', 'video.captionWide', 'video.captionLarge'] as const) {
+      expect(sizes).toContain(typography[k].fontSize);
+      expect(typography[k].fontWeight).toBe(600);
+    }
+    expect(typography['video.caption'].fontSize).toBeLessThan(typography['video.captionWide'].fontSize);
+    expect(typography['video.captionWide'].fontSize).toBeLessThan(typography['video.captionLarge'].fontSize);
+  });
+});
