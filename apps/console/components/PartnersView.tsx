@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
+import { findMatches } from '@yuhshi/registers/find';
 import { ROLE_WORDS, type Connector } from '../lib/model';
 import { ConnectorCard } from './ConnectorCard';
 
@@ -39,8 +40,11 @@ export function PartnersView(props: {
   const roles = useMemo(() => [...new Set(connectors.flatMap((c) => c.roles))].sort(), [connectors]);
   const waiting = connectors.filter((c) => matches(c, 'waiting')).length;
 
-  const list = connectors.filter(
-    (c) => (!query.trim() || c.name.toLowerCase().includes(query.trim().toLowerCase())) && (!role || c.roles.includes(role)) && matches(c, show),
+  // The one search rule (rule "search"): names that start with what was typed first, then other words of the name.
+  const list = findMatches(
+    connectors.filter((c) => (!role || c.roles.includes(role)) && matches(c, show)),
+    query,
+    { name: (c) => c.name },
   );
 
   return (
