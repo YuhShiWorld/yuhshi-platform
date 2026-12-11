@@ -13,6 +13,16 @@ export interface ReportFiledPayload {
   note?: string;
   /** Block them in the same step. */
   alsoBlock?: boolean;
+  /**
+   * Reported from a piece of content (a video post, a YuhShi exchange): the person must be taking part in it
+   * (registers/safety.v1.json fromContent). Anyone else is reported from Report someone in Safety.
+   */
+  from?: ReportFrom;
+}
+/** The content a report was made from. */
+export interface ReportFrom {
+  kind: 'post' | 'exchange';
+  id: string;
 }
 export interface BlockPayload {
   userId?: string;

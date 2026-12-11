@@ -165,6 +165,15 @@
   ],
   "noteMaxChars": 1000,
   "reportsPerHour": 20,
+  "fromContent": {
+    "what": "Report on a piece of content (owner, 2026-12-11): first asks who, its creator or someone else taking part in it. The creator is filled in; someone else is named by @username. Only people taking part in that content can be reported from it; anyone else is reported from Report someone in Safety. The server checks who is taking part.",
+    "takingPart": {
+      "post": ["creator", "a comment or reply that shows on it (one waiting for approval counts for the creator, who can see it)"],
+      "exchange": ["the two people in it"]
+    },
+    "askWho": ["post"],
+    "elsewhere": "settings.safety.report"
+  },
   "outcomes": [
     {
       "id": "no-breach",
@@ -257,6 +266,7 @@
     "noteMaxChars": 1000
   },
   "rules": [
+    "Report on a piece of content names its creator or someone else taking part in it; anyone not taking part is reported from Report someone in Safety, never from that content.",
     "A report hides the person or thing from the reporter at once, before anyone looks at it.",
     "Reviewers never see who reported; the reported person never learns it.",
     "Urgent reasons go first, day and night; the rest within a day.",
