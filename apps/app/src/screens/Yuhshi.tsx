@@ -6,6 +6,7 @@ import { countryPack, exchanges, type ExchangeLength } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, IconButton, Row, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
+import { ReportSheet } from '../components/Report';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
@@ -619,12 +620,17 @@ function FeedbackBox({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState(Boolean(x.feedbackGiven));
   const [problem, setProblem] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
   if (sent) {
     return (
       <View style={{ gap: space.sm }}>
         <Text variant="body.secondary" tone="secondary">{w.t('feedback.sent')}</Text>
         {chosen.has('uncomfortable') || chosen.has('safety-concern') ? <Text variant="body.secondary" tone="secondary">{w.t('feedback.never')}</Text> : null}
-        {chosen.has('safety-concern') ? <Button size="sm" variant="secondary" icon="report" label={w.t('feedback.report')} onPress={() => nav.open('settings.safety.report')} testID={`feedback-report-${x.id}`} /> : null}
+        {chosen.has('safety-concern') ? <Button size="sm" variant="secondary" icon="report" label={w.t('feedback.report')} onPress={() => (x.partner ? setReporting(true) : nav.open('settings.safety.report'))} testID={`feedback-report-${x.id}`} /> : null}
+        {x.partner ? (
+          // Only the two of you take part in a YuhShi, so Report names the other person and asks nothing (owner, 2026-12-11).
+          <ReportSheet nav={nav} open={reporting} onClose={() => setReporting(false)} about={{ from: { kind: 'exchange', id: x.id }, only: { userId: x.partner.userId, username: x.partner.username, name: nameOf(x.partner) } }} testID={`feedback-report-sheet-${x.id}`} />
+        ) : null}
       </View>
     );
   }
