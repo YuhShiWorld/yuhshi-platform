@@ -152,6 +152,17 @@ function subscribe(l: () => void) {
   return () => void listeners.delete(l);
 }
 
+/**
+ * How tall the on-screen keyboard is, or will be: its height the last time it opened, or `expectedShare` of the screen
+ * before any was seen. The writing bar's panels (emoji, stickers, attach) take exactly this place while the keyboard
+ * is down, so switching between typing and a panel never moves the bar (owner, 2026-12-11).
+ */
+export function keyboardHeight(): number {
+  watchKeyboard();
+  const h = Platform.OS === 'web' ? (typeof window !== 'undefined' ? window.innerHeight : 800) : Dimensions.get('window').height;
+  return Math.round(lastInset ?? h * K.expectedShare);
+}
+
 /** The keyboard's top edge in window coordinates, or null while no keyboard covers the page. */
 export function useKeyboardTop(): number | null {
   return useSyncExternalStore(subscribe, () => keyboardTop, () => null);

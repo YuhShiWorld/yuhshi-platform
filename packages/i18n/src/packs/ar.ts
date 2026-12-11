@@ -1800,6 +1800,7 @@ export const ar: Pack = {
   "comments.reactTo": "تفاعل مع تعليق {name}",
   "comments.reacted": "تفاعلك مع تعليق {name}: {kind}. اختره مرة أخرى لإلغائه.",
   "comments.reactPrivate": "لا يرى التفاعلات مع هذا التعليق إلا {name}، ولا يعرف من تفاعل، ولا تظهر رقمًا للعامة.",
+  "composer.backToTyping": "العودة إلى الكتابة",
   "comments.camera": "التقاط صورة",
   "comments.cameraNeeded": "اسمح لـ YuhShi باستخدام الكاميرا من إعدادات هاتفك لالتقاط صورة.",
   "comments.attach": "إضافة صورة أو فيديو أو رسالة صوتية أو ملصق",

@@ -39,6 +39,12 @@ export type SheetDevice = InputKind;
 /** Close shows only where swiping isn't possible (the shared rule, `showsGestureButtons`). */
 export const sheetShowsClose = showsGestureButtons;
 
+/** The sheet's handle bar, the one grip shape wherever something swipes down to close (sheets, the writing bar's panels). */
+export function SheetHandleBar() {
+  const { colors } = useTheme();
+  return <View style={{ width: parts.sheet.handleWidth, height: parts.sheet.handleHeight, borderRadius: radius.full, backgroundColor: colors.border.default }} />;
+}
+
 export type SheetStop = 'natural' | 'half' | 'full';
 
 /**
@@ -255,7 +261,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
                 style={{ alignItems: 'center', paddingTop: full ? space.xs : space.sm, paddingBottom: space.xxs }}
                 testID={testID ? `${testID}-handle` : 'sheet-handle'}
               >
-                <View style={{ width: parts.sheet.handleWidth, height: parts.sheet.handleHeight, borderRadius: radius.full, backgroundColor: colors.border.default }} />
+                <SheetHandleBar />
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm, minHeight: closeShown ? undefined : parts.sheet.handleHeight }}>

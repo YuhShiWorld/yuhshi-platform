@@ -1720,6 +1720,7 @@ export const en = {
   "comments.reactTo": "React to {name}’s comment",
   "comments.reacted": "Your reaction to {name}’s comment: {kind}. Choose it again to take it back.",
   "comments.reactPrivate": "Only {name} sees reactions to this comment, never who, and never as a public number.",
+  "composer.backToTyping": "Back to typing",
   "comments.camera": "Take a photo",
   "comments.cameraNeeded": "Allow the camera for YuhShi in your phone’s settings to take a photo.",
   "comments.attach": "Add a photo, video, voice note or sticker",

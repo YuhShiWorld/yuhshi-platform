@@ -118,6 +118,7 @@ export type IconName =
   | 'reset'
   | 'camera'
   | 'emoji'
+  | 'keyboard'
   | 'sticker'
   | 'send'
   | 'sticker-good-morning'
@@ -845,6 +846,11 @@ export const icons: Record<IconName, IconEntry> = {
   "emoji": {
     "group": "compose",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Emoji\"><title>Emoji</title><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.5 14a4 4 0 0 0 7 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "keyboard": {
+    "group": "compose",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Keyboard\"><title>Keyboard</title><path d=\"M4.75 6.5h14.5a2.25 2.25 0 0 1 2.25 2.25v7.5a2.25 2.25 0 0 1-2.25 2.25H4.75A2.25 2.25 0 0 1 2.5 16.25v-7.5A2.25 2.25 0 0 1 4.75 6.5z\"/><circle cx=\"6.75\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"10.25\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.75\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.25\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"12.75\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12.75\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15.5\" cy=\"12.75\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.5 15.5h7\"/></svg>",
     "mirrorInRtl": false
   },
   "sticker": {
