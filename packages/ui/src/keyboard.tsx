@@ -1,0 +1,439 @@
+/**
+ * The on-screen keyboard (owner, 2026-12-10: "the text field should stay above the keyboard area at all times it is
+ * clicked so typing can be done easily ... across the entire YuhShi ecosystem ... across all devices").
+ *
+ * Phones and browsers treat the keyboard in two ways. Some make the page shorter (Android with "resize", Chrome and
+ * Firefox on Android with `interactive-widget=resizes-content`); others draw the keyboard over the page and leave its
+ * size alone (iOS, Safari, Android edge-to-edge, many in-app browsers). YuhShi does the same thing on all of them:
+ *
+ * 1. `KeyboardRoom` (the app's root and every Modal) ends its content where the keyboard starts, so nothing sits under it.
+ * 2. `KeyboardScroll` (every scrolling area) brings the field being typed in back into view, `parts.keyboard.gap` clear
+ *    of the keyboard and of its own edges, when the field is focused and again each time the keyboard or the layout moves.
+ * 3. `TextField` and `HandleField` tell the nearest `KeyboardScroll` when they are focused (`useFieldReveal`).
+ * 4. A search field and its suggestions sit in one `KeyboardGroup`: the field goes to the top of the room above the
+ *    keyboard and the suggestions fill the rest (owner, 2026-12-11).
+ *
+ * It moves as the keyboard opens, not after (owner, 2026-12-11: "it should appear at the top of the keyboard the same
+ * time with the Keyboard"): the field moves in the next frame, without an animation of its own, and on touch screens
+ * it already makes room for the keyboard the moment it is focused, the size the keyboard had last time (or
+ * `parts.keyboard.expectedShare` of the screen before any was seen), so it is in place as the keyboard rises.
+ *
+ * Rule "keyboard" in `registers/universal.v1.json`; `packages/ui/test/keyboard.test.tsx` refuses anything else.
+ */
+import { createContext, forwardRef, type ComponentRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Dimensions, Keyboard, Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type ViewProps } from 'react-native';
+import { parts } from '@yuhshi/tokens';
+
+const K = parts.keyboard;
+
+/**
+ * How much of the bottom of a web page the keyboard covers, from the browser's visual viewport. A browser that makes
+ * the page shorter reports nothing (the page already ends at the keyboard); pinch zoom and small bars are not a keyboard.
+ */
+export function keyboardInsetFromViewport(v: { innerHeight: number; height: number; offsetTop: number; scale?: number }): number {
+  if (v.scale !== undefined && Math.abs(v.scale - 1) > 0.01) return 0;
+  const inset = Math.round(v.innerHeight - (v.height + v.offsetTop));
+  return inset >= K.minInset ? inset : 0;
+}
+
+/** How far a view reaches under the keyboard (its bottom and the keyboard's top in the same window coordinates). */
+export function keyboardOverlap(viewBottom: number, keyboardTop: number | null): number {
+  if (keyboardTop === null) return 0;
+  const overlap = Math.round(viewBottom - keyboardTop);
+  return overlap >= K.minInset ? overlap : 0;
+}
+
+/**
+ * How far to scroll so a field sits inside the visible part of its scrolling area, `gap` clear of both edges: down when
+ * it is under the keyboard or below the area, up when it is above. A field taller than the room keeps its top in view.
+ */
+export function revealDelta(g: { fieldTop: number; fieldBottom: number; viewTop: number; viewBottom: number; gap?: number }): number {
+  const gap = g.gap ?? K.gap;
+  const top = g.viewTop + gap;
+  const bottom = g.viewBottom - gap;
+  if (bottom <= top) return Math.round(g.fieldTop - g.viewTop);
+  if (g.fieldBottom > bottom) return Math.round(Math.min(g.fieldBottom - bottom, g.fieldTop - top));
+  if (g.fieldTop < top) return Math.round(g.fieldTop - top);
+  return 0;
+}
+
+// One shared watch of the keyboard: where its top edge is, in window coordinates (null while it is down).
+let keyboardTop: number | null = null;
+// How tall the keyboard was the last time it opened, so the next field can make room for it before it arrives.
+let lastInset: number | null = null;
+// The page's height without a keyboard (web), at its width: a page made shorter while typing is a keyboard.
+let fullHeight = 0;
+let fullWidth = 0;
+const listeners = new Set<() => void>();
+let watching = false;
+
+function set(next: number | null) {
+  if (next === keyboardTop) return;
+  keyboardTop = next;
+  listeners.forEach((l) => l());
+}
+
+function readViewport() {
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  if (!vv) return set(null);
+  const inset = keyboardInsetFromViewport({ innerHeight: window.innerHeight, height: vv.height, offsetTop: vv.offsetTop, scale: vv.scale });
+  if (inset) lastInset = inset;
+  set(inset ? Math.round(vv.offsetTop + vv.height) : null);
+}
+
+function typing(): boolean {
+  const a = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+  return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable === true);
+}
+
+function readWindow() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  // A new width (turned round), a taller page or a change while nothing is typed in is the page itself.
+  if (w !== fullWidth || h >= fullHeight || !typing()) {
+    fullWidth = w;
+    fullHeight = h;
+  } else if (fullHeight - h >= K.minInset) lastInset = fullHeight - h;
+  readViewport();
+}
+
+/** Whether the keyboard is up now: drawn over the page, or the page made shorter for it. */
+function keyboardUp(): boolean {
+  if (keyboardTop !== null) return true;
+  return Platform.OS === 'web' && typeof window !== 'undefined' && fullHeight - window.innerHeight >= K.minInset;
+}
+
+/**
+ * Where the keyboard's top will be once it opens, while a field has just been focused and it is still on its way: the
+ * size it had last time, or `expectedShare` of the screen before any was seen. Null where it is already up, and on
+ * computers (no touch screen), where none comes.
+ */
+export function expectedKeyboardTop(): number | null {
+  if (keyboardUp()) return null;
+  let h: number;
+  if (Platform.OS === 'web') {
+    if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)')?.matches) return null;
+    h = window.innerHeight;
+  } else h = Dimensions.get('window').height;
+  return Math.round(h - (lastInset ?? h * K.expectedShare));
+}
+
+function watchKeyboard() {
+  if (watching) return;
+  watching = true;
+  if (Platform.OS === 'web') {
+    if (typeof window === 'undefined') return;
+    fullWidth = window.innerWidth;
+    fullHeight = window.innerHeight;
+    readViewport();
+    window.visualViewport?.addEventListener('resize', readViewport);
+    window.visualViewport?.addEventListener('scroll', readViewport);
+    window.addEventListener('resize', readWindow);
+    return;
+  }
+  // iOS tells us before the keyboard moves (so the layout moves with it); Android once it has.
+  const show = (e: { endCoordinates: { screenY: number; height: number } }) => {
+    if (e.endCoordinates.height > 0) lastInset = Math.round(e.endCoordinates.height);
+    set(e.endCoordinates.height > 0 ? Math.round(e.endCoordinates.screenY) : null);
+  };
+  const hide = () => set(null);
+  if (Platform.OS === 'ios') {
+    Keyboard.addListener('keyboardWillChangeFrame', show);
+    Keyboard.addListener('keyboardWillHide', hide);
+  } else {
+    Keyboard.addListener('keyboardDidShow', show);
+    Keyboard.addListener('keyboardDidHide', hide);
+  }
+}
+
+function subscribe(l: () => void) {
+  watchKeyboard();
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
+
+/** The keyboard's top edge in window coordinates, or null while no keyboard covers the page. */
+export function useKeyboardTop(): number | null {
+  return useSyncExternalStore(subscribe, () => keyboardTop, () => null);
+}
+
+/** The part of the window people can see now (top and bottom), above the keyboard. */
+export function visibleArea(): { top: number; bottom: number } {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const vv = window.visualViewport;
+    if (vv) return { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
+    return { top: 0, bottom: window.innerHeight };
+  }
+  const h = Dimensions.get('window').height;
+  return { top: 0, bottom: keyboardTop === null ? h : Math.min(h, keyboardTop) };
+}
+
+type Measurable = { measureInWindow?: (cb: (x: number, y: number, width: number, height: number) => void) => void };
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function measure(node: unknown): Promise<Box | null> {
+  const m = node as Measurable | null;
+  if (!m?.measureInWindow) return Promise.resolve(null);
+  return new Promise((done) => m.measureInWindow!((x, y, width, height) => done(Number.isFinite(y) ? { x, y, width, height } : null)));
+}
+
+// The buttons on screen, each with the scrolling area it is in (or the page): the one right after a field comes up
+// above the keyboard with it.
+type Actions = Set<FieldRef>;
+const pageActions: Actions = new Set();
+const ActionContext = createContext<Actions>(pageActions);
+
+/** The button that finishes what a field starts: the nearest one starting within `actionReach` below `end`, in line with the field. */
+async function nextAction(actions: Actions, field: Box, end: number): Promise<(Box & { node: unknown }) | null> {
+  const found = await Promise.all([...actions].map(async (a) => {
+    const node = a.current;
+    const b = await measure(node);
+    return b ? { ...b, node } : null;
+  }));
+  let best: (Box & { node: unknown }) | null = null;
+  for (const a of found) {
+    if (!a || a.height <= 0) continue;
+    const below = a.y - end;
+    if (below < -1 || below > K.actionReach) continue;
+    if (a.x + a.width <= field.x || a.x >= field.x + field.width) continue;
+    if (!best || a.y < best.y) best = a;
+  }
+  return best;
+}
+
+/**
+ * For buttons: a ref for the button itself, so that when a field just above it is typed in, it comes up above the
+ * keyboard with the field (owner, 2026-12-11: "the action button that is needed right after should show up same time
+ * with the input or tect field").
+ */
+export function useKeyboardAction<T>() {
+  const actions = useContext(ActionContext);
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    actions.add(ref);
+    return () => void actions.delete(ref);
+  }, [actions]);
+  return ref;
+}
+
+/** Act in the next frame, once for everything that moved in this one (the keyboard, the layout, the content). */
+function useNextFrame(run: () => void) {
+  const latest = useRef(run);
+  latest.current = run;
+  const frame = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
+  return useCallback(() => {
+    if (frame.current !== undefined) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined;
+      latest.current();
+    });
+  }, []);
+}
+
+/**
+ * A view that ends where the keyboard starts: the app's root and the content of every Modal (a Modal is its own
+ * window, outside the root). Where the device already made the page shorter, it measures no overlap and adds nothing.
+ */
+export function KeyboardRoom({ style, children, onLayout, ...rest }: ViewProps & { children?: ReactNode }) {
+  const top = useKeyboardTop();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  const [pad, setPad] = useState(0);
+  const check = useCallback(() => {
+    if (top === null) return setPad(0);
+    void measure(ref.current).then((r) => setPad(r ? keyboardOverlap(r.y + r.height, top) : 0));
+  }, [top]);
+  const settled = useNextFrame(check);
+  useEffect(() => {
+    if (top === null) setPad(0);
+    else check();
+  }, [top, check]);
+  const own = StyleSheet.flatten(style) ?? {};
+  const base = (own.paddingBottom ?? own.paddingVertical ?? own.padding ?? 0) as number;
+  return (
+    <View
+      ref={ref}
+      style={[{ flex: 1 }, style, pad ? { paddingBottom: (typeof base === 'number' ? base : 0) + pad } : null]}
+      onLayout={(e: LayoutChangeEvent) => {
+        onLayout?.(e);
+        if (top !== null) settled();
+      }}
+      {...rest}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * A text field's own ref. The field passes the ref itself, not what it holds: a field that focuses as it appears
+ * (autoFocus) is focused before React fills its ref, so the node is read only when it is measured.
+ */
+export type FieldRef = { readonly current: unknown };
+
+/** What a text field tells the nearest scrolling area when it is focused or left. */
+export interface FieldReveal {
+  /** `group`: the field's `KeyboardGroup` (the field and its suggestions), kept in view with it. */
+  focus: (field: FieldRef, group?: FieldRef | null) => void;
+  blur: (field: FieldRef) => void;
+}
+
+type Scrollable = { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
+
+// Outside any KeyboardScroll the browser brings the field into view itself (the page's own scrolling); a field with
+// suggestions takes its group to the top (its label with it), so they show under it; the button right after a field
+// comes into view with it, the field first if both do not fit.
+const pageReveal: FieldReveal = {
+  focus: (field, group) => {
+    if (Platform.OS !== 'web' || typeof requestAnimationFrame === 'undefined') return;
+    requestAnimationFrame(() => {
+      if (group?.current) {
+        (group.current as Scrollable)?.scrollIntoView?.({ block: 'start' });
+        return;
+      }
+      (field.current as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
+      void measure(field.current).then(async (box) => {
+        const act = box ? await nextAction(pageActions, box, box.y + box.height) : null;
+        if (!act) return;
+        (act.node as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
+        (field.current as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
+      });
+    });
+  },
+  blur: () => undefined,
+};
+
+const RevealContext = createContext<FieldReveal>(pageReveal);
+
+/** For text fields: call `focus(ref, group)` on focus and `blur(ref)` on blur (ref objects) so the field stays above the keyboard. */
+export function useFieldReveal(): FieldReveal {
+  return useContext(RevealContext);
+}
+
+const GroupContext = createContext<FieldRef | null>(null);
+
+/** For text fields: the `KeyboardGroup` the field is in, if any. */
+export function useFieldGroup(): FieldRef | null {
+  return useContext(GroupContext);
+}
+
+/**
+ * A field and the suggestions or results that belong under it (every search field with its list): while the field is
+ * typed in, it sits at the top of the room above the keyboard and as many suggestions as fit show under it, never
+ * hidden below it (owner, 2026-12-11: "the suggestions pushed up as well and not hidden below the text field").
+ */
+export function KeyboardGroup({ children, ...rest }: ViewProps & { children?: ReactNode }) {
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  return (
+    <GroupContext.Provider value={ref}>
+      <View ref={ref} {...rest}>
+        {children}
+      </View>
+    </GroupContext.Provider>
+  );
+}
+
+/**
+ * The one scrolling area for YuhShi (a ScrollView): it keeps the field being typed in visible above the keyboard.
+ * When a field inside it is focused, and again whenever the keyboard opens, moves, the area changes size or what it
+ * holds grows or shrinks, it scrolls
+ * the field back into view; if the area itself reaches under the keyboard it adds that much room at the end, so even
+ * the last field can come up. Horizontal strips may stay plain ScrollViews.
+ */
+export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, ScrollViewProps>(function KeyboardScroll(
+  { onScroll, onLayout, onContentSizeChange, contentContainerStyle, keyboardShouldPersistTaps = 'handled', scrollEventThrottle = 32, children, ...rest },
+  ref,
+) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useImperativeHandle(ref, () => scroll.current as ComponentRef<typeof ScrollView>);
+  const y = useRef(0);
+  const field = useRef<{ field: FieldRef; group: FieldRef | null } | null>(null);
+  const top = useKeyboardTop();
+  const [room, setRoom] = useState(0);
+  const actions = useMemo<Actions>(() => new Set(), []);
+
+  const offset = () => {
+    const node = (scroll.current as unknown as { getScrollableNode?: () => { scrollTop?: number } } | null)?.getScrollableNode?.();
+    return typeof node?.scrollTop === 'number' ? node.scrollTop : y.current;
+  };
+  const run = useCallback(async () => {
+    const f = field.current;
+    const [area, box, group] = await Promise.all([measure(scroll.current), f ? measure(f.field.current) : Promise.resolve(null), f?.group ? measure(f.group.current) : Promise.resolve(null)]);
+    if (!area) return;
+    // Room at the end for an area that reaches under the keyboard (one that the layout could not make shorter).
+    const under = keyboardOverlap(area.y + area.height, top);
+    if (under !== room) setRoom(under);
+    if (!box || field.current !== f) return;
+    const v = visibleArea();
+    // Still on its way: make room for it now, so the field is in place as it rises.
+    const soon = expectedKeyboardTop();
+    const bottom = Math.min(area.y + area.height, v.bottom, soon ?? Infinity);
+    // With suggestions, the field and they together (taller than the room: the field at the top, they fill the rest).
+    // The group's top, not the box's: the field's label stays in view above it (owner's screenshot, 2026-12-11).
+    const start = group ? Math.min(box.y, group.y) : box.y;
+    const fieldEnd = group ? Math.max(box.y + box.height, group.y + group.height) : box.y + box.height;
+    // The button right after it (Add this YuhTopic, Send, Continue) comes up with it.
+    const act = await nextAction(actions, box, fieldEnd);
+    if (field.current !== f) return;
+    const end = act ? Math.max(fieldEnd, act.y + act.height) : fieldEnd;
+    const d = revealDelta({ fieldTop: start, fieldBottom: end, viewTop: Math.max(area.y, v.top), viewBottom: bottom });
+    // No animation of its own: it moves with the keyboard, not after it.
+    if (d) scroll.current?.scrollTo({ y: Math.max(0, offset() + d), animated: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [top, room, actions]);
+  const reveal = useNextFrame(() => void run());
+  useEffect(() => {
+    reveal();
+  }, [top, room, reveal]);
+
+  const ctx = useMemo<FieldReveal>(
+    () => ({
+      focus: (f, group) => {
+        field.current = { field: f, group: group ?? null };
+        reveal();
+      },
+      blur: (f) => {
+        if (field.current?.field === f) field.current = null;
+      },
+    }),
+    [reveal],
+  );
+
+  const own = StyleSheet.flatten(contentContainerStyle) ?? {};
+  const end = (own.paddingBottom ?? own.paddingVertical ?? own.padding ?? 0) as number;
+  return (
+    <RevealContext.Provider value={ctx}>
+      <ActionContext.Provider value={actions}>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+        scrollEventThrottle={scrollEventThrottle}
+        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          y.current = e.nativeEvent.contentOffset.y;
+          onScroll?.(e);
+        }}
+        onLayout={(e: LayoutChangeEvent) => {
+          onLayout?.(e);
+          if (field.current || top !== null) reveal();
+        }}
+        // What is above the field can grow while it is focused (a narrower screen wraps the words above it, a note
+        // appears): the field moves down without the area changing size, so bring it back then too.
+        onContentSizeChange={(w: number, h: number) => {
+          onContentSizeChange?.(w, h);
+          if (field.current) reveal();
+        }}
+        contentContainerStyle={[contentContainerStyle, room ? { paddingBottom: (typeof end === 'number' ? end : 0) + room } : null]}
+        {...rest}
+      >
+        {children}
+      </ScrollView>
+      </ActionContext.Provider>
+    </RevealContext.Provider>
+  );
+});

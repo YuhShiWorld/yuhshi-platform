@@ -135,3 +135,6 @@ select, input[type='email'] {
   a.primary, button.primary, a.secondary, .store-item a { transition: transform var(--yh-press-duration) var(--yh-ease-micro), background-color var(--yh-press-duration) var(--yh-ease-micro); }
   a.primary:active, button.primary:active, a.secondary:active { transform: scale(var(--yh-press-scale)); }
 }
+
+/* The field being typed in stays clear of the on-screen keyboard and the page edges (rule "keyboard", parts.keyboard). */
+input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
