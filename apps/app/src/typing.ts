@@ -28,19 +28,21 @@ export function useKeyboardOpen(): boolean {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () => {
+    const settle = () => {
       clearTimeout(timer);
       setWeb(typingOnTouch());
     };
-    // Pressing Send takes the focus from the field before the press lands; bringing the bar back at once would move
-    // Send from under the finger. So the bar comes back only once nothing has been typed in for SETTLE_MS.
+    // Pressing Send moves the focus from the field to Send before the press lands; bringing the bar back then would
+    // move Send from under the finger. So the bar hides at once and comes back only once nothing has been typed in for
+    // SETTLE_MS.
     const later = () => {
       clearTimeout(timer);
-      timer = setTimeout(read, SETTLE_MS);
+      timer = setTimeout(settle, SETTLE_MS);
     };
+    const read = () => (typingOnTouch() ? settle() : later());
     document.addEventListener('focusin', read);
     document.addEventListener('focusout', later);
-    read();
+    settle();
     return () => {
       clearTimeout(timer);
       document.removeEventListener('focusin', read);
