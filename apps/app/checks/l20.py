@@ -12,7 +12,7 @@ import json
 import os
 import socketserver
 import sys
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 import threading
 from functools import partial
 
@@ -246,6 +246,10 @@ class FakeApi:
                 {'id': 'cmt_7', 'words': '', 'status': 'shown', 'at': '2026-12-02T10:00:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'sticker', 'id': 'thank-you'}},
                 {'id': 'cmt_8', 'words': 'This is how we do it at home', 'status': 'shown', 'at': '2026-12-02T10:05:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'video', 'id': 'med_c1', 'status': 'checking', 'mine': False, 'seconds': 12}},
             ]})
+        if path.startswith('/v1/videos/') and path.endswith('/taking-part'):
+            # Report from a video (owner, 2026-12-11): its creator and the people with comments showing take part.
+            who = (parse_qs(urlparse(route.request.url).query).get('username') or [''])[0].lstrip('@').lower()
+            return body(200, {'ok': True, 'taking': who in ('someone.with.a.long.username', 'kofi.b', 'ana.souza')})
         if path == '/v1/videos/available':
             return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
         if path.startswith('/v1/videos/'):
@@ -535,6 +539,11 @@ STATES = [
     ('discover-circle-aim', '/discover', True, 'video-circle-aim'),
     ('discover-circle-speeds', '/discover', True, 'video-circle-speeds'),
     ('discover-more-answered', '/discover', True, 'video-more-answered'),
+    # Report on a video (owner, 2026-12-11): who first (the creator or somebody else), the creator filled in, and
+    # somebody not taking part pointed to Report someone in Safety.
+    ('discover-report-who', '/discover', True, 'video-report-who'),
+    ('discover-report-creator', '/discover', True, 'video-report-creator'),
+    ('discover-report-elsewhere', '/discover', True, 'video-report-elsewhere'),
     ('discover-locked', '/discover', True, 'video-locked'),
     ('discover-download', '/discover', True, 'video-download'),
     ('discover-downloads', '/discover', True, 'video-downloads'),
@@ -634,6 +643,8 @@ STATES = [
     ('video-editor-hdr', '/yuhshi', True, 'video-editor-hdr'),
     ('yuhshi-country', '/yuhshi', True, 'no-country'),
     ('yuhshi-feedback', '/yuhshi', True, 'feedback'),
+    # Report from a YuhShi names the other person and asks nothing (owner, 2026-12-11).
+    ('yuhshi-feedback-report', '/yuhshi', True, 'feedback-report'),
     ('yuhshi-languages', '/yuhshi', True, 'languages'),
     ('passport', '/world', True, None),
     ('jump-none', '/settings', True, 'jump-none'),
@@ -1034,10 +1045,15 @@ def run():
                     if setup == 'editor-blur':
                         page.get_by_test_id('editor-add-blur').click()
                     page.wait_for_timeout(400)
-                if setup == 'feedback':
+                if setup in ('feedback', 'feedback-report'):
                     page.get_by_test_id('feedback-xch_4').scroll_into_view_if_needed()
                     page.get_by_test_id('feedback-safety-concern-xch_4').click()
                     page.wait_for_timeout(200)
+                if setup == 'feedback-report':
+                    page.get_by_test_id('feedback-send-xch_4').click()
+                    page.get_by_test_id('feedback-report-xch_4').click()
+                    page.get_by_test_id('report-named').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'languages':
                     open_menu(page, 'yuhshi-meet')
                     page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
@@ -1450,6 +1466,23 @@ def run():
                                     page.wait_for_timeout(700)
                                     page.mouse.up()
                                     page.get_by_test_id('video-speeds').wait_for()
+                if setup in ('video-report-who', 'video-report-creator', 'video-report-elsewhere'):
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('sheet-more').wait_for()
+                    page.get_by_test_id('video-report').click()
+                    page.get_by_test_id('report-who').wait_for()
+                    if setup == 'video-report-creator':
+                        page.get_by_test_id('report-who').get_by_role('radio').nth(0).click()
+                        page.get_by_test_id('report-named').wait_for()
+                    if setup == 'video-report-elsewhere':
+                        page.get_by_test_id('report-who').get_by_role('radio').nth(1).click()
+                        page.get_by_test_id('report-username').fill('@dan.o')
+                        page.get_by_test_id('report-why').click()
+                        page.get_by_test_id('report-reasons').wait_for()
+                        page.get_by_test_id('report-reasons').get_by_role('radio').nth(5).click()
+                        page.get_by_test_id('report-send').click()
+                        page.get_by_test_id('report-elsewhere').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'video-more-answered':
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('sheet-more').wait_for()
