@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { View } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
-import { Button, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+import { Button, expectedKeyboardInset, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
 const root = join(process.cwd(), '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -67,6 +67,23 @@ describe('where the keyboard is', () => {
     expect(keyboardOverlap(800, null)).toBe(0);
     // A phone's own bar or a slightly shorter window is not counted twice.
     expect(keyboardOverlap(548, 500)).toBe(0);
+  });
+});
+
+describe('where the keyboard is expected', () => {
+  // Owner's screenshot, 2026-12-11: the preview inside the Claude app on an Android phone (a screen 412 by 891, the page
+  // 785 high under the app's own bar) is never told about the keyboard, which covered 384 of it.
+  it('takes its share of the screen, not of the page, so a page inside another app makes enough room', () => {
+    const k = parts.keyboard;
+    const phone = expectedKeyboardInset({ page: 785, screenWidth: 412, screenHeight: 891, wide: false, last: null });
+    expect(phone).toBe(Math.round(891 * k.expectedShare));
+    expect(phone).toBeGreaterThanOrEqual(384);
+    // Turned on its side, the keyboard takes more of the shorter height.
+    expect(expectedKeyboardInset({ page: 380, screenWidth: 891, screenHeight: 412, wide: true, last: null })).toBe(Math.round(380 * k.expectedShareWide));
+    // A tablet's keyboard is not half its screen.
+    expect(expectedKeyboardInset({ page: 1300, screenWidth: 1024, screenHeight: 1366, wide: false, last: null })).toBe(k.expectedMax);
+    // Once the device has shown its keyboard, that is what counts.
+    expect(expectedKeyboardInset({ page: 785, screenWidth: 412, screenHeight: 891, wide: false, last: 310 })).toBe(310);
   });
 });
 
@@ -360,6 +377,55 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     vv.height = window.innerHeight;
     act(() => void vv.dispatchEvent(new Event('resize')));
     await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+  });
+  it('a page never told about the keyboard (inside another app) still ends above it while a field is typed in, and gets its room back after', async () => {
+    // Owner's screenshot, 2026-12-11: "The input field is cut. Adjust it so the suggested emojis show ... over and over".
+    // The keyboard seen last (300 high, in the tests above) is where it is expected; the page reports nothing.
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
+    try {
+      rects.inapp = { top: 0, height: window.innerHeight };
+      render(
+        <ThemeProvider preference="light">
+          <KeyboardRoom testID="inapp">
+            <TextField label="Search emoji" testID="inapp-search" />
+          </KeyboardRoom>
+        </ThemeProvider>,
+      );
+      const room = screen.getByTestId('inapp');
+      expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/);
+      act(() => void fireEvent.focus(screen.getByTestId('inapp-search')));
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toBe('300px'));
+      act(() => void fireEvent.blur(screen.getByTestId('inapp-search')));
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+      // Where the device does report its keyboard, a keyboard it puts away (Android's back button) gives the room back,
+      // though the field is still focused.
+      act(() => void fireEvent.focus(screen.getByTestId('inapp-search')));
+      vv.height = window.innerHeight - 300;
+      act(() => void vv.dispatchEvent(new Event('resize')));
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toBe('300px'));
+      vv.height = window.innerHeight;
+      act(() => void vv.dispatchEvent(new Event('resize')));
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+      act(() => void fireEvent.blur(screen.getByTestId('inapp-search')));
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
+  it('on a computer a focused field makes no room, as no keyboard comes', async () => {
+    rects.desk = { top: 0, height: window.innerHeight };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardRoom testID="desk">
+          <TextField label="Search emoji" testID="desk-field" />
+        </KeyboardRoom>
+      </ThemeProvider>,
+    );
+    act(() => void fireEvent.focus(screen.getByTestId('desk-field')));
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(getComputedStyle(screen.getByTestId('desk')).paddingBottom).toMatch(/^(0px|)$/);
+    act(() => void fireEvent.blur(screen.getByTestId('desk-field')));
   });
 });
 
