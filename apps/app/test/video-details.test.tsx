@@ -57,14 +57,16 @@ const base: VideoDetailsProps = {
 };
 
 describe('the register', () => {
-  it('sets the details, the three tiles and at most 5 hashtags', () => {
+  it('sets the details, one minimal row and at most 5 hashtags', () => {
+    // Like YouTube: Like, Views and Date in the details, YuhComment at the YuhComments panel (owner, 2026-12-11).
     expect(video.details.stats).toEqual(['YuhLike', 'YuhViews', 'YuhDate']);
+    expect(video.details.statsStyle).toContain('minimal like YouTube');
     expect(video.details.order).toEqual(['title', 'hashtags', 'creator', 'stats', 'description', 'about']);
     expect(video.details.countsShownTo).toBe('creator');
     expect(HASHTAG_LIMIT).toBe(5);
     expect(topics.hashtags.onVideo.details).toContain('at most 5');
     // YuhLike, YuhViews and YuhDate are names (L1), never translated.
-    for (const n of ['YuhLike', 'YuhViews', 'YuhDate']) expect(names.names.some((x) => x.name === n)).toBe(true);
+    for (const n of ['YuhLike', 'YuhViews', 'YuhComment', 'YuhDate']) expect(names.names.some((x) => x.name === n)).toBe(true);
   });
 });
 
@@ -97,9 +99,14 @@ describe('the details', () => {
     for (const t of TAGS) expect(tags.textContent).toContain(`#${t}`);
     // The title never carries the hashtags.
     expect(screen.getByTestId('details-title').textContent).not.toContain('#');
+    // Minimal like YouTube: one line of tags, no heading or chips (owner, 2026-12-11), still read as a list.
+    expect(tags.textContent).not.toContain('Hashtags');
+    expect(tags.textContent).toBe(TAGS.map((t) => `#${t}`).join(''));
+    expect(tags.getAttribute('aria-label')).toBe('Hashtags');
+    expect(topics.hashtags.onVideo.details).toContain('minimal');
     expect(screen.getByTestId('details-creator').textContent).toContain('Ama Mensah');
     expect(screen.getByTestId('details-yuhdate').textContent).toContain('2026');
-    expect(screen.getByTestId('details-yuhdate').textContent).toContain('YuhDate');
+    expect(screen.getByTestId('details-yuhdate').getAttribute('aria-label')).toContain('YuhDate');
     expect(screen.getByTestId('details-description-text').textContent).toContain('Thank you @ama for filming.');
     expect(screen.getByTestId('details-format').textContent).toContain('42 s');
   });
@@ -109,17 +116,43 @@ describe('the details', () => {
     await mount(<VideoDetails {...base} totals={{ reactions: 120, views: 900 }} onReact={react} />);
     expect(screen.getByTestId('details-yuhlike').textContent).not.toContain('120');
     expect(screen.getByTestId('details-yuhviews').textContent).not.toContain('900');
-    expect(screen.getByTestId('details-yuhviews').textContent).toContain('Creator only');
+    // Everyone sees words and a mineral, never a number (owner, 2026-12-11).
+    expect(screen.getByTestId('details-yuhviews').textContent).toContain('Just starting');
     // YuhLike is the way to react.
     fireEvent.click(screen.getByTestId('details-yuhlike'));
     expect(react).toHaveBeenCalledTimes(1);
   });
 
   it('shows the creator their own totals, from 5', async () => {
-    await mount(<VideoDetails {...base} own totals={{ reactions: 1200, views: 3 }} />);
+    await mount(<VideoDetails {...base} own totals={{ reactions: 1200, views: 3, comments: 1900, commentPeople: 640 }} />);
     expect(screen.getByTestId('details-yuhlike-value').textContent).toBe('1.2K');
     expect(screen.getByTestId('details-yuhviews-value').textContent).toBe('Under 5');
+    // YuhComment is not in the details row; its count is the YuhComments panel's title.
+    expect(screen.queryByTestId('details-yuhcomment')).toBeNull();
     expect(screen.queryByTestId('details-keep-up')).toBeNull();
+  });
+
+  it('shows everyone the words and the mineral, and says them aloud (owner, 2026-12-11)', async () => {
+    await mount(<VideoDetails {...base} engagement={{ like: 'much-loved', comment: 'lively', date: 'lasting', mineral: 'gold' }} />);
+    expect(screen.getByTestId('details-yuhlike-word').textContent).toBe('Much loved');
+    expect(screen.getByTestId('details-yuhdate-word').textContent).toBe('Lasting');
+    expect(screen.getByTestId('details-yuhviews-level').textContent).toBe('Gold');
+    expect(screen.getByTestId('details-yuhviews-level-mineral')).toBeTruthy();
+    expect(screen.getByTestId('details-yuhviews').getAttribute('aria-label')).toBe('YuhViews: Gold');
+    // The date of the post stays in YuhDate, with its word (owner, 2026-12-11).
+    expect(screen.getByTestId('details-yuhdate').textContent).toContain('Oct 5');
+    expect(screen.getByTestId('details-yuhdate-sub').textContent).toBe('2026 · Lasting');
+  });
+
+  it('is one minimal row of three, with no tiles or YuhComment (owner, 2026-12-11)', async () => {
+    await mount(<VideoDetails {...base} engagement={{ like: 'treasured', comment: 'vibrant', date: 'fresh', mineral: 'diamond' }} />);
+    const row = screen.getByTestId('details-stats');
+    expect(Array.from(row.children).map((c) => c.getAttribute('data-testid'))).toEqual(['details-yuhlike', 'details-yuhviews', 'details-yuhdate']);
+    expect(screen.queryByTestId('details-yuhcomment')).toBeNull();
+    expect(row.textContent).not.toContain('Vibrant');
+    // Captions under each: the name, or the year with the YuhDate word.
+    expect(screen.getByTestId('details-yuhlike').textContent).toBe('TreasuredYuhLike');
+    expect(screen.getByTestId('details-yuhviews').textContent).toBe('DiamondYuhViews');
   });
 
   it('reads a YuhTopic tag by its name', async () => {

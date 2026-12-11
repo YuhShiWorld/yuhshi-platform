@@ -17,8 +17,9 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { edits } from '@yuhshi/registers/edits';
+import { wordStrength } from '@yuhshi/registers/engagement';
 import { control, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Composer, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useInputKind, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
+import { Avatar, Button, Composer, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useInputKind, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -67,7 +68,7 @@ export function arrange(list: Comment[]): { top: Comment; replies: Comment[] }[]
   return tops.map((top) => ({ top, replies: list.filter((c) => c.parentId === top.id).sort((a, b) => time(a) - time(b)) }));
 }
 
-/** The comments people can read: shown ones, top and replies (the public count; reactions stay private, L23). */
+/** The comments people can read: shown ones, top and replies (the creator's count only: no public numbers, owner 2026-12-11). */
 export function shownCount(list: Comment[]): number {
   return list.filter((c) => c.status === 'shown').length;
 }
@@ -606,17 +607,29 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
   );
 }
 
-/** Comments in a sheet: the count as its title, the list scrolling, the bar docked at the bottom on the keyboard. */
-export function CommentsSheet({ videoId, owner, onClose, overlay, testID }: { videoId: string; owner: boolean; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; testID?: string }) {
+/**
+ * YuhComments in a sheet: the list scrolling, the bar docked at the bottom on the keyboard. Everyone sees the title and
+ * the video's YuhComment word beside it, never a number (owner, 2026-12-11: "No public numerical comment counts");
+ * the creator alone sees the count as the title, with how many people wrote (from 5, never who). This is where the
+ * YuhComment level lives, as on YouTube, not in the video's details (owner, 2026-12-11).
+ */
+export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, testID }: { videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; testID?: string }) {
   const { w } = useApp();
+  const { colors } = useTheme();
   const c = useComments(videoId, owner);
-  const n = c.list ? shownCount(c.list) : 0;
+  const n = mine && c.list ? shownCount(c.list) : 0;
   // Rule 24: the docked comment bar takes the bottom bar's place, keyboard up or down.
   useWritingBar();
   return (
     <AppSheet
       open
-      title={n ? w.tn('comments.count', n) : w.t('video.comments')}
+      title={n ? w.tn('comments.count', n) : w.t('video.commentsTitle')}
+      titleAside={level || (n && people) ? (
+        <>
+          {level ? <EngagementWord word={w.t(`engagement.YuhComment.${level}` as never)} level={wordStrength('YuhComment', level)} tint={engagementTint(colors, 'human')} testID="comments-level" /> : null}
+          {n && people ? <Text variant="meta.footnote" tone="secondary" testID="comments-people">{w.tn('details.commentPeople', people)}</Text> : null}
+        </>
+      ) : undefined}
       onClose={onClose}
       {...(overlay ? { layer: 'overlay' as const, side: overlay.side, sideWidth: overlay.sideWidth } : {})}
       footer={<CommentBar c={c} />}

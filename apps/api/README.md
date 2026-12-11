@@ -221,11 +221,11 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Reply used to reach someone who blocked you | Refused on the server, same "not available" words as a missing comment |
 | Mention spam | Keep-up either way needed for a new @; same blocked-word and contact checks as every comment |
 
-## Comments newest first, the public comment count and @ highlights (owner, 2026-12-11)
+## Comments newest first and @ highlights (owner, 2026-12-11)
 
 - `GET /v1/videos/:id/comments` lists newest first (at most 500); the app reads each thread's replies in the order written.
 - `POST /v1/videos/:id/mentions` `{ names, replyTo? }` answers which of up to 20 typed @usernames would reach someone from this video's comments, with the same rule as `video.commented` (blocked either way never; the person replied to always; anyone else with a keep-up either way). It never says why a name is left out, so it can't reveal a block.
-- `GET /v1/videos/sets` adds `commentCount` to each item: the shown comments this viewer can read (blocks either way left out), `null` when comments are off. Reactions, shares, saves and views stay private (L23).
+- No public comment count (owner, 2026-12-11: "No public numerical comment counts", replacing the earlier public `commentCount`): sets carry the YuhComment word in `engagement` instead (see Public engagement levels). Reactions, shares, saves and views stay private (L23).
 - `comment.reacted` (outbox op, subject = your own user id) `{ comment, kind | null }`: a private reaction from the video list on someone else's shown comment; refused on your own, across a block, or on a comment you can't see (`notFound`); `null` takes it back. `GET …/comments` adds `reaction` (your own) on other people's comments and `reactions: { total, kinds } | null` on yours, from 5 (`comments.reactions` in `registers/video.v1.json`, migration `039_comment_reactions`).
 - Comment media (`comments.attachments`, migration `040_comment_media`): `POST /v1/videos/:id/comment-media/photos|voice|video` uploads one file for a comment the writer may post (photos as `kind: comment` through `uploadPicture`; voice stored shown; video `checking` until `checkVideos` passes it) and answers its id. `video.commented` takes `attachment: { kind: photo|voice|video|sticker, id }`; a comment needs words or an attachment. Files must be the writer's own, for that video, not already used. `GET …/comment-media/{photos,voice,video}/:mediaId` serves a file to its writer, or to others only when shown, in a comment they can read and never across a block. `GET …/comments` adds `attachment` (`{ kind, id, status, mine, seconds?, aspect?, loudness? }` or a sticker id). Removing the comment or deleting the video deletes the file; uploads never sent are deleted after 24 hours (`sweepUnsentCommentMedia`); the 90-day turn rule does not apply.
 
@@ -266,3 +266,15 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 
 - **What it does:** `report.filed` takes `from: { kind: 'post' | 'exchange', id }` when a report is made from a video or a YuhShi. The person named must be taking part (`takingPart`, `registers/safety.v1.json` `fromContent`): a video's creator or anyone with a comment showing on it (waiting ones count for the creator), a YuhShi's two people. Otherwise the op fails with `notTakingPart` and points to Report someone in Safety. Reporting the video itself (`subjectKind: 'post'`) names only its creator. `GET /v1/videos/:id/taking-part?username=` answers `{ taking }` for the form, with the same answer for unknown names. Migration `038_report_from` keeps `from_kind` and `from_id`; the staff queue returns them as `from`.
 - **Safety risk assessment:** in `apps/app/README.md` ("Report on content asks who").
+
+## Public engagement levels (owner, 2026-12-11, `registers/video.v1.json` engagement)
+
+- **What it does:** every hour `engagementSweep` counts, for each posted video, the different age-checked people who watched (`video_posts.viewers`, migration `041_engagement_levels`; kept when someone clears their history), watched in the last 30 days, reacted, wrote YuhComments and replied, and how many shown YuhComments were reported. It compares each video with similar ones (same format, YuhTopic and age band), turns the counts into a word for YuhLike, YuhComment and YuhDate and a mineral for YuhViews (`@yuhshi/registers/engagement`), and keeps them in `video_engagement` with the 7-day settle (a level rises at once and falls only after 7 days below). Sets, `GET /v1/people/:id/videos` and `GET /v1/me/videos` add `engagement: { like, comment, date, mineral }`: ids only, never a number. `GET /v1/me/videos` adds `totals.commentPeople` (from 5) and counts `totals.views` from `viewers`.
+- **Data:** one integer per video and one small row of level ids per video; never who.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Levels used to rank or shame creators | Creators | Words and minerals describe one video's reach, never a person; never in sets' order, search, #tags, Keep ups or notifications; the comparison with other videos is never shown |
+| Picking out who watched or reacted | Viewers | Nothing shows for fewer than 5 people; only ids go out; never who |
+| Inflated levels by fake or blocked accounts | Creators, viewers | Only age-checked people count, each once; the creator and anyone blocked either way never count; more than 10% reported YuhComments caps the YuhComment word at level 2 |
+| Levels flickering up and down | Creators | Rises at once, falls only after 7 days below |

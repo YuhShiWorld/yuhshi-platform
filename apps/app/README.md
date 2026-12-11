@@ -466,7 +466,7 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
-| A comment count used to rank or pressure creators | Creators | Only the number of comments people can already read; no reaction, share, save or view counts; never in sets' order or in notifications |
+| A comment count used to rank or pressure creators | Creators | No public comment count (owner, 2026-12-11); the public sees the YuhComment word only, and only the creator sees the number; no reaction, share, save or view counts; never in sets' order or in notifications |
 | The @ highlight used to find out who blocked you or who keeps up with whom | Members | The answer lists only names that will reach someone, the same rule as sending; a block, a missing keep-up and a wrong name all look the same; at most 20 names a time |
 | A reply sent to the wrong person | Members | "Replying to Name" stays above the box with Cancel until it is sent; Undo send for 5 seconds puts the words and the reply back |
 | Times misread across countries | Members | Every time is worked out on the viewer's own clock and time zone; the exact date and time is one tap or a screen reader away |
@@ -525,3 +525,12 @@ Checked in `checks/l20.py` (discover-comment-attach, discover-comment-stickers, 
 | The reviewer can't see where it happened | Members | The queue says "About a person taking part in a video" or "About a video and its creator" and keeps the video's id |
 
 Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discover-report-elsewhere, yuhshi-feedback-report, report-*); tests in `apps/app/test/report.test.tsx`, `apps/api/test/safety.test.ts` and `apps/console/test/console.test.ts`.
+
+## Safety risk assessment (S1): public engagement levels (owner, 2026-12-11)
+
+- **What changed:** video details show one minimal row like YouTube's (YuhLike, YuhViews, YuhDate; owner, 2026-12-11: "Make it minimal like YouTube"): a word or the mineral or the day on top, a small caption under it, no tiles or circles, on phones, tablets and the web. Everyone sees words for YuhLike and YuhDate (the year with its word under the day) and a glossy mineral with its name for YuhViews; the creator sees their own numbers instead, from 5. YuhComment is not in the row: its word sits beside the YuhComments panel title, where the creator also sees how many people wrote. The reaction panel shows the YuhLike word, the YuhComments panel shows the YuhComment word beside its title, and My videos shows both systems beside the creator's numbers. The public comment count is gone from the rail and the panel title. Screen readers say each column in one line ("YuhViews: Gold").
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Words or minerals read as a person's worth | Creators | They describe one video's reach; never on the person, the rail, over the video, in search or Keep ups |
+| A word hard to read | People with low vision | Every word is written out, never colour alone; the strongest level uses the text-safe shade (white at 4.5:1 in both themes); words wrap at 200% text and never cut |

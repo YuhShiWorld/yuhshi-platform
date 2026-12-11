@@ -213,7 +213,7 @@ class FakeApi:
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'commentCount': 1240 if i == 'V1' else 3, 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'hashtags': HASHTAGS if i == 'V1' else [], 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'engagement': ({'like': 'treasured', 'comment': 'thought-provoking', 'date': 'enduring', 'mineral': 'diamond'} if i == 'V1' else {'like': 'warmly-received', 'comment': None, 'date': 'fresh', 'mineral': 'stone'}), 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'hashtags': HASHTAGS if i == 'V1' else [], 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
@@ -259,7 +259,7 @@ class FakeApi:
             mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions'), 'captions': CAPTIONS if i == '2' else None, 'saveable': i == '2'}
             return body(200, {'ok': True, 'items': [
                 mine('1', 'submitted', 'person', 'Akwaaba: how we welcome guests'),
-                {**mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'), 'creator': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'GH'}, 'totals': {'reactions': 14, 'comments': 1240, 'shares': None, 'saves': 7},
+                {**mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'), 'creator': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'GH'}, 'totals': {'reactions': 14, 'comments': 1240, 'commentPeople': 640, 'shares': None, 'saves': 7, 'views': 62400}, 'engagement': {'like': 'appreciated', 'comment': 'lively', 'date': 'still-watched', 'mineral': 'gold'},
                  'description': 'Ripe plantain, ginger and pepper, fried until the edges go dark.', 'topic': 'Street Food', 'hashtags': ['kelewele', 'kumasi', 'fridaynight'], 'translations': {'fr': {'title': 'Kelewele un vendredi soir avec mes cousins à Kumasi', 'description': None, 'by': 'creator'}}},
                 mine('3', 'requires-attention', 'removed', None, visibility='connected'),
                 mine('4', 'submitted', 'checking', None, visibility='only-me'),
@@ -610,7 +610,8 @@ STATES = [
     ('discover-mine-shared', '/discover/mine', True, 'mine-shared'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
-    # The title line over the video and its details (owner, 2026-12-11): YuhLike, YuhViews, YuhDate, the full description.
+    # The title line over the video and its details (owner, 2026-12-11): YuhLike, YuhViews, YuhComment, YuhDate (words and a
+    # mineral for everyone, the strongest levels on V1 so the longest words and the glow are checked), the full description.
     ('discover-title', '/discover', True, 'video-title'),
     ('discover-details', '/discover', True, 'video-details'),
     ('discover-details-end', '/discover', True, 'video-details-end'),

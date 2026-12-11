@@ -44,7 +44,7 @@ export function commentUploadsModule(ctx: AppContext) {
       const c = (await ctx.db.query<{ status: string }>('SELECT status FROM video_comments WHERE id = $1 AND video_id = $2', [m.commentId, v.id]))[0];
       return c?.status === 'shown' || (c?.status === 'waiting' && v.owner_id === userId);
     };
-    const closed = 'Comments are closed on this video.';
+    const closed = 'YuhComments are closed on this video.';
 
     app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/videos/:id/comment-media/photos', { bodyLimit: 640 * 1024 }, async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);

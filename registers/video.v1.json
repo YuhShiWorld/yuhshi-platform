@@ -470,10 +470,10 @@
    "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11)."
   },
   "publicCount": {
-   "comments": true,
+   "comments": false,
    "reactions": false,
    "shares": false,
-   "rule": "The number of comments anyone can read is shown on the video and as the comments title, as the comments themselves are; each viewer's count leaves out people blocked either way. Reactions and shares stay private (L23; owner's pick, 2026-12-11)."
+   "rule": "No public numbers (owner, 2026-12-11: \"No public numerical comment counts\"): everyone sees the YuhComment word instead (engagement.words.YuhComment); the creator sees the count and how many people took part. Reactions and shares stay private (L23)."
   },
   "reactions": {
    "kinds": "the video's 18 (reactions.list), quick picks first, More reactions grouped; no dislike",
@@ -1145,8 +1145,9 @@
    "YuhViews",
    "YuhDate"
   ],
+  "statsStyle": "owner, 2026-12-11: \"The reaction tabs for YuhShi are to big. Make it minimal like YouTube with Like, Views and Date as shown then Comment at the Comment area like YouTube\". One plain row of three equal columns, no tiles, circles or icons: on top the word (YuhLike), the mineral with its name (YuhViews) or the day (YuhDate); under it a small caption (the name, or the year with the YuhDate word). The creator sees their numbers on top instead. YuhComment is not in this row: its word sits beside the YuhComments panel's title.",
   "countsShownTo": "creator",
-  "countsNote": "YuhLike and YuhViews numbers follow \"public likes or view counts\" in never: only the creator sees them on their own videos, each from analytics.totalsFrom (5), never who; everyone else sees YuhLike as the button to react and the YuhDate. Owner's choice asked 2026-12-11.",
+  "countsNote": "Numbers are the creator's alone (never: public likes or view counts), each from analytics.totalsFrom (5), never who. Everyone else sees the engagement words and minerals instead (engagement; owner, 2026-12-11).",
   "views": "different people who watched, each once; the creator's own plays and people who paused their watch history are not counted",
   "date": "the day it was posted, in the viewer's own calendar and language",
   "description": "in full, with its @mentions",
@@ -1158,7 +1159,7 @@
    "format and length",
    "where it was cut from"
   ],
-  "devices": "a sheet from the bottom on phones and tablets (the standard panel height), a side panel on computers 1024 px and wider; the video keeps playing"
+  "devices": "a sheet from the bottom on phones and tablets (the standard panel height), a side panel on computers 1024 px and wider; the video keeps playing. The YuhLike, YuhViews and YuhDate row is one line on phones, tablets and computers; at large text a column moves under the others rather than cut a word."
  },
  "never": [
   "endless feed",
@@ -1258,5 +1259,214 @@
    "nothing is stored about how loud a person's voice is beyond the video's own numbers, which go when the video goes"
   ],
   "source": "owner, 2026-12-03"
+ },
+ "engagement": {
+  "owner": "2026-12-11: \"While the creator sees the actual count, the public sees the below for YuhLike, YuhViews YuhDate YuhComment and all applicable areas\"; \"add another side so we have two reaction systems ... the public sees the symbol of the minerals based on the view counts\"; \"Build it\"; \"Assign reasonable counts ... From 1 to millions not to hundreds. Real mile stones\"",
+  "purpose": "Levels describe one video's engagement, never the worth, status or popularity of its creator. A creator never gets a level, a total or a rank of their own.",
+  "public": "words and minerals only: never a number, a level number, a meter, a rank or a comparison",
+  "creator": "on their own videos the real counts (from analytics.totalsFrom, never who) with the same words and minerals",
+  "under": 5,
+  "counted": "different people who passed the age check, each once; never the creator, never anyone blocked either way with the creator, never paid boosts or bought activity (never: paid boosts or bought reach)",
+  "words": {
+   "style": "five words rising in strength: grey, then the tint's colour, then a tint pill, then a stronger pill with a border, then a solid glowing pill with a sparkle (calm when motion is reduced)",
+   "YuhLike": {
+    "tint": "pulse",
+    "means": "how much people appreciate it",
+    "measure": "different people who reacted",
+    "levels": [
+     {
+      "id": "warmly-received",
+      "from": 5
+     },
+     {
+      "id": "appreciated",
+      "from": 500
+     },
+     {
+      "id": "much-loved",
+      "from": 10000
+     },
+     {
+      "id": "deeply-loved",
+      "from": 100000
+     },
+     {
+      "id": "treasured",
+      "from": 1000000
+     }
+    ]
+   },
+   "YuhComment": {
+    "tint": "human",
+    "means": "how much real conversation it starts",
+    "measure": "different people with a shown YuhComment or YuhReply, not the number of comments",
+    "levels": [
+     {
+      "id": "talk-begins",
+      "from": 5
+     },
+     {
+      "id": "active",
+      "from": 100
+     },
+     {
+      "id": "lively",
+      "from": 1000
+     },
+     {
+      "id": "thought-provoking",
+      "from": 25000
+     },
+     {
+      "id": "vibrant",
+      "from": 250000
+     }
+    ],
+    "backAndForth": {
+     "fromLevel": 3,
+     "replyingShare": 0.3,
+     "rule": "From Lively discussion up, at least 3 in 10 of the people taking part are replying to someone."
+    },
+    "harmful": {
+     "over": 0.1,
+     "upToLevel": 2,
+     "rule": "When more than 1 in 10 shown comments are reported, YuhComment stops at Active conversation; arguments never raise it. Kind Words flags will count here too once built."
+    },
+    "neverCounted": "comments that are waiting for the creator, removed, or from blocked people"
+   },
+   "YuhDate": {
+    "tint": "horizon",
+    "means": "how long people keep coming back to it",
+    "measure": "people whose latest watch was in the last 30 days, and their share of everyone who watched",
+    "levels": [
+     {
+      "id": "fresh",
+      "days": 0,
+      "recent": 5
+     },
+     {
+      "id": "still-watched",
+      "days": 7,
+      "recent": 100
+     },
+     {
+      "id": "lasting",
+      "days": 90,
+      "recent": 1000,
+      "share": 0.1
+     },
+     {
+      "id": "enduring",
+      "days": 365,
+      "recent": 10000,
+      "share": 0.2
+     },
+     {
+      "id": "timeless",
+      "days": 730,
+      "recent": 100000,
+      "share": 0.35
+     }
+    ],
+    "rule": "Freshly posted only in the first 7 days; after that a video needs people still watching it."
+   }
+  },
+  "minerals": {
+   "for": "YuhViews",
+   "tint": "orbit",
+   "measure": "different people who watched, each once (views)",
+   "levels": [
+    {
+     "id": "stone",
+     "from": 5
+    },
+    {
+     "id": "iron",
+     "from": 100
+    },
+    {
+     "id": "copper",
+     "from": 1000
+    },
+    {
+     "id": "bronze",
+     "from": 5000
+    },
+    {
+     "id": "silver",
+     "from": 10000
+    },
+    {
+     "id": "gold",
+     "from": 50000
+    },
+    {
+     "id": "platinum",
+     "from": 100000
+    },
+    {
+     "id": "pearl",
+     "from": 500000
+    },
+    {
+     "id": "sapphire",
+     "from": 1000000
+    },
+    {
+     "id": "ruby",
+     "from": 5000000
+    },
+    {
+     "id": "diamond",
+     "from": 10000000
+    }
+   ],
+   "fairChance": {
+    "fromLevel": "silver",
+    "top": 0.01,
+    "rule": "From Silver up, a video in the top 1% of similar videos moves up one mineral, so a newer creator can still reach Diamond."
+   },
+   "drawings": "@yuhshi/icons minerals, from yuhshi-icons (owner, 2026-12-11: real-life, shiny and glossy; each its own shape and colour)"
+  },
+  "standsOut": {
+   "similar": "same format, YuhTopic and age",
+   "ageDays": [
+    7,
+    30,
+    90,
+    365
+   ],
+   "top": {
+    "2": 0.5,
+    "3": 0.25,
+    "4": 0.1,
+    "5": 0.02
+   },
+   "minSimilar": 50,
+   "fewerSimilarUpTo": 3,
+   "rule": "A word above the first also needs the video to stand out against similar videos: top half, quarter, tenth or 2%. With fewer than 50 similar videos the numbers alone decide and the words stop at the third. The comparison stays inside YuhShi and is never shown."
+  },
+  "settle": {
+   "every": "hour",
+   "downAfterDays": 7,
+   "rule": "A word or mineral rises as soon as it is earned and falls only after 7 days below, so it never flickers. When the evidence is thin, the lower one shows."
+  },
+  "where": {
+   "shown": [
+    "video details (YuhGlints, YuhYarns, shared YuhGo and G-YuhGo, lessons and courses): one minimal row, a mineral for YuhViews and words for YuhLike and YuhDate",
+    "the reaction panel \"How did this land?\": the YuhLike word",
+    "the YuhComments panel: the YuhComment word beside its title",
+    "video tiles on a profile and in My videos: a small mineral in a corner",
+    "My videos for the creator: their numbers with both systems"
+   ],
+   "notShown": [
+    "over the video or on its side buttons",
+    "search and #tag pages",
+    "Keep ups and lists",
+    "YuhPub, calls, chats, games and Passport"
+   ]
+  },
+  "lessons": "lessons and courses keep their star ratings; the words and minerals sit beside them",
+  "spoken": "the name and the word or mineral, for example \"YuhViews: Gold\" or \"YuhLike: Much loved\""
  }
 }

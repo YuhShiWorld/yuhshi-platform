@@ -3,16 +3,20 @@
  * minimalistic style ... which gets expanded when clicked, it expands showing the full details ... make something
  * unique to YuhShi"). Over the video: one calm line, the title (or the description's start), shortened at a whole
  * word with … and never cut mid-letter. A tap opens the details: the whole title, the Hashtags section (at most 5,
- * never mixed into the words), the creator, the three tiles YuhLike, YuhViews and YuhDate, the full description and
- * what the video is about. The tiles' numbers are the creator's alone (registers/video.v1.json never: no public likes
- * or view counts), each from 5 and never who.
+ * never mixed into the words), the creator, one minimal row of YuhLike, YuhViews and YuhDate (owner, 2026-12-11:
+ * "Make it minimal like YouTube with Like, Views and Date ... then Comment at the Comment area"), the full description
+ * and what the video is about. Everyone sees words and a mineral in that row (the Hybrid Public Engagement System,
+ * owner 2026-12-11); the numbers are the creator's alone, each from 5 and never who. The YuhComment word sits beside
+ * the YuhComments panel's title, not here. The same row on phones, tablets and the web; at large text a column moves
+ * under the others rather than cut a word.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { wordStrength, type Levels, type WordKind } from '@yuhshi/registers/engagement';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { video, type Captions } from '@yuhshi/registers/video';
-import { iconSize, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Button, Flag, handleText, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
+import { Button, EngagementWord, Flag, handleText, Mineral, Text, engagementTint, useTheme, withAlpha } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { MentionText } from './Mentions';
@@ -99,30 +103,36 @@ export type VideoDetailsProps = {
   /** The viewer's own reaction, already worded, or null. */
   reaction: string | null;
   onReact: () => void;
-  totals?: { reactions: number | null; views?: number | null } | null;
+  totals?: { reactions: number | null; views?: number | null; comments?: number | null; commentPeople?: number | null } | null;
+  /** What everyone sees: the words and the mineral (ids from the server, never numbers). */
+  engagement?: Levels | null;
   onEdit?: () => void;
 };
 
-/** One of the three tiles: a tinted round symbol, the value, and the name under it (YuhLike, YuhViews, YuhDate). */
-function Tile({ icon, tint, name, value, sub, label, onPress, testID }: { icon: IconName; tint: { fill: string; text: string }; name: string; value: string; sub?: string; label: string; onPress?: () => void; testID: string }) {
-  const { colors } = useTheme();
+/**
+ * One column of the minimal row, like YouTube's details: what it shows on top (a word, a mineral, a date or the
+ * creator's number) and a small caption under it. Columns share the row equally and, at large text, move under each
+ * other rather than cut a word. One spoken line per column ("YuhViews: Gold"); the parts inside are not read again.
+ */
+function Stat({ top, caption, label, onPress, testID }: { top: ReactNode; caption: ReactNode; label: string; onPress?: (() => void) | undefined; testID: string }) {
+  const box = { flexGrow: 1, flexShrink: 1, flexBasis: 96, minHeight: touchTarget.min, alignItems: 'center' as const, justifyContent: 'center' as const, gap: space.xxs, paddingVertical: space.xs };
+  const quiet = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
   const body = (
-    <>
-      <View style={{ width: parts.group.shortcut, height: parts.group.shortcut, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background.main, borderWidth: 2, borderColor: tint.fill }}>
-        <Icon name={icon} size={iconSize.md} color={tint.text} />
-      </View>
-      <Text variant="data.value" align="center" testID={`${testID}-value`}>{value}</Text>
-      {sub ? <Text variant="meta.footnote" tone="secondary" align="center">{sub}</Text> : null}
-      <Text variant="meta.footnote" align="center" style={{ fontWeight: '700', color: tint.text }}>{name}</Text>
-    </>
+    <View {...quiet} style={{ alignItems: 'center', gap: space.xxs, maxWidth: '100%' }}>
+      {top}
+      {caption}
+    </View>
   );
-  // Each tile grows to share the row and wraps under the others at large text, so no word is ever cut.
-  const box = { flexGrow: 1, flexBasis: 96, minWidth: 96, alignItems: 'center' as const, gap: space.xs, paddingVertical: space.md, paddingHorizontal: space.sm, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary };
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [box, { transform: [{ scale: pressed ? parts.press.scale : 1 }] }]} testID={testID}>{body}</Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [box, { opacity: pressed ? 0.7 : 1 }]} testID={testID}>{body}</Pressable>
   ) : (
     <View accessible accessibilityLabel={label} style={box} testID={testID}>{body}</View>
   );
+}
+
+/** The small caption under a column: its name, or the year with the YuhDate word. */
+function Caption({ children, testID }: { children: ReactNode; testID?: string }) {
+  return <Text variant="meta.footnote" tone="secondary" align="center" testID={testID}>{children}</Text>;
 }
 
 /** A labelled line in About this video: the label over its value, the value never cut. */
@@ -155,24 +165,53 @@ export function VideoDetails(p: VideoDetailsProps) {
     p.onKeeping(on);
     void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', snap.me?.userId ?? '', { creator: p.creator.userId }, 'essential');
   };
+  const e = p.engagement ?? null;
+  // What everyone sees: the word, written out and styled by its strength, or "Just starting" before there is one.
+  const said = (kind: WordKind, id: string | null) => (id ? w.t(`engagement.${kind}.${id}` as never) : w.t('engagement.notYet'));
+  const spokenLine = (name: string, words: string, more?: string) => [w.t('engagement.spoken', { name, word: words }), more].filter(Boolean).join('. ');
+  const mineral = e?.mineral ? w.t(`engagement.mineral.${e.mineral}` as never) : w.t('engagement.notYet');
+  const big = (text: string, testID: string) => <Text variant="body.primary" align="center" style={{ fontWeight: '700' }} testID={testID}>{text}</Text>;
+  // The YuhDate word in the caption: its colour and weight rise with its strength, as the other words do.
+  const dateWord = (() => {
+    if (!date) return null;
+    const id = e?.date ?? null;
+    const level = id ? wordStrength('YuhDate', id) : 1;
+    const t = engagementTint(colors, 'horizon');
+    const color = level >= 2 ? t.text : colors.text.secondary;
+    const weight = level >= 5 ? '800' : level >= 3 ? '700' : level === 2 ? '600' : '500';
+    const glow = level >= 5 ? { textShadowColor: withAlpha(t.bright, 0.55), textShadowRadius: 8 } : null;
+    return <Text variant="meta.footnote" color={color} style={[{ fontWeight: weight }, glow]} testID="details-yuhdate-word">{said('YuhDate', id)}</Text>;
+  })();
   const like = own
-    ? { value: count(p.totals?.reactions), label: `YuhLike: ${count(p.totals?.reactions)}` }
-    : { value: p.reaction ?? w.t('details.likeNone'), label: p.reaction ? w.t('details.likeYours', { reaction: p.reaction }) : w.t('details.likeAsk') };
-  const views = own ? { value: count(p.totals?.views), label: `YuhViews: ${count(p.totals?.views)}` } : { value: w.t('details.creatorOnly'), label: w.t('details.viewsPrivate') };
+    ? { top: big(count(p.totals?.reactions), 'details-yuhlike-value'), label: spokenLine('YuhLike', count(p.totals?.reactions), w.t('video.totalsPrivate')) }
+    : {
+        top: <EngagementWord word={said('YuhLike', e?.like ?? null)} level={e?.like ? wordStrength('YuhLike', e.like) : 1} tint={engagementTint(colors, 'pulse')} testID="details-yuhlike-word" />,
+        label: spokenLine('YuhLike', said('YuhLike', e?.like ?? null), p.reaction ? w.t('details.likeYours', { reaction: p.reaction }) : w.t('details.likeAsk')),
+      };
+  const views = own
+    ? { top: big(count(p.totals?.views), 'details-yuhviews-value'), label: spokenLine('YuhViews', count(p.totals?.views), w.t('video.totalsPrivate')) }
+    : {
+        top: e?.mineral ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs }} testID="details-yuhviews-level">
+            <Mineral id={e.mineral} size={iconSize.sm} testID="details-yuhviews-level-mineral" />
+            <Text variant="body.primary" align="center" style={{ fontWeight: '700' }}>{mineral}</Text>
+          </View>
+        ) : (
+          <Text variant="body.primary" align="center" tone="secondary" testID="details-yuhviews-level">{mineral}</Text>
+        ),
+        label: spokenLine('YuhViews', mineral),
+      };
   return (
     <View style={{ gap: space.lg }} testID="video-details">
       {p.title ? <Text variant="heading.section" accessibilityRole="header" testID="details-title">{p.title}</Text> : null}
 
       {p.hashtags.length ? (
-        <View style={{ gap: space.sm }} testID="details-hashtags">
-          <Text variant="label.control" tone="secondary" accessibilityRole="header">{w.t('hashtags.label')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {p.hashtags.map((t) => (
-              <View key={t} accessible accessibilityLabel={spoken(t)} style={{ paddingHorizontal: parts.chip.paddingInline, minHeight: touchTarget.min - space.md, justifyContent: 'center', borderRadius: parts.chip.radius, backgroundColor: colors.background.secondary, maxWidth: '100%' }} testID={`details-hashtag-${t}`}>
-                <Text variant="label.control" color={colors.brand.text}>{`#${t}`}</Text>
-              </View>
-            ))}
-          </View>
+        // Minimal like YouTube (owner, 2026-12-11: "The hashtag section minimal too"): one coloured line of tags right
+        // under the title, no heading or chips. Still its own section, never mixed into the title's words, at most 5.
+        <View accessibilityRole="list" accessibilityLabel={w.t('hashtags.label')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: space.xxs, marginTop: -space.sm }} testID="details-hashtags">
+          {p.hashtags.map((t) => (
+            <Text key={t} variant="body.primary" color={colors.brand.text} accessibilityLabel={spoken(t)} style={{ fontWeight: '600' }} testID={`details-hashtag-${t}`}>{`#${t}`}</Text>
+          ))}
         </View>
       ) : null}
 
@@ -198,13 +237,20 @@ export function VideoDetails(p: VideoDetailsProps) {
         </View>
       ) : null}
 
-      <View style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="details-tiles">
-          <Tile icon="rail-react" tint={colors.pulse} name="YuhLike" value={like.value} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
-          <Tile icon={own ? 'show' : 'lock'} tint={colors.orbit} name="YuhViews" value={views.value} label={views.label} testID="details-yuhviews" />
-          <Tile icon="events" tint={colors.horizon} name="YuhDate" value={date?.day ?? w.t('details.notPosted')} {...(date ? { sub: date.year } : {})} label={`YuhDate: ${date?.full ?? w.t('details.notPosted')}`} testID="details-yuhdate" />
-        </View>
-        <Text variant="meta.footnote" tone="secondary" testID="details-counts-note">{own ? w.t('video.totalsPrivate') : w.t('details.countsPrivate')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }} testID="details-stats">
+        <Stat top={like.top} caption={<Caption>YuhLike</Caption>} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
+        <Stat top={views.top} caption={<Caption>YuhViews</Caption>} label={views.label} testID="details-yuhviews" />
+        <Stat
+          top={big(date?.day ?? w.t('details.notPosted'), 'details-yuhdate-value')}
+          caption={date ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }} testID="details-yuhdate-sub">
+              <Caption>{`${date.year} · `}</Caption>
+              {dateWord}
+            </View>
+          ) : <Caption>YuhDate</Caption>}
+          label={spokenLine('YuhDate', date?.full ?? w.t('details.notPosted'), date ? said('YuhDate', e?.date ?? null) : undefined)}
+          testID="details-yuhdate"
+        />
       </View>
 
       {p.description ? (
