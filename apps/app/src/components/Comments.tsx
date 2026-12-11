@@ -13,7 +13,7 @@
  *   keyboard, ↑ in an empty box edits your last comment.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { edits } from '@yuhshi/registers/edits';
@@ -207,6 +207,9 @@ export type CommentsState = ReturnType<typeof useComments>;
 /** The list: newest first, each thread folded under "View N replies". */
 export function CommentList({ c }: { c: CommentsState }) {
   const { w } = useApp();
+  // In the compact layout (small phones, browser zoom, very large text) replies step in only a little, so their
+  // buttons (YuhReply and the rest) keep room for a whole word.
+  const compact = useWindowDimensions().width < parts.compact.below;
   return (
     <View style={{ gap: C.itemGap }} testID={`comments-${c.videoId}`}>
       {c.list === null ? (
@@ -222,7 +225,7 @@ export function CommentList({ c }: { c: CommentsState }) {
               <View key={top.id} style={{ gap: space.sm }}>
                 <One c={c} item={top} top={top.id} isReply={false} />
                 {replies.length ? (
-                  <View style={{ gap: space.md, paddingStart: C.threadIndent }} testID={`thread-${top.id}`}>
+                  <View style={{ gap: space.md, paddingStart: compact ? parts.compact.rowInline : C.threadIndent }} testID={`thread-${top.id}`}>
                     <Button
                       size="sm"
                       variant="ghost"
