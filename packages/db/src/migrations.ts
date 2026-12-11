@@ -1012,6 +1012,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN yarn_archive boolean NOT NULL DEFAULT true;
     `,
   },
+  {
+    id: '038_report_from',
+    sql: `
+      -- Report from content (owner, 2026-12-11): the video or YuhShi a report was made from, for the reviewer.
+      ALTER TABLE reports ADD COLUMN from_kind text;
+      ALTER TABLE reports ADD COLUMN from_id text;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

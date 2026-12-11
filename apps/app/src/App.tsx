@@ -27,6 +27,7 @@ import { Shell } from './screens/Shell';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 import { statusBarStyle, useImmersive } from './mood';
 import { SaveHost } from './save/save';
+import { startFlags } from './flags';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
   const initial = useMemo(() => readSettings(platform), [platform]);
@@ -44,6 +45,8 @@ export function App({ platform = devicePlatform }: { platform?: Platform } = {})
     void session.start();
     return () => session.stop();
   }, [session]);
+  // Every country flag is ready before a screen needs it: the one flag file loads quietly after the first screen.
+  useEffect(() => startFlags(platform), [platform]);
   // Fonts never block the app: after a short wait the system font is used until Figtree arrives.
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
   const [fontWaitOver, setFontWaitOver] = useState(false);
