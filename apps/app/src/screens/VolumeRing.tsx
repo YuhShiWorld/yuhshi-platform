@@ -5,8 +5,8 @@
  */
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, PanResponder, Platform, View } from 'react-native';
-import { cinemaDark, neutral, parts, radius, stage } from '@yuhshi/tokens';
-import { OrbitRing } from '@yuhshi/ui';
+import { cinemaDark, neutral, parts, radius, space, stage } from '@yuhshi/tokens';
+import { Icon, OrbitRing } from '@yuhshi/ui';
 
 /** Where a point sits round the ring, from 0 at the bottom, clockwise, to 1 at the bottom again. */
 export function ringLevel(dx: number, dy: number): number {
@@ -33,8 +33,10 @@ export function ringSizes(centre: number) {
  * also change it (computers and TVs); screen readers adjust it. `onSet` gets each new level and returns the level now;
  * `onEnd` gets the settled level once the finger lets go.
  */
-export function VolumeRing({ centre, level, label, valueText, onSet, onEnd, onUse, testID }: {
+export function VolumeRing({ centre, level, label, valueText, mark = false, onSet, onEnd, onUse, testID }: {
   centre: number;
+  /** The speaker under the ring, where 0 and 100 meet, so it reads as volume at a glance. */
+  mark?: boolean;
   level: number;
   label: string;
   valueText: string;
@@ -128,6 +130,7 @@ export function VolumeRing({ centre, level, label, valueText, onSet, onEnd, onUs
   const ky = touch + mid * Math.sin(angle);
   const orbit = (mid + V.ring / 2) * 2 + V.ring;
   const web = Platform.OS === 'web';
+  const markY = touch + mid + V.knob / 2 + space.xxs;
   return (
     <View
       ref={ref}
@@ -154,6 +157,16 @@ export function VolumeRing({ centre, level, label, valueText, onSet, onEnd, onUs
       <View pointerEvents="none" style={{ position: 'absolute', left: touch - orbit / 2, top: touch - orbit / 2, width: orbit, height: orbit }} testID={`${testID}-level`}>
         <OrbitRing size={orbit} progress={fill} width={V.ring} from="bottom" />
       </View>
+      {/* What the ring is (owner, 2026-12-11: "now it is just like a design"): the speaker where 0 and 100 meet. */}
+      {mark ? (
+        <View
+          pointerEvents="none"
+          style={[{ position: 'absolute', left: touch - V.mark / 2, top: markY, width: V.mark, height: V.mark }, web ? ({ filter: `drop-shadow(0 0 2px ${cinema.halo})` } as object) : null]}
+          testID={`${testID}-mark`}
+        >
+          <Icon name={shown === 0 ? 'sound-off' : 'sound'} color={neutral.white} size={V.mark} />
+        </View>
+      ) : null}
       {/* The knob at the level. */}
       <View
         pointerEvents="none"

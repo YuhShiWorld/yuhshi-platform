@@ -101,6 +101,19 @@ describe('the controls circle lets the video show through', () => {
   });
 });
 
+describe('holding the sides of a video', () => {
+  it('keeps the touch through a phone browser\'s long press, so hold right fast-forwards and hold left rewinds (owner, 2026-12-11)', () => {
+    const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
+    const surface = discover.slice(discover.indexOf('const responder = useMemo('), discover.indexOf('// Keyboards (web)'));
+    expect(surface).toMatch(/onPanResponderTerminationRequest: \(\) => false/);
+    expect(surface).toMatch(/addEventListener\('contextmenu', off\)/);
+    expect(discover).toMatch(/<View ref=\{surfaceRef\} style=\{\[fill, Platform\.OS === 'web' \? \(holdSurface as object\) : null\]\} \{\.\.\.responder\.panHandlers\}/);
+    expect(discover).toMatch(/const holdSurface = \{ touchAction: 'none', userSelect: 'none'/);
+    // Right fast-forwards at twice the speed, left rewinds, the middle opens the circle.
+    expect(surface).toMatch(/share > 0\.7[\s\S]*playbackRate = 2[\s\S]*share < 0\.3[\s\S]*seekBy\(-0\.5\)/);
+  });
+});
+
 describe('volume: the ring round Play and Pause', () => {
   const player = () => ({ muted: false, volume: 1 }) as unknown as Parameters<typeof applyVolume>[0];
 
@@ -159,6 +172,21 @@ describe('volume: the ring round Play and Pause', () => {
     const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
     expect(discover).toMatch(/<GlassButton icon="sound-off" size=\{touchTarget\.min\}[^>]*accessibilityLabel=\{w\.t\('viewer\.tapForSound'\)\}[^>]*testID="viewer-tap-sound"/);
     expect(discover).not.toMatch(/label=\{w\.t\('viewer\.tapForSound'\)\}/);
+  });
+
+  it('makes the ring read as volume: a speaker where 0 and 100 meet, and the level in the middle while it turns (owner, 2026-12-11)', () => {
+    const tools = read('apps', 'app', 'src', 'screens', 'watch-tools.tsx');
+    expect(tools).toMatch(/mark=\{markFits\}/);
+    expect(tools).toMatch(/testID="video-volume-readout"/);
+    expect(tools).toMatch(/setTimeout\(\(\) => setReadout\(null\), promptMs\)/);
+    // The speaker fits under the ring in the regular circle, clear of the controls round it.
+    const { mid } = ringSizes(parts.controlsCircle.centre);
+    const C = parts.controlsCircle;
+    expect(mid + parts.volume.knob / 2 + space.xxs + parts.volume.mark + space.xs).toBeLessThanOrEqual(C.radiusMin - C.button / 2);
+    // The level shows once, in the middle: no percent pill at the top as well while the ring turns.
+    const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
+    expect(discover).not.toMatch(/onLevel/);
+    expect(tools).not.toMatch(/onLevel/);
   });
 
   it('keeps each circle label whole: the chip padding sits outside the label width', () => {
