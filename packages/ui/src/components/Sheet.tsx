@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cinema, motion, parts, radius, space } from '@yuhshi/tokens';
@@ -66,6 +66,29 @@ export function sheetContentTakesDrag(scrollTop: number, g: Pick<PanResponderGes
 
 const HALF = 0.5;
 
+/**
+ * The standard line (owner, 2026-12-11: "the same height used by YouTube … none goes above that height"): the highest
+ * point, measured from the top of the screen, that any sheet or pop-up panel may reach (`parts.sheet`). Upright: under a
+ * full-width 16:9 video below the top safe area, where YouTube's panels start. Sideways and on computers: a third of the
+ * way down, so a panel is never taller than YouTube's player (two thirds of the screen).
+ */
+export function sheetTopLine(s: { width: number; height: number; top?: number }): number {
+  const S = parts.sheet;
+  const top = s.top ?? 0;
+  if (s.width < s.height) return Math.round(top + s.width * S.frame);
+  return Math.round(Math.max(top, s.height * (1 - S.wideShare)));
+}
+
+/**
+ * How tall a sheet may be: from the bottom of the space it sits in (the screen, the video stage, or the room above the
+ * keyboard) up to the standard line, never more than that space, and never less than `parts.sheet.minHeight` while the
+ * space allows it, so the field being typed in and its suggestions keep room above the keyboard.
+ */
+export function sheetMaxHeight(s: { line: number; roomTop: number; room: number }): number {
+  const below = s.roomTop + s.room - s.line;
+  return Math.round(Math.min(s.room, Math.max(below, Math.min(s.room, parts.sheet.minHeight))));
+}
+
 function useScreenReader(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -84,11 +107,12 @@ const screenReaderOnly = { position: 'absolute', width: 1, height: 1, overflow: 
  * the handle or the title row up to the full stop and down to hide, with half and full stops for tall sheets; inside
  * the content a drag down closes only from the top. Close is drawn only where swiping isn't possible (a mouse or
  * trackpad, a TV, keyboard use); a screen reader always has a Close it can reach, and the escape gesture. Back, Esc
- * and a tap outside always close it. Reduced motion moves it at once. It grows to the full screen at very large text.
+ * and a tap outside always close it. Reduced motion moves it at once. It never reaches above the standard line
+ * (`sheetTopLine`, YouTube's panel height), at any text size and with the keyboard open.
  */
 export function Sheet({ open, title, closeLabel, words, onClose, children, footer, insets = { top: 0, bottom: 0 }, layer = 'modal', side = false, sideWidth = 420, testID }: SheetProps) {
   const { colors } = useTheme();
-  const { height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { edge } = useSpacing();
   const device = useInputKind();
   const screenReader = useScreenReader();
@@ -98,14 +122,16 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
   }, []);
   // The sheet measures the space it sits in: the video stage for an overlay, and for both the room left above the
   // keyboard (rule "keyboard"), so a sheet never reaches under the keyboard or off the top of the screen.
+  // Where that space starts on the screen, so every sheet stops at the same standard line whatever it sits in.
   const [area, setArea] = useState<number | null>(null);
+  const [roomTop, setRoomTop] = useState(0);
+  const roomRef = useRef<ComponentRef<typeof View>>(null);
   const room = area ?? height;
-  const full = !side && fontScale >= parts.sheet.fullScreenFontScale;
   const swipes = !side;
   const closeShown = side || device.buttons;
 
   // Size and drag. The natural height is measured once open; a set height takes over only while dragging or at a stop.
-  const maxHeight = full ? room : room * parts.sheet.maxHeight;
+  const maxHeight = sheetMaxHeight({ line: sheetTopLine({ width, height, top: insets.top }), roomTop, room });
   const half = Math.round(room * HALF);
   const [natural, setNatural] = useState<number | null>(null);
   const [stop, setStop] = useState<SheetStop>('natural');
@@ -130,7 +156,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, drop, reduced]);
   const fullHeight = Math.min(natural ?? maxHeight, maxHeight);
-  const resizable = swipes && !full && fullHeight > half + space.xxl;
+  const resizable = swipes && fullHeight > half + space.xxl;
   const current = () => (stop === 'half' ? half : stop === 'full' ? fullHeight : (natural ?? fullHeight));
   // The veil follows the sheet (owner, 2026-12-10: no faint shadow after a swipe down): full while the sheet is up, fading
   // as it moves down, gone when it is down; it comes back if the sheet settles back.
@@ -215,18 +241,21 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
     ? { flex: 1, borderTopStartRadius: parts.sheet.radius, borderBottomStartRadius: parts.sheet.radius, paddingTop: insets.top + space.sm }
     : {
         maxHeight,
-        ...(full ? { height: room } : {}),
-        borderTopLeftRadius: full ? 0 : parts.sheet.radius,
-        borderTopRightRadius: full ? 0 : parts.sheet.radius,
-        paddingTop: full ? insets.top : 0,
+        borderTopLeftRadius: parts.sheet.radius,
+        borderTopRightRadius: parts.sheet.radius,
       };
 
   const body = (
-    <View style={[{ flex: 1, justifyContent: 'flex-end' }, layer === 'overlay' ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} onLayout={(e) => setArea(Math.round(e.nativeEvent.layout.height))} testID={testID}>
+    <View style={[{ flex: 1, justifyContent: 'flex-end' }, layer === 'overlay' ? { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } : null]} ref={roomRef} onLayout={(e) => {
+        setArea(Math.round(e.nativeEvent.layout.height));
+        (roomRef.current as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => {
+          if (Number.isFinite(y)) setRoomTop(Math.round(y));
+        });
+      }} testID={testID}>
       <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, opacity: veil }} testID={testID ? `${testID}-veil` : 'sheet-veil'}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={{ flex: 1, backgroundColor: cinema.veil }} />
       </Animated.View>
-      <Animated.View style={[side ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: sideWidth } : full ? null : { width: '100%', maxWidth: parts.sheet.maxWidth, alignSelf: 'center' }, { transform: [{ translateY: drop }] }]}>
+      <Animated.View style={[side ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: sideWidth } : { width: '100%', maxWidth: parts.sheet.maxWidth, alignSelf: 'center' }, { transform: [{ translateY: drop }] }]}>
         <Animated.View
           accessibilityViewIsModal
           aria-modal
@@ -235,7 +264,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
           onAccessibilityEscape={close}
           onLayout={onLayout}
           style={[{ backgroundColor: colors.background.card, paddingBottom: insets.bottom + space.sm, overflow: 'hidden' }, panel, sized && !side ? { height: size, maxHeight: room } : null]}
-          {...({ dataSet: { part: 'sheet' } } as object)}
+          {...({ dataSet: { part: side ? 'side-panel' : 'sheet' } } as object)}
         >
           <View {...(swipes ? pan.bar.panHandlers : {})}>
             {swipes ? (
@@ -252,7 +281,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
                   else if (a === 'decrement') resize('shrink');
                   else if (a === 'escape') close();
                 }}
-                style={{ alignItems: 'center', paddingTop: full ? space.xs : space.sm, paddingBottom: space.xxs }}
+                style={{ alignItems: 'center', paddingTop: space.sm, paddingBottom: space.xxs }}
                 testID={testID ? `${testID}-handle` : 'sheet-handle'}
               >
                 <View style={{ width: parts.sheet.handleWidth, height: parts.sheet.handleHeight, borderRadius: radius.full, backgroundColor: colors.border.default }} />

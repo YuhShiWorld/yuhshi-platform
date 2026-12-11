@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
-import { gestureDistance, gestureEnd, gestureStarts, Sheet, sheetContentTakesDrag, sheetDragEnd, sheetShowsClose, ThemeProvider } from '../src';
+import { gestureDistance, gestureEnd, gestureStarts, Sheet, sheetContentTakesDrag, sheetDragEnd, sheetMaxHeight, sheetShowsClose, sheetTopLine, ThemeProvider } from '../src';
 
 afterEach(() => {
   cleanup();
@@ -156,5 +156,33 @@ describe('long lists drop down (owner, 2026-12-10)', () => {
     expect(picked).toEqual(['c']);
     expect(screen.queryByTestId('lang-c')).toBeNull();
     expect(screen.getByTestId('lang-menu')).toBeTruthy();
+  });
+});
+
+describe('one standard height, YouTube’s (owner, 2026-12-11: "none goes above that height")', () => {
+  it('upright phones and tablets: the line sits under a full-width 16:9 video below the top safe area', () => {
+    expect(sheetTopLine({ width: 360, height: 780, top: 24 })).toBe(227); // Android phone: the sheet keeps 553 of 780 (71%)
+    expect(sheetTopLine({ width: 390, height: 844, top: 47 })).toBe(266); // iPhone: 578 of 844 (68%)
+    expect(sheetTopLine({ width: 768, height: 1024, top: 24 })).toBe(456); // iPad upright: 568 of 1024 (55%)
+  });
+  it('sideways screens and computers: never taller than YouTube’s player, two thirds of the screen', () => {
+    expect(sheetTopLine({ width: 844, height: 390 })).toBe(130);
+    expect(sheetTopLine({ width: 1280, height: 720 })).toBe(240);
+    expect(sheetTopLine({ width: 1280, height: 720, top: 300 })).toBe(300);
+  });
+  it('a sheet stops at the line whatever it sits in: the screen, or a video stage that starts lower and ends above the tab bar', () => {
+    const line = sheetTopLine({ width: 390, height: 844, top: 47 });
+    expect(sheetMaxHeight({ line, roomTop: 0, room: 844 })).toBe(578);
+    expect(sheetMaxHeight({ line, roomTop: 100, room: 660 })).toBe(494);
+    // A short sheet is never stretched: the limit is a ceiling only.
+    expect(sheetMaxHeight({ line, roomTop: 0, room: 844 })).toBeLessThanOrEqual(844 - line);
+  });
+  it('with the keyboard open it gets shorter instead of climbing, but keeps room for the field and its suggestions', () => {
+    const line = sheetTopLine({ width: 390, height: 844, top: 47 });
+    // The room ends where a 336-point keyboard starts: the sheet keeps the same top line.
+    expect(sheetMaxHeight({ line, roomTop: 0, room: 844 - 336 })).toBe(844 - 336 - line);
+    // Sideways with a keyboard there is almost no room under the line: it keeps 240 points (the field stays in view).
+    expect(sheetMaxHeight({ line: 130, roomTop: 0, room: 390 - 160 })).toBe(230);
+    expect(sheetMaxHeight({ line: 130, roomTop: 0, room: 300 })).toBe(240);
   });
 });
