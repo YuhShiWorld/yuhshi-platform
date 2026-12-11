@@ -45,6 +45,28 @@ def serve():
 
 
 
+# Rule "keyboard" (owner, 2026-12-10): the field being typed in is focused and fully in view above the keyboard.
+KEYBOARD_CHECK = '''(id) => {
+  const el = document.querySelector('[data-testid="' + id + '"]');
+  if (!el) return ['keyboard: field missing'];
+  const r = el.getBoundingClientRect();
+  const vv = window.visualViewport;
+  const top = vv ? vv.offsetTop : 0, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  const out = [];
+  if (document.activeElement !== el) out.push('keyboard: field lost focus');
+  if (r.top < top || r.bottom > bottom) {
+    // The numbers, so a failure in CI says where the field, the page and its scrolling area were.
+    let a = el.parentElement;
+    while (a && !/(auto|scroll)/.test(getComputedStyle(a).overflowY)) a = a.parentElement;
+    const s = a ? a.getBoundingClientRect() : null;
+    const n = (x) => Math.round(x);
+    out.push('keyboard: field hidden under the keyboard (field ' + n(r.top) + '-' + n(r.bottom) + ', page ' + n(top) + '-' + n(bottom) +
+      ', window ' + innerWidth + 'x' + innerHeight + (s ? ', area ' + n(s.top) + '-' + n(s.bottom) + ' scrolled ' + n(a.scrollTop) + ' of ' + n(a.scrollHeight - a.clientHeight) : ', no area') + ')');
+  }
+  return out;
+}'''
+
+
 def open_menu(page, tid=None):
     """Long lists drop down (owner, 2026-12-10): open the drop-down before choosing from it."""
     if tid:
@@ -533,6 +555,8 @@ STATES = [
     ('create-live-now-call', '/discover', True, 'create-live-now-call'),
     ('create-live-now-keep-up', '/discover', True, 'create-live-now-keep-up'),
     ('create-live-now-choices', '/discover', True, 'create-live-now-choices'),
+    # Keyboard (owner, 2026-12-10): with Search languages focused and the keyboard open, the field stays in view above it.
+    ('create-live-now-keyboard', '/discover', True, 'create-live-now-keyboard'),
     ('create-live-now-nogender', '/discover', True, 'create-live-now-nogender'),
     ('now-confirm', '/now', True, 'now-confirm'),
     ('create-live-now-age', '/discover', True, 'create-live-now-age'),
@@ -1145,11 +1169,21 @@ def run():
                         page.get_by_test_id('now-keep-up').wait_for(timeout=5000)
                         page.get_by_test_id('now-keep-up').click()
                         page.wait_for_timeout(400)
-                    if setup in ('create-live-now-choices', 'create-live-now-nogender'):
+                    if setup in ('create-live-now-choices', 'create-live-now-nogender', 'create-live-now-keyboard'):
                         # The choices inside the box, asked every time (with and without the gender switch).
                         page.get_by_test_id('create-live-now-choices').wait_for()
                         page.get_by_test_id('create-live-now-choices').scroll_into_view_if_needed()
                         page.wait_for_timeout(400)
+                    if setup == 'create-live-now-keyboard':
+                        # The Live panel's language search (the owner's report): focus it, then the keyboard takes the
+                        # bottom 300 points and the page gets shorter, as on Android; the field must come back into view.
+                        open_menu(page, 'create-live-now-choices-learning')
+                        search = page.get_by_test_id('create-live-now-choices-learning-search')
+                        search.wait_for()
+                        search.focus()
+                        page.wait_for_timeout(300)
+                        page.set_viewport_size({'width': width // zoom, 'height': (800 - 300) // zoom})
+                        page.wait_for_timeout(500)
                     if setup in ('create-live-now-age', 'create-live-now-closed'):
                         page.get_by_test_id(setup + '-note').wait_for()
                         page.get_by_test_id(setup + '-note').scroll_into_view_if_needed()
@@ -1560,6 +1594,14 @@ def run():
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)
                 problems = page.evaluate(CHECK)
+                if setup == 'create-live-now-keyboard':
+                    late = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
+                    if late:
+                        # Say whether more time would have brought it back (a slow machine) or not (a real miss).
+                        page.wait_for_timeout(1500)
+                        later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
+                        late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
+                    problems += late
                 tag = f'{name}-{width}-{scheme}-{lang}' + (f'-x{zoom}' if zoom != 1 else '')
                 page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=False)
                 errs = [e for e in errors if 'Failed to load resource' not in e]
