@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
+import { findMatches } from '@yuhshi/registers/find';
 import { countryName, type Connector, type Env } from '../lib/model';
 import { FOUNDING, coveredBy } from '../lib/places';
 
@@ -10,8 +11,8 @@ export function CountryPicker(props: { connector: Connector; env: Env; initial: 
   const [chosen, setChosen] = useState<Set<string>>(new Set(props.initial));
   const [query, setQuery] = useState('');
   const uid = useId();
-  const q = query.trim().toLowerCase();
-  const shown = covered.filter((c) => !q || countryName(c).toLowerCase().includes(q) || c.toLowerCase() === q);
+  // The one search rule (rule "search"): names that start with what was typed first, then other words, then the code.
+  const shown = findMatches(covered, query, { name: countryName, code: (c) => c });
   const founding = FOUNDING.filter((c) => covered.includes(c));
 
   const toggle = (code: string) =>
