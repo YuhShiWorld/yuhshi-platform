@@ -167,10 +167,18 @@ export const parts = {
   /** The floating tab bar on phones: inset from the edges, rounded, glass over the page. */
   navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68, createWidth: 56, createHeight: 40 },
   /**
-   * ＋ Create as a camera (owner, 2026-12-09): the record button and its ring, the Upload and Drafts tiles, the glass
+   * ＋ Create as a camera (owner, 2026-12-09): the record button and its ring (its tiles and pills are passThrough), the glass
    * panels (YuhShi, Live) above the mode strip, and the 9:16 column on wide screens.
    */
-  camera: { record: 76, recordInner: 60, ring: 4, tile: 48, tileRadius: radius.md, panelRadius: radius.xl, panelMaxWidth: 520, columnRatio: 9 / 16, modeGap: space.lg, chipRadius: radius.full, countdown: 120 },
+  /**
+   * Pass-through screens (owner, 2026-12-11: "Use same clean pass through menu format as that of the YuhGlint screen
+   * ... This clean pass through design should be the standard for YuhHop, YuhPub, YuhGo and G-YuhGo"): every
+   * full-screen picture (the ＋ camera, every call) draws its menus straight over the picture with nothing boxing them
+   * in: a bare close at the top start, dark glass pills with an icon and a word (Add sound, the person, Keep up) at the
+   * top, glass tiles with the word under them at the bottom, and soft scrims top and bottom for readability.
+   */
+  passThrough: { pillRadius: radius.full, pillPaddingInline: space.sm, pillPaddingBlock: space.xxs, pillGap: space.xs, tile: 48, tileRadius: radius.md, gap: space.sm, barMinHeight: touchTarget.min },
+  camera: { record: 76, recordInner: 60, ring: 4, panelRadius: radius.xl, panelMaxWidth: 520, columnRatio: 9 / 16, modeGap: space.lg, countdown: 120 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
   rail: {
     button: 52,
