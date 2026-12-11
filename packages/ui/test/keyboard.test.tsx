@@ -362,30 +362,3 @@ describe('rule "keyboard" across the ecosystem', () => {
   });
 });
 
-describe('the bottom bar never rises with the keyboard (owner, 2026-12-11: "Same way facebook operates")', () => {
-  it('reports the keyboard as coming the moment a field is focused on a touch screen, and gone once it is left', async () => {
-    const { useKeyboardUp } = await import('../src');
-    const media = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
-    try {
-      function Probe() {
-        return <View testID="probe">{useKeyboardUp() ? 'up' : 'down'}</View>;
-      }
-      render(<Probe />);
-      expect(screen.getByTestId('probe').textContent).toBe('down');
-      const input = document.createElement('input');
-      document.body.appendChild(input);
-      act(() => input.focus());
-      await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('up'));
-      act(() => input.blur());
-      await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('down'));
-      input.remove();
-    } finally {
-      window.matchMedia = media;
-    }
-  });
-  it('the shell leaves the tab bar out while the keyboard is up, and every bottom sheet opens over the whole app', () => {
-    expect(read('apps/app/src/screens/Shell.tsx')).toMatch(/typing && !wide\) \? null : <TabBar/);
-    expect(read('packages/ui/src/components/Sheet.tsx')).toMatch(/const inside = layer === 'overlay' && side;/);
-  });
-});

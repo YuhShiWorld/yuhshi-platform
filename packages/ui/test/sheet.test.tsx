@@ -181,3 +181,13 @@ describe('one standard height, YouTube’s (owner, 2026-12-11: "none goes above 
     expect(sheetMaxHeight({ line: 130, roomTop: 0, room: 300 })).toBe(240);
   });
 });
+
+describe('the bottom bar is never raised or pushed (owner, 2026-12-11: "Same way facebook operates with the bottom bar")', () => {
+  it('every sheet from the bottom opens over the whole app and covers the bottom bar; only side panels stay inside their parent', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(process.cwd(), 'src/components/Sheet.tsx'), 'utf8');
+    expect(src).toMatch(/const inside = layer === 'overlay' && side;/);
+    expect(src).toMatch(/if \(inside\) return open \? body : null;/);
+  });
+});

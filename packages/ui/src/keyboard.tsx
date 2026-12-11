@@ -67,22 +67,10 @@ let fullWidth = 0;
 const listeners = new Set<() => void>();
 let watching = false;
 
-// Whether the keyboard is up or on its way (a field is being typed in on a touch screen), for the bottom bar.
-let up = false;
-
 function set(next: number | null) {
-  const nextUp = computeUp(next);
-  if (next === keyboardTop && nextUp === up) return;
+  if (next === keyboardTop) return;
   keyboardTop = next;
-  up = nextUp;
   listeners.forEach((l) => l());
-}
-
-function computeUp(top: number | null): boolean {
-  if (top !== null) return true;
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
-  if (fullHeight - window.innerHeight >= K.minInset) return true;
-  return typing() && !!window.matchMedia?.('(pointer: coarse)')?.matches;
 }
 
 function readViewport() {
@@ -141,10 +129,6 @@ function watchKeyboard() {
     window.visualViewport?.addEventListener('resize', readViewport);
     window.visualViewport?.addEventListener('scroll', readViewport);
     window.addEventListener('resize', readWindow);
-    // A field focused on a touch screen means the keyboard is coming: the bottom bar steps aside at once.
-    const focus = () => set(keyboardTop);
-    document.addEventListener('focusin', focus);
-    document.addEventListener('focusout', () => setTimeout(focus, 0));
     return;
   }
   // iOS tells us before the keyboard moves (so the layout moves with it); Android once it has.
@@ -171,16 +155,6 @@ function subscribe(l: () => void) {
 /** The keyboard's top edge in window coordinates, or null while no keyboard covers the page. */
 export function useKeyboardTop(): number | null {
   return useSyncExternalStore(subscribe, () => keyboardTop, () => null);
-}
-
-/**
- * Whether the keyboard is up, or coming because a field was just focused on a touch screen. The app's bottom bar is
- * never pushed up by the keyboard (owner, 2026-12-11: "The bottom bar is never supposed to be raised or pushed and it
- * only stays at the bottom at all times", "Same way facebook operates"): while this is true it stays under the
- * keyboard, out of the layout, and the content ends where the keyboard starts.
- */
-export function useKeyboardUp(): boolean {
-  return useSyncExternalStore(subscribe, () => up, () => false);
 }
 
 /** The part of the window people can see now (top and bottom), above the keyboard. */

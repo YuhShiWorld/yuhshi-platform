@@ -4,7 +4,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
-import { moodStyle, useCinema, useKeyboardUp, useReducedMotion, useTheme } from '@yuhshi/ui';
+import { moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
@@ -195,9 +195,6 @@ export function Shell() {
   const cinema = useCinema();
   const reducedMotion = useReducedMotion();
   const wide = useWide();
-  // The bottom bar never rises with the keyboard (owner, 2026-12-11, "Same way facebook operates"): while typing on
-  // a phone it stays under the keyboard, so it leaves the layout and the screen ends where the keyboard starts.
-  const typing = useKeyboardUp();
   const [notFound, setNotFound] = useState(() => platform.kind === 'web' && !screenForPath(platform.location.path()));
   const [state, setState] = useState<NavState>(() => {
     // Continue where you left off: only when YuhShi opens at its start, never over a link or typed address.
@@ -368,7 +365,7 @@ export function Shell() {
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing || starting || (typing && !wide) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      {editing || starting ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {/* While Search is open, the screens under it are hidden from screen readers. */}
         <View style={{ flex: 1 }} aria-hidden={jumping || undefined}>
