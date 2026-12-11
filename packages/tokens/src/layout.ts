@@ -219,9 +219,11 @@ export const parts = {
    * from full to silent across the bottom. Mouse and trackpad: click or drag the ring, or the wheel over it in
    * `wheelStep`s. Keyboard and TV: + and −, M, and Up and Down while the ring has focus, in `step`s. Sound in the
    * circle only turns sound on or off. iPhone and iPad browsers let a page turn sound only on or off, so there is no
-   * ring there.
+   * ring there. So it reads as volume (owner, 2026-12-11: "make the volume level be noticed and recognised"): a
+   * `mark` point speaker sits under the ring where 0 and 100 meet, and while the ring turns Play and Pause shows the
+   * speaker (`readoutIcon`) and the level as a number, for the one prompt timing after it settles.
    */
-  volume: { step: 0.1, wheelStep: 0.05, ring: 4, gap: 8, knob: 14, reach: 34 },
+  volume: { step: 0.1, wheelStep: 0.05, ring: 4, gap: 8, knob: 14, reach: 34, mark: 14, readoutIcon: 16 },
   /** The controls circle, a little tighter (owner, 2026-12-11: "The circle is a little too wide"), the volume ring inside it. */
   controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 110, radiusMax: 132, radiusShare: 0.31, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
   /** Grouped rows in a sheet (More): rounded, hairline separators, a gap between groups; round shortcuts above. */
@@ -252,8 +254,11 @@ export const parts = {
    * right after the field (owner, 2026-12-11: "the action button that is needed right after should show up same time
    * with the input or tect field. For search or selection, the same sense should apply") comes up with it: a button
    * starting within `actionReach` points below the field (or below its suggestions) and in line with it.
+   * While someone types on a touch screen, bottom bars step aside and what is typed in sits on the keyboard `dock`
+   * points clear of it, the same space as the comments' docked writing bar and every sheet's bottom (owner, 2026-12-11:
+   * "should be same as that of the Comment ... through out the entire YuhShi ecosystem").
    */
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4, actionReach: 120 },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4, actionReach: 120, dock: space.sm },
   /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its

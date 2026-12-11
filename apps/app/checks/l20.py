@@ -1440,7 +1440,7 @@ def run():
                     page.wait_for_timeout(250)
                 if setup == 'video-circle-volume':
                     # The volume ring round Play and Pause (owner, 2026-12-11): press it on the left (a quarter) and turn it
-                    # up to the top (half), still held, so the ring, its knob and the percent at the top all show.
+                    # up to the top (half), still held, so the ring, its knob, the speaker under it and the level in the middle show.
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('video-open-controls').click()
                     page.get_by_test_id('video-controls').wait_for()
@@ -1457,7 +1457,7 @@ def run():
                             a = math.pi - k * math.pi / 12
                             page.mouse.move(cx + mid * math.cos(a), cy - mid * math.sin(a))
                         try:
-                            page.get_by_test_id('play-pill').wait_for(timeout=5000)
+                            page.get_by_test_id('video-volume-readout').wait_for(timeout=5000)
                         except Exception:
                             # Say what the press met: what sits where it started, and any page errors.
                             hit = page.evaluate("""([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e && out.length < 8; e = e.parentElement) out.push((e.dataset?.testid || e.tagName) + (getComputedStyle(e).pointerEvents === 'none' ? ':none' : '')); return out; }""", [cx - mid, cy])
