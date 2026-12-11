@@ -5,7 +5,8 @@ import { startVideoEdit } from '../create/video/timeline';
  * painted again with the mark, and a fresh MP4 is downloaded, so no location, device or account data can be in the
  * file. The mark is never off on videos. In-app playback never shows it.
  */
-export type SaveVideoResult = 'saved' | 'unsupported' | 'failed';
+/** `stopped`: the person tapped Save again while it was being made; nothing is downloaded or kept. */
+export type SaveVideoResult = 'saved' | 'stopped' | 'unsupported' | 'failed';
 export interface SaveVideoRequest {
   uri: string;
   headers?: Record<string, string>;
@@ -17,6 +18,8 @@ export interface SaveVideoRequest {
   picture?: { initials: string; hue: string; onHue?: string };
   lite: boolean;
   onProgress?: (k: number) => void;
+  /** A second tap on Save stops the copy being made (owner, 2026-12-11). */
+  signal?: AbortSignal;
 }
 
 export const canSaveVideo = () => typeof window !== 'undefined' && 'VideoEncoder' in window;
@@ -27,19 +30,25 @@ export function savedVideoName(at: Date = new Date()): string {
 
 export async function saveVideo(req: SaveVideoRequest): Promise<SaveVideoResult> {
   if (!canSaveVideo()) return 'unsupported';
+  const stopped = () => req.signal?.aborted === true;
   try {
-    const res = await fetch(req.uri, { credentials: 'same-origin', ...(req.headers ? { headers: req.headers } : {}) });
+    const res = await fetch(req.uri, { credentials: 'same-origin', ...(req.headers ? { headers: req.headers } : {}), ...(req.signal ? { signal: req.signal } : {}) });
+    if (stopped()) return 'stopped';
     if (!res.ok) return 'failed';
     // The encoder loads only now, never with the screen.
     const { readOriginal, renderVideo } = await import('../create/video/encode');
     const read = await readOriginal(await res.blob());
+    if (stopped()) return 'stopped';
     if (typeof read === 'string') return read === 'unsupported' ? 'unsupported' : 'failed';
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const out = await renderVideo(read, startVideoEdit(read.info.seconds), {
       lite: req.lite,
       mark: { username: req.username, ...(req.codes ? { codes: req.codes } : {}), rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
       ...(req.onProgress ? { onProgress: req.onProgress } : {}),
+      ...(req.signal ? { signal: req.signal } : {}),
     });
+    // Stopped: no partial file is ever handed to the browser.
+    if (stopped()) return 'stopped';
     if (typeof out === 'string') return out === 'unsupported' ? 'unsupported' : 'failed';
     const url = URL.createObjectURL(out.blob);
     const a = document.createElement('a');
@@ -51,6 +60,6 @@ export async function saveVideo(req: SaveVideoRequest): Promise<SaveVideoResult>
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
     return 'saved';
   } catch {
-    return 'failed';
+    return stopped() ? 'stopped' : 'failed';
   }
 }

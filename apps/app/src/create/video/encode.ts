@@ -253,9 +253,11 @@ async function closingSound(sampleRate: number): Promise<Float32Array | null> {
 export async function renderVideo(
   src: Read,
   e: VideoEdit,
-  opts: { lite: boolean; mark?: (MarkDraw & { address?: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null; kbps?: number },
+  opts: { lite: boolean; mark?: (MarkDraw & { address?: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null; kbps?: number; signal?: AbortSignal },
 ): Promise<{ blob: Blob; seconds: number } | Problem> {
   const { info, video } = src;
+  // Stopped by the person (a second tap on Save, owner 2026-12-11): the work ends at the next frame and nothing is made.
+  const stopped = () => opts.signal?.aborted === true;
   const size = opts.out ?? outputSize(info.width, info.height, OUT.shortSidePx);
   const kbps = opts.kbps ?? (opts.lite ? OUT.videoKbpsLite : OUT.videoKbps);
   const venc = await videoEncoderConfig(size.width, size.height, kbps * 1000);
@@ -320,7 +322,7 @@ export async function renderVideo(
   };
 
   // Each part in the order chosen: decode from the key frame before it, paint the frames inside it.
-  for (let index = 0; index < e.parts.length && !failed; index++) {
+  for (let index = 0; index < e.parts.length && !failed && !stopped(); index++) {
     const part = e.parts[index]!;
     const before = e.parts.slice(0, index).reduce((n, q) => n + (q.end - q.start), 0);
     const ts = video.timescale;
@@ -331,7 +333,7 @@ export async function renderVideo(
     const decoder = new VideoDecoder({
       output: (frame) => {
         const t = frame.timestamp / 1e6;
-        if (t >= part.start - 1e-6 && t < part.end - 1e-6) {
+        if (!stopped() && t >= part.start - 1e-6 && t < part.end - 1e-6) {
           const out = (before + (t - part.start)) / e.speed;
           // At most 30 frames a second: faster speeds skip frames, slower ones hold them longer.
           if (out >= next - step / 4) {
@@ -365,7 +367,7 @@ export async function renderVideo(
       error: () => (failed = true),
     });
     decoder.configure(video.config);
-    for (let i = startAt; i < video.samples.length && !failed; i++) {
+    for (let i = startAt; i < video.samples.length && !failed && !stopped(); i++) {
       const s = video.samples[i]!;
       if (s.cts / ts > part.end + 0.5 && s.is_sync) break;
       decoder.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: Math.round((s.cts * 1e6) / ts), duration: Math.round((s.duration * 1e6) / ts), data: s.data! }));
@@ -378,11 +380,15 @@ export async function renderVideo(
   // The end card (saving only).
   if (opts.mark && images && !failed) {
     const start = playLength(e);
-    for (let t = 0; t < tail; t += step) {
+    for (let t = 0; t < tail && !stopped(); t += step) {
       encode(painter.endCard(t / tail, opts.mark, images), start + t);
       opts.onProgress?.(Math.min(0.99, (start + t) / total));
       while (encoder.encodeQueueSize > 6) await wait();
     }
+  }
+  if (stopped()) {
+    encoder.close();
+    return 'failed';
   }
   await encoder.flush().catch(() => (failed = true));
   encoder.close();
@@ -391,7 +397,7 @@ export async function renderVideo(
     const audioEncoder = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: () => (failed = true) });
     audioEncoder.configure(aenc.config);
     const block = 1024;
-    for (let at = 0; at < sound[0]!.length && !failed; at += block) {
+    for (let at = 0; at < sound[0]!.length && !failed && !stopped(); at += block) {
       const n = Math.min(block, sound[0]!.length - at);
       const planar = new Float32Array(n * sound.length);
       sound.forEach((ch, c) => planar.set(ch.subarray(at, at + n), c * n));
@@ -403,7 +409,7 @@ export async function renderVideo(
     await audioEncoder.flush().catch(() => (failed = true));
     audioEncoder.close();
   }
-  if (failed || count === 0) return 'failed';
+  if (failed || stopped() || count === 0) return 'failed';
   muxer.finalize();
   opts.onProgress?.(1);
   return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), seconds: total };
