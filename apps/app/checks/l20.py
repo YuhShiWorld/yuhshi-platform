@@ -386,10 +386,11 @@ async ([user]) => {
 }
 """
 
-# Dual captions: the video's own line (Yoruba) and the viewer's language beneath it, long enough to wrap.
+# Captions in two languages: the video's own line (Yoruba) and the viewer's (English), which is the one shown (one
+# language, two lines at most), long enough to wrap; one key word.
 CAPTIONS = {'tracks': [
     {'lang': 'yo', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'Ìsàlẹ̀ ìkòkò ni gbogbo ènìyàn fẹ́ràn jùlọ, ẹ wò ó bí ó ti dùn tó'}]},
-    {'lang': 'en', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'The bottom of the pot is everyone’s favourite part, look how good it is'}]},
+    {'lang': 'en', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'The bottom of the pot is everyone’s favourite part, look how good it is', 'k': [7]}]},
 ]}
 
 STATES = [
@@ -589,6 +590,7 @@ STATES = [
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
+    ('discover-mine-caption-keys', '/discover/mine', True, 'mine-caption-keys'),
     ('discover-mine-words', '/discover/mine', True, 'mine-words'),
     ('discover-mine-versions', '/discover/mine', True, 'mine-versions'),
     ('discover-mine-translations', '/discover/mine', True, 'mine-translations'),
@@ -1243,7 +1245,7 @@ def run():
                 if setup == 'video-captions':
                     page.get_by_test_id('video-captions').wait_for()
                     page.wait_for_timeout(300)
-                if setup in ('mine-captions', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations'):
+                if setup in ('mine-captions', 'mine-caption-keys', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations'):
                     page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-manage-vid_M2').click()
                     page.get_by_test_id('mine-sheet-vid_M2').wait_for()
@@ -1333,6 +1335,12 @@ def run():
                     page.get_by_test_id('comment-send-vid_V1').click()
                     page.get_by_test_id('comment-undo-vid_V1-undo').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup == 'mine-caption-keys':
+                    page.get_by_test_id('mine-captions-vid_M2').click()
+                    page.get_by_test_id('caption-mark-0').scroll_into_view_if_needed()
+                    page.get_by_test_id('caption-mark-0').click()
+                    page.get_by_test_id('caption-keys-0').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
                 if setup == 'mine-captions':
                     page.get_by_test_id('mine-captions-vid_M2').click()
                     page.get_by_test_id('caption-line-0').wait_for()

@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 1901,
+ "words": 1905,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 1901
+   "failures": 1905
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 1901
+   "failures": 1905
   },
   {
    "id": 8,
@@ -2057,10 +2057,18 @@
   "7 captions.show: no record of two passes for this text",
   "6 captions.showHint: no back-translation record for this text",
   "7 captions.showHint: no record of two passes for this text",
-  "6 captions.dual: no back-translation record for this text",
-  "7 captions.dual: no record of two passes for this text",
-  "6 captions.dualHint: no back-translation record for this text",
-  "7 captions.dualHint: no record of two passes for this text",
+  "6 captions.original: no back-translation record for this text",
+  "7 captions.original: no record of two passes for this text",
+  "6 captions.originalHint: no back-translation record for this text",
+  "7 captions.originalHint: no record of two passes for this text",
+  "6 captions.markKeyWords: no back-translation record for this text",
+  "7 captions.markKeyWords: no record of two passes for this text",
+  "6 captions.keyWordsDone: no back-translation record for this text",
+  "7 captions.keyWordsDone: no record of two passes for this text",
+  "6 captions.keyWordsIn: no back-translation record for this text",
+  "7 captions.keyWordsIn: no record of two passes for this text",
+  "6 captions.keyWordsHint: no back-translation record for this text",
+  "7 captions.keyWordsHint: no record of two passes for this text",
   "6 video.saveTitle: no back-translation record for this text",
   "7 video.saveTitle: no record of two passes for this text",
   "6 video.letSave: no back-translation record for this text",

@@ -45,3 +45,32 @@ describe('viewing colours follow the theme (owner, 2026-12-03)', () => {
     }
   });
 });
+
+describe('captions over video (owner, 2026-12-11: clean YouTube style)', () => {
+  it('white and key words stay readable against the shadow over any video, even the faint halo over white', async () => {
+    const { captionColors: c } = await import('../src');
+    for (const video of ['#000000', '#FFFFFF', '#808080', '#FFE27A']) {
+      for (const shadow of [c.edge, c.halo]) {
+        const behind = over(shadow, video);
+        expect(contrastRatio(c.ink, behind)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(c.key, behind)).toBeGreaterThanOrEqual(shadow === c.edge ? 4.5 : 3);
+      }
+    }
+  });
+
+  it('the shadow is neutral black, never tinted', async () => {
+    const { captionColors: c } = await import('../src');
+    for (const shadow of [c.edge, c.halo]) expect(shadow).toMatch(/^rgba\(0, 0, 0, 0\.\d+\)$/);
+  });
+
+  it('caption sizes come from the locked type scale, semibold', async () => {
+    const { typography, typeScale } = await import('../src');
+    const sizes: number[] = Object.values(typeScale).map((t) => t.fontSize);
+    for (const k of ['video.caption', 'video.captionSmall', 'video.captionWide', 'video.captionLarge'] as const) {
+      expect(sizes).toContain(typography[k].fontSize);
+      expect(typography[k].fontWeight).toBe(600);
+    }
+    expect(typography['video.caption'].fontSize).toBeLessThan(typography['video.captionWide'].fontSize);
+    expect(typography['video.captionWide'].fontSize).toBeLessThan(typography['video.captionLarge'].fontSize);
+  });
+});

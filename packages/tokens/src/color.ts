@@ -141,6 +141,25 @@ export function cinemaFor(scheme: 'light' | 'dark'): CinemaColors {
 /** Dark viewing colours, for what is always drawn on video itself (saved and shared files). Screens use `cinemaFor`. */
 export const cinema = cinemaDark;
 
+/**
+ * Captions over video (owner, 2026-12-11: "Pure white text with shadow background", YouTube style). The same in both
+ * themes, like every major player, so they read the same over any picture: pure white words with no box, edged by a
+ * neutral black shadow in two layers (a tight dark edge and a wide faint halo), and the creator's key words in soft
+ * yellow. The shadow is black, never tinted: a coloured or navy shadow shows as a colour cast over warm skin and
+ * sunsets and disappears over its own colour. Not new brand colours: caption colours are the broadcast standard, used
+ * only for words over video. White and yellow keep at least 4.5:1 against the edge, and against the halo alone over a
+ * white picture (tokens test).
+ */
+export const captionColors = {
+  ink: '#FFFFFF',
+  /** The tight edge right round each letter. */
+  edge: 'rgba(0, 0, 0, 0.9)',
+  /** The wide soft halo behind the words: the shadow background. */
+  halo: 'rgba(0, 0, 0, 0.6)',
+  /** A key word the creator marked: soft yellow (occasional, never flashing). */
+  key: '#FFE27A',
+} as const;
+
 /** Functional state fills (§16.9). Never the only signal — pair with label or icon. */
 export const state = {
   success: '#16A34A',

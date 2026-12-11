@@ -28,8 +28,8 @@ export interface Prefs {
   playerHand: 'auto' | 'left' | 'right';
   /** Captions on videos (on by default; off from More while watching or in Settings › Videos). */
   captions: boolean;
-  /** Dual captions: a second line in the person's language when the video has one. */
-  dualCaptions: boolean;
+  /** Captions in the video's own words instead of the person's language (owner, 2026-12-11: one language at a time). */
+  originalCaptions: boolean;
   /** ＋ Create: the camera opens on YuhShi the first time, then on the mode used last (owner, 2026-12-09). */
   cameraMode?: 'glints' | 'yarns' | 'yuhshi' | 'live' | 'lessons';
   /** ＋ Create: each recording mode remembers its own length, in seconds. */
@@ -45,7 +45,7 @@ export interface Prefs {
   nowLearning?: string | null;
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'balanced', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, dualCaptions: true };
+export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'balanced', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, originalCaptions: false };
 
 export interface DeviceSettings {
   lang: string;

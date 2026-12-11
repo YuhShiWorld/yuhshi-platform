@@ -115,9 +115,9 @@ describe('rule "video" (L28)', () => {
   });
 });
 
-import { captionTracksFor, cleanCaptions, cueAt, readingSeconds, toVtt } from '../src/video';
+import { captionRows, captionTracksFor, cleanCaptions, cueAt, readingSeconds, toVtt, wordStarts } from '../src/video';
 
-describe('captions and dual captions', () => {
+describe('captions', () => {
   const track = (lang: string, cues: { s: number; e: number; t: string }[], made: 'creator' | 'machine' = 'creator') => ({ lang, made, cues });
   it('accepts tidy captions and rounds times', () => {
     const r = cleanCaptions({ tracks: [track('en', [{ s: 0.04, e: 2.01, t: '  Hello   from Lagos ' }, { s: 2.5, e: 5, t: 'Market day' }])] }, 10);
@@ -146,6 +146,60 @@ describe('captions and dual captions', () => {
     expect(readingSeconds('Hi')).toBeGreaterThanOrEqual(video.captions.minCueSeconds);
     expect(readingSeconds('x'.repeat(500))).toBe(video.captions.maxCueSeconds);
     expect(toVtt(track('en', [{ s: 1.5, e: 3, t: 'A --> B' }]))).toBe('WEBVTT\n\n00:00:01.500 --> 00:00:03.000\nA → B\n');
+  });
+  it('keeps the key words a creator marks, in order, and refuses marks that do not fit the line', () => {
+    const one = (k: unknown) => cleanCaptions({ tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Market  day in Lagos', k }] }] }, 10);
+    expect(one([3, 1])).toEqual({ ok: true, captions: { tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Market day in Lagos', k: [1, 3] }] }] } });
+    expect(one([])).toEqual({ ok: true, captions: { tracks: [{ lang: 'en', made: 'creator', cues: [{ s: 0, e: 2, t: 'Market day in Lagos' }] }] } });
+    expect(one([4])).toEqual({ ok: false, problem: 'shape' });
+    expect(one([1, 1])).toEqual({ ok: false, problem: 'shape' });
+    expect(one([0.5])).toEqual({ ok: false, problem: 'shape' });
+    expect(one('1')).toEqual({ ok: false, problem: 'shape' });
+    expect(video.captions.keyWords).toBe(3);
+    expect(one([0, 1, 2, 3])).toEqual({ ok: false, problem: 'shape' });
+  });
+  it('draws a line as at most two balanced rows, breaking after punctuation, word by word with the key words marked', () => {
+    const rows = (t: string, k?: number[], max?: number) => captionRows(k ? { t, k } : { t }, max).map((r) => r.map((p) => p.t).join(''));
+    expect(rows('Hello from Lagos')).toEqual(['Hello from Lagos']);
+    const long = 'The bottom of the pot is everyone’s favourite part, look how good it is';
+    const two = rows(long);
+    expect(two).toHaveLength(2);
+    expect(two.join(' ')).toBe(long);
+    expect(two[0]).toBe('The bottom of the pot is everyone’s');
+    expect(rows('Welcome to the market, look how good the food is today')).toEqual(['Welcome to the market,', 'look how good the food is today']);
+    for (const r of two) expect([...r].length).toBeLessThanOrEqual(video.captions.maxLineChars);
+    // Every line the register allows fits in two rows.
+    const most = Array.from({ length: 21 }, () => 'abc').join(' ');
+    expect([...most].length).toBeLessThanOrEqual(video.captions.maxCueChars);
+    expect(rows(most)).toHaveLength(2);
+    // Less room: more, still balanced, rows.
+    expect(rows(long, undefined, 26)).toHaveLength(3);
+    // No spaces: even rows of characters.
+    expect(rows('今日はラゴスの市場の日です。みんなで美味しいものを食べに行きましょう。とても楽しいですよ。', undefined, 20)).toHaveLength(3);
+    const marked = captionRows({ t: 'Market day in Lagos', k: [1, 3] });
+    expect(marked).toEqual([[{ t: 'Market', key: false, i: 0 }, { t: ' day', key: true, i: 1 }, { t: ' in', key: false, i: 2 }, { t: ' Lagos', key: true, i: 3 }]]);
+    // A word in the second row keeps its place in the line, and the row starts without a space.
+    const second = captionRows({ t: long })[1]!;
+    expect(second[0]!.t).toBe('favourite');
+    expect(second[0]!.i).toBe(7);
+    expect(captionRows({ t: '   ' })).toEqual([]);
+  });
+
+  it('times each word: the times speech recognition gave, or spread in order over the first part of the line', () => {
+    const cue = { s: 2, e: 6, t: 'Welcome to the market today' };
+    const at = wordStarts(cue);
+    expect(at).toHaveLength(5);
+    expect(at[0]).toBe(2);
+    for (let i = 1; i < at.length; i++) expect(at[i]!).toBeGreaterThan(at[i - 1]!);
+    // The last word is up with time to read the whole line.
+    expect(at[4]!).toBeLessThanOrEqual(2 + 4 * video.captions.wordRevealShare);
+    expect(wordStarts({ ...cue, w: [2, 2.4, 2.6, 2.7, 3.3] })).toEqual([2, 2.4, 2.6, 2.7, 3.3]);
+    const ok = cleanCaptions({ tracks: [{ lang: 'en', made: 'machine', cues: [{ ...cue, w: [2, 2.41, 2.6, 2.7, 3.3] }] }] }, 10);
+    expect(ok.ok && ok.captions.tracks[0]!.cues[0]!.w).toEqual([2, 2.41, 2.6, 2.7, 3.3]);
+    const bad = (w: unknown) => cleanCaptions({ tracks: [{ lang: 'en', made: 'machine', cues: [{ ...cue, w }] }] }, 10);
+    expect(bad([2, 3])).toEqual({ ok: false, problem: 'shape' });
+    expect(bad([2, 3, 2.5, 4, 5])).toEqual({ ok: false, problem: 'timing' });
+    expect(bad([1, 2, 3, 4, 5])).toEqual({ ok: false, problem: 'timing' });
   });
   it('keeps captions on by default, made without outside services', () => {
     expect(video.sets.captionsOnByDefault).toBe(true);

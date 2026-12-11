@@ -204,18 +204,22 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Ambient glow revealing anything | Viewers | Colours are read from a tiny 8×8 copy on the device once a second and never kept or sent; off on Lite; no glow if the frame can't be read |
 | Speed changes making voices hard to follow | Viewers | Pitch is kept at every speed; the speed resets with each video |
 
-## Safety risk assessment (S1): captions and dual captions (registers/video.v1.json captions, owner 2026-12-03)
+## Safety risk assessment (S1): captions (registers/video.v1.json captions, owner 2026-12-03; one language from 2026-12-11)
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
 | Captions used to move people off YuhShi (phone numbers, addresses, other apps, payment details) | Viewers | The server runs the same text check as titles and comments on every line, at posting and on every change; a refused line says why |
 | Captions that say something different from the video (misleading or hateful words added later) | Viewers, people in the video | Only the creator can write or change them; they are part of the video, so Report covers them and a removed video's captions can't be changed; deleting the video deletes them |
-| A translation shown as if the creator said it | Viewers, creators | Lines from a machine are labelled "Machine-made"; nothing is sent to outside caption or translation services; until Language Bridge models run on the phone, the second line appears only when the creator wrote it |
+| A translation shown as if the creator said it | Viewers, creators | Lines from a machine are labelled "Machine-made"; nothing is sent to outside caption or translation services; until Language Bridge models run on the phone, a translation shows only when the creator wrote it |
 | Captions covering safety controls | Viewers | Captions sit in the overlay's flow above the name and the action rail, never over Leave, Report or the safety buttons; at large text the overlay scrolls |
-| Words too fast or too long to read, or flashing | Deaf and hard-of-hearing viewers, slow readers | Each line shows 0.8 to 7 seconds, at most 84 characters, never overlapping; nothing moves or flashes |
-| Viewers who don't want them | Viewers | Captions and the second line each turn off in the player and in Settings > Videos; the choice stays on the phone |
+| Words too fast or too long to read, or flashing | Deaf and hard-of-hearing viewers, slow readers | Each line shows 0.8 to 7 seconds, at most 84 characters, never overlapping; words appear in their places as they are said, spread over the first 80% of the line so the whole line stays up to read; nothing moves or flashes |
+| Viewers who don't want them | Viewers | Captions turn off in the player and in Settings > Videos, and Settings can show the video's own words instead of the viewer's language; the choices stay on the phone |
+| Captions hard to read over bright or busy video (2026-12-11, Standard Clean Captions) | Deaf and hard-of-hearing viewers, people watching without sound | Pure white Figtree semibold with a neutral black shadow (a tight edge over a wide faint halo, never tinted), the same in both themes; white keeps at least 4.5:1 against the edge and against the halo alone over white video, key words 4.5:1 against the edge (tokens test); one language and never more than two rows on screen, a size smaller before a third, then two rows at a time |
+| Key words used to mislead or to push people (shouting colour, flashing) | Viewers | At most three per line, only the creator marks them, one soft yellow, never flashing or moving; they are part of the captions, so the text check and Report cover them |
+| Captions hiding the creator's face or the controls (2026-12-11) | Viewers, people in the video | No box at all, only the words and their shadow, low and centred above the name; one language, two rows at most; when the details are hidden they sit low over the video on their own, still clear of Show and More |
+| Motion that bothers some viewers | Viewers with motion sensitivity | Each word appears in its place over 120 ms, at once with reduced motion; words never move, bounce, flash or change colour |
 
-Accessibility: every editor control is a labelled button or field (keyboard, screen reader, 200% text, right to left). Checked with `checks/l20.py` (discover-captions, discover-post-captions, discover-post-caption-start, discover-mine-captions, discover-controls, settings-video).
+Accessibility: every editor control is a labelled button or field (keyboard, screen reader, 200% text, right to left); key-word toggles are checkboxes with their word as the name. A caption line is read whole, once, by screen readers, whatever words have appeared. Checked with `checks/l20.py` (discover-captions, discover-post-captions, discover-post-caption-start, discover-mine-captions, discover-mine-caption-keys, discover-controls, settings-video).
 
 ## Safety risk assessment (S1): Save to phone for YuhGlints and YuhYarns (L27, registers/video.v1.json saveToPhone)
 
