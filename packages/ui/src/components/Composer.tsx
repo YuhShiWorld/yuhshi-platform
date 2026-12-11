@@ -22,7 +22,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
-import { useFieldReveal } from '../keyboard';
+import { useFieldGroup, useFieldReveal } from '../keyboard';
 
 const C = parts.composer;
 
@@ -106,6 +106,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 ) {
   const { colors } = useTheme();
   const reveal = useFieldReveal();
+  const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
   const [scrollY, setScrollY] = useState(0);
@@ -187,7 +188,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
             onFocus={() => {
               setFocused(true);
-              reveal.focus(box);
+              reveal.focus(box, group);
             }}
             onBlur={() => {
               setFocused(false);
