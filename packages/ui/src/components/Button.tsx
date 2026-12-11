@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { control, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -6,6 +6,7 @@ import { buttonColors, buttonHeight, type ButtonSize, type ButtonVariant } from 
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
 import { pressStyle, useReducedMotion } from '../motion';
+import { useKeyboardAction } from '../keyboard';
 
 export interface ButtonProps {
   label: string;
@@ -38,8 +39,11 @@ export function Button({
   const c = buttonColors(colors, variant);
   const inactive = disabled || loading;
   const reduced = useReducedMotion();
+  // The button right after a field comes up above the keyboard with it (rule "keyboard").
+  const keep = useKeyboardAction<ComponentRef<typeof View>>();
   return (
     <Pressable
+      ref={keep}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
