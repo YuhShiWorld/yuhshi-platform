@@ -744,7 +744,7 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "send": {
     "group": "compose",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Send\"><title>Send</title><path d=\"M20.5 3.5L3.5 10.5l7 3 3 7z\"/><path d=\"M20.5 3.5l-10 10\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Send\"><title>Send</title><path d=\"M3.75 12h11.5\"/><path d=\"M9.25 5c.6 3.75 2.75 6.2 6 7\"/><path d=\"M9.25 19c.6-3.75 2.75-6.2 6-7\"/><circle cx=\"19.25\" cy=\"12\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/></svg>",
     "mirrorInRtl": true
   },
   "sticker-good-morning": {
