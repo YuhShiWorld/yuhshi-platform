@@ -144,11 +144,12 @@ export const cinema = cinemaDark;
 /**
  * Captions over video (owner, 2026-12-11: "Pure white text with shadow background", YouTube style). The same in both
  * themes, like every major player, so they read the same over any picture: pure white words with no box, edged by a
- * neutral black shadow in two layers (a tight dark edge and a wide faint halo), and the creator's key words in soft
- * yellow. The shadow is black, never tinted: a coloured or navy shadow shows as a colour cast over warm skin and
- * sunsets and disappears over its own colour. Not new brand colours: caption colours are the broadcast standard, used
- * only for words over video. White and yellow keep at least 4.5:1 against the edge, and against the halo alone over a
- * white picture (tokens test).
+ * neutral black shadow in two layers (a tight dark edge and a wide faint halo), and the creator's key words in YuhShi
+ * Living Teal (owner, 2026-12-11: "Change the yellow color in the caption to another YuhShi that fits well with all
+ * video colors"; teal stays clear on purple, red, white and night pictures, where light indigo and coral fade). The
+ * shadow is black, never tinted: a coloured or navy shadow shows as a colour cast over warm skin and sunsets and
+ * disappears over its own colour. White keeps at least 4.5:1 against the edge and against the halo alone over a white
+ * picture; key words keep 4.5:1 against the edge over any picture, their own colour included (tokens test).
  */
 export const captionColors = {
   ink: '#FFFFFF',
@@ -156,8 +157,8 @@ export const captionColors = {
   edge: 'rgba(0, 0, 0, 0.9)',
   /** The wide soft halo behind the words: the shadow background. */
   halo: 'rgba(0, 0, 0, 0.6)',
-  /** A key word the creator marked: soft yellow (occasional, never flashing). */
-  key: '#FFE27A',
+  /** A key word the creator marked: YuhShi Living Teal (occasional, never flashing). */
+  key: brand.human,
 } as const;
 
 /** Functional state fills (§16.9). Never the only signal — pair with label or icon. */

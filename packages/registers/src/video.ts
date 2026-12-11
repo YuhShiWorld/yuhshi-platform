@@ -67,7 +67,7 @@ const C = videoRegister.captions;
 
 /**
  * One caption line: from `s` to `e` seconds into the video. `k`, when there, lists the key words the creator marked
- * (positions of the words in `t`, counted from 0, at most `keyWords`), which show in soft yellow (owner, 2026-12-11).
+ * (positions of the words in `t`, counted from 0, at most `keyWords`), which show in YuhShi Living Teal (owner, 2026-12-11).
  */
 /**
  * One caption line: start and end in seconds, the words, the creator's key words (indexes) and, when speech
