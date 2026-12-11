@@ -271,6 +271,9 @@ class FakeApi:
             if path == '/v1/now/call':
                 return body(200, {'ok': True, 'call': call, 'signals': []})
             return body(200, {'ok': True, 'call': call})
+        if path.startswith('/v1/gifts/') and path.endswith('/offer'):
+            # What Send charges in Nigeria (band C, local methods from $1): Gemspire 70 cents, so a pack of 2.
+            return body(200, {'ok': True, 'gift': path.split('/')[3], 'currency': 'USD', 'owned': 0, 'eachCents': 70, 'pack': 2, 'totalCents': 140})
         if path == '/v1/notifications':
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})
@@ -500,6 +503,8 @@ STATES = [
     ('discover-share', '/discover', True, 'video-share'),
     ('discover-gift', '/discover', True, 'video-gift'),
     ('discover-gift-treasures', '/discover', True, 'video-gift-treasures'),
+    # Send, pinned under the gifts (owner, 2026-12-10), and its honest note while Giving is closed.
+    ('discover-gift-send', '/discover', True, 'video-gift-send'),
     ('discover-mine-watch', '/discover/mine', True, 'mine-watch'),
     ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
@@ -1378,6 +1383,13 @@ def run():
                     page.get_by_test_id('sheet-more').wait_for()
                     page.get_by_test_id('video-not-this').click()
                     page.get_by_test_id('video-undo').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'video-gift-send':
+                    page.get_by_test_id('video-gift').click()
+                    page.get_by_test_id('gift-gemspire').scroll_into_view_if_needed()
+                    page.get_by_test_id('gift-gemspire').click()
+                    page.get_by_test_id('gift-send').click()
+                    page.get_by_test_id('gift-send-note').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'video-gift-treasures':
                     page.get_by_test_id('video-gift').click()
