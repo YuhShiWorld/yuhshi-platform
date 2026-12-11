@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cinemaDark, parts, promptMs, promptTiming } from '@yuhshi/tokens';
+import { cinemaDark, parts, promptMs, promptTiming, space } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
 import { applyVolume, circleAngle, CIRCLE_ORDER, levelOf } from '../src/screens/watch-tools';
 import { personalVolume } from '../src/even-volume';
@@ -136,7 +136,11 @@ describe('volume: the ring round Play and Pause', () => {
     expect(ring).toMatch(/ArrowUp/);
     expect(ring).toMatch(/accessibilityRole="adjustable"/);
     const tools = read('apps', 'app', 'src', 'screens', 'watch-tools.tsx');
-    expect(tools).toMatch(/fixedVolume \? null : \(\s*<Animated\.View[\s\S]*<VolumeRing/);
+    expect(tools).toMatch(/fixedVolume \|\| !ringFits \? null : \(\s*<Animated\.View[\s\S]*<VolumeRing/);
+    // The ring always fits the regular and compact circles; only a squeezed one (very large zoom) leaves it out.
+    const C = parts.controlsCircle;
+    expect(mid + parts.volume.knob / 2 + space.xs + C.button / 2).toBeLessThanOrEqual(C.radiusMin);
+    expect(mid + parts.volume.knob / 2 + space.xs + C.buttonCompact / 2).toBeLessThanOrEqual(C.compactRadiusMin);
   });
 
   it('leaves Sound as plain on and off, with no volume on it and none along the edge (owner, 2026-12-11)', () => {

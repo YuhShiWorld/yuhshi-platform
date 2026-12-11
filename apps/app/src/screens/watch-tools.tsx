@@ -177,6 +177,7 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   const cx = (box?.width ?? 0) / 2;
   const cy = (box?.height ?? 0) * 0.46;
   const size = compact ? C.buttonCompact : C.button;
+  const ringFits = r >= ringSizes(C.centre).mid + parts.volume.knob / 2 + space.xs + size / 2;
   // Evenly round the circle (owner, 2026-12-11: "why the empty spaces"): speed at the top, then clockwise in a fixed
   // order, one step of 360° ÷ the number of controls this video has, so there are never gaps.
   const ordered = CIRCLE_ORDER.map((k) => items.find((it) => it.key === k)).filter((it): it is Item => Boolean(it));
@@ -217,8 +218,10 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
       {box ? (
         <View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }, Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : null]} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')} testID={compact ? 'video-circle-compact' : 'video-circle-regular'}>
           {/* The volume ring round Play and Pause, under the controls so they keep their taps (owner, 2026-12-11). Not
-              on iPhone and iPad browsers, where a page can only turn sound on or off. */}
-          {fixedVolume ? null : (
+              on iPhone and iPad browsers, where a page can only turn sound on or off, and not where the circle is too
+              tight to keep it clear of the controls (very large zoom on a narrow screen): there the device's own
+              buttons and + and − change the volume. */}
+          {fixedVolume || !ringFits ? null : (
             <Animated.View style={{ position: 'absolute', left: cx - ringSizes(C.centre).touch, top: cy - ringSizes(C.centre).touch, opacity: out }}>
               <VolumeRing
                 centre={C.centre}

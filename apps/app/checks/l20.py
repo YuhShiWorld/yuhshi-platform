@@ -1426,7 +1426,9 @@ def run():
                     page.get_by_test_id('video-open-controls').click()
                     page.get_by_test_id('video-controls').wait_for()
                     page.wait_for_timeout(350)
-                    b = page.get_by_test_id('video-volume-ring').bounding_box()
+                    # Where the circle is too tight for the ring (large zoom on a narrow screen) there is none.
+                    ring = page.get_by_test_id('video-volume-ring')
+                    b = ring.bounding_box() if ring.count() else None
                     if b:
                         cx, cy = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
                         mid = 48
@@ -1435,7 +1437,13 @@ def run():
                         for k in range(1, 7):
                             a = math.pi - k * math.pi / 12
                             page.mouse.move(cx + mid * math.cos(a), cy - mid * math.sin(a))
-                        page.get_by_test_id('play-pill').wait_for()
+                        try:
+                            page.get_by_test_id('play-pill').wait_for(timeout=5000)
+                        except Exception:
+                            # Say what the press met: what sits where it started, and any page errors.
+                            hit = page.evaluate("""([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e && out.length < 8; e = e.parentElement) out.push((e.dataset?.testid || e.tagName) + (getComputedStyle(e).pointerEvents === 'none' ? ':none' : '')); return out; }""", [cx - mid, cy])
+                            print('L20 video-circle-volume: turning the ring showed no level; ring', b, 'hit', hit, 'errors', errors[-5:])
+                            raise
                         page.wait_for_timeout(150)
                 if setup in ('video-report-who', 'video-report-creator', 'video-report-elsewhere'):
                     page.get_by_test_id('video-more').click()
