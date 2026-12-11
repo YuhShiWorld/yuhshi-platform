@@ -426,7 +426,8 @@ describe('the app (W3)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Profile' }));
     fireEvent.click(await screen.findByRole('link', { name: /Settings/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Storage/ }));
-    await screen.findByText('Storage on This Device');
+    // Settings screens load on first use, which can take over the default second on a busy CI runner.
+    await screen.findByText('Storage on This Device', undefined, { timeout: 5000 });
     expect(device.pathNow).toBe('/settings/storage');
     fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
     await waitFor(() => expect(device.pathNow).toBe('/settings'));
