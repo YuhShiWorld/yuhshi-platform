@@ -415,19 +415,19 @@
   ],
   "postedOnlyWhenConfirmed": true,
   "othersInTheVideo": "anything showing another member needs their yes for that video (L22, L27); a YuhShi becomes a Glint or Yarn only with both yeses (section 18)",
-  "captions": "made on the phone, marked machine-made until the creator checks them; translated captions marked the same way",
+  "captions": "made on the phone and recorded as machine-made until the creator checks them; translated captions recorded the same way; viewers see no Machine-made label (owner, 2026-12-11: \"Remove it entirely\")",
   "draftsDays": 30,
   "draftsEncrypted": true,
   "sound": "the creator's own voice and sounds, YuhShi's own sound library, and licensed music only once the music licences exist; music not cleared for sharing out is never exported (L22)",
   "checks": "frames, covers and on-screen text through YuhShi's own image scan (as video turns); speech turned to text and checked against the advisor-reviewed word lists; a person reviews the first public videos of a new account, anything held, anything reported"
  },
  "captions": {
-  "what": "Captions on every Glint and Yarn, on by default and switched off from More while watching or in Settings › Videos (owner, 2026-12-03), in one language at a time (owner, 2026-12-11: two lines only): the viewer's own language when the video has it, otherwise the video's own words; the viewer can choose the video's own words instead (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
+  "what": "Captions on every Glint and Yarn, on by default and switched off from More while watching or in Settings › Videos (owner, 2026-12-03), in one language at a time (owner, 2026-12-11: two lines only): the caption language the viewer chooses (Automatic, the app's language, by default; owner, 2026-12-11: \"the option to change to any of the 122 languages\") when the video has it, otherwise the video's own words; the viewer can choose the video's own words instead (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
   "made": [
    "creator",
    "machine"
   ],
-  "rule": "Written by the creator while watching their video, or made on the phone and marked machine-made until the creator checks them; translated lines are marked the same way. Nothing is sent to an outside caption or translation service (L9, Lean Free); Language Bridge models on the phone turn the creator's speech into timed captions and translate them once they ship; until then a translation shows only when the creator wrote it.",
+  "rule": "Written by the creator while watching their video, or made on the phone and recorded as machine-made until the creator checks them; translated lines are recorded the same way. Viewers see no Machine-made label anywhere (owner, 2026-12-11: \"Remove it entirely\"); the record stays for the creator and for safety review. Nothing is sent to an outside caption or translation service (L9, Lean Free); Language Bridge models on the phone turn the creator's speech into timed captions and translate them once they ship; until then a translation shows only when the creator wrote it.",
   "tracks": 2,
   "maxCues": 400,
   "maxCueChars": 84,
@@ -441,11 +441,10 @@
   "checks": "the same text check as titles and comments (no phone numbers, addresses, other apps or payment details); captions are part of the video, so a report covers them",
   "never": [
    "covering the safety, Leave or Report buttons",
-   "showing a translation as if the creator said it: machine lines are labelled",
    "flashing, bouncing or moving words: each word appears in the place it keeps",
    "more than two lines on screen"
   ],
-  "viewer": "Captions can be turned off in the player and in Settings > Videos, and the viewer can choose the video's own words over their language there; the choices are kept on the phone."
+  "viewer": "Captions can be turned off in the player and in Settings > Videos. Caption language, in More while watching and in Settings > Videos: Automatic, the video's own words, or any of the 122 languages of the shared list (searchable; the languages the video has come first, marked In this video). A language the video has no captions in yet shows the video's own words and says so, until Language Bridge or the creator adds it. The choices are kept on the phone."
  },
  "visibility": {
   "options": [
@@ -1129,6 +1128,37 @@
  "costSafeguard": {
   "measure": "video cost per active member, per country, every month",
   "overBudget": "the default quality there drops one step (nothing removed); the sponsored video slot may start early there"
+ },
+ "details": {
+  "owner": "2026-12-11: \"Use same Title minimalistic style like this one YouTube which gets expanded when clicked ... design an expansion view ... unique to YuhShi\"",
+  "onVideo": "one minimal line under the name: the title (or the description's start when there is no title), shortened at a whole word with … and never cut mid-letter; a tap opens the details",
+  "order": [
+   "title",
+   "hashtags",
+   "creator",
+   "stats",
+   "description",
+   "about"
+  ],
+  "stats": [
+   "YuhLike",
+   "YuhViews",
+   "YuhDate"
+  ],
+  "countsShownTo": "creator",
+  "countsNote": "YuhLike and YuhViews numbers follow \"public likes or view counts\" in never: only the creator sees them on their own videos, each from analytics.totalsFrom (5), never who; everyone else sees YuhLike as the button to react and the YuhDate. Owner's choice asked 2026-12-11.",
+  "views": "different people who watched, each once; the creator's own plays and people who paused their watch history are not counted",
+  "date": "the day it was posted, in the viewer's own calendar and language",
+  "description": "in full, with its @mentions",
+  "about": [
+   "YuhTopic",
+   "country (never closer than the country)",
+   "language",
+   "caption languages",
+   "format and length",
+   "where it was cut from"
+  ],
+  "devices": "a sheet from the bottom on phones and tablets (the standard panel height), a side panel on computers 1024 px and wider; the video keeps playing"
  },
  "never": [
   "endless feed",

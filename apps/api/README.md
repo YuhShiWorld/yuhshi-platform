@@ -210,7 +210,7 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | --- | --- |
 | Evidence lost by editing or deleting | Earlier words kept 30 days for safety review; reports keep their own copy |
 | Rate-limit bypass by many accounts | Same per-account limits and confirmation; new accounts already limited by sign-up rules |
-| Bulk changes used to spam hashtags | Same hashtag checks; at most 50 videos a call |
+| Bulk changes used to spam hashtags | Same hashtag checks; at most 50 videos a call; at most 5 hashtags on any video (owner, 2026-12-11), checked for every video before anything changes |
 
 ## Safety risk assessment (S1): replies and mentions (owner, 2026-12-09, `registers/video.v1.json` comments.threads, replies, mentions)
 

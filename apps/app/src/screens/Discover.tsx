@@ -14,7 +14,7 @@ import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Ba
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
-import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
+import { CaptionEditor, CaptionLanguageChoice, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import type { Gift } from '@yuhshi/registers/gifts';
@@ -23,6 +23,7 @@ import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { KeepUpPill } from '../components/KeepUp';
+import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
 import { ReportForm } from '../components/Report';
 import { Bell, Padded, Page, Section } from '../components/Chrome';
@@ -35,12 +36,11 @@ import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
 import { requestCreate, requestWatch, setViewer, takePreparedPost, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
-import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../components/Hashtags';
+import { addTags, HashtagNotice, HashtagsField, withTopic, type Tag } from '../components/Hashtags';
 import { TopicPicker } from '../components/Topics';
 import { UndoBar, useUndo } from '../components/Undo';
 import { BulkEdit, MineWords } from './MineEdit';
 import { ExceptButton } from '../components/Except';
-import { MentionText } from '../components/Mentions';
 import { Comments, CommentsSheet } from '../components/Comments';
 import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
@@ -87,7 +87,10 @@ export type Item = {
   /** A small still from the video, shown under Data Saver before it plays. */
   still?: { bytes: number } | null;
   /** Your own videos only: private totals, each from 5 (owner, 2026-12-08). Others never receive them. */
-  totals?: { reactions: number | null; comments: number | null; shares: number | null; saves: number | null };
+  totals?: { reactions: number | null; comments: number | null; shares: number | null; saves: number | null; views?: number | null };
+  /** When it was posted (YuhDate) and the language it is in. */
+  postedAt?: string | null;
+  language?: string | null;
   /** @mentions in the title and description that open someone for this viewer (owner, 2026-12-09). */
   links?: Record<string, string>;
   /** Its public address on yuhshi.com. */
@@ -120,7 +123,7 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 
 // Reactions (owner, 2026-12-09): 18 from the register, each with its own icon; quick picks first, More reactions grouped.
 const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
-type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | 'report' | null;
+type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | 'report' | 'details' | null;
 
 type Side = 'drops' | 'glints';
 const SIDES: Side[] = ['drops', 'glints'];
@@ -899,8 +902,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                     <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} />
                   ) : null}
                 </View>
-                {item.title ? <Text variant="body.secondary" color={cinema.ink} style={parts.rail.textShadow}>{item.title}</Text> : null}
-                {!item.title && item.description ? <MentionText variant="body.secondary" color={cinema.ink} text={item.description} links={item.links} testID="video-description" /> : null}
+                {/* Under the name: one minimal line, the title or the description's start, whole words with …; a tap opens
+                    the details with the hashtags, YuhLike, YuhViews, YuhDate and the full description (owner, 2026-12-11). */}
+                {item.title || item.description ? (
+                  <TitleLine key={item.id} text={item.title ?? item.description ?? ''} color={cinema.ink} style={parts.rail.textShadow} onPress={() => setSheet('details')} testID={item.title ? 'video-title' : 'video-description'} />
+                ) : item.hashtags?.length ? (
+                  <TitleLine key={item.id} text={item.hashtags.map((t) => `#${t}`).join(' ')} color={cinema.ink} style={parts.rail.textShadow} onPress={() => setSheet('details')} testID="video-title" />
+                ) : null}
               </View>
               </KeyboardScroll>
               </View>
@@ -1028,6 +1036,31 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <Text variant="meta.footnote" tone="secondary">{w.t('video.reactPrivate', { name: who })}</Text>
         </BottomSheet>
       ) : null}
+      {sheet === 'details' ? (
+        <BottomSheet title={w.t('details.title')} onClose={() => setSheet(null)} testID="sheet-details">
+          <VideoDetails
+            title={item.title}
+            description={item.description}
+            {...(item.links ? { links: item.links } : {})}
+            hashtags={item.hashtags ?? []}
+            topic={item.topic ?? null}
+            creator={item.creator ? { userId: item.creator.userId, name: who, username: item.creator.username, country: item.creator.country ?? item.country } : null}
+            own={mineVideo}
+            keeping={keeping}
+            onKeeping={setKeeping}
+            country={item.country}
+            language={item.language ?? null}
+            captions={item.captions ?? null}
+            format={formatName(w, item.format)}
+            seconds={item.seconds}
+            source={item.source ? { label: w.t(`video.from.${item.source.kind}` as WordKey), countries: item.source.countries } : null}
+            postedAt={item.postedAt ?? null}
+            reaction={reaction ? w.t(`video.reaction.${reaction}` as WordKey) : null}
+            onReact={() => setSheet('react')}
+            totals={mineVideo ? (item.totals ?? null) : null}
+          />
+        </BottomSheet>
+      ) : null}
       {sheet === 'talk' ? (
         <TalkSheet videoId={item.id} onClose={() => setSheet(null)} />
       ) : null}
@@ -1047,6 +1080,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
             <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
           </View>
+          {/* Caption language while watching (owner, 2026-12-11): any of the 122, the ones this video has first. */}
+          {captionMode !== 'none' && prefs.captions ? <CaptionLanguageChoice captions={item.captions} testID="video-caption-language" /> : null}
           <RowGroup testID="video-more-keep">
             <DownloadButton item={item} who={who} />
             {item.link ? (
@@ -1712,11 +1747,12 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           <Section title={w.t('video.words')}>
             <Padded>
               <View style={{ gap: space.lg, paddingVertical: space.md }}>
-                <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} testID="post-title" />
+                <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID="post-title" />
                 <View style={{ gap: space.sm }}>
-                  <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} testID="post-description" />
+                  <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID="post-description" />
                   <HashtagNotice
                     text={description}
+                    have={tags}
                     onMove={(rest, moved) => {
                       setDescription(rest);
                       setTags((t) => addTags(t, moved));
@@ -1728,7 +1764,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   value={topic}
                   onChange={(t) => {
                     setTopic(t);
-                    setTags((old) => (t ? addTags(old.filter((o) => !o.topic), [topicTag(t)]) : old.filter((o) => !o.topic)));
+                    setTags((old) => withTopic(old, t));
                   }}
                   testID="post-topic"
                 />
@@ -2234,7 +2270,7 @@ export function VideoSettings() {
         <Padded>
           <View style={{ paddingVertical: space.md }}>
             <Check flush label={w.t('captions.show')} hint={w.t('captions.showHint')} checked={prefs.captions} onChange={(captions) => setPrefs({ captions })} testID="captions-on" />
-            {prefs.captions ? <Check flush label={w.t('captions.original')} hint={w.t('captions.originalHint')} checked={prefs.originalCaptions} onChange={(originalCaptions) => setPrefs({ originalCaptions })} testID="captions-original" /> : null}
+            {prefs.captions ? <CaptionLanguageChoice testID="captions-language" /> : null}
           </View>
         </Padded>
       </Section>

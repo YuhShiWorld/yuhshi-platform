@@ -1,7 +1,8 @@
 /**
  * Captions (registers/video.v1.json captions). The creator writes each line while watching their own video: play or
  * move to a moment, write the words, add the line, and a second language for each line if they like. Viewers see one
- * language, at most two lines (owner, 2026-12-11): their own when the video has it, otherwise the video's. Every control is
+ * language, at most two lines (owner, 2026-12-11): the one they choose (any of the 122, or their own by default) when the
+ * video has it, otherwise the video's. Every control is
  * a labelled button or field, so it works by touch, keyboard and screen reader, at 200% text and right to left.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ import { captionRows, captionTrackFor, cleanCaptions, cueAt, readingSeconds, vid
 import { captionColors, maxFontScale, parts, radius, space, touchTarget, typography, type TypographyToken } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Icon, Text, TextField, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { languageLabel, languageOptions } from '../lists';
 import { AppSheet } from '../components/AppSheet';
 import { usePlayerState } from './watch-tools';
 import { LANGUAGE_CODES } from './Yuhshi';
@@ -346,10 +348,11 @@ const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
  * Captions as viewers see them (owner, 2026-12-11: "2 lines only, minimal and clean. Pure white text with shadow
  * background", "word by word"): pure white Figtree semibold with no box, edged by a soft black shadow, centred, at most
  * two rows; each word appears in its place as it is said; the creator's key words in soft yellow. The same look in both
- * themes. Words never move, bounce, flash or change; screen readers hear the whole line once.
+ * themes. Words never move, bounce, flash or change; screen readers hear the whole line once. Nothing is drawn under
+ * the line and viewers see no Machine-made label (owner, 2026-12-11: "Remove the Machine made and let the caption take
+ * its normal position", then "Remove it entirely").
  */
-export function CaptionView({ cue, time, machine = false, testID }: { cue: Cue | null; time: number; machine?: boolean; testID: string }) {
-  const { w } = useApp();
+export function CaptionView({ cue, time, testID }: { cue: Cue | null; time: number; testID: string }) {
   const reduced = useReducedMotion();
   const [room, setRoom] = useState(0);
   // Before the first measure, a phone's width keeps the first frame close to the final one.
@@ -363,13 +366,14 @@ export function CaptionView({ cue, time, machine = false, testID }: { cue: Cue |
       {cue && layout ? (
         <View accessible accessibilityLabel={cue.t} style={{ alignItems: 'center', gap: parts.caption.rowGap, maxWidth: parts.page.readingWidth + parts.page.edge * 2 }} testID={`${testID}-line`}>
           {rows.map((row) => (
-            <View key={`${cue.s}-${row[0]!.i}`} style={{ flexDirection: 'row', justifyContent: 'center', maxWidth: '100%', direction: rtl ? 'rtl' : 'ltr' }}>
+            // Rows are balanced from an estimate; where a font draws wider than it (very narrow screens, 200% zoom), the
+            // row wraps inside the screen instead of running past its edge, so no word is ever cut.
+            <View key={`${cue.s}-${row[0]!.i}`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '100%', direction: rtl ? 'rtl' : 'ltr' }}>
               {row.map((p) => (
                 <Word key={`${cue.s}-${p.i}`} text={p.t} variant={layout.variant} color={p.key ? captionColors.key : captionColors.ink} shown={time >= (starts[p.i] ?? cue.s)} reduced={reduced} />
               ))}
             </View>
           ))}
-          {machine ? <Text variant="meta.footnote" color={captionColors.ink} style={EDGE}>{w.t('captions.machine')}</Text> : null}
         </View>
       ) : null}
     </View>
@@ -378,17 +382,59 @@ export function CaptionView({ cue, time, machine = false, testID }: { cue: Cue |
 
 /**
  * The captions over a playing video: one language (owner, 2026-12-11), the viewer's own when the video has it, or the
- * video's own words when they choose those. A line made by a machine says so. Sits in the overlay's flow, above the
+ * video's own words when they choose those. Sits in the overlay's flow, above the
  * creator's name and the action buttons, so it never covers Leave, Report or the safety buttons; with the details
  * hidden it sits low over the video on its own.
  */
 export function CaptionLines({ captions, time, testID = 'video-captions' }: { captions: Captions | null | undefined; time: number; testID?: string }) {
   const { w, prefs } = useApp();
   if (!prefs.captions || !captions) return null;
-  const track = captionTrackFor(captions, w.lang, prefs.originalCaptions);
+  const track = captionTrackFor(captions, prefs.captionLanguage ?? w.lang, prefs.originalCaptions);
   const cue = cueAt(track, time);
   if (!cue) return <View style={{ minHeight: 0 }} testID={`${testID}-quiet`} />;
-  return <CaptionView cue={cue} time={time} machine={track?.made === 'machine'} testID={testID} />;
+  return <CaptionView cue={cue} time={time} testID={testID} />;
+}
+
+/** Same language, ignoring the region or script ("pt-BR" is Portuguese). */
+const sameLanguage = (a: string, b: string) => a.split('-')[0] === b.split('-')[0];
+
+/**
+ * Caption language (owner, 2026-12-11: "Should have the option to change to any of the 122 languages still to be build"):
+ * Automatic (the app's language), the video's own words, or any language of the shared list, searchable. In the player
+ * the languages this video has come first, marked; one it has no captions in yet shows its own words, and says so.
+ * The same choice in More while watching and in Settings › Videos; it is kept on the phone.
+ */
+export function CaptionLanguageChoice({ captions = null, testID }: { captions?: Captions | null; testID: string }) {
+  const { w, prefs, setPrefs } = useApp();
+  const has = (captions?.tracks ?? []).map((t) => t.lang);
+  const inVideo = (code: string) => has.some((l) => sameLanguage(l, code));
+  const all = languageOptions(w.lang).map((o) => (inVideo(o.value) ? { ...o, hint: w.t('captions.language.inVideo') } : o));
+  const value = prefs.originalCaptions ? 'original' : (prefs.captionLanguage ?? 'auto');
+  const picked = value !== 'auto' && value !== 'original' ? value : null;
+  return (
+    <View style={{ gap: space.xs }}>
+      <Choice
+        label={w.t('captions.language')}
+        value={value}
+        onChange={(v) => setPrefs(v === 'original' ? { originalCaptions: true } : { originalCaptions: false, captionLanguage: v === 'auto' ? null : v })}
+        options={[
+          { value: 'auto', label: w.t('common.automatic'), hint: w.t('captions.language.autoHint') },
+          { value: 'original', label: w.t('captions.language.original') },
+          ...all.filter((o) => inVideo(o.value)),
+          ...all.filter((o) => !inVideo(o.value)),
+        ]}
+        layout="menu"
+        search={{ label: w.t('language.search'), empty: (query) => w.t('language.noResults', { query }) }}
+        flush
+        testID={testID}
+      />
+      {captions && picked && !inVideo(picked) ? (
+        <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID={`${testID}-not-yet`}>
+          {w.t('captions.language.notYet', { language: languageLabel(picked, w.lang) })}
+        </Text>
+      ) : null}
+    </View>
+  );
 }
 
 /** Watches the person's own chosen file in the editor: an object address on the web, the picked file on phones. */

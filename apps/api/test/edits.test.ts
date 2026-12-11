@@ -162,6 +162,10 @@ describe('editing and change rules', () => {
     const two = await postVideo(ama.sessionToken, { visibility: 'only-me' });
     const words = (b: Record<string, unknown>) => app.inject({ method: 'POST', url: `/v1/me/videos/${id}/words`, headers: auth(ama.sessionToken), payload: b });
     expect((await words({ description: 'Sunday rice #jollof' })).statusCode).toBe(422);
+    // At most 5 hashtags, on one video or many (owner, 2026-12-11).
+    expect((await words({ hashtags: ['a1', 'b2', 'c3', 'd4', 'e5', 'f6'] })).json().message).toContain('up to 5');
+    const tooMany = await app.inject({ method: 'POST', url: '/v1/me/videos/bulk', headers: auth(ama.sessionToken), payload: { ids: [id], addHashtags: ['a1', 'b2', 'c3', 'd4', 'e5'] } });
+    expect(tooMany.json().message).toContain('up to 5');
     expect((await words({ title: 'Jollof at Grandma’s', topic: 'morning rituals' })).json()).toMatchObject({ changed: true, words: { title: 'Jollof at Grandma’s', topic: 'Morning Rituals' } });
     const versions = (await app.inject({ url: `/v1/me/videos/${id}/versions`, headers: auth(ama.sessionToken) })).json().versions;
     expect(versions[0].words).toMatchObject({ title: 'Jollof at home', topic: 'Street Food' });
