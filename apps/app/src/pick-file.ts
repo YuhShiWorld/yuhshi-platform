@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+
 /**
  * Choosing a file in a browser (registers/media.v1.json): a hidden file input with the register's filter. With
  * `capture`, phones open their own camera or sound recorder app instead of the files list. Resolves null when the
@@ -48,4 +51,30 @@ export function watchChooser(onNothing: () => void, ms = 2000): () => void {
     document.removeEventListener('visibilitychange', away);
   }
   return stop;
+}
+
+/** A chosen sound file, ready to check against registers/media.v1.json and send. */
+export interface ChosenSound {
+  blob: Blob;
+  type: string | null;
+  name: string | null;
+  size: number;
+}
+
+/**
+ * Choosing a sound file on any device (owner, 2026-12-11): a browser's file list with the register's filter, the
+ * iPhone's Files and Android's own file picker. The apps ask for every sound file and YuhShi checks the type and size
+ * itself (registers/media.v1.json audioFile), because phones name some sound types differently. Resolves null when
+ * the person closes the picker.
+ */
+export async function pickSoundFile(accept: string): Promise<ChosenSound | null> {
+  if (Platform.OS === 'web') {
+    const file = await pickFileWeb(accept);
+    return file ? { blob: file, type: file.type || null, name: file.name || null, size: file.size } : null;
+  }
+  const r = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true, multiple: false });
+  const a = r.canceled ? null : r.assets?.[0];
+  if (!a) return null;
+  const blob = await (await fetch(a.uri)).blob();
+  return { blob, type: a.mimeType ?? null, name: a.name ?? null, size: a.size ?? blob.size };
 }

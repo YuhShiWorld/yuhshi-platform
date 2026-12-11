@@ -15,7 +15,7 @@ import { SafeReminder } from '../components/SafeReminder';
 import type { Level } from '../even-volume';
 import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
-import { canChooseSoundFile, PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from '../components/TurnMedia';
+import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
 
 /**
@@ -595,7 +595,7 @@ function TurnComposer(p: {
               <Text variant="meta.footnote" tone="secondary">{w.t('turn.attachHint')}</Text>
               <Row icon="photo" title={w.t('turn.addPhoto')} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
               <Row icon="audio" title={w.t('turn.recordVoice')} onPress={() => begin(voiceStart)} testID={`voice-${x.id}`} />
-              {canChooseSoundFile ? <Row icon="audio-postcard" title={w.t('turn.addSound')} onPress={() => begin(soundStart)} testID={`sound-${x.id}`} /> : null}
+              <Row icon="audio-postcard" title={w.t('turn.addSound')} onPress={() => begin(soundStart)} testID={`sound-${x.id}`} />
               <Row icon="video" title={w.t('turn.addVideo')} onPress={() => begin(videoStart)} testID={`video-${x.id}`} />
             </View>
           ) : sheet === 'emoji' ? (

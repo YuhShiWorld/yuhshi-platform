@@ -26,7 +26,7 @@ import { MentionText } from './Mentions';
 import { useWritingBar } from '../typing';
 import { EmojiPicker } from './EmojiPicker';
 import { UndoBar, useUndo } from './Undo';
-import { canChooseSoundFile, PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
+import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
 
 const C = parts.composer;
 
@@ -468,7 +468,7 @@ export function CommentBar({ c }: { c: CommentsState }) {
               <Button size="sm" variant="secondary" icon="photo" label={w.t('comments.photo')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-add-photo-${id}`} />
               <Button size="sm" variant="secondary" icon="video" label={w.t('comments.video')} disabled={offline} onPress={() => begin(videoStart)} testID={`comment-add-video-${id}`} />
               <Button size="sm" variant="secondary" icon="audio" label={w.t('comments.voice')} disabled={offline} onPress={() => begin(voiceStart)} testID={`comment-add-voice-${id}`} />
-              {canChooseSoundFile ? <Button size="sm" variant="secondary" icon="audio-postcard" label={w.t('comments.sound')} disabled={offline} onPress={() => begin(soundStart)} testID={`comment-add-sound-${id}`} /> : null}
+              <Button size="sm" variant="secondary" icon="audio-postcard" label={w.t('comments.sound')} disabled={offline} onPress={() => begin(soundStart)} testID={`comment-add-sound-${id}`} />
               <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('stickers')} testID={`comment-add-sticker-${id}`} />
             </View>
           </View>

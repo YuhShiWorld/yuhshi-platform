@@ -16,7 +16,7 @@ import { editPhoto } from '../create/host';
 import { editVideo } from '../create/video/host';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import { secondsOf } from '../video-length';
-import { pickFileWeb, watchChooser } from '../pick-file';
+import { pickFileWeb, pickSoundFile, watchChooser, type ChosenSound } from '../pick-file';
 
 /**
  * Photo, voice and video turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
@@ -157,7 +157,7 @@ export function VoiceButton({ exchangeId, onAdded, start: startRef, base, quiet 
     stop();
     if (!file) return;
     setBusy(true);
-    const r = await sendSoundFile(file);
+    const r = await sendSoundFile({ blob: file, type: file.type || null, name: file.name || null, size: file.size });
     setBusy(false);
     if (!r.ok) return setNote(r.message);
     onAdded(r.id, r.seconds, 'audio');
@@ -201,17 +201,14 @@ export function VoiceButton({ exchangeId, onAdded, start: startRef, base, quiet 
 /** Sends a chosen or recorded sound file (registers/media.v1.json audioFile): checked here first, made small on the server. */
 function useSendSoundFile(exchangeId: string, base?: string) {
   const { w, session } = useApp();
-  return async (file: File | Blob & { name?: string }): Promise<{ ok: true; id: string; seconds: number } | { ok: false; message: string }> => {
-    if (!pickedOk('audioFile', { type: file.type, name: 'name' in file ? file.name : null })) return { ok: false, message: w.t('turn.soundWrongType') };
+  return async (file: ChosenSound): Promise<{ ok: true; id: string; seconds: number } | { ok: false; message: string }> => {
+    if (!pickedOk('audioFile', { type: file.type, name: file.name })) return { ok: false, message: w.t('turn.soundWrongType') };
     if (file.size > SOUND.pickedMaxBytes) return { ok: false, message: w.t('turn.soundTooBig', { size: w.size(SOUND.pickedMaxBytes) }) };
-    const r = await session.api.upload<{ id: string; seconds: number }>(`${baseOf(exchangeId, base)}/audio`, file, 'application/octet-stream');
+    const r = await session.api.upload<{ id: string; seconds: number }>(`${baseOf(exchangeId, base)}/audio`, file.blob, 'application/octet-stream');
     if (!r.ok) return { ok: false, message: r.kind === 'offline' ? w.t('turn.needsConnection') : (r.message ?? w.t('common.somethingWrong')) };
     return { ok: true, id: r.data.id, seconds: r.data.seconds };
   };
 }
-
-/** Whether this device can choose a sound file: browsers now; the apps once they carry a file picker. */
-export const canChooseSoundFile = Platform.OS === 'web';
 
 /**
  * A sound file from the phone or computer (owner, 2026-12-11): MP3, M4A, WAV, OGG or FLAC, up to 4 minutes and 20 MB
@@ -226,8 +223,13 @@ export function SoundFileButton({ exchangeId, onAdded, start, base, quiet }: { e
   const send = useSendSoundFile(exchangeId, base);
   async function pick() {
     setNote(null);
-    const stop = watchChooser(() => setNote(w.t('comments.filesBlocked')));
-    const file = await pickFileWeb(acceptFor('audioFile'));
+    const stop = Platform.OS === 'web' ? watchChooser(() => setNote(w.t('comments.filesBlocked'))) : () => {};
+    let file: ChosenSound | null = null;
+    try {
+      file = await pickSoundFile(acceptFor('audioFile'));
+    } catch {
+      file = null;
+    }
     stop();
     if (!file) return;
     setBusy(true);
@@ -238,8 +240,8 @@ export function SoundFileButton({ exchangeId, onAdded, start, base, quiet }: { e
     onAdded(r.id, r.seconds);
     setNote(quiet ? null : w.t('turn.soundAdded', { seconds: r.seconds }));
   }
-  if (start) start.current = offline || !canChooseSoundFile ? null : () => void pick();
-  if (!canChooseSoundFile || (start && !note && !busy)) return null;
+  if (start) start.current = offline ? null : () => void pick();
+  if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
       {start ? null : <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.addSound')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`sound-${exchangeId}`} />}
