@@ -36,8 +36,8 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         placeholderTextColor={colors.text.muted}
         ref={box}
-        onFocus={(e) => { setFocused(true); reveal.focus(box.current); onFocus?.(e); }}
-        onBlur={(e) => { setFocused(false); reveal.blur(box.current); onBlur?.(e); }}
+        onFocus={(e) => { setFocused(true); reveal.focus(box); onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); reveal.blur(box); onBlur?.(e); }}
         style={{
           minHeight: control.height,
           paddingHorizontal: control.paddingInline,

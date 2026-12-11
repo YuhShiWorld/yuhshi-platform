@@ -187,11 +187,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
             onFocus={() => {
               setFocused(true);
-              reveal.focus(box.current);
+              reveal.focus(box);
             }}
             onBlur={() => {
               setFocused(false);
-              reveal.blur(box.current);
+              reveal.blur(box);
             }}
             selectionColor={colors.brand.text}
             cursorColor={colors.brand.text}
