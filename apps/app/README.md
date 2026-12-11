@@ -528,7 +528,7 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 
 ## Safety risk assessment (S1): public engagement levels (owner, 2026-12-11)
 
-- **What changed:** video details show four tiles (YuhLike, YuhViews, YuhComment, YuhDate; two by two on phones, one row from 600 px). Everyone sees words for YuhLike, YuhComment and YuhDate and a glossy mineral with its name for YuhViews; the creator also sees their own numbers, from 5. The reaction panel shows the YuhLike word, the YuhComments panel shows the YuhComment word beside its title, and My videos shows both systems beside the creator's numbers. The public comment count is gone from the rail and the panel title. Screen readers say each tile in one line ("YuhViews: Gold").
+- **What changed:** video details show one minimal row like YouTube's (YuhLike, YuhViews, YuhDate; owner, 2026-12-11: "Make it minimal like YouTube"): a word or the mineral or the day on top, a small caption under it, no tiles or circles, on phones, tablets and the web. Everyone sees words for YuhLike and YuhDate (the year with its word under the day) and a glossy mineral with its name for YuhViews; the creator sees their own numbers instead, from 5. YuhComment is not in the row: its word sits beside the YuhComments panel title, where the creator also sees how many people wrote. The reaction panel shows the YuhLike word, the YuhComments panel shows the YuhComment word beside its title, and My videos shows both systems beside the creator's numbers. The public comment count is gone from the rail and the panel title. Screen readers say each column in one line ("YuhViews: Gold").
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |

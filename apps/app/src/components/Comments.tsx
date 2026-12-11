@@ -610,9 +610,10 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
 /**
  * YuhComments in a sheet: the list scrolling, the bar docked at the bottom on the keyboard. Everyone sees the title and
  * the video's YuhComment word beside it, never a number (owner, 2026-12-11: "No public numerical comment counts");
- * the creator alone sees the count as the title.
+ * the creator alone sees the count as the title, with how many people wrote (from 5, never who). This is where the
+ * YuhComment level lives, as on YouTube, not in the video's details (owner, 2026-12-11).
  */
-export function CommentsSheet({ videoId, owner, mine = false, level = null, onClose, overlay, testID }: { videoId: string; owner: boolean; mine?: boolean; level?: string | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; testID?: string }) {
+export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, testID }: { videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const c = useComments(videoId, owner);
@@ -623,7 +624,12 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, onCl
     <AppSheet
       open
       title={n ? w.tn('comments.count', n) : w.t('video.commentsTitle')}
-      titleAside={level ? <EngagementWord word={w.t(`engagement.YuhComment.${level}` as never)} level={wordStrength('YuhComment', level)} tint={engagementTint(colors, 'human')} testID="comments-level" /> : undefined}
+      titleAside={level || (n && people) ? (
+        <>
+          {level ? <EngagementWord word={w.t(`engagement.YuhComment.${level}` as never)} level={wordStrength('YuhComment', level)} tint={engagementTint(colors, 'human')} testID="comments-level" /> : null}
+          {n && people ? <Text variant="meta.footnote" tone="secondary" testID="comments-people">{w.tn('details.commentPeople', people)}</Text> : null}
+        </>
+      ) : undefined}
       onClose={onClose}
       {...(overlay ? { layer: 'overlay' as const, side: overlay.side, sideWidth: overlay.sideWidth } : {})}
       footer={<CommentBar c={c} />}

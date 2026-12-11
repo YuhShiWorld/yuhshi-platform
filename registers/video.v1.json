@@ -1143,9 +1143,9 @@
   "stats": [
    "YuhLike",
    "YuhViews",
-   "YuhComment",
    "YuhDate"
   ],
+  "statsStyle": "owner, 2026-12-11: \"The reaction tabs for YuhShi are to big. Make it minimal like YouTube with Like, Views and Date as shown then Comment at the Comment area like YouTube\". One plain row of three equal columns, no tiles, circles or icons: on top the word (YuhLike), the mineral with its name (YuhViews) or the day (YuhDate); under it a small caption (the name, or the year with the YuhDate word). The creator sees their numbers on top instead. YuhComment is not in this row: its word sits beside the YuhComments panel's title.",
   "countsShownTo": "creator",
   "countsNote": "Numbers are the creator's alone (never: public likes or view counts), each from analytics.totalsFrom (5), never who. Everyone else sees the engagement words and minerals instead (engagement; owner, 2026-12-11).",
   "views": "different people who watched, each once; the creator's own plays and people who paused their watch history are not counted",
@@ -1159,7 +1159,7 @@
    "format and length",
    "where it was cut from"
   ],
-  "devices": "a sheet from the bottom on phones and tablets (the standard panel height), a side panel on computers 1024 px and wider; the video keeps playing. The four tiles sit two by two on phones and in one row from 600 px."
+  "devices": "a sheet from the bottom on phones and tablets (the standard panel height), a side panel on computers 1024 px and wider; the video keeps playing. The YuhLike, YuhViews and YuhDate row is one line on phones, tablets and computers; at large text a column moves under the others rather than cut a word."
  },
  "never": [
   "endless feed",
@@ -1453,7 +1453,7 @@
   },
   "where": {
    "shown": [
-    "video details (YuhGlints, YuhYarns, shared YuhGo and G-YuhGo, lessons and courses): a mineral for YuhViews, words for YuhLike, YuhComment and YuhDate",
+    "video details (YuhGlints, YuhYarns, shared YuhGo and G-YuhGo, lessons and courses): one minimal row, a mineral for YuhViews and words for YuhLike and YuhDate",
     "the reaction panel \"How did this land?\": the YuhLike word",
     "the YuhComments panel: the YuhComment word beside its title",
     "video tiles on a profile and in My videos: a small mineral in a corner",

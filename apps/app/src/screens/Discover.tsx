@@ -1061,12 +1061,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             onReact={() => setSheet('react')}
             totals={mineVideo ? (item.totals ?? null) : null}
             engagement={item.engagement ?? null}
-            commentsOff={item.comments === 'off'}
           />
         </BottomSheet>
       ) : null}
       {sheet === 'talk' ? (
-        <TalkSheet videoId={item.id} mine={mineVideo} level={item.engagement?.comment ?? null} onClose={() => setSheet(null)} />
+        <TalkSheet videoId={item.id} mine={mineVideo} level={item.engagement?.comment ?? null} people={mineVideo ? (item.totals?.commentPeople ?? null) : null} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === 'gift' ? (
         <BottomSheet title={w.t('gifts.title')} onClose={() => { setSheet(null); setGift(null); }} footer={<GiftSendBar picked={gift} />} testID="sheet-gift">
@@ -1455,9 +1454,9 @@ function RowGroup({ children, testID }: { children: ReactNode; testID?: string }
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
-function TalkSheet({ videoId, mine, level, onClose }: { videoId: string; mine: boolean; level: string | null; onClose: () => void }) {
+function TalkSheet({ videoId, mine, level, people, onClose }: { videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void }) {
   const { width } = useWindowDimensions();
-  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} onClose={onClose} overlay={{ side: width >= 1024, sideWidth: SIDE_PANEL }} testID="sheet-talk" />;
+  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= 1024, sideWidth: SIDE_PANEL }} testID="sheet-talk" />;
 }
 
 function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {
