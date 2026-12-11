@@ -34,6 +34,7 @@
     "./now": "./src/now.ts",
     "./emoji": "./src/emoji.ts",
     "./media": "./src/media.ts",
-    "./find": "./src/find.ts"
+    "./find": "./src/find.ts",
+    "./engagement": "./src/engagement.ts"
   }
 }

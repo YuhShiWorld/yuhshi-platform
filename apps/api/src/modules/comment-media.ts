@@ -37,7 +37,7 @@ export async function attachable(db: Db, userId: string, videoId: string, raw: u
     const ok = await db.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND video_id = $3 AND comment_id IS NULL AND kind = $4 AND status IN ('checking', 'held', 'shown') AND deleted_at IS NULL", [id, userId, videoId, kind]);
     return ok.length ? { kind, id } : gone;
   }
-  return { problem: 'Comments can carry a photo, a voice note, a sound file, a short video or a sticker.' };
+  return { problem: 'YuhComments can carry a photo, a voice note, a sound file, a short video or a sticker.' };
 }
 
 /** Ties checked media to its comment, so it is kept with it and deleted with it. */

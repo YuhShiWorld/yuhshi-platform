@@ -12,6 +12,8 @@ import { KeyboardRoom, KeyboardScroll } from '../keyboard';
 export interface SheetProps {
   open: boolean;
   title: string;
+  /** Beside the title, such as the YuhComments panel's YuhComment word (owner, 2026-12-11). */
+  titleAside?: ReactNode;
   /** The word for Close in the person's language. */
   closeLabel: string;
   /** The handle's words for screen readers: "Drag down to close". */
@@ -118,7 +120,7 @@ const screenReaderOnly = { position: 'absolute', width: 1, height: 1, overflow: 
  * and a tap outside always close it. Reduced motion moves it at once. It never reaches above the standard line
  * (`sheetTopLine`, YouTube's panel height), at any text size and with the keyboard open.
  */
-export function Sheet({ open, title, closeLabel, words, onClose, children, footer, insets = { top: 0, bottom: 0 }, layer = 'modal', side = false, sideWidth = 420, testID }: SheetProps) {
+export function Sheet({ open, title, titleAside, closeLabel, words, onClose, children, footer, insets = { top: 0, bottom: 0 }, layer = 'modal', side = false, sideWidth = 420, testID }: SheetProps) {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const { edge } = useSpacing();
@@ -250,7 +252,14 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm, minHeight: closeShown ? undefined : parts.sheet.handleHeight }}>
-              <Text variant="heading.card" style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }} accessibilityRole="header">{title}</Text>
+              {titleAside ? (
+                <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+                  <Text variant="heading.card" style={{ flexShrink: 1, minWidth: 0 }} accessibilityRole="header">{title}</Text>
+                  {titleAside}
+                </View>
+              ) : (
+                <Text variant="heading.card" style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }} accessibilityRole="header">{title}</Text>
+              )}
               {closeShown ? (
                 <Button size="sm" variant="secondary" label={closeLabel} onPress={close} testID={testID ? `${testID}-close` : 'sheet-close'} />
               ) : screenReader ? (

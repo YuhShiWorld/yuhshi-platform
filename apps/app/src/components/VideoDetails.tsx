@@ -3,16 +3,18 @@
  * minimalistic style ... which gets expanded when clicked, it expands showing the full details ... make something
  * unique to YuhShi"). Over the video: one calm line, the title (or the description's start), shortened at a whole
  * word with … and never cut mid-letter. A tap opens the details: the whole title, the Hashtags section (at most 5,
- * never mixed into the words), the creator, the three tiles YuhLike, YuhViews and YuhDate, the full description and
- * what the video is about. The tiles' numbers are the creator's alone (registers/video.v1.json never: no public likes
- * or view counts), each from 5 and never who.
+ * never mixed into the words), the creator, the four tiles YuhLike, YuhViews, YuhComment and YuhDate, the full
+ * description and what the video is about. Everyone sees words and a mineral in the tiles (the Hybrid Public
+ * Engagement System, owner 2026-12-11); the numbers are the creator's alone, each from 5 and never who.
+ * Two by two on phones, one row from 600 px.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { wordStrength, type Levels, type WordKind } from '@yuhshi/registers/engagement';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { video, type Captions } from '@yuhshi/registers/video';
 import { iconSize, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Button, Flag, handleText, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { Button, EngagementWord, Flag, handleText, Icon, Mineral, Text, engagementTint, useTheme, type EngagementRole, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { MentionText } from './Mentions';
@@ -99,29 +101,55 @@ export type VideoDetailsProps = {
   /** The viewer's own reaction, already worded, or null. */
   reaction: string | null;
   onReact: () => void;
-  totals?: { reactions: number | null; views?: number | null } | null;
+  totals?: { reactions: number | null; views?: number | null; comments?: number | null; commentPeople?: number | null } | null;
+  /** What everyone sees: the words and the mineral (ids from the server, never numbers). */
+  engagement?: Levels | null;
+  /** Comments are off: no YuhComment tile. */
+  commentsOff?: boolean;
   onEdit?: () => void;
 };
 
-/** One of the three tiles: a tinted round symbol, the value, and the name under it (YuhLike, YuhViews, YuhDate). */
-function Tile({ icon, tint, name, value, sub, label, onPress, testID }: { icon: IconName; tint: { fill: string; text: string }; name: string; value: string; sub?: string; label: string; onPress?: () => void; testID: string }) {
+/** From 600 px the four tiles sit in one row; on phones, two by two. */
+const ONE_ROW = 600;
+
+/**
+ * One of the four tiles: a tinted round symbol, the creator's number (their own video only), what everyone sees (a
+ * word or a mineral) and the name under it. Each grows to share its row and wraps under the others at large text, so
+ * no word is ever cut.
+ */
+function Tile({ icon, tint, name, value, level, sub, label, basis, onPress, testID }: { icon: IconName; tint: { fill: string; text: string }; name: string; value?: string; level?: ReactNode; sub?: string; label: string; basis: `${number}%`; onPress?: () => void; testID: string }) {
   const { colors } = useTheme();
   const body = (
     <>
       <View style={{ width: parts.group.shortcut, height: parts.group.shortcut, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background.main, borderWidth: 2, borderColor: tint.fill }}>
         <Icon name={icon} size={iconSize.md} color={tint.text} />
       </View>
-      <Text variant="data.value" align="center" testID={`${testID}-value`}>{value}</Text>
-      {sub ? <Text variant="meta.footnote" tone="secondary" align="center">{sub}</Text> : null}
+      {value ? <Text variant="data.value" align="center" testID={`${testID}-value`}>{value}</Text> : null}
+      {sub ? <Text variant="meta.footnote" tone="secondary" align="center" testID={`${testID}-sub`}>{sub}</Text> : null}
+      {level}
       <Text variant="meta.footnote" align="center" style={{ fontWeight: '700', color: tint.text }}>{name}</Text>
     </>
   );
-  // Each tile grows to share the row and wraps under the others at large text, so no word is ever cut.
-  const box = { flexGrow: 1, flexBasis: 96, minWidth: 96, alignItems: 'center' as const, gap: space.xs, paddingVertical: space.md, paddingHorizontal: space.sm, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary };
+  const box = { flexGrow: 1, flexBasis: basis, minWidth: 120, alignItems: 'center' as const, gap: space.xs, paddingVertical: space.md, paddingHorizontal: space.sm, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary };
+  // One spoken line per tile ("YuhViews: Gold"); the parts inside are not read again.
+  const quiet = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [box, { transform: [{ scale: pressed ? parts.press.scale : 1 }] }]} testID={testID}>{body}</Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [box, { transform: [{ scale: pressed ? parts.press.scale : 1 }] }]} testID={testID}>
+      <View {...quiet} style={{ alignItems: 'center', gap: space.xs }}>{body}</View>
+    </Pressable>
   ) : (
     <View accessible accessibilityLabel={label} style={box} testID={testID}>{body}</View>
+  );
+}
+
+/** A YuhViews mineral with its name written beside it. */
+function MineralChip({ id, testID }: { id: string; testID: string }) {
+  const { w } = useApp();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs }} testID={testID}>
+      <Mineral id={id} size={iconSize.md} testID={`${testID}-mineral`} />
+      <Text variant="meta.footnote" align="center" style={{ fontWeight: '700' }}>{w.t(`engagement.mineral.${id}` as never)}</Text>
+    </View>
   );
 }
 
@@ -155,10 +183,20 @@ export function VideoDetails(p: VideoDetailsProps) {
     p.onKeeping(on);
     void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', snap.me?.userId ?? '', { creator: p.creator.userId }, 'essential');
   };
+  const [rowWidth, setRowWidth] = useState(0);
+  const basis = rowWidth >= ONE_ROW ? '22%' : '45%';
+  const e = p.engagement ?? null;
+  // What everyone sees: the word, written out and styled by its strength, or "Just starting" before there is one.
+  const said = (kind: WordKind, id: string | null) => (id ? w.t(`engagement.${kind}.${id}` as never) : w.t('engagement.notYet'));
+  const word = (kind: WordKind, role: EngagementRole, id: string | null, testID: string) => (
+    <EngagementWord word={said(kind, id)} level={id ? wordStrength(kind, id) : 1} tint={engagementTint(colors, role)} testID={testID} />
+  );
+  const tileSpoken = (name: string, words: string, more?: string) => [w.t('engagement.spoken', { name, word: words }), more].filter(Boolean).join('. ');
+  const mineral = e?.mineral ? w.t(`engagement.mineral.${e.mineral}` as never) : w.t('engagement.notYet');
+  const people = p.totals?.commentPeople;
   const like = own
-    ? { value: count(p.totals?.reactions), label: `YuhLike: ${count(p.totals?.reactions)}` }
-    : { value: p.reaction ?? w.t('details.likeNone'), label: p.reaction ? w.t('details.likeYours', { reaction: p.reaction }) : w.t('details.likeAsk') };
-  const views = own ? { value: count(p.totals?.views), label: `YuhViews: ${count(p.totals?.views)}` } : { value: w.t('details.creatorOnly'), label: w.t('details.viewsPrivate') };
+    ? { value: count(p.totals?.reactions), label: tileSpoken('YuhLike', said('YuhLike', e?.like ?? null), count(p.totals?.reactions)) }
+    : { sub: p.reaction ?? w.t('details.likeNone'), label: tileSpoken('YuhLike', said('YuhLike', e?.like ?? null), p.reaction ? w.t('details.likeYours', { reaction: p.reaction }) : w.t('details.likeAsk')) };
   return (
     <View style={{ gap: space.lg }} testID="video-details">
       {p.title ? <Text variant="heading.section" accessibilityRole="header" testID="details-title">{p.title}</Text> : null}
@@ -199,10 +237,23 @@ export function VideoDetails(p: VideoDetailsProps) {
       ) : null}
 
       <View style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="details-tiles">
-          <Tile icon="rail-react" tint={colors.pulse} name="YuhLike" value={like.value} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
-          <Tile icon={own ? 'show' : 'lock'} tint={colors.orbit} name="YuhViews" value={views.value} label={views.label} testID="details-yuhviews" />
-          <Tile icon="events" tint={colors.horizon} name="YuhDate" value={date?.day ?? w.t('details.notPosted')} {...(date ? { sub: date.year } : {})} label={`YuhDate: ${date?.full ?? w.t('details.notPosted')}`} testID="details-yuhdate" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} onLayout={(ev) => setRowWidth(Math.round(ev.nativeEvent.layout.width))} testID="details-tiles">
+          <Tile icon="rail-react" tint={colors.pulse} name="YuhLike" basis={basis} {...(like.value ? { value: like.value } : {})} level={word('YuhLike', 'pulse', e?.like ?? null, 'details-yuhlike-word')} {...(like.sub ? { sub: like.sub } : {})} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
+          <Tile icon="show" tint={colors.orbit} name="YuhViews" basis={basis} {...(own ? { value: count(p.totals?.views) } : {})} level={e?.mineral ? <MineralChip id={e.mineral} testID="details-yuhviews-level" /> : <EngagementWord word={mineral} level={1} tint={engagementTint(colors, 'orbit')} testID="details-yuhviews-level" />} label={tileSpoken('YuhViews', mineral, own ? count(p.totals?.views) : undefined)} testID="details-yuhviews" />
+          {p.commentsOff ? null : (
+            <Tile
+              icon="rail-comments"
+              tint={colors.connection}
+              name="YuhComment"
+              basis={basis}
+              {...(own ? { value: count(p.totals?.comments) } : {})}
+              level={word('YuhComment', 'human', e?.comment ?? null, 'details-yuhcomment-word')}
+              {...(own && people ? { sub: w.tn('details.commentPeople', people) } : {})}
+              label={tileSpoken('YuhComment', said('YuhComment', e?.comment ?? null), own ? [count(p.totals?.comments), people ? w.tn('details.commentPeople', people) : null].filter(Boolean).join(' ') : undefined)}
+              testID="details-yuhcomment"
+            />
+          )}
+          <Tile icon="events" tint={colors.horizon} name="YuhDate" basis={basis} value={date?.day ?? w.t('details.notPosted')} level={date ? word('YuhDate', 'horizon', e?.date ?? null, 'details-yuhdate-word') : null} {...(date ? { sub: date.year } : {})} label={tileSpoken('YuhDate', date?.full ?? w.t('details.notPosted'), date ? said('YuhDate', e?.date ?? null) : undefined)} testID="details-yuhdate" />
         </View>
         <Text variant="meta.footnote" tone="secondary" testID="details-counts-note">{own ? w.t('video.totalsPrivate') : w.t('details.countsPrivate')}</Text>
       </View>

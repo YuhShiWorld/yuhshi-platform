@@ -8,6 +8,7 @@ import { MemoryFileStore } from '@yuhshi/providers';
 import { encodeJpeg } from '@yuhshi/scan';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { video } from '@yuhshi/registers/video';
 import { buildServer } from '../src/server';
 import type { WebAuthn } from '../src/webauthn';
 
@@ -239,7 +240,7 @@ describe('editing and change rules', () => {
     expect(after.some((c: { id: string }) => c.id === reply)).toBe(true);
   });
 
-  it('lists comments newest first, lights up only @names that will reach someone, and shows everyone the comment count (owner, 2026-12-11)', async () => {
+  it('lists comments newest first, lights up only @names that will reach someone, and shows no public comment count (owner, 2026-12-11)', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ana = await member('ana@example.com', 'ana.souza');
     const kofi = await member('kofi@example.com', 'kofi.b');
@@ -261,13 +262,49 @@ describe('editing and change rules', () => {
     // Blocked: never lit, and the answer never says why.
     await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, kofi.userId, clock.toISOString()]);
     expect((await ask(kofi.sessionToken, { names: ['ana.souza'], replyTo: first })).json()).toEqual({ ok: true, names: [] });
-    // The count of shown comments is public on the set; Ana doesn't count Kofi's comment once she blocks him.
-    const counted = async (token: string) => (await setFor(token)).items.find((v: { id: string }) => v.id === id)?.commentCount;
-    expect(await counted(ana.sessionToken)).toBe(1);
+    // No public numerical comment count (owner, 2026-12-11): the set carries the YuhComment word, never a number.
+    const shown = async (token: string) => (await setFor(token)).items.find((v: { id: string }) => v.id === id);
     const leo = await member('leo@example.com', 'leo.k');
-    expect(await counted(leo.sessionToken)).toBe(2);
-    await db.query("UPDATE video_posts SET comments = 'off' WHERE id = $1", [id]);
-    expect(await counted(leo.sessionToken)).toBeNull();
+    expect(await shown(leo.sessionToken)).not.toHaveProperty('commentCount');
+    expect((await shown(leo.sessionToken)).engagement).toEqual({ like: null, comment: null, date: null, mineral: null });
+    // The creator still sees the count and how many people took part (from 5 only, so nobody can be picked out).
+    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)!.totals).toMatchObject({ comments: null, commentPeople: null });
+  });
+
+  it('shows the public words and a mineral, never numbers, worked out every hour (owner, 2026-12-11)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone', posted_at = $2 WHERE id = $1", [id, clock.toISOString()]);
+    const fans: Array<{ userId: string; sessionToken: string }> = [];
+    for (let i = 0; i < 6; i++) fans.push(await member(`fan${i}@example.com`, `fan.${i}x`));
+    for (const f of fans.slice(0, 5)) {
+      await app.inject({ method: 'POST', url: `/v1/videos/${id}/seen`, headers: auth(f.sessionToken) });
+      await op(f.sessionToken, 'video.reacted', f.userId, { video: id, kind: (video.reactions.list as Array<{ id: string }>)[0]!.id });
+    }
+    // Watching twice counts once; the creator's own plays never count.
+    await app.inject({ method: 'POST', url: `/v1/videos/${id}/seen`, headers: auth(fans[0]!.sessionToken) });
+    await app.inject({ method: 'POST', url: `/v1/videos/${id}/seen`, headers: auth(ama.sessionToken) });
+    expect((await db.query<{ viewers: number }>('SELECT viewers FROM video_posts WHERE id = $1', [id]))[0]!.viewers).toBe(5);
+    // Nothing shows until the hourly job has worked it out.
+    const levels = async () => (await setFor(fans[5]!.sessionToken)).items.find((v: { id: string }) => v.id === id)?.engagement;
+    expect(await levels()).toEqual({ like: null, comment: null, date: null, mineral: null });
+    await app.jobs.engagementSweep();
+    expect(await levels()).toEqual({ like: 'warmly-received', comment: null, date: 'fresh', mineral: 'stone' });
+    // Clearing history keeps the count; the creator sees the real numbers and the same words.
+    await app.inject({ method: 'DELETE', url: '/v1/me/video-history', headers: auth(fans[1]!.sessionToken) });
+    const mine = (await myVideos(ama.sessionToken)).find((v) => v.id === id)!;
+    expect(mine.totals).toMatchObject({ views: 5, reactions: 5 });
+    expect(mine.engagement).toMatchObject({ like: 'warmly-received', mineral: 'stone' });
+    // Blocked either way: no longer counted, but the level only falls after 7 days below.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.userId, fans[2]!.userId, clock.toISOString()]);
+    later(60);
+    await app.jobs.engagementSweep();
+    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)!.engagement).toMatchObject({ like: 'warmly-received', mineral: 'stone' });
+    later(8 * 24 * 60);
+    await app.jobs.engagementSweep();
+    later(1);
+    await app.jobs.engagementSweep();
+    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)!.engagement).toMatchObject({ like: null, mineral: null });
   });
 
   it('keeps reactions on comments private: you see your own, the writer sees totals from 5, never who (owner, 2026-12-11; L23)', async () => {

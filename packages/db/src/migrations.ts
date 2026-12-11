@@ -1050,6 +1050,22 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX profile_photos_comment ON profile_photos (video_id, comment_id) WHERE video_id IS NOT NULL;
     `,
   },
+  {
+    id: '041_engagement_levels',
+    sql: `
+      -- Public engagement levels (owner, 2026-12-11; registers/video.v1.json engagement). viewers counts different
+      -- people who watched, each once, and is never lowered when someone clears or pauses their watch history.
+      -- video_engagement keeps the word and mineral each video shows (ids, never numbers) and, while a level is
+      -- lower than shown, since when, so a level falls only after 7 days below. Worked out every hour.
+      ALTER TABLE video_posts ADD COLUMN viewers integer NOT NULL DEFAULT 0;
+      UPDATE video_posts v SET viewers = (SELECT count(*) FROM video_views w JOIN users u ON u.id = w.user_id WHERE w.video_id = v.id AND w.user_id <> v.owner_id AND u.age_checked_at IS NOT NULL);
+      CREATE TABLE video_engagement (
+        video_id  text        PRIMARY KEY REFERENCES video_posts (id) ON DELETE CASCADE,
+        levels    jsonb       NOT NULL,
+        at        timestamptz NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

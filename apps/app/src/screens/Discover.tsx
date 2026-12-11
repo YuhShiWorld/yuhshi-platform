@@ -9,8 +9,9 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
+import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -75,8 +76,8 @@ export type Item = {
   creator: Creator | null;
   copies: Copies;
   comments: 'everyone' | 'connected' | 'off';
-  /** Shown comments anyone can read (null when comments are off); the public count on the rail. */
-  commentCount?: number | null;
+  /** What everyone sees in place of numbers: the YuhLike, YuhComment and YuhDate words and the YuhViews mineral (owner, 2026-12-11). */
+  engagement?: Levels | null;
   mine?: { reaction: string | null; keepingUp: boolean };
   /** Even volume: how loud it is and the turn-down every player applies. */
   loudness?: Level | null;
@@ -87,7 +88,7 @@ export type Item = {
   /** A small still from the video, shown under Data Saver before it plays. */
   still?: { bytes: number } | null;
   /** Your own videos only: private totals, each from 5 (owner, 2026-12-08). Others never receive them. */
-  totals?: { reactions: number | null; comments: number | null; shares: number | null; saves: number | null; views?: number | null };
+  totals?: { reactions: number | null; comments: number | null; commentPeople?: number | null; shares: number | null; saves: number | null; views?: number | null };
   /** When it was posted (YuhDate) and the language it is in. */
   postedAt?: string | null;
   language?: string | null;
@@ -837,7 +838,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const rail = (
     <View style={{ alignItems: 'center', gap: cramped ? 0 : space.xs }} testID="video-rail">
       <RailButton size={railIcon} icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
-      {item.comments === 'off' ? null : <RailButton size={railIcon} icon="rail-comments" count={count(mineVideo ? totals?.comments : item.commentCount)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
+      {item.comments === 'off' ? null : <RailButton size={railIcon} icon="rail-comments" count={count(totals?.comments)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. */}
       {item.creator && !mineVideo ? <RailButton size={railIcon} icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
       <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))} testID="video-share" />
@@ -1032,6 +1033,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
 
       {sheet === 'react' ? (
         <BottomSheet title={w.t('video.reactTitle')} onClose={() => setSheet(null)} testID="sheet-react">
+          {item.engagement?.like ? <LikeLevel id={item.engagement.like} /> : null}
           <ReactionPicker chosen={reaction} onPick={react} />
           <Text variant="meta.footnote" tone="secondary">{w.t('video.reactPrivate', { name: who })}</Text>
         </BottomSheet>
@@ -1058,11 +1060,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             reaction={reaction ? w.t(`video.reaction.${reaction}` as WordKey) : null}
             onReact={() => setSheet('react')}
             totals={mineVideo ? (item.totals ?? null) : null}
+            engagement={item.engagement ?? null}
+            commentsOff={item.comments === 'off'}
           />
         </BottomSheet>
       ) : null}
       {sheet === 'talk' ? (
-        <TalkSheet videoId={item.id} onClose={() => setSheet(null)} />
+        <TalkSheet videoId={item.id} mine={mineVideo} level={item.engagement?.comment ?? null} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === 'gift' ? (
         <BottomSheet title={w.t('gifts.title')} onClose={() => { setSheet(null); setGift(null); }} footer={<GiftSendBar picked={gift} />} testID="sheet-gift">
@@ -1330,6 +1334,18 @@ function StillImage({ id }: { id: string }) {
  * "How did this land?" (owner, 2026-12-09): the five quick picks, then More reactions opens the four groups. Every
  * reaction sits in an equal-width cell with its icon at the same size and place; one column at large text.
  */
+/** The video's YuhLike word at the top of How did this land? (owner, 2026-12-11): what everyone sees, never a number. */
+function LikeLevel({ id }: { id: string }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const word = w.t(`engagement.YuhLike.${id}` as WordKey);
+  return (
+    <View style={{ alignItems: 'flex-start' }} accessible accessibilityLabel={w.t('engagement.spoken', { name: 'YuhLike', word })} testID="react-level">
+      <EngagementWord word={word} level={wordStrength('YuhLike', id)} tint={engagementTint(colors, 'pulse')} />
+    </View>
+  );
+}
+
 function ReactionPicker({ chosen, onPick }: { chosen: string | null; onPick: (k: string) => void }) {
   const { w } = useApp();
   const quick = video.reactions.list.filter((r) => r.quick);
@@ -1439,9 +1455,9 @@ function RowGroup({ children, testID }: { children: ReactNode; testID?: string }
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
-function TalkSheet({ videoId, onClose }: { videoId: string; onClose: () => void }) {
+function TalkSheet({ videoId, mine, level, onClose }: { videoId: string; mine: boolean; level: string | null; onClose: () => void }) {
   const { width } = useWindowDimensions();
-  return <CommentsSheet videoId={videoId} owner={false} onClose={onClose} overlay={{ side: width >= 1024, sideWidth: SIDE_PANEL }} testID="sheet-talk" />;
+  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} onClose={onClose} overlay={{ side: width >= 1024, sideWidth: SIDE_PANEL }} testID="sheet-talk" />;
 }
 
 function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {
@@ -1866,6 +1882,31 @@ export function PostVideo({ nav }: { nav: Navigate }) {
 
 type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
 
+/**
+ * In My videos, the creator's own numbers beside what everyone else sees (owner, 2026-12-11): the YuhViews mineral
+ * with its name and the YuhLike, YuhComment and YuhDate words. Numbers only from 5, never who.
+ */
+function MineLevels({ v }: { v: Mine }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const e = v.engagement ?? null;
+  const from = (n: number | null | undefined) => (n ? w.number(n, { notation: 'compact', maximumFractionDigits: 1 }) : w.t('details.underFive'));
+  const word = (kind: 'YuhLike' | 'YuhComment' | 'YuhDate', role: 'pulse' | 'human' | 'horizon', id: string | null) =>
+    id ? <EngagementWord word={w.t(`engagement.${kind}.${id}` as WordKey)} level={wordStrength(kind, id)} tint={engagementTint(colors, role)} /> : null;
+  const mineral = e?.mineral ? w.t(`engagement.mineral.${e.mineral}` as WordKey) : w.t('engagement.notYet');
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }} testID={`levels-${v.id}`}>
+      <View accessible accessibilityLabel={`${w.t('engagement.spoken', { name: 'YuhViews', word: mineral })}. ${from(v.totals?.views)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        {e?.mineral ? <Mineral id={e.mineral} size={20} testID={`levels-mineral-${v.id}`} /> : null}
+        <Text variant="meta.footnote" style={{ fontWeight: '700' }}>{`${mineral} · ${from(v.totals?.views)}`}</Text>
+      </View>
+      {word('YuhLike', 'pulse', e?.like ?? null)}
+      {v.comments === 'off' ? null : word('YuhComment', 'human', e?.comment ?? null)}
+      {word('YuhDate', 'horizon', e?.date ?? null)}
+    </View>
+  );
+}
+
 /** The creator's own videos: honest statuses, who sees each, comments to approve and private totals from 5. */
 export function MyVideos({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -1998,6 +2039,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             ? [w.tn('video.reactionsTotal', v.reactions.total), ...Object.entries(v.reactions.kinds).map(([k, n]) => `${w.t(`video.reaction.${k}` as WordKey)}: ${w.number(n)}`)].join(' · ')
             : w.t('video.reactionsFew', { n: video.reactions.creatorTotalsFrom })}
         </Text>
+        {v.status === 'posted' ? <MineLevels v={v} /> : null}
         {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {v.status === 'posted' ? (

@@ -57,14 +57,14 @@ const base: VideoDetailsProps = {
 };
 
 describe('the register', () => {
-  it('sets the details, the three tiles and at most 5 hashtags', () => {
-    expect(video.details.stats).toEqual(['YuhLike', 'YuhViews', 'YuhDate']);
+  it('sets the details, the four tiles and at most 5 hashtags', () => {
+    expect(video.details.stats).toEqual(['YuhLike', 'YuhViews', 'YuhComment', 'YuhDate']);
     expect(video.details.order).toEqual(['title', 'hashtags', 'creator', 'stats', 'description', 'about']);
     expect(video.details.countsShownTo).toBe('creator');
     expect(HASHTAG_LIMIT).toBe(5);
     expect(topics.hashtags.onVideo.details).toContain('at most 5');
     // YuhLike, YuhViews and YuhDate are names (L1), never translated.
-    for (const n of ['YuhLike', 'YuhViews', 'YuhDate']) expect(names.names.some((x) => x.name === n)).toBe(true);
+    for (const n of ['YuhLike', 'YuhViews', 'YuhComment', 'YuhDate']) expect(names.names.some((x) => x.name === n)).toBe(true);
   });
 });
 
@@ -109,17 +109,38 @@ describe('the details', () => {
     await mount(<VideoDetails {...base} totals={{ reactions: 120, views: 900 }} onReact={react} />);
     expect(screen.getByTestId('details-yuhlike').textContent).not.toContain('120');
     expect(screen.getByTestId('details-yuhviews').textContent).not.toContain('900');
-    expect(screen.getByTestId('details-yuhviews').textContent).toContain('Creator only');
+    // Everyone sees words and a mineral, never a number (owner, 2026-12-11).
+    expect(screen.getByTestId('details-yuhviews').textContent).toContain('Just starting');
     // YuhLike is the way to react.
     fireEvent.click(screen.getByTestId('details-yuhlike'));
     expect(react).toHaveBeenCalledTimes(1);
   });
 
   it('shows the creator their own totals, from 5', async () => {
-    await mount(<VideoDetails {...base} own totals={{ reactions: 1200, views: 3 }} />);
+    await mount(<VideoDetails {...base} own totals={{ reactions: 1200, views: 3, comments: 1900, commentPeople: 640 }} />);
     expect(screen.getByTestId('details-yuhlike-value').textContent).toBe('1.2K');
     expect(screen.getByTestId('details-yuhviews-value').textContent).toBe('Under 5');
+    expect(screen.getByTestId('details-yuhcomment-value').textContent).toBe('1.9K');
+    expect(screen.getByTestId('details-yuhcomment-sub').textContent).toBe('from 640 people');
     expect(screen.queryByTestId('details-keep-up')).toBeNull();
+  });
+
+  it('shows everyone the words and the mineral, and says them aloud (owner, 2026-12-11)', async () => {
+    await mount(<VideoDetails {...base} engagement={{ like: 'much-loved', comment: 'lively', date: 'lasting', mineral: 'gold' }} />);
+    expect(screen.getByTestId('details-yuhlike-word').textContent).toBe('Much loved');
+    expect(screen.getByTestId('details-yuhcomment-word').textContent).toBe('Lively discussion');
+    expect(screen.getByTestId('details-yuhdate-word').textContent).toBe('Lasting');
+    expect(screen.getByTestId('details-yuhviews-level').textContent).toBe('Gold');
+    expect(screen.getByTestId('details-yuhviews-level-mineral')).toBeTruthy();
+    expect(screen.getByTestId('details-yuhviews').getAttribute('aria-label')).toBe('YuhViews: Gold');
+    // The date of the post stays in YuhDate, with its word (owner, 2026-12-11).
+    expect(screen.getByTestId('details-yuhdate').textContent).toContain('Oct 5');
+    expect(screen.queryByTestId('details-yuhcomment-value')).toBeNull();
+  });
+
+  it('leaves out YuhComment when comments are off', async () => {
+    await mount(<VideoDetails {...base} commentsOff />);
+    expect(screen.queryByTestId('details-yuhcomment')).toBeNull();
   });
 
   it('reads a YuhTopic tag by its name', async () => {
