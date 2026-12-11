@@ -74,6 +74,14 @@ export interface Words {
   tn(key: PluralKey, count: number, vars?: Vars): string;
   number(n: number, opts?: Intl.NumberFormatOptions): string;
   date(d: Date | string, opts?: Intl.DateTimeFormatOptions): string;
+  /**
+   * How long ago, short as comments show it ("Just now", "5m", "7h", "3d", "2w", then the date), in this language and
+   * on this device's own clock and time zone (owner, 2026-12-11: "The time of commenting should be mentioned based on
+   * the geo location"). `spoken` is the same in full words for screen readers ("7 hours ago").
+   */
+  ago(at: Date | string, now?: Date): { short: string; spoken: string };
+  /** The exact date and time on this device's own clock and time zone ("11 Dec 2026, 01:03"). */
+  when(at: Date | string): string;
   /** Bytes in the units people know: 512 B, 3.2 KB, 20 MB. */
   size(bytes: number): string;
   /** A country's name in this language (CLDR), falling back to its code. */
@@ -105,6 +113,31 @@ export function words(lang: string): Words {
     number,
     date(d, opts = { dateStyle: 'medium' }) {
       return new Intl.DateTimeFormat(code, opts).format(typeof d === 'string' ? new Date(d) : d);
+    },
+    ago(at, now = new Date()) {
+      const then = typeof at === 'string' ? new Date(at) : at;
+      const seconds = Math.max(0, Math.round((now.getTime() - then.getTime()) / 1000));
+      const steps: Array<[Intl.RelativeTimeFormatUnit & ('minute' | 'hour' | 'day' | 'week'), number, number]> = [
+        ['minute', 60, 3600],
+        ['hour', 3600, 86400],
+        ['day', 86400, 7 * 86400],
+        ['week', 7 * 86400, 5 * 7 * 86400],
+      ];
+      if (seconds < 60) return { short: t('time.justNow'), spoken: t('time.justNow') };
+      for (const [unit, size, below] of steps) {
+        if (seconds >= below) continue;
+        const n = Math.floor(seconds / size);
+        return {
+          short: new Intl.NumberFormat(code, { style: 'unit', unit, unitDisplay: 'narrow' }).format(n),
+          spoken: new Intl.RelativeTimeFormat(code, { numeric: 'always', style: 'long' }).format(-n, unit),
+        };
+      }
+      const sameYear = then.getFullYear() === now.getFullYear();
+      const day = new Intl.DateTimeFormat(code, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(then);
+      return { short: day, spoken: new Intl.DateTimeFormat(code, { dateStyle: 'long' }).format(then) };
+    },
+    when(at) {
+      return new Intl.DateTimeFormat(code, { dateStyle: 'medium', timeStyle: 'short' }).format(typeof at === 'string' ? new Date(at) : at);
     },
     size(bytes) {
       if (bytes < 1024) return t('size.bytes', { n: bytes });

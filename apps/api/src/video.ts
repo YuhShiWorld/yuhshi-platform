@@ -3,7 +3,9 @@
  *
  * FFmpeg is used here only, unchanged, as a separate program built without GPL or non-free parts: it reads a
  * video, copies its picture and sound into a clean file (no location, device or other hidden data) and samples
- * frames for YuhShi's own image scan. Nothing is encoded on the server. Every run has its own private folder,
+ * frames for YuhShi's own image scan. Turn and comment videos are never encoded on the server; sound files people
+ * choose (registers/media.v1.json audioFile) are, once, into small AAC with FFmpeg's own LGPL encoder, the same
+ * AAC posted videos use (video.v1.json encoding). Every run has its own private folder,
  * reads only local files (no network or other protocols), has a time limit and is never given a shell.
  */
 import { execFile } from 'node:child_process';
@@ -11,6 +13,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exchanges } from '@yuhshi/registers';
+import { media } from '@yuhshi/registers/media';
 import { measure, type Measurement } from '@yuhshi/loudness';
 
 const V = exchanges.video;
@@ -227,6 +230,65 @@ export async function joinClips(parts: ReadonlyArray<{ bytes: Uint8Array; type: 
       return null;
     }
     return { bytes: new Uint8Array(await readFile(out)), type };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+const A = media.kinds.audioFile;
+export type AudioFileType = 'audio/mpeg' | 'audio/aac' | 'audio/mp4' | 'audio/wav' | 'audio/ogg' | 'audio/flac';
+const SOUND_DEMUXER: Record<AudioFileType, string> = { 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/mp4': 'mov', 'audio/wav': 'wav', 'audio/ogg': 'ogg', 'audio/flac': 'flac' };
+
+/** A chosen sound file's type from its own bytes (registers/media.v1.json audioFile): MP3, AAC, M4A, WAV, OGG or FLAC. */
+export function audioFileType(b: Uint8Array): AudioFileType | null {
+  if (b.length < 12) return null;
+  if (ascii(b, 0, 3) === 'ID3') return 'audio/mpeg';
+  if (ascii(b, 0, 4) === 'fLaC') return 'audio/flac';
+  if (ascii(b, 0, 4) === 'OggS') return 'audio/ogg';
+  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WAVE') return 'audio/wav';
+  if (ascii(b, 4, 4) === 'ftyp') return 'audio/mp4';
+  // A frame sync: layer bits 00 is ADTS AAC, any other layer is MPEG audio (MP3).
+  if (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0) return ((b[1]! >> 1) & 3) === 0 ? 'audio/aac' : 'audio/mpeg';
+  return null;
+}
+
+export type SoundIntake = { ok: true; clean: Uint8Array; seconds: number; loudness: Loudness | null } | { ok: false; reason: 'unreadable' | 'too-long' };
+
+/**
+ * A chosen sound file, made clean and small: only the first sound stream, encoded once into AAC in MP4 at the kept
+ * bitrate, mono or stereo, with no titles, cover art, chapters or any other hidden data. Refuses what can't be read
+ * and anything longer than the register allows; measured for even volume like a voice note.
+ */
+export async function takeAudioFile(bytes: Uint8Array, type: AudioFileType): Promise<SoundIntake> {
+  const dir = await mkdtemp(join(tmpdir(), 'yuhshi-sound-'));
+  try {
+    const src = join(dir, 'in');
+    await writeFile(src, bytes, { mode: 0o600 });
+    const format = SOUND_DEMUXER[type];
+    let probe: { streams?: { codec_type?: string }[]; format?: { duration?: string } };
+    try {
+      probe = JSON.parse((await run(FFPROBE, [...SAFE_IN, '-f', format, '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', src])).toString());
+    } catch {
+      return { ok: false, reason: 'unreadable' };
+    }
+    const seconds = Number(probe.format?.duration);
+    if (!probe.streams?.some((s) => s.codec_type === 'audio') || !Number.isFinite(seconds) || seconds <= 0) return { ok: false, reason: 'unreadable' };
+    if (seconds > A.maxSeconds + 1) return { ok: false, reason: 'too-long' };
+    const out = join(dir, 'clean.m4a');
+    try {
+      await run(FFMPEG, [
+        '-nostdin', ...SAFE_IN, '-f', format, '-i', src,
+        '-map', '0:a:0', '-vn', '-sn', '-dn', '-map_metadata', '-1', '-map_chapters', '-1',
+        '-af', 'aformat=channel_layouts=mono|stereo:sample_rates=48000|44100|32000|24000|22050|16000',
+        '-c:a', 'aac', '-b:a', `${A.keptBitrateKbps}k`,
+        '-fflags', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', '-f', 'mp4', '-y', out,
+      ]);
+    } catch {
+      return { ok: false, reason: 'unreadable' };
+    }
+    const clean = new Uint8Array(await readFile(out));
+    if (!clean.length || clean.length > A.keptMaxBytes) return { ok: false, reason: 'unreadable' };
+    return { ok: true, clean, seconds, loudness: await loudnessOf(out, seconds, 'mov') };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

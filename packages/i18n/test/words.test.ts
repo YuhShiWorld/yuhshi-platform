@@ -101,3 +101,20 @@ describe('Drops text (owner, 2026-12-10)', () => {
       expect(pack['discover.dropsEmptyBody']).toMatch(/YuhHop.*YuhPub.*YuhGo.*G-YuhGo/);
   });
 });
+
+describe('comment times (owner, 2026-12-11: on the viewer’s own clock and time zone)', () => {
+  it('says how long ago, short and spoken, then a date after five weeks', () => {
+    const e = words('en');
+    const now = new Date('2026-12-11T12:00:00Z');
+    expect(e.ago('2026-12-11T11:59:30Z', now).short).toBe('Just now');
+    expect(e.ago('2026-12-11T05:00:00Z', now).short).toBe('7h');
+    expect(e.ago('2026-12-11T05:00:00Z', now).spoken).toBe('7 hours ago');
+    expect(e.ago('2026-12-08T12:00:00Z', now).short).toBe('3d');
+    expect(e.ago('2026-11-20T12:00:00Z', now).short).toBe('3w');
+    expect(e.ago('2026-09-01T12:00:00Z', now).short).not.toMatch(/w$/);
+    expect(e.ago('2025-09-01T12:00:00Z', now).short).toContain('2025');
+    expect(e.when('2026-12-11T05:00:00Z')).toMatch(/2026/);
+    const a = words('ar');
+    expect(a.ago('2026-12-11T05:00:00Z', now).spoken.length).toBeGreaterThan(0);
+  });
+});

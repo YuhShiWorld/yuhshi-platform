@@ -41,6 +41,12 @@ export type SheetDevice = InputKind;
 /** Close shows only where swiping isn't possible (the shared rule, `showsGestureButtons`). */
 export const sheetShowsClose = showsGestureButtons;
 
+/** The sheet's handle bar, the one grip shape wherever something swipes down to close (sheets, the writing bar's panels). */
+export function SheetHandleBar() {
+  const { colors } = useTheme();
+  return <View style={{ width: parts.sheet.handleWidth, height: parts.sheet.handleHeight, borderRadius: radius.full, backgroundColor: colors.border.default }} />;
+}
+
 /**
  * Where a drag ends (owner, 2026-12-10: "as sensitive as that of YouTube"), with the shared gesture setting
  * (`parts.gesture`): a flick down (0.3 points per ms) or a drag past 20% of the sheet (at most 120 points) closes it.
@@ -240,7 +246,7 @@ export function Sheet({ open, title, closeLabel, words, onClose, children, foote
                 style={{ alignItems: 'center', paddingTop: space.sm, paddingBottom: space.xxs }}
                 testID={testID ? `${testID}-handle` : 'sheet-handle'}
               >
-                <View style={{ width: parts.sheet.handleWidth, height: parts.sheet.handleHeight, borderRadius: radius.full, backgroundColor: colors.border.default }} />
+                <SheetHandleBar />
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm, minHeight: closeShown ? undefined : parts.sheet.handleHeight }}>

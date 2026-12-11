@@ -9,5 +9,10 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "emojibase-data": "^18.0.0"
+  }
 }

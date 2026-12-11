@@ -10,11 +10,10 @@ import { notifications as N, type NotificationKind } from '@yuhshi/registers/not
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { setUnread } from '../dots';
 import type { Navigate } from './Shell';
-import { Comments } from './Discover';
+import { CommentsSheet } from '../components/Comments';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string }; person: Person | null };
@@ -112,9 +111,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
         )}
       </Section>
       {thread ? (
-        <AppSheet open title={w.t('video.comments')} onClose={() => { setThread(null); void load(); }} testID="notifications-thread">
-          <Comments videoId={thread} owner={false} />
-        </AppSheet>
+        <CommentsSheet videoId={thread} owner={false} onClose={() => { setThread(null); void load(); }} testID="notifications-thread" />
       ) : null}
     </Page>
   );

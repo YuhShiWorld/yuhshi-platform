@@ -1,0 +1,329 @@
+/**
+ * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... When you click Reply, the
+ * text field automatically position itself above the keyboard ... any area that needs text input, once trigger should
+ * automatically position the text field in same manner with the keyboard opened for typing").
+ *
+ * One bar wherever people write to each other (comments, replies, YuhShi turns), drawn only from `parts.composer`:
+ *
+ *   Replying to Benda Clementin · Cancel
+ *   ( Comment as Ama ……………………… )        a pill that grows to `maxLines` lines
+ *   [tools]                       [Send]
+ *
+ * It lives at the bottom of its sheet or screen (a sheet's `footer`), so the keyboard pushes it up and it stays right
+ * above the keyboard. Its label never vanishes (owner's pick, 2026-12-11; rule 14, no placeholders): inside the empty
+ * box at body size, then a small line at the top of the box once there are words. @mentions that will reach someone
+ * show in YuhShi indigo while they are typed, whether they came from Reply or were typed by hand.
+ *
+ * Panels (owner, 2026-12-11: "the emoji section has no way to revert back to text ... There should be a swipe function
+ * ... well organised and not cause disorganisation on the screen"; "Put into consideration different devices types"):
+ * emoji, stickers and attach open under the tools and Send, in the keyboard's own place and at its height, and the
+ * keyboard goes down. The box, the tools and Send never move. Back to typing: the tool's keyboard button, a tap in the
+ * box, or on touch screens a swipe down on the panel; on computers the panel's close button or Esc. A field inside the
+ * panel (emoji search) brings the keyboard back up under the panel, which then keeps only what fits.
+ */
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
+import { parts, radius, space, typography } from '@yuhshi/tokens';
+import { useTheme } from '../theme';
+import { fontFamilyFor } from '../fonts';
+import { maxFontSizeMultiplier } from '../logic';
+import { Text } from './Text';
+import { IconButton } from './IconButton';
+import { SheetHandleBar } from './Sheet';
+import { keyboardHeight, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
+import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
+
+const C = parts.composer;
+
+/** What `mentionSpans` splits: plain words and the @mentions to show as a person. */
+export type MentionSpan = { text: string; handle?: string };
+
+const MENTION = /(^|[^\p{L}\p{N}_.@])@([a-z0-9._]{2,30})/giu;
+
+/**
+ * Splits words into plain parts and @mentions that `known(handle)` says reach someone (handles are lower case, without
+ * a trailing full stop). The same shape as the server's `mentionsIn`, so what lights up is what will be sent.
+ */
+export function mentionSpans(text: string, known: (handle: string) => boolean): MentionSpan[] {
+  const out: MentionSpan[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MENTION)) {
+    const handle = m[2]!.toLowerCase().replace(/\.+$/, '');
+    if (handle.length < 2 || !known(handle)) continue;
+    const start = m.index! + m[1]!.length;
+    const end = start + 1 + handle.length;
+    if (start > last) out.push({ text: text.slice(last, start) });
+    out.push({ text: text.slice(start, end), handle });
+    last = end;
+  }
+  if (last < text.length || !out.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+/** Every @handle in words, lower case, once each (what the bar asks the server about). */
+export function handlesIn(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(MENTION)) {
+    const h = m[2]!.toLowerCase().replace(/\.+$/, '');
+    if (h.length >= 2) out.add(h);
+  }
+  return [...out];
+}
+
+/** Where the label is: inside the empty box, or a small line at the top once there are words. */
+export function composerLabel(value: string): 'inside' | 'above' {
+  return value.length ? 'above' : 'inside';
+}
+
+export interface ComposerProps {
+  /** The bar's label, always shown: "Comment as Ama", "Reply to Kofi", "Your turn". */
+  label: string;
+  /** Spoken after the label: what the words are for and who sees them. */
+  hint?: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onSend: () => void;
+  /** Send's spoken name ("Send", "Post comment"). */
+  sendLabel: string;
+  /** "Replying to" with the person's name in bold and Cancel, while a reply answers one person. */
+  replying?: { lead: string; name: string; cancelLabel: string; onCancel: () => void } | null;
+  /** The tools at the start of the bar (camera, attach, stickers). */
+  tools?: ReactNode;
+  /** Shown between the box and the tools (chips of what is attached). */
+  attached?: ReactNode;
+  /** A panel in the keyboard's place, under the tools and Send (emoji, stickers, attach). The keyboard goes down. */
+  panel?: ReactNode;
+  /** Closes the panel: a swipe down, its close button, Esc, or a tap in the box to type. */
+  onPanelClose?: () => void;
+  /** The panel's close button and swipe, spoken ("Back to typing"). */
+  panelCloseLabel?: string;
+  panelTestID?: string;
+  /** A short status under the bar ("Sent", "Needs a connection"). */
+  note?: string | null;
+  /** Which @handles reach someone; those show in indigo while typing. */
+  mentions?: (handle: string) => boolean;
+  maxLength?: number;
+  /** Send can be pressed (default: when there are words). */
+  canSend?: boolean;
+  onKeyPress?: (e: TextInputKeyPressEvent) => void;
+  testID: string;
+  sendTestID?: string;
+  replyingTestID?: string;
+  cancelTestID?: string;
+}
+
+export interface ComposerHandle {
+  focus: () => void;
+}
+
+export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
+  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID },
+  ref,
+) {
+  const { colors } = useTheme();
+  const reveal = useFieldReveal();
+  const group = useFieldGroup();
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
+  const [focused, setFocused] = useState(false);
+  const [scrollY, setScrollY] = useState(0);
+  useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
+  const open = !!panel;
+  // A panel takes the keyboard's place: the keyboard goes down as it opens.
+  useEffect(() => {
+    if (!open) return;
+    box.current?.blur();
+    Keyboard.dismiss();
+  }, [open]);
+  // Esc closes the panel on computers and tablets with a keyboard, and only the panel: the sheet round the bar (which
+  // closes on Esc's key-up) stays open.
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      if (e.type === 'keyup') onPanelClose?.();
+    };
+    document.addEventListener('keydown', key, true);
+    document.addEventListener('keyup', key, true);
+    return () => {
+      document.removeEventListener('keydown', key, true);
+      document.removeEventListener('keyup', key, true);
+    };
+  }, [open, onPanelClose]);
+  const t = typography['body.primary'];
+  const lineHeight = Math.round(t.fontSize * t.lineHeight);
+  const ink = {
+    fontFamily: fontFamilyFor(t.fontWeight),
+    fontSize: t.fontSize,
+    lineHeight,
+    padding: 0,
+    margin: 0,
+    includeFontPadding: false,
+    writingDirection: 'auto' as const,
+  };
+  const where = composerLabel(value);
+  const spans = mentions ? mentionSpans(value, mentions) : [{ text: value }];
+  const sendable = canSend ?? value.trim().length > 0;
+  // The words are drawn by a mirror under a see-through box, so @mentions can be coloured while the caret, selection,
+  // typing, pasting and the screen reader all stay the platform's own. A last empty line still counts for height.
+  const mirrorText = value.endsWith('\n') ? `${value}​` : value;
+  return (
+    <View style={{ gap: C.gap }} testID={`${testID}-bar`} {...({ dataSet: { part: 'composer' } } as object)}>
+      {replying ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }} testID={replyingTestID}>
+          <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>
+            {replying.lead}{' '}
+            <Text variant="body.secondary" style={{ fontWeight: '600' }}>{`⁨${replying.name}⁩`}</Text>
+            {' · '}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={replying.cancelLabel} onPress={replying.onCancel} hitSlop={space.md} testID={cancelTestID}>
+            <Text variant="body.secondary" tone="secondary" style={{ fontWeight: '600' }}>{replying.cancelLabel}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      <Pressable
+        accessible={false}
+        onPress={() => box.current?.focus()}
+        style={{
+          borderRadius: C.radius,
+          paddingHorizontal: C.paddingInline,
+          paddingVertical: C.paddingBlock,
+          backgroundColor: colors.background.secondary,
+          borderWidth: focused ? 1 : 0,
+          borderColor: colors.brand.text,
+          gap: space.xxs,
+        }}
+      >
+        {where === 'above' ? <Text variant={C.label} tone="secondary" importantForAccessibility="no">{label}</Text> : null}
+        <View style={{ maxHeight: lineHeight * C.maxLines, overflow: 'hidden' }}>
+          <RNText
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+            style={[ink, { color: where === 'inside' ? colors.text.secondary : colors.text.primary, transform: [{ translateY: -scrollY }] }]}
+          >
+            {where === 'inside'
+              ? label
+              : spans.map((s, i) =>
+                  s.handle ? (
+                    <RNText key={i} style={{ color: colors.brand.text, fontWeight: '600' }}>{s.text}</RNText>
+                  ) : (
+                    <RNText key={i}>{s.text}</RNText>
+                  ),
+                )}
+            {where === 'above' ? mirrorText.slice(value.length) : null}
+          </RNText>
+          <TextInput
+            ref={box}
+            accessibilityLabel={label}
+            accessibilityHint={hint}
+            value={value}
+            onChangeText={onChangeText}
+            onKeyPress={onKeyPress}
+            multiline
+            maxLength={maxLength}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+            scrollEnabled
+            onScroll={(e) => setScrollY(scrollTopOf(e.nativeEvent))}
+            onFocus={() => {
+              setFocused(true);
+              // Typing in the box is the way back from a panel.
+              if (open) onPanelClose?.();
+              reveal.focus(box, group);
+            }}
+            onBlur={() => {
+              setFocused(false);
+              reveal.blur(box);
+            }}
+            selectionColor={colors.brand.text}
+            cursorColor={colors.brand.text}
+            textAlignVertical="top"
+            style={[ink, { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, color: 'transparent', ...({ caretColor: colors.brand.text, outlineStyle: 'none', resize: 'none', scrollbarWidth: 'none' } as object) }]}
+            testID={testID}
+          />
+        </View>
+      </Pressable>
+      {attached}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
+        <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
+      </View>
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+      {panel ? (
+        <ComposerPanel onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
+          {panel}
+        </ComposerPanel>
+      ) : null}
+    </View>
+  );
+});
+
+/**
+ * How tall a panel is: the keyboard's height on touch screens (so switching never moves the bar), kept between
+ * `panelMin` and `panelMaxShare` of the screen; `panelDesk` on computers; and only what it needs while a field inside
+ * it has the keyboard up.
+ */
+export function composerPanelHeight(d: { touch: boolean; keyboardUp: boolean; keyboard: number; screen: number }): number | undefined {
+  if (d.keyboardUp) return undefined;
+  if (!d.touch) return C.panelDesk;
+  return Math.round(Math.min(Math.max(d.keyboard, C.panelMin), Math.max(C.panelMin, d.screen * C.panelMaxShare)));
+}
+
+function ComposerPanel({ children, onClose, closeLabel, testID }: { children: ReactNode; onClose: () => void; closeLabel: string; testID: string }) {
+  const { colors } = useTheme();
+  const input = useInputKind();
+  const keyboardTop = useKeyboardTop();
+  const { height: screen } = useWindowDimensions();
+  const touch = !input.buttons;
+  const height = composerPanelHeight({ touch, keyboardUp: keyboardTop !== null, keyboard: keyboardHeight(), screen });
+  const drag = useRef(new Animated.Value(0)).current;
+  const latest = useRef({ onClose, height, touch });
+  latest.current = { onClose, height, touch };
+  // A swipe down closes the panel (the one gesture setting for all of YuhShi); a short drag springs back.
+  const pan = useMemo(() => {
+    const back = () => Animated.spring(drag, { toValue: 0, useNativeDriver: false, bounciness: 0 }).start();
+    const end = (_: unknown, g: PanResponderGestureState) => {
+      if (gestureEnd({ delta: g.dy, velocity: g.vy, size: latest.current.height ?? C.panelMin }) === 'complete') {
+        drag.setValue(0);
+        latest.current.onClose();
+      } else back();
+    };
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => latest.current.touch && g.dy > 0 && gestureStarts(g.dy, g.dx),
+      onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: end,
+      onPanResponderTerminate: () => back(),
+    });
+  }, [drag]);
+  return (
+    <Animated.View
+      style={{ height, maxHeight: height === undefined ? screen * C.panelMaxShare : undefined, transform: [{ translateY: drag }], overflow: 'hidden' }}
+      {...pan.panHandlers}
+      {...({ dataSet: { part: 'composer-panel' } } as object)}
+      testID={testID}
+    >
+      {touch ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={closeLabel}
+          onPress={onClose}
+          style={{ height: C.panelGrip, alignItems: 'center', justifyContent: 'center' }}
+          testID={`${testID}-close`}
+        >
+          <SheetHandleBar />
+        </Pressable>
+      ) : (
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <IconButton icon="expand" accessibilityLabel={closeLabel} onPress={onClose} testID={`${testID}-close`} />
+        </View>
+      )}
+      <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+    </Animated.View>
+  );
+}
+
+/** How far the box has scrolled: native gives contentOffset; a web text area's scroll event has only the element's scrollTop. */
+function scrollTopOf(e: unknown): number {
+  const n = e as { contentOffset?: { y?: number }; target?: { scrollTop?: number } } | undefined;
+  return n?.contentOffset?.y ?? n?.target?.scrollTop ?? 0;
+}

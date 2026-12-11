@@ -22,6 +22,7 @@ import { linkable } from './links';
 import { activeLimit, blockedEitherWay, resolvePerson, takingPart } from './safety';
 import type { OpResult } from './sync';
 import { scanVideo } from './videos';
+import { attach, attachable, attachmentsFor, dropCommentMedia, sweepUnsentCommentMedia } from './comment-media';
 
 /**
  * YuhGlints and YuhYarns (Master Blueprint L28; Video Framework). Posting, the checks and a person's review,
@@ -73,7 +74,7 @@ type Post = {
   saveable: boolean;
 };
 
-export const VIDEO_OPS = new Set(['video.shared_out', 'video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
+export const VIDEO_OPS = new Set(['video.shared_out', 'video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'comment.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
 
 const P = video.posting;
 const DAY = 24 * 3600_000;
@@ -177,9 +178,15 @@ async function mentionProblem(db: Db, userId: string, words: string, replyTo: st
   return null;
 }
 
-async function postFor(db: Db, id: string): Promise<Post | null> {
+export async function postFor(db: Db, id: string): Promise<Post | null> {
   if (!isId(id, 'video')) return null;
   return (await db.query<Post>('SELECT * FROM video_posts WHERE id = $1', [id]))[0] ?? null;
+}
+
+/** Whether someone may comment on a video now: always its owner; others under the creator's comment setting. */
+export async function commentsOpen(db: Db, userId: string, v: Pick<Post, 'owner_id' | 'comments'>): Promise<boolean> {
+  if (v.owner_id === userId) return true;
+  return !(v.comments === 'off' || (v.comments === 'connected' && !(await areConnected(db, userId, v.owner_id))));
 }
 
 /** Who may watch a video: its owner while it is anywhere but deleted; others only once posted, never across a block. */
@@ -306,6 +313,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       // Gone for everyone: files, comments, reactions and anyone's history of it; downloads go at their next sync.
       await dropFiles(ctx, v.copies);
       await tx.query("UPDATE video_posts SET status = 'deleted', deleted_at = $2, title = NULL, description = NULL, captions = NULL WHERE id = $1", [v.id, now.toISOString()]);
+      await tx.query('DELETE FROM comment_reactions WHERE comment_id IN (SELECT id FROM video_comments WHERE video_id = $1)', [v.id]);
+      await dropCommentMedia(ctx, { videoId: v.id }, tx);
       for (const t of ['video_comments', 'video_reactions', 'video_views', 'video_saves']) await tx.query(`DELETE FROM ${t} WHERE video_id = $1`, [v.id]);
       await tx.query('DELETE FROM video_hidden WHERE target = $1', [v.id]);
       return { payload: {} };
@@ -337,15 +346,32 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     return { payload: { video: v.id, kind } };
   }
 
+  // A private reaction on someone else's comment (owner, 2026-12-11; L23): never on your own, never across a block.
+  if (type === 'comment.reacted') {
+    if (subject !== userId) return no('invalid', 'Reactions are kept in your own account.');
+    const id = typeof payload.comment === 'string' && isId(payload.comment, 'comment') ? payload.comment : null;
+    const c = id ? (await tx.query<{ id: string; video_id: string; user_id: string; status: string }>('SELECT id, video_id, user_id, status FROM video_comments WHERE id = $1', [id]))[0] : undefined;
+    const v = c ? await postFor(tx, c.video_id) : null;
+    if (!c || !v || c.status !== 'shown' || c.user_id === userId || !(await maySee(tx, userId, v)) || (await blockedBetween(tx, userId, c.user_id))) return no('notFound', 'This comment isn’t available.');
+    const kind = payload.kind === null ? null : String(payload.kind ?? '');
+    if (kind !== null && !REACTIONS.includes(kind)) return no('invalid', 'Choose a reaction from the list.');
+    if (kind === null) await tx.query('DELETE FROM comment_reactions WHERE comment_id = $1 AND user_id = $2', [c.id, userId]);
+    else await tx.query('INSERT INTO comment_reactions (comment_id, user_id, kind, at) VALUES ($1, $2, $3, $4) ON CONFLICT (comment_id, user_id) DO UPDATE SET kind = $3, at = $4', [c.id, userId, kind, now.toISOString()]);
+    return { payload: { comment: c.id, kind } };
+  }
+
   if (type === 'video.commented') {
     if (!isId(subject, 'comment')) return no('invalid', 'This comment has no valid ID.');
     if ((await tx.query('SELECT 1 FROM video_comments WHERE id = $1', [subject])).length) return no('conflict', 'This comment is already sent.');
     const v = typeof payload.video === 'string' ? await postFor(tx, payload.video) : null;
     if (!v || !(await maySee(tx, userId, v))) return no('notFound', 'This video isn’t available.');
     const own = v.owner_id === userId;
-    if (!own && (v.comments === 'off' || (v.comments === 'connected' && !(await areConnected(tx, userId, v.owner_id))))) return no('forbidden', 'Comments are closed on this video.');
+    if (!(await commentsOpen(tx, userId, v))) return no('forbidden', 'Comments are closed on this video.');
     const words = typeof payload.words === 'string' ? payload.words.trim() : '';
-    if (!words) return no('invalid', 'Write a comment first.');
+    // One photo, voice note, short video or YuhShi sticker; words are then optional (owner, 2026-12-11).
+    const attachment = await attachable(tx, userId, v.id, payload.attachment);
+    if (attachment && 'problem' in attachment) return no('invalid', attachment.problem);
+    if (!words && !attachment) return no('invalid', 'Write a comment first.');
     if ([...words].length > P.commentMaxChars) return no('invalid', `Keep comments under ${P.commentMaxChars} characters.`);
     // Comments never open a private conversation (no unsolicited DMs): no numbers, addresses, other apps or payment details.
     if (offPlatform(words)) return no('invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. To talk, start a YuhShi.');
@@ -363,7 +389,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const mention = await mentionProblem(tx, userId, words, replyTo);
     if (mention) return no('forbidden', mention);
     const status = !own && v.hold_comments ? 'waiting' : 'shown';
-    await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at, parent_id, reply_to) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [subject, v.id, userId, words, status, now.toISOString(), parentId, replyTo === userId ? null : replyTo]);
+    await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at, parent_id, reply_to, attachment_kind, attachment_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [subject, v.id, userId, words, status, now.toISOString(), parentId, replyTo === userId ? null : replyTo, attachment?.kind ?? null, attachment?.id ?? null]);
+    if (attachment) await attach(tx, attachment, subject);
     // Notifications (owner, 2026-12-09): the person replied to, people mentioned, and the creator when it waits for approval.
     if (status === 'shown') await tellAboutComment(tx, { id: subject, videoId: v.id, userId, words, replyTo, now });
     else await notify(tx, { userId: v.owner_id, kind: 'comments-waiting', subject: v.id, actorId: null, link: { videoId: v.id }, now });
@@ -411,6 +438,8 @@ export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: numbe
     const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'checking' ORDER BY created_at LIMIT 5");
     let checked = 0;
     for (const v of rows) if (await checkPost(ctx, scanner, v)) checked += 1;
+    // Comment photos, voice notes and videos sent but never used in a comment.
+    await sweepUnsentCommentMedia(ctx);
     const stale = await ctx.db.query<{ id: string; storage_key: string }>('SELECT id, storage_key FROM video_uploads WHERE used_by IS NULL AND created_at < $1 LIMIT 200', [new Date(now.getTime() - P.uploadsClearedHours * 3600_000).toISOString()]);
     for (const u of stale) {
       await ctx.files.remove(u.storage_key);
@@ -798,6 +827,14 @@ export function postsModule(ctx: AppContext) {
       const reactions = new Map((await ctx.db.query<{ video_id: string; kind: string }>('SELECT video_id, kind FROM video_reactions WHERE user_id = $1 AND video_id = ANY($2)', [userId, picked.map((v) => v.id)])).map((r) => [r.video_id, r.kind]));
       const keeping = new Set((await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [userId])).map((r) => r.creator_id));
       const countries = new Set(picked.map((v) => v.country)).size;
+      // How many comments each video shows this viewer (owner's pick, 2026-12-11: the comment count is public, as the
+      // comments themselves are; reactions and shares stay private, L23).
+      const commentCounts = new Map((await ctx.db.query<{ video_id: string; n: number }>(
+        `SELECT c.video_id, count(*)::int AS n FROM video_comments c WHERE c.video_id = ANY($2) AND c.status = 'shown'
+           AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $1))
+         GROUP BY c.video_id`,
+        [userId, picked.map((v) => v.id)],
+      )).map((r) => [r.video_id, r.n]));
       // Creators' own translations of the title and description, per language (marked as the creator's).
       const translations = await translationsFor(ctx.db, picked.map((v) => v.id));
       return reply.send({
@@ -807,7 +844,7 @@ export function postsModule(ctx: AppContext) {
           kind,
           size,
           links: await linkable(ctx.db, userId, picked.flatMap((v) => [v.title, v.description])),
-          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {} })),
+          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {}, commentCount: v.comments === 'off' ? null : (commentCounts.get(v.id) ?? 0) })),
           countries,
           // Honest when there isn't a full set: never padded with videos already seen.
           complete: picked.length >= size,
@@ -1017,16 +1054,18 @@ export function postsModule(ctx: AppContext) {
     });
 
     // Comments: shown ones for anyone who may watch; waiting ones for the creator and the person who wrote them.
+    // Newest first (owner, 2026-12-11: "Comments show the most recent at the top"); the app reads replies in the order
+    // they were written under their top comment.
     app.get<{ Params: { id: string } }>('/v1/videos/:id/comments', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
       const owner = v.owner_id === userId;
-      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null }>(
+      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null; attachment_kind: string | null; attachment_id: string | null }>(
         `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status IN ('shown', 'removed') OR $3 OR c.user_id = $2)
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $2))
-         ORDER BY c.at LIMIT 500`,
+         ORDER BY c.at DESC LIMIT 500`,
         [v.id, userId, owner],
       );
       const now = ctx.now();
@@ -1036,6 +1075,18 @@ export function postsModule(ctx: AppContext) {
       const who = await people(ctx.db, [...new Set(rows.flatMap((r) => (r.reply_to ? [r.user_id, r.reply_to] : [r.user_id])))], now);
       // Tappable @mentions: only handles that open someone for this viewer (old handles map to the current one).
       const links = await linkable(ctx.db, userId, rows.map((r) => r.words));
+      // Reactions on comments stay private (L23): you see your own; the writer sees totals and kinds from 5, never who.
+      const ids = rows.map((r) => r.id);
+      const myReactions = new Map((await ctx.db.query<{ comment_id: string; kind: string }>('SELECT comment_id, kind FROM comment_reactions WHERE user_id = $1 AND comment_id = ANY($2)', [userId, ids])).map((r) => [r.comment_id, r.kind]));
+      const mineIds = rows.filter((r) => r.user_id === userId).map((r) => r.id);
+      const kinds = mineIds.length ? await ctx.db.query<{ comment_id: string; kind: string; n: number }>('SELECT comment_id, kind, count(*)::int AS n FROM comment_reactions WHERE comment_id = ANY($1) GROUP BY comment_id, kind', [mineIds]) : [];
+      // A photo, voice note, video or sticker: others see media only once YuhShi has shown it (comment-media.ts).
+      const attached = await attachmentsFor(ctx.db, userId, rows);
+      const totalsFor = (id: string) => {
+        const k = kinds.filter((r) => r.comment_id === id);
+        const total = k.reduce((n, r) => n + r.n, 0);
+        return total >= FROM ? { total, kinds: Object.fromEntries(k.sort((a, b) => b.n - a.n).map((r) => [r.kind, r.n])) } : null;
+      };
       return reply.send({
         ok: true,
         setting: v.comments,
@@ -1058,15 +1109,42 @@ export function postsModule(ctx: AppContext) {
             replyTo: c.reply_to ? (who.get(c.reply_to) ?? null) : null,
             edited: showsEdited({ editedAt: c.edited_at ? iso(c.edited_at) : null, firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }),
             ...(mine ? { editSeconds: c.edits < EDITS.words.maxEdits ? left : 0, editsLeft: Math.max(0, EDITS.words.maxEdits - c.edits) } : {}),
+            ...(mine ? { reactions: totalsFor(c.id) } : { reaction: myReactions.get(c.id) ?? null }),
+            ...(attached.has(c.id) ? { attachment: attached.get(c.id) } : {}),
           };
         }),
       });
+    });
+    // Which @handles typed in the comment box will reach someone, so the box shows them as a person while they are typed
+    // (owner, 2026-12-11: "you can as well manually type the mention @username and it still highlights the person").
+    // The same rule as sending: a keep-up either way, or the person being replied to; blocked people never, and a
+    // block is never revealed (a refused handle just stays plain words).
+    app.post<{ Params: { id: string }; Body: { names?: unknown; replyTo?: unknown } }>('/v1/videos/:id/mentions', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
+      const asked = Array.isArray(req.body?.names) ? req.body.names.filter((n): n is string => typeof n === 'string').slice(0, 20) : [];
+      const names = [...new Set(asked.map((n) => n.toLowerCase().replace(/^@/, '')).filter((n) => /^[a-z0-9._]{2,30}$/.test(n)))];
+      const replyTo = typeof req.body?.replyTo === 'string' && isId(req.body.replyTo, 'comment')
+        ? ((await ctx.db.query<{ user_id: string }>('SELECT user_id FROM video_comments WHERE id = $1 AND video_id = $2', [req.body.replyTo, v.id]))[0]?.user_id ?? null)
+        : null;
+      if (!names.length) return reply.send({ ok: true, names: [] });
+      const rows = await ctx.db.query<{ id: string; username: string; blocked: boolean; keep: boolean }>(
+        `SELECT n.owner_id AS id, n.name AS username,
+                EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = n.owner_id) OR (b.blocker_id = n.owner_id AND b.blocked_id = $1)) AS blocked,
+                EXISTS (SELECT 1 FROM keep_up k WHERE (k.user_id = $1 AND k.creator_id = n.owner_id) OR (k.user_id = n.owner_id AND k.creator_id = $1)) AS keep
+           FROM usernames n WHERE n.status = 'current' AND lower(n.name) = ANY($2)`,
+        [userId, names],
+      );
+      const reach = rows.filter((r) => mayMention({ self: r.id === userId, blocked: r.blocked, repliedTo: r.id === replyTo, keepUpEitherWay: r.keep }));
+      return reply.send({ ok: true, names: reach.map((r) => r.username.toLowerCase()) });
     });
     app.post<{ Params: { id: string; commentId: string }; Body: { action?: unknown; words?: unknown; editedAt?: unknown } }>('/v1/videos/:id/comments/:commentId', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
-      const c = v ? (await ctx.db.query<{ user_id: string; status: string; words: string; at: string | Date; edits: number; first_seen_at: string | Date | null; reply_to: string | null }>('SELECT user_id, status, words, at, edits, first_seen_at, reply_to FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
+      const c = v ? (await ctx.db.query<{ user_id: string; status: string; words: string; at: string | Date; edits: number; first_seen_at: string | Date | null; reply_to: string | null; attachment_kind: string | null }>('SELECT user_id, status, words, at, edits, first_seen_at, reply_to, attachment_kind FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
       if (!v || !c || (v.owner_id !== userId && c.user_id !== userId)) return fail(reply, 'notFound', 'This comment isn’t available.');
       const action = req.body?.action;
       // Edit your own words: within 15 minutes, at most 5 times; the server decides (owner, 2026-12-09).
@@ -1080,7 +1158,7 @@ export function postsModule(ctx: AppContext) {
           return fail(reply, 'forbidden', why, { field: 'words' });
         }
         const words = typeof req.body?.words === 'string' ? req.body.words.trim() : '';
-        if (!words) return fail(reply, 'invalid', 'Write a comment first.', { field: 'words' });
+        if (!words && !c.attachment_kind) return fail(reply, 'invalid', 'Write a comment first.', { field: 'words' });
         if ([...words].length > P.commentMaxChars) return fail(reply, 'invalid', `Keep comments under ${P.commentMaxChars} characters.`, { field: 'words' });
         if (offPlatform(words)) return fail(reply, 'invalid', 'Comments can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.', { field: 'words' });
         if (hashtagsIn(words).tags.length) return fail(reply, 'invalid', 'Hashtags aren’t used in comments.', { field: 'words' });
@@ -1102,7 +1180,10 @@ export function postsModule(ctx: AppContext) {
       else if (action === 'remove') {
         // A top comment with replies becomes "Comment removed" and the replies stay (owner, 2026-12-09).
         const kept = await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM video_comments WHERE parent_id = $1', [req.params.commentId]);
-        if ((kept[0]?.n ?? 0) > 0) await ctx.db.query("UPDATE video_comments SET status = 'removed', words = '' WHERE id = $1", [req.params.commentId]);
+        await ctx.db.query('DELETE FROM comment_reactions WHERE comment_id = $1', [req.params.commentId]);
+        // Its photo, voice note or video goes with it (kept as long as the comment, never longer).
+        await dropCommentMedia(ctx, { commentId: req.params.commentId });
+        if ((kept[0]?.n ?? 0) > 0) await ctx.db.query("UPDATE video_comments SET status = 'removed', words = '', attachment_kind = NULL, attachment_id = NULL WHERE id = $1", [req.params.commentId]);
         else await ctx.db.query('DELETE FROM video_comments WHERE id = $1', [req.params.commentId]);
       }
       else return fail(reply, 'invalid', 'Choose approve or remove.', { field: 'action' });

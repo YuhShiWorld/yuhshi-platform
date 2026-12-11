@@ -70,6 +70,28 @@
         "image/webp"
       ]
     },
+    "comment": {
+      "who": "member, in a comment under a video",
+      "shape": "portrait to landscape",
+      "aspect": "3:4",
+      "maxWideAspect": 1.3334,
+      "minSidePx": 320,
+      "maxSidePx": 1280,
+      "maxSidePxLite": 640,
+      "maxBytes": 409600,
+      "kept": [
+        320,
+        640,
+        1280
+      ],
+      "count": 1,
+      "placeholder": "\"Checking\" until YuhShi's own scan decides; then seen by everyone who can read the comment",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
     "logo": {
       "who": "YuhOrg",
       "shape": "rounded square",

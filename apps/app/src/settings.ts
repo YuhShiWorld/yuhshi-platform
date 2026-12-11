@@ -48,6 +48,9 @@ export interface Prefs {
   /** YuhHop: who the person last chose to meet and the language they practise, kept for the next start. */
   nowWants?: GenderPreference;
   nowLearning?: string | null;
+  /** The emoji picker (owner, 2026-12-11): the skin tone chosen (0 plain, 1 to 5 light to dark) and the emoji used last. */
+  emojiTone?: 0 | 1 | 2 | 3 | 4 | 5;
+  emojiRecent?: string[];
 }
 
 export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'balanced', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, originalCaptions: false };

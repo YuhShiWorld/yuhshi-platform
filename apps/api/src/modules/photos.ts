@@ -60,14 +60,14 @@ export const sizeKey = (prefix: string, w: number) => `${prefix}${w}.webp`;
 const pendingKey = (userId: string, id: string) => `pending/${userId}/${id}`;
 
 /** Deletes a photo row and every file it has. Replaced and removed photos are never kept. */
-export async function removePhoto(ctx: AppContext, row: { id: string; user_id?: string; file_key: string | null; sizes?: string | null }) {
+export async function removePhoto(ctx: AppContext, row: { id: string; user_id?: string; file_key: string | null; sizes?: string | null }, db: Db = ctx.db) {
   if (row.file_key) {
     const stored = widths({ sizes: row.sizes ?? null });
     if (stored.length) for (const w of stored) await ctx.files.remove(sizeKey(row.file_key, w));
     else await ctx.files.remove(row.file_key);
   }
   if (row.user_id) await ctx.files.remove(pendingKey(row.user_id, row.id));
-  await ctx.db.query('DELETE FROM profile_photos WHERE id = $1', [row.id]);
+  await db.query('DELETE FROM profile_photos WHERE id = $1', [row.id]);
 }
 
 type Outcome = { status: 'shown' | 'held' | 'checking' } | { status: 'refused'; reason: ImageLabel; rule: string };
@@ -114,8 +114,8 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
     await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, scanned_by = $3, checked_at = $4 WHERE id = $1", [row.id, d.rule, by, now.toISOString()]);
     return { status: 'held' };
   }
-  // A new profile or cover photo replaces the one shown; exchange photos each belong to their own turn.
-  if (row.kind !== 'exchange') {
+  // A new profile or cover photo replaces the one shown; exchange and comment photos each belong to their own turn or comment.
+  if (row.kind !== 'exchange' && row.kind !== 'comment') {
     for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])) {
       await removePhoto(ctx, old);
     }
@@ -146,7 +146,7 @@ export async function rescanPhotos(ctx: AppContext): Promise<{ scanned: number; 
  * Every member picture comes in here (L26; Image Upload Criteria Framework): type from the bytes, nothing hidden or
  * moving, size and shape, a clean rebuild, then YuhShi's own scan before anyone else sees it.
  */
-export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, reply: FastifyReply, userId: string, kind: Kind, data: unknown, exchangeId: string | null = null) {
+export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, reply: FastifyReply, userId: string, kind: Kind, data: unknown, exchangeId: string | null = null, videoId: string | null = null) {
   if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
   if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding pictures is paused while a person reviews your account.');
   const raw = Uint8Array.from(Buffer.from(data, 'base64'));
@@ -183,12 +183,12 @@ export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, repl
   // The upload as received is kept privately only until the scan decides (exact fingerprints, evidence).
   await ctx.files.put(pendingKey(userId, id), raw, seen.type);
   // Only one profile or cover photo waits at a time: an earlier one still checking or held is replaced.
-  if (!exchangeId) for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
+  if (!exchangeId && !videoId) for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
     await removePhoto(ctx, old);
   }
   const sizes = rebuilt.sizes.map((x) => x.width).join(',');
   const bytes = rebuilt.sizes.reduce((n, x) => n + x.bytes.length, 0);
-  await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, sizes, bytes, created_at, exchange_id) VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8)", [id, userId, kind, prefix, sizes, bytes, now.toISOString(), exchangeId]);
+  await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, sizes, bytes, created_at, exchange_id, video_id) VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9)", [id, userId, kind, prefix, sizes, bytes, now.toISOString(), exchangeId, videoId]);
 
   const out = await scanAndDecide(ctx, scanner, { id, user_id: userId, kind, file_key: prefix, sizes }, { original: raw, pixels: rebuilt.upright });
   if (out.status === 'refused') return reply.send({ ok: true, id, status: 'refused', reason: out.reason, rule: out.rule });
