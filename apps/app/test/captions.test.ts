@@ -30,7 +30,7 @@ describe('rule "captions"', () => {
     expect(src).toMatch(/textShadowColor: captionColors\.halo/);
     expect(src).toMatch(/captionColors\.key/);
     // One language, never more than two rows on screen, each word in its place as it is said.
-    expect(src).toMatch(/captionTrackFor\(captions, w\.lang, prefs\.originalCaptions\)/);
+    expect(src).toMatch(/captionTrackFor\(captions, prefs\.captionLanguage \?\? w\.lang, prefs\.originalCaptions\)/);
     expect(src).toMatch(/captionPage\(layout\.rows, starts, time\)/);
     expect(src).toMatch(/wordStarts\(cue\)/);
     expect(src).not.toMatch(/cinema\.scrim/);

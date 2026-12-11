@@ -422,7 +422,7 @@
   "checks": "frames, covers and on-screen text through YuhShi's own image scan (as video turns); speech turned to text and checked against the advisor-reviewed word lists; a person reviews the first public videos of a new account, anything held, anything reported"
  },
  "captions": {
-  "what": "Captions on every Glint and Yarn, on by default and switched off from More while watching or in Settings › Videos (owner, 2026-12-03), in one language at a time (owner, 2026-12-11: two lines only): the viewer's own language when the video has it, otherwise the video's own words; the viewer can choose the video's own words instead (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
+  "what": "Captions on every Glint and Yarn, on by default and switched off from More while watching or in Settings › Videos (owner, 2026-12-03), in one language at a time (owner, 2026-12-11: two lines only): the caption language the viewer chooses (Automatic, the app's language, by default; owner, 2026-12-11: \"the option to change to any of the 122 languages\") when the video has it, otherwise the video's own words; the viewer can choose the video's own words instead (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
   "made": [
    "creator",
    "machine"
@@ -444,7 +444,7 @@
    "flashing, bouncing or moving words: each word appears in the place it keeps",
    "more than two lines on screen"
   ],
-  "viewer": "Captions can be turned off in the player and in Settings > Videos, and the viewer can choose the video's own words over their language there; the choices are kept on the phone."
+  "viewer": "Captions can be turned off in the player and in Settings > Videos. Caption language, in More while watching and in Settings > Videos: Automatic, the video's own words, or any of the 122 languages of the shared list (searchable; the languages the video has come first, marked In this video). A language the video has no captions in yet shows the video's own words and says so, until Language Bridge or the creator adds it. The choices are kept on the phone."
  },
  "visibility": {
   "options": [

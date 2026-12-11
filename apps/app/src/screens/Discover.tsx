@@ -14,7 +14,7 @@ import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Ba
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
-import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
+import { CaptionEditor, CaptionLanguageChoice, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import type { Gift } from '@yuhshi/registers/gifts';
@@ -1048,6 +1048,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
             <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
           </View>
+          {/* Caption language while watching (owner, 2026-12-11): any of the 122, the ones this video has first. */}
+          {captionMode !== 'none' && prefs.captions ? <CaptionLanguageChoice captions={item.captions} testID="video-caption-language" /> : null}
           <RowGroup testID="video-more-keep">
             <DownloadButton item={item} who={who} />
             {item.link ? (
@@ -2452,7 +2454,7 @@ export function VideoSettings() {
         <Padded>
           <View style={{ paddingVertical: space.md }}>
             <Check flush label={w.t('captions.show')} hint={w.t('captions.showHint')} checked={prefs.captions} onChange={(captions) => setPrefs({ captions })} testID="captions-on" />
-            {prefs.captions ? <Check flush label={w.t('captions.original')} hint={w.t('captions.originalHint')} checked={prefs.originalCaptions} onChange={(originalCaptions) => setPrefs({ originalCaptions })} testID="captions-original" /> : null}
+            {prefs.captions ? <CaptionLanguageChoice testID="captions-language" /> : null}
           </View>
         </Padded>
       </Section>

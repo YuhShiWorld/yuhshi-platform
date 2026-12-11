@@ -593,6 +593,8 @@ STATES = [
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
     ('discover-hashtags', '/discover', True, 'video-hashtags'),
+    ('discover-caption-language', '/discover', True, 'video-caption-language'),
+    ('discover-caption-language-open', '/discover', True, 'video-caption-language-open'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
     ('discover-mine-caption-keys', '/discover/mine', True, 'mine-caption-keys'),
     ('discover-mine-words', '/discover/mine', True, 'mine-words'),
@@ -1249,6 +1251,15 @@ def run():
                 if setup == 'video-captions':
                     page.get_by_test_id('video-captions').wait_for()
                     page.wait_for_timeout(300)
+                if setup in ('video-caption-language', 'video-caption-language-open'):
+                    # Caption language while watching (owner, 2026-12-11): every language, the video's own first.
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('sheet-more').wait_for()
+                    page.get_by_test_id('video-caption-language-menu').scroll_into_view_if_needed()
+                    if setup == 'video-caption-language-open':
+                        open_menu(page, 'video-caption-language')
+                        page.get_by_test_id('video-caption-language-search').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'video-hashtags':
                     page.get_by_test_id('video-hashtags').click()
                     page.get_by_test_id('video-hashtags-more').wait_for(state='detached')

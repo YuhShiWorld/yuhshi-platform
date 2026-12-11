@@ -1,7 +1,8 @@
 /**
  * Captions (registers/video.v1.json captions). The creator writes each line while watching their own video: play or
  * move to a moment, write the words, add the line, and a second language for each line if they like. Viewers see one
- * language, at most two lines (owner, 2026-12-11): their own when the video has it, otherwise the video's. Every control is
+ * language, at most two lines (owner, 2026-12-11): the one they choose (any of the 122, or their own by default) when the
+ * video has it, otherwise the video's. Every control is
  * a labelled button or field, so it works by touch, keyboard and screen reader, at 200% text and right to left.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ import { captionRows, captionTrackFor, cleanCaptions, cueAt, readingSeconds, vid
 import { captionColors, maxFontScale, parts, radius, space, touchTarget, typography, type TypographyToken } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Icon, Text, TextField, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { languageLabel, languageOptions } from '../lists';
 import { AppSheet } from '../components/AppSheet';
 import { usePlayerState } from './watch-tools';
 import { LANGUAGE_CODES } from './Yuhshi';
@@ -385,10 +387,52 @@ export function CaptionView({ cue, time, testID }: { cue: Cue | null; time: numb
 export function CaptionLines({ captions, time, testID = 'video-captions' }: { captions: Captions | null | undefined; time: number; testID?: string }) {
   const { w, prefs } = useApp();
   if (!prefs.captions || !captions) return null;
-  const track = captionTrackFor(captions, w.lang, prefs.originalCaptions);
+  const track = captionTrackFor(captions, prefs.captionLanguage ?? w.lang, prefs.originalCaptions);
   const cue = cueAt(track, time);
   if (!cue) return <View style={{ minHeight: 0 }} testID={`${testID}-quiet`} />;
   return <CaptionView cue={cue} time={time} testID={testID} />;
+}
+
+/** Same language, ignoring the region or script ("pt-BR" is Portuguese). */
+const sameLanguage = (a: string, b: string) => a.split('-')[0] === b.split('-')[0];
+
+/**
+ * Caption language (owner, 2026-12-11: "Should have the option to change to any of the 122 languages still to be build"):
+ * Automatic (the app's language), the video's own words, or any language of the shared list, searchable. In the player
+ * the languages this video has come first, marked; one it has no captions in yet shows its own words, and says so.
+ * The same choice in More while watching and in Settings › Videos; it is kept on the phone.
+ */
+export function CaptionLanguageChoice({ captions = null, testID }: { captions?: Captions | null; testID: string }) {
+  const { w, prefs, setPrefs } = useApp();
+  const has = (captions?.tracks ?? []).map((t) => t.lang);
+  const inVideo = (code: string) => has.some((l) => sameLanguage(l, code));
+  const all = languageOptions(w.lang).map((o) => (inVideo(o.value) ? { ...o, hint: w.t('captions.language.inVideo') } : o));
+  const value = prefs.originalCaptions ? 'original' : (prefs.captionLanguage ?? 'auto');
+  const picked = value !== 'auto' && value !== 'original' ? value : null;
+  return (
+    <View style={{ gap: space.xs }}>
+      <Choice
+        label={w.t('captions.language')}
+        value={value}
+        onChange={(v) => setPrefs(v === 'original' ? { originalCaptions: true } : { originalCaptions: false, captionLanguage: v === 'auto' ? null : v })}
+        options={[
+          { value: 'auto', label: w.t('common.automatic'), hint: w.t('captions.language.autoHint') },
+          { value: 'original', label: w.t('captions.language.original') },
+          ...all.filter((o) => inVideo(o.value)),
+          ...all.filter((o) => !inVideo(o.value)),
+        ]}
+        layout="menu"
+        search={{ label: w.t('language.search'), empty: (query) => w.t('language.noResults', { query }) }}
+        flush
+        testID={testID}
+      />
+      {captions && picked && !inVideo(picked) ? (
+        <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID={`${testID}-not-yet`}>
+          {w.t('captions.language.notYet', { language: languageLabel(picked, w.lang) })}
+        </Text>
+      ) : null}
+    </View>
+  );
 }
 
 /** Watches the person's own chosen file in the editor: an object address on the web, the picked file on phones. */
