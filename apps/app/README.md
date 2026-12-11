@@ -445,6 +445,10 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 
 Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply, discover-mention, discover-comment-edit, discover-comment-undo, discover-comment-typing, discover-comment-time, note-thread) at every width, light and dark, Arabic, 200% text; tests in `packages/ui/test/composer.test.tsx`, `packages/ui/test/keyboard.test.tsx`, `packages/i18n/test/words.test.ts`, `test/comments.test.ts` and `apps/api/test/edits.test.ts`.
 
+### YuhShi turns use the same bar (owner, 2026-12-11, rule 24)
+
+Writing a turn now uses the docked `Composer`: "Your turn as Ama" in the empty box, Attach and Cards as icons at its start, what was added as chips above the box, and Send at its end, dimmed until there are words, a photo, a voice note, a video or a card (so no empty turn can go). Nothing about who sees a turn, Undo send, fixing a turn or removing one changed. Checked in `checks/l20.py` (yuhshi-turn, turn-attach, turn-cards, turn-card-chosen, turn-video).
+
 ## Safety risk assessment (S1): private reactions on comments (owner, 2026-12-11, `registers/video.v1.json` comments.reactions)
 
 - **What changed:** a React action under someone else's comment opens a drop-down: the video's five quick picks in a row, More reactions for the rest in their groups, and the line "Only Kofi sees reactions to this comment, never who, and never as a public number." Choosing one shows it on the React button (your own only); choosing it again takes it back. On your own comment you see "6 reactions" with the three kinds given most, once there are 5 or more. No dislike, no public number, no list of who reacted.

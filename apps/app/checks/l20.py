@@ -1550,7 +1550,8 @@ def run():
                     page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
                 if setup == 'turn-empty':
-                    page.get_by_test_id('turn-send-xch_2').click()
+                    # The docked bar (rule 24): with nothing written or added, Send stays dimmed, so no empty turn can go.
+                    page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(200)
                 if setup == 'jump-dark':
                     page.keyboard.press('Control+k')

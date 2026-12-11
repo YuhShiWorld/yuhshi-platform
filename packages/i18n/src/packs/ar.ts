@@ -1770,6 +1770,7 @@ export const ar: Pack = {
   "comments.count.other": "{count} تعليق",
   "comments.timeSpoken": "{time}، {exact}",
   "comments.react": "تفاعل",
+  "turns.writeAs": "دورك باسم {name}",
   "comments.reactTo": "تفاعل مع تعليق {name}",
   "comments.reacted": "تفاعلك مع تعليق {name}: {kind}. اختره مرة أخرى لإلغائه.",
   "comments.reactPrivate": "لا يرى التفاعلات مع هذا التعليق إلا {name}، ولا يعرف من تفاعل، ولا تظهر رقمًا للعامة.",

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countryPack, exchanges, type ExchangeLength } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, IconButton, Row, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -469,9 +469,10 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 }
 
 /**
- * Writing a turn (owner 2026-12-03): the words, then one row with Attach, Cards and Send, so Send is always in view.
- * Photo, voice note and video are in the Attach sheet; the 12 cards in the Cards sheet. What was added shows as a
- * chip with a way to take it off.
+ * Writing a turn (owner 2026-12-03; the docked bar, owner 2026-12-11, rule 24): the same `Composer` as comments, with
+ * "Your turn as Ama" in the empty box, Attach and Cards at its start and Send at its end, so Send is always in view and
+ * the bar keeps itself above the keyboard. Photo, voice note and video are in the Attach sheet; the 12 cards in the
+ * Cards sheet. What was added shows as a chip with a way to take it off.
  */
 function TurnComposer(p: {
   x: ExchangeView;
@@ -501,11 +502,7 @@ function TurnComposer(p: {
   const voiceStart: StartRef = useRef(null);
   const videoStart: StartRef = useRef(null);
   const offline = snap.connection === 'offline';
-  // Send stays on the same line as Attach and Cards: where the labels would push it to a second line
-  // (small phones, large text), Attach and Cards become icons that still say what they do.
-  const { fontScale } = useWindowDimensions();
-  const [rowWidth, setRowWidth] = useState(0);
-  const iconsOnly = rowWidth > 0 && rowWidth < 300 * Math.min(Math.max(fontScale, 1), 2);
+  const me = snap.me?.displayName ?? snap.me?.username ?? null;
   // Close the sheet first, then start: the photo and video editors open over the whole app.
   const begin = (r: StartRef) => {
     setSheet(null);
@@ -520,36 +517,41 @@ function TurnComposer(p: {
   return (
     <View style={{ gap: space.md }} testID={`composer-${x.id}`}>
       <Text variant="body.primary">{p.next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
-      <TextField label={w.t('yuhshi.words')} hint={w.t('yuhshi.wordsHintShort', { n: exchanges.turns.textMaxChars })} error={p.problem ?? undefined} value={p.words} onChangeText={p.setWords} multiline maxLength={exchanges.turns.textMaxChars} testID={`turn-words-${x.id}`} />
       {/* The media tools run here without buttons of their own: their notes and the voice note's Stop show in the turn. */}
       <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} start={photoStart} />
       <VoiceButton exchangeId={x.id} onAdded={p.setVoice} start={voiceStart} />
       <VideoButton exchangeId={x.id} onAdded={(v) => p.setVideo(v.id)} start={videoStart} />
-      {chips.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID={`turn-chips-${x.id}`}>
-          {chips.map((c) => (
-            <Button key={c.key} size="sm" variant="secondary" icon="close" label={c.label} accessibilityLabel={w.t('turn.chip.remove', { item: c.label })} onPress={c.clear} testID={`chip-${c.key}-${x.id}`} />
-          ))}
-        </View>
-      ) : null}
       {p.video ? <Check flush label={w.t('turn.markSigned')} checked={p.signed} onChange={p.setSigned} testID={`signed-new-${x.id}`} /> : null}
       {p.photo || p.video ? <Check flush label={w.t(p.video && !p.photo ? 'save.letThemVideo' : 'save.letThem', { name: p.who })} checked={p.saveOk} onChange={p.setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
-        {iconsOnly ? (
+      <Composer
+        label={me ? w.t('turns.writeAs', { name: me }) : w.t('yuhshi.words')}
+        hint={w.t('yuhshi.wordsHintShort', { n: exchanges.turns.textMaxChars })}
+        value={p.words}
+        onChangeText={p.setWords}
+        onSend={p.onSend}
+        sendLabel={w.t('yuhshi.send')}
+        maxLength={exchanges.turns.textMaxChars}
+        // A turn can be a photo, a voice note, a video or a card with no words.
+        canSend={!!(p.words.trim() || p.card || p.photo || p.voice || p.video)}
+        note={p.problem}
+        tools={
           <>
             <IconButton icon="add" accessibilityLabel={w.t('turn.attach')} disabled={offline} onPress={() => setSheet('attach')} testID={`attach-${x.id}`} />
             <IconButton icon="text" accessibilityLabel={w.t('turn.cardsButton')} onPress={() => setSheet('cards')} testID={`cards-${x.id}`} />
           </>
-        ) : (
-          <>
-            <Button size="sm" variant="secondary" icon="add" label={w.t('turn.attach')} disabled={offline} onPress={() => setSheet('attach')} testID={`attach-${x.id}`} />
-            <Button size="sm" variant="secondary" icon="text" label={w.t('turn.cardsButton')} onPress={() => setSheet('cards')} testID={`cards-${x.id}`} />
-          </>
-        )}
-        <View style={{ flexGrow: 1, alignItems: 'flex-end' }}>
-          <Button label={w.t('yuhshi.send')} onPress={p.onSend} testID={`turn-send-${x.id}`} />
-        </View>
-      </View>
+        }
+        attached={
+          chips.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID={`turn-chips-${x.id}`}>
+              {chips.map((c) => (
+                <Button key={c.key} size="sm" variant="secondary" icon="close" label={c.label} accessibilityLabel={w.t('turn.chip.remove', { item: c.label })} onPress={c.clear} testID={`chip-${c.key}-${x.id}`} />
+              ))}
+            </View>
+          ) : null
+        }
+        testID={`turn-words-${x.id}`}
+        sendTestID={`turn-send-${x.id}`}
+      />
       <AppSheet open={sheet === 'attach'} title={w.t('turn.attachTitle')} onClose={() => setSheet(null)} testID={`attach-sheet-${x.id}`}>
         <Text variant="meta.footnote" tone="secondary">{w.t('turn.attachHint')}</Text>
         <Row icon="photo" title={w.t('turn.addPhoto')} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />

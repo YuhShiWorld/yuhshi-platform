@@ -1694,6 +1694,7 @@ export const en = {
   "comments.count.other": "{count} comments",
   "comments.timeSpoken": "{time}, {exact}",
   "comments.react": "React",
+  "turns.writeAs": "Your turn as {name}",
   "comments.reactTo": "React to {name}’s comment",
   "comments.reacted": "Your reaction to {name}’s comment: {kind}. Choose it again to take it back.",
   "comments.reactPrivate": "Only {name} sees reactions to this comment, never who, and never as a public number.",
