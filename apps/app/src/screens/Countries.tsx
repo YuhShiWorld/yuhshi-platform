@@ -8,11 +8,11 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { countriesAlphabetical } from '@yuhshi/geo';
-import { findMatches } from '@yuhshi/registers/find';
 import { Flag, Row, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Padded, Section } from '../components/Chrome';
 import { requestWatch } from '../viewer-bus';
+import { findMatches } from '@yuhshi/registers/find';
 import type { Navigate } from './Shell';
 
 /** The countries matching a search (rule "search"): "d" finds the countries whose name starts with D, and only those. */
