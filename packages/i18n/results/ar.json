@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 1907,
+ "words": 1905,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 1907
+   "failures": 1905
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 1907
+   "failures": 1905
   },
   {
    "id": 8,
@@ -72,10 +72,6 @@
   "7 common.close: no record of two passes for this text",
   "6 sheet.handle: no back-translation record for this text",
   "7 sheet.handle: no record of two passes for this text",
-  "6 sheet.expand: no back-translation record for this text",
-  "7 sheet.expand: no record of two passes for this text",
-  "6 sheet.shrink: no back-translation record for this text",
-  "7 sheet.shrink: no record of two passes for this text",
   "6 common.cancel: no back-translation record for this text",
   "7 common.cancel: no record of two passes for this text",
   "6 common.continue: no back-translation record for this text",
