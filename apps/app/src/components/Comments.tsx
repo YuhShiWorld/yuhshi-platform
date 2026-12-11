@@ -237,7 +237,9 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
   const when = w.when(item.at);
   const mineKind = c.reactionOf(item);
   return (
-    <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID={`comment-${item.id}`}>
+    // The React drop-down sits under the whole comment, not in the column beside the picture, so it has room on narrow screens and at large text.
+    <View style={{ gap: space.xs }} testID={`comment-${item.id}`}>
+    <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
       <Avatar name={name} size={isReply ? C.replyAvatar : C.avatar} />
       <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.xs }}>
@@ -284,7 +286,6 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
             <Button
               size="sm"
               variant="ghost"
-              icon={mineKind ? REACTION_ICONS[mineKind] : 'rail-react'}
               label={mineKind ? w.t(`video.reaction.${mineKind}` as WordKey) : w.t('comments.react')}
               accessibilityLabel={mineKind ? w.t('comments.reacted', { name, kind: w.t(`video.reaction.${mineKind}` as WordKey) }) : w.t('comments.reactTo', { name })}
               selected={!!mineKind || c.reacting === item.id}
@@ -300,8 +301,9 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
           ) : null}
           {c.owner || item.mine ? <Button size="sm" variant="ghost" label={w.t('video.removeComment')} onPress={() => c.remove(item.id)} testID={`remove-${item.id}`} /> : null}
         </View>
-        {c.reacting === item.id && item.status === 'shown' && !item.mine ? <ReactPanel name={name} chosen={mineKind} onPick={(k) => c.react(item, k)} testID={`react-panel-${item.id}`} /> : null}
       </View>
+    </View>
+    {c.reacting === item.id && item.status === 'shown' && !item.mine ? <ReactPanel name={name} chosen={mineKind} onPick={(k) => c.react(item, k)} testID={`react-panel-${item.id}`} /> : null}
     </View>
   );
 }
@@ -335,7 +337,7 @@ function ReactPanel({ name, chosen, onPick, testID }: { name: string; chosen: st
             </View>
           ))
         : null}
-      <Button size="sm" variant="ghost" icon={more ? 'collapse' : 'expand'} label={w.t(more ? 'video.fewerReactions' : 'video.moreReactions')} selected={more} onPress={() => setMore((m) => !m)} testID={`${testID}-more`} />
+      <Button size="sm" variant="ghost" label={w.t(more ? 'video.fewerReactions' : 'video.moreReactions')} selected={more} onPress={() => setMore((m) => !m)} testID={`${testID}-more`} />
       <Text variant="meta.footnote" tone="secondary">{w.t('comments.reactPrivate', { name })}</Text>
     </View>
   );
@@ -346,7 +348,7 @@ function Totals({ totals, testID }: { totals: { total: number; kinds: Record<str
   const { w } = useApp();
   const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }} testID={testID}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xxs }} testID={testID}>
       {topKinds(totals).map((k) => <Icon key={k} name={REACTION_ICONS[k] ?? 'rail-react'} size={C.reactionIcon} color={colors.text.secondary} />)}
       <Text variant="meta.footnote" tone="secondary">{w.tn('video.reactionsTotal', totals.total)}</Text>
     </View>
