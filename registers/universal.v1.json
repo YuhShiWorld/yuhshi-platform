@@ -152,7 +152,7 @@
   },
   {
    "id": "reactions",
-   "rule": "Reactions say how a video landed, privately: 18 in four groups (Feeling, Learning, Culture, For the creator), the five quick picks first and More reactions for the rest; every one has its own icon in equal rows; only the creator sees totals, from 5, never who; never hearts, likes, crowns or trophies. Owner, 2026-12-09. Register: registers/video.v1.json reactions. Test: packages/registers/test/links.test.ts."
+   "rule": "Reactions say how a video landed, privately: 18 in four groups (Feeling, Learning, Culture, For the creator), the five quick picks first and More reactions for the rest; every one has its own icon in equal rows; only the creator sees totals, from 5, never who; the 18 reactions are never hearts, likes, crowns or trophies. The button that opens them is YuhLike, drawn as the owner's curled heart, and YuhGifts carries a small heart; neither ever shows a public count. Owner, 2026-12-09; YuhLike heart, owner, 2026-12-11. Register: registers/video.v1.json reactions. Test: packages/registers/test/links.test.ts."
   },
   {
    "id": "now",
