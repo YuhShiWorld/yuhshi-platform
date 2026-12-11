@@ -200,14 +200,23 @@ export type PromptCue = {
  * video (just above the name and captions with `above`), fading in and out over the one prompt timing
  * (`parts.prompt`, the same as the reaction seal). It reads the full sentence to screen readers.
  */
+/** The notice last drawn and when its time is up, shared by every place a notice can be drawn. */
+const promptSeen = { key: 0, until: 0 };
+
 export function PlayPrompt({ cue, above = false, shift = 0 }: { cue: PromptCue | null; above?: boolean; shift?: number }) {
   const S = parts.prompt;
   const reduced = useReducedMotion();
   const [shown, setShown] = useState<PromptCue | null>(null);
   const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    // Drawn again (the details shown or hidden) after its time is up: it is not shown a second time.
-    if (!cue || Date.now() - cue.key > S.inMs + S.holdMs) return;
+    if (!cue) return;
+    // Drawn again (the details shown or hidden) after its time is up: it is not shown a second time. The time counts
+    // from when it was first drawn, not from when it was asked for, so a slow screen still shows it.
+    if (cue.key === promptSeen.key && Date.now() > promptSeen.until) return;
+    if (cue.key !== promptSeen.key) {
+      promptSeen.key = cue.key;
+      promptSeen.until = Date.now() + (reduced ? S.reducedMs : S.inMs + S.holdMs);
+    }
     setShown(cue);
     announcePlayback(cue.said ?? cue.text);
     fade.stopAnimation();

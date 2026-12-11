@@ -1373,7 +1373,14 @@ def run():
                     page.get_by_test_id('watch-vid_V2').wait_for()
                     page.wait_for_timeout(700)
                     page.get_by_test_id('watch-vid_V2').get_by_test_id('video-share').click()
-                    page.get_by_test_id('play-prompt').first.wait_for()
+                    try:
+                        page.get_by_test_id('play-prompt').first.wait_for(timeout=8000)
+                    except Exception:
+                        # Say what happened: whether the notice was read out, and what the page shows instead.
+                        said = page.evaluate("() => document.getElementById('yh-announce')?.textContent ?? null")
+                        ids = page.evaluate("() => [...document.querySelectorAll('[data-testid]')].map(e => e.dataset.testid).filter(t => /prompt|sheet|share|flash/.test(t))")
+                        print('L20 video-prompt: announced', repr(said), 'test ids', ids)
+                        raise
                     page.wait_for_timeout(250)
                 if setup == 'video-circle-volume':
                     page.get_by_test_id('video-more').click()
