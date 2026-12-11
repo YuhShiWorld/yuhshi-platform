@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { View } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
-import { KeyboardGroup, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+import { Button, KeyboardGroup, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
 const root = join(process.cwd(), '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -217,7 +217,7 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     // Owner, 2026-12-11: "the suggestions pushed up as well and not hidden below the text field".
     rects.results = { top: 0, height: 300 };
     rects.query = { top: 100, height: 48 };
-    rects['query-group'] = { top: 100, height: 800 };
+    rects['query-group'] = { top: 76, height: 824 };
     render(
       <ThemeProvider preference="light">
         <KeyboardScroll testID="results">
@@ -230,23 +230,59 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
       </ThemeProvider>,
     );
     act(() => void fireEvent.focus(screen.getByTestId('query')));
-    await waitFor(() => expect(screen.getByTestId('results').scrollTop).toBe(100 - G));
+    // The group's top (with the label "Search languages") goes to the top, not the box under the label.
+    await waitFor(() => expect(screen.getByTestId('results').scrollTop).toBe(76 - G));
   });
 
-  it('a search field outside any scrolling area goes to the top of the page, its suggestions under it', () => {
+  it('a search field outside any scrolling area takes its group (label included) to the top of the page, its suggestions under it', () => {
     rects.top = { top: 0, height: 48 };
     const into = vi.fn();
     render(
       <ThemeProvider preference="light">
-        <KeyboardGroup>
+        <KeyboardGroup testID="top-group">
           <TextField label="Search" testID="top" />
         </KeyboardGroup>
       </ThemeProvider>,
     );
-    const field = screen.getByTestId('top') as HTMLElement & { scrollIntoView: (o: unknown) => void };
-    field.scrollIntoView = into;
-    act(() => void fireEvent.focus(field));
+    (screen.getByTestId('top-group') as HTMLElement & { scrollIntoView: (o: unknown) => void }).scrollIntoView = into;
+    act(() => void fireEvent.focus(screen.getByTestId('top')));
     return waitFor(() => expect(into).toHaveBeenCalledWith({ block: 'start' }));
+  });
+
+  it('the button right after a field comes up above the keyboard with it, and a button further down does not', async () => {
+    // Owner, 2026-12-11: "the action button that is needed right after should show up same time with the input or tect field".
+    rects.form = { top: 0, height: 400 };
+    rects.topic = { top: 280, height: 48 };
+    rects.add = { top: 380, height: 48 };
+    rects.far = { top: 900, height: 48 };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardScroll testID="form">
+          <View style={{ height: 280 }} />
+          <TextField label="Your YuhTopic" testID="topic" />
+          <Button label="Add this YuhTopic" onPress={() => undefined} testID="add" />
+          <View style={{ height: 470 }} />
+          <Button label="Find someone" onPress={() => undefined} testID="far" />
+        </KeyboardScroll>
+      </ThemeProvider>,
+    );
+    act(() => void fireEvent.focus(screen.getByTestId('topic')));
+    await waitFor(() => expect(screen.getByTestId('form').scrollTop).toBe(428 + G - 400));
+  });
+
+  it('outside any scrolling area the page brings the button right after the field into view too, then the field', async () => {
+    rects.pfield = { top: 500, height: 48 };
+    rects.pbutton = { top: 580, height: 48 };
+    render(
+      <ThemeProvider preference="light">
+        <TextField label="Your name" testID="pfield" />
+        <Button label="Continue" onPress={() => undefined} testID="pbutton" />
+      </ThemeProvider>,
+    );
+    const order: string[] = [];
+    for (const id of ['pfield', 'pbutton']) (screen.getByTestId(id) as HTMLElement & { scrollIntoView: () => void }).scrollIntoView = () => void order.push(id);
+    act(() => void fireEvent.focus(screen.getByTestId('pfield')));
+    await waitFor(() => expect(order).toEqual(['pfield', 'pbutton', 'pfield']));
   });
 
   it('a field outside any scrolling area is left to the page itself', () => {
@@ -307,6 +343,10 @@ describe('rule "keyboard" across the ecosystem', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/Composer.tsx', 'packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/TextField.tsx']);
     for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group\)[\s\S]*reveal\.blur\(box\)/);
+  });
+
+  it('every button can come up with the field just above it', () => {
+    expect(read('packages/ui/src/components/Button.tsx')).toMatch(/useKeyboardAction[\s\S]*<Pressable\s+ref=\{keep\}/);
   });
 
   it('every search field sits in a KeyboardGroup with its suggestions or results', () => {
