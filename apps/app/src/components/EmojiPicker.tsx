@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { parts, space } from '@yuhshi/tokens';
-import { KeyboardGroup, KeyboardScroll, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { KeyboardGroup, KeyboardScroll, Skeleton, Text, TextField, useKeyboardTop, useTheme } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { loadEmojiWords } from '@yuhshi/i18n/emoji-words';
 import { useApp } from '../context';
@@ -39,7 +39,11 @@ export function addRecent(list: readonly string[] | undefined, e: string, max = 
   return [e, ...(list ?? []).filter((x) => x !== e)].slice(0, max);
 }
 
-export function EmojiPicker({ onPick, testID }: { onPick: (e: string) => void; testID?: string }) {
+/**
+ * `fill`: the picker fills a panel in the keyboard's place (the writing bar), its grid taking what the search and tabs
+ * leave; while the search has the keyboard up, the grid keeps two rows so the box, the search and the matches all fit.
+ */
+export function EmojiPicker({ onPick, testID, fill }: { onPick: (e: string) => void; testID?: string; fill?: boolean }) {
   const { w, prefs, setPrefs } = useApp();
   const { colors } = useTheme();
   const [data, setData] = useState<Emoji | null>(loaded);
@@ -47,6 +51,7 @@ export function EmojiPicker({ onPick, testID }: { onPick: (e: string) => void; t
   const [group, setGroup] = useState<string>(recent.length ? 'recent' : 'smileys');
   const [query, setQuery] = useState('');
   const tone = (prefs.emojiTone ?? 0) as Tone;
+  const keyboardUp = useKeyboardTop() !== null;
   const [local, setLocal] = useState<Readonly<Record<string, string>> | null>(null);
 
   useEffect(() => {
@@ -84,12 +89,12 @@ export function EmojiPicker({ onPick, testID }: { onPick: (e: string) => void; t
   const groupName = (id: string) => w.t(`emoji.group.${id}` as WordKey);
 
   return (
-    <View style={{ gap: space.xs }} accessibilityLabel={w.t('comments.emoji')} testID={testID}>
+    <View style={{ gap: space.xs, ...(fill ? { flex: 1, minHeight: 0 } : null) }} accessibilityLabel={w.t('comments.emoji')} testID={testID}>
       {!data ? (
         <Skeleton shape="list" />
       ) : (
         // The search box and its matches stay above the keyboard together (rule "keyboard").
-        <KeyboardGroup style={{ gap: space.xs }}>
+        <KeyboardGroup style={{ gap: space.xs, ...(fill ? { flex: 1, minHeight: 0 } : null) }}>
           <TextField label={w.t('emoji.search')} value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" returnKeyType="search" testID={`${testID}-search`} />
           {query.trim() ? null : (
             <ScrollView
@@ -137,7 +142,10 @@ export function EmojiPicker({ onPick, testID }: { onPick: (e: string) => void; t
           <Text variant="meta.footnote" tone="secondary" accessibilityRole="header">
             {query.trim() ? w.t('emoji.results', { query: query.trim() }) : groupName(group)}
           </Text>
-          <KeyboardScroll style={{ maxHeight: cell * ROWS + space.xxs * (ROWS - 1) }} testID={`${testID}-grid`}>
+          <KeyboardScroll
+            style={fill && !keyboardUp ? { flex: 1, minHeight: cell } : { maxHeight: cell * (fill ? 2 : ROWS) + space.xxs * ((fill ? 2 : ROWS) - 1) }}
+            testID={`${testID}-grid`}
+          >
             {shown.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xxs }}>
                 {shown.map((e) => (

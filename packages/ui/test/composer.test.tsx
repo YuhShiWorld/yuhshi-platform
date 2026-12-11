@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { Composer, composerLabel, handlesIn, mentionSpans, ThemeProvider, type ComposerHandle } from '../src';
+import { Composer, composerLabel, composerPanelHeight, handlesIn, mentionSpans, ThemeProvider, type ComposerHandle } from '../src';
+import { parts } from '@yuhshi/tokens';
 
 afterEach(cleanup);
 const wrap = (ui: React.ReactNode) => render(<ThemeProvider preference="light">{ui}</ThemeProvider>);
@@ -43,5 +44,46 @@ describe('Composer: the docked writing bar (owner, 2026-12-11)', () => {
     wrap(<Composer ref={ref} label="Comment as Ama" value="" onChangeText={() => {}} onSend={() => {}} sendLabel="Send" testID="box" />);
     ref.current?.focus();
     expect(document.activeElement).toBe(screen.getByTestId('box'));
+  });
+
+  it('opens a panel in the keyboard\'s place under the tools and Send, and every way back to typing closes it', () => {
+    const onClose = vi.fn();
+    const bar = (panel: boolean) => (
+      <ThemeProvider preference="light">
+        <Composer label="Comment as Ama" value="" onChangeText={() => {}} onSend={() => {}} sendLabel="Send" tools={<span data-testid="tools" />} panel={panel ? <span data-testid="emoji" /> : null} onPanelClose={onClose} panelCloseLabel="Back to typing" testID="box" />
+      </ThemeProvider>
+    );
+    const { rerender } = render(bar(true));
+    // The panel comes after the tools and Send, so they never move when it opens.
+    const order = [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid'));
+    expect(order.indexOf('emoji')).toBeGreaterThan(order.indexOf('tools'));
+    expect(order.indexOf('box-panel')).toBeGreaterThan(order.indexOf('tools'));
+    // Its close button (a grip on touch screens, a button on computers).
+    fireEvent.click(screen.getByRole('button', { name: 'Back to typing' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // Esc on a keyboard closes the panel only: the sheet round the bar never hears it.
+    const sheet = vi.fn();
+    document.addEventListener('keyup', sheet);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyUp(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(sheet).not.toHaveBeenCalled();
+    document.removeEventListener('keyup', sheet);
+    // A tap in the box to type.
+    fireEvent.focus(screen.getByTestId('box'));
+    expect(onClose).toHaveBeenCalledTimes(3);
+    rerender(bar(false));
+    expect(screen.queryByTestId('box-panel')).toBeNull();
+    fireEvent.keyUp(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('sizes a panel like the keyboard on touch screens, fixed on computers, and to its content while typing in it', () => {
+    const C = parts.composer;
+    expect(composerPanelHeight({ touch: true, keyboardUp: false, keyboard: 300, screen: 800 })).toBe(300);
+    expect(composerPanelHeight({ touch: true, keyboardUp: false, keyboard: 120, screen: 800 })).toBe(C.panelMin);
+    expect(composerPanelHeight({ touch: true, keyboardUp: false, keyboard: 700, screen: 800 })).toBe(800 * C.panelMaxShare);
+    expect(composerPanelHeight({ touch: false, keyboardUp: false, keyboard: 0, screen: 900 })).toBe(C.panelDesk);
+    expect(composerPanelHeight({ touch: true, keyboardUp: true, keyboard: 300, screen: 800 })).toBeUndefined();
   });
 });

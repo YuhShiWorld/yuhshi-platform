@@ -18,7 +18,7 @@ import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { edits } from '@yuhshi/registers/edits';
 import { control, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Composer, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
+import { Avatar, Button, Composer, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useInputKind, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -383,9 +383,11 @@ export function CommentBar({ c }: { c: CommentsState }) {
   const { w, snap } = useApp();
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   const replyName = c.replying ? (c.replying.person?.displayName ?? c.replying.person?.username ?? w.t('video.someone')) : null;
-  // The camera, Add (photo, video, voice note, sticker) and emoji sit in the bar; their panels open above the box, on the
-  // keyboard, never in a second sheet (owner, 2026-12-11).
+  // The camera, Add (photo, video, voice note, sticker) and emoji sit in the bar. Their panels open under the tools and
+  // Send, in the keyboard's place (owner, 2026-12-11: a way "to revert back to text", "well organised"): on touch
+  // screens the tool whose panel is open turns into a keyboard that brings typing back; a swipe down closes it too.
   const [panel, setPanel] = useState<'add' | 'stickers' | 'emoji' | null>(null);
+  const touch = !useInputKind().buttons;
   const photoStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
   const voiceStart: StartRef = useRef(null);
@@ -398,7 +400,14 @@ export function CommentBar({ c }: { c: CommentsState }) {
     setPanel(null);
     setTimeout(() => r.current?.(), 0);
   };
-  const toggle = (p: 'add' | 'stickers' | 'emoji') => setPanel((x) => (x === p ? null : p));
+  const closePanel = useCallback(() => setPanel(null), []);
+  const typeAgain = () => {
+    setPanel(null);
+    c.bar.current?.focus();
+  };
+  const toggle = (p: 'add' | 'stickers' | 'emoji', open: boolean) => (open ? (touch ? typeAgain() : setPanel(null)) : setPanel(p));
+  const addOpen = panel === 'add' || panel === 'stickers';
+  const emojiOpen = panel === 'emoji';
   const chip = c.attachment ? pendingLabel(w, c.attachment) : null;
   return (
     <Composer
@@ -420,8 +429,20 @@ export function CommentBar({ c }: { c: CommentsState }) {
       tools={
         <>
           <IconButton icon="camera" accessibilityLabel={w.t('comments.camera')} disabled={offline} onPress={() => begin(cameraStart)} testID={`comment-camera-${id}`} />
-          <IconButton icon="add" accessibilityLabel={w.t('comments.attach')} selected={panel === 'add'} onPress={() => toggle('add')} testID={`comment-attach-${id}`} />
-          <IconButton icon="emoji" accessibilityLabel={w.t('comments.emoji')} selected={panel === 'emoji'} onPress={() => toggle('emoji')} testID={`comment-emoji-${id}`} />
+          <IconButton
+            icon={addOpen && touch ? 'keyboard' : 'add'}
+            accessibilityLabel={addOpen && touch ? w.t('composer.backToTyping') : w.t('comments.attach')}
+            selected={addOpen && !touch}
+            onPress={() => toggle('add', addOpen)}
+            testID={`comment-attach-${id}`}
+          />
+          <IconButton
+            icon={emojiOpen && touch ? 'keyboard' : 'emoji'}
+            accessibilityLabel={emojiOpen && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')}
+            selected={emojiOpen && !touch}
+            onPress={() => toggle('emoji', emojiOpen)}
+            testID={`comment-emoji-${id}`}
+          />
         </>
       }
       attached={
@@ -435,30 +456,35 @@ export function CommentBar({ c }: { c: CommentsState }) {
               <Button size="sm" variant="secondary" icon="close" label={chip} accessibilityLabel={w.t('turn.chip.remove', { item: chip })} onPress={() => c.setAttachment(null)} testID={`comment-chip-${id}`} />
             </View>
           ) : null}
-          {panel === 'add' ? (
-            <View style={{ gap: space.sm }} testID={`comment-add-${id}`}>
-              <Text variant="meta.footnote" tone="secondary">{w.t('comments.attachHint')}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                <Button size="sm" variant="secondary" icon="photo" label={w.t('comments.photo')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-add-photo-${id}`} />
-                <Button size="sm" variant="secondary" icon="video" label={w.t('comments.video')} disabled={offline} onPress={() => begin(videoStart)} testID={`comment-add-video-${id}`} />
-                <Button size="sm" variant="secondary" icon="audio" label={w.t('comments.voice')} disabled={offline} onPress={() => begin(voiceStart)} testID={`comment-add-voice-${id}`} />
-                <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('stickers')} testID={`comment-add-sticker-${id}`} />
-              </View>
-            </View>
-          ) : null}
-          {panel === 'stickers' ? (
-            <StickerPicker
-              chosen={c.attachment?.kind === 'sticker' ? c.attachment.id : null}
-              onPick={(k) => {
-                c.setAttachment({ kind: 'sticker', id: k });
-                setPanel(null);
-              }}
-              testID={`comment-stickers-${id}`}
-            />
-          ) : null}
-          {panel === 'emoji' ? <EmojiPicker onPick={(e) => c.setWords((x) => x + e)} testID={`comment-emojis-${id}`} /> : null}
         </>
       }
+      panel={
+        panel === 'add' ? (
+          <View style={{ gap: space.sm }} testID={`comment-add-${id}`}>
+            <Text variant="meta.footnote" tone="secondary">{w.t('comments.attachHint')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              <Button size="sm" variant="secondary" icon="photo" label={w.t('comments.photo')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-add-photo-${id}`} />
+              <Button size="sm" variant="secondary" icon="video" label={w.t('comments.video')} disabled={offline} onPress={() => begin(videoStart)} testID={`comment-add-video-${id}`} />
+              <Button size="sm" variant="secondary" icon="audio" label={w.t('comments.voice')} disabled={offline} onPress={() => begin(voiceStart)} testID={`comment-add-voice-${id}`} />
+              <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('stickers')} testID={`comment-add-sticker-${id}`} />
+            </View>
+          </View>
+        ) : panel === 'stickers' ? (
+          <StickerPicker
+            chosen={c.attachment?.kind === 'sticker' ? c.attachment.id : null}
+            onPick={(k) => {
+              c.setAttachment({ kind: 'sticker', id: k });
+              setPanel(null);
+            }}
+            testID={`comment-stickers-${id}`}
+          />
+        ) : panel === 'emoji' ? (
+          <EmojiPicker fill onPick={(e) => c.setWords((x) => x + e)} testID={`comment-emojis-${id}`} />
+        ) : null
+      }
+      onPanelClose={closePanel}
+      panelCloseLabel={w.t('composer.backToTyping')}
+      panelTestID={`comment-panel-${id}`}
       // On a keyboard, ↑ in an empty box edits your last comment (improvement 3).
       onKeyPress={(e) => {
         if (!c.words && e.nativeEvent.key === 'ArrowUp' && c.lastMine) c.setEditing({ id: c.lastMine.id, words: c.lastMine.words });
