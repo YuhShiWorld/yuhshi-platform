@@ -7,5 +7,5 @@ import { useApp } from '../context';
 export function AppSheet(props: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; layer?: 'modal' | 'overlay'; side?: boolean; sideWidth?: number; testID?: string }) {
   const { w } = useApp();
   const insets = useSafeAreaInsets();
-  return <Sheet {...props} closeLabel={w.t('common.close')} words={{ handle: w.t('sheet.handle'), expand: w.t('sheet.expand'), shrink: w.t('sheet.shrink') }} insets={{ top: insets.top, bottom: insets.bottom }} />;
+  return <Sheet {...props} closeLabel={w.t('common.close')} words={{ handle: w.t('sheet.handle') }} insets={{ top: insets.top, bottom: insets.bottom }} />;
 }

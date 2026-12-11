@@ -707,6 +707,25 @@ CHECK = r"""
     const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
     if (hit && !hit.closest('[data-testid="tab-bar"]')) problems.push('covers the tab bar: ' + (hit.textContent || hit.tagName).trim().slice(0, 30));
   }
+  // One standard sheet height, YouTube's (owner, 2026-12-11: "none goes above that height"): no sheet or pop-up panel
+  // reaches above the line under a full-width 16:9 video (upright) or a third of the way down (sideways, computers),
+  // unless the room under the line is shorter than parts.sheet.minHeight (a keyboard sideways). Side panels sit beside
+  // the video instead.
+  {
+    const W = window.innerWidth, H = window.innerHeight;
+    const line = W < H ? W * 9 / 16 : H / 3;
+    for (const el of document.querySelectorAll('[data-part="sheet"]')) {
+      const q = el.getBoundingClientRect();
+      if (q.height && q.top < line - 2 && q.height > 240 + 2) problems.push('sheet above the standard height: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30));
+      // It opens over the whole app and covers the bottom bar, like Facebook's (owner, 2026-12-11).
+      if (q.height && q.bottom < H - 2) problems.push('sheet leaves the bottom bar showing: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30));
+    }
+    // A centred pop-up ("Confirm it's you") is never taller than a sheet may be.
+    for (const el of document.querySelectorAll('[data-testid="confirm-sheet"]')) {
+      const q = el.getBoundingClientRect();
+      if (q.height > Math.max(H - line, 240) + 2) problems.push('pop-up taller than the standard height');
+    }
+  }
   // Proportion, not only breakage (owner, 2026-12-02): the top bar is one row, and in the compact layout
   // (below 360 CSS px: small phones, browser zoom, very large text) cards keep at least 88% of the width.
   const title = document.querySelector('[data-testid="screen-title"]');

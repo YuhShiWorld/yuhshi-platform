@@ -7,9 +7,10 @@
  * Quick hide or Get help now.
  */
 import { useEffect, useState } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cinema, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, Text, TextField, useTheme, useSpacing, KeyboardScroll, KeyboardRoom } from '@yuhshi/ui';
+import { Banner, Button, Choice, Text, TextField, useTheme, useSpacing, KeyboardScroll, KeyboardRoom, sheetMaxHeight, sheetTopLine } from '@yuhshi/ui';
 import type { ApiResult } from '../api';
 import { useApp } from '../context';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
@@ -76,6 +77,9 @@ export function ConfirmHost() {
   const { w, session, platform } = useApp();
   const { colors } = useTheme();
   const sp = useSpacing();
+  const screen = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  const standard = sheetMaxHeight({ line: sheetTopLine({ width: screen.width, height: screen.height, top: safe.top }), roomTop: 0, room: screen.height });
   const [ask, setAsk] = useState<Ask | null>(null);
   const [ways, setWays] = useState<ConfirmWays | null>(null);
   const [way, setWay] = useState<Picked>(null);
@@ -218,7 +222,8 @@ export function ConfirmHost() {
     <Modal transparent animationType="fade" visible onRequestClose={() => done(false)}>
       <KeyboardRoom style={{ backgroundColor: cinema.veil, justifyContent: 'center', padding: sp.edge }}>
         <View role="dialog" aria-modal aria-label={w.t('confirm.title')} accessibilityViewIsModal style={{ width: '100%', maxWidth: SHEET_MAX, alignSelf: 'center', backgroundColor: colors.background.card, borderRadius: parts.card.radius, maxHeight: '90%' }} testID="confirm-sheet">
-          <KeyboardScroll contentContainerStyle={{ padding: sp.cardPadding ?? parts.card.padding, gap: space.md }}>
+          {/* No taller than the standard sheet height (owner, 2026-12-11: YouTube's panel height, "none goes above"). */}
+          <KeyboardScroll style={{ maxHeight: standard }} contentContainerStyle={{ padding: sp.cardPadding ?? parts.card.padding, gap: space.md }}>
             <Text variant="heading.section" accessibilityRole="header">{w.t('confirm.title')}</Text>
             <Text variant="body.secondary" tone="secondary">{w.t('confirm.body')}</Text>
             {error ? <Banner tone="warning" icon="failed" message={error} testID="confirm-error" /> : null}

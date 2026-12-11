@@ -125,10 +125,10 @@ describe('one control shape', () => {
     }
   });
 
-  it('every sheet is the shared Sheet: none draws its own Close, handle or sheet corners (owner, 2026-12-10)', () => {
+  it('every sheet is the shared Sheet: none draws its own Close, handle, sheet corners or height (owner, 2026-12-10 and 2026-12-11)', () => {
     const own = [...files('apps/app/src', /\.tsx$/), ...files('apps/console', /\.tsx$/), ...files('apps/site', /\.tsx$/), ...files('packages/ui/src', /\.tsx$/)]
       .filter((f) => !f.endsWith(join('components', 'Sheet.tsx')))
-      .filter((f) => /sheet-close|parts\.sheet\.(handle|radius)|parts\.cinema\.sheetRadius/.test(read(f)));
+      .filter((f) => /sheet-close|parts\.sheet\.(handle|radius|frame|wideShare|minHeight)|parts\.cinema\.sheetRadius/.test(read(f)));
     expect(own).toEqual([]);
   });
 
