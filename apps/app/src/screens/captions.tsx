@@ -347,8 +347,8 @@ const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
  * background", "word by word"): pure white Figtree semibold with no box, edged by a soft black shadow, centred, at most
  * two rows; each word appears in its place as it is said; the creator's key words in soft yellow. The same look in both
  * themes. Words never move, bounce, flash or change; screen readers hear the whole line once. Nothing is drawn under
- * the line (owner, 2026-12-11: "Remove the Machine made and let the caption take its normal position"): a line made by a
- * machine says so in More, beside Captions, not over the video.
+ * the line and viewers see no Machine-made label (owner, 2026-12-11: "Remove the Machine made and let the caption take
+ * its normal position", then "Remove it entirely").
  */
 export function CaptionView({ cue, time, testID }: { cue: Cue | null; time: number; testID: string }) {
   const reduced = useReducedMotion();
@@ -378,8 +378,7 @@ export function CaptionView({ cue, time, testID }: { cue: Cue | null; time: numb
 
 /**
  * The captions over a playing video: one language (owner, 2026-12-11), the viewer's own when the video has it, or the
- * video's own words when they choose those. A line made by a machine says so in More (`captionsMadeByMachine`), not over
- * the video. Sits in the overlay's flow, above the
+ * video's own words when they choose those. Sits in the overlay's flow, above the
  * creator's name and the action buttons, so it never covers Leave, Report or the safety buttons; with the details
  * hidden it sits low over the video on its own.
  */
@@ -390,11 +389,6 @@ export function CaptionLines({ captions, time, testID = 'video-captions' }: { ca
   const cue = cueAt(track, time);
   if (!cue) return <View style={{ minHeight: 0 }} testID={`${testID}-quiet`} />;
   return <CaptionView cue={cue} time={time} testID={testID} />;
-}
-
-/** Whether the captions a viewer sees for this video were made by a machine (shown in More, beside Captions). */
-export function captionsMadeByMachine(captions: Captions | null | undefined, lang: string, original: boolean): boolean {
-  return captionTrackFor(captions, lang, original)?.made === 'machine';
 }
 
 /** Watches the person's own chosen file in the editor: an object address on the web, the picked file on phones. */

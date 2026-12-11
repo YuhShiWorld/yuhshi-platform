@@ -1,7 +1,6 @@
 /**
  * Hashtags over a video (owner, 2026-12-11: "Let caption, title, hashtags take their place"): under the name and the
  * title, lower case, the first few in full then +N; a tap shows them all and folds them again; nothing is ever cut.
- * Captions draw nothing under their line: a machine-made track says so in More, beside Captions.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -12,7 +11,6 @@ import { AppProvider } from '../src/context';
 import { AppSession } from '../src/session';
 import { readSettings } from '../src/settings';
 import { VideoHashtags } from '../src/components/Hashtags';
-import { captionsMadeByMachine } from '../src/screens/captions';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(cleanup);
@@ -63,13 +61,5 @@ describe('hashtags over a video', () => {
   it('draws nothing when there are no hashtags', async () => {
     await show([]);
     expect(screen.queryByTestId('video-hashtags')).toBeNull();
-  });
-
-  it('knows when the captions a viewer sees were made by a machine', () => {
-    const cue = { s: 1, e: 3, t: 'Hello there' };
-    const captions = { tracks: [{ lang: 'en', made: 'machine' as const, cues: [cue] }, { lang: 'fr', made: 'creator' as const, cues: [{ ...cue, t: 'Bonjour' }] }] };
-    expect(captionsMadeByMachine(captions, 'en', false)).toBe(true);
-    expect(captionsMadeByMachine(captions, 'fr', false)).toBe(false);
-    expect(captionsMadeByMachine(null, 'en', false)).toBe(false);
   });
 });

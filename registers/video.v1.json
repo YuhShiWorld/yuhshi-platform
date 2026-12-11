@@ -415,7 +415,7 @@
   ],
   "postedOnlyWhenConfirmed": true,
   "othersInTheVideo": "anything showing another member needs their yes for that video (L22, L27); a YuhShi becomes a Glint or Yarn only with both yeses (section 18)",
-  "captions": "made on the phone, marked machine-made until the creator checks them; translated captions marked the same way",
+  "captions": "made on the phone and recorded as machine-made until the creator checks them; translated captions recorded the same way; viewers see no Machine-made label (owner, 2026-12-11: \"Remove it entirely\")",
   "draftsDays": 30,
   "draftsEncrypted": true,
   "sound": "the creator's own voice and sounds, YuhShi's own sound library, and licensed music only once the music licences exist; music not cleared for sharing out is never exported (L22)",
@@ -427,7 +427,7 @@
    "creator",
    "machine"
   ],
-  "rule": "Written by the creator while watching their video, or made on the phone and marked machine-made until the creator checks them; translated lines are marked the same way. Nothing is sent to an outside caption or translation service (L9, Lean Free); Language Bridge models on the phone turn the creator's speech into timed captions and translate them once they ship; until then a translation shows only when the creator wrote it.",
+  "rule": "Written by the creator while watching their video, or made on the phone and recorded as machine-made until the creator checks them; translated lines are recorded the same way. Viewers see no Machine-made label anywhere (owner, 2026-12-11: \"Remove it entirely\"); the record stays for the creator and for safety review. Nothing is sent to an outside caption or translation service (L9, Lean Free); Language Bridge models on the phone turn the creator's speech into timed captions and translate them once they ship; until then a translation shows only when the creator wrote it.",
   "tracks": 2,
   "maxCues": 400,
   "maxCueChars": 84,
@@ -441,7 +441,6 @@
   "checks": "the same text check as titles and comments (no phone numbers, addresses, other apps or payment details); captions are part of the video, so a report covers them",
   "never": [
    "covering the safety, Leave or Report buttons",
-   "showing a translation as if the creator said it: machine lines are labelled",
    "flashing, bouncing or moving words: each word appears in the place it keeps",
    "more than two lines on screen"
   ],

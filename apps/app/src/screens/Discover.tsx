@@ -14,7 +14,7 @@ import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Ba
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
-import { CaptionEditor, CaptionLines, captionCount, captionsMadeByMachine, useFileSource } from './captions';
+import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import type { Gift } from '@yuhshi/registers/gifts';
@@ -1046,7 +1046,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             <Shortcut icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); onPrevious(); }} testID="video-previous" />
             <Shortcut icon="forward" label={w.t('video.next')} disabled={at >= total - 1} onPress={() => { setSheet(null); onNext(); }} testID="video-next" />
             <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
-            <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} note={captionsMadeByMachine(item.captions, w.lang, prefs.originalCaptions) ? w.t('captions.machine') : undefined} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
+            <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
           </View>
           <RowGroup testID="video-more-keep">
             <DownloadButton item={item} who={who} />
@@ -1375,13 +1375,13 @@ function ReactionTile({ kind, on, onPress }: { kind: string; on: boolean; onPres
  * screens. It swipes on touch devices and shows Close only where swiping isn't possible (owner, 2026-12-10).
  */
 /** A round shortcut with one word under it (More's top row); every gesture also has a button here (L24). */
-function Shortcut({ icon, label, name, note, selected = false, disabled = false, onPress, testID }: { icon: IconName; label: string; name?: string; note?: string; selected?: boolean; disabled?: boolean; onPress: () => void; testID?: string }) {
+function Shortcut({ icon, label, name, selected = false, disabled = false, onPress, testID }: { icon: IconName; label: string; name?: string; selected?: boolean; disabled?: boolean; onPress: () => void; testID?: string }) {
   const { colors } = useTheme();
   const G = parts.group;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[name ?? label, note].filter(Boolean).join(', ')}
+      accessibilityLabel={name ?? label}
       accessibilityState={{ selected, disabled }}
       aria-selected={selected}
       disabled={disabled}
@@ -1394,7 +1394,6 @@ function Shortcut({ icon, label, name, note, selected = false, disabled = false,
         <Icon name={icon} size={iconSize.md} color={selected ? colors.brand.onFill : colors.brand.text} />
       </View>
       <Text variant="meta.footnote" align="center" style={{ fontWeight: '600' }}>{label}</Text>
-      {note ? <Text variant="meta.footnote" tone="secondary" align="center" testID={testID ? `${testID}-note` : undefined}>{note}</Text> : null}
     </Pressable>
   );
 }
