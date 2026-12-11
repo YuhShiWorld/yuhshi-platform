@@ -217,9 +217,12 @@ export const parts = {
    * the keyboard and of its scrolling area's edges; anything covering less than `minInset` points is not a keyboard (a
    * phone's own bars, a toolbar). It moves as the keyboard opens, not after (owner, 2026-12-11: "it should appear at the
    * top of the keyboard the same time with the Keyboard"): on a touch screen, before the device has shown how tall its
-   * keyboard is, room is made for `expectedShare` of the screen the moment a field is focused.
+   * keyboard is, room is made for `expectedShare` of the screen the moment a field is focused. The button that comes
+   * right after the field (owner, 2026-12-11: "the action button that is needed right after should show up same time
+   * with the input or tect field. For search or selection, the same sense should apply") comes up with it: a button
+   * starting within `actionReach` points below the field (or below its suggestions) and in line with it.
    */
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4 },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4, actionReach: 120 },
   /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its

@@ -170,10 +170,51 @@ export function visibleArea(): { top: number; bottom: number } {
 
 type Measurable = { measureInWindow?: (cb: (x: number, y: number, width: number, height: number) => void) => void };
 
-function measure(node: unknown): Promise<{ y: number; height: number } | null> {
+type Box = { x: number; y: number; width: number; height: number };
+
+function measure(node: unknown): Promise<Box | null> {
   const m = node as Measurable | null;
   if (!m?.measureInWindow) return Promise.resolve(null);
-  return new Promise((done) => m.measureInWindow!((_x, y, _w, height) => done(Number.isFinite(y) ? { y, height } : null)));
+  return new Promise((done) => m.measureInWindow!((x, y, width, height) => done(Number.isFinite(y) ? { x, y, width, height } : null)));
+}
+
+// The buttons on screen, each with the scrolling area it is in (or the page): the one right after a field comes up
+// above the keyboard with it.
+type Actions = Set<FieldRef>;
+const pageActions: Actions = new Set();
+const ActionContext = createContext<Actions>(pageActions);
+
+/** The button that finishes what a field starts: the nearest one starting within `actionReach` below `end`, in line with the field. */
+async function nextAction(actions: Actions, field: Box, end: number): Promise<(Box & { node: unknown }) | null> {
+  const found = await Promise.all([...actions].map(async (a) => {
+    const node = a.current;
+    const b = await measure(node);
+    return b ? { ...b, node } : null;
+  }));
+  let best: (Box & { node: unknown }) | null = null;
+  for (const a of found) {
+    if (!a || a.height <= 0) continue;
+    const below = a.y - end;
+    if (below < -1 || below > K.actionReach) continue;
+    if (a.x + a.width <= field.x || a.x >= field.x + field.width) continue;
+    if (!best || a.y < best.y) best = a;
+  }
+  return best;
+}
+
+/**
+ * For buttons: a ref for the button itself, so that when a field just above it is typed in, it comes up above the
+ * keyboard with the field (owner, 2026-12-11: "the action button that is needed right after should show up same time
+ * with the input or tect field").
+ */
+export function useKeyboardAction<T>() {
+  const actions = useContext(ActionContext);
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    actions.add(ref);
+    return () => void actions.delete(ref);
+  }, [actions]);
+  return ref;
 }
 
 /** Act in the next frame, once for everything that moved in this one (the keyboard, the layout, the content). */
@@ -243,12 +284,27 @@ export interface FieldReveal {
   blur: (field: FieldRef) => void;
 }
 
+type Scrollable = { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
+
 // Outside any KeyboardScroll the browser brings the field into view itself (the page's own scrolling); a field with
-// suggestions takes its group to the top (its label with it), so they show under it.
+// suggestions takes its group to the top (its label with it), so they show under it; the button right after a field
+// comes into view with it, the field first if both do not fit.
 const pageReveal: FieldReveal = {
   focus: (field, group) => {
     if (Platform.OS !== 'web' || typeof requestAnimationFrame === 'undefined') return;
-    requestAnimationFrame(() => ((group?.current ?? field.current) as { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null)?.scrollIntoView?.({ block: group?.current ? 'start' : 'nearest' }));
+    requestAnimationFrame(() => {
+      if (group?.current) {
+        (group.current as Scrollable)?.scrollIntoView?.({ block: 'start' });
+        return;
+      }
+      (field.current as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
+      void measure(field.current).then(async (box) => {
+        const act = box ? await nextAction(pageActions, box, box.y + box.height) : null;
+        if (!act) return;
+        (act.node as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
+        (field.current as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
+      });
+    });
   },
   blur: () => undefined,
 };
@@ -300,6 +356,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   const field = useRef<{ field: FieldRef; group: FieldRef | null } | null>(null);
   const top = useKeyboardTop();
   const [room, setRoom] = useState(0);
+  const actions = useMemo<Actions>(() => new Set(), []);
 
   const offset = () => {
     const node = (scroll.current as unknown as { getScrollableNode?: () => { scrollTop?: number } } | null)?.getScrollableNode?.();
@@ -320,12 +377,16 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
     // With suggestions, the field and they together (taller than the room: the field at the top, they fill the rest).
     // The group's top, not the box's: the field's label stays in view above it (owner's screenshot, 2026-12-11).
     const start = group ? Math.min(box.y, group.y) : box.y;
-    const end = group ? Math.max(box.y + box.height, group.y + group.height) : box.y + box.height;
+    const fieldEnd = group ? Math.max(box.y + box.height, group.y + group.height) : box.y + box.height;
+    // The button right after it (Add this YuhTopic, Send, Continue) comes up with it.
+    const act = await nextAction(actions, box, fieldEnd);
+    if (field.current !== f) return;
+    const end = act ? Math.max(fieldEnd, act.y + act.height) : fieldEnd;
     const d = revealDelta({ fieldTop: start, fieldBottom: end, viewTop: Math.max(area.y, v.top), viewBottom: bottom });
     // No animation of its own: it moves with the keyboard, not after it.
     if (d) scroll.current?.scrollTo({ y: Math.max(0, offset() + d), animated: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [top, room]);
+  }, [top, room, actions]);
   const reveal = useNextFrame(() => void run());
   useEffect(() => {
     reveal();
@@ -348,6 +409,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   const end = (own.paddingBottom ?? own.paddingVertical ?? own.padding ?? 0) as number;
   return (
     <RevealContext.Provider value={ctx}>
+      <ActionContext.Provider value={actions}>
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
@@ -371,6 +433,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
       >
         {children}
       </ScrollView>
+      </ActionContext.Provider>
     </RevealContext.Provider>
   );
 });
