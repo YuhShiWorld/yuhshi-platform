@@ -156,6 +156,21 @@ describe('shared screen parts (W3)', () => {
     expect(foldForSearch('Türkiye')).toBe('turkiye');
   });
 
+  it('a drop-down search finds names that start with what was typed, never letters inside a word (rule "search")', async () => {
+    const { Choice } = await import('../src');
+    const labels = ['Comorian, Ndzwani (Shindzuani)', 'Comorian, Ngazidja (Shingazidja)', 'Danish', 'Dari', 'Dutch', 'German', ...Array.from({ length: 18 }, (_, i) => `Other ${i}`)];
+    const options = labels.map((label, i) => ({ value: `l${i}`, label, keywords: i === 5 ? 'Deutsch' : undefined }));
+    wrap(<Choice label="Language" value={null} onChange={vi.fn()} options={options} search={{ label: 'Search languages', empty: (q) => `None for ${q}` }} testID="c" />);
+    fireEvent.click(screen.getByTestId('c-menu'));
+    const shown = () => screen.getAllByRole('radio').map((r) => r.getAttribute('data-testid'));
+    fireEvent.change(screen.getByTestId('c-search'), { target: { value: 'd' } });
+    expect(shown()).toEqual(['c-l2', 'c-l3', 'c-l4']);
+    fireEvent.change(screen.getByTestId('c-search'), { target: { value: 'de' } });
+    expect(shown()).toEqual(['c-l5']);
+    fireEvent.change(screen.getByTestId('c-search'), { target: { value: 'ndz' } });
+    expect(shown()).toEqual(['c-l0']);
+  });
+
   it('an open drop-down keeps its field on top with a fold-back chevron, and folds without choosing (owner, 2026-12-10)', async () => {
     const { Choice } = await import('../src');
     const onChange = vi.fn();

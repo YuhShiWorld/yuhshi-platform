@@ -11,6 +11,10 @@
    "rule": "Every address comes from the address register: lowercase English words joined by hyphens, one canonical path each, every word reserved as a username."
   },
   {
+   "id": "search",
+   "rule": "Every search field in every YuhShi app and site finds things by the one search rule, findMatches in @yuhshi/registers/find (owner, 2026-12-11: \"Search initial matches the exactly search matches ... for the entire search fields across all of YuhShi ecosystem\"). Names that start with what was typed come first; from two letters, names with another word starting with it come next, then other words an item is found by (an English or native name) when one of their words starts with it, then an exact code. Nothing is found by letters from the middle of a word, so \"d\" finds only names that start with D. Case, accents and letters such as ø, ł and ß are folded the same on every device. Inside each step the list keeps its own order. No screen matches searches its own way. Tests: packages/registers/test/find.test.ts, packages/ui/test/search.test.ts."
+  },
+  {
    "id": "placements",
    "rule": "The footer shows exactly what the placements register places there, and only live pages."
   },
