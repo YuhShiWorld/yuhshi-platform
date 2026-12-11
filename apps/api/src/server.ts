@@ -25,6 +25,7 @@ import { caseTimers, casesModule } from './modules/cases';
 import { exchangesModule, expireExchanges, pairExchanges } from './modules/exchanges';
 import { checkVideos } from './modules/videos';
 import { checkVideoPosts, postsModule, sweepYarns } from './modules/posts';
+import { commentUploadsModule } from './modules/comment-uploads';
 import { editsModule, sweepVersions } from './modules/edits';
 import { notificationsModule, sweepNotifications } from './modules/notifications';
 import { linksModule } from './modules/links';
@@ -158,6 +159,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(casesModule(ctx));
   await app.register(exchangesModule(ctx));
   await app.register(postsModule(ctx));
+  await app.register(commentUploadsModule(ctx));
   await app.register(editsModule(ctx));
   await app.register(notificationsModule(ctx));
   await app.register(linksModule(ctx));

@@ -469,6 +469,10 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 
 Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply, discover-mention, discover-comment-edit, discover-comment-undo, discover-comment-typing, discover-comment-time, note-thread) at every width, light and dark, Arabic, 200% text; tests in `packages/ui/test/composer.test.tsx`, `packages/ui/test/keyboard.test.tsx`, `packages/i18n/test/words.test.ts`, `test/comments.test.ts` and `apps/api/test/edits.test.ts`.
 
+### YuhShi turns use the same bar (owner, 2026-12-11, rule 24)
+
+Writing a turn now uses the docked `Composer`: "Your turn as Ama" in the empty box, Attach and Cards as icons at its start, what was added as chips above the box, and Send at its end, dimmed until there are words, a photo, a voice note, a video or a card (so no empty turn can go). Nothing about who sees a turn, Undo send, fixing a turn or removing one changed. Checked in `checks/l20.py` (yuhshi-turn, turn-attach, turn-cards, turn-card-chosen, turn-video).
+
 ## Safety risk assessment (S1): private reactions on comments (owner, 2026-12-11, `registers/video.v1.json` comments.reactions)
 
 - **What changed:** a React action under someone else's comment opens a drop-down: the video's five quick picks in a row, More reactions for the rest in their groups, and the line "Only Kofi sees reactions to this comment, never who, and never as a public number." Choosing one shows it on the React button (your own only); choosing it again takes it back. On your own comment you see "6 reactions" with the three kinds given most, once there are 5 or more. No dislike, no public number, no list of who reacted.
@@ -483,6 +487,22 @@ Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply, 
 | Reactions left behind on removed words | Members | Removing a comment or deleting the video removes its reactions |
 
 Checked in `checks/l20.py` (discover-comment-react, discover-comment-react-more, with Ama's own comment showing its total) at every width, light and dark, Arabic, 200% text; tests in `apps/api/test/edits.test.ts`, `apps/api/test/videos.test.ts` (no words in the op) and `test/comments.test.ts`.
+
+## Safety risk assessment (S1): photos, voice notes, videos, stickers and emoji in comments (owner, 2026-12-11, `registers/video.v1.json` comments.attachments)
+
+- **What changed:** the comment bar has Camera, Add and Emoji at its start. Add offers Photo (from the phone), Video, Voice note and Sticker; one of them can go with each comment, shown as a chip above the box with a way to remove it, and a comment can be only that. Stickers are YuhShi's own 24 drawings from `@yuhshi/icons`, with no outside service. Emoji opens a short set from the register and adds one at the end of the words; the phone's own emoji keyboard works too. No documents.
+- **Data:** photos go through the same pipeline as turn photos (metadata removed on the phone, rebuilt as fresh WebP on the server, the picture scan); videos are checked like turn videos before anyone else sees them; voice notes are stored as sent. Each file belongs to its comment: removing the comment or deleting the video deletes it, and a file uploaded but never sent is deleted after 24 hours.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A harmful picture or video in a comment | Viewers, young adults | The same scans as YuhShi turns; a video shows "Being checked" to its writer and nothing to anyone else until it passes; a refused file is never shown |
+| Location given away by a photo | Members | Metadata removed on the phone and the picture rebuilt from its pixels on the server |
+| A file used to reach someone who blocked you | Members | Files are served only inside a comment the viewer can read, never across a block, and only to the writer while being checked |
+| Someone else's upload reused | Members | A comment can carry only a file its writer uploaded to that video, once |
+| Files kept after the words are gone | Members | Removing the comment or deleting the video deletes its file at once; unsent uploads go after 24 hours |
+| Stickers from outside carrying tracking or unreviewed art | Members | Only YuhShi's own sticker drawings, checked into the icons repo |
+
+Checked in `checks/l20.py` (discover-comment-attach, discover-comment-stickers, discover-comment-emoji, discover-comment-sticker-shown, with a video still being checked) at every width, light and dark, Arabic, 200% text; tests in `apps/api/test/edits.test.ts` and `test/comments.test.ts`.
 
 ## Safety risk assessment (S1): Report on content asks who (owner, 2026-12-11)
 

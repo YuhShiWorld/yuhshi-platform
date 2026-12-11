@@ -1,4 +1,6 @@
 /** W6.1 a YuhShi end to end: ask, pair, Share, Try, Switch, Connect, stamps, Mutual Yes (registers/exchanges.v1.json). */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -287,6 +289,18 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     expect(got.headers['content-type']).toBe('audio/webm');
     clock = new Date(clock.getTime() + 91 * 24 * 3600_000);
     expect((await app.jobs.expireMedia()).removed).toBe(1);
+  });
+
+  it('takes a chosen sound file in the sound slot, made small and clean (owner, 2026-12-11)', async () => {
+    const { ama, ana, a } = await paired();
+    const up = (body: Buffer) => app.inject({ method: 'POST', url: `/v1/exchanges/${a}/audio`, headers: { ...auth(ama.sessionToken), 'content-type': 'application/octet-stream' }, payload: body });
+    expect((await up(Buffer.from('not a sound file, just words'))).json()).toMatchObject({ ok: false, code: 'invalid' });
+    const s = (await up(readFileSync(join(__dirname, 'fixtures', 'tone.mp3')))).json();
+    expect(s).toMatchObject({ ok: true, id: expect.stringMatching(/^med_/), seconds: 3 });
+    expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', voice: s.id })).toMatchObject({ state: 'delivered' });
+    expect((await mine(ana.sessionToken))[0]!.turns[0].voice).toMatchObject({ id: s.id, file: true, seconds: 3 });
+    const got = await app.inject({ url: `/v1/exchanges/${a}/voice/${s.id}`, headers: auth(ana.sessionToken) });
+    expect(got.headers['content-type']).toBe('audio/mp4');
   });
 
   it('keeps feedback private, and never pairs two people again after "uncomfortable"', async () => {

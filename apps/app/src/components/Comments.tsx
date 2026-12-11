@@ -13,18 +13,20 @@
  *   keyboard, ↑ in an empty box edits your last comment.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { edits } from '@yuhshi/registers/edits';
 import { control, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Composer, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
+import { Avatar, Button, Composer, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useInputKind, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
 import { useWritingBar } from '../typing';
+import { EmojiPicker } from './EmojiPicker';
 import { UndoBar, useUndo } from './Undo';
+import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
 
 const C = parts.composer;
 
@@ -35,7 +37,20 @@ export type Comment = {
   reaction?: string | null;
   /** On your own comment only: the total and kinds from 5, never who (L23). */
   reactions?: { total: number; kinds: Record<string, number> } | null;
+  /** One photo, voice note, short video or YuhShi sticker (owner, 2026-12-11). */
+  attachment?: Attachment;
 };
+export type Attachment =
+  | { kind: 'sticker'; id: string }
+  | { kind: 'photo' | 'voice' | 'audio' | 'video'; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
+/** What waits in the bar to go with the next comment. */
+export type Pending = { kind: 'photo' | 'voice' | 'audio' | 'video' | 'sticker'; id: string; seconds?: number };
+
+const A = video.comments.attachments;
+/** Where a video's comment media is sent and read. */
+export const mediaBase = (videoId: string) => `/v1/videos/${videoId}/comment-media`;
+/** Every sticker in the register is drawn in @yuhshi/icons as sticker-{id}. */
+export const stickerIcon = (id: string) => `sticker-${id}` as IconName;
 
 // Reactions on comments use the video's 18 (registers/video.v1.json reactions), and stay private (owner, 2026-12-11; L23).
 const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
@@ -79,6 +94,7 @@ export function useComments(videoId: string, owner: boolean) {
   // Your reactions, kept here at once and sent through the outbox (they go when the phone is back online).
   const [given, setGiven] = useState<Record<string, string | null>>({});
   const [reacting, setReacting] = useState<string | null>(null);
+  const [attachment, setAttachment] = useState<Pending | null>(null);
   const undo = useUndo(edits.words.undoSendSeconds);
   const load = useCallback(async () => {
     const r = await session.api.get<{ comments: Comment[]; links?: Record<string, string> }>(`/v1/videos/${videoId}/comments`);
@@ -158,19 +174,23 @@ export function useComments(videoId: string, owner: boolean) {
   };
   const send = () => {
     const text = words.trim();
-    if (!text) return setNote(w.t('video.writeFirst'));
+    const att = attachment;
+    // A photo, voice note, video or sticker can go with no words (owner, 2026-12-11).
+    if (!text && !att) return setNote(w.t('video.writeFirst'));
     setWords('');
+    setAttachment(null);
     setNote(null);
     const parent = replying?.id ?? null;
     const parentWas = replying;
     setReplying(null);
     // Undo send: the comment waits 5 seconds on this phone before it goes.
     undo.offer(w.t('undo.sending'), async () => {
-      const ok = await session.queue('video.commented', newId('comment'), { video: videoId, words: text, ...(parent ? { parent } : {}) }, 'essential');
+      const ok = await session.queue('video.commented', newId('comment'), { video: videoId, words: text, ...(parent ? { parent } : {}), ...(att ? { attachment: { kind: att.kind, id: att.id } } : {}) }, 'essential');
       setNote(ok ? w.t('video.commentSent') : w.t('yuhshi.full'));
     }, () => {
       // Undo puts the words back in the box, ready to fix.
       setWords(text);
+      setAttachment(att);
       if (parentWas) setReplying(parentWas);
     });
   };
@@ -179,6 +199,7 @@ export function useComments(videoId: string, owner: boolean) {
   return {
     videoId, owner, list, shown, links, error, words, setWords, note, editing, setEditing, openThreads, setOpenThreads, replying,
     now, undo, bar, mentions, secondsLeft, act, remove, saveEdit, startReply, cancelReply, send, lastMine, reactionOf, react, reacting, setReacting,
+    attachment, setAttachment,
   };
 }
 export type CommentsState = ReturnType<typeof useComments>;
@@ -186,6 +207,9 @@ export type CommentsState = ReturnType<typeof useComments>;
 /** The list: newest first, each thread folded under "View N replies". */
 export function CommentList({ c }: { c: CommentsState }) {
   const { w } = useApp();
+  // In the compact layout (small phones, browser zoom, very large text) replies step in only a little, so their
+  // buttons (YuhReply and the rest) keep room for a whole word.
+  const compact = useWindowDimensions().width < parts.compact.below;
   return (
     <View style={{ gap: C.itemGap }} testID={`comments-${c.videoId}`}>
       {c.list === null ? (
@@ -201,7 +225,7 @@ export function CommentList({ c }: { c: CommentsState }) {
               <View key={top.id} style={{ gap: space.sm }}>
                 <One c={c} item={top} top={top.id} isReply={false} />
                 {replies.length ? (
-                  <View style={{ gap: space.md, paddingStart: C.threadIndent }} testID={`thread-${top.id}`}>
+                  <View style={{ gap: space.md, paddingStart: compact ? parts.compact.rowInline : C.threadIndent }} testID={`thread-${top.id}`}>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -269,7 +293,7 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
               <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />
             </View>
           </View>
-        ) : (
+        ) : !item.words && item.attachment ? null : (
           // Isolated, so words in another direction never pull the Edited label across them; @mentions open people.
           <MentionText
             text={item.words}
@@ -278,6 +302,7 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
             testID={`comment-words-text-${item.id}`}
           />
         )}
+        {item.attachment ? <AttachmentView videoId={c.videoId} a={item.attachment} /> : null}
         {item.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{c.owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
         {item.mine && item.reactions ? <Totals totals={item.reactions} testID={`comment-reactions-${item.id}`} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, marginStart: -space.sm }}>
@@ -361,6 +386,33 @@ export function CommentBar({ c }: { c: CommentsState }) {
   const { w, snap } = useApp();
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   const replyName = c.replying ? (c.replying.person?.displayName ?? c.replying.person?.username ?? w.t('video.someone')) : null;
+  // The camera, Add (photo, video, voice note, sticker) and emoji sit in the bar. Their panels open under the tools and
+  // Send, in the keyboard's place (owner, 2026-12-11: a way "to revert back to text", "well organised"): on touch
+  // screens the tool whose panel is open turns into a keyboard that brings typing back; a swipe down closes it too.
+  const [panel, setPanel] = useState<'add' | 'stickers' | 'emoji' | null>(null);
+  const touch = !useInputKind().buttons;
+  const photoStart: StartRef = useRef(null);
+  const cameraStart: StartRef = useRef(null);
+  const voiceStart: StartRef = useRef(null);
+  const soundStart: StartRef = useRef(null);
+  const videoStart: StartRef = useRef(null);
+  const offline = snap.connection === 'offline';
+  const base = mediaBase(c.videoId);
+  const id = c.videoId;
+  // Close the panel first, then start: the photo and video editors open over the whole app.
+  const begin = (r: StartRef) => {
+    setPanel(null);
+    setTimeout(() => r.current?.(), 0);
+  };
+  const closePanel = useCallback(() => setPanel(null), []);
+  const typeAgain = () => {
+    setPanel(null);
+    c.bar.current?.focus();
+  };
+  const toggle = (p: 'add' | 'stickers' | 'emoji', open: boolean) => (open ? (touch ? typeAgain() : setPanel(null)) : setPanel(p));
+  const addOpen = panel === 'add' || panel === 'stickers';
+  const emojiOpen = panel === 'emoji';
+  const chip = c.attachment ? pendingLabel(w, c.attachment) : null;
   return (
     <Composer
       ref={c.bar}
@@ -368,12 +420,77 @@ export function CommentBar({ c }: { c: CommentsState }) {
       hint={w.t('video.commentHint')}
       value={c.words}
       onChangeText={c.setWords}
-      onSend={c.send}
+      onSend={() => {
+        setPanel(null);
+        c.send();
+      }}
       sendLabel={w.t('video.send')}
+      canSend={!!(c.words.trim() || c.attachment)}
       replying={c.replying && replyName ? { lead: w.t('comments.replyingLead'), name: replyName, cancelLabel: w.t('common.cancel'), onCancel: c.cancelReply } : null}
       mentions={c.mentions}
       maxLength={video.posting.commentMaxChars}
       note={c.note}
+      tools={
+        <>
+          <IconButton icon="camera" accessibilityLabel={w.t('comments.camera')} disabled={offline} onPress={() => begin(cameraStart)} testID={`comment-camera-${id}`} />
+          <IconButton
+            icon={addOpen && touch ? 'keyboard' : 'add'}
+            accessibilityLabel={addOpen && touch ? w.t('composer.backToTyping') : w.t('comments.attach')}
+            selected={addOpen && !touch}
+            onPress={() => toggle('add', addOpen)}
+            testID={`comment-attach-${id}`}
+          />
+          <IconButton
+            icon={emojiOpen && touch ? 'keyboard' : 'emoji'}
+            accessibilityLabel={emojiOpen && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')}
+            selected={emojiOpen && !touch}
+            onPress={() => toggle('emoji', emojiOpen)}
+            testID={`comment-emoji-${id}`}
+          />
+        </>
+      }
+      attached={
+        <>
+          {/* The media tools have no buttons of their own here: they send while the bar shows their progress and problems. */}
+          <PhotoButton exchangeId={id} base={base} quiet start={photoStart} camera={cameraStart} onAdded={(mid) => c.setAttachment({ kind: 'photo', id: mid })} />
+          <VoiceButton exchangeId={id} base={base} quiet start={voiceStart} onAdded={(mid, seconds, kind) => c.setAttachment({ kind, id: mid, seconds })} />
+          <SoundFileButton exchangeId={id} base={base} quiet start={soundStart} onAdded={(mid, seconds) => c.setAttachment({ kind: 'audio', id: mid, seconds })} />
+          <VideoButton exchangeId={id} base={base} quiet start={videoStart} onAdded={(v) => c.setAttachment({ kind: 'video', id: v.id, seconds: v.seconds })} />
+          {chip ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              <Button size="sm" variant="secondary" icon="close" label={chip} accessibilityLabel={w.t('turn.chip.remove', { item: chip })} onPress={() => c.setAttachment(null)} testID={`comment-chip-${id}`} />
+            </View>
+          ) : null}
+        </>
+      }
+      panel={
+        panel === 'add' ? (
+          <View style={{ gap: space.sm }} testID={`comment-add-${id}`}>
+            <Text variant="meta.footnote" tone="secondary">{w.t('comments.attachHint')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              <Button size="sm" variant="secondary" icon="photo" label={w.t('comments.photo')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-add-photo-${id}`} />
+              <Button size="sm" variant="secondary" icon="video" label={w.t('comments.video')} disabled={offline} onPress={() => begin(videoStart)} testID={`comment-add-video-${id}`} />
+              <Button size="sm" variant="secondary" icon="audio" label={w.t('comments.voice')} disabled={offline} onPress={() => begin(voiceStart)} testID={`comment-add-voice-${id}`} />
+              <Button size="sm" variant="secondary" icon="audio-postcard" label={w.t('comments.sound')} disabled={offline} onPress={() => begin(soundStart)} testID={`comment-add-sound-${id}`} />
+              <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('stickers')} testID={`comment-add-sticker-${id}`} />
+            </View>
+          </View>
+        ) : panel === 'stickers' ? (
+          <StickerPicker
+            chosen={c.attachment?.kind === 'sticker' ? c.attachment.id : null}
+            onPick={(k) => {
+              c.setAttachment({ kind: 'sticker', id: k });
+              setPanel(null);
+            }}
+            testID={`comment-stickers-${id}`}
+          />
+        ) : panel === 'emoji' ? (
+          <EmojiPicker fill onPick={(e) => c.setWords((x) => x + e)} testID={`comment-emojis-${id}`} />
+        ) : null
+      }
+      onPanelClose={closePanel}
+      panelCloseLabel={w.t('composer.backToTyping')}
+      panelTestID={`comment-panel-${id}`}
       // On a keyboard, ↑ in an empty box edits your last comment (improvement 3).
       onKeyPress={(e) => {
         if (!c.words && e.nativeEvent.key === 'ArrowUp' && c.lastMine) c.setEditing({ id: c.lastMine.id, words: c.lastMine.words });
@@ -383,6 +500,98 @@ export function CommentBar({ c }: { c: CommentsState }) {
       replyingTestID={`replying-${c.videoId}`}
       cancelTestID={`replying-cancel-${c.videoId}`}
     />
+  );
+}
+
+/** The words on the chip of what waits to go with the comment. */
+function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
+  if (a.kind === 'sticker') return w.t('comments.stickerChip', { name: w.t(`comments.stickerName.${a.id}` as WordKey) });
+  const time = a.seconds ? ` · ${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '';
+  return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : a.kind === 'audio' ? 'comments.sound' : 'comments.voice')}${time}`;
+}
+
+type StickerGroup = keyof typeof A.stickerGroups;
+const STICKER_GROUPS = Object.keys(A.stickerGroups) as StickerGroup[];
+/** Rows of stickers in the strip, which scrolls sideways, so the box and Send stay in view above the keyboard. */
+const STICKER_ROWS = 2;
+
+/**
+ * YuhShi's own stickers (registers/video.v1.json comments.attachments), drawn in the icon style and grouped by mood or
+ * moment (owner, 2026-12-11): a tab per group, opening on Greetings, or on the group of the sticker already chosen.
+ */
+function StickerPicker({ chosen, onPick, testID }: { chosen: string | null; onPick: (id: string) => void; testID?: string }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const [group, setGroup] = useState<StickerGroup>(
+    () => STICKER_GROUPS.find((g) => chosen !== null && (A.stickerGroups[g] as readonly string[]).includes(chosen)) ?? STICKER_GROUPS[0]!,
+  );
+  const cell = C.stickerPick + space.sm;
+  return (
+    <View style={{ gap: space.xs }} testID={testID}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        // Marked for the screen checks: a row that scrolls sideways inside itself may run past the edge.
+        {...({ dataSet: { part: 'scroll-row' } } as object)}
+        contentContainerStyle={{ gap: space.xs }}
+        accessibilityLabel={w.t('comments.stickerGroups')}
+      >
+        {STICKER_GROUPS.map((g) => (
+          <Button
+            key={g}
+            size="sm"
+            variant={g === group ? 'primary' : 'secondary'}
+            label={w.t(`comments.stickerGroup.${g}` as WordKey)}
+            selected={g === group}
+            onPress={() => setGroup(g)}
+            testID={`${testID}-group-${g}`}
+          />
+        ))}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} {...({ dataSet: { part: 'scroll-row' } } as object)} accessibilityLabel={w.t('comments.stickers')}>
+        <View style={{ flexDirection: 'column', flexWrap: 'wrap', alignContent: 'flex-start', height: cell * STICKER_ROWS + space.xs * (STICKER_ROWS - 1), gap: space.xs }}>
+          {(A.stickerGroups[group] as readonly string[]).map((k) => (
+            <Pressable
+              key={k}
+              accessibilityRole="button"
+              accessibilityLabel={w.t(`comments.stickerName.${k}` as WordKey)}
+              accessibilityState={{ selected: chosen === k }}
+              onPress={() => onPick(k)}
+              style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', borderRadius: parts.card.radius, backgroundColor: chosen === k ? colors.background.secondary : 'transparent' }}
+              testID={`${testID}-${k}`}
+            >
+              <Icon name={stickerIcon(k)} size={C.stickerPick} color={colors.brand.text} />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** A comment's photo, voice note, video or sticker; others see media only once YuhShi has shown it. */
+function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const base = mediaBase(videoId);
+  if (a.kind === 'sticker') {
+    return (
+      <View style={{ alignSelf: 'flex-start' }} testID={`comment-sticker-${a.id}`}>
+        <Icon name={stickerIcon(a.id)} size={C.sticker} color={colors.brand.text} label={w.t(`comments.stickerName.${a.id}` as WordKey)} />
+      </View>
+    );
+  }
+  const checkingOwn = w.t('comments.mediaChecking');
+  return (
+    <View style={{ width: '100%', maxWidth: C.mediaMax }} testID={`comment-media-${a.id}`}>
+      {a.kind === 'photo' ? <TurnPhoto exchangeId={videoId} base={base} photo={{ id: a.id, status: a.status }} own={a.mine} checkingOwn={checkingOwn} /> : null}
+      {a.kind === 'video' ? (
+        <TurnVideo exchangeId={videoId} base={base} video={{ id: a.id, status: a.status, seconds: a.seconds ?? null, aspect: a.aspect ?? null, signed: false, loudness: (a.loudness ?? null) as never }} own={a.mine} checkingOwn={checkingOwn} />
+      ) : null}
+      {a.kind === 'voice' || a.kind === 'audio' ? (
+        a.status === 'shown' ? <TurnVoice exchangeId={videoId} base={base} id={a.id} path={a.kind} file={a.kind === 'audio'} seconds={a.seconds ?? null} loudness={(a.loudness ?? null) as never} /> : <Text variant="body.secondary" tone="secondary">{a.status === 'refused' ? w.t('comments.mediaRefused') : a.mine ? checkingOwn : w.t('comments.mediaCheckingThem')}</Text>
+      ) : null}
+    </View>
   );
 }
 

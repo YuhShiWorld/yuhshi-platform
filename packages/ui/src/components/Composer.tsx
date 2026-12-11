@@ -13,16 +13,25 @@
  * above the keyboard. Its label never vanishes (owner's pick, 2026-12-11; rule 14, no placeholders): inside the empty
  * box at body size, then a small line at the top of the box once there are words. @mentions that will reach someone
  * show in YuhShi indigo while they are typed, whether they came from Reply or were typed by hand.
+ *
+ * Panels (owner, 2026-12-11: "the emoji section has no way to revert back to text ... There should be a swipe function
+ * ... well organised and not cause disorganisation on the screen"; "Put into consideration different devices types"):
+ * emoji, stickers and attach open under the tools and Send, in the keyboard's own place and at its height, and the
+ * keyboard goes down. The box, the tools and Send never move. Back to typing: the tool's keyboard button, a tap in the
+ * box, or on touch screens a swipe down on the panel; on computers the panel's close button or Esc. A field inside the
+ * panel (emoji search) brings the keyboard back up under the panel, which then keeps only what fits.
  */
-import { forwardRef, useImperativeHandle, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, Text as RNText, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
-import { parts, space, typography } from '@yuhshi/tokens';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
+import { parts, radius, space, typography } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
-import { useFieldGroup, useFieldReveal } from '../keyboard';
+import { SheetHandleBar } from './Sheet';
+import { keyboardHeight, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
+import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
 
 const C = parts.composer;
 
@@ -82,6 +91,13 @@ export interface ComposerProps {
   tools?: ReactNode;
   /** Shown between the box and the tools (chips of what is attached). */
   attached?: ReactNode;
+  /** A panel in the keyboard's place, under the tools and Send (emoji, stickers, attach). The keyboard goes down. */
+  panel?: ReactNode;
+  /** Closes the panel: a swipe down, its close button, Esc, or a tap in the box to type. */
+  onPanelClose?: () => void;
+  /** The panel's close button and swipe, spoken ("Back to typing"). */
+  panelCloseLabel?: string;
+  panelTestID?: string;
   /** A short status under the bar ("Sent", "Needs a connection"). */
   note?: string | null;
   /** Which @handles reach someone; those show in indigo while typing. */
@@ -101,7 +117,7 @@ export interface ComposerHandle {
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
-  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID },
+  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID },
   ref,
 ) {
   const { colors } = useTheme();
@@ -111,6 +127,29 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const [focused, setFocused] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
+  const open = !!panel;
+  // A panel takes the keyboard's place: the keyboard goes down as it opens.
+  useEffect(() => {
+    if (!open) return;
+    box.current?.blur();
+    Keyboard.dismiss();
+  }, [open]);
+  // Esc closes the panel on computers and tablets with a keyboard, and only the panel: the sheet round the bar (which
+  // closes on Esc's key-up) stays open.
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      if (e.type === 'keyup') onPanelClose?.();
+    };
+    document.addEventListener('keydown', key, true);
+    document.addEventListener('keyup', key, true);
+    return () => {
+      document.removeEventListener('keydown', key, true);
+      document.removeEventListener('keyup', key, true);
+    };
+  }, [open, onPanelClose]);
   const t = typography['body.primary'];
   const lineHeight = Math.round(t.fontSize * t.lineHeight);
   const ink = {
@@ -188,6 +227,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onScroll={(e) => setScrollY(scrollTopOf(e.nativeEvent))}
             onFocus={() => {
               setFocused(true);
+              // Typing in the box is the way back from a panel.
+              if (open) onPanelClose?.();
               reveal.focus(box, group);
             }}
             onBlur={() => {
@@ -205,12 +246,81 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       {attached}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
-        <IconButton icon="forward" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
+        <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
       </View>
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+      {panel ? (
+        <ComposerPanel onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
+          {panel}
+        </ComposerPanel>
+      ) : null}
     </View>
   );
 });
+
+/**
+ * How tall a panel is: the keyboard's height on touch screens (so switching never moves the bar), kept between
+ * `panelMin` and `panelMaxShare` of the screen; `panelDesk` on computers; and only what it needs while a field inside
+ * it has the keyboard up.
+ */
+export function composerPanelHeight(d: { touch: boolean; keyboardUp: boolean; keyboard: number; screen: number }): number | undefined {
+  if (d.keyboardUp) return undefined;
+  if (!d.touch) return C.panelDesk;
+  return Math.round(Math.min(Math.max(d.keyboard, C.panelMin), Math.max(C.panelMin, d.screen * C.panelMaxShare)));
+}
+
+function ComposerPanel({ children, onClose, closeLabel, testID }: { children: ReactNode; onClose: () => void; closeLabel: string; testID: string }) {
+  const { colors } = useTheme();
+  const input = useInputKind();
+  const keyboardTop = useKeyboardTop();
+  const { height: screen } = useWindowDimensions();
+  const touch = !input.buttons;
+  const height = composerPanelHeight({ touch, keyboardUp: keyboardTop !== null, keyboard: keyboardHeight(), screen });
+  const drag = useRef(new Animated.Value(0)).current;
+  const latest = useRef({ onClose, height, touch });
+  latest.current = { onClose, height, touch };
+  // A swipe down closes the panel (the one gesture setting for all of YuhShi); a short drag springs back.
+  const pan = useMemo(() => {
+    const back = () => Animated.spring(drag, { toValue: 0, useNativeDriver: false, bounciness: 0 }).start();
+    const end = (_: unknown, g: PanResponderGestureState) => {
+      if (gestureEnd({ delta: g.dy, velocity: g.vy, size: latest.current.height ?? C.panelMin }) === 'complete') {
+        drag.setValue(0);
+        latest.current.onClose();
+      } else back();
+    };
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => latest.current.touch && g.dy > 0 && gestureStarts(g.dy, g.dx),
+      onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: end,
+      onPanResponderTerminate: () => back(),
+    });
+  }, [drag]);
+  return (
+    <Animated.View
+      style={{ height, maxHeight: height === undefined ? screen * C.panelMaxShare : undefined, transform: [{ translateY: drag }], overflow: 'hidden' }}
+      {...pan.panHandlers}
+      {...({ dataSet: { part: 'composer-panel' } } as object)}
+      testID={testID}
+    >
+      {touch ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={closeLabel}
+          onPress={onClose}
+          style={{ height: C.panelGrip, alignItems: 'center', justifyContent: 'center' }}
+          testID={`${testID}-close`}
+        >
+          <SheetHandleBar />
+        </Pressable>
+      ) : (
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <IconButton icon="expand" accessibilityLabel={closeLabel} onPress={onClose} testID={`${testID}-close`} />
+        </View>
+      )}
+      <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+    </Animated.View>
+  );
+}
 
 /** How far the box has scrolled: native gives contentOffset; a web text area's scroll event has only the element's scrollTop. */
 function scrollTopOf(e: unknown): number {
