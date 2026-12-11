@@ -89,14 +89,15 @@ export const typography = {
   'meta.footnote': typeScale.caption,
   /**
    * Captions over video (owner, 2026-12-11, YouTube style): semibold from the locked scale, stepping with the room the
-   * captions have (`parts.caption`). Phones 18 (H4), wide 20 (H3), large screens and TVs 24 (H2); a line too long for
-   * two rows steps down to 16 semibold. The second language is 16 medium, softer, under the first.
+   * captions have (`parts.caption`). Phones 16 (Body Large), wide 18 (H4), large screens and TVs 20 (H3); a line too
+   * long for two rows steps down to 14 semibold (owner, 2026-12-11: "the current size looks a little big", one step
+   * down the scale everywhere). The second language is 14 medium, softer, under the first.
    */
-  'video.caption': { fontSize: typeScale.h4.fontSize, fontWeight: 600, lineHeight: 1.3 },
-  'video.captionSmall': { fontSize: typeScale.bodyLarge.fontSize, fontWeight: 600, lineHeight: 1.3 },
-  'video.captionWide': { fontSize: typeScale.h3.fontSize, fontWeight: 600, lineHeight: 1.3 },
-  'video.captionLarge': { fontSize: typeScale.h2.fontSize, fontWeight: 600, lineHeight: 1.3 },
-  'video.captionSecond': { fontSize: typeScale.bodyLarge.fontSize, fontWeight: 500, lineHeight: 1.3 },
+  'video.caption': { fontSize: typeScale.bodyLarge.fontSize, fontWeight: 600, lineHeight: 1.3 },
+  'video.captionSmall': { fontSize: typeScale.body.fontSize, fontWeight: 600, lineHeight: 1.3 },
+  'video.captionWide': { fontSize: typeScale.h4.fontSize, fontWeight: 600, lineHeight: 1.3 },
+  'video.captionLarge': { fontSize: typeScale.h3.fontSize, fontWeight: 600, lineHeight: 1.3 },
+  'video.captionSecond': { fontSize: typeScale.body.fontSize, fontWeight: 500, lineHeight: 1.3 },
   'data.value': { fontSize: 16, fontWeight: 600, lineHeight: 1.4, tabularNums: true },
   /** Deliberately not oversized (§15.10: no manipulative earning/spending typography). */
   'data.currency': { fontSize: 16, fontWeight: 600, lineHeight: 1.4, tabularNums: true },

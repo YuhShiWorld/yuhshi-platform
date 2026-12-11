@@ -239,7 +239,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
 
 /**
  * Key words for one line (owner, 2026-12-11: "occasional highlighting for important words"): each word is a toggle,
- * up to the register's limit; marked words show in soft yellow over the video.
+ * up to the register's limit; marked words show in YuhShi Living Teal over the video.
  */
 function KeyWords({ label, text, value, onChange, testID }: { label: string; text: string; value: number[]; onChange: (k: number[]) => void; testID: string }) {
   const { w } = useApp();
@@ -347,7 +347,7 @@ const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 /**
  * Captions as viewers see them (owner, 2026-12-11: "2 lines only, minimal and clean. Pure white text with shadow
  * background", "word by word"): pure white Figtree semibold with no box, edged by a soft black shadow, centred, at most
- * two rows; each word appears in its place as it is said; the creator's key words in soft yellow. The same look in both
+ * two rows; each word appears in its place as it is said; the creator's key words in YuhShi Living Teal. The same look in both
  * themes. Words never move, bounce, flash or change; screen readers hear the whole line once. Nothing is drawn under
  * the line and viewers see no Machine-made label (owner, 2026-12-11: "Remove the Machine made and let the caption take
  * its normal position", then "Remove it entirely").
