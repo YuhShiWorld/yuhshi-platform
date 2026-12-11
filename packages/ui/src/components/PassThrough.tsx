@@ -8,14 +8,15 @@
  * - Top: a bare close at the start (`RailButton`), then `PassThroughBar`'s pills: the dark glass pill with an icon and a
  *   word (`PassThroughPill`: Add sound, the person you are with, Keep up).
  * - Bottom: glass tiles with the word under them (`PassThroughTile`: Upload, Drafts, Report, Phrases, Next), never
- *   light circles with words on chips.
+ *   light circles with words on chips. Every tile is the same plain glass; the main one (Next) only has its word bold
+ *   and a step larger (`parts.mainAction`), never a colour or another shape.
  *
  * Values only from `parts.passThrough` (one styling rule).
  */
 import type { ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import { iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
-import { useCinema, useTheme } from '../theme';
+import { iconSize, parts, space, touchTarget, typography } from '@yuhshi/tokens';
+import { useCinema } from '../theme';
 import { useSpacing } from '../spacing';
 import { pressStyle, useReducedMotion } from '../motion';
 import { Icon, type IconName } from './Icon';
@@ -103,11 +104,17 @@ export function PassThroughPill({ icon, leading, label, detail, accessibilityLab
   );
 }
 
-/** A glass tile with its word under it (Upload, Drafts, Report, Next). `strong` is the one main action. */
-export function PassThroughTile({ icon, label, onPress, strong = false, accessibilityLabel, testID }: { icon: IconName; label: string; onPress: () => void; strong?: boolean; accessibilityLabel?: string; testID?: string }) {
+/**
+ * A glass tile with its word under it (Upload, Drafts, Report, Phrases, Next). Every tile is the same plain glass, Next
+ * included (owner, 2026-12-11: "Why that botton at bottom right colored? It should be same like the others"). The
+ * screen's one main action (`main`: Next) keeps that glass and only has its word bold and a step larger, like YuhShi in
+ * the ＋ camera's mode row (owner, 2026-12-11: "since it is the main botton, make it bold like the YuhShi button under
+ * +"; values in `parts.mainAction`). Every word keeps room for the larger line, so the glass squares stay level.
+ */
+export function PassThroughTile({ icon, label, onPress, main = false, accessibilityLabel, testID }: { icon: IconName; label: string; onPress: () => void; main?: boolean; accessibilityLabel?: string; testID?: string }) {
   const cinema = useCinema();
-  const { colors } = useTheme();
   const reduced = useReducedMotion();
+  const word = main ? MAIN_WORD : 'meta.footnote';
   return (
     <Pressable
       accessibilityRole="button"
@@ -116,13 +123,17 @@ export function PassThroughTile({ icon, label, onPress, strong = false, accessib
       testID={testID}
       style={({ pressed }) => ({ alignItems: 'center', gap: space.xxs, minWidth: touchTarget.min, maxWidth: '100%', opacity: pressed ? 0.8 : 1, ...pressStyle(pressed, reduced) })}
     >
-      <View style={{ width: P.tile, height: P.tile, borderRadius: P.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: strong ? colors.brand.fill : cinema.glassStrong, borderWidth: 1, borderColor: strong ? colors.brand.fill : cinema.glassBorder }}>
-        <Icon name={icon} color={strong ? colors.brand.onFill : cinema.ink} />
+      <View style={{ width: P.tile, height: P.tile, borderRadius: P.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }}>
+        <Icon name={icon} color={cinema.ink} />
       </View>
-      <Text variant="meta.footnote" color={cinema.ink} align="center" style={[{ fontWeight: '600' }, parts.rail.textShadow]}>{label}</Text>
+      <Text variant={word} color={cinema.ink} align="center" style={[{ fontWeight: main ? parts.mainAction.weight : '600', minHeight: MAIN_LINE }, parts.rail.textShadow]}>{label}</Text>
     </Pressable>
   );
 }
+
+/** The main tile's word style, and the height of its line, which every tile's word keeps. */
+const MAIN_WORD = parts.mainAction.label['meta.footnote'];
+const MAIN_LINE = Math.ceil(typography[MAIN_WORD].fontSize * typography[MAIN_WORD].lineHeight);
 
 /**
  * The top row of a pass-through screen (the screen gives the page edge): the close at the start, then the pills. Pills after it share the row and move to

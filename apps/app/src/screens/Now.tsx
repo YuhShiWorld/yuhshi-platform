@@ -20,6 +20,7 @@ import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
+import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import type { Navigate } from './Shell';
@@ -322,7 +323,9 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [view, setView] = useState(call);
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [remote, setRemote] = useState<MediaStream | null>(null);
-  const [camera, setCamera] = useState<'asking' | 'on' | 'off'>('asking');
+  // off: the camera was refused (blocked); none: no camera, or it could not be opened (busy in another app).
+  const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
+  const [cameraTry, setCameraTry] = useState(0);
   const [sheet, setSheet] = useState<null | 'report' | 'phrases'>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -336,7 +339,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // Your camera, at the plan's height: HD on Wi-Fi in Plus, 360p otherwise (registers/now.v1.json quality).
   useEffect(() => {
     const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    if (!md?.getUserMedia) return setCamera('off');
+    if (!md?.getUserMedia) return setCamera('none');
+    setCamera('asking');
     let live = true;
     let got: MediaStream | null = null;
     const h = plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height;
@@ -347,13 +351,13 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
         setLocal(s);
         setCamera('on');
       },
-      () => live && setCamera('off'),
+      (e: DOMException) => live && setCamera(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
     );
     return () => {
       live = false;
       got?.getTracks().forEach((t) => t.stop());
     };
-  }, [plus]);
+  }, [plus, cameraTry]);
 
   // The connection: through the relay only. The preview has nobody on the other end, so a sample picture stands in.
   useEffect(() => {
@@ -492,18 +496,15 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               {/* Your picture, small, mirrored like a mirror. */}
               <View style={{ alignSelf: 'flex-end', width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
                 {camera === 'on' ? <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" /> : (
-                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }}>
-                    <Icon name="camera-off" color={cinema.inkSoft} />
-                    <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{camera === 'asking' ? w.t('now.cameraAsking') : w.t('now.cameraOff')}</Text>
-                  </View>
+                  <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
                 )}
               </View>
-              {/* Bottom, as on the camera: glass tiles with the word under them; Next is the one main action. */}
+              {/* Bottom, as on the camera: glass tiles with the word under them, all the same plain glass; Next, the main one, has its word bold. */}
               <PassThroughTools testID="now-tools">
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} testID="now-report" />
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} testID="now-block" />
                 <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} testID="now-phrases" />
-                <PassThroughTile icon="skip-forward" strong label={w.t('now.next')} onPress={() => void leave('next')} testID="now-next" />
+                <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} testID="now-next" />
               </PassThroughTools>
             </View>
           </View>
@@ -558,5 +559,34 @@ function Phrase({ line, lang, meaning }: { line: string; lang: string; meaning: 
         <Text variant="meta.footnote" tone="secondary">{meaning}</Text>
       </View>
     </Pressable>
+  );
+}
+
+/** Below this width the small picture of you shows only the short words; the full line is still read out. */
+const SELF_ROOMY = 150;
+
+/**
+ * Your small picture when the camera is not on (owner, 2026-12-11, "Ok" to: say the camera was blocked and offer Try
+ * again, like the ＋ camera does). Blocked: says so and offers Try again (Open Settings on phones, where the app cannot
+ * ask twice); no camera, or one busy in another app: says so and offers Try again. Roomy tiles (tablets, computers)
+ * also show what to do; small ones read it out.
+ */
+function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'none'; roomy: boolean; onRetry: () => void }) {
+  const { w } = useApp();
+  const cinema = cinemaFor('dark');
+  const title = state === 'asking' ? w.t('now.cameraAsking') : state === 'off' ? w.t('now.cameraBlocked') : w.t('now.noCamera');
+  const line = state === 'off' ? w.t('now.cameraBlockedLine') : state === 'none' ? w.t('now.noCameraLine') : null;
+  const settings = state === 'off' && canOpenSettings;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }} testID={`now-camera-${state}`}>
+      <View accessible accessibilityLabel={line ? `${title}. ${line}` : title} style={{ alignItems: 'center', gap: space.xxs }}>
+        <Icon name="camera-off" color={cinema.inkSoft} />
+        <Text variant="meta.footnote" color={cinema.ink} style={{ textAlign: 'center', fontWeight: '600' }}>{title}</Text>
+        {line && roomy ? <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{line}</Text> : null}
+      </View>
+      {state === 'asking' ? null : (
+        <PassThroughPill label={w.t(settings ? 'create.openSettings' : 'create.tryAgain')} onPress={settings ? openSettings : onRetry} testID="now-camera-retry" />
+      )}
+    </View>
   );
 }
