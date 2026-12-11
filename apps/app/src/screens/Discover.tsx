@@ -16,7 +16,8 @@ import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type CircleAim, ty
 import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
-import { GiftsSheetBody } from '../components/GiftsSheet';
+import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
+import type { Gift } from '@yuhshi/registers/gifts';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
@@ -512,6 +513,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const [reaction, setReaction] = useState(item.mine?.reaction ?? null);
   const [keeping, setKeeping] = useState(item.mine?.keepingUp ?? false);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [gift, setGift] = useState<Gift | null>(null);
   const [hiddenNote, setHiddenNote] = useState<'video' | 'creator' | 'offline' | null>(null);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [seal, setSeal] = useState<SealCue | null>(null);
@@ -988,8 +990,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         <TalkSheet videoId={item.id} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === 'gift' ? (
-        <BottomSheet title={w.t('gifts.title')} onClose={() => setSheet(null)} testID="sheet-gift">
-          <GiftsSheetBody creator={who} />
+        <BottomSheet title={w.t('gifts.title')} onClose={() => { setSheet(null); setGift(null); }} footer={<GiftSendBar picked={gift} />} testID="sheet-gift">
+          <GiftsSheetBody creator={who} picked={gift} onPick={setGift} />
         </BottomSheet>
       ) : null}
       <ShareOutSheet id={item.id} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} />
@@ -1352,10 +1354,10 @@ function TalkSheet({ videoId, onClose }: { videoId: string; onClose: () => void 
   return <CommentsSheet videoId={videoId} owner={false} onClose={onClose} overlay={{ side: width >= 1024, sideWidth: SIDE_PANEL }} testID="sheet-talk" />;
 }
 
-function BottomSheet({ title, onClose, children, testID }: { title: string; onClose: () => void; children: ReactNode; testID?: string }) {
+function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {
   const { width } = useWindowDimensions();
   return (
-    <AppSheet open layer="overlay" side={width >= 1024} sideWidth={SIDE_PANEL} title={title} onClose={onClose} testID={testID}>
+    <AppSheet open layer="overlay" side={width >= 1024} sideWidth={SIDE_PANEL} title={title} onClose={onClose} footer={footer} testID={testID}>
       {children}
     </AppSheet>
   );

@@ -215,9 +215,11 @@ export const parts = {
    * The on-screen keyboard (owner, 2026-12-10: "the text field should stay above the keyboard area at all times ... across
    * the entire YuhShi ecosystem ... across all devices"): the field being typed in keeps at least `gap` points clear of
    * the keyboard and of its scrolling area's edges; anything covering less than `minInset` points is not a keyboard (a
-   * phone's own bars, a toolbar); the field is brought into view `settleDuration` ms after the keyboard or the layout moves.
+   * phone's own bars, a toolbar). It moves as the keyboard opens, not after (owner, 2026-12-11: "it should appear at the
+   * top of the keyboard the same time with the Keyboard"): on a touch screen, before the device has shown how tall its
+   * keyboard is, room is made for `expectedShare` of the screen the moment a field is focused.
    */
-  keyboard: { gap: space.lg, minInset: 80, settleDuration: 60 },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4 },
   /**
    * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... the text field
    * automatically position itself above the keyboard ... across the entire YuhShi ecosystem"): wherever people write

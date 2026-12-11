@@ -227,3 +227,23 @@ describe('member controls on the server', () => {
     expect((await app.inject({ url: '/v1/me/giving' })).statusCode).toBe(401);
   });
 });
+
+describe('what Send charges (owner, 2026-12-10)', () => {
+  const offer = async (token: string, id: string) => (await app.inject({ url: `/v1/gifts/${id}/offer`, headers: auth(token) })).json();
+  it('is the gift value in the person\'s band, as a pack when it is below their payment minimum, never the receiver\'s share', async () => {
+    const ng = await member('ng@example.com', 'ada.ng');
+    await db.query("UPDATE users SET country = 'NG' WHERE id = $1", [ng.userId]);
+    // Nigeria: band C, local methods from $1. Stargleam is 7 cents, so a pack of 15 for $1.05.
+    expect(await offer(ng.sessionToken, 'stargleam')).toMatchObject({ currency: 'USD', eachCents: 7, pack: 15, totalCents: 105, owned: 0 });
+    expect(await offer(ng.sessionToken, 'wingmedal')).toMatchObject({ eachCents: 35, pack: 3, totalCents: 105 });
+    expect(await offer(ng.sessionToken, 'thanks')).toMatchObject({ eachCents: 0, pack: 1, totalCents: 0 });
+    // The United States: band A, US cards from $5.
+    const us = await member('us@example.com', 'sam.us');
+    await db.query("UPDATE users SET country = 'US' WHERE id = $1", [us.userId]);
+    expect(await offer(us.sessionToken, 'gemspire')).toMatchObject({ eachCents: 199, pack: 3, totalCents: 597 });
+    expect(await offer(us.sessionToken, 'wingalaxy')).toMatchObject({ pack: 1 });
+    const body = JSON.stringify(await offer(us.sessionToken, 'gemspire'));
+    expect(body).not.toMatch(/share|recipient|0\.85/);
+    expect((await app.inject({ url: '/v1/gifts/crown/offer', headers: auth(us.sessionToken) })).statusCode).toBe(404);
+  });
+});
