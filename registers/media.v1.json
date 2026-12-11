@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "source": "owner, 2026-12-11: \"IMPORTANT, determine the file formats and size applicable across the entire YuhShi ecosystem. This should be build and applied to all applicable areas on the entire YuhShi ecosystem\"; the list below chosen the same day (\"Use these\")",
+ "rule": "One list of the files people can add anywhere in YuhShi, read by every app, site and the server. What a phone or computer offers to pick is the picked list; what reaches YuhShi's server is the sent list, made on the device where the picked type can't be sent as it is. A screen never names its own types or sizes: it reads them here, and the other registers that carry the same numbers (photos, exchanges, video) are tested against this one. Documents are never accepted.",
+ "kinds": {
+  "photo": {
+   "what": "Photos from the gallery or the camera, wherever a photo can be added (profile, cover, YuhShi turns, comments).",
+   "picked": ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
+   "pickedExtensions": ["jpg", "jpeg", "png", "webp", "heic", "heif"],
+   "sent": ["image/png", "image/jpeg", "image/webp"],
+   "madeOnDevice": "HEIC and HEIF (iPhone photos) are turned into JPEG on the device before the photo editor opens.",
+   "pickedMaxBytes": 8388608,
+   "maxMegapixels": 36,
+   "pickedMaxSidePx": 6000,
+   "keptAs": "image/webp",
+   "keptBytes": { "min": 153600, "max": 409600 },
+   "refused": ["GIF", "moving pictures (animated WebP or PNG)", "SVG"]
+  },
+  "voiceNote": {
+   "what": "Recorded in YuhShi with the phone's or computer's microphone, wherever a voice note can be added (YuhShi turns, comments).",
+   "sent": ["audio/webm", "audio/ogg", "audio/mp4"],
+   "maxSeconds": 240,
+   "maxBytes": 786432,
+   "bitrateKbps": 24
+  },
+  "audioFile": {
+   "what": "A sound file chosen from the phone or computer (a song clip, a recording made in another app), wherever a voice note can be added. YuhShi's server reads the type from the bytes, copies only the sound into a clean AAC file without titles, cover art or any other hidden data, and measures it for even volume.",
+   "picked": ["audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/wav", "audio/x-wav", "audio/ogg", "audio/opus", "audio/flac", "audio/x-flac"],
+   "pickedExtensions": ["mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac"],
+   "sent": ["audio/mpeg", "audio/aac", "audio/mp4", "audio/wav", "audio/ogg", "audio/flac"],
+   "maxSeconds": 240,
+   "pickedMaxBytes": 20971520,
+   "keptAs": "audio/mp4",
+   "keptBitrateKbps": 96,
+   "keptMaxBytes": 3145728
+  },
+  "clip": {
+   "what": "A short video recorded or chosen on the device, wherever a video can be added to a conversation (YuhShi turns, comments). Made smaller on the device (720p on Lite, at most 1080p).",
+   "picked": ["video/mp4", "video/webm", "video/quicktime"],
+   "pickedExtensions": ["mp4", "webm", "mov"],
+   "sent": ["video/mp4", "video/webm"],
+   "madeOnDevice": "MOV (iPhone video) is sent as MP4: the same picture and sound in the MP4 box, which the server reads.",
+   "maxSeconds": 180,
+   "maxBytes": 33554432,
+   "maxHeight": 1080,
+   "liteHeight": 720
+  },
+  "posted": {
+   "what": "Videos posted to YuhShi (Glints, Yarns, Lessons): the lengths and upload sizes of registers/video.v1.json formats, the same picked list as clips.",
+   "picked": ["video/mp4", "video/webm", "video/quicktime"],
+   "formats": {
+    "glints": { "maxSeconds": 180, "uploadMaxBytes": 83886080 },
+    "yarns": { "maxSeconds": 300, "uploadMaxBytes": 104857600 },
+    "lessons": { "maxSeconds": 1800, "uploadMaxBytes": 849346560 }
+   }
+  }
+ },
+ "documents": false,
+ "never": ["documents (PDF, Word, spreadsheets, slides)", "archives", "programs or scripts", "GIF", "files that only say they are a type: the server reads every file's type from its bytes"]
+}

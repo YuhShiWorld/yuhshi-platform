@@ -359,6 +359,24 @@ describe('editing and change rules', () => {
     expect(await op(ana.sessionToken, 'video.commented', spoken, { video: id, words: '', attachment: { kind: 'voice', id: voice.id } })).toMatchObject({ state: 'delivered' });
     expect((await open(kofi.sessionToken, 'voice', voice.id)).statusCode).toBe(200);
 
+    // A sound file (owner, 2026-12-11; registers/media.v1.json audioFile): read from its bytes, made into a small clean
+    // AAC file without its title or artist, kept as long as the comment.
+    const sound = (body: Buffer) => app.inject({ method: 'POST', url: `/v1/videos/${id}/comment-media/audio`, headers: { ...auth(ana.sessionToken), 'content-type': 'application/octet-stream' }, payload: body });
+    expect((await sound(Buffer.from('%PDF-1.7 not a sound file at all'))).json()).toMatchObject({ ok: false, code: 'invalid' });
+    expect((await sound(fixture('long-tone.mp3'))).json()).toMatchObject({ ok: false, message: expect.stringContaining('4 minutes') });
+    const song = (await sound(fixture('tone.mp3'))).json();
+    expect(song).toMatchObject({ ok: true, seconds: 3 });
+    const kept = (await db.query<{ storage_key: string; content_type: string; kind: string }>('SELECT storage_key, content_type, kind FROM media_items WHERE id = $1', [song.id]))[0]!;
+    expect(kept).toMatchObject({ content_type: 'audio/mp4', kind: 'audio' });
+    const keptBytes = Buffer.from((await files.get(kept.storage_key))!.bytes);
+    expect(keptBytes.subarray(4, 8).toString('latin1')).toBe('ftyp');
+    expect(keptBytes.includes(Buffer.from('Secret title'))).toBe(false);
+    expect((await sound(fixture('tone.wav'))).json()).toMatchObject({ ok: true, seconds: 2 });
+    const played = newId('comment');
+    expect(await op(ana.sessionToken, 'video.commented', played, { video: id, words: 'Listen', attachment: { kind: 'audio', id: song.id } })).toMatchObject({ state: 'delivered' });
+    expect((await one(kofi.sessionToken, played)).attachment).toMatchObject({ kind: 'audio', status: 'shown', seconds: 3 });
+    expect((await open(kofi.sessionToken, 'audio', song.id)).statusCode).toBe(200);
+
     // A short video: a clean copy, checked frame by frame before others see it.
     const clip = (await app.inject({ method: 'POST', url: `/v1/videos/${id}/comment-media/video`, headers: { ...auth(ana.sessionToken), 'content-type': 'video/mp4' }, payload: fixture('portrait.mp4') })).json();
     expect(clip).toMatchObject({ ok: true, status: 'checking', seconds: 3 });

@@ -1684,7 +1684,7 @@ def run():
                 if setup in ('turn-attach', 'turn-cards', 'turn-card-chosen'):
                     page.get_by_test_id('composer-xch_2').scroll_into_view_if_needed()
                     page.get_by_test_id('cards-xch_2' if setup != 'turn-attach' else 'attach-xch_2').click()
-                    page.get_by_test_id('cards-sheet-xch_2' if setup != 'turn-attach' else 'attach-sheet-xch_2').wait_for()
+                    page.get_by_test_id('cards-panel-xch_2' if setup != 'turn-attach' else 'attach-panel-xch_2').wait_for()
                     page.wait_for_timeout(500)
                 if setup == 'turn-card-chosen':
                     page.get_by_test_id('card-what-does-that-mean').click()

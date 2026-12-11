@@ -26,7 +26,7 @@ import { MentionText } from './Mentions';
 import { useWritingBar } from '../typing';
 import { EmojiPicker } from './EmojiPicker';
 import { UndoBar, useUndo } from './Undo';
-import { PhotoButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
+import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
 
 const C = parts.composer;
 
@@ -42,9 +42,9 @@ export type Comment = {
 };
 export type Attachment =
   | { kind: 'sticker'; id: string }
-  | { kind: 'photo' | 'voice' | 'video'; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
+  | { kind: 'photo' | 'voice' | 'audio' | 'video'; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
 /** What waits in the bar to go with the next comment. */
-export type Pending = { kind: 'photo' | 'voice' | 'video' | 'sticker'; id: string; seconds?: number };
+export type Pending = { kind: 'photo' | 'voice' | 'audio' | 'video' | 'sticker'; id: string; seconds?: number };
 
 const A = video.comments.attachments;
 /** Where a video's comment media is sent and read. */
@@ -394,6 +394,7 @@ export function CommentBar({ c }: { c: CommentsState }) {
   const photoStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
   const voiceStart: StartRef = useRef(null);
+  const soundStart: StartRef = useRef(null);
   const videoStart: StartRef = useRef(null);
   const offline = snap.connection === 'offline';
   const base = mediaBase(c.videoId);
@@ -452,7 +453,8 @@ export function CommentBar({ c }: { c: CommentsState }) {
         <>
           {/* The media tools have no buttons of their own here: they send while the bar shows their progress and problems. */}
           <PhotoButton exchangeId={id} base={base} quiet start={photoStart} camera={cameraStart} onAdded={(mid) => c.setAttachment({ kind: 'photo', id: mid })} />
-          <VoiceButton exchangeId={id} base={base} quiet start={voiceStart} onAdded={(mid, seconds) => c.setAttachment({ kind: 'voice', id: mid, seconds })} />
+          <VoiceButton exchangeId={id} base={base} quiet start={voiceStart} onAdded={(mid, seconds, kind) => c.setAttachment({ kind, id: mid, seconds })} />
+          <SoundFileButton exchangeId={id} base={base} quiet start={soundStart} onAdded={(mid, seconds) => c.setAttachment({ kind: 'audio', id: mid, seconds })} />
           <VideoButton exchangeId={id} base={base} quiet start={videoStart} onAdded={(v) => c.setAttachment({ kind: 'video', id: v.id, seconds: v.seconds })} />
           {chip ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -469,6 +471,7 @@ export function CommentBar({ c }: { c: CommentsState }) {
               <Button size="sm" variant="secondary" icon="photo" label={w.t('comments.photo')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-add-photo-${id}`} />
               <Button size="sm" variant="secondary" icon="video" label={w.t('comments.video')} disabled={offline} onPress={() => begin(videoStart)} testID={`comment-add-video-${id}`} />
               <Button size="sm" variant="secondary" icon="audio" label={w.t('comments.voice')} disabled={offline} onPress={() => begin(voiceStart)} testID={`comment-add-voice-${id}`} />
+              <Button size="sm" variant="secondary" icon="audio-postcard" label={w.t('comments.sound')} disabled={offline} onPress={() => begin(soundStart)} testID={`comment-add-sound-${id}`} />
               <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('stickers')} testID={`comment-add-sticker-${id}`} />
             </View>
           </View>
@@ -504,7 +507,7 @@ export function CommentBar({ c }: { c: CommentsState }) {
 function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
   if (a.kind === 'sticker') return w.t('comments.stickerChip', { name: w.t(`comments.stickerName.${a.id}` as WordKey) });
   const time = a.seconds ? ` · ${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '';
-  return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : 'comments.voice')}${time}`;
+  return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : a.kind === 'audio' ? 'comments.sound' : 'comments.voice')}${time}`;
 }
 
 type StickerGroup = keyof typeof A.stickerGroups;
@@ -585,8 +588,8 @@ function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
       {a.kind === 'video' ? (
         <TurnVideo exchangeId={videoId} base={base} video={{ id: a.id, status: a.status, seconds: a.seconds ?? null, aspect: a.aspect ?? null, signed: false, loudness: (a.loudness ?? null) as never }} own={a.mine} checkingOwn={checkingOwn} />
       ) : null}
-      {a.kind === 'voice' ? (
-        a.status === 'shown' ? <TurnVoice exchangeId={videoId} base={base} id={a.id} seconds={a.seconds ?? null} loudness={(a.loudness ?? null) as never} /> : <Text variant="body.secondary" tone="secondary">{a.status === 'refused' ? w.t('comments.mediaRefused') : a.mine ? checkingOwn : w.t('comments.mediaCheckingThem')}</Text>
+      {a.kind === 'voice' || a.kind === 'audio' ? (
+        a.status === 'shown' ? <TurnVoice exchangeId={videoId} base={base} id={a.id} path={a.kind} file={a.kind === 'audio'} seconds={a.seconds ?? null} loudness={(a.loudness ?? null) as never} /> : <Text variant="body.secondary" tone="secondary">{a.status === 'refused' ? w.t('comments.mediaRefused') : a.mine ? checkingOwn : w.t('comments.mediaCheckingThem')}</Text>
       ) : null}
     </View>
   );
