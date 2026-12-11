@@ -31,6 +31,18 @@ describe('the volume ring', () => {
     expect(end).toHaveBeenCalledWith(0.5);
   });
 
+  it('shows the speaker where 0 and 100 meet when there is room for it', () => {
+    const props = { centre: parts.controlsCircle.centre, level: 0.5, label: 'Volume', valueText: '50%', onSet: (v: number) => v, onEnd: () => undefined, testID: 'ring' };
+    const { rerender } = render(<VolumeRing {...props} mark />);
+    const { touch, mid } = ringSizes(parts.controlsCircle.centre);
+    const mark = screen.getByTestId('ring-mark');
+    // Centred under the ring, just past the knob.
+    expect(parseFloat(mark.style.left) + parts.volume.mark / 2).toBeCloseTo(touch);
+    expect(parseFloat(mark.style.top)).toBeGreaterThan(touch + mid + parts.volume.knob / 2 - 1);
+    rerender(<VolumeRing {...props} />);
+    expect(screen.queryByTestId('ring-mark')).toBeNull();
+  });
+
   it('leaves a press in the middle to Play and Pause', () => {
     const set = vi.fn((v: number) => v);
     render(<VolumeRing centre={parts.controlsCircle.centre} level={0.5} label="Volume" valueText="50%" onSet={set} onEnd={() => undefined} testID="ring" />);

@@ -8,7 +8,7 @@ import { Animated, Easing, PixelRatio, Platform, Pressable, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
 import { isPictureInPictureSupported } from 'expo-video';
-import { borderWidth, brand, cinemaDark, fusion, gradients, iconSize, neutral, parts, radius, space, stage, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { borderWidth, brand, cinemaDark, fusion, gradients, iconSize, neutral, parts, promptMs, radius, space, stage, toCssGradient, touchTarget } from '@yuhshi/tokens';
 import { Icon, OrbitRing, Text, useReducedMotion, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { personalVolume, setPersonalVolume } from '../even-volume';
@@ -100,7 +100,7 @@ type Item = { key: string; icon: IconName; label: string; name: string; selected
  * centre; slide to one and let go, or let go first and tap. Speed: tap to step, hold for every speed. No Close
  * button: tap outside, Esc, Back, or it fades by itself after 5 s untouched.
  */
-export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none', aimRef, firstTime, onHintSeen, onAct, onLevel }: {
+export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none', aimRef, firstTime, onHintSeen, onAct }: {
   handle: Handle;
   solid: boolean;
   onClose: () => void;
@@ -110,8 +110,6 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   firstTime?: boolean;
   onHintSeen?: () => void;
   onAct?: (what: 'back10' | 'fwd10' | 'play' | 'pause' | 'speed' | 'sound' | 'mute' | 'volume', rate?: number) => void;
-  /** The level while the volume ring is being turned (shown at the top as a percent). */
-  onLevel?: (level: number) => void;
 }) {
   const cinema = cinemaDark;
   const { w, prefs, setPrefs } = useApp();
@@ -120,6 +118,11 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const [aimed, setAimed] = useState<string | null>(null);
   const [speeds, setSpeeds] = useState(false);
+  // The volume in the middle (owner, 2026-12-11: "make the volume level be noticed and recognised"): while the ring
+  // turns, Play and Pause shows the speaker and the level instead, and keeps it for the one prompt timing after.
+  const [readout, setReadout] = useState<number | null>(null);
+  const readoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (readoutTimer.current) clearTimeout(readoutTimer.current); }, []);
   const s = usePlayerState(handle);
   const p = handle.player;
   const out = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -178,6 +181,8 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   const cy = (box?.height ?? 0) * 0.46;
   const size = compact ? C.buttonCompact : C.button;
   const ringFits = r >= ringSizes(C.centre).mid + parts.volume.knob / 2 + space.xs + size / 2;
+  // The speaker under the ring where 0 and 100 meet, wherever it stays clear of the controls round it.
+  const markFits = r - size / 2 >= ringSizes(C.centre).mid + parts.volume.knob / 2 + space.xxs + parts.volume.mark + space.xs;
   // Evenly round the circle (owner, 2026-12-11: "why the empty spaces"): speed at the top, then clockwise in a fixed
   // order, one step of 360° ÷ the number of controls this video has, so there are never gaps.
   const ordered = CIRCLE_ORDER.map((k) => items.find((it) => it.key === k)).filter((it): it is Item => Boolean(it));
@@ -228,12 +233,19 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
                 level={s.muted ? 0 : levelOf(p)}
                 label={w.t('video.controls.volume')}
                 valueText={s.muted ? w.t('video.controls.soundOff') : `${Math.round(levelOf(p) * 100)}%`}
+                mark={markFits}
                 onSet={(v) => {
                   const now = applyVolume(p, v);
-                  onLevel?.(now);
+                  if (readoutTimer.current) clearTimeout(readoutTimer.current);
+                  setReadout(now);
                   return now;
                 }}
-                onEnd={(v) => onAct?.('volume', Math.round(v * 100))}
+                onEnd={(v) => {
+                  if (readoutTimer.current) clearTimeout(readoutTimer.current);
+                  setReadout(v);
+                  readoutTimer.current = setTimeout(() => setReadout(null), promptMs);
+                  onAct?.('volume', Math.round(v * 100));
+                }}
                 onUse={poke}
                 testID="video-volume-ring"
               />
@@ -258,7 +270,14 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
               testID="video-playpause"
               style={[{ width: C.centre, height: C.centre, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.spirit, borderWidth: borderWidth.control, borderColor: cinema.rim }, overVideo(), Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature), boxShadow: `0 0 0 1px ${cinema.halo}, 0 2px 14px ${cinema.halo}, 0 0 44px 6px ${cinema.glow}` } as object) : null]}
             >
-              <Icon name={s.playing ? 'pause' : 'play'} color={neutral.white} size={parts.playPulse.glyph} />
+              {readout === null ? (
+                <Icon name={s.playing ? 'pause' : 'play'} color={neutral.white} size={parts.playPulse.glyph} />
+              ) : (
+                <View pointerEvents="none" style={{ alignItems: 'center' }} testID="video-volume-readout">
+                  <Icon name={readout === 0 ? 'sound-off' : 'sound'} color={neutral.white} size={parts.volume.readoutIcon} />
+                  <Text variant="label.control" color={neutral.white} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{String(Math.round(readout * 100))}</Text>
+                </View>
+              )}
             </Pressable>
           </Animated.View>
           {speeds ? (

@@ -1429,7 +1429,7 @@ def run():
                     page.wait_for_timeout(250)
                 if setup == 'video-circle-volume':
                     # The volume ring round Play and Pause (owner, 2026-12-11): press it on the left (a quarter) and turn it
-                    # up to the top (half), still held, so the ring, its knob and the percent at the top all show.
+                    # up to the top (half), still held, so the ring, its knob, the speaker under it and the level in the middle show.
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('video-open-controls').click()
                     page.get_by_test_id('video-controls').wait_for()
@@ -1446,7 +1446,7 @@ def run():
                             a = math.pi - k * math.pi / 12
                             page.mouse.move(cx + mid * math.cos(a), cy - mid * math.sin(a))
                         try:
-                            page.get_by_test_id('play-pill').wait_for(timeout=5000)
+                            page.get_by_test_id('video-volume-readout').wait_for(timeout=5000)
                         except Exception:
                             # Say what the press met: what sits where it started, and any page errors.
                             hit = page.evaluate("""([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e && out.length < 8; e = e.parentElement) out.push((e.dataset?.testid || e.tagName) + (getComputedStyle(e).pointerEvents === 'none' ? ':none' : '')); return out; }""", [cx - mid, cy])
@@ -1661,6 +1661,21 @@ def run():
                         later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                         late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
                     problems += late
+                if setup in ('now-call', 'now-call-ready', 'create-live-now-call'):
+                    # Pass-through standard (owner, 2026-12-11): the call's menus are white on dark glass in both themes,
+                    # straight on the picture, with the same pill as Add sound and glass tiles; no light circles.
+                    problems += page.evaluate("""() => {
+                      const out = [];
+                      const who = document.querySelector('[data-testid="now-who"]');
+                      // The name's own words (the country after it is the softer white of the same pill).
+                      const words = who && [...who.querySelectorAll('*')].find((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()));
+                      if (!words) out.push('pass-through: no name pill');
+                      else if (getComputedStyle(words).color !== 'rgb(255, 255, 255)') out.push('pass-through: name pill not white on the picture (' + getComputedStyle(words).color + ')');
+                      for (const id of ['now-end', 'now-tools']) if (!document.querySelector('[data-testid="' + id + '"]')) out.push('pass-through: no ' + id);
+                      const end = document.querySelector('[data-testid="now-end"]')?.getBoundingClientRect();
+                      if (end && end.top > window.innerHeight / 3) out.push('pass-through: End is not the close at the top');
+                      return out;
+                    }""")
                 tag = f'{name}-{width}-{scheme}-{lang}' + (f'-x{zoom}' if zoom != 1 else '')
                 page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=False)
                 errs = [e for e in errors if 'Failed to load resource' not in e]
