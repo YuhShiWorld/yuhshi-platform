@@ -51,15 +51,16 @@ function Disc({ size, children }: { size: number; children?: ReactNode }) {
 }
 
 /**
- * A ring that fills from 0 to 1 along the orbit gradient (the tap trace, hold to unlock). `progress` is an
+ * A ring that fills from 0 to 1 along the orbit gradient (the tap trace, hold to unlock; from the bottom, the volume
+ * ring). `progress` is an
  * Animated value between 0 and 1.
  */
-export function OrbitRing({ size, progress, width = P.ring }: { size: number; progress: Animated.Value; width?: number }) {
+export function OrbitRing({ size, progress, width = P.ring, from = 'top' }: { size: number; progress: Animated.Value; width?: number; from?: 'top' | 'bottom' }) {
   const r = size / 2 - width;
   const length = 2 * Math.PI * r;
   const id = useRef(`orbit-${Math.random().toString(36).slice(2, 8)}`).current;
   return (
-    <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }} pointerEvents="none">
+    <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: from === 'bottom' ? '90deg' : '-90deg' }] }} pointerEvents="none">
       <OrbitGradient id={id} />
       <AnimatedCircle
         cx={size / 2}

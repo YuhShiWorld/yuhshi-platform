@@ -12,7 +12,7 @@ import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type V
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
 import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
 import { useStage } from '../stage';
-import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, VolumeControl, type CircleAim, type Handle } from './watch-tools';
+import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
@@ -620,13 +620,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     announcePlayback(w.t(pausing ? 'video.announce.paused' : 'video.announce.playing'));
   };
   // The volume (owner, 2026-12-11): the symbol and the percent at the top while it changes, read out once it settles.
-  // `sliding` keeps the pill up and quiet until the finger lets go.
-  const setVolume = (v: number, sliding = false) => {
+  // `turning` keeps the pill up and quiet while the volume ring is still being turned.
+  const volumePill = (level: number, turning = false) =>
+    showPill(fixedVolume ? { icon: level === 0 ? 'sound-off' : 'sound' } : { icon: level === 0 ? 'sound-off' : 'sound', text: `${Math.round(level * 100)}%` }, turning ? null : promptMs);
+  const setVolume = (v: number) => {
     if (!handle) return;
     const level = applyVolume(handle.player, v);
-    const n = Math.round(level * 100);
-    showPill(fixedVolume ? { icon: level === 0 ? 'sound-off' : 'sound' } : { icon: level === 0 ? 'sound-off' : 'sound', text: `${n}%` }, sliding ? null : promptMs);
-    if (!sliding) volumeSaid(level);
+    volumePill(level);
+    volumeSaid(level);
   };
   const volumeSaid = (level: number) => announcePlayback(level === 0 ? w.t('video.controls.soundOff') : fixedVolume ? w.t('video.controls.soundOn') : w.t('video.announce.volume', { n: Math.round(level * 100) }));
   const unmute = () => {
@@ -639,7 +640,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   };
 
   // The gesture surface: one responder under the controls, which keep their own taps.
-  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, vol0: 1, edge: false, vol: false, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
+  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
   const endHold = () => {
     const s = g.current;
     if (s.timer) clearTimeout(s.timer);
@@ -664,12 +665,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           s.t0 = Date.now();
           s.moved = false;
           s.hold = null;
-          s.vol0 = handle ? levelOf(handle.player) : 1;
-          // Volume along the edge (owner, 2026-12-11: "Slide along the edge"): only a slide that starts in the narrow
-          // strip on the holding hand's side; anywhere else up and down still move between glints.
-          const strip = Math.min(parts.volume.edge, size.width * parts.volume.edgeShare);
-          s.edge = size.width > 0 && (railOnRight ? s.x0 >= size.width - strip : s.x0 <= strip);
-          s.vol = false;
           s.timer = setTimeout(() => {
             if (!handle || s.moved) return;
             // A hold answers at once: the Data Saver tip makes way for the symbol it shows.
@@ -707,11 +702,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           }
           if (Math.abs(gs.dx) > parts.gesture.start || Math.abs(gs.dy) > parts.gesture.start) {
             if (!s.moved && s.timer && !s.hold) clearTimeout(s.timer);
-            // Up or down from the edge strip is the volume, for the rest of this slide.
-            if (!s.moved && s.edge && !s.hold && Math.abs(gs.dy) >= Math.abs(gs.dx) * parts.gesture.axisRatio) s.vol = true;
             s.moved = true;
           }
-          if (s.vol) setVolume(s.vol0 - gs.dy / Math.max(parts.volume.travelMin, size.height * parts.volume.travel), true);
         },
         onPanResponderRelease: (_e, gs) => {
           const s = g.current;
@@ -721,11 +713,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           // Letting go of the circle: on a control uses it; without moving, the circle stays open and nothing is touched.
           if (held === 'circle' && Math.hypot(gs.dx, gs.dy) > parts.controlsCircle.aimFrom) aimRef.current?.fire(s.x0 + gs.dx, s.ly0 + gs.dy);
           if (held) return;
-          if (s.vol) {
-            s.vol = false;
-            setVolume(s.vol0 - gs.dy / Math.max(parts.volume.travelMin, size.height * parts.volume.travel));
-            return;
-          }
           if (s.moved) {
             // Owner, 2026-12-08 (items 13 and 17): up and down move between glints; left and right between the YuhBits of
             // this video (mirrored in Arabic); a video in one part gives a gentle bounce.
@@ -756,16 +743,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         onPanResponderTerminate: () => {
           endHold();
           g.current.hold = null;
-          // A slide that was taken away mid-way leaves the level where it was and lets the pill fade.
-          if (g.current.vol) {
-            if (pillTimer.current) clearTimeout(pillTimer.current);
-            pillTimer.current = setTimeout(() => setPill(null), promptMs);
-          }
-          g.current.vol = false;
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handle, size, rtl, at, playing.playing, blocked, w, railOnRight],
+    [handle, size, rtl, at, playing.playing, blocked, w],
   );
 
   // Keyboards (web): Space pauses or plays; Down and Up move to the next or previous glint, Right and Left between
@@ -930,22 +911,19 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <View style={{ gap: space.sm }} testID="video-arrows">
             {at > 0 ? <GlassButton icon="collapse" solid={solid} accessibilityLabel={w.t('video.previous')} onPress={onPrevious} testID="video-arrow-previous" /> : null}
             <GlassButton icon="expand" solid={solid} accessibilityLabel={w.t('video.next')} onPress={onNext} testID="video-arrow-next" />
-            {/* Volume without touch (owner, 2026-12-11): click for sound on or off, hold and drag, the wheel over it, or
-                Up and Down while it has focus; the level shows round it and as a percent at the top. */}
+            {/* Sound without touch (owner, 2026-12-11): on or off. The volume itself is the ring round Play and Pause
+                in the controls circle, and + and − on the keyboard. */}
             {handle ? (
-              <VolumeControl
-                handle={handle}
-                size={parts.glass.size}
+              <GlassButton
+                icon={playing.muted ? 'sound-off' : 'sound'}
                 solid={solid}
-                onLevel={(l) => (l === null ? undefined : showPill({ icon: l === 0 ? 'sound-off' : 'sound', text: fixedVolume ? undefined : `${Math.round(l * 100)}%` }, null))}
-                onAct={(what, n) => {
-                  if (what === 'volume' || n !== undefined) {
-                    showPill({ icon: n === 0 ? 'sound-off' : 'sound', text: fixedVolume || n === undefined ? undefined : `${n}%` });
-                    volumeSaid((n ?? 0) / 100);
-                  } else {
-                    showPill({ icon: what === 'mute' ? 'sound-off' : 'sound' });
-                    announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
-                  }
+                accessibilityLabel={w.t(playing.muted ? 'video.controls.turnSoundOn' : 'video.controls.turnSoundOff')}
+                onPress={() => {
+                  allowSound();
+                  const off = !handle.player.muted;
+                  handle.player.muted = off;
+                  showPill({ icon: off ? 'sound-off' : 'sound' });
+                  announcePlayback(w.t(off ? 'video.controls.soundOff' : 'video.controls.soundOn'));
                 }}
                 testID="video-volume"
               />
@@ -987,12 +965,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           aimRef={aimRef}
           firstTime={!prefs.circleHintSeen}
           onHintSeen={() => setPrefs({ circleHintSeen: true })}
+          onLevel={(l) => volumePill(l, true)}
           onAct={(what, rate) => {
             buzz(8);
             if (what === 'back10' || what === 'fwd10') announcePlayback(w.t(what === 'back10' ? 'video.controls.back10Long' : 'video.controls.fwd10Long'));
             else if (what === 'play' || what === 'pause') announcePlayback(w.t(what === 'pause' ? 'video.announce.paused' : 'video.announce.playing'));
             else if (what === 'speed') announcePlayback(w.t('video.announce.speed', { n: String(rate ?? 1) }));
-            else if (what === 'volume') volumeSaid((rate ?? 0) / 100);
+            else if (what === 'volume') {
+              volumePill((rate ?? 0) / 100);
+              volumeSaid((rate ?? 0) / 100);
+            }
             else announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
           }}
         />

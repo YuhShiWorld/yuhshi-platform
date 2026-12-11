@@ -1023,7 +1023,7 @@ export const en = {
   "viewer.hint.swipeUp": "Swipe up or down for the next or previous glint.",
   "viewer.hint.hold": "Hold the right or left side to fast forward or rewind. Hold the middle for the controls.",
   "viewer.hint.tap": "Tap once to pause or play. Tap twice to hide or show everything.",
-  "viewer.hint.volume": "Slide up or down along the edge on your hand’s side for the volume, or hold Sound in the controls and slide.",
+  "viewer.hint.volume": "Turn the ring round Play in the controls to change the volume.",
   "viewer.hint.ok": "Got it",
   "viewer.saverTip": "Saving data? Turn on Data Saver for smaller videos.",
   "viewer.saverTurnOn": "Turn on",

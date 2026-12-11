@@ -10,6 +10,7 @@ answers the API from a fake, so every state can be reached.
 import http.server
 import json
 import os
+import math
 import socketserver
 import sys
 from urllib.parse import parse_qs, urlparse
@@ -68,23 +69,6 @@ FREE_POINT = """([x0, x1]) => {
       const el = document.elementFromPoint(x, y);
       if (el && s.contains(el)) return [x, y];
     }
-  return null;
-}"""
-
-EDGE_POINT = """() => {
-  // A point in the volume strip (owner, 2026-12-11): on the rail's side, a few points in from the video's edge, not
-  // under a control.
-  const s = document.querySelector('[data-testid="video-surface"]');
-  const rail = document.querySelector('[data-testid="video-rail"]');
-  if (!s) return null;
-  const r = s.getBoundingClientRect();
-  const right = rail ? rail.getBoundingClientRect().left + rail.getBoundingClientRect().width / 2 > r.left + r.width / 2 : true;
-  const x = right ? r.right - 10 : r.left + 10;
-  for (let fy = 0.2; fy <= 0.6; fy += 0.05) {
-    const y = r.top + r.height * fy;
-    const el = document.elementFromPoint(x, y);
-    if (el && s.contains(el)) return [x, y];
-  }
   return null;
 }"""
 
@@ -520,7 +504,6 @@ STATES = [
     # and slid in the circle; a slide along the rail's edge; the Sound button where there is no touch.
     ('discover-prompt', '/discover', True, 'video-prompt'),
     ('discover-circle-volume', '/discover', True, 'video-circle-volume'),
-    ('discover-volume-edge', '/discover', True, 'video-volume-edge'),
     ('discover-more-answered', '/discover', True, 'video-more-answered'),
     # Report on a video (owner, 2026-12-11): who first (the creator or somebody else), the creator filled in, and
     # somebody not taking part pointed to Report someone in Safety.
@@ -1403,24 +1386,21 @@ def run():
                         raise
                     page.wait_for_timeout(250)
                 if setup == 'video-circle-volume':
+                    # The volume ring round Play and Pause (owner, 2026-12-11): press it on the left (a quarter) and turn it
+                    # up to the top (half), still held, so the ring, its knob and the percent at the top all show.
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('video-open-controls').click()
                     page.get_by_test_id('video-controls').wait_for()
                     page.wait_for_timeout(350)
-                    b = page.get_by_test_id('video-sound').bounding_box()
+                    b = page.get_by_test_id('video-volume-ring').bounding_box()
                     if b:
-                        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+                        cx, cy = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+                        mid = 48
+                        page.mouse.move(cx - mid, cy)
                         page.mouse.down()
-                        page.wait_for_timeout(600)
-                        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2 + 40, steps=5)
-                        page.wait_for_timeout(200)
-                if setup == 'video-volume-edge':
-                    spot = page.evaluate(EDGE_POINT)
-                    if spot:
-                        x, y = spot
-                        page.mouse.move(x, y)
-                        page.mouse.down()
-                        page.mouse.move(x, y + 60, steps=6)
+                        for k in range(1, 7):
+                            a = math.pi - k * math.pi / 12
+                            page.mouse.move(cx + mid * math.cos(a), cy - mid * math.sin(a))
                         page.get_by_test_id('play-pill').wait_for()
                         page.wait_for_timeout(150)
                 if setup in ('video-report-who', 'video-report-creator', 'video-report-elsewhere'):

@@ -211,17 +211,19 @@ export const parts = {
    * Lock: hold the lock disc for unlockMs to unlock, the orbit ring filling as you hold.
    */
   /**
-   * Volume gestures (owner, 2026-12-11: "Slide along the edge and also the hold and slide. So both options ... put
-   * different devices into consideration"). Touch: a slide that starts in the `edge` strip on the holding hand's side
-   * (at most `edgeShare` of the width) changes the volume; up is louder; `travel` of the video's height (at least
-   * `travelMin`) goes from silent to full. Swipes that start anywhere else still move between glints. Holding Sound (in
-   * the controls circle, or the Sound button where there is no touch) for `holdMs` and sliding up or down by `slide`
-   * points goes from silent to full, the orbit ring round Sound showing the level and the percent under it. Mouse,
-   * trackpad, keyboard and TV: + and −, M, the wheel over Sound, and Up and Down while Sound has focus, in `step`s.
-   * iPhone and iPad browsers let a page turn sound only on or off, so there every slide does that.
+   * The volume ring (owner, 2026-12-11: "make the volume a circular ring round the middle enclosing the pause play
+   * button, starting from bottom with 0 round to bottom again with 100"; the hold and slide on Sound and the slide along
+   * the edge removed, "it does not work well"). In the controls circle, a ring `gap` points outside Play and Pause,
+   * `ring` points thick, fills clockwise from the bottom (0) all the way round to the bottom again (100), with a `knob`
+   * at the level. Touch it anywhere within `reach` points outside Play and Pause, or drag round it; it never jumps
+   * from full to silent across the bottom. Mouse and trackpad: click or drag the ring, or the wheel over it in
+   * `wheelStep`s. Keyboard and TV: + and −, M, and Up and Down while the ring has focus, in `step`s. Sound in the
+   * circle only turns sound on or off. iPhone and iPad browsers let a page turn sound only on or off, so there is no
+   * ring there.
    */
-  volume: { edge: 36, edgeShare: 0.12, travel: 0.45, travelMin: 160, slide: 140, step: 0.1, wheelStep: 0.05, holdMs: 450, ring: 3 },
-  controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 112, radiusMax: 150, radiusShare: 0.36, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
+  volume: { step: 0.1, wheelStep: 0.05, ring: 4, gap: 8, knob: 14, reach: 34 },
+  /** The controls circle, a little tighter (owner, 2026-12-11: "The circle is a little too wide"), the volume ring inside it. */
+  controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 110, radiusMax: 132, radiusShare: 0.31, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
   /** Grouped rows in a sheet (More): rounded, hairline separators, a gap between groups; round shortcuts above. */
   group: { radius: radius.lg, gap: space.sm, shortcut: 52, shortcutGap: space.xs },
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */

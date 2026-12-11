@@ -1,8 +1,8 @@
 /**
  * Rule "prompts" (registers/universal.v1.json; owner, 2026-12-11): notices over a video are one short line for the one
  * prompt timing (the reaction stamp's), the controls circle lets the video show through with even spacing and
- * controls that stay clear on any picture, and volume has both a slide along the edge and hold and slide on Sound,
- * fitted to each kind of device.
+ * controls that stay clear on any picture, and volume is a ring round Play and Pause, from 0 at the bottom
+ * clockwise to 100 at the bottom again, fitted to each kind of device.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import { cinemaDark, parts, promptMs, promptTiming } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
 import { applyVolume, circleAngle, CIRCLE_ORDER, levelOf } from '../src/screens/watch-tools';
 import { personalVolume } from '../src/even-volume';
+import { ringFollow, ringLevel, ringSizes } from '../src/screens/VolumeRing';
 
 const root = join(__dirname, '..', '..', '..');
 const files = (dir: string, out: string[] = []): string[] => {
@@ -100,7 +101,7 @@ describe('the controls circle lets the video show through', () => {
   });
 });
 
-describe('volume, with both gestures', () => {
+describe('volume: the ring round Play and Pause', () => {
   const player = () => ({ muted: false, volume: 1 }) as unknown as Parameters<typeof applyVolume>[0];
 
   it('sets the person’s own level, and 0 is sound off without losing the level', () => {
@@ -114,25 +115,39 @@ describe('volume, with both gestures', () => {
     expect(levelOf(p)).toBe(1);
   });
 
-  it('slides along the edge on the holding hand’s side, and only there', () => {
-    const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
-    expect(discover).toMatch(/parts\.volume\.edge/);
-    expect(discover).toMatch(/railOnRight \? s\.x0 >= size\.width - strip : s\.x0 <= strip/);
-    expect(discover).toMatch(/if \(s\.vol\) \{/);
-    expect(parts.volume.edge).toBeLessThanOrEqual(40);
+  it('turns the volume with a ring round Play and Pause, from 0 at the bottom clockwise to 100 at the bottom again (owner, 2026-12-11)', () => {
+    // Left of the middle is a quarter, the top half, the right three quarters.
+    expect(ringLevel(0, 1)).toBeCloseTo(0);
+    expect(ringLevel(-1, 0)).toBeCloseTo(0.25);
+    expect(ringLevel(0, -1)).toBeCloseTo(0.5);
+    expect(ringLevel(1, 0)).toBeCloseTo(0.75);
+    // A drag never jumps across the bottom.
+    expect(ringFollow(0.97, 0.02)).toBe(1);
+    expect(ringFollow(0.03, 0.98)).toBe(0);
+    expect(ringFollow(0.4, 0.45)).toBe(0.45);
+    // It sits just outside Play and Pause, inside the controls round it.
+    const { mid, touch } = ringSizes(parts.controlsCircle.centre);
+    expect(mid).toBeGreaterThan(parts.controlsCircle.centre / 2);
+    expect(mid + parts.volume.knob / 2).toBeLessThan(parts.controlsCircle.compactRadiusMin - parts.controlsCircle.buttonCompact / 2);
+    expect(touch).toBeLessThanOrEqual(parts.controlsCircle.compactRadiusMin - parts.controlsCircle.buttonCompact / 2 + 1);
+    const ring = read('apps', 'app', 'src', 'screens', 'VolumeRing.tsx');
+    expect(ring).toMatch(/from="bottom"/);
+    expect(ring).toMatch(/'wheel'/);
+    expect(ring).toMatch(/ArrowUp/);
+    expect(ring).toMatch(/accessibilityRole="adjustable"/);
+    const tools = read('apps', 'app', 'src', 'screens', 'watch-tools.tsx');
+    expect(tools).toMatch(/fixedVolume \? null : \(\s*<Animated\.View[\s\S]*<VolumeRing/);
   });
 
-  it('holds and slides on Sound in the circle and on the Sound button where there is no touch', () => {
+  it('leaves Sound as plain on and off, with no volume on it and none along the edge (owner, 2026-12-11)', () => {
     const tools = read('apps', 'app', 'src', 'screens', 'watch-tools.tsx');
-    expect(tools).toMatch(/it\.key === 'sound' \? \(\s*<VolumeControl/);
-    const control = tools.slice(tools.indexOf('export function VolumeControl'), tools.indexOf('export function AmbientGlow'));
-    expect(control).toMatch(/V\.holdMs/);
-    expect(control).toMatch(/'wheel'/);
-    expect(control).toMatch(/ArrowUp/);
-    expect(control).toMatch(/accessibilityRole="adjustable"/);
-    expect(control).toMatch(/OrbitRing/);
+    expect(tools).not.toMatch(/VolumeControl/);
     const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
-    expect(discover).toMatch(/input\.buttons && chrome && !covered[\s\S]*testID="video-volume"/);
+    expect(discover).not.toMatch(/VolumeControl|s\.vol\b|parts\.volume\.(edge|travel)/);
+    expect(parts.volume).not.toHaveProperty('edge');
+    expect(parts.volume).not.toHaveProperty('holdMs');
+    expect(discover).toMatch(/input\.buttons && chrome && !covered[\s\S]*<GlassButton[\s\S]*testID="video-volume"/);
+    expect(discover).toMatch(/e\.key === '\+'/);
     expect(discover).toMatch(/e\.key === 'm' \|\| e\.key === 'M'/);
   });
 
@@ -144,7 +159,7 @@ describe('volume, with both gestures', () => {
 
   it('keeps each circle label whole: the chip padding sits outside the label width', () => {
     const tools = read('apps', 'app', 'src', 'screens', 'watch-tools.tsx');
-    const label = tools.slice(tools.indexOf('function CircleLabel'), tools.indexOf('export function VolumeControl'));
+    const label = tools.slice(tools.indexOf('function CircleLabel'), tools.indexOf('export function AmbientGlow'));
     expect(label).toMatch(/width: parts\.controlsCircle\.labelWidth \+ pad \* 2/);
   });
 });

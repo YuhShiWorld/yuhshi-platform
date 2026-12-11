@@ -3,16 +3,17 @@
  * (regular or compact, never the old panel), Lock with hold to unlock, and the ambient glow around the video. Every
  * control is a named button; every gesture also has a button (More › Controls).
  */
-import { useEffect, useRef, useState, type ComponentRef, type MutableRefObject } from 'react';
-import { Animated, Easing, PanResponder, PixelRatio, Platform, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { Animated, Easing, PixelRatio, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
 import { isPictureInPictureSupported } from 'expo-video';
 import { borderWidth, brand, cinemaDark, fusion, gradients, iconSize, neutral, parts, radius, space, stage, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { gestureStarts, Icon, OrbitRing, Text, useReducedMotion, type IconName } from '@yuhshi/ui';
+import { Icon, OrbitRing, Text, useReducedMotion, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { personalVolume, setPersonalVolume } from '../even-volume';
 import { buzz } from '../haptics';
+import { ringSizes, VolumeRing } from './VolumeRing';
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
@@ -99,7 +100,7 @@ type Item = { key: string; icon: IconName; label: string; name: string; selected
  * centre; slide to one and let go, or let go first and tap. Speed: tap to step, hold for every speed. No Close
  * button: tap outside, Esc, Back, or it fades by itself after 5 s untouched.
  */
-export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none', aimRef, firstTime, onHintSeen, onAct }: {
+export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none', aimRef, firstTime, onHintSeen, onAct, onLevel }: {
   handle: Handle;
   solid: boolean;
   onClose: () => void;
@@ -109,6 +110,8 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   firstTime?: boolean;
   onHintSeen?: () => void;
   onAct?: (what: 'back10' | 'fwd10' | 'play' | 'pause' | 'speed' | 'sound' | 'mute' | 'volume', rate?: number) => void;
+  /** The level while the volume ring is being turned (shown at the top as a percent). */
+  onLevel?: (level: number) => void;
 }) {
   const cinema = cinemaDark;
   const { w, prefs, setPrefs } = useApp();
@@ -117,8 +120,6 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const [aimed, setAimed] = useState<string | null>(null);
   const [speeds, setSpeeds] = useState(false);
-  // While Sound is held and slid: the level, shown as a percent under it.
-  const [adjusting, setAdjusting] = useState<number | null>(null);
   const s = usePlayerState(handle);
   const p = handle.player;
   const out = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -215,18 +216,34 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
       <Pressable accessibilityRole="button" accessibilityLabel={w.t('viewer.circleClose')} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-controls-close" />
       {box ? (
         <View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }, Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : null]} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')} testID={compact ? 'video-circle-compact' : 'video-circle-regular'}>
+          {/* The volume ring round Play and Pause, under the controls so they keep their taps (owner, 2026-12-11). Not
+              on iPhone and iPad browsers, where a page can only turn sound on or off. */}
+          {fixedVolume ? null : (
+            <Animated.View style={{ position: 'absolute', left: cx - ringSizes(C.centre).touch, top: cy - ringSizes(C.centre).touch, opacity: out }}>
+              <VolumeRing
+                centre={C.centre}
+                level={s.muted ? 0 : levelOf(p)}
+                label={w.t('video.controls.volume')}
+                valueText={s.muted ? w.t('video.controls.soundOff') : `${Math.round(levelOf(p) * 100)}%`}
+                onSet={(v) => {
+                  const now = applyVolume(p, v);
+                  onLevel?.(now);
+                  return now;
+                }}
+                onEnd={(v) => onAct?.('volume', Math.round(v * 100))}
+                onUse={poke}
+                testID="video-volume-ring"
+              />
+            </Animated.View>
+          )}
           {spots.map(({ it, x, y }, k) => {
             const from = out.interpolate({ inputRange: [0, 1], outputRange: [Math.min(1, k * C.stagger / 200), 1], extrapolate: 'clamp' });
             const dx = out.interpolate({ inputRange: [0, 1], outputRange: [(cx - x) * 0.85, 0] });
             const dy = out.interpolate({ inputRange: [0, 1], outputRange: [(cy - y) * 0.85, 0] });
             return (
               <Animated.View key={it.key} style={{ position: 'absolute', left: x - C.labelWidth / 2, top: y - size / 2, width: C.labelWidth, alignItems: 'center', gap: space.xxs, opacity: from, transform: [{ translateX: dx }, { translateY: dy }] }}>
-                {it.key === 'sound' ? (
-                  <VolumeControl handle={handle} size={size} solid={solid} aimed={aimed === 'sound'} onUse={poke} onLevel={setAdjusting} onAct={(what, n) => onAct?.(what, n)} testID="video-sound" />
-                ) : (
-                  <CircleButton item={it} size={size} solid={solid} aimed={aimed === it.key} onPress={() => { it.act(); poke(); }} onHold={it.hold ? () => { it.hold!(); poke(); } : undefined} />
-                )}
-                {compact && !(it.key === 'sound' && adjusting !== null) ? null : <CircleLabel text={it.key === 'sound' && adjusting !== null ? `${Math.round(adjusting * 100)}%` : it.label} />}
+                <CircleButton item={it} size={size} solid={solid} aimed={aimed === it.key} onPress={() => { it.act(); poke(); }} onHold={it.hold ? () => { it.hold!(); poke(); } : undefined} />
+                {compact ? null : <CircleLabel text={it.label} />}
               </Animated.View>
             );
           })}
@@ -319,151 +336,6 @@ function CircleLabel({ text }: { text: string }) {
     <View style={[{ maxWidth: '100%', borderRadius: parts.chip.radius, paddingHorizontal: pad, paddingVertical: 1, backgroundColor: cinema.glassStrong }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]}>
       <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{text}</Text>
     </View>
-    </View>
-  );
-}
-
-/**
- * Sound with hold and slide (owner, 2026-12-11: "the hold and slide"): a tap turns the sound on or off; holding it
- * (`parts.volume.holdMs`) or sliding up or down from it changes the volume, the YuhShi orbit ring round it filling to
- * the level and the percent shown under it while sliding. It works with a finger, a mouse or a trackpad; the wheel
- * over it, and Up and Down while it has focus, also change the volume (computers and TVs); screen readers adjust it.
- * Where a page can only turn sound on or off (iPhone and iPad browsers), sliding up turns it on and down turns it off.
- */
-export function VolumeControl({ handle, size, solid, aimed = false, onUse, onLevel, onAct, testID }: {
-  handle: Handle;
-  size: number;
-  solid: boolean;
-  aimed?: boolean;
-  /** Any use (to keep the controls open). */
-  onUse?: () => void;
-  /** The level while sliding, or null once let go. */
-  onLevel?: (level: number | null) => void;
-  /** Sound turned on or off, or a new volume (0 to 100), for the screen-reader words. */
-  onAct?: (what: 'sound' | 'mute' | 'volume', n?: number) => void;
-  testID: string;
-}) {
-  const { w } = useApp();
-  const V = parts.volume;
-  const s = usePlayerState(handle);
-  const p = handle.player;
-  const level = s.muted ? 0 : levelOf(p);
-  const ring = useRef(new Animated.Value(level)).current;
-  const [sliding, setSliding] = useState(false);
-  useEffect(() => ring.setValue(level), [level, ring]);
-  const toggle = () => {
-    const on = s.muted;
-    p.muted = !on;
-    onAct?.(on ? 'sound' : 'mute');
-    onUse?.();
-  };
-  const set = (v: number) => {
-    const now = applyVolume(p, v);
-    ring.setValue(now);
-    onLevel?.(now);
-    return now;
-  };
-  const end = (now: number) => {
-    onLevel?.(null);
-    onAct?.(now === 0 ? 'mute' : 'volume', Math.round(now * 100));
-  };
-  const g = useRef({ t: null as ReturnType<typeof setTimeout> | null, holding: false, from: 1 });
-  const responder = PanResponder.create({
-    onStartShouldSetPanResponderCapture: () => true,
-    onMoveShouldSetPanResponderCapture: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: () => {
-      const st = g.current;
-      st.holding = false;
-      st.from = levelOf(p);
-      onUse?.();
-      st.t = setTimeout(() => {
-        st.holding = true;
-        setSliding(true);
-        buzz(8);
-        onLevel?.(st.from);
-      }, V.holdMs);
-    },
-    onPanResponderMove: (_e, gs) => {
-      const st = g.current;
-      if (!st.holding && gestureStarts(gs.dy, gs.dx)) {
-        if (st.t) clearTimeout(st.t);
-        st.holding = true;
-        setSliding(true);
-      }
-      if (st.holding) {
-        set(st.from - gs.dy / V.slide);
-        onUse?.();
-      }
-    },
-    onPanResponderRelease: (_e, gs) => {
-      const st = g.current;
-      if (st.t) clearTimeout(st.t);
-      setSliding(false);
-      if (st.holding) end(set(st.from - gs.dy / V.slide));
-      else if (Math.hypot(gs.dx, gs.dy) <= parts.gesture.start) toggle();
-      else onLevel?.(null);
-      st.holding = false;
-    },
-    onPanResponderTerminate: () => {
-      const st = g.current;
-      if (st.t) clearTimeout(st.t);
-      setSliding(false);
-      st.holding = false;
-      onLevel?.(null);
-    },
-  });
-  // Computers and TVs: the wheel over Sound, and Up and Down while it has focus.
-  const ref = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const el = ref.current as unknown as HTMLElement | null;
-    if (!el?.addEventListener) return;
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const now = set(levelOf(p) + (e.deltaY < 0 ? V.wheelStep : -V.wheelStep));
-      onUse?.();
-      onAct?.(now === 0 ? 'mute' : 'volume', Math.round(now * 100));
-      onLevel?.(null);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-      e.preventDefault();
-      e.stopPropagation();
-      const now = set(levelOf(p) + (e.key === 'ArrowUp' ? V.step : -V.step));
-      onUse?.();
-      onAct?.(now === 0 ? 'mute' : 'volume', Math.round(now * 100));
-      onLevel?.(null);
-    };
-    el.addEventListener('wheel', wheel, { passive: false });
-    el.addEventListener('keydown', key);
-    return () => {
-      el.removeEventListener('wheel', wheel);
-      el.removeEventListener('keydown', key);
-    };
-  });
-  const ringSize = size + V.ring * 2 + space.xxs * 2;
-  return (
-    <View ref={ref} {...responder.panHandlers} style={{ width: ringSize, height: ringSize, alignItems: 'center', justifyContent: 'center', margin: -(V.ring + space.xxs) }}>
-      <Pressable
-        accessibilityRole="adjustable"
-        accessibilityLabel={w.t('video.controls.volume')}
-        accessibilityValue={{ min: 0, max: 100, now: Math.round(level * 100), text: s.muted ? w.t('video.controls.soundOff') : `${Math.round(level * 100)}%` }}
-        accessibilityActions={[{ name: 'activate', label: s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff') }, { name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'activate') return toggle();
-          const now = set(levelOf(p) + (e.nativeEvent.actionName === 'increment' ? V.step : -V.step));
-          end(now);
-        }}
-        onPress={toggle}
-        testID={testID}
-        style={glassDisc(size, aimed, !s.muted, solid)}
-      >
-        <Icon name={s.muted ? 'sound-off' : 'sound'} size={iconSize.md} color={neutral.white} />
-      </Pressable>
-      <View pointerEvents="none" style={{ position: 'absolute', width: ringSize, height: ringSize, opacity: sliding ? 1 : 0.85 }} testID={`${testID}-level`}>
-        <OrbitRing size={ringSize} progress={ring} width={V.ring} />
-      </View>
     </View>
   );
 }
