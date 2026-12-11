@@ -8,9 +8,12 @@ import { Animated, Easing, PixelRatio, Platform, Pressable, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
 import { isPictureInPictureSupported } from 'expo-video';
-import { brand, cinemaDark, fusion, gradients, iconSize, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { borderWidth, brand, cinemaDark, fusion, gradients, iconSize, neutral, parts, promptMs, radius, space, stage, toCssGradient, touchTarget } from '@yuhshi/tokens';
 import { Icon, OrbitRing, Text, useReducedMotion, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { personalVolume, setPersonalVolume } from '../even-volume';
+import { buzz } from '../haptics';
+import { ringSizes, VolumeRing } from './VolumeRing';
 
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
@@ -37,6 +40,30 @@ export function usePlayerState(handle: Handle | null) {
   return { time: p?.currentTime ?? 0, length: p?.duration ?? 0, playing: p?.playing ?? false, muted: p?.muted ?? true, rate: p?.playbackRate ?? 1, waiting: p?.status === 'loading' };
 }
 
+/** iPhone and iPad browsers do not let a page change the volume, only turn the sound on or off. */
+export const fixedVolume =
+  Platform.OS === 'web' &&
+  typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1));
+
+/** How loud a player is now, from 0 (sound off) to 1. */
+export function levelOf(p: VideoPlayer): number {
+  if (p.muted) return 0;
+  return fixedVolume ? 1 : personalVolume();
+}
+
+/**
+ * Sets how loud it is, from 0 (sound off) to 1 (owner, 2026-12-11: volume gestures). The level is the person's own,
+ * on top of Even volume, and carries to the next video. Where a page can only turn sound on or off (iPhone and iPad
+ * browsers), anything above 0 is on. Returns the level now.
+ */
+export function applyVolume(p: VideoPlayer, v: number): number {
+  const level = Math.max(0, Math.min(1, v));
+  if (level > 0 && !fixedVolume) setPersonalVolume(level);
+  p.muted = level === 0;
+  return levelOf(p);
+}
+
 /** Which circle fits (owner, 2026-12-10): never the old panel; a compact circle on small phones, short video areas and large text. */
 export function circleSize(width: number, height: number, fontScale = PixelRatio.getFontScale()): 'regular' | 'compact' {
   const C = parts.controlsCircle;
@@ -54,10 +81,17 @@ export function circleRadius(width: number, height: number, kind: 'regular' | 'c
   return Math.max(C.centre / 2 + C.buttonCompact / 2, Math.min(want, room));
 }
 
+/** The controls clockwise from the top: speed, Even volume, +10 s, small player, Lock, captions, −10 s, Sound. */
+export const CIRCLE_ORDER = ['speed', 'even', 'fwd10', 'pip', 'lock', 'captions', 'back10', 'sound'] as const;
+/** The angle (degrees, clockwise from the right) of the k-th of n controls: even steps, the first at the top. */
+export function circleAngle(k: number, n: number): number {
+  return -90 + (k * 360) / n;
+}
+
 /** Lets the video's own gesture aim at a control while the finger is still down, and use it on letting go. */
 export type CircleAim = { aim: (x: number, y: number) => void; fire: (x: number, y: number) => void };
 
-type Item = { key: string; angle: number; icon: IconName; label: string; name: string; selected?: boolean; act: () => void; hold?: () => void };
+type Item = { key: string; icon: IconName; label: string; name: string; selected?: boolean; act: () => void; hold?: () => void };
 
 /**
  * The controls circle (owner, 2026-12-03; on every phone from 2026-12-10), opened by pressing and holding the middle
@@ -75,7 +109,7 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   aimRef?: MutableRefObject<CircleAim | null>;
   firstTime?: boolean;
   onHintSeen?: () => void;
-  onAct?: (what: 'back10' | 'fwd10' | 'play' | 'pause' | 'speed' | 'sound' | 'mute', rate?: number) => void;
+  onAct?: (what: 'back10' | 'fwd10' | 'play' | 'pause' | 'speed' | 'sound' | 'mute' | 'volume', rate?: number) => void;
 }) {
   const cinema = cinemaDark;
   const { w, prefs, setPrefs } = useApp();
@@ -84,6 +118,11 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const [aimed, setAimed] = useState<string | null>(null);
   const [speeds, setSpeeds] = useState(false);
+  // The volume in the middle (owner, 2026-12-11: "make the volume level be noticed and recognised"): while the ring
+  // turns, Play and Pause shows the speaker and the level instead, and keeps it for the one prompt timing after.
+  const [readout, setReadout] = useState<number | null>(null);
+  const readoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (readoutTimer.current) clearTimeout(readoutTimer.current); }, []);
   const s = usePlayerState(handle);
   const p = handle.player;
   const out = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -120,14 +159,14 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
     onAct?.('speed', r);
   };
   const items: Item[] = [
-    { key: 'back10', angle: 180, icon: 'skip-back', label: w.t('video.controls.back10'), name: w.t('video.controls.back10Long'), act: () => { p.seekBy(-10); onAct?.('back10'); } },
-    { key: 'fwd10', angle: 0, icon: 'skip-forward', label: w.t('video.controls.fwd10'), name: w.t('video.controls.fwd10Long'), act: () => { p.seekBy(10); onAct?.('fwd10'); } },
-    { key: 'speed', angle: -90, icon: 'speed', label: `${s.rate}×`, name: w.t('video.controls.speedValue', { n: String(nextSpeed) }), act: () => setRate(nextSpeed), hold: () => setSpeeds(true) },
-    { key: 'sound', angle: -140, icon: s.muted ? 'sound-off' : 'sound', label: s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn'), name: s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff'), selected: !s.muted, act: () => { p.muted = !s.muted; onAct?.(s.muted ? 'sound' : 'mute'); } },
-    { key: 'even', angle: -40, icon: 'settings', label: w.t('video.evenVolume'), name: w.t('video.evenVolumeSwitch'), selected: prefs.evenVolume, act: () => setPrefs({ evenVolume: !prefs.evenVolume }) },
-    { key: 'lock', angle: 90, icon: 'lock', label: w.t('video.controls.lock'), name: w.t('video.controls.lockLong'), act: onLock },
-    ...(captions !== 'none' ? [{ key: 'captions', angle: 140, icon: 'captions' as IconName, label: w.t('captions.short'), name: prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn'), selected: prefs.captions, act: () => setPrefs({ captions: !prefs.captions }) }] : []),
-    ...(pip ? [{ key: 'pip', angle: 40, icon: 'picture-in-picture' as IconName, label: w.t('video.controls.pip'), name: w.t('video.controls.pipLong'), act: () => void handle.view?.startPictureInPicture().catch(() => undefined) }] : []),
+    { key: 'back10', icon: 'skip-back', label: w.t('video.controls.back10'), name: w.t('video.controls.back10Long'), act: () => { p.seekBy(-10); onAct?.('back10'); } },
+    { key: 'fwd10', icon: 'skip-forward', label: w.t('video.controls.fwd10'), name: w.t('video.controls.fwd10Long'), act: () => { p.seekBy(10); onAct?.('fwd10'); } },
+    { key: 'speed', icon: 'speed', label: `${s.rate}×`, name: w.t('video.controls.speedValue', { n: String(nextSpeed) }), act: () => setRate(nextSpeed), hold: () => setSpeeds(true) },
+    { key: 'sound', icon: s.muted ? 'sound-off' : 'sound', label: s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn'), name: s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff'), selected: !s.muted, act: () => { p.muted = !s.muted; onAct?.(s.muted ? 'sound' : 'mute'); } },
+    { key: 'even', icon: 'settings', label: w.t('video.evenVolume'), name: w.t('video.evenVolumeSwitch'), selected: prefs.evenVolume, act: () => setPrefs({ evenVolume: !prefs.evenVolume }) },
+    { key: 'lock', icon: 'lock', label: w.t('video.controls.lock'), name: w.t('video.controls.lockLong'), act: onLock },
+    ...(captions !== 'none' ? [{ key: 'captions', icon: 'captions' as IconName, label: w.t('captions.short'), name: prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn'), selected: prefs.captions, act: () => setPrefs({ captions: !prefs.captions }) }] : []),
+    ...(pip ? [{ key: 'pip', icon: 'picture-in-picture' as IconName, label: w.t('video.controls.pip'), name: w.t('video.controls.pipLong'), act: () => void handle.view?.startPictureInPicture().catch(() => undefined) }] : []),
   ];
   const togglePlay = () => {
     if (s.playing) p.pause();
@@ -141,7 +180,16 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   const cx = (box?.width ?? 0) / 2;
   const cy = (box?.height ?? 0) * 0.46;
   const size = compact ? C.buttonCompact : C.button;
-  const spots = items.map((it) => ({ it, x: cx + r * Math.cos((it.angle * Math.PI) / 180), y: cy + r * Math.sin((it.angle * Math.PI) / 180) }));
+  const ringFits = r >= ringSizes(C.centre).mid + parts.volume.knob / 2 + space.xs + size / 2;
+  // The speaker under the ring where 0 and 100 meet, wherever it stays clear of the controls round it.
+  const markFits = r - size / 2 >= ringSizes(C.centre).mid + parts.volume.knob / 2 + space.xxs + parts.volume.mark + space.xs;
+  // Evenly round the circle (owner, 2026-12-11: "why the empty spaces"): speed at the top, then clockwise in a fixed
+  // order, one step of 360° ÷ the number of controls this video has, so there are never gaps.
+  const ordered = CIRCLE_ORDER.map((k) => items.find((it) => it.key === k)).filter((it): it is Item => Boolean(it));
+  const spots = ordered.map((it, k) => {
+    const angle = circleAngle(k, ordered.length);
+    return { it, x: cx + r * Math.cos((angle * Math.PI) / 180), y: cy + r * Math.sin((angle * Math.PI) / 180) };
+  });
 
   // Slide to select: the nearest control within reach grows while the finger is on it; letting go there uses it.
   const nearest = (x: number, y: number) => {
@@ -169,11 +217,40 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
 
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-controls" accessibilityViewIsModal onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
-      {/* Tapping outside the circle closes it; there is no Close button (owner, 2026-12-10). */}
-      <Pressable accessibilityRole="button" accessibilityLabel={w.t('viewer.circleClose')} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: cinema.veil }} testID="video-controls-close" />
+      {/* Tapping outside the circle closes it; there is no Close button (owner, 2026-12-10). Nothing dims or covers the
+          video (owner, 2026-12-11: "It should be pass through"): each control carries its own contrast instead. */}
+      <Pressable accessibilityRole="button" accessibilityLabel={w.t('viewer.circleClose')} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }} testID="video-controls-close" />
       {box ? (
         <View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' }, Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : null]} pointerEvents="box-none" accessibilityLabel={w.t('viewer.circle')} testID={compact ? 'video-circle-compact' : 'video-circle-regular'}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: cx - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: solid ? cinema.glassSolid : cinema.glass, opacity: out, transform: [{ scale: out.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]} />
+          {/* The volume ring round Play and Pause, under the controls so they keep their taps (owner, 2026-12-11). Not
+              on iPhone and iPad browsers, where a page can only turn sound on or off, and not where the circle is too
+              tight to keep it clear of the controls (very large zoom on a narrow screen): there the device's own
+              buttons and + and − change the volume. */}
+          {fixedVolume || !ringFits ? null : (
+            <Animated.View style={{ position: 'absolute', left: cx - ringSizes(C.centre).touch, top: cy - ringSizes(C.centre).touch, opacity: out }}>
+              <VolumeRing
+                centre={C.centre}
+                level={s.muted ? 0 : levelOf(p)}
+                label={w.t('video.controls.volume')}
+                valueText={s.muted ? w.t('video.controls.soundOff') : `${Math.round(levelOf(p) * 100)}%`}
+                mark={markFits}
+                onSet={(v) => {
+                  const now = applyVolume(p, v);
+                  if (readoutTimer.current) clearTimeout(readoutTimer.current);
+                  setReadout(now);
+                  return now;
+                }}
+                onEnd={(v) => {
+                  if (readoutTimer.current) clearTimeout(readoutTimer.current);
+                  setReadout(v);
+                  readoutTimer.current = setTimeout(() => setReadout(null), promptMs);
+                  onAct?.('volume', Math.round(v * 100));
+                }}
+                onUse={poke}
+                testID="video-volume-ring"
+              />
+            </Animated.View>
+          )}
           {spots.map(({ it, x, y }, k) => {
             const from = out.interpolate({ inputRange: [0, 1], outputRange: [Math.min(1, k * C.stagger / 200), 1], extrapolate: 'clamp' });
             const dx = out.interpolate({ inputRange: [0, 1], outputRange: [(cx - x) * 0.85, 0] });
@@ -181,7 +258,7 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
             return (
               <Animated.View key={it.key} style={{ position: 'absolute', left: x - C.labelWidth / 2, top: y - size / 2, width: C.labelWidth, alignItems: 'center', gap: space.xxs, opacity: from, transform: [{ translateX: dx }, { translateY: dy }] }}>
                 <CircleButton item={it} size={size} solid={solid} aimed={aimed === it.key} onPress={() => { it.act(); poke(); }} onHold={it.hold ? () => { it.hold!(); poke(); } : undefined} />
-                {compact ? null : <Text variant="meta.footnote" color={cinema.ink} style={[{ fontWeight: '600', fontVariant: ['tabular-nums'] }, parts.rail.textShadow]} numberOfLines={1}>{it.label}</Text>}
+                {compact ? null : <CircleLabel text={it.label} />}
               </Animated.View>
             );
           })}
@@ -191,9 +268,16 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
               accessibilityLabel={s.playing ? w.t('video.controls.pause') : w.t('video.controls.play')}
               onPress={() => { togglePlay(); poke(); }}
               testID="video-playpause"
-              style={[{ width: C.centre, height: C.centre, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.spirit }, Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature), boxShadow: `0 0 44px 6px ${cinema.glow}` } as object) : null]}
+              style={[{ width: C.centre, height: C.centre, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.spirit, borderWidth: borderWidth.control, borderColor: cinema.rim }, overVideo(), Platform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature), boxShadow: `0 0 0 1px ${cinema.halo}, 0 2px 14px ${cinema.halo}, 0 0 44px 6px ${cinema.glow}` } as object) : null]}
             >
-              <Icon name={s.playing ? 'pause' : 'play'} color={neutral.white} size={parts.playPulse.glyph} />
+              {readout === null ? (
+                <Icon name={s.playing ? 'pause' : 'play'} color={neutral.white} size={parts.playPulse.glyph} />
+              ) : (
+                <View pointerEvents="none" style={{ alignItems: 'center' }} testID="video-volume-readout">
+                  <Icon name={readout === 0 ? 'sound-off' : 'sound'} color={neutral.white} size={parts.volume.readoutIcon} />
+                  <Text variant="label.control" color={neutral.white} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{String(Math.round(readout * 100))}</Text>
+                </View>
+              )}
             </Pressable>
           </Animated.View>
           {speeds ? (
@@ -235,12 +319,46 @@ function CircleButton({ item, size, solid, aimed, onPress, onHold }: { item: Ite
       delayLongPress={parts.controlsCircle.speedHoldMs}
       testID={`video-${item.key === 'speed' ? 'speed-next' : item.key === 'captions' ? 'captions-switch' : item.key}`}
       style={({ pressed }) => [
-        { width: size, height: size, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: cinema.glassBorder, backgroundColor: aimed ? fusion.violet : lit ? cinema.selected : solid ? cinema.glassSolid : cinema.glass, transform: [{ scale: aimed ? parts.controlsCircle.aimScale : pressed && !reduced ? parts.press.scale : 1 }] },
-        Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)`, transitionProperty: 'transform, background-color', transitionDuration: reduced ? '0ms' : `${parts.press.duration}ms` } as object) : null,
+        glassDisc(size, aimed, Boolean(lit), solid),
+        { transform: [{ scale: aimed ? parts.controlsCircle.aimScale : pressed && !reduced ? parts.press.scale : 1 }] },
+        Platform.OS === 'web' ? ({ transitionProperty: 'transform, background-color', transitionDuration: reduced ? '0ms' : `${parts.press.duration}ms` } as object) : null,
       ]}
     >
       <Icon name={item.icon} size={iconSize.md} color={neutral.white} />
     </Pressable>
+  );
+}
+
+/**
+ * A control drawn straight over the video (owner, 2026-12-11: "should put into consideration different video colors so
+ * it does not stay invisible in certain videos"): strong glass with a light rim and a dark halo, so it stands out on
+ * bright, dark and busy pictures alike, with nothing else behind it.
+ */
+function glassDisc(size: number, aimed: boolean, lit: boolean, solid: boolean): object[] {
+  const cinema = cinemaDark;
+  return [
+    { width: size, height: size, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: borderWidth.control, borderColor: cinema.rim, backgroundColor: aimed ? fusion.violet : lit ? cinema.selected : solid ? cinema.glassSolid : cinema.glassStrong },
+    overVideo(),
+    Platform.OS === 'web' && !solid ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : {},
+  ];
+}
+/** The dark halo round a control over video (a soft shadow on phones, a ring and shadow on the web). */
+function overVideo(): object {
+  const cinema = cinemaDark;
+  if (Platform.OS === 'web') return { boxShadow: `0 0 0 1px ${cinema.halo}, 0 2px 12px ${cinema.halo}` };
+  return { shadowColor: stage.night, shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 };
+}
+/** A control's short word over video, on its own small glass chip so it reads on any picture. */
+function CircleLabel({ text }: { text: string }) {
+  const cinema = cinemaDark;
+  // The chip's own padding sits outside the label width, so a label that fitted before still fits whole.
+  const pad = space.xs + space.xxs;
+  return (
+    <View style={{ width: parts.controlsCircle.labelWidth + pad * 2, alignItems: 'center' }}>
+    <View style={[{ maxWidth: '100%', borderRadius: parts.chip.radius, paddingHorizontal: pad, paddingVertical: 1, backgroundColor: cinema.glassStrong }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]}>
+      <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{text}</Text>
+    </View>
+    </View>
   );
 }
 

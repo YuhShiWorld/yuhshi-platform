@@ -30,6 +30,17 @@ EXPO_PUBLIC_PREVIEW=1 pnpm build && python3 checks/l20.py /tmp/l20   # L20 scree
 
 Two moods, one language. Clean mode (Home, Keep ups, Profile, Settings): titled sections are cards on the soft canvas (`background.canvas`, `elevation.card`). Immersive mode (Watch, live, exchanges, camera and editors): the stage (`cinema.background`, Universe Night in dark), solid glass with Data Saver on and on Lite. Taps press in (`pressStyle`), and the change between moods is eased over 280 ms (`moodStyle`), none of it with reduced motion. Flags are YuhShi's own (`Flag` in `@yuhshi/ui`).
 
+## Safety risk assessment (S1): one search rule (owner, 2026-12-11)
+
+Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of languages and places, Search, Countries, Create's country sheet and the staff console's country and partner filters) finds things with `findMatches` in `@yuhshi/registers/find`: names that start with what was typed first, then, from two letters, other words of the name, other names (English or native) and an exact code. Never letters from the middle of a word.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Choosing the wrong country or language because a list full of unrelated names was shown | Members, staff switching partners on by country | Only names whose words start with what was typed are shown, names that start with it first |
+| Something hard to find after the change (a name known by another word, a native or English name) | Members | From two letters other words of the name, English and native names and exact codes still find it, listed after |
+| Different results on different phones | Members | Case and accents are folded without the device's locale, so Turkish or other locales give the same results |
+| Search revealing people or private items | Members | None changed: these searches cover screens, places, languages and partners only; people search does not exist yet |
+
 ## Safety risk assessment (S1): Home (Hybrid Premium Layout V1, 2026-12-08)
 
 | Risk | Who could be hurt | What stops it |
@@ -412,12 +423,24 @@ Checked in `checks/l20.py` (now, now-free, now-age, now-finding, now-call, now-c
 ## Player tap, hold and More (owner, 2026-12-10)
 
 - **Tap:** symbols only (`PlayPulse`): the glyph of what just happened on frosted glass while the YuhShi orbit ring traces once; a calm play disc while paused (`PlayResting`); the orbit turning while waiting for the network (`PlayWaiting`); holding an edge, speed and volume as a symbol and a number (`PlayPill`). Screen readers hear the words (`announcePlayback`). Light haptic on phones.
+- **Hold the right or left side:** fast-forward at 2× or rewind until the finger lets go. The video surface keeps the touch through a phone browser's own long press (no long-press menu, text selection or page scroll under it, and it refuses to hand the touch over), which had ended holds on Android a moment after they started (owner, 2026-12-11). Checked in `test/hold-surface.test.tsx` and `test/prompts.test.ts`.
 - **Hold the middle:** the controls circle on every phone, regular or compact (`circleSize`, `parts.controlsCircle`), never the old panel. Controls glide out; slide to one and let go, or tap; speed taps to step and holds for every speed; no Close button (tap outside, Esc, Back, or 5 s untouched); a one-time hint. The progress line stays usable while it is open.
 - **Lock:** hold the lock disc for 0.7 s to unlock, the orbit ring filling; a tap does nothing.
 - **More:** the shared sheet with four round shortcuts (Previous, Next, Controls, Captions) and two groups (Download for later, Copy link, More from @username; Not interested with Undo, Not from this creator with Undo, Report in red). Answers show in their own row, never a pop-up. New endpoint `POST /v1/videos/unhide` for Undo.
 - **Safety risk assessment:** none changed. Report stays one tap away in More; the circle and Lock never hide Report for more than a hold; Undo only brings back what the person hid themselves.
 
 
+## Notices, the circle over any picture, and volume (owner, 2026-12-11)
+
+- **Notices:** one short line on a small glass chip (`PlayPrompt`), low on the video, just above the name and captions (or low on the video when everything is hidden), never over faces in the middle. It lasts the one prompt timing, the reaction seal's (`promptTiming`, `promptMs`, about 1.4 s), and reads the full sentence to screen readers: "Sharing out is off" on screen, "Chioma keeps this video in YuhShi, so it can't be shared out." read out. A notice takes the seal's place and the other way round. "YuhBit 2 of 3" is only read out, since it already shows under the video. Copied (More, the staff console), Saved on your phone (＋ Create) and the volume pill use the same timing. Undo, the Data Saver tip and Tap for sound wait for an answer and stay; the first-time guides stay until Got it. The sample caption ("Exemple de sous-titre") is only in the preview's demo data.
+- **Controls circle:** no disc and no veil, so the video shows through. Controls sit evenly round play (`circleAngle`, `CIRCLE_ORDER`: speed at the top, one step of 360° ÷ the number of controls), so a video without captions or a small player has no gaps. Each control is strong glass with a light rim and a dark halo (`cinemaDark.rim`, `halo`), and each word sits on its own small glass chip, so they stay clear on bright, dark and busy pictures.
+- **Volume:** a ring just outside Play and Pause in the controls circle (`VolumeRing`, `parts.volume`), filling clockwise from 0 at the bottom round to 100 at the bottom again, with a knob at the level. Touch it anywhere on the band or drag round it, with a finger, mouse or trackpad; the wheel over it and Up and Down while it has focus also turn it; it never jumps from full to silent across the bottom. So it reads as volume at a glance (owner, 2026-12-11: "make the volume level be noticed and recognised"), a small speaker sits under the ring where 0 and 100 meet (a crossed speaker at 0), and while the ring turns Play and Pause shows the speaker and the level as a number, for the one prompt timing after it settles; there is no second percent at the top. Sound, in the circle and under Previous and Next where there is no touch, only turns sound on or off. + and − and M on keyboards and TVs. Screen readers adjust the ring. Phones keep their own volume buttons. iPhone and iPad browsers only let a page turn sound on or off, so there is no ring there. Where the circle is squeezed too tight to keep the ring clear of the controls (very large zoom on a narrow screen), the ring is left out and the device's buttons and + and − change the volume. There is no edge slide and no hold and slide on Sound (owner, 2026-12-11). The level is the person's own on top of Even volume (`setPersonalVolume`), so a loud video stays evened out, and it carries to the next video for the visit.
+- **Checked:** `test/prompts.test.ts`, `test/volume-ring.test.tsx`; `checks/l20.py` states discover-prompt, discover-circle-volume (the ring, turned and held).
+- **Safety risk assessment:** none changed. Report stays one tap away; no notice hides a safety message (Report, Undo and the safety notices are not timed prompts); the volume ring sits only inside the controls circle, so it can't be turned by accident while swiping between glints.
+
+Tap for sound (web only, before the first tap, owner 2026-12-11: "Small speaker icon"): a small round glass speaker in
+the top corner (`viewer-tap-sound`, 44 points), not a pill with words. Screen readers still hear "Tap for sound", and a
+tap anywhere on the video turns sound on too.
 ## Safety risk assessment (S1): text fields above the keyboard (owner, 2026-12-10)
 
 Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view above the on-screen keyboard on every device. The app's root and every pop-up end where the keyboard starts (`KeyboardRoom`), every scrolling area brings the focused field back into view (`KeyboardScroll`), and the web app uses `interactive-widget=resizes-content`.
@@ -428,6 +451,7 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 | A sheet's main action or a report button pushed under the keyboard | Members | Sheets and pop-ups end where the keyboard starts, so their pinned buttons stay above it |
 | Sudden movement for people sensitive to motion | Members | With reduced motion the field is moved into view at once, never animated |
 | A screen reader losing its place | Members using a screen reader | Nothing changes focus or what is read; only the scroll position moves |
+| Losing the way out while the bottom bar is away (owner, 2026-12-11: bottom bars step aside while typing, so the field sits on the keyboard like the comments bar) | Members | The tab bar and Create's mode strip come back the moment the keyboard goes (Done, Back, or tapping outside); the side rail on wide screens and every bar on computers never go; nothing a bar does is needed to finish typing |
 
 ## Safety risk assessment (S1): comments in the Facebook style and the docked writing bar (owner, 2026-12-11)
 
