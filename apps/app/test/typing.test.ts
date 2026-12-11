@@ -1,6 +1,7 @@
 /** Rule 24 (owner, 2026-12-11): the app's bottom bar steps aside while the keyboard is up. */
-import { afterEach, describe, expect, it } from 'vitest';
-import { typingOnTouch } from '../src/typing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { SETTLE_MS, typingOnTouch, useKeyboardOpen } from '../src/typing';
 
 const touch = (coarse: boolean) => {
   window.matchMedia = ((q: string) => ({ matches: coarse && q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
@@ -30,5 +31,21 @@ describe('typing on a touch screen', () => {
     touch(false);
     (document.getElementById('b') as HTMLTextAreaElement).focus();
     expect(typingOnTouch()).toBe(false);
+  });
+});
+
+describe('the bottom bar while typing', () => {
+  it('hides at once, and stays hidden while the focus moves from the field to Send, so Send stays under the finger', () => {
+    vi.useFakeTimers();
+    touch(true);
+    document.body.innerHTML = '<textarea id="b"></textarea><button id="send">Send</button>';
+    const { result } = renderHook(() => useKeyboardOpen());
+    act(() => (document.getElementById('b') as HTMLTextAreaElement).focus());
+    expect(result.current).toBe(true);
+    act(() => (document.getElementById('send') as HTMLButtonElement).focus());
+    expect(result.current).toBe(true);
+    act(() => void vi.advanceTimersByTime(SETTLE_MS + 1));
+    expect(result.current).toBe(false);
+    vi.useRealTimers();
   });
 });

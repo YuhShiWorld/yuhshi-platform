@@ -746,6 +746,21 @@ CHECK = r"""
 """
 
 
+SHEET_STATE = """(v) => {
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const box = q(`comment-words-${v}`);
+  const field = box && (box.matches('input,textarea') ? box : box.querySelector('input,textarea'));
+  const send = q(`comment-send-${v}`);
+  const sheet = q('sheet-talk');
+  const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
+  return JSON.stringify({
+    words: field ? field.value : null, active: document.activeElement && (document.activeElement.getAttribute('data-testid') || document.activeElement.tagName),
+    sendDisabled: send ? send.getAttribute('aria-disabled') : null, tabBar: !!q('tab-bar'), sheet: r(sheet), list: r(q(`comments-${v}`)), view: window.innerHeight,
+    text: sheet ? sheet.innerText.replace(/\\s+/g, ' ').slice(0, 400) : null,
+  });
+}"""
+
+
 def run():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
@@ -1308,6 +1323,12 @@ def run():
                 if setup == 'comment-undo':
                     page.get_by_test_id('comment-words-vid_V1').fill('Jollof or waakye tonight?')
                     page.get_by_test_id('comment-send-vid_V1').click()
+                    try:
+                        page.get_by_test_id('comment-undo-vid_V1-undo').wait_for(timeout=8000)
+                    except Exception:
+                        # Say what the screen held when Undo never came, so the log alone shows why.
+                        print(f'comment-undo at {width}px: ' + page.evaluate(SHEET_STATE, 'vid_V1'), flush=True)
+                        raise
                     page.get_by_test_id('comment-undo-vid_V1-undo').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
                 if setup == 'mine-captions':
