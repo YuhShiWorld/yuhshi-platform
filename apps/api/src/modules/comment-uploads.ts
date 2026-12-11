@@ -1,11 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { exchanges } from '@yuhshi/registers';
+import { media } from '@yuhshi/registers/media';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { sizeFor } from '@yuhshi/scan';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { audioLoudness, intake, videoType } from '../video';
+import { storeAudioFile } from './audio-files';
 import { audioType, pausedForReview, sendVideo } from './exchanges';
 import { sizeKey, uploadPicture, widths } from './photos';
 import { commentsOpen, maySee, postFor } from './posts';
@@ -19,6 +21,7 @@ import { blockedEitherWay } from './safety';
  */
 const VOICE = exchanges.voice;
 const VIDEO = exchanges.video;
+const AUDIO = media.kinds.audioFile;
 
 export function commentUploadsModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
@@ -74,6 +77,18 @@ export function commentUploadsModule(ctx: AppContext) {
       return reply.status(201).send({ ok: true, id });
     });
 
+    // A sound file chosen on the phone or computer (owner, 2026-12-11): sent as the file itself, made clean and small here.
+    app.post<{ Params: { id: string }; Body: Buffer }>('/v1/videos/:id/comment-media/audio', { bodyLimit: AUDIO.pickedMaxBytes + 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await writer(userId, req.params.id);
+      if (!v) return fail(reply, 'notFound', closed);
+      if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding sound is paused while a person reviews your account.');
+      const r = await storeAudioFile(ctx, req.body, userId, { videoId: v.id, key: (id) => `comment-media/${v.id}/${id}` });
+      if (!r.ok) return fail(reply, 'invalid', r.message, { field: 'data' });
+      return reply.status(201).send({ ok: true, id: r.id, seconds: r.seconds });
+    });
+
     app.post<{ Params: { id: string }; Body: Buffer }>('/v1/videos/:id/comment-media/video', { bodyLimit: VIDEO.maxBytes + 1024 }, async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
@@ -123,7 +138,7 @@ export function commentUploadsModule(ctx: AppContext) {
       return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(file.bytes));
     });
 
-    for (const kind of ['voice', 'video'] as const) {
+    for (const kind of ['voice', 'audio', 'video'] as const) {
       app.get<{ Params: { id: string; mediaId: string } }>(`/v1/videos/:id/comment-media/${kind}/:mediaId`, async (req, reply) => {
         const userId = await requireUser(ctx.db, ctx.now(), req, reply);
         if (!userId) return reply;
@@ -139,3 +154,4 @@ export function commentUploadsModule(ctx: AppContext) {
     }
   };
 }
+
