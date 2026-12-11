@@ -4,15 +4,20 @@
  * Every wave of the shared CruxOmni language list runs through this test, and every result is kept.
  */
 import { describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { emojiSourceWords } from '@yuhshi/registers/emoji';
 import { ar, CHECKS, en, LANGUAGES, testTranslations, type Glossary, type Records } from '../src/index';
+import { EMOJI_WORDS } from '../src/emoji-words';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PACKS = { en, ar } as Record<string, Record<string, string>>;
 const read = <T>(file: string, fallback: T): T => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : fallback);
 const source = en as Record<string, string>;
+/** Emoji search words are part of every language's words (owner, 2026-12-11: "It should work for 122 languages"). */
+const emojiSource = emojiSourceWords();
+const emojiDir = join(here, '../emoji');
 
 describe('full translation testing (11 checks)', () => {
   it('has the 11 checks', () => {
@@ -24,12 +29,22 @@ describe('full translation testing (11 checks)', () => {
     for (const l of LANGUAGES) {
       const records = read<Records>(join(here, `../records/${l.code}.json`), {});
       const glossary = read<Glossary>(join(here, `../glossary/${l.code}.json`), {});
-      const report = testTranslations(l.code, PACKS[l.code]!, source, records, glossary);
+      const emojiWords = read<Record<string, string>>(join(emojiDir, `${l.code}.json`), {});
+      const report = testTranslations(l.code, { ...PACKS[l.code]!, ...emojiWords }, { ...source, ...emojiSource }, records, glossary);
       const { failures, ...summary } = report;
       writeFileSync(join(here, `../results/${l.code}.json`), `${JSON.stringify({ ...summary, failures: failures.map((f) => `${f.check} ${f.key}: ${f.detail}`) }, null, 1)}\n`);
       if (l.tested) expect(report.failures.slice(0, 5), `${l.code} is marked tested but fails`).toEqual([]);
       else expect(report.passed, `${l.code} passes: mark it tested`).toBe(false);
     }
+  });
+
+  it("every language's emoji search words come with it: a file per language, loaded by the app, for every emoji", () => {
+    const files = existsSync(emojiDir) ? readdirSync(emojiDir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')) : [];
+    expect(files.sort(), 'each emoji words file has its line in src/emoji-words.ts').toEqual(Object.keys(EMOJI_WORDS).sort());
+    for (const code of files) expect(LANGUAGES.map((l) => l.code), `${code} emoji words for a language YuhShi has`).toContain(code);
+    expect(files, 'English search words live in registers/emoji.v1.json').not.toContain('en');
+    for (const l of LANGUAGES) if (l.tested && l.code !== 'en') expect(files, `${l.code} is tested, so its emoji search words exist`).toContain(l.code);
+    expect(Object.keys(emojiSource).length).toBeGreaterThan(1800);
   });
 
   it('Arabic passes every check that needs no records (the draft was fixed on 2026-12-10)', () => {

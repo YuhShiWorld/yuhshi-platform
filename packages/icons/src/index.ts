@@ -118,6 +118,7 @@ export type IconName =
   | 'reset'
   | 'camera'
   | 'emoji'
+  | 'keyboard'
   | 'sticker'
   | 'send'
   | 'sticker-good-morning'
@@ -303,27 +304,28 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "rail-react": {
     "group": "rail",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail react\"><title>Rail react</title><path d=\"M12 2.75a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0-5.5z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M10.6 8.25h2.8v3.75h-2.8z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M6.5 12h11a1.5 1.5 0 0 1 1.5 1.5v3.75H5V13.5A1.5 1.5 0 0 1 6.5 12z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M5 20.5h14\"/></svg>",
-    "mirrorInRtl": false
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail react\"><title>Rail react</title><path d=\"M12 7.6C10.6 4.6 6.4 4 4.7 6.8C3 9.6 4.6 12.7 7.6 15.4\"/><path d=\"M12 7.6C13.4 4.6 17.6 4 19.3 6.8C20.6 9 20 11.3 18.4 13.1\"/><path d=\"M7.6 15.4C9.8 17.6 11.9 19.6 14.6 19.6C16.5 19.6 17.8 18.4 17.6 17C17.4 15.8 16 15.3 15.2 16C14.6 16.6 15 17.4 15.7 17.3\"/></svg>",
+    "mirrorInRtl": false,
+    "active": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail react (selected)\"><title>Rail react (selected)</title><path d=\"M12 7.6C10.6 4.6 6.4 4 4.7 6.8C3 9.6 4.6 12.7 7.6 15.4C9.4 17.2 11 18.6 12.9 19.2C13 17.9 13.5 16.1 14.8 15C16 14 17.4 13.9 18.4 13.1C20 11.3 20.6 9 19.3 6.8C17.6 4 13.4 4.6 12 7.6z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 7.6C10.6 4.6 6.4 4 4.7 6.8C3 9.6 4.6 12.7 7.6 15.4\"/><path d=\"M12 7.6C13.4 4.6 17.6 4 19.3 6.8C20.6 9 20 11.3 18.4 13.1\"/><path d=\"M7.6 15.4C9.8 17.6 11.9 19.6 14.6 19.6C16.5 19.6 17.8 18.4 17.6 17C17.4 15.8 16 15.3 15.2 16C14.6 16.6 15 17.4 15.7 17.3\"/></svg>"
   },
   "rail-comments": {
     "group": "rail",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail comments\"><title>Rail comments</title><path d=\"M15.5 3.5h4A1.5 1.5 0 0 1 21 5v5a1.5 1.5 0 0 1-1.5 1.5\"/><path d=\"M5 6.5h10A2 2 0 0 1 17 8.5v7a2 2 0 0 1-2 2H10.5L6.5 21v-3.5H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0-2.2zM10 11a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0-2.2zM13 11a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0-2.2z\" fill=\"currentColor\" fill-rule=\"evenodd\" stroke=\"none\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail comments\"><title>Rail comments</title><path d=\"M10.5 18.04A8 6.75 0 1 0 6.2 15.66C7.4 16.6 7.7 18.3 6.7 19.3C5.9 20.1 4.5 19.8 4.4 18.8C4.3 18 5.1 17.6 5.6 18.1\"/><circle cx=\"9.9\" cy=\"11.6\" r=\"1.2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15.1\" cy=\"11.6\" r=\"1.2\" fill=\"currentColor\" stroke=\"none\"/></svg>",
     "mirrorInRtl": false
   },
   "rail-gift": {
     "group": "rail",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail gift\"><title>Rail gift</title><path d=\"M12 7C10.6 4.2 7.2 3.6 7.2 5.6c0 1.2 2.1 1.4 4.8 1.4z\"/><path d=\"M12 7c1.4-2.8 4.8-3.4 4.8-1.4 0 1.2-2.1 1.4-4.8 1.4z\"/><path d=\"M4.75 7.5h14.5a1 1 0 0 1 1 1V11a.75.75 0 0 1-.75.75H4.5A.75.75 0 0 1 3.75 11V8.5a1 1 0 0 1 1-1zM11.1 7.5h1.8v4.25h-1.1z\" fill=\"currentColor\" fill-rule=\"evenodd\" stroke=\"none\"/><path d=\"M5 12.75h14v6.5a1.75 1.75 0 0 1-1.75 1.75H6.75A1.75 1.75 0 0 1 5 19.25zM11.1 12.75h1.8V21h-1.8z\" fill=\"currentColor\" fill-rule=\"evenodd\" stroke=\"none\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail gift\"><title>Rail gift</title><path d=\"M9.6 8.4C6.7 10.4 4.5 13.4 4.5 16.6C4.5 19.4 7.3 20.5 12 20.5S19.5 19.4 19.5 16.6C19.5 13.4 17.4 10.4 14.6 8.4\"/><path d=\"M14.4 8.3C15.7 6.9 15.5 4.3 13.4 3.6C11.5 3 9.8 4.4 10.1 6C10.4 7.2 11.9 7.4 12.4 6.4\"/><path d=\"M12 17.4L10.2 15.6A1.25 1.25 0 0 1 12 13.9A1.25 1.25 0 0 1 13.8 15.6Z\"/></svg>",
     "mirrorInRtl": false
   },
   "rail-share": {
     "group": "rail",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail share\"><title>Rail share</title><path d=\"M11 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V13\"/><path d=\"M14.25 2.75h7v7l-2.6-2.6-5.2 5.2a1.25 1.25 0 0 1-1.8-1.8l5.2-5.2z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail share\"><title>Rail share</title><circle cx=\"6\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.75\" cy=\"5.75\" r=\"2.5\"/><circle cx=\"17.75\" cy=\"18.25\" r=\"2.5\"/><path d=\"M8.6 10.6C10.9 9.2 13 8 15.4 6.95\"/><path d=\"M8.6 13.4C10.9 14.8 13 16 15.4 17.05\"/></svg>",
     "mirrorInRtl": true
   },
   "rail-save": {
     "group": "rail",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail save\"><title>Rail save</title><path d=\"M8 2.5h8A2.25 2.25 0 0 1 18.25 4.75v14.5A2.25 2.25 0 0 1 16 21.5H8a2.25 2.25 0 0 1-2.25-2.25V4.75A2.25 2.25 0 0 1 8 2.5zM11.1 6.5v5.4H9.2L12 15.2l2.8-3.3h-1.9V6.5zM10.5 18h3a.6.6 0 0 1 0 1.2h-3a.6.6 0 0 1 0-1.2z\" fill=\"currentColor\" fill-rule=\"evenodd\" stroke=\"none\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail save\"><title>Rail save</title><path d=\"M6.25 19.75V5.5A1.75 1.75 0 0 1 8 3.75H16A1.75 1.75 0 0 1 17.75 5.5V19.75C15.7 17.8 13.8 16.4 12 15.6C10.2 16.4 8.3 17.8 6.25 19.75Z\"/><circle cx=\"12\" cy=\"10\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/></svg>",
     "mirrorInRtl": false
   },
   "rail-more": {
@@ -624,8 +626,8 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "share": {
     "group": "ui",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Share\"><title>Share</title><path d=\"M12 15V3.5M8 7.5l4-4 4 4\"/><path d=\"M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5\"/></svg>",
-    "mirrorInRtl": false
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Share\"><title>Share</title><circle cx=\"6\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.75\" cy=\"5.75\" r=\"2.5\"/><circle cx=\"17.75\" cy=\"18.25\" r=\"2.5\"/><path d=\"M8.6 10.6C10.9 9.2 13 8 15.4 6.95\"/><path d=\"M8.6 13.4C10.9 14.8 13 16 15.4 17.05\"/></svg>",
+    "mirrorInRtl": true
   },
   "edit": {
     "group": "ui",
@@ -819,7 +821,7 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "reply": {
     "group": "social",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Reply\"><title>Reply</title><path d=\"M10 5L4 11l6 6\"/><path d=\"M4 11h9a7 7 0 0 1 7 7v1\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Reply\"><title>Reply</title><path d=\"M6.5 8.6C8.2 7.2 10.6 6.5 13.5 6.5C17.4 6.5 20 8.9 20 12S17.4 17.5 13.5 17.5H7.25\"/><path d=\"M7.6 4.4L6.3 8.9L10.9 9.3\"/><path d=\"M10.4 14.6L6.6 17.5L9 21\"/></svg>",
     "mirrorInRtl": true
   },
   "expand": {
@@ -847,6 +849,11 @@ export const icons: Record<IconName, IconEntry> = {
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Emoji\"><title>Emoji</title><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.5 14a4 4 0 0 0 7 0\"/></svg>",
     "mirrorInRtl": false
   },
+  "keyboard": {
+    "group": "compose",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Keyboard\"><title>Keyboard</title><path d=\"M4.75 6.5h14.5a2.25 2.25 0 0 1 2.25 2.25v7.5a2.25 2.25 0 0 1-2.25 2.25H4.75A2.25 2.25 0 0 1 2.5 16.25v-7.5A2.25 2.25 0 0 1 4.75 6.5z\"/><circle cx=\"6.75\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"10.25\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.75\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.25\" cy=\"10\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"8.5\" cy=\"12.75\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12.75\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15.5\" cy=\"12.75\" r=\"0.95\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.5 15.5h7\"/></svg>",
+    "mirrorInRtl": false
+  },
   "sticker": {
     "group": "compose",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker\"><title>Sticker</title><path d=\"M6 3.5h12A2.5 2.5 0 0 1 20.5 6v7L13 20.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z\"/><path d=\"M13 20.5V16a3 3 0 0 1 3-3h4.5\"/><circle cx=\"8\" cy=\"8.25\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12.5\" cy=\"8.25\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M7.5 11.25a3.25 3.25 0 0 0 5.5 0\"/></svg>",
@@ -854,7 +861,7 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "send": {
     "group": "compose",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Send\"><title>Send</title><path d=\"M3.75 12h11.5\"/><path d=\"M9.25 5c.6 3.75 2.75 6.2 6 7\"/><path d=\"M9.25 19c.6-3.75 2.75-6.2 6-7\"/><circle cx=\"19.25\" cy=\"12\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Send\"><title>Send</title><path d=\"M3 9.75L20.5 3.75L16 17.25L11.5 13.25Z\"/><path d=\"M20.5 3.75L11.5 13.25\"/><path d=\"M11.5 13.25C10.9 16.6 8.9 19.5 6.6 19.5C5.1 19.5 4.25 18.5 4.25 17.4C4.25 16.4 5 15.8 5.85 15.8C6.6 15.8 7.1 16.3 7.05 16.9\"/></svg>",
     "mirrorInRtl": true
   },
   "sticker-good-morning": {

@@ -5,6 +5,10 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./emoji-words": "./src/emoji-words.ts"
+  },
   "description": "YuhShi screen words (W3, L6): one source pack in English, a pack per language, right-to-left direction, plurals and local number and date formats. A pack is shown to people only after it passes the full translation testing (11 checks, no native-speaker review).",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

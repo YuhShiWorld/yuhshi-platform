@@ -630,6 +630,66 @@
    },
    "mark": null,
    "note": "Replaces the name Live for broadcasting (owner, 2026-12-09: \"Live replaced with YuhPub (Pub means public but maintain its description as Everyone)\"); in the D7 trademark search"
+  },
+  {
+   "name": "YuhLike",
+   "kind": "service",
+   "plainWord": "React",
+   "description": "Tell a creator privately how their video landed; only they see totals.",
+   "spoken": {
+    "respelling": "You-Like",
+    "ipa": "/ˈjuː.laɪk/"
+   },
+   "mark": "rail-react",
+   "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
+  },
+  {
+   "name": "YuhComment",
+   "kind": "service",
+   "plainWord": "Comments",
+   "description": "Write under a video; the creator chooses which comments show.",
+   "spoken": {
+    "respelling": "You-Comment",
+    "ipa": "/ˈjuː.kɒm.ɛnt/"
+   },
+   "mark": "rail-comments",
+   "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
+  },
+  {
+   "name": "YuhShare",
+   "kind": "service",
+   "plainWord": "Share Out",
+   "description": "Send a video to someone, inside YuhShi or out to another app.",
+   "spoken": {
+    "respelling": "You-Share",
+    "ipa": "/ˈjuː.ʃɛə/"
+   },
+   "mark": "rail-share",
+   "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
+  },
+  {
+   "name": "YuhSave",
+   "kind": "service",
+   "plainWord": "Save to Phone",
+   "description": "Keep a copy of a video on your phone, when the creator allows it.",
+   "spoken": {
+    "respelling": "You-Save",
+    "ipa": "/ˈjuː.seɪv/"
+   },
+   "mark": "rail-save",
+   "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
+  },
+  {
+   "name": "YuhReply",
+   "kind": "service",
+   "plainWord": "Reply",
+   "description": "Answer someone's comment in its thread.",
+   "spoken": {
+    "respelling": "You-Reply",
+    "ipa": "/ˈjuː.rɪ.plaɪ/"
+   },
+   "mark": "reply",
+   "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
   }
  ],
  "internal": [
