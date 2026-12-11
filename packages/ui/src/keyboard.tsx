@@ -333,6 +333,8 @@ export function KeyboardRoom({ style, children, onLayout, ...rest }: ViewProps &
   return (
     <View
       ref={ref}
+      // Marked for the screen checks: what is in the room ends where the keyboard starts.
+      {...({ dataSet: { part: 'keyboard-room' } } as object)}
       style={[{ flex: 1 }, style, pad ? { paddingBottom: (typeof base === 'number' ? base : 0) + pad } : null]}
       onLayout={(e: LayoutChangeEvent) => {
         onLayout?.(e);
