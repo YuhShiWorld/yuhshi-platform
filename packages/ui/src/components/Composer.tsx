@@ -205,7 +205,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       {attached}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
-        <IconButton icon="forward" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
+        <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
       </View>
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>

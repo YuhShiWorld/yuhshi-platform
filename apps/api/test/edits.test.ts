@@ -316,7 +316,7 @@ describe('editing and change rules', () => {
     const up = (token: string, kind: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/v1/videos/${id}/comment-media/${kind}`, headers: auth(token), payload });
     const open = (token: string, kind: string, mid: string) => app.inject({ url: `/v1/videos/${id}/comment-media/${kind}/${mid}`, headers: auth(token) });
     const photo = async (w = 640, h = 480) => {
-      const data = new Uint8ClampedArray(w * h * 4);
+      const data = new Uint8Array(w * h * 4);
       for (let i = 0; i < data.length; i += 4) [data[i], data[i + 1], data[i + 2], data[i + 3]] = [(i / 4) % 255, 90, 160, 255];
       return Buffer.from(await encodeJpeg({ data, width: w, height: h })).toString('base64');
     };

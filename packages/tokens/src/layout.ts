@@ -228,7 +228,7 @@ export const parts = {
    * at the top of the box once there are words. Comments above it: avatar, name · time, words, a row of small actions,
    * replies folded under "View N replies" and indented by `threadIndent`.
    */
-  composer: { radius: radius.xl, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, reactionTile: 72, reactionIcon: iconSize.sm, threadIndent: 40 + space.sm, itemGap: space.lg },
+  composer: { radius: radius.xl, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, reactionTile: 72, reactionIcon: iconSize.sm, sticker: 96, stickerPick: 56, emojiPick: 44, mediaMax: 320, threadIndent: 40 + space.sm, itemGap: space.lg },
   /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its

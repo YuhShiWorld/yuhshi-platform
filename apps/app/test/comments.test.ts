@@ -1,6 +1,9 @@
 /** Comments in the Facebook style within YuhShi's rules (owner, 2026-12-11). */
 import { describe, expect, it } from 'vitest';
-import { arrange, shownCount, topKinds, type Comment } from '../src/components/Comments';
+import { iconNames } from '@yuhshi/icons';
+import { video } from '@yuhshi/registers/video';
+import { en } from '@yuhshi/i18n';
+import { arrange, mediaBase, shownCount, stickerIcon, topKinds, type Comment } from '../src/components/Comments';
 
 const c = (id: string, at: string, extra: Partial<Comment> = {}): Comment => ({ id, words: id, status: 'shown', at, person: null, mine: false, ...extra });
 
@@ -24,5 +27,25 @@ describe('private reactions on comments (owner, 2026-12-11; L23)', () => {
   it('shows the writer the kinds given most, at most three, and nothing below 5', () => {
     expect(topKinds({ kinds: { 'thank-you': 3, wow: 1, 'learned-something': 2, brave: 1 } })).toEqual(['thank-you', 'learned-something', 'wow']);
     expect(topKinds(null)).toEqual([]);
+  });
+});
+
+describe('what a comment can carry (owner, 2026-12-11)', () => {
+  const A = video.comments.attachments;
+  it('one photo, voice note, short video or YuhShi sticker; no documents', () => {
+    expect(A.kinds).toEqual(['photo', 'voice', 'video', 'sticker']);
+    expect(A.perComment).toBe(1);
+    expect(A.documents).toBe(false);
+    expect(mediaBase('vid_1')).toBe('/v1/videos/vid_1/comment-media');
+  });
+  it('every sticker is drawn in the YuhShi icon set and has a name read aloud', () => {
+    expect(A.stickers.length).toBe(24);
+    for (const k of A.stickers) {
+      expect(iconNames, k).toContain(stickerIcon(k));
+      expect((en as Record<string, string>)[`comments.stickerName.${k}`], k).toBeTruthy();
+    }
+  });
+  it('the bar has the camera, Add, emoji and send icons', () => {
+    for (const i of ['camera', 'add', 'emoji', 'send', 'sticker', 'photo', 'video', 'audio']) expect(iconNames).toContain(i);
   });
 });

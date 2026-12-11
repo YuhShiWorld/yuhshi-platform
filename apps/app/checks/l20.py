@@ -242,6 +242,9 @@ class FakeApi:
                 {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
                 # Private reactions on comments (owner, 2026-12-11; L23): the writer sees a total and kinds from 5, never who.
                 {'id': 'cmt_6', 'words': 'We add a little palm oil at the end.', 'status': 'shown', 'at': '2026-12-02T09:50:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True, 'editSeconds': 0, 'editsLeft': 0, 'reactions': {'total': 6, 'kinds': {'thank-you': 3, 'learned-something': 2, 'want-to-try': 1}}},
+                # A sticker and a video still being checked (owner, 2026-12-11): others see "on its way", never the video.
+                {'id': 'cmt_7', 'words': '', 'status': 'shown', 'at': '2026-12-02T10:00:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'sticker', 'id': 'thank-you'}},
+                {'id': 'cmt_8', 'words': 'This is how we do it at home', 'status': 'shown', 'at': '2026-12-02T10:05:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'video', 'id': 'med_c1', 'status': 'checking', 'mine': False, 'seconds': 12}},
             ]})
         if path == '/v1/videos/available':
             return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
@@ -504,6 +507,10 @@ STATES = [
     ('discover-comment-time', '/discover', True, 'comment-time'),
     ('discover-comment-react', '/discover', True, 'comment-react'),
     ('discover-comment-react-more', '/discover', True, 'comment-react-more'),
+    ('discover-comment-attach', '/discover', True, 'comment-attach'),
+    ('discover-comment-stickers', '/discover', True, 'comment-stickers'),
+    ('discover-comment-emoji', '/discover', True, 'comment-emoji'),
+    ('discover-comment-sticker-shown', '/discover', True, 'comment-sticker-shown'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     # The reaction seal (owner, 2026-12-10, option A): caught while it shows, in the lower third.
@@ -1322,6 +1329,21 @@ def run():
                     if setup == 'comment-react-more':
                         page.get_by_test_id('react-panel-cmt_1-more').click()
                     page.get_by_test_id('react-panel-cmt_1').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup in ('comment-attach', 'comment-stickers', 'comment-emoji'):
+                    # The bar's tools: Add (photo, video, voice note, sticker), YuhShi's stickers and a short emoji set, above the box.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-cmt_1').wait_for()
+                    page.get_by_test_id('comment-emoji-vid_V1' if setup == 'comment-emoji' else 'comment-attach-vid_V1').click()
+                    if setup == 'comment-stickers':
+                        page.get_by_test_id('comment-add-sticker-vid_V1').click()
+                        page.get_by_test_id('comment-stickers-vid_V1-thank-you').click()
+                        page.get_by_test_id('comment-attach-vid_V1').click()
+                        page.get_by_test_id('comment-add-sticker-vid_V1').click()
+                    page.wait_for_timeout(300)
+                if setup == 'comment-sticker-shown':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-sticker-thank-you').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'comment-time':
                     page.get_by_test_id('video-comments').click()

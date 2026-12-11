@@ -577,7 +577,7 @@
     "📚",
     "🌈"
    ],
-   "emojiRule": "The emoji button adds an emoji to the words where the cursor is; the phone's own emoji keyboard works too.",
+   "emojiRule": "The emoji button opens a short set; each one is added at the end of the words. The phone's own emoji keyboard works too.",
    "kept": "as long as the comment; deleted with the comment or the video, never under the 90-day exchange rule",
    "unsentClearedHours": 24,
    "seenBy": "everyone who can read the comment, once YuhShi has shown it; its writer also while it is checked",
