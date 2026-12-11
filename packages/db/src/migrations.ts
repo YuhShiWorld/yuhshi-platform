@@ -1020,6 +1020,19 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE reports ADD COLUMN from_id text;
     `,
   },
+  {
+    id: '039_comment_reactions',
+    sql: `
+      -- Private reactions on comments (owner, 2026-12-11; L23): only the comment's writer sees totals, from 5, never who.
+      CREATE TABLE comment_reactions (
+        comment_id text NOT NULL REFERENCES video_comments(id) ON DELETE CASCADE,
+        user_id    text NOT NULL REFERENCES users(id),
+        kind       text NOT NULL,
+        at         timestamptz NOT NULL,
+        PRIMARY KEY (comment_id, user_id)
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

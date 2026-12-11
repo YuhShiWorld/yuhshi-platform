@@ -472,6 +472,14 @@
    "shares": false,
    "rule": "The number of comments anyone can read is shown on the video and as the comments title, as the comments themselves are; each viewer's count leaves out people blocked either way. Reactions and shares stay private (L23; owner's pick, 2026-12-11)."
   },
+  "reactions": {
+   "kinds": "the video's 18 (reactions.list), quick picks first, More reactions grouped; no dislike",
+   "on": "someone else's shown comment, never your own, never across a block",
+   "seenBy": "writer",
+   "writerTotalsFrom": 5,
+   "publicCount": false,
+   "rule": "React under a comment opens a drop-down of the five quick picks and More reactions; choosing the same one again takes it back. You see your own; the comment's writer sees a total and the kinds given most from 5, never who and never a public number. Removing a comment removes its reactions (L23; owner's pick, 2026-12-11)."
+  },
   "time": {
    "shown": "how long ago, on the viewer's own clock and time zone",
    "exact": "tap the time for the date and time in the viewer's time zone",

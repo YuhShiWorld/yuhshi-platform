@@ -53,6 +53,7 @@ export const eventCatalog = {
   'video.deleted': { version: 1, origin: 'device', module: 'social', description: "The owner deleted a video; it leaves viewers' sets and downloads at their next sync." },
   'video.removed': { version: 1, origin: 'server', module: 'safety', description: 'A video was refused by the checks or removed by a decision, with the rule; the owner may appeal.' },
   'video.reacted': { version: 1, origin: 'device', module: 'social', description: 'A person gave or took back a private reaction to a video. Logged in their own account only: the creator sees totals from 5, never who or a public count.' },
+  'comment.reacted': { version: 1, origin: 'device', module: 'social', description: 'A person gave or took back a private reaction to a comment. Logged in their own account only: the comment\'s writer sees totals from 5, never who or a public count.' },
   'video.commented': { version: 1, origin: 'device', module: 'social', description: 'A person commented on a video. The words stay with the video under its rules; the log records only that a comment was made.' },
   'keep_up.started': { version: 1, origin: 'device', module: 'social', description: "A person chose to keep up with someone's videos. Logged in their own account only: private both ways, no public list or number." },
   'video.shared_out': { version: 1, origin: 'device', module: 'social', description: 'A member made a file of their own video for another platform (Share Out, L22). Records the platform, shape and number of parts only, never where it was posted or who saw it.' },
@@ -191,7 +192,7 @@ export function deviceMayEmit(type: string): boolean {
  * Device events that reach another person. None is accepted until the account has passed one
  * highly effective age check (Master Blueprint L4, S2): self-declaration never opens contact.
  */
-export const contactEvents = ['exchange.requested', 'exchange.accepted', 'exchange.turn', 'consent.given', 'video.submitted', 'video.commented', 'video.reacted'] as const satisfies readonly EventType[];
+export const contactEvents = ['exchange.requested', 'exchange.accepted', 'exchange.turn', 'consent.given', 'video.submitted', 'video.commented', 'video.reacted', 'comment.reacted'] as const satisfies readonly EventType[];
 
 export function requiresAgeCheck(type: string): boolean {
   return (contactEvents as readonly string[]).includes(type);
