@@ -23,7 +23,7 @@ vi.mock('@yuhshi/i18n/emoji-words', () => ({
   },
 }));
 
-async function show(prefs: Record<string, string> = {}) {
+async function show(prefs: Record<string, string> = {}, fill = false) {
   const api = fakeApi();
   api.signedIn = true;
   const device = fakeDevice(api, { path: '/discover', prefs: { yuh_lang: 'en', yuh_country: 'NG', ...prefs } });
@@ -34,7 +34,7 @@ async function show(prefs: Record<string, string> = {}) {
     <SafeAreaProvider>
       <AppProvider platform={device} session={session} initial={readSettings(device)}>
         <ThemeProvider preference="light" direction="ltr">
-          <EmojiPicker onPick={(e) => void picked.push(e)} testID="emo" />
+          <EmojiPicker onPick={(e) => void picked.push(e)} testID="emo" fill={fill} />
         </ThemeProvider>
       </AppProvider>
     </SafeAreaProvider>,
@@ -95,5 +95,31 @@ describe("search in the person's own language (owner: \"It should work for 122 l
     expect(screen.queryByTestId('emo-e-😂')).toBeNull();
     fireEvent.change(screen.getByTestId('emo-search'), { target: { value: 'grinn' } });
     expect(await screen.findByTestId('emo-e-😀')).toBeTruthy();
+  });
+
+  it('in the writing bar, its search keeps to the field and one row of matches while the keyboard is up, so both show above it', async () => {
+    // Owner's screenshot, 2026-12-11: "The input field is cut. Adjust it so the suggested emojis show". On a touch
+    // screen the keyboard counts as up from the moment the search is focused, even where the page is never told.
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
+    try {
+      const { picked } = await show({}, true);
+      expect(screen.getByTestId('emo-group-smileys')).toBeTruthy();
+      expect(screen.getByTestId('emo-tone-0')).toBeTruthy();
+      fireEvent.focus(screen.getByTestId('emo-search'));
+      fireEvent.change(screen.getByTestId('emo-search'), { target: { value: 'laugh' } });
+      await waitFor(() => expect(screen.queryByTestId('emo-tone-0')).toBeNull());
+      expect(screen.queryByTestId('emo-group-smileys')).toBeNull();
+      expect(screen.getByTestId('emo-search')).toBeTruthy();
+      const row = screen.getByTestId('emo-grid');
+      expect(row.getAttribute('data-part') ?? row.closest('[data-part]')?.getAttribute('data-part')).toBe('scroll-row');
+      fireEvent.click(screen.getByTestId('emo-e-😆'));
+      expect(picked).toEqual(['😆']);
+      // The keyboard goes: the whole picker comes back.
+      fireEvent.blur(screen.getByTestId('emo-search'));
+      await waitFor(() => expect(screen.getByTestId('emo-tone-0')).toBeTruthy());
+    } finally {
+      window.matchMedia = media;
+    }
   });
 });

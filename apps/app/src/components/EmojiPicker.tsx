@@ -41,7 +41,9 @@ export function addRecent(list: readonly string[] | undefined, e: string, max = 
 
 /**
  * `fill`: the picker fills a panel in the keyboard's place (the writing bar), its grid taking what the search and tabs
- * leave; while the search has the keyboard up, the grid keeps two rows so the box, the search and the matches all fit.
+ * leave. While the search has the keyboard up (touch screens), the panel keeps only the search and one row of matches
+ * that scrolls sideways, as phones' own keyboards do, so the box, the search and the matches all sit above the keyboard
+ * on any screen (owner's screenshot, 2026-12-11: "The input field is cut. Adjust it so the suggested emojis show").
  */
 export function EmojiPicker({ onPick, testID, fill }: { onPick: (e: string) => void; testID?: string; fill?: boolean }) {
   const { w, prefs, setPrefs } = useApp();
@@ -52,6 +54,8 @@ export function EmojiPicker({ onPick, testID, fill }: { onPick: (e: string) => v
   const [query, setQuery] = useState('');
   const tone = (prefs.emojiTone ?? 0) as Tone;
   const keyboardUp = useKeyboardTop() !== null;
+  // The search is typed in with the keyboard up: just the search and one row of matches.
+  const compact = !!fill && keyboardUp;
   const [local, setLocal] = useState<Readonly<Record<string, string>> | null>(null);
 
   useEffect(() => {
@@ -96,7 +100,7 @@ export function EmojiPicker({ onPick, testID, fill }: { onPick: (e: string) => v
         // The search box and its matches stay above the keyboard together (rule "keyboard").
         <KeyboardGroup style={{ gap: space.xs, ...(fill ? { flex: 1, minHeight: 0 } : null) }}>
           <TextField label={w.t('emoji.search')} value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" returnKeyType="search" testID={`${testID}-search`} />
-          {query.trim() ? null : (
+          {query.trim() || compact ? null : (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -121,7 +125,7 @@ export function EmojiPicker({ onPick, testID, fill }: { onPick: (e: string) => v
               ))}
             </ScrollView>
           )}
-          {query.trim() || group === 'smileys' ? (
+          {!compact && (query.trim() || group === 'smileys') ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xxs }} accessibilityRole="radiogroup" accessibilityLabel={w.t('emoji.tone')}>
               {TONE_HAND.map((h, i) => (
                 <Pressable
@@ -139,11 +143,42 @@ export function EmojiPicker({ onPick, testID, fill }: { onPick: (e: string) => v
               ))}
             </View>
           ) : null}
-          <Text variant="meta.footnote" tone="secondary" accessibilityRole="header">
-            {query.trim() ? w.t('emoji.results', { query: query.trim() }) : groupName(group)}
-          </Text>
+          {compact ? null : (
+            <Text variant="meta.footnote" tone="secondary" accessibilityRole="header">
+              {query.trim() ? w.t('emoji.results', { query: query.trim() }) : groupName(group)}
+            </Text>
+          )}
+          {compact ? (
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              {...({ dataSet: { part: 'scroll-row' } } as object)}
+              style={{ flexGrow: 0, minHeight: cell }}
+              contentContainerStyle={{ gap: space.xxs, alignItems: 'center' }}
+              accessibilityLabel={query.trim() ? w.t('emoji.results', { query: query.trim() }) : groupName(group)}
+              testID={`${testID}-grid`}
+            >
+              {shown.length ? (
+                shown.map((e) => (
+                  <Pressable
+                    key={e}
+                    accessibilityRole="button"
+                    accessibilityLabel={w.t('comments.addEmoji', { emoji: e })}
+                    onPress={() => pick(e)}
+                    style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
+                    testID={`${testID}-e-${e}`}
+                  >
+                    <Text variant="body.primary" style={{ fontSize: cell * 0.55, lineHeight: cell * 0.75 }}>{e}</Text>
+                  </Pressable>
+                ))
+              ) : (
+                <Text variant="body.secondary" tone="secondary">{query.trim() ? w.t('emoji.none', { query: query.trim() }) : w.t('emoji.noRecent')}</Text>
+              )}
+            </ScrollView>
+          ) : (
           <KeyboardScroll
-            style={fill && !keyboardUp ? { flex: 1, minHeight: cell } : { maxHeight: cell * (fill ? 2 : ROWS) + space.xxs * ((fill ? 2 : ROWS) - 1) }}
+            style={fill ? { flex: 1, minHeight: cell } : { maxHeight: cell * ROWS + space.xxs * (ROWS - 1) }}
             testID={`${testID}-grid`}
           >
             {shown.length ? (
@@ -165,6 +200,7 @@ export function EmojiPicker({ onPick, testID, fill }: { onPick: (e: string) => v
               <Text variant="body.secondary" tone="secondary">{query.trim() ? w.t('emoji.none', { query: query.trim() }) : w.t('emoji.noRecent')}</Text>
             )}
           </KeyboardScroll>
+          )}
         </KeyboardGroup>
       )}
     </View>

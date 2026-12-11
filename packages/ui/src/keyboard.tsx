@@ -17,6 +17,12 @@
  *    bar of comments (owner, 2026-12-11: "should be same as that of the Comment ... through out the entire YuhShi
  *    ecosystem").
  *
+ * 6. Some pages are never told about the keyboard: a page shown inside another app's window (the preview inside the
+ *    Claude app, many in-app browsers) keeps its full size while the keyboard covers its bottom. There, from the moment
+ *    a field is focused on a touch screen until it is left, YuhShi takes the keyboard to be where it is expected
+ *    (`useKeyboardTop`), so the room still ends above it and nothing typed in, or suggested, is hidden under it (owner's
+ *    screenshot, 2026-12-11: "The input field is cut ... I already established this as a rule over and over").
+ *
  * It moves as the keyboard opens, not after (owner, 2026-12-11: "it should appear at the top of the keyboard the same
  * time with the Keyboard"): the field moves in the next frame, without an animation of its own, and on touch screens
  * it already makes room for the keyboard the moment it is focused, the size the keyboard had last time (or
@@ -71,10 +77,19 @@ let fullWidth = 0;
 const listeners = new Set<() => void>();
 let watching = false;
 
+// The field the device has shown a keyboard for since it was focused: once one was seen, the device can be trusted
+// for that field, and a keyboard it puts away (Android's back button) is away.
+let seenFor: FieldRef | null = null;
+
+function tellAll() {
+  listeners.forEach((l) => l());
+}
+
 function set(next: number | null) {
+  if (next !== null && typingField) seenFor = typingField;
   if (next === keyboardTop) return;
   keyboardTop = next;
-  listeners.forEach((l) => l());
+  tellAll();
 }
 
 function readViewport() {
@@ -98,7 +113,10 @@ function readWindow() {
     fullWidth = w;
     fullHeight = h;
   } else if (fullHeight - h >= K.minInset) lastInset = fullHeight - h;
+  if (keyboardUp() && typingField) seenFor = typingField;
   readViewport();
+  // The page's size changed: where the keyboard is expected changes with it.
+  tellAll();
 }
 
 /** Whether the keyboard is up now: drawn over the page, or the page made shorter for it. */
@@ -119,7 +137,29 @@ export function expectedKeyboardTop(): number | null {
     if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)')?.matches) return null;
     h = window.innerHeight;
   } else h = Dimensions.get('window').height;
-  return Math.round(h - (lastInset ?? h * K.expectedShare));
+  return Math.round(h - expectedInset(h));
+}
+
+/**
+ * How tall the keyboard is expected to be on a page `h` tall: its height last time, or else `expectedShare` of the
+ * screen's height (`expectedShareWide` on its side), never over `expectedMax` nor over the page itself. Measured on the
+ * screen, not the page: a page shown inside another app's window is shorter than the screen, and the keyboard is not.
+ */
+export function expectedKeyboardInset(d: { page: number; screenWidth: number; screenHeight: number; wide: boolean; last: number | null }): number {
+  if (d.last !== null) return d.last;
+  const tall = d.wide ? Math.min(d.screenWidth, d.screenHeight) : Math.max(d.screenWidth, d.screenHeight);
+  const share = d.wide ? K.expectedShareWide : K.expectedShare;
+  return Math.round(Math.min((tall || d.page) * share, K.expectedMax, d.page * K.expectedShareWide));
+}
+
+function expectedInset(h: number): number {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const s = window.screen;
+    return expectedKeyboardInset({ page: h, screenWidth: s?.width ?? window.innerWidth, screenHeight: s?.height ?? h, wide: window.innerWidth > window.innerHeight, last: lastInset });
+  }
+  const s = Dimensions.get('screen');
+  const win = Dimensions.get('window');
+  return expectedKeyboardInset({ page: h, screenWidth: s.width, screenHeight: s.height, wide: win.width > win.height, last: lastInset });
 }
 
 function watchKeyboard() {
@@ -153,7 +193,22 @@ function watchKeyboard() {
 function subscribe(l: () => void) {
   watchKeyboard();
   listeners.add(l);
-  return () => void listeners.delete(l);
+  typingListeners.add(l);
+  return () => {
+    listeners.delete(l);
+    typingListeners.delete(l);
+  };
+}
+
+/**
+ * Where the keyboard's top is for laying out: where the device says it is, or, while a field is typed in on a touch
+ * screen and the device has not shown a keyboard for it, where it is expected. A page shown inside another app's window
+ * is never told, so it keeps that room until the field is left (owner's screenshot, 2026-12-11).
+ */
+export function coverTop(): number | null {
+  if (keyboardTop !== null) return keyboardTop;
+  if (!typingField || seenFor === typingField || !onScreenKeyboard()) return null;
+  return expectedKeyboardTop();
 }
 
 /**
@@ -164,12 +219,16 @@ function subscribe(l: () => void) {
 export function keyboardHeight(): number {
   watchKeyboard();
   const h = Platform.OS === 'web' ? (typeof window !== 'undefined' ? window.innerHeight : 800) : Dimensions.get('window').height;
-  return Math.round(lastInset ?? h * K.expectedShare);
+  return expectedInset(h);
 }
 
-/** The keyboard's top edge in window coordinates, or null while no keyboard covers the page. */
+/**
+ * The keyboard's top edge in window coordinates, or null while no keyboard covers the page: where the device says it is,
+ * or where it is expected while a field is typed in on a touch screen and the device says nothing (`coverTop`). Every
+ * part that makes room for the keyboard (KeyboardRoom, KeyboardScroll, the writing bar and its panels) reads this one.
+ */
 export function useKeyboardTop(): number | null {
-  return useSyncExternalStore(subscribe, () => keyboardTop, () => null);
+  return useSyncExternalStore(subscribe, coverTop, () => null);
 }
 
 /** The part of the window people can see now (top and bottom), above the keyboard. */
@@ -274,6 +333,8 @@ export function KeyboardRoom({ style, children, onLayout, ...rest }: ViewProps &
   return (
     <View
       ref={ref}
+      // Marked for the screen checks: what is in the room ends where the keyboard starts.
+      {...({ dataSet: { part: 'keyboard-room' } } as object)}
       style={[{ flex: 1 }, style, pad ? { paddingBottom: (typeof base === 'number' ? base : 0) + pad } : null]}
       onLayout={(e: LayoutChangeEvent) => {
         onLayout?.(e);

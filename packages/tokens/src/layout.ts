@@ -276,7 +276,9 @@ export const parts = {
    * the keyboard and of its scrolling area's edges; anything covering less than `minInset` points is not a keyboard (a
    * phone's own bars, a toolbar). It moves as the keyboard opens, not after (owner, 2026-12-11: "it should appear at the
    * top of the keyboard the same time with the Keyboard"): on a touch screen, before the device has shown how tall its
-   * keyboard is, room is made for `expectedShare` of the screen the moment a field is focused. The button that comes
+   * keyboard is, room is made for `expectedShare` of the screen's height (`expectedShareWide` when it is turned on its
+   * side), never over `expectedMax` points, the moment a field is focused. Where the device never says (a page shown
+   * inside another app's window, owner's screenshot, 2026-12-11), that room stays while the field is typed in. The button that comes
    * right after the field (owner, 2026-12-11: "the action button that is needed right after should show up same time
    * with the input or tect field. For search or selection, the same sense should apply") comes up with it: a button
    * starting within `actionReach` points below the field (or below its suggestions) and in line with it.
@@ -284,7 +286,7 @@ export const parts = {
    * points clear of it, the same space as the comments' docked writing bar and every sheet's bottom (owner, 2026-12-11:
    * "should be same as that of the Comment ... through out the entire YuhShi ecosystem").
    */
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.4, actionReach: 120, dock: space.sm },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.45, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm },
   /**
    * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... the text field
    * automatically position itself above the keyboard ... across the entire YuhShi ecosystem"): wherever people write
