@@ -19,7 +19,10 @@
  * emoji, stickers and attach open under the tools and Send, in the keyboard's own place and at its height, and the
  * keyboard goes down. The box, the tools and Send never move. Back to typing: the tool's keyboard button, a tap in the
  * box, or on touch screens a swipe down on the panel; on computers the panel's close button or Esc. A field inside the
- * panel (emoji search) brings the keyboard back up under the panel, which then keeps only what fits.
+ * panel (emoji search) brings the keyboard back up under the panel, which then keeps only the field and one row of what
+ * it finds, so the bar, the field and its matches all sit above the keyboard (owner's screenshot, 2026-12-11: "The
+ * input field is cut. Adjust it so the suggested emojis show"). The sheet or screen around the bar ends where the
+ * keyboard starts (`KeyboardRoom`), also where the page is never told about the keyboard (`useKeyboardTop`).
  */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
