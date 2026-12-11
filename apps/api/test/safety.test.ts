@@ -164,6 +164,63 @@ describe('report and block (W4.1)', () => {
     expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'kofi.b', reason: 'spam' })).toMatchObject({ state: 'needs-attention', code: 'rateLimited' });
   });
 
+  it('reports from a video name its creator or someone taking part in it, and nobody else (owner, 2026-12-11)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const bea = await member('bea@example.com', 'bea.s');
+    const dan = await member('dan@example.com', 'dan.o');
+    const vid = newId('video');
+    await db.query(
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, seconds, width, height, copies, created_at)
+       VALUES ($1, $2, 'glints', 'posted', 'everyone', 'everyone', 10, 720, 1280, '{}', $3)`,
+      [vid, kofi.userId, clock.toISOString()],
+    );
+    await db.query("INSERT INTO video_comments (id, video_id, user_id, words, status, at) VALUES ($1, $2, $3, 'Hello', 'shown', $4)", [newId('comment'), vid, bea.userId, clock.toISOString()]);
+    await db.query("INSERT INTO video_comments (id, video_id, user_id, words, status, at) VALUES ($1, $2, $3, 'Waiting', 'waiting', $4)", [newId('comment'), vid, dan.userId, clock.toISOString()]);
+    const from = { kind: 'post', id: vid };
+
+    // Quick check for the form: the creator and Bea take part; Dan's comment waits, so only Kofi (the creator) sees it.
+    const taking = async (t: string, u: string) => (await app.inject({ url: `/v1/videos/${vid}/taking-part?username=${u}`, headers: auth(t) })).json().taking;
+    expect(await taking(ama.sessionToken, 'kofi.b')).toBe(true);
+    expect(await taking(ama.sessionToken, '@Bea.S')).toBe(true);
+    expect(await taking(ama.sessionToken, 'dan.o')).toBe(false);
+    expect(await taking(ama.sessionToken, 'nobody.here')).toBe(false);
+    expect(await taking(kofi.sessionToken, 'dan.o')).toBe(true);
+
+    // The creator: the video is reported and hidden with them.
+    const one = newId('report');
+    expect(await op(ama.sessionToken, 'report.filed', one, { subjectKind: 'post', subjectId: vid, userId: kofi.userId, reason: 'hate', from })).toMatchObject({ state: 'delivered' });
+    // Someone else taking part: reported as a person, with the video noted; the creator's video stays.
+    const two = newId('report');
+    expect(await op(ama.sessionToken, 'report.filed', two, { subjectKind: 'person', username: 'bea.s', reason: 'harassment', from })).toMatchObject({ state: 'delivered' });
+    const rows = await db.query<{ id: string; subject_kind: string; target_id: string; from_kind: string; from_id: string }>('SELECT id, subject_kind, target_id, from_kind, from_id FROM reports WHERE reporter_id = $1', [ama.userId]);
+    expect(rows.find((r) => r.id === one)).toMatchObject({ subject_kind: 'post', target_id: kofi.userId, from_kind: 'post', from_id: vid });
+    expect(rows.find((r) => r.id === two)).toMatchObject({ subject_kind: 'person', target_id: bea.userId, from_kind: 'post', from_id: vid });
+
+    // Not taking part: refused with a pointer to Report someone, so a stranger can't be reported from this video.
+    expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'dan.o', reason: 'spam', from })).toMatchObject({ state: 'failed', code: 'notTakingPart', message: expect.stringMatching(/Report someone in Safety/) });
+    expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'nobody.here', reason: 'spam', from })).toMatchObject({ state: 'failed', code: 'notFound' });
+    // The video itself can only be reported as its creator's.
+    expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'post', subjectId: vid, userId: bea.userId, reason: 'spam', from })).toMatchObject({ state: 'failed' });
+    expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'bea.s', reason: 'spam', from: { kind: 'post', id: newId('video') } })).toMatchObject({ state: 'failed', code: 'notFound' });
+    expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'bea.s', reason: 'spam', from: { kind: 'game', id: vid } })).toMatchObject({ state: 'failed' });
+
+    // The reviewer sees where it came from.
+    const ana = await reviewer('ana@yuhshi.com');
+    const queue = (await app.inject({ url: '/internal/v1/safety/queue', headers: auth(ana.sessionToken) })).json();
+    expect(queue.items.find((i: { id: string }) => i.id === two)).toMatchObject({ subjectKind: 'person', from: { kind: 'post', id: vid } });
+  });
+
+  it('a report from a YuhShi names only the other person in it', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    await member('bea@example.com', 'bea.s');
+    const xch = newId('exchange');
+    await db.query("INSERT INTO exchanges (id, asker_id, partner_id, status, length, matching, created_at, due_at) VALUES ($1, $2, $3, 'completed', 'short', 'surprise-me', $4, $4)", [xch, ama.userId, kofi.userId, clock.toISOString()]);
+    expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'kofi.b', reason: 'scam', from: { kind: 'exchange', id: xch } })).toMatchObject({ state: 'delivered' });
+    expect(await op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'bea.s', reason: 'scam', from: { kind: 'exchange', id: xch } })).toMatchObject({ state: 'failed', code: 'notTakingPart' });
+  });
+
   it('a suspended person can still read, report, block and appeal, but nothing else', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const kofi = await member('kofi@example.com', 'kofi.b');

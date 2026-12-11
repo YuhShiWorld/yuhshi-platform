@@ -19,7 +19,7 @@ import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
 import { notify } from './notifications';
 import { linkable } from './links';
-import { activeLimit, blockedEitherWay } from './safety';
+import { activeLimit, blockedEitherWay, resolvePerson, takingPart } from './safety';
 import type { OpResult } from './sync';
 import { scanVideo } from './videos';
 
@@ -1009,6 +1009,19 @@ export function postsModule(ctx: AppContext) {
       if (v.appealed) return fail(reply, 'conflict', 'A person already looked again at this video.');
       await ctx.db.query("UPDATE video_posts SET status = 'review', appealed = true WHERE id = $1", [v.id]);
       return reply.send({ ok: true, status: 'submitted' });
+    });
+
+    // Report from a video (owner, 2026-12-11): whether a typed @username takes part in it, so Report can say so at
+    // once. The same check runs again when the report arrives (safety.ts takingPart). Unknown names get the same
+    // answer as people not taking part, so this never tells whether a username exists.
+    app.get<{ Params: { id: string }; Querystring: { username?: string } }>('/v1/videos/:id/taking-part', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
+      const target = await resolvePerson(ctx.db, { username: String(req.query.username ?? '') });
+      const part = target && target !== userId ? await takingPart(ctx.db, userId, { kind: 'post', id: v.id }, target) : null;
+      return reply.send({ ok: true, taking: Boolean(part?.taking) });
     });
 
     // Comments: shown ones for anyone who may watch; waiting ones for the creator and the person who wrote them.

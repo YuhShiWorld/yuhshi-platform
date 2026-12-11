@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { CountryFlag } from './CountryFlag';
+import { CountryFlag, loadFlagsSoon } from './CountryFlag';
 
 interface Props {
   countries: Array<{ code: string; name: string }>;
@@ -56,7 +56,7 @@ export function PledgeForm({ countries }: Props) {
         <label htmlFor={`${id}-country`}>Your country</label>
         <div className={chosen ? 'select-flag chosen' : 'select-flag'}>
           {chosen ? <CountryFlag code={chosen} /> : null}
-          <select id={`${id}-country`} name="country" required defaultValue="" aria-invalid={err?.field === 'country'} onChange={(e) => setChosen(e.currentTarget.value)}>
+          <select id={`${id}-country`} name="country" required defaultValue="" aria-invalid={err?.field === 'country'} onPointerDown={loadFlagsSoon} onFocus={loadFlagsSoon} onChange={(e) => setChosen(e.currentTarget.value)}>
           <option value="" disabled>
             Choose your country
           </option>

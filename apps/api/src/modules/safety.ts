@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { clearBetween } from './notifications';
-import { isId, newId, type AppealFiledPayload, type BlockPayload, type DecisionAboutMe, type MyReport, type ReportFiledPayload } from '@yuhshi/contracts';
+import { isId, newId, type AppealFiledPayload, type BlockPayload, type DecisionAboutMe, type MyReport, type ReportFiledPayload, type ReportFrom } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { reportReason, safety, safetyOutcome } from '@yuhshi/registers';
 import { requireUser } from '../auth';
@@ -36,7 +36,7 @@ export async function activeLimit(db: Db, userId: string, now: Date): Promise<{ 
   return r ? { outcome: r.outcome, until: r.until ? new Date(r.until).toISOString() : null } : null;
 }
 
-async function resolvePerson(tx: Tx, p: { userId?: unknown; username?: unknown }): Promise<string | null> {
+export async function resolvePerson(tx: Tx, p: { userId?: unknown; username?: unknown }): Promise<string | null> {
   if (typeof p.userId === 'string' && USER_ID.test(p.userId)) {
     return (await tx.query<{ id: string }>('SELECT id FROM users WHERE id = $1', [p.userId]))[0]?.id ?? null;
   }
@@ -49,6 +49,34 @@ async function resolvePerson(tx: Tx, p: { userId?: unknown; username?: unknown }
 }
 
 const failed = (opId: string, message: string, code = 'invalid'): OpResult => ({ opId, state: 'failed', code, message });
+
+/** Said when someone is named from content they take no part in (registers/safety.v1.json fromContent). */
+export const NOT_TAKING_PART = "This person isn't taking part in this. To report them, use Report someone in Safety.";
+
+/**
+ * Who takes part in a piece of content (owner, 2026-12-11, registers/safety.v1.json fromContent): a video's creator
+ * and anyone with a comment or reply showing on it (a comment waiting for approval counts when the creator reports,
+ * since only they can see it); a YuhShi's two people. Returns the content's creator, or null when it can't be
+ * reported from here. The reporter must be able to see the content.
+ */
+export async function takingPart(tx: Tx, reporterId: string, from: ReportFrom, target: string): Promise<{ owner: string | null; taking: boolean } | null> {
+  if (from.kind === 'post') {
+    if (!isId(from.id, 'video')) return null;
+    const v = (await tx.query<{ owner_id: string; status: string }>('SELECT owner_id, status FROM video_posts WHERE id = $1', [from.id]))[0];
+    if (!v || v.status === 'deleted') return null;
+    if (target === v.owner_id) return { owner: v.owner_id, taking: true };
+    const shown = reporterId === v.owner_id ? ['shown', 'waiting'] : ['shown'];
+    const c = await tx.query('SELECT 1 FROM video_comments WHERE video_id = $1 AND user_id = $2 AND status = ANY($3) LIMIT 1', [from.id, target, shown]);
+    return { owner: v.owner_id, taking: c.length > 0 };
+  }
+  if (from.kind === 'exchange') {
+    if (!isId(from.id, 'exchange')) return null;
+    const x = (await tx.query<{ asker_id: string; partner_id: string | null }>('SELECT asker_id, partner_id FROM exchanges WHERE id = $1', [from.id]))[0];
+    if (!x || (x.asker_id !== reporterId && x.partner_id !== reporterId)) return null;
+    return { owner: null, taking: target === x.asker_id || target === x.partner_id };
+  }
+  return null;
+}
 
 /**
  * Checks a safety change and applies it. Returns a refusal, or null when the change may be written to the log.
@@ -86,14 +114,30 @@ export async function applySafetyOp(ctx: AppContext, tx: Tx, userId: string, opI
     if (target === userId) return failed(opId, "You can't report yourself. If you need help, Safety in Settings has it.");
     const subjectId = p.subjectKind === 'person' ? target : typeof p.subjectId === 'string' && /^[a-z]{2,4}_[0-9A-HJKMNP-TV-Z]{26}$/.test(p.subjectId) ? p.subjectId : null;
     if (!subjectId) return failed(opId, 'This report is not linked to anything.');
+    // From content: only someone taking part in it, checked here whatever the phone showed.
+    let from: ReportFrom | null = null;
+    if (p.from !== undefined) {
+      const f = p.from as Partial<ReportFrom> | null;
+      const kinds = Object.keys(safety.fromContent.takingPart);
+      if (!f || typeof f.kind !== 'string' || !kinds.includes(f.kind) || typeof f.id !== 'string') return failed(opId, 'This report is not linked to anything.');
+      from = { kind: f.kind as ReportFrom['kind'], id: f.id };
+      if (!target) return failed(opId, "We couldn't find that person. Check the username.", 'notFound');
+      const part = await takingPart(tx, userId, from, target);
+      if (!part) return failed(opId, 'This isn’t available any more. To report someone, use Report someone in Safety.', 'notFound');
+      if (!part.taking) return failed(opId, NOT_TAKING_PART, 'notTakingPart');
+      // Reporting the content itself names its creator; anyone else is reported as a person, with the content noted.
+      if (p.subjectKind !== 'person' && !(p.subjectKind === from.kind && subjectId === from.id && target === part.owner)) {
+        return failed(opId, 'This report is not linked to anything.');
+      }
+    }
     const recent = await tx.query<{ n: number | string }>('SELECT count(*) AS n FROM reports WHERE reporter_id = $1 AND created_at > $2', [userId, new Date(now.getTime() - 60 * 60 * 1000).toISOString()]);
     if (Number(recent[0]?.n ?? 0) >= safety.reportsPerHour) {
       return { opId, state: 'needs-attention', code: 'rateLimited', message: 'You have sent many reports this hour. We have them all; try again a little later.' };
     }
     await tx.query(
-      `INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING`,
-      [subject, userId, target, p.subjectKind, subjectId, reason.id, p.note?.trim() || null, reason.queue, now.toISOString()],
+      `INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at, from_kind, from_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (id) DO NOTHING`,
+      [subject, userId, target, p.subjectKind, subjectId, reason.id, p.note?.trim() || null, reason.queue, now.toISOString(), from?.kind ?? null, from?.id ?? null],
     );
     // Hidden from the reporter at once, before anyone looks at it.
     await tx.query('INSERT INTO hidden_items (user_id, subject_kind, subject_id, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [userId, p.subjectKind, subjectId, now.toISOString()]);
@@ -212,8 +256,8 @@ export function safetyModule(ctx: AppContext) {
     app.get('/internal/v1/safety/queue', async (req, reply) => {
       const me = await requireStaffRole(ctx, req, reply, 'safety');
       if (!me) return reply;
-      const rows = await ctx.db.query<{ id: string; queue: string; reason: string; subject_kind: string; subject_id: string | null; note: string | null; created_at: string | Date; target_id: string | null; display_name: string | null; username: string | null; reporter_id: string; earlier: number | string }>(
-        `SELECT r.id, r.queue, r.reason, r.subject_kind, r.subject_id, r.note, r.created_at, r.target_id, r.reporter_id,
+      const rows = await ctx.db.query<{ id: string; queue: string; reason: string; subject_kind: string; subject_id: string | null; note: string | null; created_at: string | Date; target_id: string | null; display_name: string | null; username: string | null; reporter_id: string; earlier: number | string; from_kind: string | null; from_id: string | null }>(
+        `SELECT r.id, r.queue, r.reason, r.subject_kind, r.subject_id, r.note, r.created_at, r.target_id, r.reporter_id, r.from_kind, r.from_id,
                 u.display_name, n.name AS username,
                 (SELECT count(*) FROM decisions d WHERE d.target_id = r.target_id AND d.outcome <> 'no-breach' AND d.reversed_at IS NULL) AS earlier
            FROM reports r LEFT JOIN users u ON u.id = r.target_id
@@ -234,6 +278,8 @@ export function safetyModule(ctx: AppContext) {
             subjectKind: r.subject_kind,
             subjectId: r.subject_id,
             note: r.note,
+            // Reported from a video or a YuhShi: where the reviewer looks first.
+            from: r.from_kind && r.from_id ? { kind: r.from_kind, id: r.from_id } : null,
             reportedAt: iso(r.created_at),
             overdue: now > due,
             person: r.target_id ? { userId: r.target_id, displayName: r.display_name, username: r.username, earlierDecisions: Number(r.earlier) } : null,

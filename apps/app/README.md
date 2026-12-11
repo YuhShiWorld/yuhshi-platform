@@ -444,3 +444,19 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 | Coloured @names hard to read or not read out | Members with low vision or screen readers | The words are the platform's own text box under a mirror, so the caret, selection and screen reader are unchanged; highlighted names also turn bold |
 
 Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply, discover-mention, discover-comment-edit, discover-comment-undo, discover-comment-typing, discover-comment-time, note-thread) at every width, light and dark, Arabic, 200% text; tests in `packages/ui/test/composer.test.tsx`, `packages/ui/test/keyboard.test.tsx`, `packages/i18n/test/words.test.ts`, `test/comments.test.ts` and `apps/api/test/edits.test.ts`.
+
+## Safety risk assessment (S1): Report on content asks who (owner, 2026-12-11)
+
+- **What changed:** Report in a video's More opens a sheet over the video that asks at once who: its creator (their @username, filled in) or somebody else taking part in it (typed @username). Then the same reasons, note and Also block as Report someone. A YuhShi's Report (after a safety concern) names the other person and asks nothing, because only the two of you take part. Report someone in Safety stays the way to report anyone, from anywhere. All three use one form (`components/Report.tsx`).
+- **Taking part** (`registers/safety.v1.json` `fromContent`): a video's creator, and anyone with a comment or reply showing on it (a comment still waiting for approval counts when the creator reports, since only they see it); a YuhShi's two people. The server checks this whatever the phone sent (`takingPart` in `apps/api/src/modules/safety.ts`), and the form asks `GET /v1/videos/:id/taking-part` first so the person hears at once.
+- **Data:** a report now keeps the video or YuhShi it came from (`reports.from_kind`, `from_id`) so the reviewer looks there first. Nothing new is collected from the reporter or shown to the person reported.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A video used to report someone who has nothing to do with it (pile-ons, false reports) | Members | Only people taking part can be named from a video, checked on the server; anyone else goes through Report someone, which is rate limited the same way |
+| Learning whether a username exists, or who commented, by trying names | Members | Unknown names get the same answer as people not taking part; the check only answers for a video the person may already watch |
+| Reporting a commenter hides the creator's video too | Creators | Somebody else is reported as a person (only they are hidden); only a report of the creator hides the video |
+| Reporting gets harder offline | Members | The report is saved on the phone and sent later; the server's answer (including "not taking part") shows in the outbox |
+| The reviewer can't see where it happened | Members | The queue says "About a person taking part in a video" or "About a video and its creator" and keeps the video's id |
+
+Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discover-report-elsewhere, yuhshi-feedback-report, report-*); tests in `apps/app/test/report.test.tsx`, `apps/api/test/safety.test.ts` and `apps/console/test/console.test.ts`.
