@@ -9,10 +9,10 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
 import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
-import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
+import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
+import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue } from '@yuhshi/ui';
 import { useStage } from '../stage';
-import { AmbientGlow, ControlsCircle, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
+import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, VolumeControl, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { CaptionEditor, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
@@ -489,8 +489,6 @@ const brandTeal = gradients.signature.stops[gradients.signature.stops.length - 1
 /** Hold and double-tap timings; swipe distances and speeds come from the one gesture setting (`parts.gesture`). */
 const HOLD_MS = 450;
 const DOUBLE_MS = 260;
-/** iPhone and iPad browsers do not let a page change the volume, only sound on or off. */
-const fixedVolume = Platform.OS === 'web' && typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
 
 /**
  * One video in a set, filling the viewer. Plays at once with sound (owner, 2026-12-03). Gestures: swipe left or
@@ -519,12 +517,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const [chrome, setChrome] = useState(true);
   // Discover's top hides and shows with everything else (double tap).
   useEffect(() => onChrome?.(chrome), [chrome, onChrome]);
-  const [flash, setFlash] = useState<string | null>(null);
+  // Notices over the video (owner, 2026-12-11): one short line for the one prompt timing, the full sentence read out.
+  const [prompt, setPrompt] = useState<PromptCue | null>(null);
   // Playback feedback is symbols only (owner, 2026-12-10): a tap pulse, a pill for edges, speed and volume.
   const [cue, setCue] = useState<PlayCue | null>(null);
   const [pill, setPill] = useState<PlayPillValue>(null);
   const pillTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showPill = (v: PlayPillValue, ms: number | null = 900) => {
+  const showPill = (v: PlayPillValue, ms: number | null = promptMs) => {
     if (pillTimer.current) clearTimeout(pillTimer.current);
     setPill(v);
     if (ms) pillTimer.current = setTimeout(() => setPill(null), ms);
@@ -551,7 +550,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     const to = here + (forward ? 1 : -1);
     if (handle && list.length > 1 && to >= 0 && to < list.length) {
       handle.player.currentTime = list[to]!.start;
-      say(w.t('video.bitOf', { n: to + 1, of: list.length }));
+      // "YuhBit 2 of 3" already shows under the video; screen readers hear it (owner, 2026-12-11: no needless words).
+      announcePlayback(w.t('video.bitOf', { n: to + 1, of: list.length }));
     } else bounce(forward ? -1 : 1);
   };
   const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
@@ -570,6 +570,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // Wide screens: the details, rail and line gather around the video in the middle instead of the far edges.
   const column = size.width >= 768 ? Math.min(size.width, Math.max(560, Math.round(size.height * item.aspect) + 200)) : undefined;
   const railFirst = (prefs.playerHand === 'left' && !rtl) || (prefs.playerHand === 'right' && rtl);
+  // The rail's side, the side of the holding hand; volume slides along this edge.
+  const railOnRight = railFirst === (w.dir === 'rtl');
   const captionMode = !item.captions ? 'none' : captionTracksFor(item.captions, w.lang).second ? 'two' : 'one';
 
   // Leaving the tab pauses; coming back plays again.
@@ -579,17 +581,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     else handle.player.pause();
   }, [active, handle]);
 
-  // Short words over the video; longer ones (saving, a reason something can't be done) stay long enough to read.
-  const [flashFor, setFlashFor] = useState(900);
-  const say = useCallback((text: string, ms = 900) => {
-    setFlashFor(ms);
-    setFlash(text);
+  // Notices (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen and last at most same time like
+  // the reaction stamp"): one short line on a small chip for the one prompt timing (parts.prompt); a longer reason
+  // goes to screen readers in full instead of staying on screen. A notice takes the reaction seal's place.
+  const say = useCallback((text: string, more: { said?: string; icon?: IconName } = {}) => {
+    setSeal(null);
+    setPrompt({ key: Date.now(), text, ...more });
   }, []);
-  useEffect(() => {
-    if (!flash) return;
-    const t = setTimeout(() => setFlash(null), flashFor);
-    return () => clearTimeout(t);
-  }, [flash, flashFor]);
   useEffect(() => {
     if (!tip) return;
     const t = setTimeout(() => setTip(false), 10_000);
@@ -605,6 +603,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       // The reaction seal (owner, 2026-12-10, option A): private, in the lower third, about 1.4 s; the rail's react
       // button stays filled to show it was kept. Screen readers hear it.
       const word = w.t(`video.reaction.${kind}` as WordKey);
+      setPrompt(null);
       setSeal({ key: Date.now(), icon: REACTION_ICONS[kind] ?? 'stamp', word });
       announcePlayback(w.t('video.reactedSaid', { reaction: word }));
     }
@@ -619,21 +618,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     buzz(8);
     announcePlayback(w.t(pausing ? 'video.announce.paused' : 'video.announce.playing'));
   };
-  const setVolume = (v: number) => {
+  // The volume (owner, 2026-12-11): the symbol and the percent at the top while it changes, read out once it settles.
+  // `sliding` keeps the pill up and quiet until the finger lets go.
+  const setVolume = (v: number, sliding = false) => {
     if (!handle) return;
-    const p = handle.player;
-    if (fixedVolume) {
-      p.muted = v <= 0;
-      showPill({ icon: p.muted ? 'sound-off' : 'sound' });
-      return announcePlayback(w.t(p.muted ? 'video.controls.soundOff' : 'video.controls.soundOn'));
-    }
-    const level = Math.max(0, Math.min(1, v));
-    p.volume = level;
-    p.muted = level === 0;
+    const level = applyVolume(handle.player, v);
     const n = Math.round(level * 100);
-    showPill({ icon: level === 0 ? 'sound-off' : 'sound', text: `${n}%` });
-    announcePlayback(w.t('video.announce.volume', { n }));
+    showPill(fixedVolume ? { icon: level === 0 ? 'sound-off' : 'sound' } : { icon: level === 0 ? 'sound-off' : 'sound', text: `${n}%` }, sliding ? null : promptMs);
+    if (!sliding) volumeSaid(level);
   };
+  const volumeSaid = (level: number) => announcePlayback(level === 0 ? w.t('video.controls.soundOff') : fixedVolume ? w.t('video.controls.soundOn') : w.t('video.announce.volume', { n: Math.round(level * 100) }));
   const unmute = () => {
     allowSound();
     setBlocked(false);
@@ -644,7 +638,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   };
 
   // The gesture surface: one responder under the controls, which keep their own taps.
-  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, vol0: 1, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
+  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, vol0: 1, edge: false, vol: false, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
   const endHold = () => {
     const s = g.current;
     if (s.timer) clearTimeout(s.timer);
@@ -669,7 +663,12 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           s.t0 = Date.now();
           s.moved = false;
           s.hold = null;
-          s.vol0 = handle?.player.muted ? 0 : (handle?.player.volume ?? 1);
+          s.vol0 = handle ? levelOf(handle.player) : 1;
+          // Volume along the edge (owner, 2026-12-11: "Slide along the edge"): only a slide that starts in the narrow
+          // strip on the holding hand's side; anywhere else up and down still move between glints.
+          const strip = Math.min(parts.volume.edge, size.width * parts.volume.edgeShare);
+          s.edge = size.width > 0 && (railOnRight ? s.x0 >= size.width - strip : s.x0 <= strip);
+          s.vol = false;
           s.timer = setTimeout(() => {
             if (!handle || s.moved) return;
             // A hold answers at once: the Data Saver tip makes way for the symbol it shows.
@@ -707,8 +706,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           }
           if (Math.abs(gs.dx) > parts.gesture.start || Math.abs(gs.dy) > parts.gesture.start) {
             if (!s.moved && s.timer && !s.hold) clearTimeout(s.timer);
+            // Up or down from the edge strip is the volume, for the rest of this slide.
+            if (!s.moved && s.edge && !s.hold && Math.abs(gs.dy) >= Math.abs(gs.dx) * parts.gesture.axisRatio) s.vol = true;
             s.moved = true;
           }
+          if (s.vol) setVolume(s.vol0 - gs.dy / Math.max(parts.volume.travelMin, size.height * parts.volume.travel), true);
         },
         onPanResponderRelease: (_e, gs) => {
           const s = g.current;
@@ -718,6 +720,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           // Letting go of the circle: on a control uses it; without moving, the circle stays open and nothing is touched.
           if (held === 'circle' && Math.hypot(gs.dx, gs.dy) > parts.controlsCircle.aimFrom) aimRef.current?.fire(s.x0 + gs.dx, s.ly0 + gs.dy);
           if (held) return;
+          if (s.vol) {
+            s.vol = false;
+            setVolume(s.vol0 - gs.dy / Math.max(parts.volume.travelMin, size.height * parts.volume.travel));
+            return;
+          }
           if (s.moved) {
             // Owner, 2026-12-08 (items 13 and 17): up and down move between glints; left and right between the YuhBits of
             // this video (mirrored in Arabic); a video in one part gives a gentle bounce.
@@ -748,14 +755,20 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         onPanResponderTerminate: () => {
           endHold();
           g.current.hold = null;
+          // A slide that was taken away mid-way leaves the level where it was and lets the pill fade.
+          if (g.current.vol) {
+            if (pillTimer.current) clearTimeout(pillTimer.current);
+            pillTimer.current = setTimeout(() => setPill(null), promptMs);
+          }
+          g.current.vol = false;
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handle, size, rtl, at, playing.playing, blocked, w],
+    [handle, size, rtl, at, playing.playing, blocked, w, railOnRight],
   );
 
   // Keyboards (web): Space pauses or plays; Down and Up move to the next or previous glint, Right and Left between
-  // YuhBits (mirrored in Arabic), + and − change the volume, H hides or shows.
+  // YuhBits (mirrored in Arabic), + and − change the volume, M turns the sound off or on, H hides or shows.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined' || !active || sheet || tools) return;
     const onKey = (e: KeyboardEvent) => {
@@ -772,7 +785,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         if (at > 0) onPrevious();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') moveBit((e.key === 'ArrowRight') !== rtl);
       else if (e.key === 'h' || e.key === 'H') setChrome((c) => !c);
-      else if (e.key === '+' || e.key === '=' || e.key === '-') setVolume((handle?.player.muted ? 0 : (handle?.player.volume ?? 1)) + (e.key === '-' ? -0.1 : 0.1));
+      else if (e.key === '+' || e.key === '=' || e.key === '-') setVolume((handle ? levelOf(handle.player) : 1) + (e.key === '-' ? -parts.volume.step : parts.volume.step));
+      else if ((e.key === 'm' || e.key === 'M') && handle) {
+        allowSound();
+        handle.player.muted = !handle.player.muted;
+        showPill({ icon: handle.player.muted ? 'sound-off' : 'sound' });
+        announcePlayback(w.t(handle.player.muted ? 'video.controls.soundOff' : 'video.controls.soundOn'));
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -792,14 +811,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const [saveRing, setSaveRing] = useState<{ phase: OrbitPhase; progress: number }>({ phase: 'idle', progress: 0 });
   const saving = saveRing.phase !== 'idle';
   const save = async () => {
-    if (!item.saveable && !mineVideo) return say(w.t('video.saveOff', { name: who }), 4000);
-    if (!canSaveVideo()) return say(w.t('save.videoCant'), 4000);
+    if (!item.saveable && !mineVideo) return say(w.t('video.saveOffShort'), { said: w.t('video.saveOff', { name: who }), icon: 'rail-save' });
+    if (!canSaveVideo()) return say(w.t('save.videoCantShort'), { said: w.t('save.videoCant'), icon: 'rail-save' });
     if (saving) return;
     setSaveRing({ phase: 'saving', progress: 0 });
     const r = await saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], rtl: w.dir === 'rtl', lite, onProgress: (k) => setSaveRing({ phase: 'saving', progress: k }) });
     if (r === 'saved') return setSaveRing({ phase: 'saved', progress: 1 });
     setSaveRing((x) => ({ ...x, phase: 'failed' }));
-    say(w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), 3000);
+    say(w.t(r === 'unsupported' ? 'save.videoCantShort' : 'save.videoFailedShort'), { said: w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), icon: 'rail-save' });
   };
   const ringWords = useMemo(() => ({ progress: (percent: number) => w.t('save.making', { percent }), saved: w.t('save.videoSaved') }), [w]);
   // Your own video: your private totals under the icons, each from 5 (owner, 2026-12-08); nobody else gets them.
@@ -816,7 +835,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       {item.comments === 'off' ? null : <RailButton size={railIcon} icon="rail-comments" count={count(totals?.comments)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. */}
       {item.creator && !mineVideo ? <RailButton size={railIcon} icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
-      <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOff', { name: who }), 4000))} testID="video-share" />
+      <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))} testID="video-share" />
       <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={w.t('video.rail.save')} disabled={saving} onPress={() => void save()} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: () => setSaveRing({ phase: 'idle', progress: 0 }), testID: 'video-save-ring' }} testID="video-save" />
       <RailButton size={railIcon} icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
     </View>
@@ -825,7 +844,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // On short screens the column keeps its order and scrolls within the space it has, never over the top row.
   // The seal is centred across the whole video: half the rail and its gap to the side away from the rail.
   const [railWidth, setRailWidth] = useState(0);
-  const railOnRight = railFirst === (w.dir === 'rtl');
   const railBox = cramped ? (
     <ScrollView style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</ScrollView>
   ) : rail;
@@ -842,7 +860,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         <View pointerEvents="box-none" style={[fill, { justifyContent: 'space-between' }]}>
           <View pointerEvents="box-none" style={{ gap: space.sm, flexShrink: 0 }}>
             {top}
-            {item.source ? <SourceRow source={item.source} onDrop={() => say(w.t('video.dropSoon'), 4000)} /> : null}
+            {item.source ? <SourceRow source={item.source} onDrop={() => say(w.t('video.dropSoonShort'), { said: w.t('video.dropSoon') })} /> : null}
             {tip && !cramped ? (
               <View style={{ marginHorizontal: edge, padding: space.md, gap: space.sm, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, maxWidth: parts.page.readingWidth, alignSelf: 'center' }} accessibilityLiveRegion="polite" testID="viewer-saver-tip">
                 <Text variant="body.secondary" color={cinema.ink}>{w.t('viewer.saverTip')}</Text>
@@ -864,6 +882,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
               {/* The reaction seal sits just above the captions and the name, so it never covers them (owner, 2026-12-10). */}
               <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0 }}>
               <ReactionSeal cue={seal} above compact={cramped} shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
+              <PlayPrompt cue={prompt} above shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
               <ScrollView style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
@@ -908,6 +927,26 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <View style={{ gap: space.sm }} testID="video-arrows">
             {at > 0 ? <GlassButton icon="collapse" solid={solid} accessibilityLabel={w.t('video.previous')} onPress={onPrevious} testID="video-arrow-previous" /> : null}
             <GlassButton icon="expand" solid={solid} accessibilityLabel={w.t('video.next')} onPress={onNext} testID="video-arrow-next" />
+            {/* Volume without touch (owner, 2026-12-11): click for sound on or off, hold and drag, the wheel over it, or
+                Up and Down while it has focus; the level shows round it and as a percent at the top. */}
+            {handle ? (
+              <VolumeControl
+                handle={handle}
+                size={parts.glass.size}
+                solid={solid}
+                onLevel={(l) => (l === null ? undefined : showPill({ icon: l === 0 ? 'sound-off' : 'sound', text: fixedVolume ? undefined : `${Math.round(l * 100)}%` }, null))}
+                onAct={(what, n) => {
+                  if (what === 'volume' || n !== undefined) {
+                    showPill({ icon: n === 0 ? 'sound-off' : 'sound', text: fixedVolume || n === undefined ? undefined : `${n}%` });
+                    volumeSaid((n ?? 0) / 100);
+                  } else {
+                    showPill({ icon: what === 'mute' ? 'sound-off' : 'sound' });
+                    announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
+                  }
+                }}
+                testID="video-volume"
+              />
+            ) : null}
           </View>
         </View>
       ) : null}
@@ -922,13 +961,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         </View>
       ) : null}
 
-      {flash ? (
-        <View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]}>
-          <View style={{ paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.full, backgroundColor: cinema.glassStrong }} accessibilityLiveRegion="polite" testID="viewer-flash">
-            <Text variant="label.control" color={cinema.ink}>{flash}</Text>
-          </View>
-        </View>
-      ) : null}
+      {/* With the details hidden or covered, a notice sits low on the video on its own, never over faces in the middle. */}
+      {chrome && !covered ? null : <PlayPrompt cue={prompt} />}
       </OnVideo>
 
       {/* Playback feedback, symbols only (owner, 2026-12-10): never words over the video. */}
@@ -955,6 +989,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             if (what === 'back10' || what === 'fwd10') announcePlayback(w.t(what === 'back10' ? 'video.controls.back10Long' : 'video.controls.fwd10Long'));
             else if (what === 'play' || what === 'pause') announcePlayback(w.t(what === 'pause' ? 'video.announce.paused' : 'video.announce.playing'));
             else if (what === 'speed') announcePlayback(w.t('video.announce.speed', { n: String(rate ?? 1) }));
+            else if (what === 'volume') volumeSaid((rate ?? 0) / 100);
             else announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
           }}
         />
@@ -1019,7 +1054,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
                     if (Platform.OS === 'web') {
                       await navigator.clipboard.writeText(item.link!);
                       setLinkNote(w.t('video.more.copied'));
-                      setTimeout(() => setLinkNote(null), 1800);
+                      setTimeout(() => setLinkNote(null), promptMs);
                     } else await Share.share({ message: item.link! });
                   } catch {
                     setLinkNote(w.t('links.cantCopy'));
@@ -1157,6 +1192,7 @@ function GestureGuide({ onDone }: { onDone: () => void }) {
     ['forward', 'viewer.hint.swipeSide'],
     ['speed', 'viewer.hint.hold'],
     ['play', 'viewer.hint.tap'],
+    ['sound', 'viewer.hint.volume'],
   ];
   return (
     <View style={[fill, { backgroundColor: cinema.veil, justifyContent: 'center', padding: edge }]} accessibilityViewIsModal testID="viewer-guide">

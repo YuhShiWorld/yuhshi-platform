@@ -100,6 +100,16 @@ export const control = {
  * the public site draw each part only from these values (CSS variables --yh-<part>-<value> on the web). A part that
  * appears in more than one place never gets its own corners, padding or spacing; tests refuse it.
  */
+/**
+ * One timing for every prompt on screen (owner, 2026-12-11: "last at most same time like the reaction stamp. That should
+ * be the standard time for all prompts ... except otherwise based on the prompt and its relevance"): in, hold, out, about
+ * 1.4 s in all. With reduced motion a prompt shows still for `reducedMs`. Only prompts that wait for an answer (Undo, the
+ * Data Saver tip with its buttons, Tap for sound) or teach once (the first-time guides) stay longer.
+ */
+export const promptTiming = { inMs: 220, holdMs: 900, outMs: 280, reducedMs: 1200 } as const;
+/** How long a prompt is on screen, from the first frame to the last. */
+export const promptMs = promptTiming.inMs + promptTiming.holdMs + promptTiming.outMs;
+
 export const parts = {
   control,
   /** Cards and grouped panels; a titled section is one card of rows (Hybrid Premium Layout V1). */
@@ -185,7 +195,14 @@ export const parts = {
    * glass chip centred across the video, the reaction's glyph centred in a 40-point orbit ring that traces once, its
    * word beside it; the chip as wide as its word; just above the captions and name; about 1.4 s.
    */
-  reactionSeal: { ring: 40, ringWidth: 2.5, glyph: 20, traceMs: 520, inMs: 220, holdMs: 900, outMs: 280, reducedMs: 1200, fromBottom: 0.3 },
+  reactionSeal: { ring: 40, ringWidth: 2.5, glyph: 20, traceMs: 520, ...promptTiming, fromBottom: 0.3 },
+  /**
+   * On-screen prompts (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen"): one line on a small
+   * glass chip, an optional symbol before the words, just above the name and captions (or `fromBottom` of the video
+   * when everything is hidden), centred, never over faces in the middle. Timing from `promptTiming`; the full sentence
+   * goes to screen readers.
+   */
+  prompt: { ...promptTiming, glyph: 18, fromBottom: 0.22, maxWidth: 420 },
   playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
   /**
    * The controls circle (owner, 2026-12-03; every phone from 2026-12-10, never the old panel): a regular circle with
@@ -193,6 +210,17 @@ export const parts = {
    * with a small stagger; slide to a control and let go, or tap; it fades by itself after autoCloseMs untouched.
    * Lock: hold the lock disc for unlockMs to unlock, the orbit ring filling as you hold.
    */
+  /**
+   * Volume gestures (owner, 2026-12-11: "Slide along the edge and also the hold and slide. So both options ... put
+   * different devices into consideration"). Touch: a slide that starts in the `edge` strip on the holding hand's side
+   * (at most `edgeShare` of the width) changes the volume; up is louder; `travel` of the video's height (at least
+   * `travelMin`) goes from silent to full. Swipes that start anywhere else still move between glints. Holding Sound (in
+   * the controls circle, or the Sound button where there is no touch) for `holdMs` and sliding up or down by `slide`
+   * points goes from silent to full, the orbit ring round Sound showing the level and the percent under it. Mouse,
+   * trackpad, keyboard and TV: + and −, M, the wheel over Sound, and Up and Down while Sound has focus, in `step`s.
+   * iPhone and iPad browsers let a page turn sound only on or off, so there every slide does that.
+   */
+  volume: { edge: 36, edgeShare: 0.12, travel: 0.45, travelMin: 160, slide: 140, step: 0.1, wheelStep: 0.05, holdMs: 450, ring: 3 },
   controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 112, radiusMax: 150, radiusShare: 0.36, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
   /** Grouped rows in a sheet (More): rounded, hairline separators, a gap between groups; round shortcuts above. */
   group: { radius: radius.lg, gap: space.sm, shortcut: 52, shortcutGap: space.xs },

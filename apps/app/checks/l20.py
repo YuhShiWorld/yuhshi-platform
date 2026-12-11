@@ -71,6 +71,23 @@ FREE_POINT = """([x0, x1]) => {
   return null;
 }"""
 
+EDGE_POINT = """() => {
+  // A point in the volume strip (owner, 2026-12-11): on the rail's side, a few points in from the video's edge, not
+  // under a control.
+  const s = document.querySelector('[data-testid="video-surface"]');
+  const rail = document.querySelector('[data-testid="video-rail"]');
+  if (!s) return null;
+  const r = s.getBoundingClientRect();
+  const right = rail ? rail.getBoundingClientRect().left + rail.getBoundingClientRect().width / 2 > r.left + r.width / 2 : true;
+  const x = right ? r.right - 10 : r.left + 10;
+  for (let fy = 0.2; fy <= 0.6; fy += 0.05) {
+    const y = r.top + r.height * fy;
+    const el = document.elementFromPoint(x, y);
+    if (el && s.contains(el)) return [x, y];
+  }
+  return null;
+}"""
+
 class FakeApi:
     def __init__(self, signed_in=True, security_fails=False, age='needed', picture='avatar', signup=False, security='some'):
         self.signup = signup
@@ -495,6 +512,11 @@ STATES = [
     ('discover-hold-ff', '/discover', True, 'video-hold-ff'),
     ('discover-circle-aim', '/discover', True, 'video-circle-aim'),
     ('discover-circle-speeds', '/discover', True, 'video-circle-speeds'),
+    # Notices, the circle over any picture and volume (owner, 2026-12-11): one small line for the prompt timing; Sound held
+    # and slid in the circle; a slide along the rail's edge; the Sound button where there is no touch.
+    ('discover-prompt', '/discover', True, 'video-prompt'),
+    ('discover-circle-volume', '/discover', True, 'video-circle-volume'),
+    ('discover-volume-edge', '/discover', True, 'video-volume-edge'),
     ('discover-more-answered', '/discover', True, 'video-more-answered'),
     ('discover-locked', '/discover', True, 'video-locked'),
     ('discover-download', '/discover', True, 'video-download'),
@@ -1344,6 +1366,34 @@ def run():
                                     page.wait_for_timeout(700)
                                     page.mouse.up()
                                     page.get_by_test_id('video-speeds').wait_for()
+                if setup == 'video-prompt':
+                    # The second glint keeps its video in YuhShi: Share says so in one short line.
+                    page.keyboard.press('ArrowDown')
+                    page.wait_for_timeout(700)
+                    page.get_by_test_id('video-share').last.click()
+                    page.get_by_test_id('play-prompt').wait_for()
+                    page.wait_for_timeout(250)
+                if setup == 'video-circle-volume':
+                    page.get_by_test_id('video-more').click()
+                    page.get_by_test_id('video-open-controls').click()
+                    page.get_by_test_id('video-controls').wait_for()
+                    page.wait_for_timeout(350)
+                    b = page.get_by_test_id('video-sound').bounding_box()
+                    if b:
+                        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+                        page.mouse.down()
+                        page.wait_for_timeout(600)
+                        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2 + 40, steps=5)
+                        page.wait_for_timeout(200)
+                if setup == 'video-volume-edge':
+                    spot = page.evaluate(EDGE_POINT)
+                    if spot:
+                        x, y = spot
+                        page.mouse.move(x, y)
+                        page.mouse.down()
+                        page.mouse.move(x, y + 60, steps=6)
+                        page.get_by_test_id('play-pill').wait_for()
+                        page.wait_for_timeout(150)
                 if setup == 'video-more-answered':
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('sheet-more').wait_for()

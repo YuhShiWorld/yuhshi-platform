@@ -6,6 +6,8 @@
  * - PlayResting: a small, calm play disc while paused;
  * - PlayWaiting: the same disc with the orbit turning while waiting for the network;
  * - PlayPill: holding an edge, speed and volume as a symbol and a number at the top.
+ * - PlayPrompt: any other short notice over a video (sharing off, Data Saver on, YuhBit 2 of 3) as one small line,
+ *   for the one prompt duration (owner, 2026-12-11).
  * Over video they are always white on dark glass (both themes). Nothing here is read out: the player announces
  * "Paused", "Playing" and the rest to screen readers itself (announcePlayback).
  */
@@ -177,6 +179,73 @@ export function PlayPill({ value }: { value: PlayPillValue }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: parts.chip.gap, paddingHorizontal: parts.chip.paddingInline + space.xxs, paddingVertical: parts.chip.paddingBlock + space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glassStrong, borderWidth: 1, borderColor: cinemaDark.glassBorder, direction: 'ltr' }}>
         <Icon name={value.icon} size={space.lg + space.xxs} color={neutral.white} />
         {value.text ? <Text variant="label.control" color={neutral.white} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value.text}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+export type PromptCue = {
+  /** When it was asked for (Date.now()); a new key shows it again. */
+  key: number;
+  /** One short line shown on screen. */
+  text: string;
+  /** The full sentence for screen readers, when the line is shortened. Defaults to the line. */
+  said?: string;
+  icon?: IconName;
+};
+
+/**
+ * A notice over the video (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen and last at most
+ * same time like the reaction stamp"): one line on a small glass chip, an optional symbol before it, centred low on the
+ * video (just above the name and captions with `above`), fading in and out over the one prompt timing
+ * (`parts.prompt`, the same as the reaction seal). It reads the full sentence to screen readers.
+ */
+export function PlayPrompt({ cue, above = false, shift = 0 }: { cue: PromptCue | null; above?: boolean; shift?: number }) {
+  const S = parts.prompt;
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState<PromptCue | null>(null);
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    // Drawn again (the details shown or hidden) after its time is up: it is not shown a second time.
+    if (!cue || Date.now() - cue.key > S.inMs + S.holdMs) return;
+    setShown(cue);
+    announcePlayback(cue.said ?? cue.text);
+    fade.stopAnimation();
+    if (reduced) {
+      fade.setValue(1);
+      const t = setTimeout(() => setShown(null), S.reducedMs);
+      return () => clearTimeout(t);
+    }
+    fade.setValue(0);
+    Animated.sequence([
+      Animated.timing(fade, { toValue: 1, duration: S.inMs, easing: Easing.out(Easing.quad), useNativeDriver: native }),
+      Animated.delay(S.holdMs),
+      Animated.timing(fade, { toValue: 0, duration: S.outMs, useNativeDriver: native }),
+    ]).start(({ finished }) => finished && setShown(null));
+    return undefined;
+  }, [cue, reduced, fade, S]);
+  if (!shown) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        above ? { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: space.sm, alignItems: 'center' } : { position: 'absolute', left: 0, right: 0, bottom: `${S.fromBottom * 100}%`, alignItems: 'center', paddingHorizontal: space.md },
+        shift ? { transform: [{ translateX: shift }] } : null,
+      ]}
+      testID="play-prompt"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={{ width: '100%', maxWidth: S.maxWidth, alignItems: 'center' }}>
+        <Animated.View
+          style={[
+            { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%', borderRadius: parts.chip.radius, backgroundColor: cinemaDark.glassStrong, borderWidth: 1, borderColor: cinemaDark.glassBorder, paddingHorizontal: parts.chip.paddingInline, paddingVertical: parts.chip.paddingBlock, opacity: fade },
+            Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null,
+          ]}
+        >
+          {shown.icon ? <Icon name={shown.icon} size={S.glyph} color={neutral.white} /> : null}
+          <Text variant="label.control" color={neutral.white} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }} testID="play-prompt-text">{shown.text}</Text>
+        </Animated.View>
       </View>
     </View>
   );
