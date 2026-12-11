@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useKeyboardTop } from '@yuhshi/ui';
 
+/** How long the bar waits after the field lets go before it comes back. */
+export const SETTLE_MS = 400;
+
 const TEXT_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number', '']);
 
 /** Whether someone is typing in a field on a page whose main pointer is a finger (so a keyboard is on screen). */
@@ -24,13 +27,22 @@ export function useKeyboardOpen(): boolean {
   const [web, setWeb] = useState(false);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const read = () => setWeb(typingOnTouch());
-    // focusout fires before the next field takes focus, so read once the move has settled.
-    const later = () => setTimeout(read, 0);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {
+      clearTimeout(timer);
+      setWeb(typingOnTouch());
+    };
+    // Pressing Send takes the focus from the field before the press lands; bringing the bar back at once would move
+    // Send from under the finger. So the bar comes back only once nothing has been typed in for SETTLE_MS.
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(read, SETTLE_MS);
+    };
     document.addEventListener('focusin', read);
     document.addEventListener('focusout', later);
     read();
     return () => {
+      clearTimeout(timer);
       document.removeEventListener('focusin', read);
       document.removeEventListener('focusout', later);
     };
