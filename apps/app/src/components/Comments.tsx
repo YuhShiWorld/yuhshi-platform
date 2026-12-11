@@ -22,6 +22,7 @@ import { Avatar, Button, Composer, handleText, handlesIn, Skeleton, Text, TextFi
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
+import { useWritingBar } from '../typing';
 import { UndoBar, useUndo } from './Undo';
 
 const C = parts.composer;
@@ -310,6 +311,8 @@ export function CommentsSheet({ videoId, owner, onClose, overlay, testID }: { vi
   const { w } = useApp();
   const c = useComments(videoId, owner);
   const n = c.list ? shownCount(c.list) : 0;
+  // Rule 24: the docked comment bar takes the bottom bar's place, keyboard up or down.
+  useWritingBar();
   return (
     <AppSheet
       open

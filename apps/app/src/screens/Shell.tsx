@@ -17,7 +17,7 @@ import { VideoEditorHost } from '../create/video/host';
 import { ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { setImmersive } from '../mood';
 import { useTabDots } from '../dots';
-import { useKeyboardOpen } from '../typing';
+import { useKeyboardOpen, useWritingBarShown } from '../typing';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
 import { NotFound } from './NotFound';
@@ -197,6 +197,7 @@ export function Shell() {
   const reducedMotion = useReducedMotion();
   const wide = useWide();
   const typing = useKeyboardOpen();
+  const writing = useWritingBarShown();
   const [notFound, setNotFound] = useState(() => platform.kind === 'web' && !screenForPath(platform.location.path()));
   const [state, setState] = useState<NavState>(() => {
     // Continue where you left off: only when YuhShi opens at its start, never over a link or typed address.
@@ -367,7 +368,7 @@ export function Shell() {
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing || starting || (typing && !wide) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      {editing || starting || ((typing || writing) && !wide) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {/* While Search is open, the screens under it are hidden from screen readers. */}
         <View style={{ flex: 1 }} aria-hidden={jumping || undefined}>
