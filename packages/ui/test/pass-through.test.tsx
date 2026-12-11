@@ -53,16 +53,41 @@ describe('pass-through parts', () => {
     expect((words as HTMLElement).style.color).toBe(white);
   });
 
-  it('a tile shows its word under it, and the main action is the brand fill', () => {
+  it('a tile shows its word under it, and every tile is the same plain glass (Next too)', () => {
     const r = onLight(
       <PassThroughTools testID="tools">
         <PassThroughTile icon="report" label="Report" onPress={() => undefined} testID="report" />
-        <PassThroughTile icon="skip-forward" label="Next" strong onPress={() => undefined} testID="next" />
+        <PassThroughTile icon="skip-forward" label="Next" main onPress={() => undefined} testID="next" />
       </PassThroughTools>,
     );
     expect(r.getByTestId('report').textContent).toBe('Report');
     expect(r.getByTestId('next').getAttribute('aria-label')).toBe('Next');
     expect(r.getByTestId('tools').children).toHaveLength(2);
+    // Owner, 2026-12-11: "It should be same like the others". The glass square of each tile is styled alike.
+    const glass = (id: string) => (r.getByTestId(id).firstElementChild as HTMLElement).getAttribute('style');
+    expect(glass('next')).toBe(glass('report'));
+  });
+
+  it('the main tile only has its word bold and a step larger, like YuhShi under ＋ (rule main-action)', () => {
+    const r = onLight(
+      <PassThroughTools>
+        <PassThroughTile icon="report" label="Report" onPress={() => undefined} testID="report" />
+        <PassThroughTile icon="skip-forward" label="Next" main onPress={() => undefined} testID="next" />
+      </PassThroughTools>,
+    );
+    const word = (id: string) => r.getByTestId(id).lastElementChild as HTMLElement;
+    expect(word('next').style.fontWeight).toBe(parts.mainAction.weight);
+    expect(word('report').style.fontWeight).toBe('600');
+    expect(parseFloat(word('next').style.fontSize)).toBeGreaterThan(parseFloat(word('report').style.fontSize));
+    // Every word keeps room for the main one's line, so the glass squares stay level in a row.
+    expect(word('report').style.minHeight).toBe(word('next').style.minHeight);
+  });
+
+  it('colours no tile as a main action', () => {
+    const src = read('packages/ui/src/components/PassThrough.tsx');
+    expect(src).not.toMatch(/brand\./);
+    expect(src).not.toMatch(/\bstrong\b/);
+    for (const f of files('apps/app/src')) expect(read(f), f).not.toMatch(/<PassThroughTile[^>]*\sstrong[\s/>]/s);
   });
 });
 
@@ -72,6 +97,12 @@ describe('every full-screen picture follows the standard', () => {
     'apps/app/src/create/camera/Create.tsx': ['<OnVideo>', '<PassThroughScrims />', '<PassThroughBar', '<PassThroughPill', '<PassThroughTile'],
     'apps/app/src/screens/Now.tsx': ['<OnVideo>', '<PassThroughScrims />', '<PassThroughBar', '<PassThroughPill', '<PassThroughTools', '<PassThroughTile'],
   };
+
+  it('marks the main action the one way: Next on the call and the camera, YuhShi in the mode row', () => {
+    expect(read('apps/app/src/screens/Now.tsx')).toMatch(/<PassThroughTile icon="skip-forward" main /);
+    expect(read('apps/app/src/create/camera/Create.tsx')).toMatch(/onPress=\{props\.onNext\} main /);
+    expect(read('apps/app/src/create/camera/Create.tsx')).toContain("parts.mainAction.label['label.control']");
+  });
 
   it('uses the shared pass-through parts', () => {
     for (const [file, needs] of Object.entries(stages)) for (const n of needs) expect(read(file), `${file} ${n}`).toContain(n);

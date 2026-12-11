@@ -177,6 +177,13 @@ export const parts = {
    * in: a bare close at the top start, dark glass pills with an icon and a word (Add sound, the person, Keep up) at the
    * top, glass tiles with the word under them at the bottom, and soft scrims top and bottom for readability.
    */
+  /**
+   * A screen's main action among its sibling buttons (owner, 2026-12-11: "Make the botton same as the others but since it
+   * is the main botton, make it bold like the YuhShi button under +", then "That should the rule in similar cases"): it
+   * keeps the same shape, glass and colour as its siblings; only its word is bold and one step larger, as YuhShi is in
+   * the ＋ camera's mode row. `label` maps the siblings' text style to the main one's.
+   */
+  mainAction: { weight: '700', label: { 'meta.footnote': 'body.secondary', 'label.control': 'body.primary' } } as const,
   passThrough: { pillRadius: radius.full, pillPaddingInline: space.sm, pillPaddingBlock: space.xxs, pillGap: space.xs, tile: 48, tileRadius: radius.md, gap: space.sm, barMinHeight: touchTarget.min },
   camera: { record: 76, recordInner: 60, ring: 4, panelRadius: radius.xl, panelMaxWidth: 520, columnRatio: 9 / 16, modeGap: space.lg, countdown: 120 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */

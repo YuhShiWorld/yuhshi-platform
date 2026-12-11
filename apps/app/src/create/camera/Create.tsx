@@ -722,7 +722,8 @@ function CameraOff({ state, onRetry }: { state: 'off' | 'none'; onRetry: () => v
       <Icon name="camera-off" size={iconSize.lg} color={cinema.ink} />
       <Text variant="heading.card" color={cinema.ink} align="center">{w.t(state === 'off' ? 'create.cameraOff' : 'create.noCamera')}</Text>
       <Text variant="body.secondary" color={cinema.ink} align="center">{w.t(state === 'off' ? (canOpenSettings ? 'create.cameraOffPhone' : 'create.cameraOffWeb') : 'create.noCameraLine')}</Text>
-      {state === 'off' ? <Button size="sm" variant="secondary" label={w.t(canOpenSettings ? 'create.openSettings' : 'create.tryAgain')} onPress={canOpenSettings ? openSettings : onRetry} testID="create-camera-retry" /> : null}
+      {/* Blocked or missing, there is always a way back (owner, 2026-12-11): Open Settings on phones, Try again elsewhere. */}
+      <Button size="sm" variant="secondary" label={w.t(state === 'off' && canOpenSettings ? 'create.openSettings' : 'create.tryAgain')} onPress={state === 'off' && canOpenSettings ? openSettings : onRetry} testID="create-camera-retry" />
     </KeyboardScroll>
   );
 }
@@ -825,7 +826,7 @@ function Bottom(props: {
         <RecordButton {...props} />
         <View style={{ flex: 1, alignItems: 'flex-end', minWidth: 0 }}>
           {props.recording ? null : between ? (
-            <PassThroughTile icon="forward" label={w.t('create.next')} onPress={props.onNext} strong testID="create-next" />
+            <PassThroughTile icon="forward" label={w.t('create.next')} onPress={props.onNext} main testID="create-next" />
           ) : (
             <PassThroughTile icon="saved-locally" label={props.drafts ? w.t('create.draftsCount', { n: props.drafts }) : w.t('create.drafts')} onPress={props.onDrafts} testID="create-drafts-open" />
           )}
@@ -908,8 +909,8 @@ function ModeStrip({ mode, onMode, compact, disabled }: { mode: ModeId; onMode: 
             testID={`create-mode-${m.id}`}
             style={{ minHeight: touchTarget.min, justifyContent: 'center', alignItems: 'center', gap: space.xxs }}
           >
-            {/* YuhShi, the main thing, in slightly bolder and larger words (owner, 2026-12-09); never a button shape. */}
-            <Text variant={m.id === 'yuhshi' ? 'body.primary' : 'label.control'} color={cinema.ink} style={[{ fontWeight: on || m.id === 'yuhshi' ? '700' : '500', opacity: on || m.id === 'yuhshi' ? 1 : 0.85 }, parts.rail.textShadow]}>{m.label}</Text>
+            {/* YuhShi, the main thing, in slightly bolder and larger words (owner, 2026-12-09; parts.mainAction); never a button shape. */}
+            <Text variant={m.id === 'yuhshi' ? parts.mainAction.label['label.control'] : 'label.control'} color={cinema.ink} style={[{ fontWeight: on || m.id === 'yuhshi' ? parts.mainAction.weight : '500', opacity: on || m.id === 'yuhshi' ? 1 : 0.85 }, parts.rail.textShadow]}>{m.label}</Text>
             <View style={{ width: space.xs, height: space.xs, borderRadius: radius.full, backgroundColor: on ? colors[MODE_COLOUR[m.id]].bright : 'transparent' }} />
           </Pressable>
         );
