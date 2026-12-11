@@ -428,3 +428,19 @@ Rule "keyboard" (CLAUDE.md rule 23): the field being typed in stays in view abov
 | A sheet's main action or a report button pushed under the keyboard | Members | Sheets and pop-ups end where the keyboard starts, so their pinned buttons stay above it |
 | Sudden movement for people sensitive to motion | Members | With reduced motion the field is moved into view at once, never animated |
 | A screen reader losing its place | Members using a screen reader | Nothing changes focus or what is read; only the scroll position moves |
+
+## Safety risk assessment (S1): comments in the Facebook style and the docked writing bar (owner, 2026-12-11)
+
+- **What changed:** comments read newest first; each one shows an avatar, the name, how long ago (on the viewer's own clock and time zone; a tap shows the exact date and time) and a row of small actions (Reply, Edit, Remove, Approve). Replies stay folded under "View N replies", indented, in the order written. People write in one docked bar at the bottom of the comments, on the keyboard (`Composer` in `@yuhshi/ui`, `parts.composer`): "Comment as Ama" inside the empty box, a small line above the words while typing, no placeholder. Reply fills @username, opens the keyboard and shows "Replying to Name · Cancel" above the box; an @username lights up only when it will reach that person. The number of comments anyone can read is the comments title and sits under the Comments icon on everyone's videos (owner's pick: the comment count is public as the comments are; reactions, shares, saves and views stay private, L23). Comments in the player, in Your videos and from a notification are the same component (`src/components/Comments.tsx`).
+- **Data:** nothing new is stored. The bar asks the server which typed @usernames would reach someone (`POST /v1/videos/:id/mentions`); the answer is only the names that pass, never why one doesn't.
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A comment count used to rank or pressure creators | Creators | Only the number of comments people can already read; no reaction, share, save or view counts; never in sets' order or in notifications |
+| The @ highlight used to find out who blocked you or who keeps up with whom | Members | The answer lists only names that will reach someone, the same rule as sending; a block, a missing keep-up and a wrong name all look the same; at most 20 names a time |
+| A reply sent to the wrong person | Members | "Replying to Name" stays above the box with Cancel until it is sent; Undo send for 5 seconds puts the words and the reply back |
+| Times misread across countries | Members | Every time is worked out on the viewer's own clock and time zone; the exact date and time is one tap or a screen reader away |
+| The bar hidden by the keyboard | Members on phones and tablets | The bar is the sheet's footer outside the scroll, so it sits on the keyboard (rule 23); `Composer` reveals itself like every field |
+| Coloured @names hard to read or not read out | Members with low vision or screen readers | The words are the platform's own text box under a mirror, so the caret, selection and screen reader are unchanged; highlighted names also turn bold |
+
+Checked in `checks/l20.py` (discover-comments, discover-thread, discover-reply, discover-mention, discover-comment-edit, discover-comment-undo, discover-comment-typing, discover-comment-time, note-thread) at every width, light and dark, Arabic, 200% text; tests in `packages/ui/test/composer.test.tsx`, `packages/ui/test/keyboard.test.tsx`, `packages/i18n/test/words.test.ts`, `test/comments.test.ts` and `apps/api/test/edits.test.ts`.

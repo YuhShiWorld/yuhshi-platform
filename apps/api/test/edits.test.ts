@@ -233,6 +233,37 @@ describe('editing and change rules', () => {
     expect(after.find((c: { id: string }) => c.id === top)).toMatchObject({ status: 'removed', words: '', person: null });
     expect(after.some((c: { id: string }) => c.id === reply)).toBe(true);
   });
+
+  it('lists comments newest first, lights up only @names that will reach someone, and shows everyone the comment count (owner, 2026-12-11)', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const ana = await member('ana@example.com', 'ana.souza');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me' });
+    await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+    const first = newId('comment');
+    await op(ana.sessionToken, 'video.commented', first, { video: id, words: 'First' });
+    later(5);
+    const second = newId('comment');
+    await op(kofi.sessionToken, 'video.commented', second, { video: id, words: 'Second' });
+    const list = (await app.inject({ url: `/v1/videos/${id}/comments`, headers: auth(ana.sessionToken) })).json().comments;
+    expect(list.map((c: { id: string }) => c.id)).toEqual([second, first]);
+    // Kofi keeps up with nobody: a new @ana.souza wouldn't reach her, but in a reply to her comment it does.
+    const ask = (token: string, payload: object) => app.inject({ method: 'POST', url: `/v1/videos/${id}/mentions`, headers: auth(token), payload });
+    expect((await ask(kofi.sessionToken, { names: ['ana.souza', 'nobody.here', 'Bad Name!'] })).json()).toEqual({ ok: true, names: [] });
+    expect((await ask(kofi.sessionToken, { names: ['ana.souza'], replyTo: first })).json()).toEqual({ ok: true, names: ['ana.souza'] });
+    await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [ana.userId, kofi.userId, clock.toISOString()]);
+    expect((await ask(kofi.sessionToken, { names: ['ana.souza'] })).json().names).toEqual(['ana.souza']);
+    // Blocked: never lit, and the answer never says why.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, kofi.userId, clock.toISOString()]);
+    expect((await ask(kofi.sessionToken, { names: ['ana.souza'], replyTo: first })).json()).toEqual({ ok: true, names: [] });
+    // The count of shown comments is public on the set; Ana doesn't count Kofi's comment once she blocks him.
+    const counted = async (token: string) => (await setFor(token)).items.find((v: { id: string }) => v.id === id)?.commentCount;
+    expect(await counted(ana.sessionToken)).toBe(1);
+    const leo = await member('leo@example.com', 'leo.k');
+    expect(await counted(leo.sessionToken)).toBe(2);
+    await db.query("UPDATE video_posts SET comments = 'off' WHERE id = $1", [id]);
+    expect(await counted(leo.sessionToken)).toBeNull();
+  });
 });
 
 describe('web addresses, @mentions and Except… (owner, 2026-12-09)', () => {

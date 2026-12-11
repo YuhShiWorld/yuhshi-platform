@@ -212,7 +212,7 @@ class FakeApi:
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
-            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
+            item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'commentCount': 1240 if i == 'V1' else 3, 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
@@ -228,6 +228,10 @@ class FakeApi:
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
+        if path.startswith('/v1/videos/') and path.endswith('/mentions'):
+            # @names that will reach someone light up in the docked bar (owner, 2026-12-11).
+            asked = json.loads(route.request.post_data or '{}').get('names', [])
+            return body(200, {'ok': True, 'names': [n for n in asked if n in ('kofi.b', 'ana.souza')]})
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
             return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'links': {'kofi.b': 'kofi.b'}, 'comments': [
                 {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'mine': False, 'edited': True},
@@ -491,6 +495,8 @@ STATES = [
     ('discover-mention', '/discover', True, 'mention-person'),
     ('discover-reply', '/discover', True, 'thread-reply'),
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
+    ('discover-comment-typing', '/discover', True, 'comment-typing'),
+    ('discover-comment-time', '/discover', True, 'comment-time'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     # The reaction seal (owner, 2026-12-10, option A): caught while it shows, in the lower third.
@@ -1292,6 +1298,16 @@ def run():
                     page.get_by_test_id('mine-captions-vid_M2').click()
                     page.get_by_test_id('caption-line-0').wait_for()
                     page.get_by_test_id('caption-line-0').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
+                if setup == 'comment-typing':
+                    # The docked bar while typing: the label moves above the words, a known @name lights up.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-cmt_1').wait_for()
+                    page.get_by_test_id('comment-words-vid_V1').fill('@kofi.b and @nobody.here, this is how my aunt does it too')
+                    page.wait_for_timeout(900)
+                if setup == 'comment-time':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-time-cmt_1').click()
                     page.wait_for_timeout(300)
                 if setup == 'video-comments':
                     page.get_by_test_id('video-comments').click()

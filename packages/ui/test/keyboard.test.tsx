@@ -223,9 +223,9 @@ describe('rule "keyboard" across the ecosystem', () => {
     }
   });
 
-  it('text is typed only in TextField and HandleField, and both keep themselves in view', () => {
+  it('text is typed only in TextField, HandleField and the docked Composer, and each keeps itself in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
-    expect(typing.sort()).toEqual(['packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/TextField.tsx']);
+    expect(typing.sort()).toEqual(['packages/ui/src/components/Composer.tsx', 'packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/TextField.tsx']);
     for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box\.current\)[\s\S]*reveal\.blur\(box\.current\)/);
   });
 

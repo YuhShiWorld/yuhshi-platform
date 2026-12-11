@@ -798,6 +798,14 @@ export function postsModule(ctx: AppContext) {
       const reactions = new Map((await ctx.db.query<{ video_id: string; kind: string }>('SELECT video_id, kind FROM video_reactions WHERE user_id = $1 AND video_id = ANY($2)', [userId, picked.map((v) => v.id)])).map((r) => [r.video_id, r.kind]));
       const keeping = new Set((await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [userId])).map((r) => r.creator_id));
       const countries = new Set(picked.map((v) => v.country)).size;
+      // How many comments each video shows this viewer (owner's pick, 2026-12-11: the comment count is public, as the
+      // comments themselves are; reactions and shares stay private, L23).
+      const commentCounts = new Map((await ctx.db.query<{ video_id: string; n: number }>(
+        `SELECT c.video_id, count(*)::int AS n FROM video_comments c WHERE c.video_id = ANY($2) AND c.status = 'shown'
+           AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $1))
+         GROUP BY c.video_id`,
+        [userId, picked.map((v) => v.id)],
+      )).map((r) => [r.video_id, r.n]));
       // Creators' own translations of the title and description, per language (marked as the creator's).
       const translations = await translationsFor(ctx.db, picked.map((v) => v.id));
       return reply.send({
@@ -807,7 +815,7 @@ export function postsModule(ctx: AppContext) {
           kind,
           size,
           links: await linkable(ctx.db, userId, picked.flatMap((v) => [v.title, v.description])),
-          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {} })),
+          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {}, commentCount: v.comments === 'off' ? null : (commentCounts.get(v.id) ?? 0) })),
           countries,
           // Honest when there isn't a full set: never padded with videos already seen.
           complete: picked.length >= size,
@@ -1004,6 +1012,8 @@ export function postsModule(ctx: AppContext) {
     });
 
     // Comments: shown ones for anyone who may watch; waiting ones for the creator and the person who wrote them.
+    // Newest first (owner, 2026-12-11: "Comments show the most recent at the top"); the app reads replies in the order
+    // they were written under their top comment.
     app.get<{ Params: { id: string } }>('/v1/videos/:id/comments', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
@@ -1013,7 +1023,7 @@ export function postsModule(ctx: AppContext) {
       const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null }>(
         `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status IN ('shown', 'removed') OR $3 OR c.user_id = $2)
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $2))
-         ORDER BY c.at LIMIT 500`,
+         ORDER BY c.at DESC LIMIT 500`,
         [v.id, userId, owner],
       );
       const now = ctx.now();
@@ -1048,6 +1058,31 @@ export function postsModule(ctx: AppContext) {
           };
         }),
       });
+    });
+    // Which @handles typed in the comment box will reach someone, so the box shows them as a person while they are typed
+    // (owner, 2026-12-11: "you can as well manually type the mention @username and it still highlights the person").
+    // The same rule as sending: a keep-up either way, or the person being replied to; blocked people never, and a
+    // block is never revealed (a refused handle just stays plain words).
+    app.post<{ Params: { id: string }; Body: { names?: unknown; replyTo?: unknown } }>('/v1/videos/:id/mentions', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
+      const asked = Array.isArray(req.body?.names) ? req.body.names.filter((n): n is string => typeof n === 'string').slice(0, 20) : [];
+      const names = [...new Set(asked.map((n) => n.toLowerCase().replace(/^@/, '')).filter((n) => /^[a-z0-9._]{2,30}$/.test(n)))];
+      const replyTo = typeof req.body?.replyTo === 'string' && isId(req.body.replyTo, 'comment')
+        ? ((await ctx.db.query<{ user_id: string }>('SELECT user_id FROM video_comments WHERE id = $1 AND video_id = $2', [req.body.replyTo, v.id]))[0]?.user_id ?? null)
+        : null;
+      if (!names.length) return reply.send({ ok: true, names: [] });
+      const rows = await ctx.db.query<{ id: string; username: string; blocked: boolean; keep: boolean }>(
+        `SELECT n.owner_id AS id, n.name AS username,
+                EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = n.owner_id) OR (b.blocker_id = n.owner_id AND b.blocked_id = $1)) AS blocked,
+                EXISTS (SELECT 1 FROM keep_up k WHERE (k.user_id = $1 AND k.creator_id = n.owner_id) OR (k.user_id = n.owner_id AND k.creator_id = $1)) AS keep
+           FROM usernames n WHERE n.status = 'current' AND lower(n.name) = ANY($2)`,
+        [userId, names],
+      );
+      const reach = rows.filter((r) => mayMention({ self: r.id === userId, blocked: r.blocked, repliedTo: r.id === replyTo, keepUpEitherWay: r.keep }));
+      return reply.send({ ok: true, names: reach.map((r) => r.username.toLowerCase()) });
     });
     app.post<{ Params: { id: string; commentId: string }; Body: { action?: unknown; words?: unknown; editedAt?: unknown } }>('/v1/videos/:id/comments/:commentId', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);

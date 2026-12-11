@@ -219,6 +219,15 @@ export const parts = {
    */
   keyboard: { gap: space.lg, minInset: 80, settleDuration: 60 },
   /**
+   * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... the text field
+   * automatically position itself above the keyboard ... across the entire YuhShi ecosystem"): wherever people write
+   * to each other (comments and replies), one bar sits on the keyboard: "Replying to Name · Cancel", a pill box that
+   * grows to `maxLines` lines, then the tools and Send. The label never vanishes: inside the empty box, and a small line
+   * at the top of the box once there are words. Comments above it: avatar, name · time, words, a row of small actions,
+   * replies folded under "View N replies" and indented by `threadIndent`.
+   */
+  composer: { radius: radius.xl, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, threadIndent: 40 + space.sm, itemGap: space.lg },
+  /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its
    * leading end, a swell and eight sparks at the end, a gradient tick, then everything fades.

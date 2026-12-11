@@ -461,6 +461,30 @@
   "default": "everyone",
   "holdForApproval": true,
   "rule": "Comments need the age check, pass the blocked-word and safety checks, and never open a private message (no unsolicited DMs, section 13).",
+  "order": {
+   "top": "newest-first",
+   "replies": "oldest-first",
+   "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11)."
+  },
+  "publicCount": {
+   "comments": true,
+   "reactions": false,
+   "shares": false,
+   "rule": "The number of comments anyone can read is shown on the video and as the comments title, as the comments themselves are; each viewer's count leaves out people blocked either way. Reactions and shares stay private (L23; owner's pick, 2026-12-11)."
+  },
+  "time": {
+   "shown": "how long ago, on the viewer's own clock and time zone",
+   "exact": "tap the time for the date and time in the viewer's time zone",
+   "rule": "\"Just now\", then minutes, hours, days and weeks; a date after 5 weeks (owner, 2026-12-11)."
+  },
+  "bar": {
+   "part": "Composer (@yuhshi/ui), parts.composer",
+   "docked": "at the bottom of the comments, on the keyboard",
+   "label": "Comment as {name}, inside the empty box; a small line above the words while typing; never a placeholder",
+   "reply": "Replying to {name} · Cancel; the words start with @username, and the keyboard opens",
+   "mentionsHighlight": "an @username lights up only when it will reach that person under the mentions rule",
+   "rule": "One docked bar wherever people write to other people: video comments and replies, YuhShi turns and, later, Lesson comments. Forms keep their labelled TextField (owner, 2026-12-11)."
+  },
   "threads": {
    "depth": 1,
    "folded": true,

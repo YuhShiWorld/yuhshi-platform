@@ -221,6 +221,12 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Reply used to reach someone who blocked you | Refused on the server, same "not available" words as a missing comment |
 | Mention spam | Keep-up either way needed for a new @; same blocked-word and contact checks as every comment |
 
+## Comments newest first, the public comment count and @ highlights (owner, 2026-12-11)
+
+- `GET /v1/videos/:id/comments` lists newest first (at most 500); the app reads each thread's replies in the order written.
+- `POST /v1/videos/:id/mentions` `{ names, replyTo? }` answers which of up to 20 typed @usernames would reach someone from this video's comments, with the same rule as `video.commented` (blocked either way never; the person replied to always; anyone else with a keep-up either way). It never says why a name is left out, so it can't reveal a block.
+- `GET /v1/videos/sets` adds `commentCount` to each item: the shown comments this viewer can read (blocks either way left out), `null` when comments are off. Reactions, shares, saves and views stay private (L23).
+
 ## Safety risk assessment (S1): notifications and YuhShi turn rules (owner, 2026-12-09, `registers/notifications.v1.json`, `registers/edits.v1.json` turns)
 
 - **Server rules:** `notify()` checks the person's switch and blocks both ways before writing; kinds reply, mention, turn, stamp, comments-waiting; held comments notify only once approved; a block deletes notifications between the two; `sweepNotifications` deletes after 90 days (hourly). Turns: `POST /v1/exchanges/:id/opened` marks the other person's turns opened; `POST /v1/exchanges/:id/turns/:step` edits words (until opened, 15 minutes, 5 edits) or removes for everyone (24 hours, never once the writer or this YuhShi is reported, never after it finishes); the earlier words go to `word_versions` (kind `turn`, 30 days). A removed turn still counts as the step.
