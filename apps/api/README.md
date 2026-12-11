@@ -261,3 +261,8 @@ Written before the build so the build follows it. Rules in code: `yuhstoreRules`
 | Launch before safety is ready | Everyone | Live servers refuse matching in a country until every launch-bar item is true and the country is listed |
 | Evidence kept too long | Reported members | 90 days, then deleted by the daily job unless a decision still needs it |
 | One-tap start skipping the safety introduction (Live direct start, 2026-12-10) | New members | The YuhHop page with the safety points and choices is shown in full the first time; one tap starts matching only after that, and the server still checks age, country, limits and both sides' choices on every match |
+
+## Report from content (owner, 2026-12-11)
+
+- **What it does:** `report.filed` takes `from: { kind: 'post' | 'exchange', id }` when a report is made from a video or a YuhShi. The person named must be taking part (`takingPart`, `registers/safety.v1.json` `fromContent`): a video's creator or anyone with a comment showing on it (waiting ones count for the creator), a YuhShi's two people. Otherwise the op fails with `notTakingPart` and points to Report someone in Safety. Reporting the video itself (`subjectKind: 'post'`) names only its creator. `GET /v1/videos/:id/taking-part?username=` answers `{ taking }` for the form, with the same answer for unknown names. Migration `038_report_from` keeps `from_kind` and `from_id`; the staff queue returns them as `from`.
+- **Safety risk assessment:** in `apps/app/README.md` ("Report on content asks who").

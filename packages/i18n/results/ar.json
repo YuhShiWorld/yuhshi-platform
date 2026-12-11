@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 2061,
+ "words": 2070,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 2061
+   "failures": 2070
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 2061
+   "failures": 2070
   },
   {
    "id": 8,
@@ -56,7 +56,7 @@
   {
    "id": 11,
    "name": "Stricter check for crucial texts",
-   "failures": 157
+   "failures": 166
   }
  ],
  "failures": [
@@ -1363,6 +1363,33 @@
   "7 editor.done: no record of two passes for this text",
   "6 turn.edit: no back-translation record for this text",
   "7 turn.edit: no record of two passes for this text",
+  "6 report.creatorHint: no back-translation record for this text",
+  "7 report.creatorHint: no record of two passes for this text",
+  "11 report.creatorHint: crucial text without records",
+  "6 report.someoneElse: no back-translation record for this text",
+  "7 report.someoneElse: no record of two passes for this text",
+  "11 report.someoneElse: crucial text without records",
+  "6 report.someoneElseHint: no back-translation record for this text",
+  "7 report.someoneElseHint: no record of two passes for this text",
+  "11 report.someoneElseHint: crucial text without records",
+  "6 report.onlyTakingPart: no back-translation record for this text",
+  "7 report.onlyTakingPart: no record of two passes for this text",
+  "11 report.onlyTakingPart: crucial text without records",
+  "6 report.takingPartHint: no back-translation record for this text",
+  "7 report.takingPartHint: no record of two passes for this text",
+  "11 report.takingPartHint: crucial text without records",
+  "6 report.notTakingPart: no back-translation record for this text",
+  "7 report.notTakingPart: no record of two passes for this text",
+  "11 report.notTakingPart: crucial text without records",
+  "6 report.change: no back-translation record for this text",
+  "7 report.change: no record of two passes for this text",
+  "11 report.change: crucial text without records",
+  "6 report.inVideo: no back-translation record for this text",
+  "7 report.inVideo: no record of two passes for this text",
+  "11 report.inVideo: crucial text without records",
+  "6 report.inExchange: no back-translation record for this text",
+  "7 report.inExchange: no record of two passes for this text",
+  "11 report.inExchange: crucial text without records",
   "6 safety.appealSent: no back-translation record for this text",
   "7 safety.appealSent: no record of two passes for this text",
   "11 safety.appealSent: crucial text without records",
