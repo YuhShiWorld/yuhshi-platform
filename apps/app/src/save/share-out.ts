@@ -47,7 +47,7 @@ export async function shareOut(req: ShareOutRequest): Promise<ShareOutResult> {
     const layout = { fit: fitFor(info, out), source: { width: info.width, height: info.height } };
     const parts = partsFor(info.seconds, req.platform.maxSeconds);
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Dual captions travel too: the video's own line, and the second language when the creator wrote one.
+    // Captions travel in one language, the video's own words (owner, 2026-12-11: two lines only).
     const burn = req.burnCaptions && req.captions?.tracks[0] ? req.captions : null;
     const files: File[] = [];
     for (let i = 0; i < parts.length; i++) {
@@ -58,7 +58,7 @@ export async function shareOut(req: ShareOutRequest): Promise<ShareOutResult> {
         lite: req.lite,
         out,
         layout,
-        captions: burn ? { first: burn.tracks[0]!, second: burn.tracks[1] ?? null, bottom: platforms.safeZones[shape].bottom, offset: part.start } : null,
+        captions: burn ? { track: burn.tracks[0]!, bottom: platforms.safeZones[shape].bottom, offset: part.start } : null,
         mark: { username: req.username, rtl: req.rtl, reduced, address: true },
         onProgress: (k) => req.onProgress?.((i + k) / parts.length),
       });

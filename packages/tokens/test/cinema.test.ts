@@ -47,14 +47,20 @@ describe('viewing colours follow the theme (owner, 2026-12-03)', () => {
 });
 
 describe('captions over video (owner, 2026-12-11: clean YouTube style)', () => {
-  it('white, the second language and key words stay readable on the backing over any video, black or white', async () => {
+  it('white and key words stay readable against the shadow over any video, even the faint halo over white', async () => {
     const { captionColors: c } = await import('../src');
     for (const video of ['#000000', '#FFFFFF', '#808080', '#FFE27A']) {
-      const behind = over(c.backing, video);
-      expect(contrastRatio(c.ink, behind)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(over(c.inkSoft, behind), behind)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(c.key, behind)).toBeGreaterThanOrEqual(4.5);
+      for (const shadow of [c.edge, c.halo]) {
+        const behind = over(shadow, video);
+        expect(contrastRatio(c.ink, behind)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(c.key, behind)).toBeGreaterThanOrEqual(shadow === c.edge ? 4.5 : 3);
+      }
     }
+  });
+
+  it('the shadow is neutral black, never tinted', async () => {
+    const { captionColors: c } = await import('../src');
+    for (const shadow of [c.edge, c.halo]) expect(shadow).toMatch(/^rgba\(0, 0, 0, 0\.\d+\)$/);
   });
 
   it('caption sizes come from the locked type scale, semibold', async () => {

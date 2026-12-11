@@ -8,7 +8,7 @@ import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sou
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
-import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
 import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPulse, PlayResting, PlayWaiting, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
 import { useStage } from '../stage';
@@ -571,7 +571,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // Wide screens: the details, rail and line gather around the video in the middle instead of the far edges.
   const column = size.width >= 768 ? Math.min(size.width, Math.max(560, Math.round(size.height * item.aspect) + 200)) : undefined;
   const railFirst = (prefs.playerHand === 'left' && !rtl) || (prefs.playerHand === 'right' && rtl);
-  const captionMode = !item.captions ? 'none' : captionTracksFor(item.captions, w.lang).second ? 'two' : 'one';
+  const captionMode = item.captions?.tracks.length ? 'one' : 'none';
 
   // Leaving the tab pauses; coming back plays again.
   useEffect(() => {
@@ -2416,7 +2416,7 @@ export function VideoSettings() {
         <Padded>
           <View style={{ paddingVertical: space.md }}>
             <Check flush label={w.t('captions.show')} hint={w.t('captions.showHint')} checked={prefs.captions} onChange={(captions) => setPrefs({ captions })} testID="captions-on" />
-            {prefs.captions ? <Check flush label={w.t('captions.dual')} hint={w.t('captions.dualHint')} checked={prefs.dualCaptions} onChange={(dualCaptions) => setPrefs({ dualCaptions })} testID="captions-dual" /> : null}
+            {prefs.captions ? <Check flush label={w.t('captions.original')} hint={w.t('captions.originalHint')} checked={prefs.originalCaptions} onChange={(originalCaptions) => setPrefs({ originalCaptions })} testID="captions-original" /> : null}
           </View>
         </Padded>
       </Section>

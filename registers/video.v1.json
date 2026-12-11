@@ -422,12 +422,12 @@
   "checks": "frames, covers and on-screen text through YuhShi's own image scan (as video turns); speech turned to text and checked against the advisor-reviewed word lists; a person reviews the first public videos of a new account, anything held, anything reported"
  },
  "captions": {
-  "what": "Captions on every Glint and Yarn, on by default and switched off from More while watching or in Settings › Videos (owner, 2026-12-03), with dual captions: the original line and, beneath it, the viewer's own language (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
+  "what": "Captions on every Glint and Yarn, on by default and switched off from More while watching or in Settings › Videos (owner, 2026-12-03), in one language at a time (owner, 2026-12-11: two lines only): the viewer's own language when the video has it, otherwise the video's own words; the viewer can choose the video's own words instead (Share Out improvement, Premium Fusion improvement, owner 2026-12-03).",
   "made": [
    "creator",
    "machine"
   ],
-  "rule": "Written by the creator while watching their video, or made on the phone and marked machine-made until the creator checks them; translated lines are marked the same way. Nothing is sent to an outside caption or translation service (L9, Lean Free); Language Bridge models on the phone fill the second line once they ship, and until then the second line shows only when the creator wrote it.",
+  "rule": "Written by the creator while watching their video, or made on the phone and marked machine-made until the creator checks them; translated lines are marked the same way. Nothing is sent to an outside caption or translation service (L9, Lean Free); Language Bridge models on the phone turn the creator's speech into timed captions and translate them once they ship; until then a translation shows only when the creator wrote it.",
   "tracks": 2,
   "maxCues": 400,
   "maxCueChars": 84,
@@ -436,14 +436,16 @@
   "maxCueSeconds": 7,
   "readingCharsPerSecond": 15,
   "keyWords": 3,
-  "style": "Standard Clean Captions (owner, 2026-12-11, YouTube style): Figtree semibold (the locked YuhShi font, Noto for other scripts), white on a soft see-through black backing that hugs each line, bottom centre within the safe area and above the creator's name, at most two balanced lines (stepping down one size before a third line), a gentle fade as each line arrives (none with reduced motion), and up to three key words per line that the creator marks, shown in soft yellow. The same look in both themes, in the player, the caption editor and captions burned into saved and shared copies.",
+  "wordRevealShare": 0.8,
+  "style": "Standard Clean Captions (owner, 2026-12-11, YouTube style): Figtree semibold (the locked YuhShi font, Noto for other scripts), pure white with no box, edged by a soft neutral black shadow (a tight dark edge plus a wide faint halo, never tinted, so it reads on snow, sky, skin and night alike), bottom centre within the safe area and above the creator's name, one language and at most two balanced lines (stepping down one size before a third line), each word appearing in its place as it is said (at the times speech recognition gives, otherwise spread over the first part of the line), with nothing moving, and up to three key words per line that the creator marks, shown in soft yellow. The same look in both themes, in the player, the caption editor and captions burned into saved and shared copies.",
   "checks": "the same text check as titles and comments (no phone numbers, addresses, other apps or payment details); captions are part of the video, so a report covers them",
   "never": [
    "covering the safety, Leave or Report buttons",
    "showing a translation as if the creator said it: machine lines are labelled",
-   "flashing or moving words"
+   "flashing, bouncing or moving words: each word appears in the place it keeps",
+   "more than two lines on screen"
   ],
-  "viewer": "Captions and the second line can each be turned off in the player and in Settings > Videos; the choice is kept on the phone."
+  "viewer": "Captions can be turned off in the player and in Settings > Videos, and the viewer can choose the video's own words over their language there; the choices are kept on the phone."
  },
  "visibility": {
   "options": [

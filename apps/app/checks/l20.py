@@ -385,7 +385,8 @@ async ([user]) => {
 }
 """
 
-# Dual captions: the video's own line (Yoruba) and the viewer's language beneath it, long enough to wrap; one key word.
+# Captions in two languages: the video's own line (Yoruba) and the viewer's (English), which is the one shown (one
+# language, two lines at most), long enough to wrap; one key word.
 CAPTIONS = {'tracks': [
     {'lang': 'yo', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'Ìsàlẹ̀ ìkòkò ni gbogbo ènìyàn fẹ́ràn jùlọ, ẹ wò ó bí ó ti dùn tó'}]},
     {'lang': 'en', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'The bottom of the pot is everyone’s favourite part, look how good it is', 'k': [7]}]},
