@@ -495,7 +495,14 @@ function StickerPicker({ chosen, onPick, testID }: { chosen: string | null; onPi
   const cell = C.stickerPick + space.sm;
   return (
     <View style={{ gap: space.xs }} testID={testID}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }} accessibilityLabel={w.t('comments.stickerGroups')}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        // Marked for the screen checks: a row that scrolls sideways inside itself may run past the edge.
+        {...({ dataSet: { part: 'scroll-row' } } as object)}
+        contentContainerStyle={{ gap: space.xs }}
+        accessibilityLabel={w.t('comments.stickerGroups')}
+      >
         {STICKER_GROUPS.map((g) => (
           <Button
             key={g}
@@ -508,7 +515,7 @@ function StickerPicker({ chosen, onPick, testID }: { chosen: string | null; onPi
           />
         ))}
       </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={w.t('comments.stickers')}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} {...({ dataSet: { part: 'scroll-row' } } as object)} accessibilityLabel={w.t('comments.stickers')}>
         <View style={{ flexDirection: 'column', flexWrap: 'wrap', alignContent: 'flex-start', height: cell * STICKER_ROWS + space.xs * (STICKER_ROWS - 1), gap: space.xs }}>
           {(A.stickerGroups[group] as readonly string[]).map((k) => (
             <Pressable
