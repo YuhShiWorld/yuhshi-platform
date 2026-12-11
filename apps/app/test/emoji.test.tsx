@@ -2,7 +2,7 @@
  * The full emoji picker (owner, 2026-12-11: "Every single emoji ... should be available", in WhatsApp's groups,
  * "Applicable across all Applicable areas of Yuhshi"; "Phone's own emoji").
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@yuhshi/ui';
@@ -13,6 +13,15 @@ import { EmojiPicker, addRecent } from '../src/components/EmojiPicker';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(cleanup);
+
+// A language's emoji search words, as the translation tool writes them (packages/i18n/emoji/<code>.json).
+const asked: string[] = [];
+vi.mock('@yuhshi/i18n/emoji-words', () => ({
+  loadEmojiWords: (lang: string) => {
+    asked.push(lang);
+    return Promise.resolve({ 'emoji.1f600': 'وجه مبتسم ابتسامة' });
+  },
+}));
 
 async function show(prefs: Record<string, string> = {}) {
   const api = fakeApi();
@@ -74,5 +83,17 @@ describe('the emoji picker', () => {
     expect(screen.queryByTestId('emo-group-food')).toBeNull();
     fireEvent.change(screen.getByLabelText('Search emoji'), { target: { value: 'zzqq' } });
     expect(screen.getByText('No emoji match “zzqq”')).toBeTruthy();
+  });
+});
+
+describe("search in the person's own language (owner: \"It should work for 122 languages\")", () => {
+  it("finds emoji by the language's own words, and by English words too", async () => {
+    await show();
+    expect(asked).toContain('en');
+    fireEvent.change(screen.getByTestId('emo-search'), { target: { value: 'ابتس' } });
+    await waitFor(() => expect(screen.getByTestId('emo-e-😀')).toBeTruthy());
+    expect(screen.queryByTestId('emo-e-😂')).toBeNull();
+    fireEvent.change(screen.getByTestId('emo-search'), { target: { value: 'grinn' } });
+    expect(await screen.findByTestId('emo-e-😀')).toBeTruthy();
   });
 });

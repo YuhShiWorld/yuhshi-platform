@@ -4,13 +4,16 @@
  * comments and replies, YuhShi turns. The list (registers/emoji.v1.json) loads the first time the picker opens.
  *
  * Recent first, then the eight groups; a search that matches the start of words; one skin tone for the person. The
- * tone and the last emoji used are kept on the device.
+ * tone and the last emoji used are kept on the device. Search reads the person's own language's emoji words
+ * (packages/i18n/emoji, owner: "It should work for 122 languages") and the English ones, so it works in every
+ * language from its first day.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { parts, space } from '@yuhshi/tokens';
 import { KeyboardGroup, KeyboardScroll, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { loadEmojiWords } from '@yuhshi/i18n/emoji-words';
 import { useApp } from '../context';
 
 type Emoji = typeof import('@yuhshi/registers/emoji');
@@ -44,6 +47,7 @@ export function EmojiPicker({ onPick, testID }: { onPick: (e: string) => void; t
   const [group, setGroup] = useState<string>(recent.length ? 'recent' : 'smileys');
   const [query, setQuery] = useState('');
   const tone = (prefs.emojiTone ?? 0) as Tone;
+  const [local, setLocal] = useState<Readonly<Record<string, string>> | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -53,13 +57,22 @@ export function EmojiPicker({ onPick, testID }: { onPick: (e: string) => void; t
     };
   }, [data]);
 
+  // The person's own language's emoji words, alongside the English ones.
+  useEffect(() => {
+    let live = true;
+    void loadEmojiWords(w.lang).then((x) => live && setLocal(x));
+    return () => {
+      live = false;
+    };
+  }, [w.lang]);
+
   const shown = useMemo<string[]>(() => {
     if (!data) return [];
-    if (query.trim()) return data.searchEmoji(query).map((e) => data.inTone(e, tone));
+    if (query.trim()) return data.searchEmoji(query, 120, local).map((e) => data.inTone(e, tone));
     if (group === 'recent') return recent;
     const g = data.emoji.groups.find((x) => x.id === group);
     return g ? g.emoji.map((e) => data.inTone(e, tone)) : [];
-  }, [data, query, group, tone, recent]);
+  }, [data, query, group, tone, recent, local]);
 
   const pick = (e: string) => {
     onPick(e);

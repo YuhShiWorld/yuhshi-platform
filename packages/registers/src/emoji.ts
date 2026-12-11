@@ -25,18 +25,37 @@ export function inTone(e: EmojiEntry, tone: SkinTone): string {
 const ALL: EmojiEntry[] = emoji.groups.flatMap((g) => g.emoji);
 
 /**
- * Emoji whose search words start with every word typed ("sm" finds smile, never "awesome"), in
- * picker order. Typing an emoji itself finds it too.
+ * The key an emoji's search words have in every language ("emoji.1f600"): the emoji's code points. Each language's
+ * search words (packages/i18n/emoji/<code>.json) use these keys, are written by the translation tool and pass the
+ * full translation testing with the rest of the language (owner, 2026-12-11: "It should work for 122 languages").
  */
-export function searchEmoji(query: string, limit = 120): EmojiEntry[] {
-  const typed = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+export function emojiKey(e: string): string {
+  return `emoji.${[...e].map((c) => c.codePointAt(0)!.toString(16)).join('-')}`;
+}
+
+/** The English search words of every emoji, by key: the source the translation tool translates for each language. */
+export function emojiSourceWords(): Record<string, string> {
+  return Object.fromEntries(ALL.map((e) => [emojiKey(e[0]), e[1]]));
+}
+
+const KEYS = new Map(ALL.map((e) => [e, emojiKey(e[0])]));
+const lower = (s: string) => s.trim().toLocaleLowerCase();
+
+/**
+ * Emoji whose search words start with every word typed ("sm" finds smile, never "awesome"), in picker order.
+ * `local` is the person's own language's search words (by emojiKey); English words always match too, so search
+ * works in every language from its first day. Typing an emoji itself finds it too.
+ */
+export function searchEmoji(query: string, limit = 120, local?: Readonly<Record<string, string>> | null): EmojiEntry[] {
+  const typed = lower(query).split(/\s+/).filter(Boolean);
   if (!typed.length) return [];
   const out: EmojiEntry[] = [];
   for (const e of ALL) {
     if (e[0] === query.trim() || e[2]?.includes(query.trim())) {
       out.push(e);
     } else {
-      const words = e[1].split(' ');
+      const own = local?.[KEYS.get(e)!];
+      const words = (own ? `${e[1]} ${lower(own)}` : e[1]).split(/\s+/);
       if (typed.every((t) => words.some((w) => w.startsWith(t)))) out.push(e);
     }
     if (out.length >= limit) break;

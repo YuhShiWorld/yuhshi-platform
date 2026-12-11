@@ -1,6 +1,6 @@
 /** The full emoji picker (owner, 2026-12-11: "Every single emoji ... should be available"; registers/emoji.v1.json). */
 import { describe, expect, it } from 'vitest';
-import { emoji, entryFor, inTone, searchEmoji } from '../src/emoji';
+import { emoji, emojiKey, emojiSourceWords, entryFor, inTone, searchEmoji } from '../src/emoji';
 
 describe('the emoji register', () => {
   it("holds every emoji up to its version in WhatsApp's eight groups, each once", () => {
@@ -37,5 +37,17 @@ describe('the emoji register', () => {
     expect(searchEmoji('wesome')).toEqual([]);
     expect(searchEmoji('   ')).toEqual([]);
     expect(searchEmoji('👍').map((e) => e[0])).toEqual(['👍']);
+  });
+
+  it("searches the person's own language's words and the English ones (owner: \"It should work for 122 languages\")", () => {
+    expect(emojiKey('😀')).toBe('emoji.1f600');
+    const source = emojiSourceWords();
+    expect(Object.keys(source)).toHaveLength(emoji.groups.reduce((n, g) => n + g.emoji.length, 0));
+    expect(source['emoji.1f600']).toContain('grinning');
+    const ar = { 'emoji.1f600': 'وجه مبتسم ابتسامة', 'emoji.2764-fe0f': 'قلب أحمر حب' };
+    expect(searchEmoji('ابتس', 120, ar).map((e) => e[0])).toEqual(['😀']);
+    expect(searchEmoji('قلب حب', 120, ar).map((e) => e[0])).toEqual(['❤️']);
+    expect(searchEmoji('grinn', 120, ar).map((e) => e[0])).toContain('😀');
+    expect(searchEmoji('ابتس')).toEqual([]);
   });
 });
