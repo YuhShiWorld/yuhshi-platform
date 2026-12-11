@@ -8,7 +8,7 @@ import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sou
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
-import { captionTracksFor, formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
 import { announcePlayback, Avatar, gestureEnd, useInputKind, type OrbitPhase, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
 import { useStage } from '../stage';
@@ -578,7 +578,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const railFirst = (prefs.playerHand === 'left' && !rtl) || (prefs.playerHand === 'right' && rtl);
   // The rail's side, the side of the holding hand; volume slides along this edge.
   const railOnRight = railFirst === (w.dir === 'rtl');
-  const captionMode = !item.captions ? 'none' : captionTracksFor(item.captions, w.lang).second ? 'two' : 'one';
+  const captionMode = item.captions?.tracks.length ? 'one' : 'none';
 
   // Leaving the tab pauses; coming back plays again.
   useEffect(() => {
@@ -917,11 +917,19 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           </View>
         </View>
       ) : (
-        // Everything hidden (double tap): Show and More (with Report) stay one tap away.
-        <View pointerEvents="box-none" style={{ position: 'absolute', top: space.md, end: space.md, flexDirection: 'row', gap: space.sm }}>
-          <GlassButton icon="show" solid={solid} accessibilityLabel={w.t('viewer.show')} onPress={() => setChrome(true)} testID="viewer-show" />
-          <GlassButton icon="more" solid={solid} accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more-hidden" />
-        </View>
+        <>
+          {/* Details hidden: the captions stay, low and centred over the video like YouTube's (owner, 2026-12-11). */}
+          {prefs.captions ? (
+            <View pointerEvents="none" style={[fill, { justifyContent: 'flex-end', paddingHorizontal: edge, paddingBottom: size.height * parts.caption.fromBottom }]}>
+              <CaptionLines captions={item.captions} time={playing.time} testID="video-captions-hidden" />
+            </View>
+          ) : null}
+          {/* Everything hidden (double tap): Show and More (with Report) stay one tap away. */}
+          <View pointerEvents="box-none" style={{ position: 'absolute', top: space.md, end: space.md, flexDirection: 'row', gap: space.sm }}>
+            <GlassButton icon="show" solid={solid} accessibilityLabel={w.t('viewer.show')} onPress={() => setChrome(true)} testID="viewer-show" />
+            <GlassButton icon="more" solid={solid} accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more-hidden" />
+          </View>
+        </>
       )}
 
       {/* No touch (a mouse or trackpad, a TV, the keyboard): Previous and Next as buttons at the start edge, since there is
@@ -2226,7 +2234,7 @@ export function VideoSettings() {
         <Padded>
           <View style={{ paddingVertical: space.md }}>
             <Check flush label={w.t('captions.show')} hint={w.t('captions.showHint')} checked={prefs.captions} onChange={(captions) => setPrefs({ captions })} testID="captions-on" />
-            {prefs.captions ? <Check flush label={w.t('captions.dual')} hint={w.t('captions.dualHint')} checked={prefs.dualCaptions} onChange={(dualCaptions) => setPrefs({ dualCaptions })} testID="captions-dual" /> : null}
+            {prefs.captions ? <Check flush label={w.t('captions.original')} hint={w.t('captions.originalHint')} checked={prefs.originalCaptions} onChange={(originalCaptions) => setPrefs({ originalCaptions })} testID="captions-original" /> : null}
           </View>
         </Padded>
       </Section>

@@ -1,16 +1,16 @@
 /**
- * Captions and dual captions (registers/video.v1.json captions). The creator writes each line while watching their
- * own video: play or move to a moment, write the words, add the line. A second language can sit under each line for
- * dual captions. Viewers see the video's own line and, beneath it, their language when there is one. Every control is
+ * Captions (registers/video.v1.json captions). The creator writes each line while watching their own video: play or
+ * move to a moment, write the words, add the line, and a second language for each line if they like. Viewers see one
+ * language, at most two lines (owner, 2026-12-11): their own when the video has it, otherwise the video's. Every control is
  * a labelled button or field, so it works by touch, keyboard and screen reader, at 200% text and right to left.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video';
 import type { WordKey } from '@yuhshi/i18n';
-import { captionTracksFor, cleanCaptions, cueAt, readingSeconds, video, type CaptionProblem, type Captions } from '@yuhshi/registers/video';
-import { parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, Text, TextField, useCinema, useTheme } from '@yuhshi/ui';
+import { captionRows, captionTrackFor, cleanCaptions, cueAt, readingSeconds, video, wordStarts, type CaptionPiece, type CaptionProblem, type Captions, type Cue } from '@yuhshi/registers/video';
+import { captionColors, maxFontScale, parts, radius, space, touchTarget, typography, type TypographyToken } from '@yuhshi/tokens';
+import { Banner, Button, Choice, Icon, Text, TextField, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { usePlayerState } from './watch-tools';
@@ -18,7 +18,22 @@ import { LANGUAGE_CODES } from './Yuhshi';
 
 const C = video.captions;
 
-type Line = { s: number; e: number; t: string; t2: string };
+/**
+ * One line in the editor: the words in each language, the key words the creator marked in each and, from speech
+ * recognition, when each word is said (kept only while the words they belong to are unchanged).
+ */
+type Timed = { t: string; at: number[] };
+type Line = { s: number; e: number; t: string; t2: string; k: number[]; k2: number[]; w?: Timed; w2?: Timed };
+
+/** The words of a line as the server keeps them (single spaces), so key-word positions match. */
+const wordsOf = (t: string) => t.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+
+/** Key words survive an edit only where the word at that place is unchanged. */
+function keepKeys(keys: number[], before: string, after: string): number[] {
+  const a = wordsOf(before);
+  const b = wordsOf(after);
+  return keys.filter((i) => i < b.length && a[i] === b[i]);
+}
 
 const clock = (x: number) => {
   const t = Math.max(0, x);
@@ -33,16 +48,26 @@ function linesFrom(c: Captions | null): { lang2: string | null; lines: Line[] } 
   if (!first) return { lang2: null, lines: [] };
   return {
     lang2: second?.lang ?? null,
-    lines: first.cues.map((q) => ({ s: q.s, e: q.e, t: q.t, t2: second?.cues.find((x) => x.s === q.s)?.t ?? '' })),
+    lines: first.cues.map((q) => {
+      const two = second?.cues.find((x) => x.s === q.s);
+      return { s: q.s, e: q.e, t: q.t, t2: two?.t ?? '', k: q.k ?? [], k2: two?.k ?? [], ...(q.w ? { w: { t: q.t, at: q.w } } : {}), ...(two?.w ? { w2: { t: two.t, at: two.w } } : {}) };
+    }),
   };
 }
 
 function captionsFrom(lang: string, lang2: string | null, lines: Line[]): Captions | null {
   const used = lines.filter((l) => l.t.trim());
   if (!used.length) return null;
-  const tracks: Captions['tracks'] = [{ lang, made: 'creator', cues: used.map((l) => ({ s: l.s, e: l.e, t: l.t })) }];
+  const cue = (s: number, e: number, t: string, k: number[], w: Timed | undefined): Cue => {
+    const q: Cue = { s, e, t };
+    if (k.length) q.k = k;
+    // Word times stay only for the very words they were made for, inside the line's time.
+    if (w && w.t === t && w.at.length === wordsOf(t).length && w.at.every((x) => x >= s && x < e)) q.w = w.at;
+    return q;
+  };
+  const tracks: Captions['tracks'] = [{ lang, made: 'creator', cues: used.map((l) => cue(l.s, l.e, l.t, l.k, l.w)) }];
   const second = used.filter((l) => l.t2.trim());
-  if (lang2 && second.length) tracks.push({ lang: lang2, made: 'creator', cues: second.map((l) => ({ s: l.s, e: l.e, t: l.t2 })) });
+  if (lang2 && second.length) tracks.push({ lang: lang2, made: 'creator', cues: second.map((l) => cue(l.s, l.e, l.t2, l.k2, l.w2)) });
   return { tracks };
 }
 
@@ -79,6 +104,8 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
   const [allLanguages, setAllLanguages] = useState(false);
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  // The line whose key words are being marked, if any (one at a time keeps the list short).
+  const [marking, setMarking] = useState<number | null>(null);
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
     p.muted = false;
@@ -86,7 +113,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
   const handle = useMemo(() => ({ player, view: null }), [player]);
   const s = usePlayerState(handle);
   const now = Math.round(s.time * 10) / 10;
-  const showing = cueAt({ lang, made: 'creator', cues: lines.map((l) => ({ s: l.s, e: l.e, t: l.t })) }, s.time);
+  const showing = cueAt({ lang, made: 'creator', cues: lines.map((l) => ({ s: l.s, e: l.e, t: l.t, k: l.k })) }, s.time);
 
   const base = (l: string) => l.split('-')[0]!;
   const mine = (snap.me?.languages ?? []).filter((l) => base(l) !== base(lang));
@@ -102,7 +129,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
     if (inside) return setProblem(w.t('captions.alreadyLine'));
     const end = Math.min(now + readingSeconds(words), next ? next.s : seconds, seconds);
     if (end - now < C.minCueSeconds) return setProblem(w.t('captions.noRoom'));
-    setLines([...lines, { s: now, e: Math.round(end * 10) / 10, t: words.slice(0, C.maxCueChars), t2: '' }].sort((a, b) => a.s - b.s));
+    setLines([...lines, { s: now, e: Math.round(end * 10) / 10, t: words.slice(0, C.maxCueChars), t2: '', k: [], k2: [] }].sort((a, b) => a.s - b.s));
     setDraft('');
   };
 
@@ -145,10 +172,9 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
       <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: cinema.background, aspectRatio: 16 / 9, maxHeight: 280, width: '100%' }}>
         <VideoView player={player} nativeControls contentFit="contain" style={{ width: '100%', height: '100%' }} accessibilityLabel={w.t('captions.preview')} testID="caption-preview" />
         {showing ? (
-          <View pointerEvents="none" style={{ position: 'absolute', bottom: space.xl, start: space.sm, end: space.sm, alignItems: 'center' }}>
-            <Text variant="body.primary" color={cinema.ink} style={{ backgroundColor: cinema.scrim, paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: radius.sm, textAlign: 'center' }}>
-              {showing.t}
-            </Text>
+          // The same captions viewers see, low over the video above the player's own controls.
+          <View pointerEvents="none" style={{ position: 'absolute', bottom: space.xxxl, start: space.sm, end: space.sm }}>
+            <CaptionView cue={showing} time={s.time} testID="caption-showing" />
           </View>
         ) : null}
       </View>
@@ -185,13 +211,20 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
         {lines.map((l, i) => (
           <View key={`${l.s}`} style={{ gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderColor: colors.border.default }} testID={`caption-line-${i}`}>
             <Text variant="meta.footnote" tone="secondary" style={{ direction: 'ltr' }}>{`${clock(l.s)} – ${clock(l.e)}`}</Text>
-            <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang) })} multiline numberOfLines={4} value={l.t} onChangeText={(t) => setLines(lines.map((x, k) => (k === i ? { ...x, t } : x)))} maxLength={C.maxCueChars} testID={`caption-text-${i}`} />
-            {lang2 ? <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang2) })} multiline numberOfLines={4} value={l.t2} onChangeText={(t2) => setLines(lines.map((x, k) => (k === i ? { ...x, t2 } : x)))} maxLength={C.maxCueChars} testID={`caption-second-${i}`} /> : null}
+            <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang) })} multiline numberOfLines={4} value={l.t} onChangeText={(t) => setLines(lines.map((x, k) => (k === i ? { ...x, t, k: keepKeys(x.k, x.t, t) } : x)))} maxLength={C.maxCueChars} testID={`caption-text-${i}`} />
+            {lang2 ? <TextField label={w.t('captions.lineN', { n: i + 1, language: nameOf(lang2) })} multiline numberOfLines={4} value={l.t2} onChangeText={(t2) => setLines(lines.map((x, k) => (k === i ? { ...x, t2, k2: keepKeys(x.k2, x.t2, t2) } : x)))} maxLength={C.maxCueChars} testID={`caption-second-${i}`} /> : null}
+            {marking === i ? (
+              <View style={{ gap: space.md }} testID={`caption-keys-${i}`}>
+                <KeyWords label={w.t('captions.keyWordsIn', { language: nameOf(lang) })} text={l.t} value={l.k} onChange={(k) => setLines(lines.map((x, j) => (j === i ? { ...x, k } : x)))} testID={`caption-keys-${i}`} />
+                {lang2 && l.t2.trim() ? <KeyWords label={w.t('captions.keyWordsIn', { language: nameOf(lang2) })} text={l.t2} value={l.k2} onChange={(k2) => setLines(lines.map((x, j) => (j === i ? { ...x, k2 } : x)))} testID={`caption-keys2-${i}`} /> : null}
+              </View>
+            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              <Button size="sm" variant="secondary" label={marking === i ? w.t('captions.keyWordsDone') : w.t('captions.markKeyWords')} onPress={() => setMarking(marking === i ? null : i)} disabled={!l.t.trim()} testID={`caption-mark-${i}`} />
               <Button size="sm" variant="secondary" label={w.t('captions.shorter')} onPress={() => nudge(i, -0.5)} testID={`caption-shorter-${i}`} />
               <Button size="sm" variant="secondary" label={w.t('captions.longer')} onPress={() => nudge(i, 0.5)} testID={`caption-longer-${i}`} />
               <Button size="sm" variant="secondary" label={w.t('captions.watchLine')} onPress={() => { player.currentTime = l.s; player.play(); }} testID={`caption-watch-${i}`} />
-              <Button size="sm" variant="destructive" icon="delete" label={w.t('captions.remove')} onPress={() => setLines(lines.filter((_, k) => k !== i))} testID={`caption-remove-${i}`} />
+              <Button size="sm" variant="destructive" icon="delete" label={w.t('captions.remove')} onPress={() => { setMarking(null); setLines(lines.filter((_, k) => k !== i)); }} testID={`caption-remove-${i}`} />
             </View>
           </View>
         ))}
@@ -203,28 +236,159 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
 }
 
 /**
- * The captions over a playing video: the video's own line and, for dual captions, the viewer's language beneath it.
- * A line made by a machine says so. Sits in the overlay's flow, above the creator's name and the action buttons, so it
- * never covers Leave, Report or the safety buttons.
+ * Key words for one line (owner, 2026-12-11: "occasional highlighting for important words"): each word is a toggle,
+ * up to the register's limit; marked words show in soft yellow over the video.
  */
-export function CaptionLines({ captions, time, testID = 'video-captions' }: { captions: Captions | null | undefined; time: number; testID?: string }) {
-  const cinema = useCinema();
-  const { w, prefs } = useApp();
-  if (!prefs.captions || !captions) return null;
-  const { first, second } = captionTracksFor(captions, w.lang);
-  const one = cueAt(first, time);
-  const two = prefs.dualCaptions ? cueAt(second, time) : null;
-  if (!one && !two) return <View style={{ minHeight: 0 }} testID={`${testID}-quiet`} />;
-  const machine = (first?.made === 'machine' && one) || (second?.made === 'machine' && two);
+function KeyWords({ label, text, value, onChange, testID }: { label: string; text: string; value: number[]; onChange: (k: number[]) => void; testID: string }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const words = wordsOf(text);
+  const full = value.length >= C.keyWords;
   return (
-    <View pointerEvents="none" style={{ alignItems: 'center' }} testID={testID}>
-      <View style={[{ maxWidth: parts.page.readingWidth, alignItems: 'center', gap: space.xxs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: cinema.scrim }, Platform.OS === 'web' ? ({ backdropFilter: 'blur(8px)' } as object) : null]}>
-        {one ? <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }} testID={`${testID}-first`}>{one.t}</Text> : null}
-        {two ? <Text variant="body.secondary" color={cinema.inkSoft} style={{ textAlign: 'center' }} testID={`${testID}-second`}>{two.t}</Text> : null}
-        {machine ? <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('captions.machine')}</Text> : null}
+    <View style={{ gap: space.xs }}>
+      <Text variant="label.control">{label}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t('captions.keyWordsHint', { count: C.keyWords })}</Text>
+      <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+        {words.map((word, i) => {
+          const on = value.includes(i);
+          const off = !on && full;
+          return (
+            <Pressable
+              key={`${i}-${word}`}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on, disabled: off }}
+              aria-checked={on}
+              accessibilityLabel={word}
+              disabled={off}
+              onPress={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort((a, b) => a - b))}
+              testID={`${testID}-${i}`}
+              style={({ pressed }) => ({
+                minHeight: touchTarget.min,
+                maxWidth: '100%',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: parts.chip.gap,
+                paddingHorizontal: parts.chip.paddingInline,
+                borderRadius: parts.chip.radius,
+                borderWidth: 1,
+                borderColor: on ? colors.brand.fill : colors.border.control,
+                backgroundColor: on ? colors.brand.fill : pressed ? colors.background.secondary : colors.background.card,
+                opacity: off ? 0.5 : 1,
+              })}
+            >
+              {on ? <Icon name="check" size={16} color={colors.brand.onFill} /> : null}
+              <Text variant="label.control" color={on ? colors.brand.onFill : colors.text.primary} style={{ flexShrink: 1 }}>{word}</Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
+}
+
+/** Caption sizes from largest to smallest; the room the captions have picks where to start. */
+const LADDER: TypographyToken[] = ['video.captionLarge', 'video.captionWide', 'video.caption', 'video.captionSmall'];
+
+/** How many characters fit on one caption row in `room` points at a size (an estimate to balance rows before drawing). */
+function rowChars(room: number, variant: TypographyToken): number {
+  const scale = Platform.OS === 'web' ? 1 : Math.min(PixelRatio.getFontScale(), maxFontScale);
+  return Math.min(C.maxLineChars, Math.floor((room * parts.caption.roomShare) / (typography[variant].fontSize * scale * parts.caption.charEm)));
+}
+
+/**
+ * The size and rows for a caption line in `room` points (owner, 2026-12-11, YouTube style): bigger with more room, at
+ * most two balanced rows, stepping down a size before a third row is needed. A line that still needs more rows (very
+ * large text, a narrow phone) is shown two rows at a time as it is said, so the screen never holds more than two.
+ */
+export function captionLayout(cue: Pick<Cue, 't' | 'k'>, room: number) {
+  const startAt = room >= parts.caption.largeFrom ? 0 : room >= parts.caption.wideFrom ? 1 : 2;
+  let variant = LADDER[startAt]!;
+  let rows = captionRows(cue, rowChars(room, variant));
+  for (let i = startAt + 1; rows.length > 2 && i < LADDER.length; i++) {
+    variant = LADDER[i]!;
+    rows = captionRows(cue, rowChars(room, variant));
+  }
+  return { variant, rows };
+}
+
+/** The two rows on screen at `time`: the pair holding the last word already said (the first pair before any). */
+export function captionPage(rows: CaptionPiece[][], starts: number[], time: number): CaptionPiece[][] {
+  let page = 0;
+  for (let p = 2; p < rows.length; p += 2) if (time >= (starts[rows[p]![0]!.i] ?? Infinity)) page = p;
+  return rows.slice(page, page + 2);
+}
+
+/** Pure white words edged in black: a tight edge on top of a wide faint halo, the "shadow background". */
+const EDGE = { textShadowColor: captionColors.edge, textShadowOffset: { width: 0, height: parts.caption.edgeOffset }, textShadowRadius: parts.caption.edgeRadius };
+const HALO = { textShadowColor: captionColors.halo, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: parts.caption.haloRadius };
+
+/** One word, in the place it keeps: hidden until it is said, then it appears gently (at once with reduced motion). */
+function Word({ text, color, variant, shown, reduced }: { text: string; color: string; variant: TypographyToken; shown: boolean; reduced: boolean }) {
+  const o = useRef(new Animated.Value(shown ? 1 : 0)).current;
+  useEffect(() => {
+    if (!shown) return o.setValue(0);
+    if (reduced) return o.setValue(1);
+    const a = Animated.timing(o, { toValue: 1, duration: parts.caption.wordFadeMs, useNativeDriver: Platform.OS !== 'web' });
+    a.start();
+    return () => a.stop();
+  }, [shown, reduced, o]);
+  return (
+    <Animated.View style={{ opacity: o }}>
+      <Text variant={variant} color={color} style={HALO}>{text}</Text>
+      <Text variant={variant} color={color} style={[StyleSheet.absoluteFill, EDGE]}>{text}</Text>
+    </Animated.View>
+  );
+}
+
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+
+/**
+ * Captions as viewers see them (owner, 2026-12-11: "2 lines only, minimal and clean. Pure white text with shadow
+ * background", "word by word"): pure white Figtree semibold with no box, edged by a soft black shadow, centred, at most
+ * two rows; each word appears in its place as it is said; the creator's key words in soft yellow. The same look in both
+ * themes. Words never move, bounce, flash or change; screen readers hear the whole line once.
+ */
+export function CaptionView({ cue, time, machine = false, testID }: { cue: Cue | null; time: number; machine?: boolean; testID: string }) {
+  const { w } = useApp();
+  const reduced = useReducedMotion();
+  const [room, setRoom] = useState(0);
+  // Before the first measure, a phone's width keeps the first frame close to the final one.
+  const width = room || 320;
+  const layout = cue ? captionLayout(cue, width) : null;
+  const starts = cue ? wordStarts(cue) : [];
+  const rows = layout ? captionPage(layout.rows, starts, time) : [];
+  const rtl = cue ? RTL.test(cue.t) : false;
+  return (
+    <View pointerEvents="none" style={{ alignItems: 'center', alignSelf: 'stretch' }} onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.width))} testID={testID}>
+      {cue && layout ? (
+        <View accessible accessibilityLabel={cue.t} style={{ alignItems: 'center', gap: parts.caption.rowGap, maxWidth: parts.page.readingWidth + parts.page.edge * 2 }} testID={`${testID}-line`}>
+          {rows.map((row) => (
+            <View key={`${cue.s}-${row[0]!.i}`} style={{ flexDirection: 'row', justifyContent: 'center', maxWidth: '100%', direction: rtl ? 'rtl' : 'ltr' }}>
+              {row.map((p) => (
+                <Word key={`${cue.s}-${p.i}`} text={p.t} variant={layout.variant} color={p.key ? captionColors.key : captionColors.ink} shown={time >= (starts[p.i] ?? cue.s)} reduced={reduced} />
+              ))}
+            </View>
+          ))}
+          {machine ? <Text variant="meta.footnote" color={captionColors.ink} style={EDGE}>{w.t('captions.machine')}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The captions over a playing video: one language (owner, 2026-12-11), the viewer's own when the video has it, or the
+ * video's own words when they choose those. A line made by a machine says so. Sits in the overlay's flow, above the
+ * creator's name and the action buttons, so it never covers Leave, Report or the safety buttons; with the details
+ * hidden it sits low over the video on its own.
+ */
+export function CaptionLines({ captions, time, testID = 'video-captions' }: { captions: Captions | null | undefined; time: number; testID?: string }) {
+  const { w, prefs } = useApp();
+  if (!prefs.captions || !captions) return null;
+  const track = captionTrackFor(captions, w.lang, prefs.originalCaptions);
+  const cue = cueAt(track, time);
+  if (!cue) return <View style={{ minHeight: 0 }} testID={`${testID}-quiet`} />;
+  return <CaptionView cue={cue} time={time} machine={track?.made === 'machine'} testID={testID} />;
 }
 
 /** Watches the person's own chosen file in the editor: an object address on the web, the picked file on phones. */

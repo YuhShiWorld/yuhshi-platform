@@ -239,6 +239,17 @@ export const parts = {
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */
   cinema: { scrimTop: 0.55, scrimBottom: 0.88, sheetRadius: 28 },
   /**
+   * Captions over video (owner, 2026-12-11: "Standard Clean Captions", "2 lines only, minimal and clean. Pure white text
+   * with shadow background"): Figtree semibold in pure white with no box, a tight black edge (`edgeRadius`, `edgeOffset`
+   * down) and a wide faint black halo (`haloRadius`), centred low over the video, one language, at most two lines (rows
+   * balanced, at most `maxLineChars` of the register each), stepping down one size before a third line is needed;
+   * bigger on wide screens (from `wideFrom` and `largeFrom` points of caption room). Each word appears in its place as
+   * it is said, over `wordFadeMs` (at once with reduced motion); words never move, bounce, flash or change colour. `charEm` estimates the width of a
+   * character to balance rows before they are drawn. When the player's details are hidden, captions sit `fromBottom` of
+   * the video's height above the bottom edge.
+   */
+  caption: { edgeRadius: 2, edgeOffset: 1, haloRadius: 10, rowGap: 0, wordFadeMs: 120, wideFrom: 560, largeFrom: 960, roomShare: 0.92, charEm: 0.55, fromBottom: 0.06 },
+  /**
    * Long lists drop down (owner, 2026-12-10: "Long lists like this should be minimised with a drop menu across the entire
    * YuhShi ecosystem"): a choice of 5 or more options without hints to read first shows as one field with the current
    * choice; tapping it opens the list in place, and picking closes it. Lists of more than 20 open with a search box

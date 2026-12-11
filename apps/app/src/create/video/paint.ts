@@ -1,4 +1,4 @@
-import { brand, cinema, fusion, space, themes } from '@yuhshi/tokens';
+import { brand, captionColors, fusion, parts, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
 import { withEnhance } from './enhance';
@@ -6,7 +6,7 @@ import { drawFinish, drawText } from '../render';
 import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
 import { signaturePose } from './signature';
 import type { VideoEdit } from './timeline';
-import { cueAt, type CaptionTrack } from '@yuhshi/registers/video';
+import { captionRows, cueAt, wordStarts, type CaptionPiece, type CaptionTrack } from '@yuhshi/registers/video';
 
 /** How the picture goes into a different shape (Share Out, L22): cropped from the middle or kept whole over a blur. */
 export interface Layout {
@@ -17,8 +17,8 @@ export interface Layout {
 
 /** Captions burned into a shared file, above the platform's own buttons (Share Out improvement). */
 export interface BurnCaptions {
-  first: CaptionTrack | null;
-  second: CaptionTrack | null;
+  /** One language (owner, 2026-12-11: two lines only): the video's own words. */
+  track: CaptionTrack | null;
   /** Share of the height kept clear at the bottom. */
   bottom: number;
   /** Seconds of the original at the start of this file. */
@@ -248,79 +248,99 @@ export class FramePainter {
   }
 
   /**
-   * The caption lines at `time` seconds of the original: the video's own line, then the second language, smaller.
-   * Always above the platform's own buttons and the mark's bottom places. The mark's places are all at the left or
-   * right edge (locked), so captions that would reach a middle place keep to the column between the places.
+   * The caption lines at `time` seconds of the original, in the same clean look as the player (owner, 2026-12-11):
+   * Figtree semibold in white, each row on its own soft black backing, key words in soft yellow, the second language
+   * softer and smaller underneath. Always above the platform's own buttons and the mark's bottom places. The mark's
+   * places are all at the left or right edge (locked), so captions that would reach a middle place keep to the column
+   * between the places.
    */
   private drawCaptions(time: number, username: string | null) {
+    const cue = cueAt(this.captions!.track, time);
+    if (!cue) return;
     const c = this.captions!;
-    const all = [cueAt(c.first, time)?.t, cueAt(c.second, time)?.t].filter((x): x is string => !!x);
-    if (!all.length) return;
     const { ctx, width: w, height: h } = this;
     const S = create.mark.signature;
     const lw = logoWidth(w, h);
     const logoH = lw / 3.79;
     const markBlock = logoH + Math.max(12, Math.round(logoH * 0.42)) * 1.3;
     const middle = { top: h / 2 - markBlock / 2, bottom: h / 2 + markBlock / 2 };
+    const family = 'Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif';
     // The mark is as wide as the logo or its @username line, whichever is wider.
-    ctx.font = `600 ${Math.max(12, Math.round(logoH * 0.42))}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    ctx.font = `600 ${Math.max(12, Math.round(logoH * 0.42))}px ${family}`;
     const markWidth = Math.max(lw, username ? ctx.measureText(`@${username}`).width : 0);
     const base = Math.max(14, Math.round(Math.min(w, h) * 0.042));
+    const rtl = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(cue.t);
+    const starts = wordStarts(cue);
     ctx.save();
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    const layout = (size: number, max: number, lines: string[] = all) => {
-      const font = (soft: boolean) => `${soft ? 500 : 600} ${soft ? Math.round(size * 0.86) : size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
-      const rows: { text: string; soft: boolean }[] = [];
-      lines.forEach((line, i) => {
-        ctx.font = font(i > 0);
-        let row = '';
-        for (const word of line.split(' ')) {
-          const next = row ? `${row} ${word}` : word;
-          if (ctx.measureText(next).width > max && row) {
-            rows.push({ text: row, soft: i > 0 });
-            row = word;
-          } else row = next;
+    type Row = { pieces: CaptionPiece[]; width: number };
+    const widthOf = (pieces: CaptionPiece[]) => pieces.reduce((n, p) => n + ctx.measureText(p.t).width, 0);
+    const layout = (size: number, max: number) => {
+      ctx.font = `600 ${size}px ${family}`;
+      const chars = Math.max(8, Math.floor(max / (size * parts.caption.charEm)));
+      const all: Row[] = [];
+      for (const pieces of captionRows(cue, chars)) {
+        // A row still too wide for the room (wide letters) wraps again by words, keeping each word's place.
+        if (widthOf(pieces) <= max) all.push({ pieces, width: widthOf(pieces) });
+        else {
+          const again = captionRows({ t: pieces.map((p) => p.t.trim()).join(' ') }, Math.max(4, Math.floor(chars * 0.75)));
+          for (const part of again) {
+            const placed = part.map((p) => ({ ...p, key: pieces[p.i]!.key, i: pieces[p.i]!.i }));
+            all.push({ pieces: placed, width: widthOf(placed) });
+          }
         }
-        if (row) rows.push({ text: row, soft: i > 0 });
-      });
-      const lh = size * 1.28;
-      const pad = { x: size * 0.6, y: size * 0.4 };
+      }
+      // Never more than two rows on screen: a longer line shows two rows at a time as it is said.
+      let page = 0;
+      for (let p = 2; p < all.length; p += 2) if (time >= (starts[all[p]!.pieces[0]!.i] ?? Infinity)) page = p;
+      const rows = all.slice(page, page + 2);
+      const lh = size * 1.3;
+      const height = lh * rows.length;
       const bottom = Math.min(h * (1 - c.bottom), h * (1 - S.insetOfHeight) - markBlock - size * 0.5);
-      const top = bottom - rows.length * lh - pad.y * 2;
-      return { size, font, rows, lh, pad, bottom, top, clear: top >= middle.bottom + size * 0.5 || bottom <= middle.top };
+      const top = bottom - height;
+      return { size, rows, lh, bottom, top, clear: top >= middle.bottom + size * 0.5 || bottom <= middle.top };
     };
-    // Full width first, then a little smaller, then the column between the mark's side places.
-    // Full width first, a little smaller, then without the second language for this moment, then the column between
-    // the mark's side places. Captions never cover the mark.
+    // Full width first, a little smaller, then the column between the mark's side places. Captions never cover the mark.
     const side = w * S.insetOfWidth + markWidth;
     const small = Math.round(base * 0.78);
     const tries = [
       () => layout(base, w * 0.86),
       () => layout(Math.round(base * 0.88), w * 0.86),
       () => layout(small, w * 0.86),
-      () => layout(small, w * 0.86, all.slice(0, 1)),
-      () => layout(small, Math.max(w * 0.3, w - side * 2 - base), all.slice(0, 1)),
+      () => layout(small, Math.max(w * 0.3, w - side * 2 - base)),
     ];
     let L = tries[0]!();
     for (const t of tries) {
       L = t();
       if (L.clear) break;
     }
-    let wide = 0;
-    for (const r of L.rows) {
-      ctx.font = L.font(r.soft);
-      wide = Math.max(wide, ctx.measureText(r.text).width);
+    ctx.font = `600 ${L.size}px ${family}`;
+    ctx.textAlign = rtl ? 'right' : 'left';
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    // Pure white with a soft black shadow: the wide faint halo first, then the tight edge on top.
+    const shadows = [
+      { color: captionColors.halo, blur: L.size * (parts.caption.haloRadius / 18), y: 0 },
+      { color: captionColors.edge, blur: L.size * (parts.caption.edgeRadius / 18), y: L.size * (parts.caption.edgeOffset / 18) },
+    ];
+    for (const sh of shadows) {
+      ctx.shadowColor = sh.color;
+      ctx.shadowBlur = sh.blur;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = sh.y;
+      L.rows.forEach((r, i) => {
+        const baseline = L.top + L.lh * i + L.lh * 0.78;
+        // Words in reading order, each in its place, drawn once it is said.
+        let x = rtl ? w / 2 + r.width / 2 : w / 2 - r.width / 2;
+        for (const p of r.pieces) {
+          const pw = ctx.measureText(p.t).width;
+          if (time >= (starts[p.i] ?? cue.s)) {
+            ctx.fillStyle = p.key ? captionColors.key : captionColors.ink;
+            ctx.fillText(p.t, x, baseline);
+          }
+          x += rtl ? -pw : pw;
+        }
+      });
     }
-    ctx.fillStyle = cinema.scrim;
-    ctx.beginPath();
-    ctx.roundRect(w / 2 - wide / 2 - L.pad.x, L.top, wide + L.pad.x * 2, L.bottom - L.top, L.size * 0.5);
-    ctx.fill();
-    L.rows.forEach((r, i) => {
-      ctx.font = L.font(r.soft);
-      ctx.fillStyle = r.soft ? cinema.inkSoft : cinema.ink;
-      ctx.fillText(r.text, w / 2, L.top + L.pad.y + L.lh * (i + 0.78));
-    });
     ctx.restore();
   }
 

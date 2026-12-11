@@ -65,8 +65,15 @@ export function setEstimateMb(lengths: readonly number[], rendition: RenditionId
 // app, which writes and shows them, so both read the same limits.
 const C = videoRegister.captions;
 
-/** One caption line: from `s` to `e` seconds into the video. */
-export type Cue = { s: number; e: number; t: string };
+/**
+ * One caption line: from `s` to `e` seconds into the video. `k`, when there, lists the key words the creator marked
+ * (positions of the words in `t`, counted from 0, at most `keyWords`), which show in soft yellow (owner, 2026-12-11).
+ */
+/**
+ * One caption line: start and end in seconds, the words, the creator's key words (indexes) and, when speech
+ * recognition timed them, when each word is said (seconds, one per word, in order, inside the line).
+ */
+export type Cue = { s: number; e: number; t: string; k?: number[]; w?: number[] };
 export type CaptionTrack = { lang: string; made: 'creator' | 'machine'; cues: Cue[] };
 /** The first track is the video's own language; a second track, if any, is another language with the same purpose. */
 export type Captions = { tracks: CaptionTrack[] };
@@ -100,13 +107,25 @@ export function cleanCaptions(input: unknown, seconds: number): { ok: true; capt
     const tidy: Cue[] = [];
     for (const c of cues) {
       if (!c || typeof c !== 'object') return no('shape');
-      const { s, e, t: words } = c as { s?: unknown; e?: unknown; t?: unknown };
+      const { s, e, t: words, k, w } = c as { s?: unknown; e?: unknown; t?: unknown; k?: unknown; w?: unknown };
       if (typeof s !== 'number' || typeof e !== 'number' || !Number.isFinite(s) || !Number.isFinite(e) || typeof words !== 'string') return no('shape');
       const text = words.replace(/\s+/g, ' ').trim();
       if (!text) return no('empty');
       if ([...text].length > C.maxCueChars) return no('too-long-line');
-      const cue = { s: Math.round(s * 10) / 10, e: Math.round(e * 10) / 10, t: text };
+      const cue: Cue = { s: Math.round(s * 10) / 10, e: Math.round(e * 10) / 10, t: text };
+      if (k !== undefined) {
+        const count = text.split(' ').length;
+        if (!Array.isArray(k) || k.length > C.keyWords || new Set(k).size !== k.length || !k.every((i) => Number.isInteger(i) && i >= 0 && i < count)) return no('shape');
+        if (k.length) cue.k = [...(k as number[])].sort((a, b) => a - b);
+      }
       if (cue.s < 0 || cue.e - cue.s < C.minCueSeconds - 1e-9 || cue.e - cue.s > C.maxCueSeconds + 1e-9) return no('timing');
+      if (w !== undefined) {
+        const count = text.split(' ').length;
+        if (!Array.isArray(w) || w.length !== count || !w.every((x) => typeof x === 'number' && Number.isFinite(x))) return no('shape');
+        const at = (w as number[]).map((x) => Math.round(x * 100) / 100);
+        if (at.some((x, i) => x < cue.s - 1e-9 || x >= cue.e + 1e-9 || (i > 0 && x < at[i - 1]!))) return no('timing');
+        cue.w = at;
+      }
       if (cue.e > seconds + 0.5) return no('past-end');
       const before = tidy[tidy.length - 1];
       if (before && cue.s < before.e - 1e-9) return no('overlap');
@@ -128,12 +147,109 @@ export function cueAt(track: CaptionTrack | null | undefined, time: number): Cue
   return track.cues.find((c) => time >= c.s && time < c.e) ?? null;
 }
 
+/** A run of caption words to draw together; `key` when the creator marked them as key words. */
+/** A word to draw: its text (a word after the first in its row starts with its space), key word or not, its index. */
+export type CaptionPiece = { t: string; key: boolean; i: number };
+
+const BREAK_AFTER = /[,.;:!?…،؛。、，！？]$/u;
+
+/**
+ * A caption line as rows to draw (owner, 2026-12-11, YouTube style): as few rows as fit `maxChars` characters each
+ * (two for any line the register allows), balanced so the rows are close in length, preferring to break after
+ * punctuation, never inside a word. Writing without spaces (Chinese, Japanese, Thai) is split by characters. Each row
+ * is a list of words; a word after the first in its row starts with its space.
+ */
+export function captionRows(cue: Pick<Cue, 't' | 'k'>, maxChars: number = C.maxLineChars): CaptionPiece[][] {
+  const text = cue.t.replace(/\s+/g, ' ').trim();
+  if (!text) return [];
+  const keys = new Set(cue.k ?? []);
+  const words = text.split(' ');
+  const max = Math.max(4, Math.floor(maxChars));
+  const len = (w: string) => [...w].length;
+  const total = len(text);
+  if (total <= max) return [piecesOf(words, 0, keys)];
+  if (words.length === 1) {
+    // No spaces: even rows of characters.
+    const chars = [...text];
+    const n = Math.ceil(chars.length / max);
+    const size = Math.ceil(chars.length / n);
+    const out: CaptionPiece[][] = [];
+    for (let i = 0; i < chars.length; i += size) out.push([{ t: chars.slice(i, i + size).join(''), key: keys.has(0), i: 0 }]);
+    return out;
+  }
+  const rows = Math.ceil(total / max);
+  // Best split of the words into `rows` rows: the sum of squared distances from an even share, a big cost for a row
+  // over the limit, and a small reward for ending a row on punctuation.
+  const target = total / rows;
+  const sizes = words.map(len);
+  const span = (a: number, b: number) => sizes.slice(a, b).reduce((n, x) => n + x, 0) + (b - a - 1);
+  const cost = (a: number, b: number, last: boolean) => {
+    const l = span(a, b);
+    return (l - target) ** 2 + (l > max ? 10000 * (l - max) : 0) - (!last && BREAK_AFTER.test(words[b - 1]!) ? target * 2 : 0);
+  };
+  const n = words.length;
+  const best: number[][] = Array.from({ length: rows + 1 }, () => Array(n + 1).fill(Infinity));
+  const from: number[][] = Array.from({ length: rows + 1 }, () => Array(n + 1).fill(-1));
+  best[0]![0] = 0;
+  for (let r = 1; r <= rows; r++) {
+    for (let b = r; b <= n; b++) {
+      for (let a = r - 1; a < b; a++) {
+        if (best[r - 1]![a] === Infinity) continue;
+        const c = best[r - 1]![a]! + cost(a, b, r === rows);
+        if (c < best[r]![b]!) {
+          best[r]![b] = c;
+          from[r]![b] = a;
+        }
+      }
+    }
+  }
+  const cuts: number[] = [n];
+  for (let r = rows, b = n; r > 0; r--) {
+    b = from[r]![b]!;
+    cuts.unshift(b);
+  }
+  const out: CaptionPiece[][] = [];
+  for (let i = 0; i < cuts.length - 1; i++) out.push(piecesOf(words.slice(cuts[i], cuts[i + 1]), cuts[i]!, keys));
+  return out;
+}
+
+function piecesOf(words: string[], first: number, keys: Set<number>): CaptionPiece[] {
+  return words.map((word, i) => ({ t: i ? ` ${word}` : word, key: keys.has(first + i), i: first + i }));
+}
+
+/**
+ * When each word of a line appears (owner, 2026-12-11: word by word, as it is said): the times speech recognition gave,
+ * or, without them, spread over the first part of the line by length, so the whole line is up a while to read.
+ */
+export function wordStarts(cue: Pick<Cue, 's' | 'e' | 't' | 'w'>): number[] {
+  const words = cue.t.replace(/\s+/g, ' ').trim().split(' ');
+  if (cue.w && cue.w.length === words.length) return cue.w;
+  const lengths = words.map((x) => [...x].length + 1);
+  const total = lengths.reduce((n, x) => n + x, 0);
+  const span = Math.min((cue.e - cue.s) * C.wordRevealShare, total / C.readingCharsPerSecond);
+  let before = 0;
+  return lengths.map((l) => {
+    const at = cue.s + (span * before) / total;
+    before += l;
+    return Math.round(at * 100) / 100;
+  });
+}
+
 /** The video's own line and, for dual captions, the line in the viewer's language when there is one. */
 export function captionTracksFor(c: Captions | null | undefined, viewerLang: string): { first: CaptionTrack | null; second: CaptionTrack | null } {
   const first = c?.tracks[0] ?? null;
   const base = (l: string) => l.split('-')[0];
   const second = first && base(first.lang) !== base(viewerLang) ? (c!.tracks.find((t) => t !== first && base(t.lang) === base(viewerLang)) ?? null) : null;
   return { first, second };
+}
+
+/**
+ * The one track a viewer sees (owner, 2026-12-11: one language, two lines only): their own language when the video has
+ * it, otherwise the video's own words; `original` keeps the video's own words.
+ */
+export function captionTrackFor(c: Captions | null | undefined, viewerLang: string, original = false): CaptionTrack | null {
+  const { first, second } = captionTracksFor(c, viewerLang);
+  return original ? first : (second ?? first);
 }
 
 /** How long a new line should stay by default: long enough to read, within the register's limits. */
