@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 3997,
+ "words": 4011,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 2099
+   "failures": 2113
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 2099
+   "failures": 2113
   },
   {
    "id": 8,
@@ -1015,6 +1015,10 @@
   "7 turn.needsConnection: no record of two passes for this text",
   "6 turn.photoSmall: no back-translation record for this text",
   "7 turn.photoSmall: no record of two passes for this text",
+  "6 turn.photoWrongType: no back-translation record for this text",
+  "7 turn.photoWrongType: no record of two passes for this text",
+  "6 turn.photoTooBig: no back-translation record for this text",
+  "7 turn.photoTooBig: no record of two passes for this text",
   "6 turn.photoAdded: no back-translation record for this text",
   "7 turn.photoAdded: no record of two passes for this text",
   "6 turn.photoChecking: no back-translation record for this text",
@@ -1043,6 +1047,8 @@
   "7 turn.videoTooLong: no record of two passes for this text",
   "6 turn.videoTooBig: no back-translation record for this text",
   "7 turn.videoTooBig: no record of two passes for this text",
+  "6 turn.videoWrongType: no back-translation record for this text",
+  "7 turn.videoWrongType: no record of two passes for this text",
   "6 turn.markSigned: no back-translation record for this text",
   "7 turn.markSigned: no record of two passes for this text",
   "6 turn.signed: no back-translation record for this text",
@@ -1051,6 +1057,20 @@
   "7 turn.playVoice: no record of two passes for this text",
   "6 turn.pauseVoice: no back-translation record for this text",
   "7 turn.pauseVoice: no record of two passes for this text",
+  "6 turn.playSound: no back-translation record for this text",
+  "7 turn.playSound: no record of two passes for this text",
+  "6 turn.pauseSound: no back-translation record for this text",
+  "7 turn.pauseSound: no record of two passes for this text",
+  "6 turn.addSound: no back-translation record for this text",
+  "7 turn.addSound: no record of two passes for this text",
+  "6 turn.soundSending: no back-translation record for this text",
+  "7 turn.soundSending: no record of two passes for this text",
+  "6 turn.soundAdded: no back-translation record for this text",
+  "7 turn.soundAdded: no record of two passes for this text",
+  "6 turn.soundTooBig: no back-translation record for this text",
+  "7 turn.soundTooBig: no record of two passes for this text",
+  "6 turn.soundWrongType: no back-translation record for this text",
+  "7 turn.soundWrongType: no record of two passes for this text",
   "6 turn.refused.contact-details: no back-translation record for this text",
   "7 turn.refused.contact-details: no record of two passes for this text",
   "6 turn.refused.payment-details: no back-translation record for this text",
@@ -3630,6 +3650,12 @@
   "7 comments.camera: no record of two passes for this text",
   "6 comments.cameraNeeded: no back-translation record for this text",
   "7 comments.cameraNeeded: no record of two passes for this text",
+  "6 comments.cameraBlocked: no back-translation record for this text",
+  "7 comments.cameraBlocked: no record of two passes for this text",
+  "6 comments.micBlocked: no back-translation record for this text",
+  "7 comments.micBlocked: no record of two passes for this text",
+  "6 comments.filesBlocked: no back-translation record for this text",
+  "7 comments.filesBlocked: no record of two passes for this text",
   "6 comments.attach: no back-translation record for this text",
   "7 comments.attach: no record of two passes for this text",
   "6 comments.attachHint: no back-translation record for this text",
@@ -3686,6 +3712,8 @@
   "7 comments.video: no record of two passes for this text",
   "6 comments.voice: no back-translation record for this text",
   "7 comments.voice: no record of two passes for this text",
+  "6 comments.sound: no back-translation record for this text",
+  "7 comments.sound: no record of two passes for this text",
   "6 comments.sticker: no back-translation record for this text",
   "7 comments.sticker: no record of two passes for this text",
   "6 comments.stickers: no back-translation record for this text",
