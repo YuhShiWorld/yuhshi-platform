@@ -398,7 +398,8 @@ async ([user]) => {
 # Captions in two languages: the video's own line (Yoruba) and the viewer's (English), which is the one shown (one
 # language, two lines at most), long enough to wrap; one key word.
 # Hashtags under the title (owner, 2026-12-11): more than the few shown, so the +N and the full list are both checked.
-HASHTAGS = ['womenempowerment', 'strongwomen', 'womenofpower', 'womeninspiringwomen', 'beautyandstrength', 'independentwomen', 'womensupportingwomen', 'selflove', 'girlpower', 'queenenergy', 'womenmatter', 'confidence', 'inspiration', 'respectwomen', 'celebratewomen']
+# At most 5 (owner, 2026-12-11), in their own section of the details.
+HASHTAGS = ['womenempowerment', 'strongwomen', 'womenofpower', 'womeninspiringwomen', 'beautyandstrength']
 
 CAPTIONS = {'tracks': [
     {'lang': 'yo', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'Ìsàlẹ̀ ìkòkò ni gbogbo ènìyàn fẹ́ràn jùlọ, ẹ wò ó bí ó ti dùn tó'}]},
@@ -609,7 +610,10 @@ STATES = [
     ('discover-mine-shared', '/discover/mine', True, 'mine-shared'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     ('discover-captions', '/discover', True, 'video-captions'),
-    ('discover-hashtags', '/discover', True, 'video-hashtags'),
+    # The title line over the video and its details (owner, 2026-12-11): YuhLike, YuhViews, YuhDate, the full description.
+    ('discover-title', '/discover', True, 'video-title'),
+    ('discover-details', '/discover', True, 'video-details'),
+    ('discover-details-end', '/discover', True, 'video-details-end'),
     ('discover-caption-language', '/discover', True, 'video-caption-language'),
     ('discover-caption-language-open', '/discover', True, 'video-caption-language-open'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
@@ -1292,10 +1296,15 @@ def run():
                         open_menu(page, 'video-caption-language')
                         page.get_by_test_id('video-caption-language-search').wait_for()
                     page.wait_for_timeout(400)
-                if setup == 'video-hashtags':
-                    page.get_by_test_id('video-hashtags').click()
-                    page.get_by_test_id('video-hashtags-more').wait_for(state='detached')
-                    page.wait_for_timeout(300)
+                if setup == 'video-title':
+                    page.get_by_test_id('video-title').wait_for()
+                    page.wait_for_timeout(400)
+                if setup in ('video-details', 'video-details-end'):
+                    page.get_by_test_id('video-title').click()
+                    page.get_by_test_id('sheet-details').wait_for()
+                    if setup == 'video-details-end':
+                        page.get_by_test_id('details-about').scroll_into_view_if_needed()
+                    page.wait_for_timeout(500)
                 if setup in ('mine-captions', 'mine-caption-keys', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations'):
                     page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-manage-vid_M2').click()

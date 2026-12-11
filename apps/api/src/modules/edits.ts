@@ -4,7 +4,7 @@ import { checkDisplayName, personNameMessages } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { labelsForText } from '@yuhshi/scan';
 import { edits as EDITS, versionExpired } from '@yuhshi/registers/edits';
-import { hashtagOf, hashtagsIn, topicName } from '@yuhshi/registers/topics';
+import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, topicName } from '@yuhshi/registers/topics';
 import { video } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -48,6 +48,8 @@ function checkWords(b: Record<string, unknown>): { ok: true; words: Partial<Word
   if (b.hashtags !== undefined) {
     if (!Array.isArray(b.hashtags) || b.hashtags.length > 200) return { ok: false, message: 'These hashtags can’t be used.', field: 'hashtags' };
     out.hashtags = [...new Set(b.hashtags.map((t) => hashtagOf(String(t))).filter(Boolean))];
+    // At most 5 hashtags, a YuhTopic's tag included (owner, 2026-12-11).
+    if (out.hashtags.length > HASHTAG_LIMIT) return { ok: false, message: `Use up to ${HASHTAG_LIMIT} hashtags.`, field: 'hashtags' };
   }
   const all = `${out.title ?? ''}\n${out.description ?? ''}\n${(out.hashtags ?? []).join(' ')}`;
   if (offPlatform(all)) return { ok: false, message: 'Titles, descriptions and hashtags can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.', field: 'description' };
@@ -126,6 +128,9 @@ export function editsModule(ctx: AppContext) {
       if (offPlatform(add.join(' '))) return fail(reply, 'invalid', 'These hashtags can’t be used.', { field: 'addHashtags' });
       const now = ctx.now();
       let changed = 0;
+      // At most 5 hashtags on each video (owner, 2026-12-11): nothing changes when one would have more.
+      const over = (await Promise.all(ids.map((id) => ownVideo(ctx.db, userId, id)))).filter((v) => v && new Set([...v.hashtags.filter((t) => !remove.has(t)), ...add]).size > HASHTAG_LIMIT).length;
+      if (over) return fail(reply, 'invalid', `A video can have up to ${HASHTAG_LIMIT} hashtags. Remove some first, then add these.`, { field: 'addHashtags' });
       await ctx.db.transaction(async (tx) => {
         for (const id of ids) {
           const v = await ownVideo(tx, userId, id);

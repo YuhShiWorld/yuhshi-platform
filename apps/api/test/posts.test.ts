@@ -140,6 +140,8 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', description: 'Sunday rice #Jollof' })).toMatchObject({ state: 'failed', message: expect.stringContaining('Hashtags field') });
     expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', description: 'Sunday rice', topic: 'street  FOOD', hashtags: ['#StreetFood', 'jollof', 'Jollof'] })).toMatchObject({ state: 'delivered' });
     expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ topic: 'Street Food', hashtags: ['streetfood', 'jollof'] });
+    // At most 5 hashtags (owner, 2026-12-11).
+    expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', hashtags: ['a1', 'b2', 'c3', 'd4', 'e5', 'f6'] })).toMatchObject({ state: 'failed', message: expect.stringContaining('up to 5') });
     // Rising YuhTopics need several different, established people: never a number, never one person alone.
     expect((await app.inject({ url: '/v1/topics/rising', headers: auth(ama.sessionToken) })).json()).toEqual({ rising: [] });
     // Drops: none anywhere until YuhDrop is built, so Discover opens on Glints (owner, 2026-12-10); signed-in only.
@@ -320,7 +322,7 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     await op(fans[4]!.sessionToken, 'keep_up.started', fans[4]!.userId, { creator: ama.userId });
     expect((await myVideos(ama.sessionToken))[0]!.reactions).toEqual({ total: 5, kinds: { 'learned-something': 5 } });
     // Creator-only totals under the viewer's icons (owner, 2026-12-08): each only from 5.
-    expect((await myVideos(ama.sessionToken))[0]!.totals).toEqual({ reactions: 5, comments: null, shares: null, saves: null });
+    expect((await myVideos(ama.sessionToken))[0]!.totals).toEqual({ reactions: 5, comments: null, shares: null, saves: null, views: null });
     await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { saveable: true } });
     for (const f of fans) expect((await app.inject({ url: `/v1/videos/${id}/save`, headers: auth(f.sessionToken) })).statusCode).toBe(200);
     await app.inject({ url: `/v1/videos/${id}/save`, headers: auth(fans[0]!.sessionToken) });
@@ -362,6 +364,10 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     // Comments off, or connected only.
     await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/settings`, headers: auth(ama.sessionToken), payload: { comments: 'connected' } });
     expect(await op(fans[3]!.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'Lovely' })).toMatchObject({ state: 'failed', code: 'forbidden' });
+    // YuhViews (owner, 2026-12-11): different people, each once, the creator's own plays never counted, from 5.
+    for (const f of [...fans, fans[0]!]) await app.inject({ method: 'POST', url: `/v1/videos/${id}/seen`, headers: auth(f.sessionToken) });
+    await app.inject({ method: 'POST', url: `/v1/videos/${id}/seen`, headers: auth(ama.sessionToken) });
+    expect((await myVideos(ama.sessionToken))[0]!.totals.views).toBe(5);
     // Downloads: available while it may be watched; gone from the app once deleted.
     const avail = () => app.inject({ method: 'POST', url: '/v1/videos/available', headers: auth(fans[3]!.sessionToken), payload: { ids: [id, 'vid_nothing'] } }).then((r) => r.json().available);
     expect(await avail()).toEqual([id]);

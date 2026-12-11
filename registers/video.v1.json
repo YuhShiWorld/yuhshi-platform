@@ -1129,6 +1129,37 @@
   "measure": "video cost per active member, per country, every month",
   "overBudget": "the default quality there drops one step (nothing removed); the sponsored video slot may start early there"
  },
+ "details": {
+  "owner": "2026-12-11: \"Use same Title minimalistic style like this one YouTube which gets expanded when clicked ... design an expansion view ... unique to YuhShi\"",
+  "onVideo": "one minimal line under the name: the title (or the description's start when there is no title), shortened at a whole word with … and never cut mid-letter; a tap opens the details",
+  "order": [
+   "title",
+   "hashtags",
+   "creator",
+   "stats",
+   "description",
+   "about"
+  ],
+  "stats": [
+   "YuhLike",
+   "YuhViews",
+   "YuhDate"
+  ],
+  "countsShownTo": "creator",
+  "countsNote": "YuhLike and YuhViews numbers follow \"public likes or view counts\" in never: only the creator sees them on their own videos, each from analytics.totalsFrom (5), never who; everyone else sees YuhLike as the button to react and the YuhDate. Owner's choice asked 2026-12-11.",
+  "views": "different people who watched, each once; the creator's own plays and people who paused their watch history are not counted",
+  "date": "the day it was posted, in the viewer's own calendar and language",
+  "description": "in full, with its @mentions",
+  "about": [
+   "YuhTopic",
+   "country (never closer than the country)",
+   "language",
+   "caption languages",
+   "format and length",
+   "where it was cut from"
+  ],
+  "devices": "a sheet from the bottom on phones and tablets (the standard panel height), a side panel on computers 1024 px and wider; the video keeps playing"
+ },
  "never": [
   "endless feed",
   "auto-advance to the next video",

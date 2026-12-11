@@ -15,6 +15,7 @@ import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countriesAlphabetical } from '@yuhshi/geo';
 import { create } from '@yuhshi/registers';
+import { video } from '@yuhshi/registers/video';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, promptMs, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, GlassPill, Icon, KeyboardGroup, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
@@ -25,7 +26,7 @@ import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
-import { addTags, HashtagNotice, HashtagsField, topicTag, type Tag } from '../../components/Hashtags';
+import { addTags, HashtagNotice, HashtagsField, withTopic, type Tag } from '../../components/Hashtags';
 import { TopicPicker } from '../../components/Topics';
 import { findCountries } from '../../screens/Countries';
 import type { KeptPerson } from '../../screens/KeepUps';
@@ -505,9 +506,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         <View style={{ gap: space.lg }}>
           <Text variant="body.secondary" tone="secondary" testID="create-ready-clips">{w.tn('create.clips', clips.length, { time: clock(used) })}</Text>
           <View style={{ gap: space.sm }}>
-            <TextField label={w.t('create.caption')} hint={w.t('create.captionHint')} value={caption} onChangeText={setCaption} multiline maxLength={2000} testID="create-caption" />
+            <TextField label={w.t('create.caption')} hint={w.t('create.captionHint')} value={caption} onChangeText={setCaption} multiline maxLength={video.posting.descriptionMaxChars} counter testID="create-caption" />
             <HashtagNotice
               text={caption}
+              have={tags}
               onMove={(rest, moved) => {
                 setCaption(rest);
                 setTags((t) => addTags(t, moved));
@@ -519,8 +521,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             value={topic}
             onChange={(t) => {
               setTopic(t);
-              if (t) setTags((old) => addTags(old.filter((o) => !o.topic), [topicTag(t)]));
-              else setTags((old) => old.filter((o) => !o.topic));
+              setTags((old) => withTopic(old, t));
             }}
             testID="create-topic"
           />
