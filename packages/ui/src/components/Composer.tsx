@@ -155,7 +155,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           gap: space.xxs,
         }}
       >
-        {where === 'above' ? <Text variant={C.label} tone="secondary" numberOfLines={1} importantForAccessibility="no">{label}</Text> : null}
+        {where === 'above' ? <Text variant={C.label} tone="secondary" importantForAccessibility="no">{label}</Text> : null}
         <View style={{ maxHeight: lineHeight * C.maxLines, overflow: 'hidden' }}>
           <RNText
             aria-hidden
@@ -185,7 +185,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             maxLength={maxLength}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             scrollEnabled
-            onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
+            onScroll={(e) => setScrollY(scrollTopOf(e.nativeEvent))}
             onFocus={() => {
               setFocused(true);
               reveal.focus(box, group);
@@ -211,3 +211,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     </View>
   );
 });
+
+/** How far the box has scrolled: native gives contentOffset; a web text area's scroll event has only the element's scrollTop. */
+function scrollTopOf(e: unknown): number {
+  const n = e as { contentOffset?: { y?: number }; target?: { scrollTop?: number } } | undefined;
+  return n?.contentOffset?.y ?? n?.target?.scrollTop ?? 0;
+}
