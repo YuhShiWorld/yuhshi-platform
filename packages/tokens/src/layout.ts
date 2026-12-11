@@ -100,6 +100,16 @@ export const control = {
  * the public site draw each part only from these values (CSS variables --yh-<part>-<value> on the web). A part that
  * appears in more than one place never gets its own corners, padding or spacing; tests refuse it.
  */
+/**
+ * One timing for every prompt on screen (owner, 2026-12-11: "last at most same time like the reaction stamp. That should
+ * be the standard time for all prompts ... except otherwise based on the prompt and its relevance"): in, hold, out, about
+ * 1.4 s in all. With reduced motion a prompt shows still for `reducedMs`. Only prompts that wait for an answer (Undo, the
+ * Data Saver tip with its buttons, Tap for sound) or teach once (the first-time guides) stay longer.
+ */
+export const promptTiming = { inMs: 220, holdMs: 900, outMs: 280, reducedMs: 1200 } as const;
+/** How long a prompt is on screen, from the first frame to the last. */
+export const promptMs = promptTiming.inMs + promptTiming.holdMs + promptTiming.outMs;
+
 export const parts = {
   control,
   /** Cards and grouped panels; a titled section is one card of rows (Hybrid Premium Layout V1). */
@@ -185,7 +195,14 @@ export const parts = {
    * glass chip centred across the video, the reaction's glyph centred in a 40-point orbit ring that traces once, its
    * word beside it; the chip as wide as its word; just above the captions and name; about 1.4 s.
    */
-  reactionSeal: { ring: 40, ringWidth: 2.5, glyph: 20, traceMs: 520, inMs: 220, holdMs: 900, outMs: 280, reducedMs: 1200, fromBottom: 0.3 },
+  reactionSeal: { ring: 40, ringWidth: 2.5, glyph: 20, traceMs: 520, ...promptTiming, fromBottom: 0.3 },
+  /**
+   * On-screen prompts (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen"): one line on a small
+   * glass chip, an optional symbol before the words, just above the name and captions (or `fromBottom` of the video
+   * when everything is hidden), centred, never over faces in the middle. Timing from `promptTiming`; the full sentence
+   * goes to screen readers.
+   */
+  prompt: { ...promptTiming, glyph: 18, fromBottom: 0.22, maxWidth: 420 },
   playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
   /**
    * The controls circle (owner, 2026-12-03; every phone from 2026-12-10, never the old panel): a regular circle with
@@ -193,7 +210,20 @@ export const parts = {
    * with a small stagger; slide to a control and let go, or tap; it fades by itself after autoCloseMs untouched.
    * Lock: hold the lock disc for unlockMs to unlock, the orbit ring filling as you hold.
    */
-  controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 112, radiusMax: 150, radiusShare: 0.36, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
+  /**
+   * The volume ring (owner, 2026-12-11: "make the volume a circular ring round the middle enclosing the pause play
+   * button, starting from bottom with 0 round to bottom again with 100"; the hold and slide on Sound and the slide along
+   * the edge removed, "it does not work well"). In the controls circle, a ring `gap` points outside Play and Pause,
+   * `ring` points thick, fills clockwise from the bottom (0) all the way round to the bottom again (100), with a `knob`
+   * at the level. Touch it anywhere within `reach` points outside Play and Pause, or drag round it; it never jumps
+   * from full to silent across the bottom. Mouse and trackpad: click or drag the ring, or the wheel over it in
+   * `wheelStep`s. Keyboard and TV: + and −, M, and Up and Down while the ring has focus, in `step`s. Sound in the
+   * circle only turns sound on or off. iPhone and iPad browsers let a page turn sound only on or off, so there is no
+   * ring there.
+   */
+  volume: { step: 0.1, wheelStep: 0.05, ring: 4, gap: 8, knob: 14, reach: 34 },
+  /** The controls circle, a little tighter (owner, 2026-12-11: "The circle is a little too wide"), the volume ring inside it. */
+  controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 110, radiusMax: 132, radiusShare: 0.31, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
   /** Grouped rows in a sheet (More): rounded, hairline separators, a gap between groups; round shortcuts above. */
   group: { radius: radius.lg, gap: space.sm, shortcut: 52, shortcutGap: space.xs },
   /** Cinematic viewing: scrims keep words and controls readable over any picture. */
@@ -219,9 +249,10 @@ export const parts = {
   /**
    * One gesture setting for every swipe and drag in YuhShi (owner, 2026-12-10: "as sensitive as that of YouTube … applied
    * to all screen gestures"): a release at 0.3 points per ms, or past 20% of the item (at most 120 points), completes it;
-   * the gesture starts after 6 points; the other direction needs 1.5 times as much movement to count.
+   * the gesture starts after 6 points; the other direction needs 1.5 times as much movement to count. After keyboard use,
+   * the screen goes back to pointer use just after a tap or click lands, or 400 ms after a swipe ends, never mid-press.
    */
-  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, settleNearHalf: 0.15, slow: 0.1 },
+  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, settleNearHalf: 0.15, slow: 0.1, pointerSettleMs: 400 },
   /**
    * The on-screen keyboard (owner, 2026-12-10: "the text field should stay above the keyboard area at all times ... across
    * the entire YuhShi ecosystem ... across all devices"): the field being typed in keeps at least `gap` points clear of

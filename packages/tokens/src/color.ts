@@ -98,6 +98,13 @@ export const cinemaDark = {
   glow: 'rgba(120, 96, 232, 0.45)',
   /** A chosen control on glass (sound on, captions on, Even volume on): Spirit, see-through. */
   selected: 'rgba(81, 65, 215, 0.78)',
+  /**
+   * A light rim and a dark halo round a control drawn straight over the video with nothing behind it (the controls
+   * circle, owner 2026-12-11: "should put into consideration different video colors so it does not stay invisible"):
+   * the rim shows on dark pictures, the halo and dark glass on bright ones, both on busy ones.
+   */
+  rim: 'rgba(255, 255, 255, 0.62)',
+  halo: 'rgba(23, 25, 42, 0.55)',
 } as const;
 
 export type CinemaColors = { readonly [K in keyof typeof cinemaDark]: string };
@@ -122,6 +129,8 @@ export const cinemaLight: CinemaColors = {
   scrimBottomTint: 'rgba(246, 247, 251, 0.86)',
   glow: 'rgba(120, 96, 232, 0.3)',
   selected: 'rgba(81, 65, 215, 0.85)',
+  rim: 'rgba(255, 255, 255, 0.85)',
+  halo: 'rgba(37, 40, 58, 0.4)',
 };
 
 /** The viewing colours for a theme. */
