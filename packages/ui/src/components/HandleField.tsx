@@ -7,7 +7,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
-import { useFieldReveal } from '../keyboard';
+import { useFieldGroup, useFieldReveal } from '../keyboard';
 
 export type HandleStatus =
   | { state: 'idle' }
@@ -37,6 +37,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
   const [focused, setFocused] = useState(false);
   // The box stays above the keyboard while it is typed in (rule "keyboard").
   const reveal = useFieldReveal();
+  const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const t = typography['body.primary'];
   const problem = status.state === 'problem';
@@ -79,7 +80,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
           maxLength={USERNAME_MAX}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           ref={box}
-          onFocus={() => { setFocused(true); reveal.focus(box); }}
+          onFocus={() => { setFocused(true); reveal.focus(box, group); }}
           onBlur={() => { setFocused(false); reveal.blur(box); }}
           {...({ dir: 'ltr' } as object)}
           style={{ flex: 1, minWidth: 0, paddingVertical: space.sm, color: colors.text.primary, fontFamily: fontFamilyFor(t.fontWeight), fontSize: t.fontSize, writingDirection: 'ltr', textAlign: 'left', ...({ outlineStyle: 'none' } as object) }}

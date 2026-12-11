@@ -6,9 +6,9 @@
  */
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { space } from '@yuhshi/tokens';
+import { parts, space } from '@yuhshi/tokens';
 import { countriesAlphabetical } from '@yuhshi/geo';
-import { Flag, Row, Text, TextField } from '@yuhshi/ui';
+import { Flag, KeyboardGroup, Row, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Padded, Section } from '../components/Chrome';
 import { requestWatch } from '../viewer-bus';
@@ -31,6 +31,8 @@ export function Countries({ nav }: { nav: Navigate }) {
   const found = useMemo(() => findCountries(all, query), [all, query]);
   return (
     <Page testID="countries">
+      {/* The search and its countries are one group: the list shows under it above the keyboard (rule "keyboard"). */}
+      <KeyboardGroup style={{ gap: parts.page.sectionGap }}>
       <Padded>
         <View style={{ paddingTop: space.md, gap: space.xs }}>
           <TextField label={w.t('countries.search')} value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" accessibilityHint={w.tn('countries.count', found.length)} testID="countries-query" />
@@ -58,6 +60,7 @@ export function Countries({ nav }: { nav: Navigate }) {
           </Padded>
         )}
       </Section>
+      </KeyboardGroup>
     </Page>
   );
 }

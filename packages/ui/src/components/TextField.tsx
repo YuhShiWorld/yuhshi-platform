@@ -6,7 +6,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
-import { useFieldReveal } from '../keyboard';
+import { useFieldGroup, useFieldReveal } from '../keyboard';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
   /** Visible label, always shown (placeholders are not labels). */
@@ -21,6 +21,7 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
   const [focused, setFocused] = useState(false);
   // The field stays above the keyboard while it is typed in (rule "keyboard").
   const reveal = useFieldReveal();
+  const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const t = typography['body.primary'];
   const borderColor = error ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
@@ -36,7 +37,7 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...rest }: Text
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         placeholderTextColor={colors.text.muted}
         ref={box}
-        onFocus={(e) => { setFocused(true); reveal.focus(box); onFocus?.(e); }}
+        onFocus={(e) => { setFocused(true); reveal.focus(box, group); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); reveal.blur(box); onBlur?.(e); }}
         style={{
           minHeight: control.height,

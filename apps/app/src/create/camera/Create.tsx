@@ -17,7 +17,7 @@ import { countriesAlphabetical } from '@yuhshi/geo';
 import { create } from '@yuhshi/registers';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { brand, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, Icon, KeyboardGroup, OnVideo, RailButton, Row, Text, TextField, useCinema, useSpacing, useTheme, type IconName, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
@@ -1361,6 +1361,8 @@ function CountrySheet({ open, onClose }: { open: boolean; onClose: () => void })
     <AppSheet open={open} title={w.t('create.yuhshi.choose')} onClose={onClose} testID="create-country">
       <View style={{ gap: space.md }}>
         <Text variant="body.secondary" tone="secondary">{w.t('create.yuhshi.equal')}</Text>
+        {/* The search and its countries are one group: they show under it above the keyboard (rule "keyboard"). */}
+        <KeyboardGroup style={{ gap: space.md }}>
         <TextField label={w.t('countries.search')} value={query} onChangeText={setQuery} testID="create-country-find" />
         <View>
           {found.map((c) => (
@@ -1376,6 +1378,7 @@ function CountrySheet({ open, onClose }: { open: boolean; onClose: () => void })
             />
           ))}
         </View>
+        </KeyboardGroup>
       </View>
     </AppSheet>
   );
