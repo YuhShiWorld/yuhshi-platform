@@ -416,3 +416,4 @@ describe('rule "keyboard" across the ecosystem', () => {
     for (const css of ['apps/console/app/globals.css', 'apps/site/app/[lang]/globals.css']) expect(read(css), css).toMatch(/input, select, textarea \{ scroll-margin-block: var\(--yh-keyboard-gap\); \}/);
   });
 });
+

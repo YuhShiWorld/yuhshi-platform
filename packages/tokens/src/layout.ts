@@ -251,7 +251,7 @@ export const parts = {
    * the gesture starts after 6 points; the other direction needs 1.5 times as much movement to count. After keyboard use,
    * the screen goes back to pointer use just after a tap or click lands, or 400 ms after a swipe ends, never mid-press.
    */
-  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, settleNearHalf: 0.15, slow: 0.1, pointerSettleMs: 400 },
+  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, pointerSettleMs: 400 },
   /**
    * The on-screen keyboard (owner, 2026-12-10: "the text field should stay above the keyboard area at all times ... across
    * the entire YuhShi ecosystem ... across all devices"): the field being typed in keeps at least `gap` points clear of
@@ -288,7 +288,18 @@ export const parts = {
    * Pull-up sheets (owner, 2026-12-03): extras such as attachments, cards, emoji, platform lists and video actions
    * sit one tap away in a sheet, so the main action (Send, Post, Save) always stays in view. One part for every
    * sheet in the app, console and site.
+   *
+   * One standard height, YouTube's (owner, 2026-12-11: "Use the same height used by YouTube and make it the standard
+   * across the entire YuhShi ecosystem and none goes above that height"). No sheet or pop-up panel reaches above one
+   * line on the screen, the line where YouTube's own panels stop:
+   * - upright phones and tablets: under a full-width 16:9 video below the top safe area (`frame`), the way YouTube
+   *   opens comments and the description under its player (about 68–71% of a phone screen, 55–59% of a tablet);
+   * - sideways screens and computers: the panel is as tall as YouTube's player beside it, two thirds of the screen
+   *   (`wideShare`); video panels on wide screens sit beside the video at the end side instead, as YouTube's do.
+   * With the keyboard open the sheet ends where the keyboard starts and keeps the same top line, so it gets shorter
+   * and its content scrolls; it never climbs above the line, but keeps at least `minHeight` points (or the whole room
+   * when there is less) so the field being typed in and its suggestions stay in view (rule "keyboard").
    */
   // maxWidth: on wide screens a bottom sheet keeps a reading width, centred, instead of stretching across a desktop.
-  sheet: { radius: 28, handleWidth: 40, handleHeight: 5, maxHeight: 0.86, fullScreenFontScale: 1.5, gap: space.md, maxWidth: 640 },
+  sheet: { radius: 28, handleWidth: 40, handleHeight: 5, frame: 9 / 16, wideShare: 2 / 3, minHeight: 240, gap: space.md, maxWidth: 640 },
 } as const;
