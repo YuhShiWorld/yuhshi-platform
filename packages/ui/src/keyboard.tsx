@@ -244,11 +244,11 @@ export interface FieldReveal {
 }
 
 // Outside any KeyboardScroll the browser brings the field into view itself (the page's own scrolling); a field with
-// suggestions goes to the top, so they show under it.
+// suggestions takes its group to the top (its label with it), so they show under it.
 const pageReveal: FieldReveal = {
   focus: (field, group) => {
     if (Platform.OS !== 'web' || typeof requestAnimationFrame === 'undefined') return;
-    requestAnimationFrame(() => (field.current as { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null)?.scrollIntoView?.({ block: group?.current ? 'start' : 'nearest' }));
+    requestAnimationFrame(() => ((group?.current ?? field.current) as { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null)?.scrollIntoView?.({ block: group?.current ? 'start' : 'nearest' }));
   },
   blur: () => undefined,
 };
@@ -318,8 +318,10 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
     const soon = expectedKeyboardTop();
     const bottom = Math.min(area.y + area.height, v.bottom, soon ?? Infinity);
     // With suggestions, the field and they together (taller than the room: the field at the top, they fill the rest).
+    // The group's top, not the box's: the field's label stays in view above it (owner's screenshot, 2026-12-11).
+    const start = group ? Math.min(box.y, group.y) : box.y;
     const end = group ? Math.max(box.y + box.height, group.y + group.height) : box.y + box.height;
-    const d = revealDelta({ fieldTop: box.y, fieldBottom: end, viewTop: Math.max(area.y, v.top), viewBottom: bottom });
+    const d = revealDelta({ fieldTop: start, fieldBottom: end, viewTop: Math.max(area.y, v.top), viewBottom: bottom });
     // No animation of its own: it moves with the keyboard, not after it.
     if (d) scroll.current?.scrollTo({ y: Math.max(0, offset() + d), animated: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
