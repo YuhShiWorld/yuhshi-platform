@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { useKeyboardTop } from '@yuhshi/ui';
 
@@ -50,4 +50,37 @@ export function useKeyboardOpen(): boolean {
     };
   }, []);
   return top !== null || web;
+}
+
+/*
+ * Rule 24 (owner, 2026-12-11: "the bottom bar should not be shown here as it should be replaced by the bar above it.
+ * This should be applicable in both case where the keyboard is popped up or collapsed"): while a docked writing bar is
+ * on screen (comments, YuhShi turns), it takes the bottom bar's place, keyboard up or down. Each writing bar says it is
+ * there with useWritingBar(); the shell reads useWritingBarShown().
+ */
+let bars = 0;
+const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+const shown = () => bars > 0;
+
+/** Call in a docked writing bar: while it is mounted, the app's bottom bar stays away. */
+export function useWritingBar(on = true): void {
+  useEffect(() => {
+    if (!on) return;
+    bars += 1;
+    tell();
+    return () => {
+      bars -= 1;
+      tell();
+    };
+  }, [on]);
+}
+
+/** Whether a docked writing bar is on screen, so the bottom bar gives it its place. */
+export function useWritingBarShown(): boolean {
+  return useSyncExternalStore(subscribe, shown, shown);
 }
