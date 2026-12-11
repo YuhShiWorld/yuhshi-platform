@@ -249,8 +249,8 @@ export class FramePainter {
 
   /**
    * The caption lines at `time` seconds of the original, in the same clean look as the player (owner, 2026-12-11):
-   * Figtree semibold in white, each row on its own soft black backing, key words in soft yellow, the second language
-   * softer and smaller underneath. Always above the platform's own buttons and the mark's bottom places. The mark's
+   * Figtree semibold in pure white edged by a soft black shadow, key words in YuhShi Living Teal, about 16 points on a
+   * phone's screen (4.2% of the short side). Always above the platform's own buttons and the mark's bottom places. The mark's
    * places are all at the left or right edge (locked), so captions that would reach a middle place keep to the column
    * between the places.
    */
