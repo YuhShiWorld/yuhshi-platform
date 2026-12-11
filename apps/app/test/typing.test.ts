@@ -1,7 +1,7 @@
 /** Rule 24 (owner, 2026-12-11): the app's bottom bar steps aside while the keyboard is up. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { SETTLE_MS, typingOnTouch, useKeyboardOpen } from '../src/typing';
+import { SETTLE_MS, typingOnTouch, useKeyboardOpen, useWritingBar, useWritingBarShown } from '../src/typing';
 
 const touch = (coarse: boolean) => {
   window.matchMedia = ((q: string) => ({ matches: coarse && q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
@@ -47,5 +47,32 @@ describe('the bottom bar while typing', () => {
     act(() => void vi.advanceTimersByTime(SETTLE_MS + 1));
     expect(result.current).toBe(false);
     vi.useRealTimers();
+  });
+});
+
+describe('the bottom bar while a writing bar is on screen', () => {
+  // Owner, 2026-12-11: "the bottom bar should not be shown here as it should be replaced by the bar above it. This
+  // should be applicable in both case where the keyboard is popped up or collapsed."
+  it('stays away while any writing bar is open, keyboard up or down, and comes back when the last one closes', () => {
+    touch(false);
+    const shown = renderHook(() => useWritingBarShown());
+    expect(shown.result.current).toBe(false);
+    const comments = renderHook(() => useWritingBar());
+    expect(shown.result.current).toBe(true);
+    const turns = renderHook(() => useWritingBar());
+    comments.unmount();
+    expect(shown.result.current).toBe(true);
+    turns.unmount();
+    expect(shown.result.current).toBe(false);
+  });
+
+  it('can be switched off by a bar that is not docked', () => {
+    const shown = renderHook(() => useWritingBarShown());
+    const bar = renderHook(({ on }) => useWritingBar(on), { initialProps: { on: false } });
+    expect(shown.result.current).toBe(false);
+    bar.rerender({ on: true });
+    expect(shown.result.current).toBe(true);
+    bar.unmount();
+    expect(shown.result.current).toBe(false);
   });
 });
