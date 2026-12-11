@@ -1659,7 +1659,8 @@ def run():
                     problems += page.evaluate("""() => {
                       const out = [];
                       const who = document.querySelector('[data-testid="now-who"]');
-                      const words = who && [...who.querySelectorAll('*')].find((n) => !n.children.length && n.textContent.trim());
+                      // The name's own words (the country after it is the softer white of the same pill).
+                      const words = who && [...who.querySelectorAll('*')].find((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()));
                       if (!words) out.push('pass-through: no name pill');
                       else if (getComputedStyle(words).color !== 'rgb(255, 255, 255)') out.push('pass-through: name pill not white on the picture (' + getComputedStyle(words).color + ')');
                       for (const id of ['now-end', 'now-tools']) if (!document.querySelector('[data-testid="' + id + '"]')) out.push('pass-through: no ' + id);
