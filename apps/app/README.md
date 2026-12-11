@@ -32,7 +32,7 @@ Two moods, one language. Clean mode (Home, Keep ups, Profile, Settings): titled 
 
 ## Safety risk assessment (S1): one search rule (owner, 2026-12-11)
 
-Rule "search" (CLAUDE.md rule 26): every search field (drop-down searches of languages and places, Search, Countries, Create's country sheet and the staff console's country and partner filters) finds things with `findMatches` in `@yuhshi/registers/find`: names that start with what was typed first, then, from two letters, other words of the name, other names (English or native) and an exact code. Never letters from the middle of a word.
+Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of languages and places, Search, Countries, Create's country sheet and the staff console's country and partner filters) finds things with `findMatches` in `@yuhshi/registers/find`: names that start with what was typed first, then, from two letters, other words of the name, other names (English or native) and an exact code. Never letters from the middle of a word.
 
 | Risk | Who could be hurt | What stops it |
 | --- | --- | --- |
