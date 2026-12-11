@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -489,6 +489,8 @@ const brandTeal = gradients.signature.stops[gradients.signature.stops.length - 1
 
 /** Hold and double-tap timings; swipe distances and speeds come from the one gesture setting (`parts.gesture`). */
 const HOLD_MS = 450;
+/** A gesture surface on the web: no long-press menu, callout or text selection, and the page never scrolls under it. */
+const holdSurface = { touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' };
 const DOUBLE_MS = 260;
 
 /**
@@ -619,10 +621,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     buzz(8);
     announcePlayback(w.t(pausing ? 'video.announce.paused' : 'video.announce.playing'));
   };
-  // The volume (owner, 2026-12-11): the symbol and the percent at the top while it changes, read out once it settles.
-  // `turning` keeps the pill up and quiet while the volume ring is still being turned.
-  const volumePill = (level: number, turning = false) =>
-    showPill(fixedVolume ? { icon: level === 0 ? 'sound-off' : 'sound' } : { icon: level === 0 ? 'sound-off' : 'sound', text: `${Math.round(level * 100)}%` }, turning ? null : promptMs);
+  // The volume from + and − (owner, 2026-12-11): the symbol and the percent at the top, read out once it settles. The
+  // ring in the controls circle shows its level in its own middle instead.
+  const volumePill = (level: number) =>
+    showPill(fixedVolume ? { icon: level === 0 ? 'sound-off' : 'sound' } : { icon: level === 0 ? 'sound-off' : 'sound', text: `${Math.round(level * 100)}%` });
   const setVolume = (v: number) => {
     if (!handle) return;
     const level = applyVolume(handle.player, v);
@@ -657,6 +659,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
+        // A hold keeps the surface (owner, 2026-12-11: "left and right press hold ... is not working"): a phone's own
+        // long press (its menu, text selection) must not take the touch away halfway through fast-forward or rewind.
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (e) => {
           const s = g.current;
           s.x0 = e.nativeEvent.locationX;
@@ -749,6 +754,18 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     [handle, size, rtl, at, playing.playing, blocked, w],
   );
 
+  // Phone browsers open their own long-press menu at about the time a hold starts and end the touch with it; the
+  // surface turns that menu off, so holding right fast-forwards and holding left rewinds until the finger lets go.
+  const surfaceRef = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = surfaceRef.current as unknown as HTMLElement | null;
+    if (!el?.addEventListener) return;
+    const off = (e: Event) => e.preventDefault();
+    el.addEventListener('contextmenu', off);
+    return () => el.removeEventListener('contextmenu', off);
+  }, []);
+
   // Keyboards (web): Space pauses or plays; Down and Up move to the next or previous glint, Right and Left between
   // YuhBits (mirrored in Arabic), + and − change the volume, M turns the sound off or on, H hides or shows.
   useEffect(() => {
@@ -835,7 +852,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} onBlocked={() => setBlocked(true)} onSound={() => setBlocked(false)} onHandle={setHandle} />
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} /> : null}
-      <View style={fill} {...responder.panHandlers} accessible={false} testID="video-surface" />
+      <View ref={surfaceRef} style={[fill, Platform.OS === 'web' ? (holdSurface as object) : null]} {...responder.panHandlers} accessible={false} testID="video-surface" />
 
       <OnVideo>
       {covered ? null : chrome ? (
@@ -965,16 +982,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           aimRef={aimRef}
           firstTime={!prefs.circleHintSeen}
           onHintSeen={() => setPrefs({ circleHintSeen: true })}
-          onLevel={(l) => volumePill(l, true)}
           onAct={(what, rate) => {
             buzz(8);
             if (what === 'back10' || what === 'fwd10') announcePlayback(w.t(what === 'back10' ? 'video.controls.back10Long' : 'video.controls.fwd10Long'));
             else if (what === 'play' || what === 'pause') announcePlayback(w.t(what === 'pause' ? 'video.announce.paused' : 'video.announce.playing'));
             else if (what === 'speed') announcePlayback(w.t('video.announce.speed', { n: String(rate ?? 1) }));
-            else if (what === 'volume') {
-              volumePill((rate ?? 0) / 100);
-              volumeSaid((rate ?? 0) / 100);
-            }
+            // The ring shows its own level in the middle while it turns; screen readers hear it once it settles.
+            else if (what === 'volume') volumeSaid((rate ?? 0) / 100);
             else announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
           }}
         />

@@ -219,9 +219,11 @@ export const parts = {
    * from full to silent across the bottom. Mouse and trackpad: click or drag the ring, or the wheel over it in
    * `wheelStep`s. Keyboard and TV: + and −, M, and Up and Down while the ring has focus, in `step`s. Sound in the
    * circle only turns sound on or off. iPhone and iPad browsers let a page turn sound only on or off, so there is no
-   * ring there.
+   * ring there. So it reads as volume (owner, 2026-12-11: "make the volume level be noticed and recognised"): a
+   * `mark` point speaker sits under the ring where 0 and 100 meet, and while the ring turns Play and Pause shows the
+   * speaker (`readoutIcon`) and the level as a number, for the one prompt timing after it settles.
    */
-  volume: { step: 0.1, wheelStep: 0.05, ring: 4, gap: 8, knob: 14, reach: 34 },
+  volume: { step: 0.1, wheelStep: 0.05, ring: 4, gap: 8, knob: 14, reach: 34, mark: 14, readoutIcon: 16 },
   /** The controls circle, a little tighter (owner, 2026-12-11: "The circle is a little too wide"), the volume ring inside it. */
   controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 110, radiusMax: 132, radiusShare: 0.31, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
   /** Grouped rows in a sheet (More): rounded, hairline separators, a gap between groups; round shortcuts above. */
