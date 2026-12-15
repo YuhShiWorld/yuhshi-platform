@@ -516,6 +516,7 @@ export const ar: Pack = {
   'feedback.choose': "اختر واحدًا على الأقل.",
   'languages.title': "اللغات التي تتحدثها",
   'languages.hint': 'للغة المشتركة. لا تظهر إلا لمن يشاركك YuhShi؛ حتى 5.',
+  'languages.add': "أضف لغة",
   'languages.save': "حفظ اللغات",
   'languages.saved': "حُفظ.",
   'languages.needed': "اختر اللغات التي تتحدثها أولًا.",

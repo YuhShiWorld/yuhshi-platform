@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
-import { countryPack, exchanges } from '@yuhshi/registers';
+import { countryPack, exchanges, languageCodes } from '@yuhshi/registers';
 import { topicName } from '@yuhshi/registers/topics';
 import { requireSession, requireUser } from '../auth';
 import { requireConfirmed } from '../sign-in';
@@ -697,7 +697,8 @@ export function exchangesModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const list = req.body?.languages;
-      if (!Array.isArray(list) || !list.every((l) => typeof l === 'string' && /^[a-z]{2,3}$/.test(l))) return fail(reply, 'invalid', 'Choose languages from the list.', { field: 'languages' });
+      // Any of the 122 languages of the shared CruxOmni list (owner, 2026-12-10).
+      if (!Array.isArray(list) || !list.every((l) => typeof l === 'string' && (languageCodes as readonly string[]).includes(l))) return fail(reply, 'invalid', 'Choose languages from the list.', { field: 'languages' });
       const languages = [...new Set(list as string[])];
       if (languages.length > exchanges.languages.max) return fail(reply, 'invalid', `Choose up to ${exchanges.languages.max} languages.`, { field: 'languages' });
       await ctx.db.query('UPDATE users SET languages = $2 WHERE id = $1', [userId, languages]);
