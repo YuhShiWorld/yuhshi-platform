@@ -634,3 +634,11 @@ describe('gift Send (owner, 2026-12-10)', () => {
     expect(strip(sendWords(w, 'Stargleam', null).label)).toBe('Send Stargleam');
   });
 });
+
+describe('languages you speak (owner, 2026-12-10: all 122)', () => {
+  it('offers every one of the 122 languages, not a short list', async () => {
+    const { LANGUAGE_CODES } = await import('../src/screens/Yuhshi');
+    expect(LANGUAGE_CODES).toHaveLength(121); // Norwegian "no" is served by Bokmål
+    expect(LANGUAGE_CODES).toEqual(expect.arrayContaining(['tvl', 'zh-Hans', 'zh-Hant', 'yo', 'sw']));
+  });
+});

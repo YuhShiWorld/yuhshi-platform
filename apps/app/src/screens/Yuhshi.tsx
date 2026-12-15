@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
-import { countryPack, exchanges, type ExchangeLength } from '@yuhshi/registers';
+import { countryPack, exchanges, languages, type ExchangeLength } from '@yuhshi/registers';
+import { languageLabel, languageOptions } from '../lists';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField, useInputKind } from '@yuhshi/ui';
 import { EmojiPicker } from '../components/EmojiPicker';
@@ -723,42 +724,53 @@ function FeedbackBox({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 }
 
 /** Common languages people choose from for Shared language, named in the person's own language. */
-export const LANGUAGE_CODES = ['af', 'am', 'ar', 'bn', 'de', 'en', 'es', 'fa', 'fil', 'fr', 'ha', 'hi', 'id', 'ig', 'it', 'ja', 'ko', 'mr', 'ms', 'nl', 'pl', 'pt', 'ru', 'so', 'sw', 'ta', 'te', 'th', 'tr', 'ur', 'vi', 'xh', 'yo', 'zh', 'zu'];
+/**
+ * The languages people choose from: all 122 of the shared CruxOmni list (121 codes; Norwegian is served by Bokmål), never
+ * a short list of our own (owner, 2026-12-10: "All 122 languages … should be listed where applicable").
+ */
+export const LANGUAGE_CODES: readonly string[] = languages.map((l) => l.code);
 
 function LanguagesPicker() {
   const { w, session, snap } = useApp();
   const [chosen, setChosen] = useState<string[]>(snap.me?.languages ?? []);
   const [note, setNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
-  const names = (() => {
-    try {
-      return new Intl.DisplayNames([w.lang], { type: 'language' });
-    } catch {
-      return null;
-    }
-  })();
-  const list = LANGUAGE_CODES.map((c) => ({ code: c, name: names?.of(c) ?? c })).sort((a, b) => a.name.localeCompare(b.name, w.lang));
   const max = exchanges.languages.max;
+  // The ones chosen, each with its tick to take it off; then one drop-down with search to add another (rule 20).
+  const more = languageOptions(w.lang, chosen);
   return (
     <View style={{ gap: space.sm }} testID="languages">
       <Text variant="label.control">{w.t('languages.title')}</Text>
       <Text variant="meta.footnote" tone="secondary">{w.t('languages.hint')}</Text>
       {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'translate'} message={note.text} /> : null}
       <View>
-        {list.map((l) => (
+        {chosen.map((code) => (
           <Check
-            key={l.code}
+            key={code}
             flush
-            label={l.name}
-            checked={chosen.includes(l.code)}
-            onChange={(on) => {
-              if (on && chosen.length >= max) return setNote({ tone: 'warning', text: w.t('languages.tooMany') });
+            label={languageLabel(code, w.lang)}
+            checked
+            onChange={() => {
               setNote(null);
-              setChosen(on ? [...chosen, l.code] : chosen.filter((c) => c !== l.code));
+              setChosen(chosen.filter((c) => c !== code));
             }}
-            testID={`language-${l.code}`}
+            testID={`language-${code}`}
           />
         ))}
       </View>
+      <Choice
+        label={w.t('languages.add')}
+        value=""
+        options={more}
+        layout="menu"
+        flush
+        search={{ label: w.t('language.search'), empty: (query) => w.t('language.noResults', { query }) }}
+        onChange={(code) => {
+          if (chosen.length >= max) return setNote({ tone: 'warning', text: w.t('languages.tooMany') });
+          setNote(null);
+          setChosen([...chosen, code]);
+        }}
+        testID="languages-add"
+      />
       <Button
         size="sm"
         variant="secondary"

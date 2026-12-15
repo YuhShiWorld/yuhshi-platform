@@ -119,7 +119,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
 
   const base = (l: string) => l.split('-')[0]!;
   const mine = (snap.me?.languages ?? []).filter((l) => base(l) !== base(lang));
-  // The person's own languages first, the one already chosen always, the full list on request.
+  // The person's own languages first, the one already chosen always, all 122 on request.
   const choices = [...new Set([...(lang2 ? [lang2] : []), ...mine, ...(allLanguages ? LANGUAGE_CODES : [])])].filter((l) => base(l) !== base(lang));
 
   const add = () => {
