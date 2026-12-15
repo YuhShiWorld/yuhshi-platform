@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { wordStrength, type Levels, type WordKind } from '@yuhshi/registers/engagement';
-import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { video, type Captions } from '@yuhshi/registers/video';
 import { iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
@@ -141,16 +141,14 @@ function Caption({ children, testID }: { children: ReactNode; testID?: string })
  * column says its name aloud.
  */
 function IconCaption({ icon, color, children, testID }: { icon: IconName; color: string; children: ReactNode; testID: string }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.xxs }} testID={testID}>
-      <Icon name={icon} size={CAPTION_ICON} color={color} />
+      <Icon name={icon} size={Math.round(iconSize.xs * fontScale)} color={color} />
       {children}
     </View>
   );
 }
-
-/** The caption icons sit at the caption's own size, so they grow with the text. */
-const CAPTION_ICON = 16;
 
 /** A labelled line in About this video: the label over its value, the value never cut. */
 function Fact({ label, value, leading, testID }: { label: string; value: string; leading?: ReactNode; testID: string }) {

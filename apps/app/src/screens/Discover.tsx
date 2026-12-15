@@ -1892,7 +1892,8 @@ function MineLevels({ v }: { v: Mine }) {
   const from = (n: number | null | undefined) => (n ? w.number(n, { notation: 'compact', maximumFractionDigits: 1 }) : w.t('details.underFive'));
   // Each level wears its YuhShi icon in its system's colour (owner, 2026-12-11: YuhViews' eye and YuhDate's tag "use for
   // YuhViews and YuhDate"), so the creator can tell the words apart at a glance. The icons are decorative.
-  const mark = (icon: IconName, role: 'pulse' | 'human' | 'horizon' | 'orbit') => <Icon name={icon} size={16} color={engagementTint(colors, role).text} />;
+  const { fontScale } = useWindowDimensions();
+  const mark = (icon: IconName, role: 'pulse' | 'human' | 'horizon' | 'orbit') => <Icon name={icon} size={Math.round(iconSize.xs * fontScale)} color={engagementTint(colors, role).text} />;
   const icons = { YuhLike: 'rail-react', YuhComment: 'rail-comments', YuhDate: 'yuh-date' } as const;
   const word = (kind: 'YuhLike' | 'YuhComment' | 'YuhDate', role: 'pulse' | 'human' | 'horizon', id: string | null) =>
     id ? (
