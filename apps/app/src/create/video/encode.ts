@@ -8,7 +8,7 @@ import { measurePixels, type Measure } from './enhance';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
 export { FramePainter, outputSize, HdrToSdr };
-import { playLength, startVideoEdit, type VideoEdit } from './timeline';
+import { croppedSize, mixSound, playLength, startVideoEdit, type VideoEdit } from './timeline';
 
 /**
  * Makes the finished video in the browser (L27, W6.4): reads the original with mp4box.js, decodes each kept part with
@@ -233,6 +233,21 @@ export function exportGains(sound: Float32Array[] | null, closing: Float32Array,
   return { video: 10 ** (plan.videoGainDb / 20), closing: 10 ** (plan.closingGainDb / 20) };
 }
 
+/**
+ * An added sound (library track, a file from the phone or a recorded voice) decoded at the video's sample rate, cut
+ * to `maxSeconds`. Null when it can't be read.
+ */
+export async function decodeSound(blob: Blob, sampleRate: number, maxSeconds = create.editor.video.maxSeconds): Promise<Float32Array[] | null> {
+  try {
+    const ctx = new OfflineAudioContext(2, 1, sampleRate);
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const n = Math.min(buf.length, Math.round(maxSeconds * sampleRate));
+    return Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, ch) => buf.getChannelData(ch).slice(0, n));
+  } catch {
+    return null;
+  }
+}
+
 /** The closing card's sound, decoded at the video's sample rate (mono), or null when it can't be loaded. */
 async function closingSound(sampleRate: number): Promise<Float32Array | null> {
   try {
@@ -253,18 +268,24 @@ async function closingSound(sampleRate: number): Promise<Float32Array | null> {
 export async function renderVideo(
   src: Read,
   e: VideoEdit,
-  opts: { lite: boolean; mark?: (MarkDraw & { address?: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null; kbps?: number; signal?: AbortSignal },
+  opts: { lite: boolean; added?: Blob | null; mark?: (MarkDraw & { address?: boolean }) | null; onProgress?: Progress; out?: { width: number; height: number }; layout?: Layout; captions?: BurnCaptions | null; kbps?: number; signal?: AbortSignal },
 ): Promise<{ blob: Blob; seconds: number } | Problem> {
   const { info, video } = src;
   // Stopped by the person (a second tap on Save, owner 2026-12-11): the work ends at the next frame and nothing is made.
   const stopped = () => opts.signal?.aborted === true;
-  const size = opts.out ?? outputSize(info.width, info.height, OUT.shortSidePx);
+  // A crop makes the result the kept part's shape; Share Out's own shapes (`out`, `layout`) never crop again.
+  const crop = !opts.out && !opts.layout ? e.crop : null;
+  const kept = croppedSize(info.width, info.height, crop);
+  const size = opts.out ?? outputSize(kept.width, kept.height, OUT.shortSidePx);
   const kbps = opts.kbps ?? (opts.lite ? OUT.videoKbpsLite : OUT.videoKbps);
   const venc = await videoEncoderConfig(size.width, size.height, kbps * 1000);
   if (!venc) return 'unsupported';
   const tail = opts.mark ? create.mark.endCard.seconds : 0;
   const sr = src.audio?.sampleRate ?? 48000;
-  let sound = e.sound && src.audio ? editedSound(src.audio, e, tail) : null;
+  // The video's own sound (muted, or at its volume) and the added sound mixed in, over the video and its end card.
+  const own = e.sound && src.audio && e.volume > 0 ? editedSound(src.audio, e, tail) : null;
+  const extra = e.added && opts.added && e.added.volume > 0 ? await decodeSound(opts.added, sr) : null;
+  let sound = own && !extra && e.volume === 1 ? own : mixSound(own, e.volume, extra, e.added?.volume ?? 0, Math.round((playLength(e) + tail) * sr), e.added?.kind === 'library');
   // The closing card's sound (YuhShi's sonic stamp, and the spoken name once it is recorded) plays over it, also
   // when the video itself has no sound.
   if (opts.mark) {
@@ -292,7 +313,7 @@ export async function renderVideo(
   let failed = false;
   const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: () => (failed = true) });
   encoder.configure(venc.config);
-  const painter = new FramePainter(size.width, size.height, opts.layout);
+  const painter = new FramePainter(size.width, size.height, opts.layout, crop);
   if (opts.captions) painter.burnCaptions(opts.captions);
   // The logo, the flags (both people's, on a YuhShi only) and the
   // saver's own profile picture for the Creator Label.

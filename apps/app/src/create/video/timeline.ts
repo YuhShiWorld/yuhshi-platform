@@ -17,6 +17,27 @@ export interface Part {
   end: number;
 }
 
+export type CropShape = (typeof V.crop.shapes)[number];
+/** The kept part of the upright picture, as shares of its width and height (0 to 1). */
+export interface Crop {
+  shape: CropShape;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export type SoundSource = (typeof V.addedSound.sources)[number];
+/** One added sound (library, a file from the phone, or a recorded voice). Its bytes are kept by the editor, not here. */
+export interface AddedSound {
+  kind: SoundSource;
+  /** A library track's id, or the editor's own id for a file or a recording. */
+  id: string;
+  /** What the person sees: a track's id (named by the words), a file's name, or nothing for a voice. */
+  name: string;
+  seconds: number;
+  volume: number;
+}
+
 export interface VideoEdit {
   parts: Part[];
   speed: Speed;
@@ -24,7 +45,13 @@ export interface VideoEdit {
   filter: FilterId;
   strength: number;
   texts: TextItem[];
+  /** False when muted (Mute, one tap). */
   sound: boolean;
+  /** The video's own sound, 0 to 2 (100% is 1). */
+  volume: number;
+  /** Null for the whole picture. */
+  crop: Crop | null;
+  added: AddedSound | null;
   /** What Enhance added to the light, when the person turned it on; null when off (never on by itself). */
   enhance: Partial<Light> | null;
 }
@@ -34,7 +61,7 @@ const newPart = (start: number, end: number): Part => ({ id: `p${nextPart++}`, s
 const round = (s: number) => Math.round(s * 1000) / 1000;
 
 export function startVideoEdit(seconds: number): VideoEdit {
-  return { parts: [newPart(0, round(Math.min(seconds, Number.MAX_SAFE_INTEGER)))], speed: 1, light: { ...NO_LIGHT }, filter: 'original', strength: 1, texts: [], sound: true, enhance: null };
+  return { parts: [newPart(0, round(Math.min(seconds, Number.MAX_SAFE_INTEGER)))], speed: 1, light: { ...NO_LIGHT }, filter: 'original', strength: 1, texts: [], sound: true, volume: 1, crop: null, added: null, enhance: null };
 }
 
 /** How long the edited video plays, in seconds. */
@@ -107,7 +134,7 @@ export function outputTime(e: VideoEdit, index: number, t: number): number | nul
 /** Whether the edit changes anything, so an untouched video can be sent as chosen. */
 export function isUntouched(e: VideoEdit, seconds: number): boolean {
   const p = e.parts[0];
-  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && !e.enhance && Object.values(e.light).every((v) => v === 0);
+  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && Object.values(e.light).every((v) => v === 0);
 }
 
 export interface VideoHistory {
@@ -126,4 +153,170 @@ export function undoVideo(h: VideoHistory): VideoHistory {
 export function redoVideo(h: VideoHistory): VideoHistory {
   const next = h.future[0];
   return next ? { past: [...h.past, h.now], now: next, future: h.future.slice(1) } : h;
+}
+
+/* Trim ---------------------------------------------------------------------------------------------------------- */
+
+/** Moves a part's start or end to `to` seconds of the original, on the trim step, within the rules of trimPart. */
+export function trimTo(e: VideoEdit, id: string, side: 'start' | 'end', to: number, seconds: number): VideoEdit {
+  const p = e.parts.find((q) => q.id === id);
+  if (!p) return e;
+  const step = V.trim.stepSeconds;
+  const at = Math.round(to / step) * step;
+  return trimPart(e, id, side, at - p[side], seconds);
+}
+
+/** A time to tenths of a second: 0:03.4, 1:02.0. */
+export function preciseClock(s: number): string {
+  const t = Math.max(0, Math.round(s * 10) / 10);
+  const m = Math.floor(t / 60);
+  const rest = t - m * 60;
+  return `${m}:${rest.toFixed(1).padStart(4, '0')}`;
+}
+
+/* Crop ---------------------------------------------------------------------------------------------------------- */
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const r4 = (v: number) => Math.round(v * 10000) / 10000;
+
+/** Width over height of a shape, or null for Free. */
+export function shapeRatio(shape: CropShape): number | null {
+  if (shape === 'free') return null;
+  const [w, h] = shape.split(':').map(Number) as [number, number];
+  return w / h;
+}
+
+/** The largest centred crop of a shape on a picture of W×H (Free: the whole picture). */
+export function cropFor(shape: CropShape, W: number, H: number): Crop {
+  const r = shapeRatio(shape);
+  if (!r) return { shape, x: 0, y: 0, w: 1, h: 1 };
+  let w = 1;
+  let h = (W / r) / H;
+  if (h > 1) {
+    h = 1;
+    w = (H * r) / W;
+  }
+  return { shape, x: r4((1 - w) / 2), y: r4((1 - h) / 2), w: r4(w), h: r4(h) };
+}
+
+/** Keeps a crop inside the picture and at least the smallest share. */
+function inside(c: Crop): Crop {
+  const w = clamp(c.w, V.crop.minShare, 1);
+  const h = clamp(c.h, V.crop.minShare, 1);
+  return { ...c, w: r4(w), h: r4(h), x: r4(clamp(c.x, 0, 1 - w)), y: r4(clamp(c.y, 0, 1 - h)) };
+}
+
+/** Moves a crop by shares of the picture. */
+export function moveCrop(c: Crop, dx: number, dy: number): Crop {
+  return inside({ ...c, x: c.x + dx, y: c.y + dy });
+}
+
+/** Zooms a crop around its centre: k > 1 zooms in (a smaller part kept). The shape is kept. */
+export function zoomCrop(c: Crop, k: number, W: number, H: number): Crop {
+  const r = shapeRatio(c.shape);
+  const cx = c.x + c.w / 2;
+  const cy = c.y + c.h / 2;
+  let w = c.w / k;
+  let h = c.h / k;
+  // Never smaller than the smallest share, never bigger than the picture, in the shape's own ratio.
+  const grow = Math.max(V.crop.minShare / w, V.crop.minShare / h, 1);
+  w *= grow;
+  h *= grow;
+  const shrink = Math.min(1 / w, 1 / h, 1);
+  w *= shrink;
+  h *= shrink;
+  if (r) {
+    h = (w * W) / (r * H);
+    if (h > 1) {
+      w /= h;
+      h = 1;
+    }
+  }
+  return inside({ ...c, x: cx - w / 2, y: cy - h / 2, w, h });
+}
+
+/** How far a crop is zoomed in, compared with the largest crop of its shape (1 to 1 / minShare). */
+export function cropZoom(c: Crop, W: number, H: number): number {
+  const full = cropFor(c.shape, W, H);
+  return r4(full.w / c.w);
+}
+
+/** Sets the zoom to `z` (1 is the largest crop of the shape), around the crop's centre. */
+export function setCropZoom(c: Crop, z: number, W: number, H: number): Crop {
+  return zoomCrop(c, Math.max(1, z) / cropZoom(c, W, H), W, H);
+}
+
+export type Corner = 'tl' | 'tr' | 'bl' | 'br';
+
+/**
+ * Drags one corner by shares of the picture; the opposite corner stays put. Free changes the shape freely; a fixed
+ * shape keeps its ratio, following whichever way the finger moved further.
+ */
+export function dragCorner(c: Crop, corner: Corner, dx: number, dy: number, W: number, H: number): Crop {
+  const left = corner === 'tl' || corner === 'bl';
+  const top = corner === 'tl' || corner === 'tr';
+  const ax = left ? c.x + c.w : c.x; // the fixed corner
+  const ay = top ? c.y + c.h : c.y;
+  const min = V.crop.minShare;
+  let w = clamp(c.w + (left ? -dx : dx), min, left ? ax : 1 - ax);
+  let h = clamp(c.h + (top ? -dy : dy), min, top ? ay : 1 - ay);
+  const r = shapeRatio(c.shape);
+  if (r) {
+    // In pixels the shape is w*W : h*H = r. Follow the larger change, then fit the room on both sides.
+    const roomW = left ? ax : 1 - ax;
+    const roomH = top ? ay : 1 - ay;
+    const byW = Math.abs(w - c.w) * W >= Math.abs(h - c.h) * H;
+    if (byW) h = (w * W) / (r * H);
+    else w = (h * H * r) / W;
+    const fit = Math.min(1, roomW / w, roomH / h);
+    w *= fit;
+    h *= fit;
+    const lift = Math.max(1, min / w, min / h);
+    w *= lift;
+    h *= lift;
+  }
+  return inside({ ...c, x: left ? ax - w : ax, y: top ? ay - h : ay, w, h });
+}
+
+/** The picture size of a crop, in pixels of the upright original. */
+export function croppedSize(W: number, H: number, c: Crop | null): { width: number; height: number } {
+  return c ? { width: Math.max(2, W * c.w), height: Math.max(2, H * c.h) } : { width: W, height: H };
+}
+
+/* Sound --------------------------------------------------------------------------------------------------------- */
+
+const VOL = V.volume;
+/** A volume on the slider's steps and range. */
+export function clampVolume(v: number): number {
+  return Math.round(clamp(v, VOL.min, VOL.max) / VOL.step) * VOL.step;
+}
+
+/** A soft limit above 0.9, so a mix turned up never crackles. Changes the samples in place. */
+export function softLimit(ch: Float32Array): Float32Array {
+  for (let i = 0; i < ch.length; i++) {
+    const v = ch[i]!;
+    const a = Math.abs(v);
+    if (a > 0.9) ch[i] = Math.sign(v) * (0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1));
+  }
+  return ch;
+}
+
+/**
+ * Mixes the video's own sound (already cut and at its speed; null when muted or silent) with an added sound,
+ * each at its volume, over `length` samples. The added sound starts with the video and stops at its own end, or,
+ * with `loop` (library tracks, made to loop cleanly), plays again until the video ends.
+ */
+export function mixSound(own: Float32Array[] | null, ownVolume: number, added: Float32Array[] | null, addedVolume: number, length: number, loop = false): Float32Array[] | null {
+  if (!own && !added) return null;
+  const channels = Math.max(own?.length ?? 1, added?.length ?? 1);
+  const out: Float32Array[] = [];
+  for (let ch = 0; ch < channels; ch++) {
+    const a = own ? own[Math.min(ch, own.length - 1)]! : null;
+    const b = added ? added[Math.min(ch, added.length - 1)]! : null;
+    const mix = new Float32Array(length);
+    if (a) for (let i = 0; i < Math.min(length, a.length); i++) mix[i] = a[i]! * ownVolume;
+    if (b && b.length) for (let i = 0; i < (loop ? length : Math.min(length, b.length)); i++) mix[i] = mix[i]! + b[i % b.length]! * addedVolume;
+    out.push(softLimit(mix));
+  }
+  return out;
 }

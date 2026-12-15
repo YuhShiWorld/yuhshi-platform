@@ -241,9 +241,10 @@
    "anything that hides the Orbit Mark"
   ],
   "video": {
-   "what": "The video editor (L27, W6.4): trim, split, remove and reorder parts, speed, the same light and YuhShi filters as photos, captions as text, and sound kept or muted. Every change can be undone, nothing is sent until Done, the original on the phone is never changed; frames of the result are checked by YuhShi's own scan.",
+   "what": "The video editor (L27, W6.4; trim, crop and sound, owner 2026-12-09): trim by dragging the ends of a part straight on the strip, split, remove and reorder parts, crop by dragging the corners and pinching, speed, the same light and YuhShi filters as photos, captions as text, Mute in one tap, and added sound (YuhShi's music library, a sound file from the phone or your own voice) with a volume for every sound. Every change can be undone, nothing is sent until Done, the original on the phone is never changed; frames of the result are checked by YuhShi's own scan.",
    "tools": [
     "parts",
+    "crop",
     "speed",
     "light",
     "filters",
@@ -277,7 +278,7 @@
     "web": "WebCodecs in the browser: mp4box.js reads (BSD-3-Clause), mp4-muxer writes (MIT)",
     "phones": "the YuhShi encoder module over the phone's own encoders, once phone builds run on real devices; until then a phone sends the video as chosen"
    },
-   "sound": "kept, sped up or slowed down with its pitch kept, or muted; never music that is not cleared for export (L22)",
+   "sound": "the video's own sound kept (sped up or slowed down with its pitch kept), turned up or down, or muted, and one added sound mixed in; never music that is not cleared for export (L22)",
    "enhance": {
     "rule": "Enhance is the person's choice, shown before posting and undone with one tap; never applied on its own. It reads the brightest and darkest 1% of the whole picture, never an average, so skin tone never decides how much it brightens (owner, 2026-12-08).",
     "liftBelow": 0.85,
@@ -291,6 +292,80 @@
     "saturationPlain": 0.1,
     "sampleFrames": 5,
     "sampleShortSidePx": 64
+   },
+   "toggles": [
+    "mute",
+    "enhance"
+   ],
+   "trim": {
+    "rule": "Drag the start and end handles straight on the strip; a playing line runs along it with the exact time, to tenths of a second, shown above it, and jumps to a handle while it is dragged so the frame there shows. Tap or drag the strip to move the playing line. No Start here or End here buttons and no part label (owner, 2026-12-09). Keys: arrows move a handle by one step, Page Up and Page Down by a second.",
+    "stepSeconds": 0.1,
+    "bigStepSeconds": 1,
+    "handleHitPx": 44
+   },
+   "crop": {
+    "rule": "Drag the corners to crop, drag inside to move, pinch to zoom (owner, 2026-12-09). Without touch (mouse, trackpad, keyboard, TV) Zoom, Across and Down sliders do the same (rule 19). The whole picture shows while cropping, with the kept part outlined and thirds lines while dragging; the editor shows the cropped video everywhere else.",
+    "shapes": [
+     "free",
+     "9:16",
+     "1:1",
+     "4:5",
+     "16:9"
+    ],
+    "minShare": 0.2,
+    "cornerHitPx": 44,
+    "wheelZoomStep": 0.1
+   },
+   "volume": {
+    "rule": "One slider for each sound: the video's own and the added one, 0% to 200% with a centre mark at 100%; double tap resets to 100%; the mix plays as you slide (owner, 2026-12-09). The same control everywhere a video or its sound is edited.",
+    "min": 0,
+    "max": 2,
+    "step": 0.05,
+    "centre": 1,
+    "limiter": "a soft limiter above 0.9 so loud mixes never crackle"
+   },
+   "addedSound": {
+    "sources": [
+     "library",
+     "phone",
+     "voice"
+    ],
+    "rule": "One added sound, from YuhShi's music library, a sound file from the phone (rule 29: MP3, M4A, WAV, OGG or FLAC, up to 4 minutes and 20 MB) or your own voice recorded over the video. It plays from the start of the edited video at normal speed (speed changes only the video's own sound); library tracks loop until the video ends, files and voices stop at their own end. Replace the video's sound by muting it. Sound files from the phone must be yours or cleared for you to use (Terms, Community Guidelines); library music is YuhShi's own and cleared for saving and sharing out.",
+    "voice": {
+     "rule": "The video plays muted from the start while you speak; recording stops at Stop or when the video ends.",
+     "maxSeconds": 180
+    }
+   },
+   "library": {
+    "rule": "Original instrumental tracks made by YuhShi (scripts/create/music.py), owned by CruxOmni and cleared for every use: posting, saving with the Orbit Mark, sharing out. Named after times of day and seasons like the filters, never people or places. Each 30 seconds, looping cleanly, at -16 LUFS. A post that uses one is marked as music, so Even volume never cuts its loud moments.",
+    "seconds": 30,
+    "web": "/sounds/library/",
+    "tracks": [
+     {
+      "id": "sunrise-run",
+      "mood": "bright"
+     },
+     {
+      "id": "slow-afternoon",
+      "mood": "calm"
+     },
+     {
+      "id": "golden-hour",
+      "mood": "warm"
+     },
+     {
+      "id": "rainy-season",
+      "mood": "soft"
+     },
+     {
+      "id": "late-night",
+      "mood": "mellow"
+     },
+     {
+      "id": "dry-season",
+      "mood": "lively"
+     }
+    ]
    }
   }
  },
@@ -382,7 +457,7 @@
    "captions"
   ],
   "enhance": "light only; never beauty or face-changing filters",
-  "sound": "Add sound on Glint and Yarn only; licensed music only",
+  "sound": "Add sound picks from YuhShi's music library (Glint and Yarn only); the track plays while you record and is added in the editor, with the video's own sound muted (unmute it there)",
   "record": "tap to start and stop, or hold to record while pressed; a ring fills as the length is used; clips with Undo clip and Next",
   "clips": "each clip saved on the phone as it is recorded; Close with clips asks Keep this as a draft? Keep or Discard",
   "status": "shown only when it matters: low space (amber, Free up space), offline, or Saved on your phone after a clip",
