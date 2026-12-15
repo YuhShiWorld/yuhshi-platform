@@ -411,7 +411,7 @@
    "owner": "sync",
    "kind": "your_choice",
    "purpose": {
-    "en": "Messages, listings and recordings you have not finished."
+    "en": "Messages, listings and recordings you have not finished, with how far you got in editing a recording."
    },
    "keepsFor": "30 days, or until sent",
    "sizeBudget": 20971520,

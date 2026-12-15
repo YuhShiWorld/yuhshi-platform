@@ -16,6 +16,7 @@ import {
   croppedSize,
   cropZoom,
   dragFree,
+  fitsVideo,
   setCropSize,
   isUntouched,
   mixSound,
@@ -100,6 +101,13 @@ describe('crop', () => {
     // Keyboard and TV: width and height by sliders, around the same centre.
     const sized = setCropSize(whole, 0.5, 0.6);
     expect(sized).toEqual({ shape: 'free', x: 0.25, y: 0.2, w: 0.5, h: 0.6 });
+  });
+
+  it('carries on with an earlier edit only when it fits the same recording (owner, 2026-12-15)', () => {
+    const e = startVideoEdit(12);
+    expect(fitsVideo(e, 12)).toBe(true);
+    expect(fitsVideo(e, 8)).toBe(false); // a shorter recording: the parts no longer lie inside it
+    expect(fitsVideo({ ...e, parts: [] }, 12)).toBe(false);
   });
 
   it('pinches and moves within the picture, never smaller than the smallest share', () => {

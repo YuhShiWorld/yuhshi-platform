@@ -1,3 +1,4 @@
+import type { VideoEdit } from './timeline';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import type { VideoResult } from './VideoEditor';
@@ -10,7 +11,11 @@ import { PREVIEW } from '../../settings';
  */
 const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m.VideoEditor })));
 /** What the camera chose before recording (Speed, Add sound); the editor opens with it, and the person can still change it. */
-export type EditPreset = { speed?: number; sound?: string };
+/**
+ * What the editor starts from. `edit` is an earlier edit of the same video to carry on with (a camera draft), and
+ * `onEdit` hears every change so the draft keeps it (owner, 2026-12-15: an edit is never lost when the app closes).
+ */
+export type EditPreset = { speed?: number; sound?: string; edit?: VideoEdit | null; onEdit?: (e: VideoEdit) => void };
 type Request = { file: Blob; preset?: EditPreset; done: (r: VideoResult | null) => void };
 let show: ((r: Request) => void) | null = null;
 
