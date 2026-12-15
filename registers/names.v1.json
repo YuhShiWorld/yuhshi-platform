@@ -652,7 +652,7 @@
     "respelling": "You-Views",
     "ipa": "/ˈjuː.vjuːz/"
    },
-   "mark": "show",
+   "mark": "yuh-views",
    "note": "Owner, 2026-12-11: \"So for the Like, Views Date we should have YuhLike YuhViews YuhDate\" (the three tiles in a video's details)"
   },
   {
@@ -664,7 +664,7 @@
     "respelling": "You-Date",
     "ipa": "/ˈjuː.deɪt/"
    },
-   "mark": "events",
+   "mark": "yuh-date",
    "note": "Owner, 2026-12-11: \"So for the Like, Views Date we should have YuhLike YuhViews YuhDate\" (the three tiles in a video's details)"
   },
   {
@@ -676,6 +676,7 @@
     "respelling": "You-Comment",
     "ipa": "/ˈjuː.kɒm.ɛnt/"
    },
+   "plural": "YuhComments",
    "mark": "rail-comments",
    "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
   },
@@ -712,6 +713,7 @@
     "respelling": "You-Reply",
     "ipa": "/ˈjuː.rɪ.plaɪ/"
    },
+   "plural": "YuhReplies",
    "mark": "reply",
    "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
   }
