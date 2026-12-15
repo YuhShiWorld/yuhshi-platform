@@ -1,6 +1,6 @@
 /**
  * YuhShi 2.0 navigation (owner, 2026-12-08): Discover · World · ＋ · Keep Ups · Profile. World holds the exchanges,
- * YuhPassport, the 247 countries and territories, missions and the Language Bridge; Keep Ups holds calls, messages and the people you
+ * YuhPassport, the 248 countries and territories, missions and the Language Bridge; Keep Ups holds calls, messages and the people you
  * keep up with; Discover opens with the Drops · Glints switch, YuhMarket, search and the YuhYarns strip.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -116,7 +116,7 @@ describe('World', () => {
     expect(screen.getByTestId('home-greeting').textContent).toMatch(/^Good (morning|afternoon|evening), Ama$/);
     expect(screen.getByText('Your YuhShi Exchanges')).toBeTruthy();
     expect(await screen.findByText('Tunde · Nigeria')).toBeTruthy();
-    expect((await screen.findByTestId('home-countries')).textContent).toBe('2 of 247 countries and territories');
+    expect((await screen.findByTestId('home-countries')).textContent).toBe('2 of 248 countries and territories');
     expect(screen.getByTestId('home-flag-PH')).toBeTruthy();
     expect(screen.getByTestId('world-passport-private').textContent).toContain('Only you see your YuhPassport');
     expect(screen.getByTestId('world-missions').textContent).toContain('No streaks, ever.');
@@ -134,12 +134,12 @@ describe('World', () => {
     expect(screen.getByTestId('home-start-yuhshi')).toBeTruthy();
   });
 
-  it('lists all 247 countries and territories and finds one, which plays YuhGlints from there in Discover', async () => {
+  it('lists all 248 countries and territories and finds one, which plays YuhGlints from there in Discover', async () => {
     const { api, device } = await signedIn(() => undefined, 'World');
     fireEvent.click(await screen.findByTestId('open-countries'));
     await screen.findByTestId('countries');
     expect(device.pathNow).toBe('/world/countries');
-    expect(screen.getByTestId('countries-count').textContent).toBe('247 countries and territories');
+    expect(screen.getByTestId('countries-count').textContent).toBe('248 countries and territories');
     fireEvent.change(screen.getByTestId('countries-query'), { target: { value: 'ghana' } });
     expect(screen.getByTestId('countries-count').textContent).toBe('1 country or territory');
     fireEvent.click(screen.getByTestId('country-GH'));

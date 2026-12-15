@@ -1,5 +1,5 @@
 /**
- * The shared CruxOmni list (owner, 2026-12-10, LOCKED) and the geo rules: exactly 247 places and 122 languages,
+ * The shared CruxOmni list (owner, 2026-12-10, LOCKED) and the geo rules: exactly 248 places and 122 languages,
  * valid codes, every main language of every place in the 122, and every place pack with a currency, a time zone
  * and a price band (geo currency, geo time, geo pricing). The register is generated from LynkOmni v0.184.0.
  */
@@ -11,18 +11,20 @@ import waves from '../../../registers/language-waves.v1.json';
 import { languageByCode, languageCodes, languages, placeByCode, places } from '../src';
 
 describe('the shared CruxOmni list', () => {
-  it('has exactly 247 places and 122 languages, from the pinned LynkOmni version', () => {
-    expect(places).toHaveLength(247);
+  it('has exactly 248 places and 122 languages, from the pinned LynkOmni version', () => {
+    expect(places).toHaveLength(248);
     expect(languageCodes).toHaveLength(122);
-    expect(new Set(places.map((p) => p.code)).size).toBe(247);
+    expect(new Set(places.map((p) => p.code)).size).toBe(248);
     expect(new Set(languageCodes).size).toBe(122);
-    for (const r of [placesRegister, languagesRegister, scriptsRegister, waves]) expect(r.source).toEqual({ repository: 'LynkOmni/lynkomni-platform', version: 'v0.184.0', commit: '4b2d249' });
-    expect(Object.keys(placesRegister.sourceFiles)).toHaveLength(250); // waves, scripts and 248 packs (XX is the template)
+    for (const r of [placesRegister, languagesRegister, scriptsRegister, waves]) expect(r.source).toEqual({ repository: 'LynkOmni/lynkomni-platform', version: 'v0.187.0', commit: '16fa35b' });
+    expect(Object.keys(placesRegister.sourceFiles)).toHaveLength(251); // waves, scripts and 249 packs (248 places; XX is the template)
   });
 
   it('uses ISO 3166-1 codes and BCP 47 language tags', () => {
     for (const p of places) expect(p.code).toMatch(/^[A-Z]{2}$/);
-    expect(placeByCode('XK')).toBeUndefined(); // Kosovo is not in the shared list (both products together, owner)
+    // Kosovo joined the shared list on 2026-12-15 (owner, both products together): XK, as the EU and the World Bank write it,
+    // and on the counsel review list like the other places whose status is disputed.
+    expect(placeByCode('XK')).toMatchObject({ name: 'Kosovo', currencies: ['EUR'], phoneCode: '383', priceBand: 'B', sensitive: true });
     for (const c of ['TF', 'UM', 'AQ']) expect(placeByCode(c)).toBeDefined();
     for (const l of languages) expect(l.code).toMatch(/^[a-z]{2,3}(-[A-Z][a-z]{3})?$/);
   });
