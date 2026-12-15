@@ -176,20 +176,46 @@ export function redoVideo(h: VideoHistory): VideoHistory {
 /* Trim ---------------------------------------------------------------------------------------------------------- */
 
 /** Moves a part's start or end to `to` seconds of the original, on the trim step, within the rules of trimPart. */
-export function trimTo(e: VideoEdit, id: string, side: 'start' | 'end', to: number, seconds: number): VideoEdit {
+export function trimTo(e: VideoEdit, id: string, side: 'start' | 'end', to: number, seconds: number, step: number = V.trim.stepSeconds): VideoEdit {
   const p = e.parts.find((q) => q.id === id);
   if (!p) return e;
-  const step = V.trim.stepSeconds;
-  const at = Math.round(to / step) * step;
+  const at = Math.round((Math.round(to / step) * step) * 1000) / 1000;
   return trimPart(e, id, side, at - p[side], seconds);
 }
 
-/** A time to tenths of a second: 0:03.4, 1:02.0. */
-export function preciseClock(s: number): string {
-  const t = Math.max(0, Math.round(s * 10) / 10);
+/** A time to tenths of a second: 0:03.4, 1:02.0; with `digits` 2, to hundredths for frame-exact work (0:03.43). */
+export function preciseClock(s: number, digits: 1 | 2 = 1): string {
+  const k = digits === 2 ? 100 : 10;
+  const t = Math.max(0, Math.round(s * k) / k);
   const m = Math.floor(t / 60);
   const rest = t - m * 60;
-  return `${m}:${rest.toFixed(1).padStart(4, '0')}`;
+  return `${m}:${rest.toFixed(digits).padStart(digits + 3, '0')}`;
+}
+
+/** One frame of the saved video (it is always written at the output frame rate). */
+export const FRAME_SECONDS = 1 / V.output.fps;
+
+/**
+ * The stretch of the video the strip shows (owner, 2026-12-15: zoom the strip to trim exactly). At zoom 1 the whole
+ * video; zoomed in, a window around `centre`, kept inside the video.
+ */
+export function stripWindow(seconds: number, zoom: number, centre: number): { from: number; span: number } {
+  const z = Math.min(V.trim.zoomMax, Math.max(1, zoom));
+  const span = Math.max(0.01, seconds / z);
+  const from = Math.min(Math.max(0, centre - span / 2), Math.max(0, seconds - span));
+  return { from, span };
+}
+
+/** The step a dragged handle moves in: tenths of a second, or single frames once zoomed in far enough. */
+export function trimStep(zoom: number): number {
+  return zoom >= V.trim.frameStepsFromZoom ? FRAME_SECONDS : V.trim.stepSeconds;
+}
+
+/** A dragged handle clicks onto the nearest target (the playing line, another part's edge) within `within` seconds. */
+export function snapTime(t: number, targets: readonly number[], within: number): { t: number; caught: number | null } {
+  let best: number | null = null;
+  for (const g of targets) if (Math.abs(g - t) <= within && (best === null || Math.abs(g - t) < Math.abs(best - t))) best = g;
+  return best === null ? { t, caught: null } : { t: best, caught: best };
 }
 
 /* Crop ---------------------------------------------------------------------------------------------------------- */

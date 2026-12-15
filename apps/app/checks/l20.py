@@ -654,6 +654,7 @@ STATES = [
     ('video-editor', '/yuhshi', True, 'video-editor'),
     ('video-editor-cant', '/yuhshi', True, 'video-cant'),
     ('video-editor-parts', '/yuhshi', True, 'video-editor-parts'),
+    ('video-editor-trim-zoomed', '/yuhshi', True, 'video-editor-trim-zoomed'),
     ('video-editor-speed', '/yuhshi', True, 'video-editor-speed'),
     ('video-editor-filters', '/yuhshi', True, 'video-editor-filters'),
     ('video-editor-text', '/yuhshi', True, 'video-editor-text'),
@@ -1136,6 +1137,17 @@ def run():
                         page.wait_for_timeout(300)
                         page.get_by_test_id('video-editor-split').click()
                         page.get_by_test_id('video-part-0-later').scroll_into_view_if_needed()
+                    if setup == 'video-editor-trim-zoomed':
+                        # Trim polish (owner, 2026-12-15): the strip zoomed four times, the playing line two frames on, and the sound wave.
+                        page.get_by_test_id('video-editor-tools-parts').click()
+                        page.wait_for_timeout(300)
+                        page.get_by_test_id('video-trim-strip').hover()
+                        page.keyboard.down('Control')
+                        page.mouse.wheel(0, -280)
+                        page.keyboard.up('Control')
+                        page.get_by_test_id('video-frame-forward').click()
+                        page.get_by_test_id('video-frame-forward').click()
+                        page.wait_for_timeout(600)
                     if tool:
                         page.get_by_test_id('video-editor-tools-' + tool).click()
                         page.wait_for_timeout(200)

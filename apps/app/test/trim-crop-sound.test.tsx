@@ -23,6 +23,10 @@ import {
   mixSound,
   moveCrop,
   preciseClock,
+  snapTime,
+  stripWindow,
+  trimStep,
+  FRAME_SECONDS,
   setCropZoom,
   snapCrop,
   softLimit,
@@ -235,5 +239,30 @@ describe('crop polish (owner, 2026-12-15)', () => {
     expect(isUntouched(e, 4)).toBe(false);
     expect(isUntouched({ ...startVideoEdit(4), flip: true }, 4)).toBe(false);
     expect(turnedView(info, { ...startVideoEdit(4), flip: true }).flip).toBe(true);
+  });
+});
+
+describe('trim polish (owner, 2026-12-15)', () => {
+  it('zooms the strip around the playing line, kept inside the video', () => {
+    expect(stripWindow(10, 1, 7)).toEqual({ from: 0, span: 10 });
+    expect(stripWindow(10, 4, 5)).toEqual({ from: 3.75, span: 2.5 });
+    expect(stripWindow(10, 4, 9.9).from).toBeCloseTo(7.5, 5);
+    expect(stripWindow(10, 99, 5).span).toBeCloseTo(10 / create.editor.video.trim.zoomMax, 5);
+  });
+
+  it('moves in single frames once zoomed in, and shows hundredths', () => {
+    expect(trimStep(1)).toBe(create.editor.video.trim.stepSeconds);
+    expect(trimStep(4)).toBeCloseTo(1 / 30, 6);
+    expect(FRAME_SECONDS).toBeCloseTo(1 / create.editor.video.output.fps, 6);
+    expect(preciseClock(3.4333, 2)).toBe('0:03.43');
+    expect(preciseClock(3.4333)).toBe('0:03.4');
+    const e = startVideoEdit(10);
+    const id = e.parts[0]!.id;
+    expect(trimTo(e, id, 'start', 1 / 30, 10, FRAME_SECONDS).parts[0]!.start).toBeCloseTo(0.033, 3);
+  });
+
+  it('a handle clicks onto the nearest target in reach, and only then', () => {
+    expect(snapTime(4.96, [5, 2], 0.1)).toEqual({ t: 5, caught: 5 });
+    expect(snapTime(4.5, [5, 2], 0.1)).toEqual({ t: 4.5, caught: null });
   });
 });
