@@ -25,6 +25,8 @@ describe('the shared CruxOmni list', () => {
     // Kosovo joined the shared list on 2026-12-15 (owner, both products together): XK, as the EU and the World Bank write it,
     // and on the counsel review list like the other places whose status is disputed.
     expect(placeByCode('XK')).toMatchObject({ name: 'Kosovo', currencies: ['EUR'], phoneCode: '383', priceBand: 'B', sensitive: true });
+    // Kosovo opens in no language until Albanian is built (owner, 2026-12-15); Serbian stays one of its languages.
+    expect(placeByCode('XK')).toMatchObject({ defaultLanguage: null, locale: null, opensWhenReady: 'sq', languages: ['sq', 'sr', 'sr-Latn'] });
     for (const c of ['TF', 'UM', 'AQ']) expect(placeByCode(c)).toBeDefined();
     for (const l of languages) expect(l.code).toMatch(/^[a-z]{2,3}(-[A-Z][a-z]{3})?$/);
   });
@@ -33,7 +35,9 @@ describe('the shared CruxOmni list', () => {
     const ok = new Set([...languageCodes, 'sr-Latn']);
     for (const p of places) {
       for (const l of p.languages) expect(ok.has(l), `${p.code} ${l}`).toBe(true);
-      expect(ok.has(p.defaultLanguage), p.code).toBe(true);
+      // A place that waits for its main language opens in none until that language is built (owner, 2026-12-15).
+      if (p.opensWhenReady) expect([p.defaultLanguage, p.locale, ok.has(p.opensWhenReady)], p.code).toEqual([null, null, true]);
+      else expect(ok.has(p.defaultLanguage as string), p.code).toBe(true);
     }
   });
 
@@ -45,7 +49,7 @@ describe('the shared CruxOmni list', () => {
       for (const z of p.timeZones) expect(() => new Intl.DateTimeFormat('en', { timeZone: z }), `${p.code} ${z}`).not.toThrow();
       expect(['A', 'B', 'C', 'D']).toContain(p.priceBand);
       expect(p.bandFrom).toMatch(/^World Bank /);
-      expect(p.locale).toMatch(/^[a-z]{2,3}(-[A-Za-z]+)*$/);
+      if (p.locale !== null) expect(p.locale).toMatch(/^[a-z]{2,3}(-[A-Za-z]+)*$/);
     }
   });
 

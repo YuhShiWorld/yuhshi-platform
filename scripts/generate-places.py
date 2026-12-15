@@ -178,6 +178,12 @@ FOLLOWS = {
     'UM': 'US', 'BQ': 'NL', 'AX': 'FI', 'SJ': 'NO', 'BV': 'NO', 'CX': 'AU', 'CC': 'AU', 'NF': 'AU', 'HM': 'AU',
     'CK': 'NZ', 'NU': 'NZ', 'TK': 'NZ', 'VA': 'IT', 'AQ': 'US', 'EH': 'MA',
 }
+# A place that opens in no language until its main language is built and passes translation testing (owner, 2026-12-15:
+# "let it not open in any language until it is build"). Kosovo waits for Albanian: no opening language and no locale until
+# then, so it never opens in Serbian or English by default; the person's own language choice decides. Serbian stays one of
+# its languages. Once Albanian is live in LynkOmni's waves, the generator gives Kosovo Albanian.
+OPENS_WHEN_READY = {'XK': 'sq'}
+
 # The places counsel reviews before release (B22 G7); Kosovo joined the shared list on 2026-12-15 (owner).
 SENSITIVE = ['TW', 'HK', 'MO', 'EH', 'PS', 'XK']
 
@@ -224,6 +230,8 @@ def main():
         main = [l for l in d['languages'] if l != 'sr-Latn']
         for l in main:
             assert l in codes or l == 'no', (c, l)
+        wait = OPENS_WHEN_READY.get(c)
+        ready = wait in live if wait else None
         group = wb.get(c) or wb.get(FOLLOWS.get(c, ''))
         assert group, f'no income group for {c}'
         places.append({
@@ -231,9 +239,10 @@ def main():
             'name': NAMES.get(c, d['name']),
             'kind': 'country' if c in geo_195 else 'territory',
             'languages': d['languages'],
-            'defaultLanguage': d.get('ui_language') or main[0],
+            'defaultLanguage': (wait if ready else None) if wait else d.get('ui_language') or main[0],
+            'opensWhenReady': wait if wait and not ready else None,
             'regionalLanguages': d.get('regional_languages', []),
-            'locale': d['locale'],
+            'locale': (f'{wait}-{c}' if ready else None) if wait else d['locale'],
             'currencies': d.get('currencies') or [d['currency']],
             'timeZones': d.get('time_zones') or [d['tz']],
             'phoneCode': (d.get('phone') or {}).get('code'),

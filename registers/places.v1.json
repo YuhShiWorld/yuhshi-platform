@@ -269,6 +269,7 @@
     "ca"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AD",
    "currencies": [
@@ -292,6 +293,7 @@
     "ar"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AE",
    "currencies": [
@@ -315,6 +317,7 @@
     "ps"
    ],
    "defaultLanguage": "fa",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "uz",
     "tk"
@@ -340,6 +343,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AG",
    "currencies": [
@@ -362,6 +366,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AI",
    "currencies": [
@@ -384,6 +389,7 @@
     "sq"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AL",
    "currencies": [
@@ -406,6 +412,7 @@
     "hy"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AM",
    "currencies": [
@@ -428,6 +435,7 @@
     "pt"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "pt-AO",
    "currencies": [
@@ -450,6 +458,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AQ",
    "currencies": [
@@ -481,6 +490,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-AR",
    "currencies": [
@@ -514,6 +524,7 @@
     "sm"
    ],
    "defaultLanguage": "sm",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -538,6 +549,7 @@
     "de"
    ],
    "defaultLanguage": "de",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "hr",
     "sl",
@@ -564,6 +576,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -600,6 +613,7 @@
     "pap"
    ],
    "defaultLanguage": "nl",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "nl-AW",
    "currencies": [
@@ -622,6 +636,7 @@
     "sv"
    ],
    "defaultLanguage": "sv",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "sv-AX",
    "currencies": [
@@ -644,6 +659,7 @@
     "az"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-AZ",
    "currencies": [
@@ -669,6 +685,7 @@
     "sr-Latn"
    ],
    "defaultLanguage": "bs",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "bs-BA",
    "currencies": [
@@ -691,6 +708,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-BB",
    "currencies": [
@@ -713,6 +731,7 @@
     "bn"
    ],
    "defaultLanguage": "bn",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "bn-BD",
    "currencies": [
@@ -737,6 +756,7 @@
     "de"
    ],
    "defaultLanguage": "nl",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "nl-BE",
    "currencies": [
@@ -759,6 +779,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-BF",
    "currencies": [
@@ -781,6 +802,7 @@
     "bg"
    ],
    "defaultLanguage": "bg",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "bg-BG",
    "currencies": [
@@ -803,6 +825,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-BH",
    "currencies": [
@@ -827,6 +850,7 @@
     "en"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-BI",
    "currencies": [
@@ -849,6 +873,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-BJ",
    "currencies": [
@@ -871,6 +896,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-BL",
    "currencies": [
@@ -893,6 +919,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-BM",
    "currencies": [
@@ -915,6 +942,7 @@
     "ms"
    ],
    "defaultLanguage": "ms",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ms-BN",
    "currencies": [
@@ -939,6 +967,7 @@
     "ay"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-BO",
    "currencies": [
@@ -961,6 +990,7 @@
     "nl"
    ],
    "defaultLanguage": "nl",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "nl-BQ",
    "currencies": [
@@ -983,6 +1013,7 @@
     "pt"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "vec"
    ],
@@ -1022,6 +1053,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-BS",
    "currencies": [
@@ -1044,6 +1076,7 @@
     "dz"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-BT",
    "currencies": [
@@ -1068,6 +1101,7 @@
     "tn"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-BW",
    "currencies": [
@@ -1091,6 +1125,7 @@
     "ru"
    ],
    "defaultLanguage": "be",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "be-BY",
    "currencies": [
@@ -1113,6 +1148,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-BZ",
    "currencies": [
@@ -1136,6 +1172,7 @@
     "fr"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "iu",
     "crk",
@@ -1187,6 +1224,7 @@
     "ms"
    ],
    "defaultLanguage": "ms",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -1211,6 +1249,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "sw",
     "lua",
@@ -1240,6 +1279,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-CF",
    "currencies": [
@@ -1262,6 +1302,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-CG",
    "currencies": [
@@ -1286,6 +1327,7 @@
     "it"
    ],
    "defaultLanguage": "de",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "gsw",
     "rm"
@@ -1311,6 +1353,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-CI",
    "currencies": [
@@ -1333,6 +1376,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-CK",
    "currencies": [
@@ -1355,6 +1399,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-CL",
    "currencies": [
@@ -1381,6 +1426,7 @@
     "en"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-CM",
    "currencies": [
@@ -1403,6 +1449,7 @@
     "zh-Hans"
    ],
    "defaultLanguage": "zh-Hans",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "ug",
     "za",
@@ -1432,6 +1479,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-CO",
    "currencies": [
@@ -1454,6 +1502,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-CR",
    "currencies": [
@@ -1476,6 +1525,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-CU",
    "currencies": [
@@ -1498,6 +1548,7 @@
     "pt"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "pt-CV",
    "currencies": [
@@ -1520,6 +1571,7 @@
     "nl"
    ],
    "defaultLanguage": "nl",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "pap"
    ],
@@ -1544,6 +1596,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-CX",
    "currencies": [
@@ -1567,6 +1620,7 @@
     "tr"
    ],
    "defaultLanguage": "el",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "el-CY",
    "currencies": [
@@ -1590,6 +1644,7 @@
     "cs"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-CZ",
    "currencies": [
@@ -1612,6 +1667,7 @@
     "de"
    ],
    "defaultLanguage": "de",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "frr"
    ],
@@ -1638,6 +1694,7 @@
     "ar"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-DJ",
    "currencies": [
@@ -1660,6 +1717,7 @@
     "da"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "de",
     "kl"
@@ -1685,6 +1743,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-DM",
    "currencies": [
@@ -1707,6 +1766,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-DO",
    "currencies": [
@@ -1730,6 +1790,7 @@
     "fr"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-DZ",
    "currencies": [
@@ -1753,6 +1814,7 @@
     "qu"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-EC",
    "currencies": [
@@ -1776,6 +1838,7 @@
     "et"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-EE",
    "currencies": [
@@ -1798,6 +1861,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-EG",
    "currencies": [
@@ -1820,6 +1884,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-EH",
    "currencies": [
@@ -1843,6 +1908,7 @@
     "ar"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "ti"
    ],
@@ -1867,6 +1933,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "ca",
     "gl",
@@ -1897,6 +1964,7 @@
     "am"
    ],
    "defaultLanguage": "am",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "am-ET",
    "currencies": [
@@ -1920,6 +1988,7 @@
     "sv"
    ],
    "defaultLanguage": "sv",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "sms"
    ],
@@ -1946,6 +2015,7 @@
     "fj"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-FJ",
    "currencies": [
@@ -1968,6 +2038,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-FK",
    "currencies": [
@@ -1990,6 +2061,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-FM",
    "currencies": [
@@ -2014,6 +2086,7 @@
     "fo"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-FO",
    "currencies": [
@@ -2036,6 +2109,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-FR",
    "currencies": [
@@ -2058,6 +2132,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-GA",
    "currencies": [
@@ -2080,6 +2155,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "cy",
     "ga",
@@ -2106,6 +2182,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GD",
    "currencies": [
@@ -2128,6 +2205,7 @@
     "ka"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "ab",
     "os"
@@ -2153,6 +2231,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-GF",
    "currencies": [
@@ -2175,6 +2254,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GG",
    "currencies": [
@@ -2197,6 +2277,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GH",
    "currencies": [
@@ -2219,6 +2300,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GI",
    "currencies": [
@@ -2241,6 +2323,7 @@
     "kl"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GL",
    "currencies": [
@@ -2266,6 +2349,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GM",
    "currencies": [
@@ -2288,6 +2372,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-GN",
    "currencies": [
@@ -2310,6 +2395,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-GP",
    "currencies": [
@@ -2334,6 +2420,7 @@
     "pt"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-GQ",
    "currencies": [
@@ -2356,6 +2443,7 @@
     "el"
    ],
    "defaultLanguage": "el",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "el-GR",
    "currencies": [
@@ -2378,6 +2466,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GS",
    "currencies": [
@@ -2400,6 +2489,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "quc"
    ],
@@ -2424,6 +2514,7 @@
     "ch"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -2448,6 +2539,7 @@
     "pt"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "pt-GW",
    "currencies": [
@@ -2470,6 +2562,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-GY",
    "currencies": [
@@ -2493,6 +2586,7 @@
     "en"
    ],
    "defaultLanguage": "zh-Hant",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "zh-Hant-HK",
    "currencies": [
@@ -2515,6 +2609,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-HN",
    "currencies": [
@@ -2537,6 +2632,7 @@
     "hr"
    ],
    "defaultLanguage": "hr",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "it",
     "vec"
@@ -2563,6 +2659,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-HT",
    "currencies": [
@@ -2586,6 +2683,7 @@
     "hu"
    ],
    "defaultLanguage": "hu",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "hu-HU",
    "currencies": [
@@ -2608,6 +2706,7 @@
     "id"
    ],
    "defaultLanguage": "id",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "id-ID",
    "currencies": [
@@ -2634,6 +2733,7 @@
     "ga"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-IE",
    "currencies": [
@@ -2657,6 +2757,7 @@
     "ar"
    ],
    "defaultLanguage": "he",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "he-IL",
    "currencies": [
@@ -2680,6 +2781,7 @@
     "gv"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-IM",
    "currencies": [
@@ -2703,6 +2805,7 @@
     "hi"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-IN",
    "currencies": [
@@ -2725,6 +2828,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-IO",
    "currencies": [
@@ -2747,6 +2851,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "ckb",
     "az"
@@ -2772,6 +2877,7 @@
     "fa"
    ],
    "defaultLanguage": "fa",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fa-IR",
    "currencies": [
@@ -2794,6 +2900,7 @@
     "is"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-IS",
    "currencies": [
@@ -2816,6 +2923,7 @@
     "it"
    ],
    "defaultLanguage": "it",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "fr",
     "vec"
@@ -2841,6 +2949,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-JE",
    "currencies": [
@@ -2863,6 +2972,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-JM",
    "currencies": [
@@ -2885,6 +2995,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-JO",
    "currencies": [
@@ -2907,6 +3018,7 @@
     "ja"
    ],
    "defaultLanguage": "ja",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ja-JP",
    "currencies": [
@@ -2930,6 +3042,7 @@
     "sw"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-KE",
    "currencies": [
@@ -2953,6 +3066,7 @@
     "ru"
    ],
    "defaultLanguage": "ru",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ru-KG",
    "currencies": [
@@ -2975,6 +3089,7 @@
     "km"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-KH",
    "currencies": [
@@ -2998,6 +3113,7 @@
     "gil"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-KI",
    "currencies": [
@@ -3025,6 +3141,7 @@
     "fr"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-KM",
    "currencies": [
@@ -3047,6 +3164,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-KN",
    "currencies": [
@@ -3069,6 +3187,7 @@
     "ko"
    ],
    "defaultLanguage": "ko",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ko-KP",
    "currencies": [
@@ -3091,6 +3210,7 @@
     "ko"
    ],
    "defaultLanguage": "ko",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ko-KR",
    "currencies": [
@@ -3113,6 +3233,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-KW",
    "currencies": [
@@ -3135,6 +3256,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-KY",
    "currencies": [
@@ -3158,6 +3280,7 @@
     "kk"
    ],
    "defaultLanguage": "ru",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ru-KZ",
    "currencies": [
@@ -3186,6 +3309,7 @@
     "lo"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-LA",
    "currencies": [
@@ -3208,6 +3332,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-LB",
    "currencies": [
@@ -3230,6 +3355,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-LC",
    "currencies": [
@@ -3252,6 +3378,7 @@
     "de"
    ],
    "defaultLanguage": "de",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "gsw"
    ],
@@ -3277,6 +3404,7 @@
     "ta"
    ],
    "defaultLanguage": "ta",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ta-LK",
    "currencies": [
@@ -3299,6 +3427,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-LR",
    "currencies": [
@@ -3322,6 +3451,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-LS",
    "currencies": [
@@ -3345,6 +3475,7 @@
     "lt"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-LT",
    "currencies": [
@@ -3369,6 +3500,7 @@
     "de"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-LU",
    "currencies": [
@@ -3391,6 +3523,7 @@
     "lv"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-LV",
    "currencies": [
@@ -3413,6 +3546,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-LY",
    "currencies": [
@@ -3436,6 +3570,7 @@
     "tzm"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "fr"
    ],
@@ -3460,6 +3595,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-MC",
    "currencies": [
@@ -3482,6 +3618,7 @@
     "ro"
    ],
    "defaultLanguage": "ro",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ro-MD",
    "currencies": [
@@ -3505,6 +3642,7 @@
     "sr-Latn"
    ],
    "defaultLanguage": "sr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "sr-ME",
    "currencies": [
@@ -3527,6 +3665,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-MF",
    "currencies": [
@@ -3551,6 +3690,7 @@
     "en"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-MG",
    "currencies": [
@@ -3574,6 +3714,7 @@
     "mh"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-MH",
    "currencies": [
@@ -3597,6 +3738,7 @@
     "mk"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "sq"
    ],
@@ -3621,6 +3763,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-ML",
    "currencies": [
@@ -3643,6 +3786,7 @@
     "my"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-MM",
    "currencies": [
@@ -3665,6 +3809,7 @@
     "mn"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-MN",
    "currencies": [
@@ -3689,6 +3834,7 @@
     "pt"
    ],
    "defaultLanguage": "zh-Hant",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "yue"
    ],
@@ -3713,6 +3859,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -3737,6 +3884,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-MQ",
    "currencies": [
@@ -3759,6 +3907,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-MR",
    "currencies": [
@@ -3781,6 +3930,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-MS",
    "currencies": [
@@ -3804,6 +3954,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-MT",
    "currencies": [
@@ -3827,6 +3978,7 @@
     "en"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-MU",
    "currencies": [
@@ -3849,6 +4001,7 @@
     "dv"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-MV",
    "currencies": [
@@ -3872,6 +4025,7 @@
     "ny"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-MW",
    "currencies": [
@@ -3894,6 +4048,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "es"
    ],
@@ -3929,6 +4084,7 @@
     "ms"
    ],
    "defaultLanguage": "ms",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ms-MY",
    "currencies": [
@@ -3952,6 +4108,7 @@
     "pt"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "pt-MZ",
    "currencies": [
@@ -3974,6 +4131,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-NA",
    "currencies": [
@@ -3997,6 +4155,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-NC",
    "currencies": [
@@ -4019,6 +4178,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-NE",
    "currencies": [
@@ -4041,6 +4201,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-NF",
    "currencies": [
@@ -4063,6 +4224,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-NG",
    "currencies": [
@@ -4085,6 +4247,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-NI",
    "currencies": [
@@ -4107,6 +4270,7 @@
     "nl"
    ],
    "defaultLanguage": "nl",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "fy"
    ],
@@ -4132,6 +4296,7 @@
     "nn"
    ],
    "defaultLanguage": "nb",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "se"
    ],
@@ -4156,6 +4321,7 @@
     "ne"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-NP",
    "currencies": [
@@ -4179,6 +4345,7 @@
     "na"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-NR",
    "currencies": [
@@ -4202,6 +4369,7 @@
     "niu"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-NU",
    "currencies": [
@@ -4224,6 +4392,7 @@
     "mi"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -4249,6 +4418,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-OM",
    "currencies": [
@@ -4271,6 +4441,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-PA",
    "currencies": [
@@ -4295,6 +4466,7 @@
     "qu"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-PE",
    "currencies": [
@@ -4318,6 +4490,7 @@
     "ty"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-PF",
    "currencies": [
@@ -4344,6 +4517,7 @@
     "ho"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-PG",
    "currencies": [
@@ -4368,6 +4542,7 @@
     "fil"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "ceb",
     "ilo",
@@ -4399,6 +4574,7 @@
     "en"
    ],
    "defaultLanguage": "ur",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ur-PK",
    "currencies": [
@@ -4421,6 +4597,7 @@
     "pl"
    ],
    "defaultLanguage": "pl",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "de",
     "csb",
@@ -4447,6 +4624,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-PM",
    "currencies": [
@@ -4469,6 +4647,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-PN",
    "currencies": [
@@ -4491,6 +4670,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -4515,6 +4695,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-PS",
    "currencies": [
@@ -4539,6 +4720,7 @@
     "pt"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "pt-PT",
    "currencies": [
@@ -4564,6 +4746,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-PW",
    "currencies": [
@@ -4587,6 +4770,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-PY",
    "currencies": [
@@ -4609,6 +4793,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-QA",
    "currencies": [
@@ -4631,6 +4816,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-RE",
    "currencies": [
@@ -4653,6 +4839,7 @@
     "ro"
    ],
    "defaultLanguage": "ro",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ro-RO",
    "currencies": [
@@ -4676,6 +4863,7 @@
     "sr-Latn"
    ],
    "defaultLanguage": "sr",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "hu",
     "ro",
@@ -4704,6 +4892,7 @@
     "ru"
    ],
    "defaultLanguage": "ru",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "tt",
     "ba",
@@ -4773,6 +4962,7 @@
     "fr"
    ],
    "defaultLanguage": "rw",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "rw-RW",
    "currencies": [
@@ -4795,6 +4985,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-SA",
    "currencies": [
@@ -4817,6 +5008,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SB",
    "currencies": [
@@ -4840,6 +5032,7 @@
     "en"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-SC",
    "currencies": [
@@ -4863,6 +5056,7 @@
     "en"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-SD",
    "currencies": [
@@ -4885,6 +5079,7 @@
     "sv"
    ],
    "defaultLanguage": "sv",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "fi"
    ],
@@ -4912,6 +5107,7 @@
     "ta"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SG",
    "currencies": [
@@ -4934,6 +5130,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SH",
    "currencies": [
@@ -4956,6 +5153,7 @@
     "sl"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "vec"
    ],
@@ -4980,6 +5178,7 @@
     "nb"
    ],
    "defaultLanguage": "nb",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "nb-SJ",
    "currencies": [
@@ -5002,6 +5201,7 @@
     "sk"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SK",
    "currencies": [
@@ -5024,6 +5224,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SL",
    "currencies": [
@@ -5046,6 +5247,7 @@
     "it"
    ],
    "defaultLanguage": "it",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "it-SM",
    "currencies": [
@@ -5068,6 +5270,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "wo",
     "ff",
@@ -5104,6 +5307,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-SO",
    "currencies": [
@@ -5126,6 +5330,7 @@
     "nl"
    ],
    "defaultLanguage": "nl",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "nl-SR",
    "currencies": [
@@ -5148,6 +5353,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SS",
    "currencies": [
@@ -5170,6 +5376,7 @@
     "pt"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "pt-ST",
    "currencies": [
@@ -5192,6 +5399,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-SV",
    "currencies": [
@@ -5215,6 +5423,7 @@
     "nl"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SX",
    "currencies": [
@@ -5237,6 +5446,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-SY",
    "currencies": [
@@ -5260,6 +5470,7 @@
     "ss"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-SZ",
    "currencies": [
@@ -5282,6 +5493,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-TC",
    "currencies": [
@@ -5305,6 +5517,7 @@
     "fr"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-TD",
    "currencies": [
@@ -5327,6 +5540,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-TF",
    "currencies": [
@@ -5349,6 +5563,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-TG",
    "currencies": [
@@ -5371,6 +5586,7 @@
     "th"
    ],
    "defaultLanguage": "th",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "th-TH",
    "currencies": [
@@ -5393,6 +5609,7 @@
     "tg"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-TJ",
    "currencies": [
@@ -5416,6 +5633,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-TK",
    "currencies": [
@@ -5439,6 +5657,7 @@
     "tet"
    ],
    "defaultLanguage": "pt",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "pt-TL",
    "currencies": [
@@ -5461,6 +5680,7 @@
     "tk"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-TM",
    "currencies": [
@@ -5484,6 +5704,7 @@
     "fr"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-TN",
    "currencies": [
@@ -5507,6 +5728,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-TO",
    "currencies": [
@@ -5529,6 +5751,7 @@
     "tr"
    ],
    "defaultLanguage": "tr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "tr-TR",
    "currencies": [
@@ -5551,6 +5774,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-TT",
    "currencies": [
@@ -5574,6 +5798,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-TV",
    "currencies": [
@@ -5598,6 +5823,7 @@
     "hak"
    ],
    "defaultLanguage": "zh-Hant",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "zh-Hant-TW",
    "currencies": [
@@ -5621,6 +5847,7 @@
     "en"
    ],
    "defaultLanguage": "sw",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "sw-TZ",
    "currencies": [
@@ -5643,6 +5870,7 @@
     "uk"
    ],
    "defaultLanguage": "uk",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "ru"
    ],
@@ -5669,6 +5897,7 @@
     "sw"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-UG",
    "currencies": [
@@ -5691,6 +5920,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -5717,6 +5947,7 @@
     "es"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-US",
    "currencies": [
@@ -5739,6 +5970,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-UY",
    "currencies": [
@@ -5761,6 +5993,7 @@
     "uz"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-UZ",
    "currencies": [
@@ -5784,6 +6017,7 @@
     "it"
    ],
    "defaultLanguage": "it",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "it"
    ],
@@ -5808,6 +6042,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-VC",
    "currencies": [
@@ -5830,6 +6065,7 @@
     "es"
    ],
    "defaultLanguage": "es",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "es-VE",
    "currencies": [
@@ -5852,6 +6088,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-VG",
    "currencies": [
@@ -5874,6 +6111,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "en"
    ],
@@ -5898,6 +6136,7 @@
     "vi"
    ],
    "defaultLanguage": "vi",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "vi-VN",
    "currencies": [
@@ -5922,6 +6161,7 @@
     "fr"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-VU",
    "currencies": [
@@ -5944,6 +6184,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-WF",
    "currencies": [
@@ -5967,6 +6208,7 @@
     "en"
    ],
    "defaultLanguage": "sm",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "sm-WS",
    "currencies": [
@@ -5990,9 +6232,10 @@
     "sr",
     "sr-Latn"
    ],
-   "defaultLanguage": "sr",
+   "defaultLanguage": null,
+   "opensWhenReady": "sq",
    "regionalLanguages": [],
-   "locale": "sr-XK",
+   "locale": null,
    "currencies": [
     "EUR"
    ],
@@ -6013,6 +6256,7 @@
     "ar"
    ],
    "defaultLanguage": "ar",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "ar-YE",
    "currencies": [
@@ -6035,6 +6279,7 @@
     "fr"
    ],
    "defaultLanguage": "fr",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "fr-YT",
    "currencies": [
@@ -6057,6 +6302,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [
     "zu",
     "xh",
@@ -6090,6 +6336,7 @@
     "en"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-ZM",
    "currencies": [
@@ -6114,6 +6361,7 @@
     "nd"
    ],
    "defaultLanguage": "en",
+   "opensWhenReady": null,
    "regionalLanguages": [],
    "locale": "en-ZW",
    "currencies": [
