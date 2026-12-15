@@ -285,17 +285,35 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     let t = type;
     let s = seconds;
     let music = false;
-    if (files.length === 1 && files[0]!.type === 'video/mp4' && videoEditorAvailable()) {
-      // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
-      setSheet(null);
-      const edited = await editVideo(files[0]!, speed !== 1 || track ? { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}) } : undefined);
-      setBusy(false);
-      if (!edited) return;
-      if (edited !== 'as-chosen') {
-        blobs = [edited.blob];
-        t = 'video/mp4';
-        s = edited.seconds;
-        music = edited.music === true;
+    if (videoEditorAvailable()) {
+      // Every recording opens the editor (owner, 2026-12-15): several clips, or a WebM clip, are first joined into one
+      // MP4 on the device (offline, the picture copied as it is). If they can't be, YuhShi's server joins them as before.
+      let source: Blob | null = files.length === 1 && files[0]!.type === 'video/mp4' ? files[0]! : null;
+      let sourceSeconds = seconds;
+      if (!source) {
+        // Loaded only when needed, like the editor itself, so the camera screen stays light.
+        const joined = await import('../video/join').then((m) => m.joinOnDevice(files)).catch(() => null);
+        if (joined) {
+          source = joined.blob;
+          sourceSeconds = joined.seconds;
+        }
+      }
+      if (source) {
+        // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
+        setSheet(null);
+        const edited = await editVideo(source, speed !== 1 || track ? { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}) } : undefined);
+        setBusy(false);
+        if (!edited) return;
+        if (edited !== 'as-chosen') {
+          blobs = [edited.blob];
+          t = 'video/mp4';
+          s = edited.seconds;
+          music = edited.music === true;
+        } else if (source !== files[0]) {
+          blobs = [source];
+          t = 'video/mp4';
+          s = sourceSeconds;
+        }
       }
     }
     setBusy(false);

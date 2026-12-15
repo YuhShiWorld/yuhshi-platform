@@ -26,7 +26,12 @@ export function VideoEditorHost({ onOpen }: { onOpen?: (open: boolean) => void }
   useEffect(() => {
     show = setReq;
     // Preview builds only: lets the screen checks open the editor without a file picker.
-    if (PREVIEW && typeof window !== 'undefined') (window as unknown as { yuhshiEditVideo?: typeof editVideo }).yuhshiEditVideo = editVideo;
+    if (PREVIEW && typeof window !== 'undefined') {
+      const w = window as unknown as { yuhshiEditVideo?: typeof editVideo; yuhshiJoinClips?: (b: Blob[]) => Promise<{ blob: Blob; seconds: number } | null> };
+      w.yuhshiEditVideo = editVideo;
+      // And join camera clips the way the ＋ camera does before the editor opens.
+      w.yuhshiJoinClips = (blobs) => import('./join').then((m) => m.joinOnDevice(blobs));
+    }
     return () => {
       show = null;
     };
