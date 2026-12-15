@@ -304,7 +304,7 @@
     "handleHitPx": 44
    },
    "crop": {
-    "rule": "Drag the corners to crop, drag inside to move, pinch to zoom (owner, 2026-12-09). Without touch (mouse, trackpad, keyboard, TV) Zoom, Across and Down sliders do the same (rule 19). The whole picture shows while cropping, with the kept part outlined and thirds lines while dragging; the editor shows the cropped video everywhere else.",
+    "rule": "Drag any corner or side to crop, free hand to any shape (owner, 2026-12-15: \"it should be hand free\"); the shapes are only where the frame starts, and a drag makes it Free. Drag inside to move, pinch to zoom (owner, 2026-12-09). Without touch (mouse, trackpad, keyboard, TV) Width, Height, Zoom, Across and Down sliders do the same (rule 19). The whole picture shows while cropping, with the kept part outlined and thirds lines while dragging; the editor shows the cropped video everywhere else.",
     "shapes": [
      "free",
      "9:16",

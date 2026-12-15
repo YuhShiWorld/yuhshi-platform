@@ -7,8 +7,8 @@
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { create } from '@yuhshi/registers';
-import { iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Icon, OptionRow, RailButton, Segmented, Slider, Text, TextField, ToolBar, useTheme, type IconName, type Tool, KeyboardScroll } from '@yuhshi/ui';
+import { parts, space } from '@yuhshi/tokens';
+import { Button, Icon, OptionRow, Segmented, Slider, Text, TextField, ToolBar, useTheme, type IconName, type Tool, KeyboardScroll } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { useSpacing } from '@yuhshi/ui';
@@ -60,7 +60,8 @@ export function EditorFrame<T extends string>(props: {
   );
   const bar = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: edge, paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: colors.border.subtle, backgroundColor: colors.background.main }}>
-      <RailButton icon="close" size={iconSize.md} accessibilityLabel={w.t('common.cancel')} onPress={props.onCancel} testID={`${props.testPrefix}-cancel`} />
+      {/* A plain button on the plain bar: the on-video RailButton's dark halo is only for sitting on a picture. */}
+      <IconTap icon="close" label={w.t('common.cancel')} onPress={props.onCancel} testID={`${props.testPrefix}-cancel`} />
       {/* The title shows where there is room; the dialog is always named for screen readers. */}
       {width >= 560 ? (
         <Text variant="heading.card" style={{ flex: 1, minWidth: 0 }} accessibilityRole="header">

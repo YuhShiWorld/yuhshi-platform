@@ -68,6 +68,12 @@ describe('one control shape', () => {
     expect(found).toEqual([]);
   });
 
+  it('the on-video RailButton, with its dark halo, sits only on a picture; plain bars use a plain icon button (owner, 2026-12-15)', () => {
+    const onPicture = ['apps/app/src/screens/Discover.tsx', 'apps/app/src/create/camera/Create.tsx', 'apps/app/src/screens/Now.tsx'];
+    const found = files('apps/app/src', /\.tsx$/).filter((f) => /<RailButton\b/.test(read(f)) && !onPicture.some((p) => f.endsWith(p)));
+    expect(found).toEqual([]);
+  });
+
   it('usernames are always asked for with the one handle box', () => {
     const found = files('apps/app/src', /\.tsx$/).filter((f) => /<TextField[^>]*(username|safety\.who)/s.test(read(f)));
     expect(found).toEqual([]);

@@ -248,34 +248,43 @@ export function setCropZoom(c: Crop, z: number, W: number, H: number): Crop {
 
 export type Corner = 'tl' | 'tr' | 'bl' | 'br';
 
+export type Side = 'top' | 'bottom' | 'left' | 'right';
+
 /**
- * Drags one corner by shares of the picture; the opposite corner stays put. Free changes the shape freely; a fixed
- * shape keeps its ratio, following whichever way the finger moved further.
+ * Free hand (owner, 2026-12-15: "the crop function should not be fixed, it should be hand free"): dragging a corner or a
+ * side always follows the finger in both directions, to any shape. A picked shape is only where the frame starts; once
+ * the person drags, the crop is Free.
  */
-export function dragCorner(c: Crop, corner: Corner, dx: number, dy: number, W: number, H: number): Crop {
-  const left = corner === 'tl' || corner === 'bl';
-  const top = corner === 'tl' || corner === 'tr';
-  const ax = left ? c.x + c.w : c.x; // the fixed corner
-  const ay = top ? c.y + c.h : c.y;
+export function dragFree(c: Crop, handle: Corner | Side, dx: number, dy: number): Crop {
   const min = V.crop.minShare;
-  let w = clamp(c.w + (left ? -dx : dx), min, left ? ax : 1 - ax);
-  let h = clamp(c.h + (top ? -dy : dy), min, top ? ay : 1 - ay);
-  const r = shapeRatio(c.shape);
-  if (r) {
-    // In pixels the shape is w*W : h*H = r. Follow the larger change, then fit the room on both sides.
-    const roomW = left ? ax : 1 - ax;
-    const roomH = top ? ay : 1 - ay;
-    const byW = Math.abs(w - c.w) * W >= Math.abs(h - c.h) * H;
-    if (byW) h = (w * W) / (r * H);
-    else w = (h * H * r) / W;
-    const fit = Math.min(1, roomW / w, roomH / h);
-    w *= fit;
-    h *= fit;
-    const lift = Math.max(1, min / w, min / h);
-    w *= lift;
-    h *= lift;
+  let { x, y, w, h } = c;
+  const moveLeft = handle === 'tl' || handle === 'bl' || handle === 'left';
+  const moveRight = handle === 'tr' || handle === 'br' || handle === 'right';
+  const moveTop = handle === 'tl' || handle === 'tr' || handle === 'top';
+  const moveBottom = handle === 'bl' || handle === 'br' || handle === 'bottom';
+  if (moveLeft) {
+    const right = x + w;
+    x = clamp(x + dx, 0, right - min);
+    w = right - x;
   }
-  return inside({ ...c, x: left ? ax - w : ax, y: top ? ay - h : ay, w, h });
+  if (moveRight) w = clamp(w + dx, min, 1 - x);
+  if (moveTop) {
+    const bottom = y + h;
+    y = clamp(y + dy, 0, bottom - min);
+    h = bottom - y;
+  }
+  if (moveBottom) h = clamp(h + dy, min, 1 - y);
+  return inside({ shape: 'free', x: r4(x), y: r4(y), w: r4(w), h: r4(h) });
+}
+
+/** Width and height as shares of the picture, keeping the centre where there is room (keyboard and TV, rule 19). */
+export function setCropSize(c: Crop, w: number, h: number): Crop {
+  const min = V.crop.minShare;
+  const nw = clamp(w, min, 1);
+  const nh = clamp(h, min, 1);
+  const cx = c.x + c.w / 2;
+  const cy = c.y + c.h / 2;
+  return inside({ shape: 'free', x: r4(clamp(cx - nw / 2, 0, 1 - nw)), y: r4(clamp(cy - nh / 2, 0, 1 - nh)), w: r4(nw), h: r4(nh) });
 }
 
 /** The picture size of a crop, in pixels of the upright original. */

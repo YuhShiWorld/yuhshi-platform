@@ -5,21 +5,23 @@ import { create } from '@yuhshi/registers';
 import { cinemaDark, neutral, space } from '@yuhshi/tokens';
 import { Choice, Slider, Text, useInputKind } from '@yuhshi/ui';
 import { useApp } from '../../context';
-import { cropFor, cropZoom, dragCorner, moveCrop, setCropZoom, zoomCrop, type Corner, type Crop, type CropShape } from './timeline';
+import { cropFor, cropZoom, dragFree, moveCrop, setCropSize, setCropZoom, zoomCrop, type Corner, type Crop, type CropShape, type Side } from './timeline';
 
 /**
- * Crop in the video editor (owner, 2026-12-09): the whole picture with the kept part outlined. Drag a corner to crop,
- * drag inside to move, pinch to zoom; a trackpad pinch (or Ctrl and the wheel) zooms too. Shapes Free, 9:16, 1:1, 4:5
- * and 16:9. Without touch, Zoom, Across and Down sliders do the same (rule 19). The change is one Undo step, made
- * when the finger lifts.
+ * Crop in the video editor (owner, 2026-12-09): the whole picture with the kept part outlined. Drag any corner or side
+ * to crop, free hand to any shape (owner, 2026-12-15: "it should be hand free"); drag inside to move; pinch to zoom; a
+ * trackpad pinch (or Ctrl and the wheel) zooms too. The shapes Free, 9:16, 1:1, 4:5 and 16:9 are where the frame
+ * starts; a drag makes it Free. Without touch, Width, Height, Zoom, Across and Down sliders do the same (rule 19). The
+ * change is one Undo step, made when the finger lifts.
  */
 const C = create.editor.video.crop;
 const SHAPES = C.shapes as readonly CropShape[];
 const CORNERS: Corner[] = ['tl', 'tr', 'bl', 'br'];
+const SIDES: Side[] = ['top', 'bottom', 'left', 'right'];
 
 export const wholePicture = (): Crop => ({ shape: 'free', x: 0, y: 0, w: 1, h: 1 });
 
-type Mode = { kind: 'corner'; corner: Corner } | { kind: 'move' } | { kind: 'pinch'; dist: number } | null;
+type Mode = { kind: 'handle'; handle: Corner | Side } | { kind: 'move' } | { kind: 'pinch'; dist: number } | null;
 
 const touchesOf = (e: GestureResponderEvent) => (e.nativeEvent.touches ?? []) as unknown as { pageX: number; pageY: number }[];
 const spread = (t: { pageX: number; pageY: number }[]) => Math.hypot(t[0]!.pageX - t[1]!.pageX, t[0]!.pageY - t[1]!.pageY);
@@ -48,13 +50,22 @@ export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H
             gesture.current.mode = { kind: 'pinch', dist: spread(t) };
             return;
           }
-          // A corner within reach of the finger, else move.
+          // A corner within reach of the finger, else a side, else move.
           const x = e.nativeEvent.locationX;
           const y = e.nativeEvent.locationY;
           const reach = C.cornerHitPx;
-          const at = (k: Corner) => ({ x: (k === 'tl' || k === 'bl' ? c.x : c.x + c.w) * b.w, y: (k === 'tl' || k === 'tr' ? c.y : c.y + c.h) * b.h });
+          const L = c.x * b.w;
+          const T = c.y * b.h;
+          const Rt = (c.x + c.w) * b.w;
+          const B = (c.y + c.h) * b.h;
+          const at = (k: Corner) => ({ x: k === 'tl' || k === 'bl' ? L : Rt, y: k === 'tl' || k === 'tr' ? T : B });
           const near = CORNERS.map((k) => ({ k, d: Math.hypot(at(k).x - x, at(k).y - y) })).sort((a, z) => a.d - z.d)[0]!;
-          gesture.current.mode = near.d <= reach ? { kind: 'corner', corner: near.k } : { kind: 'move' };
+          const along = (v: number, a: number, z: number) => v >= a - reach / 2 && v <= z + reach / 2;
+          const side = SIDES.map((k) => ({
+            k,
+            d: k === 'top' || k === 'bottom' ? (along(x, L, Rt) ? Math.abs((k === 'top' ? T : B) - y) : Infinity) : along(y, T, B) ? Math.abs((k === 'left' ? L : Rt) - x) : Infinity,
+          })).sort((a, z) => a.d - z.d)[0]!;
+          gesture.current.mode = near.d <= reach ? { kind: 'handle', handle: near.k } : side.d <= reach / 2 ? { kind: 'handle', handle: side.k } : { kind: 'move' };
         },
         onPanResponderMove: (e, g) => {
           const { box: b, W: pw, H: ph } = latest.current;
@@ -72,7 +83,7 @@ export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H
             return setDraft(next);
           }
           if (!s.mode || s.mode.kind === 'pinch') return;
-          const next = s.mode.kind === 'corner' ? dragCorner(s.start, s.mode.corner, g.dx / b.w, g.dy / b.h, pw, ph) : moveCrop(s.start, g.dx / b.w, g.dy / b.h);
+          const next = s.mode.kind === 'handle' ? dragFree(s.start, s.mode.handle, g.dx / b.w, g.dy / b.h) : moveCrop(s.start, g.dx / b.w, g.dy / b.h);
           s.now = next;
           setDraft(next);
         },
@@ -149,6 +160,14 @@ export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H
               </View>
             );
           })}
+          {SIDES.map((k) => {
+            const flat = k === 'top' || k === 'bottom';
+            const len = Math.min(arm * 1.4, (flat ? r.width : r.height) / 3);
+            const pos = flat
+              ? { left: r.left + r.width / 2 - len / 2, top: (k === 'top' ? r.top : r.top + r.height) - line, width: len, height: line * 2 }
+              : { top: r.top + r.height / 2 - len / 2, left: (k === 'left' ? r.left : r.left + r.width) - line, height: len, width: line * 2 };
+            return <View key={k} pointerEvents="none" testID={`video-crop-${k}`} style={{ position: 'absolute', ...pos, backgroundColor: neutral.white, borderWidth: 0.5, borderColor: cinemaDark.glassStrong }} />;
+          })}
         </>
       ) : null}
     </View>
@@ -175,6 +194,8 @@ export function CropPanel({ crop, W, H, onChange }: { crop: Crop | null; W: numb
       />
       {buttons ? (
         <>
+          <Slider label={w.t('editor.width')} value={c.w} min={C.minShare} max={1} step={0.05} format={pct} onChange={(v) => onChange(setCropSize(c, v, c.h))} testID="video-crop-width" />
+          <Slider label={w.t('editor.height')} value={c.h} min={C.minShare} max={1} step={0.05} format={pct} onChange={(v) => onChange(setCropSize(c, c.w, v))} testID="video-crop-height" />
           <Slider label={w.t('editor.zoom')} value={zoom} min={1} max={1 / C.minShare} step={0.25} centre={1} format={(v) => `${v.toFixed(2)}×`} onChange={(v) => onChange(setCropZoom(c, v, W, H))} testID="video-crop-zoom" />
           {roomX > 0.001 ? <Slider label={w.t('editor.across')} value={c.x / roomX} min={0} max={1} step={0.05} format={pct} onChange={(v) => onChange({ ...c, x: Math.round(v * roomX * 10000) / 10000 })} testID="video-crop-across" /> : null}
           {roomY > 0.001 ? <Slider label={w.t('editor.down')} value={c.y / roomY} min={0} max={1} step={0.05} format={pct} onChange={(v) => onChange({ ...c, y: Math.round(v * roomY * 10000) / 10000 })} testID="video-crop-down" /> : null}
