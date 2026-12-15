@@ -595,6 +595,7 @@ STATES = [
     ('create-upload-too-long', '/discover', True, 'create-upload-too-long'),
     ('create-camera-off', '/discover', True, 'create-camera-off'),
     ('create-more', '/discover', True, 'create-more'),
+    ('create-sound', '/discover', True, 'create-sound'),
     # Next on one uploaded video opens the editor over the camera, never hidden behind it.
     ('create-upload-edit', '/discover', True, 'create-upload-edit'),
     ('discover-post-chosen', '/discover/post', True, 'post-chosen'),
@@ -657,6 +658,11 @@ STATES = [
     ('video-editor-filters', '/yuhshi', True, 'video-editor-filters'),
     ('video-editor-text', '/yuhshi', True, 'video-editor-text'),
     ('video-editor-sound', '/yuhshi', True, 'video-editor-sound'),
+    ('video-editor-crop', '/yuhshi', True, 'video-editor-crop'),
+    ('video-editor-cropped', '/yuhshi', True, 'video-editor-cropped'),
+    ('video-editor-library', '/yuhshi', True, 'video-editor-library'),
+    ('video-editor-sound-added', '/yuhshi', True, 'video-editor-sound-added'),
+    ('video-editor-muted', '/yuhshi', True, 'video-editor-muted'),
     ('video-editor-enhanced', '/yuhshi', True, 'video-editor-enhanced'),
     ('video-editor-hdr', '/yuhshi', True, 'video-editor-hdr'),
     ('yuhshi-country', '/yuhshi', True, 'no-country'),
@@ -1113,7 +1119,7 @@ def run():
                     page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
                     page.get_by_test_id('video-editor-tools').wait_for()
                     page.wait_for_timeout(600)
-                    tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound'}.get(setup)
+                    tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound', 'video-editor-crop': 'crop', 'video-editor-cropped': 'crop', 'video-editor-library': 'sound', 'video-editor-sound-added': 'sound'}.get(setup)
                     if setup == 'video-editor-parts':
                         page.get_by_test_id('video-editor-tools-parts').click()
                         page.get_by_test_id('video-editor-forward').click()
@@ -1130,6 +1136,25 @@ def run():
                         page.keyboard.press('ArrowRight')
                     if setup == 'video-editor-filters':
                         page.get_by_test_id('video-filters-horizon').click()
+                    if setup in ('video-editor-crop', 'video-editor-cropped'):
+                        # Trim, crop and sound (owner, 2026-12-09): the shape drop-down, then the frame over the whole picture.
+                        open_menu(page, 'video-crop-shape')
+                        page.get_by_test_id('video-crop-shape').get_by_role('radio').nth(2).click()
+                        page.wait_for_timeout(300)
+                    if setup == 'video-editor-cropped':
+                        page.get_by_test_id('video-editor-tools-light').click()
+                        page.wait_for_timeout(500)
+                    if setup in ('video-editor-library', 'video-editor-sound-added'):
+                        page.get_by_test_id('video-sound-library').click()
+                        page.get_by_test_id('video-library-golden-hour').wait_for()
+                        page.wait_for_timeout(400)
+                    if setup == 'video-editor-sound-added':
+                        page.get_by_test_id('video-library-golden-hour').click()
+                        page.get_by_test_id('video-volume-added').wait_for()
+                        page.wait_for_timeout(500)
+                    if setup == 'video-editor-muted':
+                        page.get_by_test_id('video-editor-tools-mute').click()
+                        page.wait_for_timeout(200)
                     if setup == 'video-editor-text':
                         page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
                         page.get_by_test_id('editor-add-text').click()
@@ -1213,6 +1238,10 @@ def run():
                         page.get_by_test_id('create-more').click()
                         page.get_by_test_id('create-more-speed').wait_for()
                         page.wait_for_timeout(300)
+                    if setup == 'create-sound':
+                        page.get_by_test_id('create-sound-open').click()
+                        page.get_by_test_id('create-sound-golden-hour').wait_for()
+                        page.wait_for_timeout(400)
                     if setup == 'create-idea':
                         page.get_by_test_id('create-idea').click()
                         page.wait_for_timeout(200)

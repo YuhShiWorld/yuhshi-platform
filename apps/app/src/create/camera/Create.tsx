@@ -36,6 +36,7 @@ import { secondsOf } from '../../video-length';
 import { buzz } from '../../haptics';
 import { useReducedMotion } from '../../reduced-motion';
 import { editVideo, videoEditorAvailable } from '../video/host';
+import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
 import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
 import { clipFile, forgetClips, keepClip, type Clip } from './clips';
 import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode as modeOf, MODES, postsNow, promptAt, records, ringFraction, secondsOfSpace, SPEEDS, startMode, stepMode, TIMERS, type Makes, type ModeId, type RecordMode } from './logic';
@@ -72,6 +73,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [enhance, setEnhance] = useState(false);
   const [grid, setGrid] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // Add sound: a library track plays while recording and comes into the editor added (owner, 2026-12-09).
+  const [track, setTrack] = useState<TrackId | null>(null);
+  const trackPlayer = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => trackPlayer.current?.pause(), []);
   const [labels, setLabels] = useState(true);
   const [clips, setClips] = useState<Clip[]>([]);
   const [recordingSince, setRecordingSince] = useState<number | null>(null);
@@ -167,17 +172,26 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     if (lowSpace(space_) && space_ !== null && space_ <= 0) return setProblem(w.t('create.full'));
     if (used >= length) return;
     if (camera.start()) {
+      if (track && Platform.OS === 'web' && typeof Audio !== 'undefined') {
+        // The track follows the recorded time across clips, looping like it does in the video.
+        const p = (trackPlayer.current ??= new Audio());
+        p.loop = true;
+        if (!p.src.endsWith(libraryUrl(track))) p.src = libraryUrl(track);
+        p.currentTime = used % create.editor.video.library.seconds;
+        void p.play().catch(() => undefined);
+      }
       setRecordingSince(Date.now());
       setNow(Date.now());
       setPromptIndex(null);
       setSaved(false);
       buzz();
     }
-  }, [record, locked, camera, recording, space_, used, length, w]);
+  }, [record, locked, camera, recording, space_, used, length, w, track]);
 
   async function stopClip() {
     if (!recordingSince) return;
     setRecordingSince(null);
+    trackPlayer.current?.pause();
     const r = await camera.stop();
     if (!r || r.seconds < 0.5) return;
     const clip: Clip = { id: localId('clip'), seconds: Math.min(r.seconds, Math.max(0.5, length - clips.reduce((n, c) => n + c.seconds, 0))), type: r.type, uri: r.uri };
@@ -270,20 +284,22 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     let blobs = files;
     let t = type;
     let s = seconds;
+    let music = false;
     if (files.length === 1 && files[0]!.type === 'video/mp4' && videoEditorAvailable()) {
       // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
       setSheet(null);
-      const edited = await editVideo(files[0]!, speed !== 1 ? { speed } : undefined);
+      const edited = await editVideo(files[0]!, speed !== 1 || track ? { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}) } : undefined);
       setBusy(false);
       if (!edited) return;
       if (edited !== 'as-chosen') {
         blobs = [edited.blob];
         t = 'video/mp4';
         s = edited.seconds;
+        music = edited.music === true;
       }
     }
     setBusy(false);
-    preparePost({ format, parts: blobs, type: t, seconds: s, caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null });
+    preparePost({ format, parts: blobs, type: t, seconds: s, ...(music ? { music } : {}), caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null });
     onClose();
     onOpenScreen('discover.post');
   }
@@ -385,6 +401,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               onClose={close}
               sound={mode === 'glints' || mode === 'yarns'}
               onSound={() => setSheet('sound')}
+              track={track ? trackName(w, track) : null}
               clips={clips}
               recording={recording}
               used={used}
@@ -588,9 +605,22 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         </View>
       </AppSheet>
 
-      <AppSheet open={sheet === 'sound'} title={w.t('create.sound')} onClose={() => setSheet(null)} testID="create-sound">
-        <Text variant="body.secondary" tone="secondary">{w.t('create.soundSoon')}</Text>
-      </AppSheet>
+      <MusicLibrary
+        open={sheet === 'sound'}
+        title={w.t('create.sound')}
+        chosen={track}
+        note={w.t('create.soundChosen')}
+        onClose={() => setSheet(null)}
+        onChoose={(id) => {
+          setTrack(id);
+          setSheet(null);
+        }}
+        onRemove={track ? () => {
+          setTrack(null);
+          setSheet(null);
+        } : undefined}
+        testID="create-sound"
+      />
 
       <AppSheet open={sheet === 'drafts'} title={w.t('create.drafts')} onClose={() => setSheet(null)} testID="create-drafts">
         {drafts.length ? (
@@ -641,7 +671,7 @@ function Grid() {
   );
 }
 
-function TopRow(props: { onClose: () => void; sound: boolean; onSound: () => void; clips: Clip[]; recording: boolean; used: number; length: number; status: 'space' | 'offline' | 'saved' | null; spaceSeconds: number | null; onFree: () => void }) {
+function TopRow(props: { onClose: () => void; sound: boolean; onSound: () => void; track: string | null; clips: Clip[]; recording: boolean; used: number; length: number; status: 'space' | 'offline' | 'saved' | null; spaceSeconds: number | null; onFree: () => void }) {
   const { w } = useApp();
   const cinema = useCinema();
   const { edge } = useSpacing();
@@ -651,7 +681,7 @@ function TopRow(props: { onClose: () => void; sound: boolean; onSound: () => voi
     <View style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}>
       <PassThroughBar
         start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('create.close')} onPress={props.onClose} testID="create-close" />}
-        end={props.sound ? <PassThroughPill icon="music" label={w.t('create.addSound')} accessibilityLabel={w.t('create.sound')} onPress={props.onSound} compactIcon testID="create-sound-open" /> : undefined}
+        end={props.sound ? <PassThroughPill icon="music" label={props.track ?? w.t('create.addSound')} accessibilityLabel={props.track ?? w.t('create.sound')} onPress={props.onSound} compactIcon testID="create-sound-open" /> : undefined}
       />
       {showLine ? (
         <View style={{ alignItems: 'center' }}>

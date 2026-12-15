@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PanResponder, Platform, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import type { WordKey } from '@yuhshi/i18n';
+import { create } from '@yuhshi/registers';
+import { cinemaDark, neutral, space } from '@yuhshi/tokens';
+import { Choice, Slider, Text, useInputKind } from '@yuhshi/ui';
+import { useApp } from '../../context';
+import { cropFor, cropZoom, dragCorner, moveCrop, setCropZoom, zoomCrop, type Corner, type Crop, type CropShape } from './timeline';
+
+/**
+ * Crop in the video editor (owner, 2026-12-09): the whole picture with the kept part outlined. Drag a corner to crop,
+ * drag inside to move, pinch to zoom; a trackpad pinch (or Ctrl and the wheel) zooms too. Shapes Free, 9:16, 1:1, 4:5
+ * and 16:9. Without touch, Zoom, Across and Down sliders do the same (rule 19). The change is one Undo step, made
+ * when the finger lifts.
+ */
+const C = create.editor.video.crop;
+const SHAPES = C.shapes as readonly CropShape[];
+const CORNERS: Corner[] = ['tl', 'tr', 'bl', 'br'];
+
+export const wholePicture = (): Crop => ({ shape: 'free', x: 0, y: 0, w: 1, h: 1 });
+
+type Mode = { kind: 'corner'; corner: Corner } | { kind: 'move' } | { kind: 'pinch'; dist: number } | null;
+
+const touchesOf = (e: GestureResponderEvent) => (e.nativeEvent.touches ?? []) as unknown as { pageX: number; pageY: number }[];
+const spread = (t: { pageX: number; pageY: number }[]) => Math.hypot(t[0]!.pageX - t[1]!.pageX, t[0]!.pageY - t[1]!.pageY);
+
+/** The frame drawn over the whole picture while Crop is open. `W` and `H` are the upright picture's pixels. */
+export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H: number; onCommit: (c: Crop) => void }) {
+  const { w } = useApp();
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [draft, setDraft] = useState<Crop | null>(null);
+  const shown = draft ?? crop;
+  const latest = useRef({ crop, box, W, H, onCommit });
+  latest.current = { crop, box, W, H, onCommit };
+  const gesture = useRef<{ mode: Mode; start: Crop; now: Crop }>({ mode: null, start: crop, now: crop });
+
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (e) => {
+          const { crop: c, box: b } = latest.current;
+          const t = touchesOf(e);
+          gesture.current = { mode: null, start: c, now: c };
+          if (t.length >= 2) {
+            gesture.current.mode = { kind: 'pinch', dist: spread(t) };
+            return;
+          }
+          // A corner within reach of the finger, else move.
+          const x = e.nativeEvent.locationX;
+          const y = e.nativeEvent.locationY;
+          const reach = C.cornerHitPx;
+          const at = (k: Corner) => ({ x: (k === 'tl' || k === 'bl' ? c.x : c.x + c.w) * b.w, y: (k === 'tl' || k === 'tr' ? c.y : c.y + c.h) * b.h });
+          const near = CORNERS.map((k) => ({ k, d: Math.hypot(at(k).x - x, at(k).y - y) })).sort((a, z) => a.d - z.d)[0]!;
+          gesture.current.mode = near.d <= reach ? { kind: 'corner', corner: near.k } : { kind: 'move' };
+        },
+        onPanResponderMove: (e, g) => {
+          const { box: b, W: pw, H: ph } = latest.current;
+          if (!b.w || !b.h) return;
+          const t = touchesOf(e);
+          const s = gesture.current;
+          // A second finger turns any drag into a pinch from where things are now.
+          if (t.length >= 2 && s.mode?.kind !== 'pinch') {
+            s.mode = { kind: 'pinch', dist: spread(t) };
+            s.start = s.now;
+          }
+          if (t.length >= 2 && s.mode?.kind === 'pinch') {
+            const next = zoomCrop(s.start, spread(t) / Math.max(1, s.mode.dist), pw, ph);
+            s.now = next;
+            return setDraft(next);
+          }
+          if (!s.mode || s.mode.kind === 'pinch') return;
+          const next = s.mode.kind === 'corner' ? dragCorner(s.start, s.mode.corner, g.dx / b.w, g.dy / b.h, pw, ph) : moveCrop(s.start, g.dx / b.w, g.dy / b.h);
+          s.now = next;
+          setDraft(next);
+        },
+        onPanResponderRelease: () => {
+          const s = gesture.current;
+          if (s.now !== latest.current.crop) latest.current.onCommit(s.now);
+          s.mode = null;
+          setDraft(null);
+        },
+        onPanResponderTerminate: () => {
+          gesture.current.mode = null;
+          setDraft(null);
+        },
+      }),
+    [],
+  );
+
+  // Trackpad pinch and Ctrl + wheel (web): zoom around the crop's centre.
+  const root = useRef<unknown>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = root.current as unknown as HTMLElement | null;
+    if (!el?.addEventListener) return;
+    const wheel = (ev: WheelEvent) => {
+      if (!ev.ctrlKey) return;
+      ev.preventDefault();
+      const { crop: c, W: pw, H: ph, onCommit } = latest.current;
+      onCommit(zoomCrop(c, ev.deltaY < 0 ? 1 + C.wheelZoomStep : 1 / (1 + C.wheelZoomStep), pw, ph));
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, []);
+
+  const r = { left: shown.x * box.w, top: shown.y * box.h, width: shown.w * box.w, height: shown.h * box.h };
+  const line = 2.5;
+  const arm = Math.max(14, Math.min(28, Math.min(r.width, r.height) / 4));
+  const dim = cinemaDark.glassStrong;
+  return (
+    <View
+      ref={root as never}
+      onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, touchAction: 'none', cursor: draft ? 'grabbing' : 'move' } as object}
+      accessibilityLabel={w.t('videoEditor.cropFrame')}
+      testID="video-crop-frame"
+      {...responder.panHandlers}
+    >
+      {box.w ? (
+        <>
+          {/* The parts left out, darkened. */}
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: r.top, backgroundColor: dim }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: r.top + r.height, bottom: 0, backgroundColor: dim }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, width: r.left, top: r.top, height: r.height, backgroundColor: dim }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: r.left + r.width, right: 0, top: r.top, height: r.height, backgroundColor: dim }} />
+          <View pointerEvents="none" testID="video-crop-kept" style={{ position: 'absolute', ...r, borderWidth: 1, borderColor: neutral.white }}>
+            {draft
+              ? [1, 2].map((k) => (
+                  <View key={k}>
+                    <View style={{ position: 'absolute', left: (r.width * k) / 3, top: 0, height: r.height, width: 1, backgroundColor: cinemaDark.inkSoft }} />
+                    <View style={{ position: 'absolute', top: (r.height * k) / 3, left: 0, width: r.width, height: 1, backgroundColor: cinemaDark.inkSoft }} />
+                  </View>
+                ))
+              : null}
+          </View>
+          {CORNERS.map((k) => {
+            const left = k === 'tl' || k === 'bl';
+            const top = k === 'tl' || k === 'tr';
+            const x = left ? r.left - line : r.left + r.width - arm + line;
+            const y = top ? r.top - line : r.top + r.height - arm + line;
+            return (
+              <View key={k} pointerEvents="none" testID={`video-crop-${k}`} style={{ position: 'absolute', left: x, top: y, width: arm, height: arm }}>
+                {/* White with a dark edge, so the corners show on any picture. */}
+                <View style={{ position: 'absolute', [top ? 'top' : 'bottom']: 0, left: 0, right: 0, height: line * 2, backgroundColor: neutral.white, borderWidth: 0.5, borderColor: cinemaDark.glassStrong }} />
+                <View style={{ position: 'absolute', [left ? 'left' : 'right']: 0, top: 0, bottom: 0, width: line * 2, backgroundColor: neutral.white, borderWidth: 0.5, borderColor: cinemaDark.glassStrong }} />
+              </View>
+            );
+          })}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** Under the picture: the shape, and for mouse, trackpad, keyboard and TV the sliders that match the gestures. */
+export function CropPanel({ crop, W, H, onChange }: { crop: Crop | null; W: number; H: number; onChange: (c: Crop | null) => void }) {
+  const { w } = useApp();
+  const buttons = useInputKind().buttons;
+  const c = crop ?? wholePicture();
+  const zoom = cropZoom(c, W, H);
+  const roomX = 1 - c.w;
+  const roomY = 1 - c.h;
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  return (
+    <View style={{ gap: space.sm }}>
+      <Choice<CropShape>
+        label={w.t('videoEditor.shape')}
+        value={c.shape}
+        onChange={(shape) => onChange(shape === 'free' && !crop ? null : cropFor(shape, W, H))}
+        options={SHAPES.map((s) => ({ value: s, label: w.t(`videoEditor.shape.${s.replace(':', 'x')}` as WordKey) }))}
+        testID="video-crop-shape"
+      />
+      {buttons ? (
+        <>
+          <Slider label={w.t('editor.zoom')} value={zoom} min={1} max={1 / C.minShare} step={0.25} centre={1} format={(v) => `${v.toFixed(2)}×`} onChange={(v) => onChange(setCropZoom(c, v, W, H))} testID="video-crop-zoom" />
+          {roomX > 0.001 ? <Slider label={w.t('editor.across')} value={c.x / roomX} min={0} max={1} step={0.05} format={pct} onChange={(v) => onChange({ ...c, x: Math.round(v * roomX * 10000) / 10000 })} testID="video-crop-across" /> : null}
+          {roomY > 0.001 ? <Slider label={w.t('editor.down')} value={c.y / roomY} min={0} max={1} step={0.05} format={pct} onChange={(v) => onChange({ ...c, y: Math.round(v * roomY * 10000) / 10000 })} testID="video-crop-down" /> : null}
+        </>
+      ) : (
+        <Text variant="meta.footnote" tone="secondary">{w.t('videoEditor.cropHint')}</Text>
+      )}
+    </View>
+  );
+}

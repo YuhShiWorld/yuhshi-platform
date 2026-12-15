@@ -87,6 +87,8 @@ export type PreparedPost = {
   hashtags: Array<{ tag: string; topic: string | null }>;
   clipIds: string[];
   draftId: string | null;
+  /** The video carries a track from YuhShi's music library (the post is marked as music). */
+  music?: boolean;
 };
 let prepared: PreparedPost | null = null;
 export function preparePost(p: PreparedPost): void {
