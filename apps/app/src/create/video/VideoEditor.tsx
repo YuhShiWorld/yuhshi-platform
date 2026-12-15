@@ -18,6 +18,7 @@ import {
   changeVideo,
   croppedSize,
   fitToLimit,
+  fitsVideo,
   isUntouched,
   movePart,
   playLength,
@@ -95,6 +96,13 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       if (!live) return;
       setRead(r);
       if (typeof r !== 'string') {
+        // Carry on with an earlier edit of this video (a camera draft) when it still fits it. A sound file or voice-over
+        // added then isn't kept with the draft, so only a library track comes back with it.
+        const earlier = preset?.edit && fitsVideo(preset.edit, r.info.seconds) ? { ...preset.edit, added: preset.edit.added?.kind === 'library' ? preset.edit.added : null } : null;
+        if (earlier) {
+          setH(videoHistoryOf(fitToLimit(earlier)));
+          return;
+        }
         const first = startVideoEdit(r.info.seconds);
         const speed = (create.editor.video.speeds as readonly Speed[]).find((x) => x === preset?.speed);
         // A track chosen in the ＋ camera's Add sound comes in added, with the video's own sound muted (the camera
@@ -110,6 +118,13 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const e = h?.now ?? null;
   editRef.current = e;
+  // Every change is handed back half a second after the last one, so a camera draft keeps the edit (never lost).
+  const onEdit = preset?.onEdit;
+  useEffect(() => {
+    if (!e || !onEdit) return;
+    const t = setTimeout(() => onEdit(e), 500);
+    return () => clearTimeout(t);
+  }, [e, onEdit]);
   const set = (patch: Partial<VideoEdit>) => setH((old) => (old ? changeVideo(old, { ...old.now, ...patch }) : old));
   const info = read && typeof read !== 'string' ? read.info : null;
 

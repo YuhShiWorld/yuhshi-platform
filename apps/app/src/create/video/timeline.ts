@@ -287,6 +287,11 @@ export function setCropSize(c: Crop, w: number, h: number): Crop {
   return inside({ shape: 'free', x: r4(clamp(cx - nw / 2, 0, 1 - nw)), y: r4(clamp(cy - nh / 2, 0, 1 - nh)), w: r4(nw), h: r4(nh) });
 }
 
+/** Whether an earlier edit still fits a video of this length (the same recording, so its parts lie inside it). */
+export function fitsVideo(e: VideoEdit, seconds: number): boolean {
+  return Array.isArray(e.parts) && e.parts.length > 0 && e.parts.every((p) => p.start >= 0 && p.end > p.start && p.end <= seconds + 0.05);
+}
+
 /** The picture size of a crop, in pixels of the upright original. */
 export function croppedSize(W: number, H: number, c: Crop | null): { width: number; height: number } {
   return c ? { width: Math.max(2, W * c.w), height: Math.max(2, H * c.h) } : { width: W, height: H };
