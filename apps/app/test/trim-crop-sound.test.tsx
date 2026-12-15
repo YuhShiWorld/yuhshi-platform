@@ -13,6 +13,7 @@ import { App } from '../src/App';
 import {
   clampVolume,
   cropFor,
+  cropPixels,
   croppedSize,
   cropZoom,
   dragFree,
@@ -23,9 +24,12 @@ import {
   moveCrop,
   preciseClock,
   setCropZoom,
+  snapCrop,
   softLimit,
   startVideoEdit,
   trimTo,
+  turnBy,
+  turnedView,
   zoomCrop,
   type Crop,
 } from '../src/create/video/timeline';
@@ -193,5 +197,43 @@ describe('＋ camera Add sound', () => {
     fireEvent.click(await screen.findByTestId('create-sound-none'));
     await screen.findByTestId('create-sound-open');
     expect(named()).toMatch(/Add sound/i);
+  });
+});
+
+describe('crop polish (owner, 2026-12-15)', () => {
+  const free = (x: number, y: number, w: number, h: number): Crop => ({ shape: 'free', x, y, w, h });
+
+  it('a dragged edge clicks onto a third or the middle, and only when near', () => {
+    const near = snapCrop(free(0.32, 0, 0.68, 1), 'left');
+    expect(near.crop.x).toBeCloseTo(0.3333, 3);
+    expect(near.crop.x + near.crop.w).toBeCloseTo(1, 3);
+    expect(near.snapped).not.toBe('');
+    const far = snapCrop(free(0.25, 0, 0.75, 1), 'left');
+    expect(far.crop.x).toBe(0.25);
+    expect(far.snapped).toBe('');
+    expect(snapCrop(free(0, 0, 0.51, 1), 'right').crop.w).toBeCloseTo(0.5, 3);
+  });
+
+  it('a moved frame centres itself when near the middle', () => {
+    const m = snapCrop(free(0.26, 0.1, 0.5, 0.5), 'move');
+    expect(m.crop.x).toBeCloseTo(0.25, 3);
+    expect(m.snapped).toContain('cx');
+  });
+
+  it('shows the saved size and warns below HD, never upscaling', () => {
+    expect(cropPixels(1920, 1080, null)).toEqual({ width: 1920, height: 1080, belowHd: false });
+    expect(cropPixels(1920, 1080, free(0, 0, 0.3, 0.3)).belowHd).toBe(true);
+  });
+
+  it('turns by quarter turns and flips, starting the crop again', () => {
+    const info = { width: 1920, height: 1080, rotation: 0 } as Parameters<typeof turnedView>[0];
+    let e = startVideoEdit(4);
+    e = turnBy(e, 90);
+    expect(turnedView(info, e)).toMatchObject({ width: 1080, height: 1920, rotation: 90 });
+    e = turnBy(turnBy(e, -90), -90);
+    expect(e.turn).toBe(270);
+    expect(isUntouched(e, 4)).toBe(false);
+    expect(isUntouched({ ...startVideoEdit(4), flip: true }, 4)).toBe(false);
+    expect(turnedView(info, { ...startVideoEdit(4), flip: true }).flip).toBe(true);
   });
 });

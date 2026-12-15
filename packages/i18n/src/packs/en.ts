@@ -2202,6 +2202,8 @@ export const en = {
   "videoEditor.partEnd": "End of part {n}",
   "videoEditor.cropFrame": "Crop frame. Drag a corner or side to crop to any shape, drag inside to move, pinch to zoom.",
   "videoEditor.cropHint": "Drag a corner or side to crop to any shape, drag inside to move, pinch to zoom.",
+  "videoEditor.cropSaves": "Saves at {w} × {h}",
+  "videoEditor.cropBelowHd": "Saves at {w} × {h}, below HD: it may look soft. Crop less to keep it sharp.",
   "videoEditor.shape": "Shape",
   "videoEditor.shape.free": "Free",
   "videoEditor.shape.9x16": "9:16 tall",

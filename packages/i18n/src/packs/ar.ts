@@ -2318,6 +2318,8 @@ export const ar: Pack = {
   "videoEditor.partEnd": "نهاية الجزء {n}",
   "videoEditor.cropFrame": "إطار القص. اسحب زاوية أو جانبًا للقص بأي شكل، واسحب داخله للتحريك، وقرّب إصبعيك أو باعدهما للتكبير.",
   "videoEditor.cropHint": "اسحب زاوية أو جانبًا للقص بأي شكل، واسحب داخله للتحريك، وقرّب إصبعيك أو باعدهما للتكبير.",
+  "videoEditor.cropSaves": "يُحفظ بمقاس {w} × {h}",
+  "videoEditor.cropBelowHd": "يُحفظ بمقاس {w} × {h}، أقل من الدقة العالية: قد يبدو غير واضح. قلّل القص ليبقى واضحًا.",
   "videoEditor.shape": "الشكل",
   "videoEditor.shape.free": "حر",
   "videoEditor.shape.9x16": "9:16 طولي",

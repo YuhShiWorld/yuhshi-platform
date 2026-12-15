@@ -8,7 +8,7 @@ import { measurePixels, type Measure } from './enhance';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
 export { FramePainter, outputSize, HdrToSdr };
-import { croppedSize, mixSound, playLength, startVideoEdit, type VideoEdit } from './timeline';
+import { croppedSize, mixSound, playLength, startVideoEdit, turnedView, type VideoEdit } from './timeline';
 
 /**
  * Makes the finished video in the browser (L27, W6.4): reads the original with mp4box.js, decodes each kept part with
@@ -275,7 +275,9 @@ export async function renderVideo(
   const stopped = () => opts.signal?.aborted === true;
   // A crop makes the result the kept part's shape; Share Out's own shapes (`out`, `layout`) never crop again.
   const crop = !opts.out && !opts.layout ? e.crop : null;
-  const kept = croppedSize(info.width, info.height, crop);
+  // The person's own turn (owner, 2026-12-15) on top of the phone's.
+  const view = turnedView(info, e);
+  const kept = croppedSize(view.width, view.height, crop);
   const size = opts.out ?? outputSize(kept.width, kept.height, OUT.shortSidePx);
   const kbps = opts.kbps ?? (opts.lite ? OUT.videoKbpsLite : OUT.videoKbps);
   const venc = await videoEncoderConfig(size.width, size.height, kbps * 1000);
@@ -360,7 +362,7 @@ export async function renderVideo(
           if (out >= next - step / 4) {
             next = Math.max(next, out - step / 4) + step;
             const draw = (source: TexImageSource) => {
-              encode(painter.paint(source, info.rotation, e, out, opts.mark ? { ...opts.mark, seconds: playLength(e) } : null, images), out);
+              encode(painter.paint(source, view.rotation, e, out, opts.mark ? { ...opts.mark, seconds: playLength(e) } : null, images), out);
               opts.onProgress?.(Math.min(0.99, out / total));
             };
             if (!isHdr(frame.colorSpace)) {
