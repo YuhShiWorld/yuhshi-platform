@@ -500,6 +500,7 @@ export const en = {
   'feedback.choose': "Choose at least one.",
   'languages.title': "Languages You Speak",
   'languages.hint': "For Shared language. Shown only to the person in a YuhShi with you; up to 5.",
+  'languages.add': "Add a language",
   'languages.save': "Save languages",
   'languages.saved': "Saved.",
   'languages.needed': "Choose the languages you speak first.",
