@@ -12,11 +12,11 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { wordStrength, type Levels, type WordKind } from '@yuhshi/registers/engagement';
-import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { video, type Captions } from '@yuhshi/registers/video';
 import { iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
-import { Button, EngagementWord, Flag, handleText, Mineral, Text, engagementTint, useTheme, withAlpha } from '@yuhshi/ui';
+import { Button, EngagementWord, Flag, handleText, Icon, Mineral, Text, engagementTint, useTheme, withAlpha, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { MentionText } from './Mentions';
@@ -130,9 +130,24 @@ function Stat({ top, caption, label, onPress, testID }: { top: ReactNode; captio
   );
 }
 
-/** The small caption under a column: its name, or the year with the YuhDate word. */
+/** The small caption text under a column: its name, or the year before the YuhDate word. */
 function Caption({ children, testID }: { children: ReactNode; testID?: string }) {
   return <Text variant="meta.footnote" tone="secondary" align="center" testID={testID}>{children}</Text>;
+}
+
+/**
+ * A caption with its YuhShi icon in the system's colour before it: YuhLike's heart, YuhViews' eye and YuhDate's tag
+ * (owner, 2026-12-11: "Refine this two icons ... and use for YuhViews and YuhDate"). The icon is decorative; the
+ * column says its name aloud.
+ */
+function IconCaption({ icon, color, children, testID }: { icon: IconName; color: string; children: ReactNode; testID: string }) {
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.xxs }} testID={testID}>
+      <Icon name={icon} size={Math.round(iconSize.xs * fontScale)} color={color} />
+      {children}
+    </View>
+  );
 }
 
 /** A labelled line in About this video: the label over its value, the value never cut. */
@@ -238,16 +253,20 @@ export function VideoDetails(p: VideoDetailsProps) {
       ) : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }} testID="details-stats">
-        <Stat top={like.top} caption={<Caption>YuhLike</Caption>} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
-        <Stat top={views.top} caption={<Caption>YuhViews</Caption>} label={views.label} testID="details-yuhviews" />
+        <Stat top={like.top} caption={<IconCaption icon="rail-react" color={colors.pulse.text} testID="details-yuhlike-caption"><Caption>YuhLike</Caption></IconCaption>} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
+        <Stat top={views.top} caption={<IconCaption icon="yuh-views" color={colors.orbit.text} testID="details-yuhviews-caption"><Caption>YuhViews</Caption></IconCaption>} label={views.label} testID="details-yuhviews" />
         <Stat
           top={big(date?.day ?? w.t('details.notPosted'), 'details-yuhdate-value')}
-          caption={date ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }} testID="details-yuhdate-sub">
-              <Caption>{`${date.year} · `}</Caption>
-              {dateWord}
-            </View>
-          ) : <Caption>YuhDate</Caption>}
+          caption={
+            <IconCaption icon="yuh-date" color={colors.horizon.text} testID="details-yuhdate-caption">
+              {date ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }} testID="details-yuhdate-sub">
+                  <Caption>{`${date.year} · `}</Caption>
+                  {dateWord}
+                </View>
+              ) : <Caption>YuhDate</Caption>}
+            </IconCaption>
+          }
           label={spokenLine('YuhDate', date?.full ?? w.t('details.notPosted'), date ? said('YuhDate', e?.date ?? null) : undefined)}
           testID="details-yuhdate"
         />

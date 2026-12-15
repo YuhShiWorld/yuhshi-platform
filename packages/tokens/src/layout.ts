@@ -34,7 +34,8 @@ export const radius = {
 export const touchTarget = { min: 44, comfortable: 48 } as const;
 
 /** Icon sizes (YuhShi UI icons are drawn on a 24 grid). */
-export const iconSize = { sm: 20, md: 24, lg: 28, xl: 32 } as const;
+/** `xs` is the small mark beside a footnote caption (video details, My videos); it grows with the text size where used. */
+export const iconSize = { xs: 16, sm: 20, md: 24, lg: 28, xl: 32 } as const;
 
 /** Stroke width of control borders and focus rings. */
 export const borderWidth = { hairline: 1, control: 1.5, focus: 2 } as const;
