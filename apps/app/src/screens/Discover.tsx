@@ -1598,7 +1598,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [except, setExcept] = useState<string[]>([]);
   const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
   const [hold, setHold] = useState(false);
-  const [music, setMusic] = useState(false);
+  const [music, setMusic] = useState(prepared?.music === true);
   const [captions, setCaptions] = useState<Captions | null>(null);
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
   const [writing, setWriting] = useState(false);

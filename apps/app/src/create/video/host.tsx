@@ -9,8 +9,8 @@ import { PREVIEW } from '../../settings';
  * phone builds run on real devices, and until then send the video as chosen. Loads only the first time it opens.
  */
 const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m.VideoEditor })));
-/** What the camera chose before recording (Speed); the editor opens with it, and the person can still change it. */
-export type EditPreset = { speed?: number };
+/** What the camera chose before recording (Speed, Add sound); the editor opens with it, and the person can still change it. */
+export type EditPreset = { speed?: number; sound?: string };
 type Request = { file: Blob; preset?: EditPreset; done: (r: VideoResult | null) => void };
 let show: ((r: Request) => void) | null = null;
 

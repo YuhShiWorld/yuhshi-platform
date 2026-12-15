@@ -120,6 +120,17 @@ export function loadLogos() {
   return logos;
 }
 
+/** A crop as shares of the upright picture. */
+export type CropRect = { x: number; y: number; w: number; h: number };
+
+/** The coloured picture's size for a crop: big enough that the kept part fills the output, at most 4096 a side. */
+export function glSizeFor(width: number, height: number, crop: CropRect): { gw: number; gh: number } {
+  const gw = width / Math.max(0.01, crop.w);
+  const gh = height / Math.max(0.01, crop.h);
+  const k = Math.min(1, 4096 / Math.max(gw, gh));
+  return { gw: Math.max(2, Math.round(gw * k)), gh: Math.max(2, Math.round(gh * k)) };
+}
+
 export class FramePainter {
   readonly canvas: HTMLCanvasElement;
   private readonly glCanvas: HTMLCanvasElement;
@@ -135,11 +146,14 @@ export class FramePainter {
   private readonly box: { x: number; y: number; w: number; h: number } | null = null;
   private readonly cover: { x: number; y: number; w: number; h: number } | null = null;
   private captions: BurnCaptions | null = null;
+  /** The kept part of the upright picture (shares), when cropped in the editor. */
+  private crop: CropRect | null = null;
 
   constructor(
-    readonly width: number,
-    readonly height: number,
+    public width: number,
+    public height: number,
     layout?: Layout,
+    crop?: CropRect | null,
   ) {
     // The picture is coloured at its own shape; the 2D canvas then places it in the output's shape.
     let gw = width;
@@ -153,6 +167,10 @@ export class FramePainter {
       gh = Math.max(2, Math.round(box.h));
       this.box = { x: (width - box.w) / 2, y: (height - box.h) / 2, w: box.w, h: box.h };
       if (layout.fit === 'fill') this.cover = { x: (width - coverBox.w) / 2, y: (height - coverBox.h) / 2, w: coverBox.w, h: coverBox.h };
+    }
+    if (crop && !this.box) {
+      this.crop = crop;
+      ({ gw, gh } = glSizeFor(width, height, crop));
     }
     this.glCanvas = document.createElement('canvas');
     this.glCanvas.width = gw;
@@ -192,6 +210,23 @@ export class FramePainter {
     this.ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
   }
 
+  /**
+   * Crops the editor's preview (or shows the whole picture with null) at a new output size: the picture is coloured
+   * whole, at the size that makes the kept part `width` × `height`, and the kept part is drawn on the output.
+   */
+  setCrop(crop: CropRect | null, width: number, height: number) {
+    if (this.box) return;
+    this.crop = crop;
+    this.width = width;
+    this.height = height;
+    const { gw, gh } = crop ? glSizeFor(width, height, crop) : { gw: width, gh: height };
+    this.glCanvas.width = gw;
+    this.glCanvas.height = gh;
+    this.gl.viewport(0, 0, gw, gh);
+    this.canvas.width = width;
+    this.canvas.height = height;
+  }
+
   /** Texture corners for a picture that must be turned upright (0, 90, 180 or 270 degrees clockwise). */
   private turn(rotation: number) {
     if (rotation === this.rotation) return;
@@ -223,7 +258,11 @@ export class FramePainter {
     const { ctx, width: w, height: h } = this;
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
-    if (!this.box) ctx.drawImage(this.glCanvas, 0, 0);
+    if (!this.box && this.crop) {
+      const g = this.glCanvas;
+      const c = this.crop;
+      ctx.drawImage(g, c.x * g.width, c.y * g.height, c.w * g.width, c.h * g.height, 0, 0, w, h);
+    } else if (!this.box) ctx.drawImage(this.glCanvas, 0, 0);
     else {
       if (this.cover) {
         // A soft, darker copy of the same picture fills the space around it: never black bars, never squashed.

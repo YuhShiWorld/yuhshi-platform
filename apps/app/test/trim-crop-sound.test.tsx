@@ -1,0 +1,179 @@
+/**
+ * Trim, crop and sound (owner, 2026-12-09, open build list item 12): trim handles straight on the strip with the exact
+ * time; crop by corners and pinch with Free, 9:16, 1:1, 4:5 and 16:9; Mute in one tap; added sound from YuhShi's
+ * music library, the phone or your voice; one volume for every sound, 0% to 200% with 100% in the middle.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { en } from '@yuhshi/i18n';
+import { create } from '@yuhshi/registers';
+import { App } from '../src/App';
+import {
+  clampVolume,
+  cropFor,
+  croppedSize,
+  cropZoom,
+  dragCorner,
+  isUntouched,
+  mixSound,
+  moveCrop,
+  preciseClock,
+  setCropZoom,
+  softLimit,
+  startVideoEdit,
+  trimTo,
+  zoomCrop,
+  type Crop,
+} from '../src/create/video/timeline';
+import { fakeApi, fakeDevice } from './fakes';
+
+const V = create.editor.video;
+const root = resolve(__dirname, '../../..');
+const src = (p: string) => readFileSync(resolve(__dirname, '../src', p), 'utf8');
+afterEach(cleanup);
+
+const ratioOf = (c: Crop, W: number, H: number) => (c.w * W) / (c.h * H);
+const insidePicture = (c: Crop) => c.x >= -1e-9 && c.y >= -1e-9 && c.x + c.w <= 1 + 1e-6 && c.y + c.h <= 1 + 1e-6;
+
+describe('trim', () => {
+  it('moves an end to a tenth of a second and shows the exact time', () => {
+    const e = startVideoEdit(12);
+    const id = e.parts[0]!.id;
+    const t = trimTo(e, id, 'start', 2.34, 12);
+    expect(t.parts[0]!.start).toBeCloseTo(2.3, 5);
+    expect(trimTo(t, id, 'end', 7.06, 12).parts[0]!.end).toBeCloseTo(7.1, 5);
+    // Never past the other end, never outside the video.
+    expect(trimTo(t, id, 'start', 20, 12).parts[0]!.start).toBeCloseTo(12 - V.minPartSeconds, 5);
+    expect(trimTo(t, id, 'end', 40, 12).parts[0]!.end).toBe(12);
+    expect(preciseClock(3.44)).toBe('0:03.4');
+    expect(preciseClock(62)).toBe('1:02.0');
+  });
+
+  it('has no Start here, End here or part label any more, and handles that keys and screen readers can move', () => {
+    const trim = src('create/video/Trim.tsx');
+    expect(trim).not.toMatch(/trimStartHere|trimEndHere|videoEditor\.part'/);
+    expect(trim).toMatch(/accessibilityRole="adjustable"/);
+    expect(trim).toMatch(/PageUp/);
+    expect(trim).toMatch(/testID="video-trim-line"/);
+    expect(trim).toMatch(/testID="video-trim-time"/);
+    expect(Object.keys(en)).not.toContain('videoEditor.trimStartHere');
+  });
+});
+
+describe('crop', () => {
+  const W = 1080;
+  const H = 1920;
+  it('offers Free, 9:16, 1:1, 4:5 and 16:9, each the largest centred crop of its shape', () => {
+    expect(V.crop.shapes).toEqual(['free', '9:16', '1:1', '4:5', '16:9']);
+    expect(cropFor('free', W, H)).toEqual({ shape: 'free', x: 0, y: 0, w: 1, h: 1 });
+    for (const [shape, r] of [['9:16', 9 / 16], ['1:1', 1], ['4:5', 0.8], ['16:9', 16 / 9]] as const) {
+      const c = cropFor(shape, W, H);
+      expect(ratioOf(c, W, H)).toBeCloseTo(r, 2);
+      expect(insidePicture(c)).toBe(true);
+      expect(c.w === 1 || c.h === 1 || Math.abs(c.w - 1) < 1e-3 || Math.abs(c.h - 1) < 1e-3).toBe(true);
+    }
+  });
+
+  it('drags a corner with the opposite corner fixed, keeping a fixed shape and staying inside', () => {
+    const sq = cropFor('1:1', W, H);
+    const smaller = dragCorner(sq, 'br', -0.3, -0.05, W, H);
+    expect(ratioOf(smaller, W, H)).toBeCloseTo(1, 3);
+    expect(smaller.x).toBeCloseTo(sq.x, 6);
+    expect(smaller.y).toBeCloseTo(sq.y, 6);
+    const far = dragCorner(smaller, 'tl', -2, -2, W, H);
+    expect(insidePicture(far)).toBe(true);
+    expect(ratioOf(far, W, H)).toBeCloseTo(1, 3);
+    // Free follows the finger both ways.
+    const free = dragCorner(cropFor('free', W, H), 'tr', -0.4, 0.3, W, H);
+    expect(free.w).toBeCloseTo(0.6, 5);
+    expect(free.h).toBeCloseTo(0.7, 5);
+    expect(free.y).toBeCloseTo(0.3, 5);
+  });
+
+  it('pinches and moves within the picture, never smaller than the smallest share', () => {
+    const c = cropFor('4:5', W, H);
+    const tight = zoomCrop(c, 50, W, H);
+    expect(Math.min(tight.w, tight.h)).toBeGreaterThanOrEqual(V.crop.minShare - 1e-6);
+    expect(ratioOf(tight, W, H)).toBeCloseTo(0.8, 2);
+    const moved = moveCrop(tight, 5, -5);
+    expect(insidePicture(moved)).toBe(true);
+    expect(moved.y).toBe(0);
+    // The zoom slider (mouse, keyboard) matches the pinch.
+    const z2 = setCropZoom(c, 2, W, H);
+    expect(cropZoom(z2, W, H)).toBeCloseTo(2, 2);
+    expect(croppedSize(W, H, z2).width).toBeCloseTo(W * z2.w, 3);
+  });
+});
+
+describe('sound', () => {
+  it('mixes each sound at its own volume, loops library tracks and never clips', () => {
+    const own = [new Float32Array([0.2, 0.2, 0.2, 0.2])];
+    const added = [new Float32Array([0.1, 0.3])];
+    const once = mixSound(own, 2, added, 1, 4)!;
+    expect(Array.from(once[0]!).map((v) => Math.round(v * 100) / 100)).toEqual([0.5, 0.7, 0.4, 0.4]);
+    const looped = mixSound(null, 1, added, 1, 4, true)!;
+    expect(Array.from(looped[0]!).map((v) => Math.round(v * 100) / 100)).toEqual([0.1, 0.3, 0.1, 0.3]);
+    const loud = softLimit(new Float32Array([2, -3, 0.5]));
+    expect(Math.max(...Array.from(loud).map(Math.abs))).toBeLessThanOrEqual(1);
+    expect(loud[2]).toBe(0.5);
+    expect(clampVolume(2.7)).toBe(2);
+    expect(clampVolume(1.02)).toBeCloseTo(1, 6);
+  });
+
+  it('counts a crop, a volume or an added sound as a change, so the video is made again', () => {
+    const e = startVideoEdit(10);
+    expect(isUntouched(e, 10)).toBe(true);
+    expect(isUntouched({ ...e, crop: cropFor('1:1', 1080, 1920) }, 10)).toBe(false);
+    expect(isUntouched({ ...e, volume: 1.5 }, 10)).toBe(false);
+    expect(isUntouched({ ...e, added: { kind: 'library', id: 'golden-hour', name: 'golden-hour', seconds: 30, volume: 1 } }, 10)).toBe(false);
+  });
+
+  it("has every library track as YuhShi's own file, named in every language pack", () => {
+    for (const t of V.library.tracks) {
+      expect(existsSync(resolve(root, 'apps/app/public', `${V.library.web.slice(1)}${t.id}.m4a`))).toBe(true);
+      expect(en[`videoEditor.track.${t.id}` as keyof typeof en]).toBeTruthy();
+      expect(en[`videoEditor.mood.${t.mood}` as keyof typeof en]).toBeTruthy();
+    }
+    // Made by YuhShi's own script, never someone else's music; never the name of a filter.
+    expect(readFileSync(resolve(root, 'scripts/create/music.py'), 'utf8')).toMatch(/owned by CruxOmni/);
+    const filters = create.editor.filters as readonly string[];
+    for (const t of V.library.tracks) expect(filters).not.toContain(t.id);
+  });
+
+  it('keeps Mute one tap and a volume slider for each sound, 0% to 200% with 100% in the middle', () => {
+    expect(V.volume).toMatchObject({ min: 0, max: 2, centre: 1 });
+    expect(V.toggles).toContain('mute');
+    const sound = src('create/video/Sound.tsx');
+    expect(sound).toMatch(/testID="video-volume-own"/);
+    expect(sound).toMatch(/testID="video-volume-added"/);
+    expect(sound.match(/centre=\{VOL\.centre\}/g)).toHaveLength(2);
+    expect(sound).toMatch(/pickSoundFile\(acceptFor\('audioFile'\)\)/);
+  });
+});
+
+describe('＋ camera Add sound', () => {
+  it('opens the music library, and the chosen track names the Add sound pill', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.ageChecked = true;
+    const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    render(<App platform={device} />);
+    await screen.findByTestId('tab-bar');
+    fireEvent.click(screen.getByTestId('tab-create'));
+    await screen.findByTestId('create');
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' })));
+    fireEvent.click(await screen.findByTestId('create-sound-open'));
+    fireEvent.click(await screen.findByTestId('create-sound-golden-hour'));
+    const pill = () => screen.getByTestId('create-sound-open');
+    const named = () => `${pill().textContent} ${pill().getAttribute('aria-label')}`;
+    await screen.findByTestId('create-sound-open');
+    expect(named()).toContain('Golden Hour');
+    // Chosen again: the sheet offers No added sound.
+    fireEvent.click(screen.getByTestId('create-sound-open'));
+    fireEvent.click(await screen.findByTestId('create-sound-none'));
+    await screen.findByTestId('create-sound-open');
+    expect(named()).toMatch(/Add sound/i);
+  });
+});

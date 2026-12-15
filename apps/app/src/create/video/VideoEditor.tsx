@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { create, exchanges } from '@yuhshi/registers';
 import { neutral, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Icon, Segmented, Slider, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Button, Icon, Slider, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import type { FilterId, Light } from '../color';
 import { EditorFrame, FiltersPanel, LightPanel, TextPanel } from '../frame';
 import { TrimPanel } from './Trim';
+import { CropOverlay, CropPanel, wholePicture } from './Crop';
+import { SoundPanel, isTrack, libraryTrack, libraryUrl, usePreviewMix } from './Sound';
 import type { Problem } from './encode';
 import type { FramePainter } from './paint';
 import { enhanceFor } from './enhance';
 import type { EditPreset } from './host';
 import {
   changeVideo,
+  croppedSize,
   fitToLimit,
   isUntouched,
   movePart,
@@ -41,7 +44,8 @@ const LIGHT_KEYS = Object.keys(create.editor.light) as (keyof Light)[];
 const FILTERS = create.editor.filters as FilterId[];
 const PREVIEW_SHORT = 360;
 
-export type VideoResult = { blob: Blob; seconds: number } | 'as-chosen';
+/** `music`: the video carries a track from YuhShi's music library, so the post is marked as music (Even volume). */
+export type VideoResult = { blob: Blob; seconds: number; music?: boolean } | 'as-chosen';
 
 const clock = (s: number) => {
   const t = Math.max(0, Math.round(s));
@@ -60,6 +64,14 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   const [tool, setTool] = useState<Tool | null>(null);
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(0);
+  // Seconds into the original: where the trim strip's playing line stands.
+  const [at, setAt] = useState(0);
+  // A voice-over being recorded: the video plays from the start without sound.
+  const [voicing, setVoicing] = useState(false);
+  // Added sounds' bytes by id (files from the phone and recordings); library tracks are read from their address.
+  const sounds = useRef(new Map<string, Blob>());
+  const [addedUrl, setAddedUrl] = useState<string | null>(null);
+  const [room, setRoom] = useState({ w: 0, h: 0 });
   const [making, setMaking] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   // Enhance: measuring the frames, or the note when the video already looks its best.
@@ -85,7 +97,10 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       if (typeof r !== 'string') {
         const first = startVideoEdit(r.info.seconds);
         const speed = (create.editor.video.speeds as readonly Speed[]).find((x) => x === preset?.speed);
-        setH(videoHistoryOf(fitToLimit(speed ? { ...first, speed } : first)));
+        // A track chosen in the ＋ camera's Add sound comes in added, with the video's own sound muted (the camera
+        // played the track while recording); unmute it here.
+        const track = preset?.sound && isTrack(preset.sound) ? { added: libraryTrack(preset.sound), sound: false } : {};
+        setH(videoHistoryOf(fitToLimit({ ...first, ...(speed ? { speed } : {}), ...track })));
       }
     });
     return () => {
@@ -161,6 +176,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         // The browser turns phone videos upright itself when it shows them.
         show(ed, out);
         setNow(out);
+        setAt(v.currentTime);
       }
       frame = requestAnimationFrame(draw);
     };
@@ -182,8 +198,33 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   useEffect(() => {
     if (!video.current || !e) return;
     video.current.playbackRate = e.speed;
-    video.current.muted = !e.sound;
   }, [e]);
+
+  // The added sound's address for the preview: a library track's, or the kept bytes'.
+  const addedId = e?.added ? `${e.added.kind}:${e.added.id}` : null;
+  useEffect(() => {
+    const a = editRef.current?.added;
+    if (!a) return setAddedUrl(null);
+    if (a.kind === 'library') return setAddedUrl(libraryUrl(a.id));
+    const blob = sounds.current.get(a.id);
+    if (!blob) return setAddedUrl(null);
+    const u = URL.createObjectURL(blob);
+    setAddedUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [addedId]);
+  usePreviewMix(video, e, addedUrl, playing, now, voicing);
+
+  // The preview shows the cropped video, except while Crop is open (the whole picture, with the frame over it).
+  const cropShown = tool === 'crop' ? null : (e?.crop ?? null);
+  const cropKey = cropShown ? `${cropShown.x},${cropShown.y},${cropShown.w},${cropShown.h}` : '';
+  useEffect(() => {
+    const p = painter.current;
+    if (!p || !info || !engine.current) return;
+    const kept = croppedSize(info.width, info.height, cropShown);
+    const size = engine.current.outputSize(kept.width, kept.height, PREVIEW_SHORT);
+    p.setCrop(cropShown, size.width, size.height);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cropKey, info]);
 
   const play = () => {
     const v = video.current;
@@ -195,6 +236,27 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       if (!e.parts.some((q) => v.currentTime >= q.start && v.currentTime < q.end - 0.05)) v.currentTime = e.parts[0]!.start;
       void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
     }
+  };
+  /** Starts the preview so a sound change is heard at once (the mix plays as you slide). */
+  const audition = () => {
+    if (!playing) play();
+  };
+  const voiceOver = (on: boolean) => {
+    const v = video.current;
+    setVoicing(on);
+    if (!v || !e) return;
+    if (on) {
+      v.currentTime = e.parts[0]!.start;
+      void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
+  };
+  const keep = (blob: Blob) => {
+    const id = `s${sounds.current.size + 1}`;
+    sounds.current.set(id, blob);
+    return id;
   };
   const seek = (by: number) => {
     const v = video.current;
@@ -235,10 +297,19 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     if (!read.info.hdr && isUntouched(fitted, read.info.seconds) && file.size <= exchanges.video.maxBytes) return onDone('as-chosen');
     setFailed(false);
     setMaking(0);
-    const out = await engine.current!.renderVideo(read, fitted, { lite, onProgress: (k) => setMaking(Math.round(k * 100)) });
+    // The added sound's bytes: kept here, or the library track read from YuhShi's own address.
+    let added: Blob | null = null;
+    if (fitted.added) {
+      added = fitted.added.kind === 'library' ? await fetch(libraryUrl(fitted.added.id)).then((r) => (r.ok ? r.blob() : null)).catch(() => null) : (sounds.current.get(fitted.added.id) ?? null);
+      if (!added) {
+        setMaking(null);
+        return setFailed(true);
+      }
+    }
+    const out = await engine.current!.renderVideo(read, fitted, { lite, added, onProgress: (k) => setMaking(Math.round(k * 100)) });
     setMaking(null);
     if (typeof out === 'string') return setFailed(true);
-    onDone(out);
+    onDone(fitted.added?.kind === 'library' ? { ...out, music: true } : out);
   }
 
   const total = e ? playLength(e) : 0;
@@ -272,14 +343,21 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   }, [tool]);
 
   const tools = V.tools.map((t) => ({
-    id: t as Tool | 'enhance',
+    id: t as Tool | 'mute' | 'enhance',
     label: w.t((t === 'light' || t === 'filters' || t === 'text' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
-    icon: ({ parts: 'trim', speed: 'speed', light: 'light', filters: 'filters', text: 'text', sound: e && !e.sound ? 'sound-off' : 'sound' } as Record<string, IconName>)[t] ?? 'edit',
-    marked: !!e && ((t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'text' && e.texts.length > 0) || (t === 'sound' && !e.sound) || (t === 'parts' && e.parts.length > 1)),
+    icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', sound: 'music' } as Record<string, IconName>)[t] ?? 'edit',
+    marked: !!e && ((t === 'crop' && !!e.crop) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'text' && e.texts.length > 0) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
   }));
-  const allTools = [...tools, { id: 'enhance' as const, label: w.t(e?.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance'), icon: 'enhance' as const, marked: !!e?.enhance, disabled: enhancing }];
+  // Mute: one tap turns the video's own sound off and on (owner, 2026-12-09).
+  const mute = { id: 'mute' as const, label: w.t(e && !e.sound ? 'videoEditor.muted' : 'videoEditor.mute'), icon: (e && !e.sound ? 'sound-off' : 'sound') as IconName, marked: !!e && !e.sound };
+  const allTools = [...tools, mute, { id: 'enhance' as const, label: w.t(e?.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance'), icon: 'enhance' as const, marked: !!e?.enhance, disabled: enhancing }];
   const speeds = V.speeds as readonly number[];
 
+  const shownSize = info ? croppedSize(info.width, info.height, cropShown) : { width: 16, height: 9 };
+  const fit = (ratio: number) => {
+    if (!room.w || !room.h) return { width: 0, height: 0 };
+    return room.w / room.h > ratio ? { width: Math.floor(room.h * ratio), height: Math.floor(room.h) } : { width: Math.floor(room.w), height: Math.floor(room.w / ratio) };
+  };
   const picture =
     !read ? (
       <Text variant="body.primary" accessibilityLiveRegion="polite">{w.t('videoEditor.loading')}</Text>
@@ -292,14 +370,18 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         </View>
       </View>
     ) : info ? (
-      <Pressable accessibilityRole="button" accessibilityLabel={w.t(playing ? 'videoEditor.pause' : 'videoEditor.play')} onPress={play} testID="video-editor-play" style={{ height: '100%', maxHeight: '100%', aspectRatio: info.width / info.height, maxWidth: '100%', alignItems: 'center', justifyContent: 'center' }}>
+      // The picture keeps its own shape in whatever room there is (a crop can make it wider than the room's shape).
+      <View onLayout={(ev: LayoutChangeEvent) => setRoom({ w: ev.nativeEvent.layout.width, h: ev.nativeEvent.layout.height })} style={{ flex: 1, alignSelf: 'stretch', minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={w.t(playing ? 'videoEditor.pause' : 'videoEditor.play')} onPress={play} testID="video-editor-play" style={{ ...fit(shownSize.width / shownSize.height), alignItems: 'center', justifyContent: 'center' }}>
         <View ref={host as never} style={{ width: '100%', height: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }} />
-        {playing ? null : (
+        {tool === 'crop' && e ? <CropOverlay crop={e.crop ?? wholePicture()} W={info.width} H={info.height} onCommit={(crop) => set({ crop: crop.shape === 'free' && crop.w > 0.999 && crop.h > 0.999 ? null : crop })} /> : null}
+        {playing || tool === 'crop' ? null : (
           <View pointerEvents="none" style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,25,42,0.55)' }}>
             <Icon name="play" color={neutral.white} />
           </View>
         )}
       </Pressable>
+      </View>
     ) : null;
 
   const status = e && info ? (
@@ -322,7 +404,9 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const panel = e && info ? (
     tool === 'parts' ? (
-      <TrimPanel edit={e} set={(next) => setH((old) => (old ? changeVideo(old, next) : old))} seconds={info.seconds} now={() => video.current?.currentTime ?? 0} url={url} onSeek={(t) => { if (video.current) video.current.currentTime = t; }} />
+      <TrimPanel edit={e} set={(next) => setH((old) => (old ? changeVideo(old, next) : old))} seconds={info.seconds} at={at} url={url} onSeek={(t) => { if (video.current) video.current.currentTime = t; setAt(t); }} />
+    ) : tool === 'crop' ? (
+      <CropPanel crop={e.crop} W={info.width} H={info.height} onChange={(crop) => set({ crop })} />
     ) : tool === 'speed' ? (
       <>
         <Slider
@@ -345,15 +429,12 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} />
     ) : tool === 'sound' ? (
-      <>
-        <Segmented label={w.t('videoEditor.tool.sound')} value={e.sound ? 'on' : 'off'} onChange={(v) => set({ sound: v === 'on' })} options={[{ value: 'on', label: w.t('videoEditor.soundOn'), icon: 'sound' }, { value: 'off', label: w.t('videoEditor.soundOff'), icon: 'sound-off' }]} testID="video-sound" />
-        <Text variant="meta.footnote" tone="secondary">{w.t('videoEditor.soundHint')}</Text>
-      </>
+      <SoundPanel edit={e} set={set} audition={audition} keep={keep} onRecording={voiceOver} length={playLength(fitToLimit(e))} />
     ) : null
   ) : null;
 
   return (
-    <EditorFrame<Tool | 'enhance'>
+    <EditorFrame<Tool | 'mute' | 'enhance'>
       title={w.t('videoEditor.title')}
       testID="video-editor"
       testPrefix="video-editor"
@@ -372,6 +453,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       tool={tool === null ? null : tool}
       onTool={(t) => {
         if (t === 'enhance') return void toggleEnhance();
+        if (t === 'mute') return e ? set({ sound: !e.sound, ...(!e.sound && e.volume === 0 ? { volume: 1 } : {}) }) : undefined;
         setTool(t);
       }}
       panel={panel}
