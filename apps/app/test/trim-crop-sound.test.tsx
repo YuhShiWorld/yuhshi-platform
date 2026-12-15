@@ -15,7 +15,8 @@ import {
   cropFor,
   croppedSize,
   cropZoom,
-  dragCorner,
+  dragFree,
+  setCropSize,
   isUntouched,
   mixSound,
   moveCrop,
@@ -76,20 +77,29 @@ describe('crop', () => {
     }
   });
 
-  it('drags a corner with the opposite corner fixed, keeping a fixed shape and staying inside', () => {
+  it('crops free hand from any corner or side, to any shape, staying inside (owner, 2026-12-15)', () => {
     const sq = cropFor('1:1', W, H);
-    const smaller = dragCorner(sq, 'br', -0.3, -0.05, W, H);
-    expect(ratioOf(smaller, W, H)).toBeCloseTo(1, 3);
-    expect(smaller.x).toBeCloseTo(sq.x, 6);
-    expect(smaller.y).toBeCloseTo(sq.y, 6);
-    const far = dragCorner(smaller, 'tl', -2, -2, W, H);
+    // A picked shape is only where the frame starts: a corner drag follows the finger both ways and makes it Free.
+    const corner = dragFree(sq, 'br', -0.1, -0.3);
+    expect(corner.shape).toBe('free');
+    expect(corner.x).toBeCloseTo(sq.x, 4);
+    expect(corner.y).toBeCloseTo(sq.y, 4);
+    expect(corner.w).toBeCloseTo(sq.w - 0.1, 4);
+    expect(corner.h).toBeCloseTo(sq.h - 0.3, 4);
+    // Each side moves only its own edge.
+    const whole = cropFor('free', W, H);
+    expect(dragFree(whole, 'top', 0.2, 0.25)).toEqual({ shape: 'free', x: 0, y: 0.25, w: 1, h: 0.75 });
+    expect(dragFree(whole, 'left', 0.3, -0.4)).toEqual({ shape: 'free', x: 0.3, y: 0, w: 0.7, h: 1 });
+    expect(dragFree(whole, 'right', -0.5, 0)).toMatchObject({ x: 0, w: 0.5 });
+    expect(dragFree(whole, 'bottom', 0, -0.6)).toMatchObject({ y: 0, h: 0.4 });
+    // Never out of the picture, never smaller than the smallest share, the far side staying put.
+    const far = dragFree(whole, 'tl', -2, 5);
     expect(insidePicture(far)).toBe(true);
-    expect(ratioOf(far, W, H)).toBeCloseTo(1, 3);
-    // Free follows the finger both ways.
-    const free = dragCorner(cropFor('free', W, H), 'tr', -0.4, 0.3, W, H);
-    expect(free.w).toBeCloseTo(0.6, 5);
-    expect(free.h).toBeCloseTo(0.7, 5);
-    expect(free.y).toBeCloseTo(0.3, 5);
+    expect(far.h).toBeCloseTo(V.crop.minShare, 4);
+    expect(far.y + far.h).toBeCloseTo(1, 4);
+    // Keyboard and TV: width and height by sliders, around the same centre.
+    const sized = setCropSize(whole, 0.5, 0.6);
+    expect(sized).toEqual({ shape: 'free', x: 0.25, y: 0.2, w: 0.5, h: 0.6 });
   });
 
   it('pinches and moves within the picture, never smaller than the smallest share', () => {
