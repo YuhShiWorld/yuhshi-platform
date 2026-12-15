@@ -155,6 +155,16 @@ describe('the details', () => {
     expect(screen.getByTestId('details-yuhviews').textContent).toBe('DiamondYuhViews');
   });
 
+  it("puts the YuhShi icons before the captions: YuhLike's heart, YuhViews' eye, YuhDate's tag (owner, 2026-12-11)", async () => {
+    await mount(<VideoDetails {...base} engagement={{ like: 'treasured', comment: 'vibrant', date: 'fresh', mineral: 'diamond' }} />);
+    const icon = (caption: string, name: string) => screen.getByTestId(caption).querySelector(`[data-testid="icon-${name}"]`);
+    expect(icon('details-yuhlike-caption', 'rail-react')).not.toBeNull();
+    expect(icon('details-yuhviews-caption', 'yuh-views')).not.toBeNull();
+    expect(icon('details-yuhdate-caption', 'yuh-date')).not.toBeNull();
+    // Decorative: each column still says its own name aloud.
+    expect(icon('details-yuhviews-caption', 'yuh-views')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('reads a YuhTopic tag by its name', async () => {
     await mount(<VideoDetails {...base} hashtags={['streetfood', 'lagos']} topic="Street Food" />);
     expect(screen.getByTestId('details-hashtag-streetfood').getAttribute('aria-label')).toBe('hashtag Street Food');

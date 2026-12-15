@@ -1890,12 +1890,22 @@ function MineLevels({ v }: { v: Mine }) {
   const { colors } = useTheme();
   const e = v.engagement ?? null;
   const from = (n: number | null | undefined) => (n ? w.number(n, { notation: 'compact', maximumFractionDigits: 1 }) : w.t('details.underFive'));
+  // Each level wears its YuhShi icon in its system's colour (owner, 2026-12-11: YuhViews' eye and YuhDate's tag "use for
+  // YuhViews and YuhDate"), so the creator can tell the words apart at a glance. The icons are decorative.
+  const mark = (icon: IconName, role: 'pulse' | 'human' | 'horizon' | 'orbit') => <Icon name={icon} size={16} color={engagementTint(colors, role).text} />;
+  const icons = { YuhLike: 'rail-react', YuhComment: 'rail-comments', YuhDate: 'yuh-date' } as const;
   const word = (kind: 'YuhLike' | 'YuhComment' | 'YuhDate', role: 'pulse' | 'human' | 'horizon', id: string | null) =>
-    id ? <EngagementWord word={w.t(`engagement.${kind}.${id}` as WordKey)} level={wordStrength(kind, id)} tint={engagementTint(colors, role)} /> : null;
+    id ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
+        {mark(icons[kind], role)}
+        <EngagementWord word={w.t(`engagement.${kind}.${id}` as WordKey)} level={wordStrength(kind, id)} tint={engagementTint(colors, role)} />
+      </View>
+    ) : null;
   const mineral = e?.mineral ? w.t(`engagement.mineral.${e.mineral}` as WordKey) : w.t('engagement.notYet');
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }} testID={`levels-${v.id}`}>
       <View accessible accessibilityLabel={`${w.t('engagement.spoken', { name: 'YuhViews', word: mineral })}. ${from(v.totals?.views)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        {mark('yuh-views', 'orbit')}
         {e?.mineral ? <Mineral id={e.mineral} size={20} testID={`levels-mineral-${v.id}`} /> : null}
         <Text variant="meta.footnote" style={{ fontWeight: '700' }}>{`${mineral} · ${from(v.totals?.views)}`}</Text>
       </View>
