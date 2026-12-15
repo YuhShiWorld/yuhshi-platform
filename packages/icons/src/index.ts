@@ -13,6 +13,8 @@ export type IconName =
   | 'rail-comments'
   | 'rail-gift'
   | 'rail-share'
+  | 'yuh-views'
+  | 'yuh-date'
   | 'rail-save'
   | 'rail-more'
   | 'live'
@@ -320,8 +322,18 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "rail-share": {
     "group": "rail",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail share\"><title>Rail share</title><circle cx=\"6\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.75\" cy=\"5.75\" r=\"2.5\"/><circle cx=\"17.75\" cy=\"18.25\" r=\"2.5\"/><path d=\"M8.6 10.6C10.9 9.2 13 8 15.4 6.95\"/><path d=\"M8.6 13.4C10.9 14.8 13 16 15.4 17.05\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Rail share\"><title>Rail share</title><path d=\"M16.3 6.5C14 7.4 12.8 9.4 10.4 9.6A4.6 4.6 0 1 0 10.4 14.4C12.8 14.6 14 16.6 16.3 17.5\"/><path d=\"M7.9 13.85C7 14.6 5.2 14.2 4.9 12.4C4.7 10.9 6 10 7.1 10.5C7.9 10.9 7.9 12 7.1 12.2\"/><circle cx=\"18.6\" cy=\"5.75\" r=\"2.35\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.6\" cy=\"18.25\" r=\"2.35\" fill=\"currentColor\" stroke=\"none\"/></svg>",
     "mirrorInRtl": true
+  },
+  "yuh-views": {
+    "group": "rail",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"YuhViews\"><title>YuhViews</title><path d=\"M2.5 12.4C5.7 8.2 8.8 6.3 12 6.3S18.3 8.2 21.5 12.4C18.3 16.6 15.2 18.5 12 18.5S5.7 16.6 2.5 12.4Z\"/><path d=\"M12.7 6.35C12.5 4.6 13.4 2.9 15.1 2.75C16.5 2.6 17.4 3.85 16.9 4.85C16.4 5.7 15.2 5.55 15.2 4.7\"/><circle cx=\"10.3\" cy=\"11.6\" r=\"1.95\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 12.7C14 12.4 15.7 13.5 15.5 15C15.3 16.3 13.6 16.5 13.1 15.5C12.8 14.9 13.2 14.3 13.8 14.4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-date": {
+    "group": "rail",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"YuhDate\"><title>YuhDate</title><path d=\"M9.9 7.4C7.7 8.2 6.5 10.2 6.5 12.5V18A2.5 2.5 0 0 0 9 20.5H15A2.5 2.5 0 0 0 17.5 18V12.5C17.5 10.1 16.1 7.9 13.7 7.2\"/><path d=\"M13.7 7.2C14.2 5.2 13.4 3 11.5 2.9C9.9 2.8 9.1 4.3 9.8 5.4C10.4 6.3 11.8 6 11.9 5\"/><circle cx=\"10.3\" cy=\"14.3\" r=\"1.3\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M13.3 14.3H15.1\"/></svg>",
+    "mirrorInRtl": false
   },
   "rail-save": {
     "group": "rail",
@@ -626,7 +638,7 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "share": {
     "group": "ui",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Share\"><title>Share</title><circle cx=\"6\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.75\" cy=\"5.75\" r=\"2.5\"/><circle cx=\"17.75\" cy=\"18.25\" r=\"2.5\"/><path d=\"M8.6 10.6C10.9 9.2 13 8 15.4 6.95\"/><path d=\"M8.6 13.4C10.9 14.8 13 16 15.4 17.05\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Share\"><title>Share</title><path d=\"M16.3 6.5C14 7.4 12.8 9.4 10.4 9.6A4.6 4.6 0 1 0 10.4 14.4C12.8 14.6 14 16.6 16.3 17.5\"/><path d=\"M7.9 13.85C7 14.6 5.2 14.2 4.9 12.4C4.7 10.9 6 10 7.1 10.5C7.9 10.9 7.9 12 7.1 12.2\"/><circle cx=\"18.6\" cy=\"5.75\" r=\"2.35\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.6\" cy=\"18.25\" r=\"2.35\" fill=\"currentColor\" stroke=\"none\"/></svg>",
     "mirrorInRtl": true
   },
   "edit": {
