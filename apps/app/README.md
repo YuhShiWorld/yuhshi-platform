@@ -141,6 +141,19 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | A heavy page for everyone | Members on Lite and slow data | The editor and the encoder load only when a video is edited or saved, never with the screen |
 | Phones without the encoder yet | Members on phone builds | Until the YuhShi encoder module runs on real devices, phones send the video as chosen and the Save button is not shown, so there is no dead end |
 
+## Safety risk assessment (S1): trim, crop and sound in the video editor (L27, owner 2026-12-09, built 2026-12-15 in #188)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Copyrighted music in a sound file from the phone | Rights holders, members | Picking a file asks the person to confirm it is theirs or that they may use it; the Community Guidelines and Terms say so; the existing report and takedown flow; the copyright check (B12) when it is built |
+| YuhShi's library tracks taken out and sold alone | CruxOmni | Tracks are YuhShi's own and licensed only for content made on YuhShi; the Terms forbid extracting or selling them alone (YuhMarket included) |
+| A voice-over used to mislead | The public, people in the video | Covered by the existing fakes rules; YuhShi never alters or clones voices (L27's never list); the voice-over is recorded live by the person only |
+| The microphone or a sound file used beyond the edit | Members | The microphone is on only while recording a voice-over, with the system indicator; a chosen sound file is mixed on the device and never uploaded on its own (Privacy Policy) |
+| Loud mixes hurting ears | Members, viewers | Each volume stops at 200% with a soft limiter above 0.9, and Even volume levels every posted video; library tracks sit at -16 LUFS |
+| Crop used to hide context | Viewers | Crop never upscales and keeps the whole video's safety intake and frame scan; the edited file is checked like any new upload |
+| Drag-only controls shutting people out | Members without touch, screen reader users | Every handle and the crop frame are sliders for the keyboard and screen readers, with Zoom, Across and Down sliders where there is no touch (rule 19) |
+| Large text or right to left breaking the editor | Members using 200% text or Arabic | The six new states are in `checks/l20.py`: full matrix 0 problems (2026-12-15) |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |
