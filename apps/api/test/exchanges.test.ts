@@ -326,6 +326,9 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     await inCountry(ana.sessionToken, 'BR');
     await inCountry(raj.sessionToken, 'IN');
     expect((await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ama.sessionToken), payload: { languages: ['en', 'yo', 'fr', 'ha', 'ig', 'pt'] } })).json().code).toBe('invalid');
+    // Any of the 122 languages, by their register codes; nothing outside it (owner, 2026-12-10).
+    expect((await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ama.sessionToken), payload: { languages: ['zh-Hant', 'tvl'] } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ama.sessionToken), payload: { languages: ['xx'] } })).json().code).toBe('invalid');
     await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ama.sessionToken), payload: { languages: ['en', 'fr'] } });
     await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(ana.sessionToken), payload: { languages: ['pt'] } });
     await app.inject({ method: 'POST', url: '/v1/me/languages', headers: auth(raj.sessionToken), payload: { languages: ['hi', 'en'] } });

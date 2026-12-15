@@ -664,6 +664,8 @@ STATES = [
     # Report from a YuhShi names the other person and asks nothing (owner, 2026-12-11).
     ('yuhshi-feedback-report', '/yuhshi', True, 'feedback-report'),
     ('yuhshi-languages', '/yuhshi', True, 'languages'),
+    # All 122 to add from, in one drop-down with search (owner, 2026-12-10).
+    ('yuhshi-languages-add', '/yuhshi', True, 'languages-add'),
     ('passport', '/world', True, None),
     ('jump-none', '/settings', True, 'jump-none'),
     ('age-choose', '/settings/age-check', True, None),
@@ -1094,11 +1096,15 @@ def run():
                     page.get_by_test_id('feedback-report-xch_4').click()
                     page.get_by_test_id('report-named').wait_for()
                     page.wait_for_timeout(400)
-                if setup == 'languages':
+                if setup in ('languages', 'languages-add'):
                     open_menu(page, 'yuhshi-meet')
                     page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
                     page.wait_for_timeout(300)
                     page.get_by_test_id('languages').scroll_into_view_if_needed()
+                if setup == 'languages-add':
+                    page.get_by_test_id('languages-add-menu').click()
+                    page.get_by_test_id('languages-add-search').wait_for()
+                    page.wait_for_timeout(300)
                 if setup and setup.startswith('video-editor'):
                     # An iPhone-style HDR (HLG) recording for the HDR state, a dim one for Enhance, the ordinary clip for the rest.
                     clip = {'video-editor-hdr': 'hdr-hlg.mp4', 'video-editor-enhanced': 'dim.mp4'}.get(setup, 'portrait-vp9.mp4')
