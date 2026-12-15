@@ -658,6 +658,7 @@ STATES = [
     ('video-editor-filters', '/yuhshi', True, 'video-editor-filters'),
     ('video-editor-text', '/yuhshi', True, 'video-editor-text'),
     ('video-editor-sound', '/yuhshi', True, 'video-editor-sound'),
+    ('video-editor-joined', '/yuhshi', True, 'video-editor-joined'),
     ('video-editor-crop', '/yuhshi', True, 'video-editor-crop'),
     ('video-editor-cropped', '/yuhshi', True, 'video-editor-cropped'),
     ('video-editor-library', '/yuhshi', True, 'video-editor-library'),
@@ -1116,7 +1117,14 @@ def run():
                     clip = {'video-editor-hdr': 'hdr-hlg.mp4', 'video-editor-enhanced': 'dim.mp4'}.get(setup, 'portrait-vp9.mp4')
                     clip_bytes = open(os.path.join(HERE, 'fixtures', clip), 'rb').read()
                     page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip_bytes))
-                    page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
+                    if setup == 'video-editor-joined':
+                        # Two WebM camera clips joined into one MP4 on the device, then the editor (owner, 2026-12-15).
+                        for part in ('a', 'b'):
+                            data = open(os.path.join(HERE, 'fixtures', f'clip-{part}.webm'), 'rb').read()
+                            page.route(f'**/l20-clip-{part}.webm', lambda r, *_, d=data: r.fulfill(status=200, content_type='video/webm', body=d))
+                        page.evaluate("() => Promise.all(['a', 'b'].map((p) => fetch('/l20-clip-' + p + '.webm').then((r) => r.blob()))).then((bs) => window.yuhshiJoinClips(bs)).then((j) => { void window.yuhshiEditVideo(j.blob); })")
+                    else:
+                        page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
                     page.get_by_test_id('video-editor-tools').wait_for()
                     page.wait_for_timeout(600)
                     tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound', 'video-editor-crop': 'crop', 'video-editor-cropped': 'crop', 'video-editor-library': 'sound', 'video-editor-sound-added': 'sound'}.get(setup)

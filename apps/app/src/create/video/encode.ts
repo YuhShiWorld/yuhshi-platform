@@ -158,7 +158,7 @@ async function videoEncoderConfig(width: number, height: number, bitrate: number
   return null;
 }
 
-async function audioEncoderConfig(channels: number, sampleRate: number) {
+export async function audioEncoderConfig(channels: number, sampleRate: number) {
   for (const c of [{ codec: 'mp4a.40.2', mux: 'aac' as const }, { codec: 'opus', mux: 'opus' as const }]) {
     const config: AudioEncoderConfig = { codec: c.codec, numberOfChannels: channels, sampleRate, bitrate: OUT.audioKbps * 1000 };
     try {
