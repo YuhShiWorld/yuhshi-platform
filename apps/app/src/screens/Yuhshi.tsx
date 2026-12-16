@@ -39,7 +39,7 @@ export interface ExchangeView {
   keepInTouch: { mine: boolean; mutual: boolean };
   feedbackGiven?: boolean;
 }
-type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'shared-language';
+type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language';
 const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
 
 /** Whether people here can meet: open countries, or any country in preview builds before launch. */
@@ -170,7 +170,8 @@ function StartForm({ nav }: { nav: Navigate }) {
   useEffect(() => {
     void session.api.get<{ friends: typeof friends }>('/v1/friends').then((r) => r.ok && setFriends(r.data.friends));
   }, [session]);
-  const meets = LIVE_MEET.filter((m) => m !== 'passport-friends' || friends.length > 0);
+  // A YuhMeet ask starts from someone's card in YuhMeet, never from this form.
+  const meets = LIVE_MEET.filter((m) => m !== 'yuhmeet' && (m !== 'passport-friends' || friends.length > 0));
 
   async function ask() {
     const ok = await session.queue(

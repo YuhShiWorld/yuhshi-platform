@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Flag, Row, Skeleton, Text } from '@yuhshi/ui';
+import { Banner, Button, Flag, handleText, Row, Skeleton, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { ExchangeCard, useExchanges, type ExchangeView } from './Yuhshi';
@@ -151,14 +151,14 @@ export function YuhConnect({ nav }: { nav: Navigate }) {
       ) : (
         <Section flat>
           {friends.map((f) => {
-            const name = f.displayName ?? (f.username ? `@${f.username}` : w.t('video.someone'));
+            const name = f.displayName ?? (f.username ? handleText(f.username) : w.t('video.someone'));
             return (
               <Row
                 key={f.userId}
                 leading={f.country ? <Flag code={f.country} /> : undefined}
                 icon={f.country ? undefined : 'friends'}
                 title={name}
-                detail={[f.username ? `@${f.username}` : null, f.country ? w.country(f.country) : null].filter(Boolean).join(' · ')}
+                detail={[f.username ? handleText(f.username) : null, f.country ? w.country(f.country) : null].filter(Boolean).join(' · ')}
                 onPress={() => nav.open('discover.exchange')}
                 testID={`connect-${f.userId}`}
               />

@@ -137,10 +137,10 @@ export function World({ nav }: { nav: Navigate }) {
         <Row icon="map" title={w.t('world.countriesOpen')} onPress={() => nav.open('world.countries')} testID="open-countries" />
       </Section>
 
+      {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
       <Section title={w.t('world.missions')}>
-        <View style={{ paddingHorizontal: edge, paddingVertical: space.md, flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID="world-missions">
-          <Icon name="mission" color={colors.text.secondary} />
-          <Text variant="body.secondary" tone="secondary" style={{ flex: 1 }}>{w.t('world.missionsEmpty')}</Text>
+        <View testID="world-missions">
+          <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
         </View>
       </Section>
 

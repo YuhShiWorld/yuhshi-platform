@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 
-export type WatchRequest = { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string } | { kind: 'yarns'; userId: string };
+export type WatchRequest = { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string } | { kind: 'yarns'; userId: string } | { kind: 'topic'; topics: string[] } | { kind: 'spotlight' };
 
 type State = { playing: boolean };
 let state: State = { playing: false };
@@ -69,8 +69,16 @@ let createListener: ((m: CreateMode) => void) | null = null;
 export function onCreateRequest(l: ((m: CreateMode) => void) | null): void {
   createListener = l;
 }
-export function requestCreate(m: CreateMode): void {
+/** A YuhTopic to start the post with (YuhMissions' Take Part, MVP2): taken once by the camera when it opens. */
+let createTopic: string | null = null;
+export function requestCreate(m: CreateMode, topic: string | null = null): void {
+  createTopic = topic;
   createListener?.(m);
+}
+export function takeCreateTopic(): string | null {
+  const t = createTopic;
+  createTopic = null;
+  return t;
 }
 
 /**

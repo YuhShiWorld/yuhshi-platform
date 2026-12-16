@@ -79,3 +79,66 @@ describe('the section pills', () => {
     expect(device.pathNow).toBe('/discover/exchanges');
   });
 });
+
+describe('YuhMeet, YuhInterests, YuhMissions and YuhSpotlight (MVP2)', () => {
+  it('lists people who chose to be shown, with what you share, and asks one for a YuhShi', async () => {
+    const { api } = await at('/discover/meet', (a) => {
+      a.meetSettings = { visible: true, interests: ['food'], intro: '' };
+      a.meetPeople = [{ userId: 'usr_ana', displayName: 'Ana', username: 'ana.souza', country: 'BR', languages: ['pt'], interests: ['food', 'music'], intro: 'I cook moqueca.' }];
+    });
+    expect((await screen.findByTestId('meet-usr_ana')).textContent).toContain('I cook moqueca.');
+    expect(screen.getByTestId('meet-shared-usr_ana').textContent).toBe('You both like Food');
+    fireEvent.click(screen.getByTestId('meet-ask-usr_ana'));
+    expect(await screen.findByTestId('meet-asked-usr_ana')).toBeTruthy();
+    expect(api.calls.some((c) => c.path === '/v1/ops' && JSON.stringify(c.body).includes('"matching":"yuhmeet"'))).toBe(true);
+  });
+
+  it('keeps you hidden until you switch it on, and saves your interests', async () => {
+    const { api } = await at('/discover/meet/profile');
+    const visible = await screen.findByTestId('meet-visible');
+    const box = screen.getByRole('checkbox', { name: /Show Me in YuhMeet/ });
+    expect(box.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(box);
+    expect(visible).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Music/ }));
+    fireEvent.click(screen.getByTestId('meet-save'));
+    expect(await screen.findByTestId('meet-notice')).toBeTruthy();
+    expect(api.meetSettings).toMatchObject({ visible: true, interests: ['music'] });
+  });
+
+  it('plays an interest’s YuhTopics in Discover', async () => {
+    const { api, device } = await at('/discover/interests');
+    fireEvent.click(await screen.findByTestId('interest-food'));
+    await screen.findByTestId('discover');
+    expect(device.pathNow).toBe('/discover');
+    expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('Street%20Food'))).toBe(true);
+  });
+
+  it('lists the ten missions with no streaks, and plays what people shared', async () => {
+    const { api } = await at('/discover/missions');
+    expect((await screen.findByTestId('missions')).textContent).toContain('No streaks');
+    expect(screen.getAllByTestId(/^mission-take-/)).toHaveLength(10);
+    fireEvent.click(screen.getByTestId('mission-see-what-we-eat'));
+    await screen.findByTestId('discover');
+    expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('What%20We%20Eat'))).toBe(true);
+  });
+
+  it('says YuhSpotlight is empty until creators say yes, and plays it when there is something', async () => {
+    await at('/discover/spotlight');
+    expect((await screen.findByTestId('spotlight-none')).textContent).toContain('as creators say yes');
+    cleanup();
+    const { api } = await at('/discover/spotlight', (a) => {
+      a.spotlight = true;
+    });
+    fireEvent.click(await screen.findByTestId('spotlight-play'));
+    await screen.findByTestId('discover');
+    expect(api.calls.some((c) => c.path.includes('kind=spotlight'))).toBe(true);
+  });
+
+  it('shows the section pills in the MVP2 order', async () => {
+    await at('/discover');
+    await screen.findByTestId('discover-sections');
+    const ids = [...screen.getByTestId('discover-sections').querySelectorAll('[data-testid^="section-"]')].map((e) => e.getAttribute('data-testid'));
+    expect(ids).toEqual(['section-meet', 'section-exchanges', 'section-invites', 'section-interests', 'section-missions', 'section-connect', 'section-spotlight']);
+  });
+});

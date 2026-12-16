@@ -26,6 +26,11 @@
    "id": "comments-waiting",
    "default": true,
    "what": "Comments on your video are waiting for your approval"
+  },
+  {
+   "id": "spotlight",
+   "default": true,
+   "what": "YuhShi would like to show your video in YuhSpotlight (it shows only if you say yes)"
   }
  ],
  "never": [
