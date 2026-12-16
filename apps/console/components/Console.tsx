@@ -9,11 +9,12 @@ import { CountryView } from './CountryView';
 import { SafetyView } from './SafetyView';
 import { CasesView } from './CasesView';
 import { VideosView } from './VideosView';
+import { SpotlightView } from './SpotlightView';
 import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal';
-type Role = 'connections' | 'safety' | 'legal';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight';
+type Role = 'connections' | 'safety' | 'legal' | 'content';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
@@ -23,6 +24,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'legal', label: 'Legal', role: 'legal', area: 'Legal' },
   { id: 'partners', label: 'Partners', role: 'connections', area: 'Connections' },
   { id: 'country', label: 'By country', role: 'connections', area: 'Connections' },
+  { id: 'spotlight', label: 'YuhSpotlight', role: 'content', area: 'Content' },
 ];
 
 /**
@@ -165,6 +167,8 @@ export function Console() {
           <PartnersView connectors={connectors} me={me} openId={openId} onOpened={() => setOpenId(null)} refresh={() => load(true)} announce={setAnnouncement} />
         ) : tab === 'country' ? (
           <CountryView onOpenPartner={openPartner} />
+        ) : tab === 'spotlight' ? (
+          <SpotlightView announce={setAnnouncement} />
         ) : tab === 'videos' ? (
           <VideosView announce={setAnnouncement} />
         ) : (

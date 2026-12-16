@@ -75,6 +75,13 @@ export async function takingPart(tx: Tx, reporterId: string, from: ReportFrom, t
     if (!x || (x.asker_id !== reporterId && x.partner_id !== reporterId)) return null;
     return { owner: null, taking: target === x.asker_id || target === x.partner_id };
   }
+  if (from.kind === 'meet') {
+    // YuhMeet (MVP2): the person shown there, while they are shown.
+    if (!isId(from.id, 'user')) return null;
+    const u = (await tx.query<{ meet_visible: boolean }>('SELECT meet_visible FROM users WHERE id = $1', [from.id]))[0];
+    if (!u?.meet_visible) return null;
+    return { owner: from.id, taking: target === from.id };
+  }
   return null;
 }
 

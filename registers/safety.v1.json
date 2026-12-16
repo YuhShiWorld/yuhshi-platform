@@ -169,7 +169,8 @@
     "what": "Report on a piece of content (owner, 2026-12-11): first asks who, its creator or someone else taking part in it. The creator is filled in; someone else is named by @username. Only people taking part in that content can be reported from it; anyone else is reported from Report someone in Safety. The server checks who is taking part.",
     "takingPart": {
       "post": ["creator", "a comment or reply that shows on it (one waiting for approval counts for the creator, who can see it)"],
-      "exchange": ["the two people in it"]
+      "exchange": ["the two people in it"],
+      "meet": ["the person shown in YuhMeet, while they are shown (MVP2)"]
     },
     "askWho": ["post"],
     "elsewhere": "settings.safety.report"

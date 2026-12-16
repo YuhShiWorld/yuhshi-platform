@@ -21,7 +21,8 @@ export interface ReportFiledPayload {
 }
 /** The content a report was made from. */
 export interface ReportFrom {
-  kind: 'post' | 'exchange';
+  /** meet: a person shown in YuhMeet (MVP2); its id is that person's user id. */
+  kind: 'post' | 'exchange' | 'meet';
   id: string;
 }
 export interface BlockPayload {
