@@ -257,10 +257,12 @@ class FakeApi:
             return body(201, {'ok': True, 'id': 'fil_1', 'seconds': 7, 'width': 270, 'height': 480, 'bytes': 54918, 'recorded': True})
         if path == '/v1/me/videos':
             mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions'), 'captions': CAPTIONS if i == '2' else None, 'saveable': i == '2'}
+            spot = 'asked' if self.picture == 'mine-spotlight' else None
             return body(200, {'ok': True, 'items': [
                 mine('1', 'submitted', 'person', 'Akwaaba: how we welcome guests'),
                 {**mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'), 'creator': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'GH'}, 'totals': {'reactions': 14, 'comments': 1240, 'commentPeople': 640, 'shares': None, 'saves': 7, 'views': 62400}, 'engagement': {'like': 'appreciated', 'comment': 'lively', 'date': 'still-watched', 'mineral': 'gold'},
                  'description': 'Ripe plantain, ginger and pepper, fried until the edges go dark.', 'topic': 'Street Food', 'hashtags': ['kelewele', 'kumasi', 'fridaynight'], 'translations': {'fr': {'title': 'Kelewele un vendredi soir avec mes cousins à Kumasi', 'description': None, 'by': 'creator'}}},
+                {**mine('5', 'posted', None, 'Our street on market day'), 'spotlight': spot},
                 mine('3', 'requires-attention', 'removed', None, visibility='connected'),
                 mine('4', 'submitted', 'checking', None, visibility='only-me'),
             ]})
@@ -316,6 +318,21 @@ class FakeApi:
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/exchanges/') and '/photos/' in path:
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, '..', '..', '..', 'packages', 'scan', 'test', 'fixtures', 'cover-with-number.jpg'), 'rb').read())
+        if path == '/v1/meet':
+            p2 = lambda i, n, u, c, langs, ints, intro: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8TMEET' + i, 'displayName': n, 'username': u, 'country': c, 'languages': langs, 'interests': ints, 'intro': intro}
+            return body(200, {'ok': True, 'youAreShown': True, 'people': [] if self.picture == 'home-new' else [
+                p2('1', 'Ana Souza', 'ana.souza', 'BR', ['pt', 'en'], ['food', 'music'], 'I cook moqueca on Sundays and love learning Yorùbá greetings.'),
+                p2('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'PH', ['tl', 'en'], ['languages', 'learning', 'culture', 'technology', 'arts', 'sports'], None),
+                p2('3', 'Kwame', 'kwame.a', 'NG', ['en'], [], 'Lagos-born, learning Spanish one word at a time.'),
+            ]})
+        if path == '/v1/me/meet':
+            if req.method == 'PUT':
+                return body(200, {'ok': True})
+            return body(200, {'ok': True, 'visible': self.picture != 'home-new', 'interests': ['food', 'languages'], 'intro': 'Jollof every Sunday.'})
+        if path == '/v1/spotlight':
+            return body(200, {'ok': True, 'available': self.picture != 'home-new'})
+        if path == '/v1/friends' and self.picture == 'home-new':
+            return body(200, {'ok': True, 'friends': []})
         if path == '/v1/friends':
             return body(200, {'ok': True, 'friends': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}]})
         if path == '/v1/passport':
@@ -503,6 +520,21 @@ STATES = [
     # Scrolled past the greeting: the top bar's title shows again (decision 11).
     ('world-scrolled', '/world', True, 'scroll-end'),
     ('world-passport', '/world/passport', True, None),
+    # Discover's sections (MVP2, owner 2026-12-16).
+    ('discover-exchanges', '/discover/exchanges', True, None),
+    ('discover-exchanges-empty', '/discover/exchanges', True, 'home-new'),
+    ('discover-invites', '/discover/invites', True, None),
+    ('discover-invites-empty', '/discover/invites', True, 'home-new'),
+    ('discover-connect', '/discover/connect', True, None),
+    ('discover-meet', '/discover/meet', True, None),
+    ('discover-meet-empty', '/discover/meet', True, 'home-new'),
+    ('discover-meet-profile', '/discover/meet/profile', True, None),
+    ('discover-meet-profile-off', '/discover/meet/profile', True, 'home-new'),
+    ('discover-interests', '/discover/interests', True, None),
+    ('discover-missions', '/discover/missions', True, None),
+    ('discover-spotlight', '/discover/spotlight', True, None),
+    ('discover-spotlight-empty', '/discover/spotlight', True, 'home-new'),
+    ('discover-mine-spotlight', '/discover/mine', True, 'mine-spotlight'),
     ('world-countries', '/world/countries', True, None),
     ('world-countries-end', '/world/countries', True, 'scroll-end'),
     ('keepups', '/keepups', True, None),
@@ -654,12 +686,15 @@ STATES = [
     ('video-editor', '/yuhshi', True, 'video-editor'),
     ('video-editor-cant', '/yuhshi', True, 'video-cant'),
     ('video-editor-parts', '/yuhshi', True, 'video-editor-parts'),
+    ('video-editor-trim-zoomed', '/yuhshi', True, 'video-editor-trim-zoomed'),
     ('video-editor-speed', '/yuhshi', True, 'video-editor-speed'),
     ('video-editor-filters', '/yuhshi', True, 'video-editor-filters'),
     ('video-editor-text', '/yuhshi', True, 'video-editor-text'),
     ('video-editor-sound', '/yuhshi', True, 'video-editor-sound'),
+    ('video-editor-joined', '/yuhshi', True, 'video-editor-joined'),
     ('video-editor-crop', '/yuhshi', True, 'video-editor-crop'),
     ('video-editor-cropped', '/yuhshi', True, 'video-editor-cropped'),
+    ('video-editor-turned', '/yuhshi', True, 'video-editor-turned'),
     ('video-editor-library', '/yuhshi', True, 'video-editor-library'),
     ('video-editor-sound-added', '/yuhshi', True, 'video-editor-sound-added'),
     ('video-editor-muted', '/yuhshi', True, 'video-editor-muted'),
@@ -862,7 +897,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight'}.get(setup or '', 'avatar'))
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
@@ -1116,10 +1151,17 @@ def run():
                     clip = {'video-editor-hdr': 'hdr-hlg.mp4', 'video-editor-enhanced': 'dim.mp4'}.get(setup, 'portrait-vp9.mp4')
                     clip_bytes = open(os.path.join(HERE, 'fixtures', clip), 'rb').read()
                     page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip_bytes))
-                    page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
+                    if setup == 'video-editor-joined':
+                        # Two WebM camera clips joined into one MP4 on the device, then the editor (owner, 2026-12-15).
+                        for part in ('a', 'b'):
+                            data = open(os.path.join(HERE, 'fixtures', f'clip-{part}.webm'), 'rb').read()
+                            page.route(f'**/l20-clip-{part}.webm', lambda r, *_, d=data: r.fulfill(status=200, content_type='video/webm', body=d))
+                        page.evaluate("() => Promise.all(['a', 'b'].map((p) => fetch('/l20-clip-' + p + '.webm').then((r) => r.blob()))).then((bs) => window.yuhshiJoinClips(bs)).then((j) => { void window.yuhshiEditVideo(j.blob); })")
+                    else:
+                        page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
                     page.get_by_test_id('video-editor-tools').wait_for()
                     page.wait_for_timeout(600)
-                    tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound', 'video-editor-crop': 'crop', 'video-editor-cropped': 'crop', 'video-editor-library': 'sound', 'video-editor-sound-added': 'sound'}.get(setup)
+                    tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound', 'video-editor-crop': 'crop', 'video-editor-cropped': 'crop', 'video-editor-turned': 'crop', 'video-editor-library': 'sound', 'video-editor-sound-added': 'sound'}.get(setup)
                     if setup == 'video-editor-parts':
                         page.get_by_test_id('video-editor-tools-parts').click()
                         page.get_by_test_id('video-editor-forward').click()
@@ -1127,6 +1169,17 @@ def run():
                         page.wait_for_timeout(300)
                         page.get_by_test_id('video-editor-split').click()
                         page.get_by_test_id('video-part-0-later').scroll_into_view_if_needed()
+                    if setup == 'video-editor-trim-zoomed':
+                        # Trim polish (owner, 2026-12-15): the strip zoomed four times, the playing line two frames on, and the sound wave.
+                        page.get_by_test_id('video-editor-tools-parts').click()
+                        page.wait_for_timeout(300)
+                        page.get_by_test_id('video-trim-strip').hover()
+                        page.keyboard.down('Control')
+                        page.mouse.wheel(0, -280)
+                        page.keyboard.up('Control')
+                        page.get_by_test_id('video-frame-forward').click()
+                        page.get_by_test_id('video-frame-forward').click()
+                        page.wait_for_timeout(600)
                     if tool:
                         page.get_by_test_id('video-editor-tools-' + tool).click()
                         page.wait_for_timeout(200)
@@ -1138,6 +1191,14 @@ def run():
                         page.get_by_test_id('video-filters-horizon').click()
                     if setup in ('video-editor-crop', 'video-editor-cropped'):
                         # Trim, crop and sound (owner, 2026-12-09): the shape drop-down, then the frame over the whole picture.
+                        open_menu(page, 'video-crop-shape')
+                        page.get_by_test_id('video-crop-shape').get_by_role('radio').nth(2).click()
+                        page.wait_for_timeout(300)
+                    if setup == 'video-editor-turned':
+                        # Turn and flip (owner, 2026-12-15): a quarter turn right and a mirror, then a shape.
+                        page.get_by_test_id('video-turn-right').click()
+                        page.get_by_test_id('video-flip').click()
+                        page.wait_for_timeout(300)
                         open_menu(page, 'video-crop-shape')
                         page.get_by_test_id('video-crop-shape').get_by_role('radio').nth(2).click()
                         page.wait_for_timeout(300)

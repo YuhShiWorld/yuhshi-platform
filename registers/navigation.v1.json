@@ -100,6 +100,177 @@
    "path": "/market"
   },
   {
+   "id": "discover.exchanges",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhExchanges"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/exchanges"
+  },
+  {
+   "id": "discover.exchange",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Start an Exchange"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/exchange"
+  },
+  {
+   "id": "discover.invites",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhInvites"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/invites"
+  },
+  {
+   "id": "discover.connect",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhConnect"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/connect"
+  },
+  {
+   "id": "discover.meet",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhMeet"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "network",
+   "status": "live",
+   "path": "/discover/meet"
+  },
+  {
+   "id": "discover.meet-profile",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.meet",
+   "title": {
+    "en": "Your YuhMeet Profile"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "network",
+   "status": "live",
+   "path": "/discover/meet/profile"
+  },
+  {
+   "id": "discover.interests",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhInterests"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/interests"
+  },
+  {
+   "id": "discover.missions",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhMissions"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/missions"
+  },
+  {
+   "id": "discover.spotlight",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "YuhSpotlight"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "network",
+   "status": "live",
+   "path": "/discover/spotlight"
+  },
+  {
    "id": "tab.world",
    "kind": "tab-home",
    "tab": "world",

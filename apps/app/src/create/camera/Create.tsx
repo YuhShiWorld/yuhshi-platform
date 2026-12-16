@@ -31,11 +31,12 @@ import { TopicPicker } from '../../components/Topics';
 import { findCountries } from '../../screens/Countries';
 import type { KeptPerson } from '../../screens/KeepUps';
 import { canMeet } from '../../screens/Yuhshi';
-import { preparePost } from '../../viewer-bus';
+import { preparePost, takeCreateTopic } from '../../viewer-bus';
 import { secondsOf } from '../../video-length';
 import { buzz } from '../../haptics';
 import { useReducedMotion } from '../../reduced-motion';
 import { editVideo, videoEditorAvailable } from '../video/host';
+import type { VideoEdit } from '../video/timeline';
 import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
 import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
 import { clipFile, forgetClips, keepClip, type Clip } from './clips';
@@ -46,7 +47,8 @@ type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'peop
 type Picked = { blob: Blob; type: string; seconds: number; uri: string | null };
 type Way = 'live' | 'go' | 'group' | 'now';
 type Audience = 'public' | 'keepups' | 'private';
-type CameraDraft = { mode: RecordMode; clips: Clip[]; caption: string; topic: string | null; hashtags: Tag[]; speed: number };
+/** A recording not yet posted; `edit` is where its editing got to, so an edit is never lost when the app closes. */
+type CameraDraft = { mode: RecordMode; clips: Clip[]; caption: string; topic: string | null; hashtags: Tag[]; speed: number; edit?: VideoEdit | null; editFor?: string };
 
 /** Ids for things that stay on this device (clips, drafts). */
 const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -87,10 +89,15 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [space_, setSpace] = useState<number | null>(null);
   const [promptIndex, setPromptIndex] = useState<number | null>(null);
   const [draftId, setDraftId] = useState(() => localId('draft'));
+  // The edit so far and the clips it belongs to: it only comes back for exactly the same clips.
+  const editSoFar = useRef<VideoEdit | null>(null);
+  const editFor = useRef('');
+  const clipsKey = (list: Clip[]) => list.map((c) => c.id).join(',');
   const [drafts, setDrafts] = useState<Array<{ id: string; body: CameraDraft; updatedAt: string }>>([]);
   // The ready sheet: caption, YuhTopic and hashtags.
   const [caption, setCaption] = useState('');
-  const [topic, setTopic] = useState<string | null>(null);
+  // A mission's Take Part opens the camera on its YuhTopic (MVP2); otherwise none until chosen.
+  const [topic, setTopic] = useState<string | null>(() => takeCreateTopic());
   const [tags, setTags] = useState<Tag[]>([]);
   const [busy, setBusy] = useState(false);
   // Upload.
@@ -161,7 +168,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     async (list: Clip[]) => {
       if (!record) return;
       if (!list.length) return session.removeDraft(draftId);
-      const body: CameraDraft = { mode: record, clips: list, caption, topic, hashtags: tags, speed };
+      const body: CameraDraft = { mode: record, clips: list, caption, topic, hashtags: tags, speed, ...(editSoFar.current && editFor.current === clipsKey(list) ? { edit: editSoFar.current, editFor: editFor.current } : {}) };
       await session.saveDraft(draftId, 'camera', body as unknown as Record<string, unknown>);
     },
     [record, session, draftId, caption, topic, tags, speed],
@@ -257,6 +264,8 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     setTopic(d.body.topic);
     setTags(d.body.hashtags);
     setSpeed(d.body.speed);
+    editSoFar.current = d.body.edit ?? null;
+    editFor.current = d.body.editFor ?? '';
     setSheet(null);
   };
 
@@ -285,17 +294,46 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     let t = type;
     let s = seconds;
     let music = false;
-    if (files.length === 1 && files[0]!.type === 'video/mp4' && videoEditorAvailable()) {
-      // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
-      setSheet(null);
-      const edited = await editVideo(files[0]!, speed !== 1 || track ? { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}) } : undefined);
-      setBusy(false);
-      if (!edited) return;
-      if (edited !== 'as-chosen') {
-        blobs = [edited.blob];
-        t = 'video/mp4';
-        s = edited.seconds;
-        music = edited.music === true;
+    if (videoEditorAvailable()) {
+      // Every recording opens the editor (owner, 2026-12-15): several clips, or a WebM clip, are first joined into one
+      // MP4 on the device (offline, the picture copied as it is). If they can't be, YuhShi's server joins them as before.
+      let source: Blob | null = files.length === 1 && files[0]!.type === 'video/mp4' ? files[0]! : null;
+      let sourceSeconds = seconds;
+      if (!source) {
+        // Loaded only when needed, like the editor itself, so the camera screen stays light.
+        const joined = await import('../video/join').then((m) => m.joinOnDevice(files)).catch(() => null);
+        if (joined) {
+          source = joined.blob;
+          sourceSeconds = joined.seconds;
+        }
+      }
+      if (source) {
+        // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
+        setSheet(null);
+        // Camera recordings carry on with their earlier edit and keep every change in their draft.
+        const keep = clipIds.length
+          ? {
+              edit: editFor.current === clipsKey(clips) ? editSoFar.current : null,
+              onEdit: (ed: VideoEdit) => {
+                editSoFar.current = ed;
+                editFor.current = clipsKey(clips);
+                void saveDraft(clips);
+              },
+            }
+          : {};
+        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}), ...keep });
+        setBusy(false);
+        if (!edited) return;
+        if (edited !== 'as-chosen') {
+          blobs = [edited.blob];
+          t = 'video/mp4';
+          s = edited.seconds;
+          music = edited.music === true;
+        } else if (source !== files[0]) {
+          blobs = [source];
+          t = 'video/mp4';
+          s = sourceSeconds;
+        }
       }
     }
     setBusy(false);

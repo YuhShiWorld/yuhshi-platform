@@ -109,7 +109,7 @@ export type Item = {
   source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
-type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from';
+type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight';
 const FORMATS: Format[] = ['glints', 'yarns'];
 const REACTIONS = video.reactions.kinds as readonly string[];
 
@@ -181,11 +181,11 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   // someone's YuhYarns) is dropped instead of replacing it.
   const latest = useRef(0);
   const load = useCallback(
-    async (kind: SetKind, opts: { where?: string; creator?: string; format?: Format } = {}) => {
+    async (kind: SetKind, opts: { where?: string; creator?: string; format?: Format; topics?: string[] } = {}) => {
       const mine = ++latest.current;
       update({ busy: true, problem: null });
       const format = opts.format ?? 'glints';
-      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}`);
+      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}${opts.topics ? `&topics=${encodeURIComponent(opts.topics.join(','))}` : ''}`);
       if (latest.current !== mine) return;
       if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
       update({ busy: false, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
@@ -230,6 +230,8 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
         if (r.kind === 'mine') void loadMine(r.id);
         else if (r.kind === 'keep-up') void load('keep-up');
         else if (r.kind === 'yarns') void load('keep-up', { creator: r.userId, format: 'yarns' });
+        else if (r.kind === 'topic') void load('topic', { topics: r.topics });
+        else if (r.kind === 'spotlight') void load('spotlight');
         else {
           setPick(r.country);
           void load('country', { where: r.country });
@@ -267,6 +269,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
       side={side}
       onSide={chooseSide}
       onMarket={() => nav.open('discover.market')}
+      onSection={(id) => nav.open(id)}
       onSearch={nav.search}
       onBell={() => nav.open('notifications')}
       people={strip}
@@ -331,7 +334,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
  * (over a playing video on short screens or with very large text): one row, the switch beside the title and no strip,
  * so the video keeps its room; the strip is back when the set ends, and the same people are in Keep Ups.
  */
-function DiscoverTop({ side, onSide, onMarket, onSearch, onBell, people, onYourYarn, onPerson, compact = false, playing = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSearch: () => void; onBell?: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; playing?: boolean; me?: string | null }) {
+function DiscoverTop({ side, onSide, onMarket, onSection, onSearch, onBell, people, onYourYarn, onPerson, compact = false, playing = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSection?: (id: string) => void; onSearch: () => void; onBell?: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; playing?: boolean; me?: string | null }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
@@ -379,7 +382,27 @@ function DiscoverTop({ side, onSide, onMarket, onSearch, onBell, people, onYourY
         </View>
       </View>
       {/* While a set plays only the title row stays (approved YuhGlint layout); the switch and strip are back when it ends. */}
-      {compact || playing ? null : <View style={{ paddingHorizontal: edge, flexDirection: 'row' }}>{switcher}</View>}
+      {/* Discover's sections (MVP2, owner 2026-12-16) sit beside the switch on the same row, so the video keeps its room. */}
+      {compact || playing ? null : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: edge, gap: space.sm, alignItems: 'center' }} {...({ dataSet: { part: 'scroll-row' } } as object)} testID="discover-sections">
+          {switcher}
+          {onSection ? (
+            <View accessibilityRole="list" accessibilityLabel={w.t('discover.sections')} style={{ flexDirection: 'row', gap: space.xs }}>
+              {DISCOVER_SECTIONS.map((sec) => (
+                <Pressable
+                  key={sec}
+                  accessibilityRole="button"
+                  onPress={() => onSection(`discover.${sec}`)}
+                  testID={`section-${sec}`}
+                  style={({ pressed }) => ({ minHeight: touchTarget.min, paddingHorizontal: space.md, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: cinema.glass, borderWidth: 1, borderColor: cinema.glassBorder, opacity: pressed ? 0.8 : 1 })}
+                >
+                  <Text variant="label.control" color={cinema.ink}>{w.t(`discover.section.${sec}`)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </ScrollView>
+      )}
       {compact || playing ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={w.t('discover.yarns')} contentContainerStyle={{ paddingHorizontal: edge, gap: space.md, alignItems: 'flex-start' }} testID="yarns-strip">
         <StoryBubble face={face} named={named} name={w.t('discover.yourYarn')} initialsOf={me ?? undefined} label={w.t('discover.yourYarnLong')} add onPress={onYourYarn} testID="yarn-you" />
         {(people ?? []).map((p) => {
@@ -393,6 +416,9 @@ function DiscoverTop({ side, onSide, onMarket, onSearch, onBell, people, onYourY
     </View>
   );
 }
+
+/** Discover's sections, in the MVP2 order (4.1 to 4.8). */
+const DISCOVER_SECTIONS = ['meet', 'exchanges', 'invites', 'interests', 'missions', 'connect', 'spotlight'] as const;
 
 /** The ring around a YuhYarns bubble: its gap and line, each side. */
 const RING = space.xxs + 2;
@@ -1879,7 +1905,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   );
 }
 
-type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
+type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; spotlight?: 'asked' | 'yes' | 'no' | 'out' | null; reactions: { total: number; kinds: Record<string, number> } | null };
 
 /**
  * In My videos, the creator's own numbers beside what everyone else sees (owner, 2026-12-11): the YuhViews mineral
@@ -2050,6 +2076,33 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             : w.t('video.reactionsFew', { n: video.reactions.creatorTotalsFrom })}
         </Text>
         {v.status === 'posted' ? <MineLevels v={v} /> : null}
+        {/* YuhSpotlight (MVP2): asked by YuhShi, shown only after the creator's yes, out again at any time. */}
+        {v.spotlight === 'asked' || v.spotlight === 'yes' ? (
+          <Banner
+            tone="info"
+            icon="play"
+            message={v.spotlight === 'asked' ? w.t('video.spotlightAsk') : w.t('video.spotlightIn')}
+            testID={`mine-spotlight-${v.id}`}
+          />
+        ) : null}
+        {v.spotlight === 'asked' || v.spotlight === 'yes' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {(v.spotlight === 'asked' ? (['yes', 'no'] as const) : (['out'] as const)).map((answer) => (
+              <Button
+                key={answer}
+                size="sm"
+                variant={answer === 'yes' ? 'primary' : 'secondary'}
+                label={w.t(answer === 'yes' ? 'video.spotlightYes' : answer === 'no' ? 'video.spotlightNo' : 'video.spotlightOut')}
+                onPress={async () => {
+                  const r = await session.api.post(`/v1/videos/${v.id}/spotlight`, { answer });
+                  if (r.ok) reload();
+                  else setNote(r.message ?? w.t('video.needsConnection'));
+                }}
+                testID={`mine-spotlight-${answer}-${v.id}`}
+              />
+            ))}
+          </View>
+        ) : null}
         {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {v.status === 'posted' ? (

@@ -272,7 +272,7 @@ describe("Can't sign in?", () => {
     expect(again.statusCode).toBe(401);
   });
 
-  it('lets Passport Friends help: 2 of 3 approve, then 24 hours, and the owner can stop it', async () => {
+  it('lets YuhConnect connections help: 2 of 3 approve, then 24 hours, and the owner can stop it', async () => {
     const ama = await signUp('ama@example.com', 'ama.m');
     const friends = [await signUp('f1@example.com', 'friend.one'), await signUp('f2@example.com', 'friend.two'), await signUp('f3@example.com', 'friend.three')];
     for (const f of friends)

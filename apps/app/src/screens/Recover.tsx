@@ -1,6 +1,6 @@
 /**
  * "Can't sign in?" (Sign-Up and Sign-In Framework): another device, a backup or recovery code (back in at once),
- * Passport Friends (2 of 3 approve, then 24 hours), email and phone codes together (24 hours), or an ID check with the
+ * YuhConnect connections (2 of 3 approve, then 24 hours), email and phone codes together (24 hours), or an ID check with the
  * identity partner (72 hours). A waiting request is kept on this device (yuh_recovery_wait) so the person can come
  * back and finish it. After any of them, other devices are signed out and some changes wait 24 hours.
  */

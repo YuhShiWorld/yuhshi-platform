@@ -1,3 +1,4 @@
+import type { VideoEdit } from './timeline';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import type { VideoResult } from './VideoEditor';
@@ -10,7 +11,11 @@ import { PREVIEW } from '../../settings';
  */
 const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m.VideoEditor })));
 /** What the camera chose before recording (Speed, Add sound); the editor opens with it, and the person can still change it. */
-export type EditPreset = { speed?: number; sound?: string };
+/**
+ * What the editor starts from. `edit` is an earlier edit of the same video to carry on with (a camera draft), and
+ * `onEdit` hears every change so the draft keeps it (owner, 2026-12-15: an edit is never lost when the app closes).
+ */
+export type EditPreset = { speed?: number; sound?: string; edit?: VideoEdit | null; onEdit?: (e: VideoEdit) => void };
 type Request = { file: Blob; preset?: EditPreset; done: (r: VideoResult | null) => void };
 let show: ((r: Request) => void) | null = null;
 
@@ -26,7 +31,12 @@ export function VideoEditorHost({ onOpen }: { onOpen?: (open: boolean) => void }
   useEffect(() => {
     show = setReq;
     // Preview builds only: lets the screen checks open the editor without a file picker.
-    if (PREVIEW && typeof window !== 'undefined') (window as unknown as { yuhshiEditVideo?: typeof editVideo }).yuhshiEditVideo = editVideo;
+    if (PREVIEW && typeof window !== 'undefined') {
+      const w = window as unknown as { yuhshiEditVideo?: typeof editVideo; yuhshiJoinClips?: (b: Blob[]) => Promise<{ blob: Blob; seconds: number } | null> };
+      w.yuhshiEditVideo = editVideo;
+      // And join camera clips the way the ＋ camera does before the editor opens.
+      w.yuhshiJoinClips = (blobs) => import('./join').then((m) => m.joinOnDevice(blobs));
+    }
     return () => {
       show = null;
     };

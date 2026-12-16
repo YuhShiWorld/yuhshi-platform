@@ -1,7 +1,7 @@
 /**
  * Except… (owner, 2026-12-09): a proper button on its own line under the audience choices, "Except… choose people
  * who can't watch"; once chosen it shows the count ("Except 2 people"). The list is the people you keep up with and
- * your Passport Friends; nobody is told they were left out.
+ * your YuhConnect connections; nobody is told they were left out.
  */
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';

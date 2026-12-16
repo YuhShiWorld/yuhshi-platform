@@ -1066,6 +1066,27 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '042_meet_spotlight',
+    sql: `
+      -- YuhMeet (MVP2, owner 2026-12-16; registers/meet.v1.json): hidden until the person switches it on, their chosen
+      -- interests (ids from the register) and a short intro checked like YuhComments.
+      ALTER TABLE users ADD COLUMN meet_visible boolean NOT NULL DEFAULT false;
+      ALTER TABLE users ADD COLUMN interests text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE users ADD COLUMN meet_intro text;
+      CREATE INDEX users_meet ON users (meet_visible) WHERE meet_visible;
+      -- YuhSpotlight: staff choose, the creator says yes or no; shown only after yes, until the creator takes it out.
+      CREATE TABLE spotlight (
+        video_id    text        PRIMARY KEY REFERENCES video_posts (id) ON DELETE CASCADE,
+        chosen_by   text        NOT NULL REFERENCES users (id),
+        reason      text        NOT NULL,
+        asked_at    timestamptz NOT NULL,
+        answer      text        CHECK (answer IN ('yes', 'no')),
+        answered_at timestamptz,
+        removed_at  timestamptz
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

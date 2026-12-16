@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Builds the YuhShi place and language registers from the shared CruxOmni list (owner, 2026-12-10, LOCKED):
-LynkOmni v0.187.0 (commit 16fa35b, Kosovo added 2026-12-15) is the master copy of the 122 languages and 248 countries and territories.
+LynkOmni v0.188.2 (commit 544c7d9, Kosovo merged 2026-12-16) is the master copy of the 122 languages and 248 countries and territories.
 
-    python3 scripts/generate-places.py <path to a LynkOmni checkout at 16fa35b>
+    python3 scripts/generate-places.py <path to a LynkOmni checkout at 544c7d9>
 
 Writes registers/places.v1.json, languages.v1.json, scripts.v1.json and language-waves.v1.json, with the sha256 of
 every LynkOmni source file read, so a later run can prove YuhShi's copy matches the pinned version. YuhShi keeps its
@@ -18,7 +18,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/lynk-src/lynkomni-platform')
-PIN = {'repository': 'LynkOmni/lynkomni-platform', 'version': 'v0.187.0', 'commit': '16fa35b'}
+PIN = {'repository': 'LynkOmni/lynkomni-platform', 'version': 'v0.188.2', 'commit': '544c7d9'}
 
 # The 122 (shared list, claude/cruxomni-languages-and-places.md): code, English name, native name, script, direction, wave.
 # Wave "A" = the 50 live in LynkOmni (51 packs with sr-Latn); 4 to 14 follow LynkOmni's order.

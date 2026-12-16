@@ -2,8 +2,8 @@
  "version": 1,
  "source": {
   "repository": "LynkOmni/lynkomni-platform",
-  "version": "v0.187.0",
-  "commit": "16fa35b"
+  "version": "v0.188.2",
+  "commit": "544c7d9"
  },
  "sourceFiles": {
   "design/fonts/language_waves.v1.json": "0265bf9b64e4c0f990b56eb8b1601ce62a294de057e903eea0e6e67abbefe72c",

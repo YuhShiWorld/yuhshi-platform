@@ -13,6 +13,7 @@ import { photosModule } from './modules/photos';
 import { picturesModule } from './modules/pictures';
 import { namesModule } from './modules/names';
 import { connectionsModule } from './modules/connections';
+import { meetModule } from './modules/meet';
 import { passkeysModule } from './modules/passkeys';
 import { securityModule } from './modules/security';
 import { twoStepModule } from './modules/two-step';
@@ -161,6 +162,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(picturesModule(ctx));
   await app.register(casesModule(ctx));
   await app.register(exchangesModule(ctx));
+  await app.register(meetModule(ctx));
   await app.register(postsModule(ctx));
   await app.register(commentUploadsModule(ctx));
   await app.register(editsModule(ctx));

@@ -114,8 +114,9 @@ describe('World', () => {
     }, 'World');
     await screen.findByTestId('world');
     expect(screen.getByTestId('home-greeting').textContent).toMatch(/^Good (morning|afternoon|evening), Ama$/);
-    expect(screen.getByText('Your YuhShi Exchanges')).toBeTruthy();
-    expect(await screen.findByText('Tunde · Nigeria')).toBeTruthy();
+    // Exchanges moved to Discover (MVP2): World keeps a short link, marked when one waits for you.
+    expect(screen.getByText('Your Exchanges')).toBeTruthy();
+    expect((await screen.findByTestId('open-exchanges')).textContent).toContain('Waiting for You');
     expect((await screen.findByTestId('home-countries')).textContent).toBe('2 of 248 countries and territories');
     expect(screen.getByTestId('home-flag-PH')).toBeTruthy();
     expect(screen.getByTestId('world-passport-private').textContent).toContain('Only you see your YuhPassport');
@@ -131,7 +132,7 @@ describe('World', () => {
     await signedIn(() => undefined, 'World');
     expect(await screen.findByTestId('home-passport-empty')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Waiting for You')).toBeNull());
-    expect(screen.getByTestId('home-start-yuhshi')).toBeTruthy();
+    expect(screen.getByTestId('open-exchanges').textContent).not.toContain('Waiting for You');
   });
 
   it('lists all 248 countries and territories and finds one, which plays YuhGlints from there in Discover', async () => {

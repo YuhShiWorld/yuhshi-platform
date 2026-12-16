@@ -1,5 +1,5 @@
 /**
- * World (owner, 2026-12-08, YuhShi 2.0; replaces Home): top to bottom, a greeting, Your YuhShi Exchanges, YuhPassport
+ * World (owner, 2026-12-08, YuhShi 2.0; replaces Home): top to bottom, a greeting, a link to Your Exchanges (now in Discover, MVP2), YuhPassport
  * (private, never ranked), the 248 country and territory pages, missions (no streaks) and the Language Bridge, each one tap from its
  * own screen; YuhHop (instant 1:1 video, owner 2026-12-09) sits above the exchanges. Only real things are shown: an empty part says what comes next instead of inventing content, and
  * nothing is ranked or counted for others. The people you keep up with live in Keep Ups.
@@ -11,6 +11,7 @@ import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReduc
 import { useApp } from '../context';
 import { Page, Section, useLargeTitle } from '../components/Chrome';
 import { useExchanges, type ExchangeView } from './Yuhshi';
+import { exchangeArea } from './DiscoverSections';
 import type { Navigate } from './Shell';
 
 type Stamp = { country: string; kind: string; awardedAt: string };
@@ -46,7 +47,6 @@ export function World({ nav }: { nav: Navigate }) {
 
   const name = snap.me?.displayName;
   const greeting = w.t(`home.greeting.${partOfDay(new Date().getHours())}`, { name: name ?? '' });
-  const waiting = list ? waitingFor(list) : null;
   const countries = stamps ? passportCountries(stamps) : null;
   // The compact rule (owner, 2026-12-02) steps hero padding down with every other card's on very small screens.
   const hero = { borderRadius: parts.hero.radius, padding: cardPadding ?? parts.hero.padding, gap: parts.hero.gap };
@@ -77,42 +77,17 @@ export function World({ nav }: { nav: Navigate }) {
         <Button fullWidth variant="connection" icon="video" label={w.t('now.open')} onPress={() => nav.open('world.now')} testID="open-now" />
       </View>
 
-      <Text variant="heading.section" accessibilityRole="header" style={{ paddingHorizontal: edge }} testID="world-exchanges">{w.t('world.exchanges')}</Text>
-      <View
-        style={[{ marginHorizontal: edge, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, ...hero }, cardLift(colors.elevation.card)]}
-        {...({ dataSet: { part: 'card' } } as object)}
-        testID="home-start"
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }}>
-          <View style={{ width: parts.glass.size, height: parts.glass.size, borderRadius: parts.glass.radius, backgroundColor: colors.background.secondary, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="exchange" color={colors.brand.text} />
-          </View>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 3, gap: space.xxs }}>
-            <Text variant="heading.card">{w.t('yuhshi.start')}</Text>
-            <Text variant="body.secondary" tone="secondary">{w.t('home.yuhshiHint')}</Text>
-          </View>
+      {/* Exchanges moved to Discover › YuhExchanges (MVP2, owner 2026-12-16); this short link stays while people learn the way. */}
+      <Section title={w.t('world.yourExchanges')} hint={w.t('world.yourExchangesHint')}>
+        <View testID="world-exchanges">
+          <Row
+            icon="exchange"
+            title={w.t('discover.section.exchanges')}
+            detail={list && list.some((x) => exchangeArea(x) === 'waiting') ? w.t('exchanges.area.waiting') : undefined}
+            onPress={() => nav.open('discover.exchanges')}
+            testID="open-exchanges"
+          />
         </View>
-        <Button fullWidth icon="exchange" label={w.t('video.startYuhshi')} onPress={() => nav.open('world.yuhshi')} testID="home-start-yuhshi" />
-      </View>
-
-      {waiting === null ? null : waiting.length ? (
-        <Section title={w.t('home.waiting')}>
-          {waiting.map((x) => (
-            <Row
-              key={x.id}
-              icon="exchange"
-              leading={x.partner?.country ? <Flag code={x.partner.country} /> : undefined}
-              title={x.partner ? `${x.partner.displayName ?? w.t('video.someone')}${x.partner.country ? ` · ${w.country(x.partner.country)}` : ''}` : w.t('tabs.yuhshi')}
-              detail={x.next === 'share' ? w.t('yuhshi.yourTurnShare') : x.next === 'try' ? w.t('yuhshi.yourTurnTry') : x.role === 'invited' ? w.t('home.invited') : w.t('yuhshi.looking')}
-              onPress={() => nav.open('world.yuhshi')}
-              testID={`home-waiting-${x.id}`}
-            />
-          ))}
-        </Section>
-      ) : null}
-
-      <Section>
-        <Row icon="exchange" title={w.t('home.allYuhshis')} onPress={() => nav.open('world.yuhshi')} testID="open-yuhshi" />
       </Section>
 
       <Pressable
@@ -162,10 +137,10 @@ export function World({ nav }: { nav: Navigate }) {
         <Row icon="map" title={w.t('world.countriesOpen')} onPress={() => nav.open('world.countries')} testID="open-countries" />
       </Section>
 
+      {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
       <Section title={w.t('world.missions')}>
-        <View style={{ paddingHorizontal: edge, paddingVertical: space.md, flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID="world-missions">
-          <Icon name="mission" color={colors.text.secondary} />
-          <Text variant="body.secondary" tone="secondary" style={{ flex: 1 }}>{w.t('world.missionsEmpty')}</Text>
+        <View testID="world-missions">
+          <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
         </View>
       </Section>
 

@@ -133,6 +133,13 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       askedTo = typeof payload.to === 'string' ? payload.to : null;
       if (!askedTo || askedTo === userId || !(await mutualYes(tx, userId, askedTo)) || (await blockedEitherWay(tx, userId, askedTo))) return { refused: unavailable(opId) };
     }
+    if (matching === 'yuhmeet') {
+      // YuhMeet (MVP2): only someone who chose to be shown there, age-checked, in another country, never across a block.
+      askedTo = typeof payload.to === 'string' ? payload.to : null;
+      const t = askedTo ? (await tx.query<{ meet_visible: boolean; age_checked_at: string | null; country: string | null; frozen_at: string | null }>('SELECT meet_visible, age_checked_at, country, frozen_at FROM users WHERE id = $1', [askedTo]))[0] : undefined;
+      if (!askedTo || askedTo === userId || !t?.meet_visible || !t.age_checked_at || t.frozen_at || (await blockedEitherWay(tx, userId, askedTo))) return { refused: unavailable(opId) };
+      if (t.country === country) return { refused: refused(opId, 'invalid', 'A YuhShi is with someone in a different country. Ask them through YuhConnect once you are connected.') };
+    }
     const due = new Date(now.getTime() + (askedTo ? M.offerHours : M.matchingHours) * HOUR);
     await tx.query(
       `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at, wanted_country, topic, camera_off) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
@@ -542,7 +549,7 @@ export function exchangesModule(ctx: AppContext) {
       return reply.send({ ok: true, stamps: stamps.map((s) => ({ country: s.country, kind: s.kind, awardedAt: iso(s.awarded_at) })) });
     });
 
-    // Passport Friends: people with a Mutual Yes, for asking them directly.
+    // YuhConnect connections: people with a Mutual Yes, for asking them directly.
     app.get('/v1/friends', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;

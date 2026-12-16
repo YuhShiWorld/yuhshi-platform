@@ -46,7 +46,7 @@
    "name": "YuhStudio",
    "kind": "division",
    "plainWord": "Creator Studio",
-   "description": "Edit, caption and package your videos, audio and creative work.",
+   "description": "Sell your creative work and services: files, licences and commissions.",
    "spoken": {
     "respelling": "You-Studio",
     "ipa": "/ˈjuː.stjuː.di.əʊ/"
@@ -147,7 +147,7 @@
    "name": "YuhChat",
    "kind": "service",
    "plainWord": "Messages",
-   "description": "Talk with your Passport Friends and the people you work with.",
+   "description": "Talk with your YuhConnect connections and the people you work with.",
    "spoken": {
     "respelling": "You-Chat",
     "ipa": "/ˈjuː.tʃæt/"
@@ -423,8 +423,8 @@
   {
    "name": "YuhCut",
    "kind": "service",
-   "plainWord": "Cut",
-   "description": "Cut a YuhGlint or YuhYarn from a call, with blur, crop and Remove Me.",
+   "plainWord": "Editor",
+   "description": "Edit your videos (trim, crop, sound, text and filters), and cut a YuhGlint or YuhYarn from a call with blur and Remove Me.",
    "spoken": {
     "respelling": "You-Cut",
     "ipa": "/ˈjuː.kʌt/"
@@ -716,6 +716,195 @@
    "plural": "YuhReplies",
    "mark": "reply",
    "note": "Owner, 2026-12-11: \"React is YuhLike, Comment is YuhComment, Share is YuhShare, Save is YuhSave, Reply is YuhReply\" (Send stays Send, YuhGifts stays)"
+  },
+  {
+   "name": "YuhMeet",
+   "kind": "service",
+   "plainWord": "Meet People",
+   "description": "Find people to meet by country, language, interests and the exchanges they like.",
+   "spoken": {
+    "respelling": "You-Meet",
+    "ipa": "/ˈjuː.miːt/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhExchange",
+   "kind": "service",
+   "plainWord": "Start an Exchange",
+   "description": "Start or join an everyday-life exchange with someone from another country or culture.",
+   "spoken": {
+    "respelling": "You-Exchange",
+    "ipa": "/ˈjuː.ɪks.tʃeɪndʒ/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhExchanges",
+   "kind": "service",
+   "plainWord": "Your Exchanges",
+   "description": "All your exchanges in one place: waiting for you, active, pending, completed and history.",
+   "spoken": {
+    "respelling": "You-Exchanges",
+    "ipa": "/ˈjuː.ɪks.tʃeɪn.dʒɪz/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhInvites",
+   "kind": "service",
+   "plainWord": "Invites",
+   "description": "Invitations to an exchange, with the person's profile and preferences to read before you answer.",
+   "spoken": {
+    "respelling": "You-Invites",
+    "ipa": "/ˈjuː.ɪn.vaɪts/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhInterests",
+   "kind": "service",
+   "plainWord": "Interests",
+   "description": "Find people, videos and communities through the things you love.",
+   "spoken": {
+    "respelling": "You-Interests",
+    "ipa": "/ˈjuː.ɪn.trəsts/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhMissions",
+   "kind": "service",
+   "plainWord": "Missions",
+   "description": "Activities and challenges to do alone, in pairs, in groups or with the world, never ranked by country.",
+   "spoken": {
+    "respelling": "You-Missions",
+    "ipa": "/ˈjuː.mɪʃ.ənz/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhConnect",
+   "kind": "service",
+   "plainWord": "Connections",
+   "description": "People you both chose to stay connected with after an exchange; either of you can stop at any time.",
+   "spoken": {
+    "respelling": "You-Connect",
+    "ipa": "/ˈjuː.kə.nɛkt/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhSpotlight",
+   "kind": "service",
+   "plainWord": "Spotlight",
+   "description": "Contributions the community found meaningful, shown only with the creator's permission.",
+   "spoken": {
+    "respelling": "You-Spotlight",
+    "ipa": "/ˈjuː.spɒt.laɪt/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhVids",
+   "kind": "service",
+   "plainWord": "Videos",
+   "description": "Every YuhShi video in one place: YuhGlints, YuhYarns and YuhLessons.",
+   "spoken": {
+    "respelling": "You-Vids",
+    "ipa": "/ˈjuː.vɪdz/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhAtlas",
+   "kind": "service",
+   "plainWord": "Countries",
+   "description": "A page for every country and territory: its languages, culture, everyday life, events and communities.",
+   "spoken": {
+    "respelling": "You-Atlas",
+    "ipa": "/ˈjuː.æt.ləs/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhRoots",
+   "kind": "service",
+   "plainWord": "Culture",
+   "description": "Traditions, food, music, dance, clothing, festivals and heritage, shared by the people they belong to.",
+   "spoken": {
+    "respelling": "You-Roots",
+    "ipa": "/ˈjuː.ruːts/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhLingo",
+   "kind": "service",
+   "plainWord": "Languages",
+   "description": "Language communities, useful phrases and people to practise with.",
+   "spoken": {
+    "respelling": "You-Lingo",
+    "ipa": "/ˈjuː.lɪŋ.ɡoʊ/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhDaily",
+   "kind": "service",
+   "plainWord": "Everyday Life",
+   "description": "How people live day to day around the world: mornings, meals, school, work and neighbourhoods.",
+   "spoken": {
+    "respelling": "You-Daily",
+    "ipa": "/ˈjuː.deɪ.li/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhSpace",
+   "kind": "service",
+   "plainWord": "Communities",
+   "description": "Communities for countries, cultures, languages, everyday life and shared interests.",
+   "spoken": {
+    "respelling": "You-Space",
+    "ipa": "/ˈjuː.speɪs/"
+   },
+   "mark": null,
+   "similarGroup": "community"
+  },
+  {
+   "name": "YuhKin",
+   "kind": "service",
+   "plainWord": "Interest Groups",
+   "description": "Worldwide groups built around one shared interest, linked to YuhSpace communities.",
+   "spoken": {
+    "respelling": "You-Kin",
+    "ipa": "/ˈjuː.kɪn/"
+   },
+   "mark": null,
+   "similarGroup": "community"
+  },
+  {
+   "name": "YuhDiscoveries",
+   "kind": "service",
+   "plainWord": "Discoveries",
+   "description": "Things worth knowing about each country, found as you explore; your YuhPassport keeps the record.",
+   "spoken": {
+    "respelling": "You-Discoveries",
+    "ipa": "/ˈjuː.dɪ.skʌv.ər.iz/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhCheck",
+   "kind": "service",
+   "plainWord": "Check-in",
+   "description": "A small check-in during a live call, so it keeps going the way you both want.",
+   "spoken": {
+    "respelling": "You-Check",
+    "ipa": "/ˈjuː.tʃɛk/"
+   },
+   "mark": null
   }
  ],
  "internal": [
@@ -791,6 +980,11 @@
    "name": "YuhNow",
    "nowCalled": "YuhHop",
    "since": "2026-12-10"
+  },
+  {
+   "name": "Passport Friends",
+   "nowCalled": "YuhConnect",
+   "since": "2026-12-16"
   }
  ]
 }

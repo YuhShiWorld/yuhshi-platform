@@ -18,6 +18,9 @@ import {
   changeVideo,
   croppedSize,
   fitToLimit,
+  fitsVideo,
+  turnBy,
+  turnedView,
   isUntouched,
   movePart,
   playLength,
@@ -95,6 +98,13 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       if (!live) return;
       setRead(r);
       if (typeof r !== 'string') {
+        // Carry on with an earlier edit of this video (a camera draft) when it still fits it. A sound file or voice-over
+        // added then isn't kept with the draft, so only a library track comes back with it.
+        const earlier = preset?.edit && fitsVideo(preset.edit, r.info.seconds) ? { ...preset.edit, added: preset.edit.added?.kind === 'library' ? preset.edit.added : null } : null;
+        if (earlier) {
+          setH(videoHistoryOf(fitToLimit(earlier)));
+          return;
+        }
         const first = startVideoEdit(r.info.seconds);
         const speed = (create.editor.video.speeds as readonly Speed[]).find((x) => x === preset?.speed);
         // A track chosen in the ＋ camera's Add sound comes in added, with the video's own sound muted (the camera
@@ -110,13 +120,23 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const e = h?.now ?? null;
   editRef.current = e;
+  // Every change is handed back half a second after the last one, so a camera draft keeps the edit (never lost).
+  const onEdit = preset?.onEdit;
+  useEffect(() => {
+    if (!e || !onEdit) return;
+    const t = setTimeout(() => onEdit(e), 500);
+    return () => clearTimeout(t);
+  }, [e, onEdit]);
   const set = (patch: Partial<VideoEdit>) => setH((old) => (old ? changeVideo(old, { ...old.now, ...patch }) : old));
   const info = read && typeof read !== 'string' ? read.info : null;
+  // The picture as the person has turned it (owner, 2026-12-15): sizes, the crop and the painter all use this.
+  const view = info ? turnedView(info, e) : null;
 
   // The preview: a hidden player feeds the painter; the painted canvas is what the person sees.
   useEffect(() => {
     if (!info || !engine.current) return;
-    const size = engine.current.outputSize(info.width, info.height, PREVIEW_SHORT);
+    const v0 = turnedView(info, editRef.current);
+    const size = engine.current.outputSize(v0.width, v0.height, PREVIEW_SHORT);
     const p = new engine.current.FramePainter(size.width, size.height);
     painter.current = p;
     p.canvas.style.width = '100%';
@@ -136,7 +156,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     const hdr = info.hdr ? new engine.current.HdrToSdr() : null;
     let converting = false;
     const show = (ed: VideoEdit, out: number) => {
-      if (!hdr) return p.paint(v, 0, ed, out);
+      // The person's own turn goes on top of the phone's (the player already turns the phone's).
+      if (!hdr) return p.paint(v, ed.turn ?? 0, ed, out);
       if (converting) return;
       let f: VideoFrame;
       try {
@@ -146,10 +167,10 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       }
       converting = true;
       // A frame taken from the player keeps the phone's turn as a note, not in its pixels.
-      const turn = (f as VideoFrame & { rotation?: number }).rotation ?? info.rotation;
+      const turn = (((f as VideoFrame & { rotation?: number }).rotation ?? info.rotation) + (ed.turn ?? 0)) % 360;
       void hdr
         .convert(f)
-        .then((c) => (c ? p.paint(c, turn, ed, out) : p.paint(v, 0, ed, out)))
+        .then((c) => (c ? p.paint(c, turn, ed, out) : p.paint(v, ed.turn ?? 0, ed, out)))
         .finally(() => {
           f.close();
           converting = false;
@@ -219,12 +240,12 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   const cropKey = cropShown ? `${cropShown.x},${cropShown.y},${cropShown.w},${cropShown.h}` : '';
   useEffect(() => {
     const p = painter.current;
-    if (!p || !info || !engine.current) return;
-    const kept = croppedSize(info.width, info.height, cropShown);
+    if (!p || !view || !engine.current) return;
+    const kept = croppedSize(view.width, view.height, cropShown);
     const size = engine.current.outputSize(kept.width, kept.height, PREVIEW_SHORT);
     p.setCrop(cropShown, size.width, size.height);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cropKey, info]);
+  }, [cropKey, info, view?.width]);
 
   const play = () => {
     const v = video.current;
@@ -346,14 +367,14 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     id: t as Tool | 'mute' | 'enhance',
     label: w.t((t === 'light' || t === 'filters' || t === 'text' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
     icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', sound: 'music' } as Record<string, IconName>)[t] ?? 'edit',
-    marked: !!e && ((t === 'crop' && !!e.crop) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'text' && e.texts.length > 0) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
+    marked: !!e && ((t === 'crop' && (!!e.crop || !!e.turn || !!e.flip)) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'text' && e.texts.length > 0) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
   }));
   // Mute: one tap turns the video's own sound off and on (owner, 2026-12-09).
   const mute = { id: 'mute' as const, label: w.t(e && !e.sound ? 'videoEditor.muted' : 'videoEditor.mute'), icon: (e && !e.sound ? 'sound-off' : 'sound') as IconName, marked: !!e && !e.sound };
   const allTools = [...tools, mute, { id: 'enhance' as const, label: w.t(e?.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance'), icon: 'enhance' as const, marked: !!e?.enhance, disabled: enhancing }];
   const speeds = V.speeds as readonly number[];
 
-  const shownSize = info ? croppedSize(info.width, info.height, cropShown) : { width: 16, height: 9 };
+  const shownSize = view ? croppedSize(view.width, view.height, cropShown) : { width: 16, height: 9 };
   const fit = (ratio: number) => {
     if (!room.w || !room.h) return { width: 0, height: 0 };
     return room.w / room.h > ratio ? { width: Math.floor(room.h * ratio), height: Math.floor(room.h) } : { width: Math.floor(room.w), height: Math.floor(room.w / ratio) };
@@ -374,7 +395,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       <View onLayout={(ev: LayoutChangeEvent) => setRoom({ w: ev.nativeEvent.layout.width, h: ev.nativeEvent.layout.height })} style={{ flex: 1, alignSelf: 'stretch', minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
       <Pressable accessibilityRole="button" accessibilityLabel={w.t(playing ? 'videoEditor.pause' : 'videoEditor.play')} onPress={play} testID="video-editor-play" style={{ ...fit(shownSize.width / shownSize.height), alignItems: 'center', justifyContent: 'center' }}>
         <View ref={host as never} style={{ width: '100%', height: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }} />
-        {tool === 'crop' && e ? <CropOverlay crop={e.crop ?? wholePicture()} W={info.width} H={info.height} onCommit={(crop) => set({ crop: crop.shape === 'free' && crop.w > 0.999 && crop.h > 0.999 ? null : crop })} /> : null}
+        {tool === 'crop' && e ? <CropOverlay crop={e.crop ?? wholePicture()} W={view!.width} H={view!.height} onCommit={(crop) => set({ crop: crop.shape === 'free' && crop.w > 0.999 && crop.h > 0.999 ? null : crop })} /> : null}
         {playing || tool === 'crop' ? null : (
           <View pointerEvents="none" style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,25,42,0.55)' }}>
             <Icon name="play" color={neutral.white} />
@@ -406,7 +427,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     tool === 'parts' ? (
       <TrimPanel edit={e} set={(next) => setH((old) => (old ? changeVideo(old, next) : old))} seconds={info.seconds} at={at} url={url} onSeek={(t) => { if (video.current) video.current.currentTime = t; setAt(t); }} />
     ) : tool === 'crop' ? (
-      <CropPanel crop={e.crop} W={info.width} H={info.height} onChange={(crop) => set({ crop })} />
+      <CropPanel crop={e.crop} W={view!.width} H={view!.height} onChange={(crop) => set({ crop })} flip={e.flip === true} onTurn={(by) => setH((old) => (old ? changeVideo(old, turnBy(old.now, by)) : old))} onFlip={() => set({ flip: !e.flip })} />
     ) : tool === 'speed' ? (
       <>
         <Slider
