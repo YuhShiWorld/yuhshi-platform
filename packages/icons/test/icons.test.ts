@@ -14,15 +14,15 @@ describe('synced YuhShi UI icons', () => {
 });
 
 describe('synced YuhShi country flags', () => {
-  it('has every one of the 247 countries and territories in one flag file, drawn at once after one load', async () => {
+  it('has every one of the 248 countries and territories in one flag file, drawn at once after one load', async () => {
     const { flagCodes, loadFlag, loadFlags, isFlagCode, flagSvg, flagsReady } = await import('../src/flags/index');
-    expect(flagCodes).toHaveLength(247);
+    expect(flagCodes).toHaveLength(248);
     expect(isFlagCode('za')).toBe(true);
     expect(flagsReady()).toBe(false);
     expect(flagSvg('NG')).toBeUndefined();
     expect(flagSvg('XX')).toBeNull();
     const all = await loadFlags();
-    expect(Object.keys(all)).toHaveLength(247);
+    expect(Object.keys(all)).toHaveLength(248);
     expect(flagSvg('ng')).toContain('aria-hidden="true"');
     expect(await loadFlag('NG')).toBe(flagSvg('NG'));
     expect(await loadFlag('XX')).toBeNull();

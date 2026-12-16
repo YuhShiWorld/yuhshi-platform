@@ -1,6 +1,6 @@
 /**
  * Country flags show at once (owner, 2026-12-11: "It should be in real time that it not noticeable and apply across
- * the entire YuhShi ecosystem"). All 247 flags are one flag file from `@yuhshi/icons`. Once the first screen is up,
+ * the entire YuhShi ecosystem"). All 248 flags are one flag file from `@yuhshi/icons`. Once the first screen is up,
  * the app loads it quietly and keeps it for the visit, so every `Flag` is drawn in the same frame as its screen.
  *
  * - Phones: the flags are inside the app; nothing is downloaded, the file is only read in.

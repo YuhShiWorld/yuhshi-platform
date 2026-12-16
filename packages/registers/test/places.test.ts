@@ -1,5 +1,5 @@
 /**
- * The shared CruxOmni list (owner, 2026-12-10, LOCKED) and the geo rules: exactly 247 places and 122 languages,
+ * The shared CruxOmni list (owner, 2026-12-10, LOCKED) and the geo rules: exactly 248 places and 122 languages,
  * valid codes, every main language of every place in the 122, and every place pack with a currency, a time zone
  * and a price band (geo currency, geo time, geo pricing). The register is generated from LynkOmni v0.184.0.
  */
@@ -11,18 +11,22 @@ import waves from '../../../registers/language-waves.v1.json';
 import { languageByCode, languageCodes, languages, placeByCode, places } from '../src';
 
 describe('the shared CruxOmni list', () => {
-  it('has exactly 247 places and 122 languages, from the pinned LynkOmni version', () => {
-    expect(places).toHaveLength(247);
+  it('has exactly 248 places and 122 languages, from the pinned LynkOmni version', () => {
+    expect(places).toHaveLength(248);
     expect(languageCodes).toHaveLength(122);
-    expect(new Set(places.map((p) => p.code)).size).toBe(247);
+    expect(new Set(places.map((p) => p.code)).size).toBe(248);
     expect(new Set(languageCodes).size).toBe(122);
-    for (const r of [placesRegister, languagesRegister, scriptsRegister, waves]) expect(r.source).toEqual({ repository: 'LynkOmni/lynkomni-platform', version: 'v0.184.0', commit: '4b2d249' });
-    expect(Object.keys(placesRegister.sourceFiles)).toHaveLength(250); // waves, scripts and 248 packs (XX is the template)
+    for (const r of [placesRegister, languagesRegister, scriptsRegister, waves]) expect(r.source).toEqual({ repository: 'LynkOmni/lynkomni-platform', version: 'v0.188.2', commit: '544c7d9' });
+    expect(Object.keys(placesRegister.sourceFiles)).toHaveLength(251); // waves, scripts and 249 packs (248 places; XX is the template)
   });
 
   it('uses ISO 3166-1 codes and BCP 47 language tags', () => {
     for (const p of places) expect(p.code).toMatch(/^[A-Z]{2}$/);
-    expect(placeByCode('XK')).toBeUndefined(); // Kosovo is not in the shared list (both products together, owner)
+    // Kosovo joined the shared list on 2026-12-15 (owner, both products together): XK, as the EU and the World Bank write it,
+    // and on the counsel review list like the other places whose status is disputed.
+    expect(placeByCode('XK')).toMatchObject({ name: 'Kosovo', currencies: ['EUR'], phoneCode: '383', priceBand: 'B', sensitive: true });
+    // Kosovo opens in no language until Albanian is built (owner, 2026-12-15); Serbian stays one of its languages.
+    expect(placeByCode('XK')).toMatchObject({ defaultLanguage: null, locale: null, opensWhenReady: 'sq', languages: ['sq', 'sr', 'sr-Latn'] });
     for (const c of ['TF', 'UM', 'AQ']) expect(placeByCode(c)).toBeDefined();
     for (const l of languages) expect(l.code).toMatch(/^[a-z]{2,3}(-[A-Z][a-z]{3})?$/);
   });
@@ -31,7 +35,9 @@ describe('the shared CruxOmni list', () => {
     const ok = new Set([...languageCodes, 'sr-Latn']);
     for (const p of places) {
       for (const l of p.languages) expect(ok.has(l), `${p.code} ${l}`).toBe(true);
-      expect(ok.has(p.defaultLanguage), p.code).toBe(true);
+      // A place that waits for its main language opens in none until that language is built (owner, 2026-12-15).
+      if (p.opensWhenReady) expect([p.defaultLanguage, p.locale, ok.has(p.opensWhenReady)], p.code).toEqual([null, null, true]);
+      else expect(ok.has(p.defaultLanguage as string), p.code).toBe(true);
     }
   });
 
@@ -43,7 +49,7 @@ describe('the shared CruxOmni list', () => {
       for (const z of p.timeZones) expect(() => new Intl.DateTimeFormat('en', { timeZone: z }), `${p.code} ${z}`).not.toThrow();
       expect(['A', 'B', 'C', 'D']).toContain(p.priceBand);
       expect(p.bandFrom).toMatch(/^World Bank /);
-      expect(p.locale).toMatch(/^[a-z]{2,3}(-[A-Za-z]+)*$/);
+      if (p.locale !== null) expect(p.locale).toMatch(/^[a-z]{2,3}(-[A-Za-z]+)*$/);
     }
   });
 

@@ -1,10 +1,10 @@
 /**
  * YuhShi places (owner, 2026-12-10: "All 122 languages and 247 countries and territories should be listed where
- * applicable even if not yet built"): the 247 countries and territories of the shared CruxOmni list
+ * applicable even if not yet built"): the 248 countries and territories of the shared CruxOmni list
  * (registers/places.v1.json, generated from LynkOmni v0.184.0), each by its ISO 3166-1 alpha-2 code. The code is the
  * stable identifier everywhere; English names are a fallback and screens show names in the reader's language
  * through Intl.DisplayNames. The 195 countries (193 United Nations members and 2 observers) keep their UN status;
- * the other 52 are territories. Availability (accounts, money, features) is separate: countries.v1.json.
+ * the other 53 are territories and Kosovo (owner, 2026-12-15), kept with the territories only because it is not a UN member. Availability (accounts, money, features) is separate: countries.v1.json.
  */
 import placesRegister from '../../../registers/places.v1.json';
 
@@ -220,7 +220,7 @@ const UN: Record<string, UnStatus> = {
   PS: 'observer',
 };
 
-/** All 247 countries and territories, in register order (by code). */
+/** All 248 countries and territories, in register order (by code). */
 export const countries: readonly CountryRecord[] = placesRegister.places.map((p) => ({
   code: p.code,
   englishName: p.name,

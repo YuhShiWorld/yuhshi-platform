@@ -1,6 +1,7 @@
 import { en, type WordKey } from './packs/en';
 import { ar } from './packs/ar';
 import type { Pack } from './pack';
+import { places } from '@yuhshi/registers';
 
 export { en, ar };
 export * from './translation-testing';
@@ -54,8 +55,15 @@ export function pickLanguage(preferred: readonly string[], preview: boolean): st
 
 export type Vars = Record<string, string | number>;
 
-function fill(text: string, vars: Vars | undefined, lang: string): string {
-  if (!vars) return text;
+/**
+ * Words every text may use without passing them: {places} is how many countries and territories the shared CruxOmni list
+ * holds (248 since Kosovo joined, owner 2026-12-15), read from the register so no word pack ever types the number.
+ */
+const STANDING: Vars = { places: places.length };
+
+function fill(text: string, given: Vars | undefined, lang: string): string {
+  if (!text.includes('{')) return text;
+  const vars: Vars = { ...STANDING, ...given };
   return text.replace(/\{(\w+)\}/g, (all, name: string) => {
     const v = vars[name];
     if (v === undefined) return all;

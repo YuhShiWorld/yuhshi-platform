@@ -20,7 +20,7 @@ from babel.core import get_global
 ROOT = Path(__file__).resolve().parent.parent
 GEO = (ROOT / "packages/geo/src/countries.ts").read_text()
 CODES = [p["code"] for p in json.loads((ROOT / "registers/places.v1.json").read_text())["places"]]
-assert len(CODES) == 247, len(CODES)  # the shared CruxOmni list (owner, 2026-12-10)
+assert len(CODES) == 248, len(CODES)  # the shared CruxOmni list (owner, 2026-12-10)
 
 # Words that may not appear anywhere in a username (impersonation of the company and its products).
 BRAND_WORDS = ["yuhshi", "cruxomni", "lynkomni"]
@@ -87,8 +87,9 @@ territory_languages = get_global("territory_languages")
 country_words: set[str] = set()
 for code in CODES:
     c = pycountry.countries.get(alpha_2=code)
-    country_words.update({code.lower(), c.alpha_3.lower()})
-    for n in {c.name, getattr(c, "common_name", c.name), getattr(c, "official_name", c.name)}:
+    # Kosovo has no ISO alpha-3 code; XKX is the one the EU, the IMF and the World Bank use.
+    country_words.update({code.lower(), c.alpha_3.lower() if c else {'XK': 'xkx'}[code]})
+    for n in ({c.name, getattr(c, "common_name", c.name), getattr(c, "official_name", c.name)} if c else set()):
         country_words.add(word(n))
     names = {Locale("en").territories.get(code, "")}
     for lang, info in territory_languages.get(code, {}).items():

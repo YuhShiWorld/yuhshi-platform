@@ -459,7 +459,7 @@ STATES = [
     ('settings', '/settings', True, None),
     ('display', '/settings/display', True, None),
     ('language', '/settings/language', True, None),
-    # Show all 247 and 122 (owner, 2026-12-10): both long drop-downs open, with search and readiness labels.
+    # Show all 248 and 122 (owner, 2026-12-10): both long drop-downs open, with search and readiness labels.
     ('language-list', '/settings/language', True, 'language-list'),
     ('country-list', '/settings/language', True, 'country-list'),
     ('country-search', '/settings/language', True, 'country-search'),

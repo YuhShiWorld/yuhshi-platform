@@ -18,7 +18,7 @@ export function languageLabel(code: string, ui: string): string {
   }
 }
 
-/** All 247 places, in the reader's alphabetical order, with "Not open yet" or "Not available by law" where so. */
+/** All 248 places, in the reader's alphabetical order, with "Not open yet" or "Not available by law" where so. */
 export function placeOptions(w: Words, lang: string): ChoiceOption<string>[] {
   const collator = new Intl.Collator(lang);
   return places

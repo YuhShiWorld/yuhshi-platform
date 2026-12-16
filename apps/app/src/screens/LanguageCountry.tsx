@@ -11,7 +11,7 @@ import { PREVIEW } from '../settings';
 import { appLanguageOptions, placeOptions } from '../lists';
 
 /**
- * Language and country: separate choices. The currency follows the country only (owner rule). All 247 countries and
+ * Language and country: separate choices. The currency follows the country only (owner rule). All 248 countries and
  * territories and all 122 languages are listed equally, each with its honest readiness (owner, 2026-12-10).
  */
 export function LanguageCountry() {
