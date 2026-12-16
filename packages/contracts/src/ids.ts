@@ -37,6 +37,8 @@ export const idPrefixes = {
   comment: 'cmt',
   /** A YuhHop call between two strangers. */
   call: 'cal',
+  /** A G-YuhGo group call room. */
+  room: 'rom',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
   /** A request to get back into an account. */

@@ -130,6 +130,10 @@ export interface FakeApi {
   lastCall: Record<string, unknown> | null;
   /** YuhGo: the server says ok but sends no call (a broken answer the app must survive). */
   goNoCall: boolean;
+  /** G-YuhGo: the room the app sees, a group call ringing for you, and what the app asked the room to do. */
+  room: Record<string, unknown> | null;
+  roomInvite: Record<string, unknown> | null;
+  roomActions: { action: string; body: unknown }[];
 }
 
 export function fakeApi(): FakeApi {
@@ -160,6 +164,9 @@ export function fakeApi(): FakeApi {
     callNow: null,
     lastCall: null,
     goNoCall: false,
+    room: null,
+    roomInvite: null,
+    roomActions: [],
     frozen: false,
     takingPart: [],
     security: {
@@ -321,7 +328,27 @@ export function fakeApi(): FakeApi {
         api.callNow = { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
         return json(200, { ok: true, call: { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true } });
       }
-      if (p === '/v1/now/call' && method === 'GET') return json(200, { ok: true, call: api.callNow, signals: [], lastCall: api.lastCall });
+      if (p === '/v1/go/rooms' && method === 'POST') {
+        const ids = ((body as { people?: string[] })?.people ?? []) as string[];
+        const me = { userId: 'usr_me', username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH', state: 'in', onBreak: false, isHost: true, isYou: true };
+        const rung = ids.map((id) => ({ ...(api.goPeople.find((x) => x.userId === id) ?? { userId: id, username: null, displayName: null, country: null }), state: 'ringing', onBreak: false, isHost: false, isYou: false }));
+        api.room = { id: 'rom_1', kind: 'group', startedAt: new Date().toISOString(), youAreHost: true, yourState: 'in', answeredAt: null, youJoinedAt: new Date().toISOString(), youBreak: false, wrapUntil: null, videoSecondsLeft: 3600, people: [me, ...rung], ended: null };
+        return json(200, { ok: true, room: api.room });
+      }
+      if (p.startsWith('/v1/go/rooms/') && method === 'GET') return api.room ? json(200, { ok: true, room: api.room }) : json(404, { ok: false, code: 'notFound', message: 'This call has ended.' });
+      if (p.startsWith('/v1/go/rooms/') && method === 'POST') {
+        const action = p.split('/').pop()!;
+        api.roomActions.push({ action, body });
+        if (action === 'join' && api.roomInvite) {
+          api.room = { id: api.roomInvite.roomId, kind: 'group', startedAt: new Date().toISOString(), youAreHost: false, yourState: 'in', answeredAt: new Date().toISOString(), youJoinedAt: new Date().toISOString(), youBreak: false, wrapUntil: null, videoSecondsLeft: 3600, people: [{ ...(api.roomInvite.host as object), state: 'in', onBreak: false, isHost: true, isYou: false }, { userId: 'usr_me', username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH', state: 'in', onBreak: false, isHost: false, isYou: true }], ended: null };
+          api.roomInvite = null;
+          return json(200, { ok: true, room: api.room });
+        }
+        if (action === 'decline') api.roomInvite = null;
+        if (['leave', 'end', 'report', 'block'].includes(action)) api.room = null;
+        return json(200, { ok: true, room: api.room });
+      }
+      if (p === '/v1/now/call' && method === 'GET') return json(200, { ok: true, call: api.callNow, signals: [], lastCall: api.lastCall, invite: api.callNow ? null : api.roomInvite });
       if (p.startsWith('/v1/now/calls/') && p.endsWith('/answer') && method === 'POST') {
         const answered = api.callNow ? { ...api.callNow, ringing: false, answeredAt: new Date().toISOString() } : null;
         api.callNow = answered;

@@ -7,6 +7,7 @@ import { allowedPreference, callHeight, canMatch, dailyCallsLeft, now as NOW, no
 import { calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
+import { inRoom, mutualsOf, roomInvite, roomVideoToday } from './calls-shared';
 import { clearBetween } from './notifications';
 import { people } from './posts';
 
@@ -87,19 +88,20 @@ async function stopRinging(db: Db, now: Date) {
   );
 }
 
-async function currentCall(db: Db, userId: string, now: Date): Promise<Call | null> {
+export async function currentCall(db: Db, userId: string, now: Date): Promise<Call | null> {
   await stopRinging(db, now);
   return (await db.query<Call>(`SELECT ${CALL} FROM now_calls WHERE (a_id = $1 OR b_id = $1) AND ended_at IS NULL ORDER BY started_at DESC, id DESC LIMIT 1`, [userId]))[0] ?? null;
 }
 
-/** Seconds of YuhGo video used today (from each answer to its end), for Free's daily video. */
-async function goVideoToday(db: Db, userId: string, now: Date): Promise<number> {
+/** Seconds of YuhGo and G-YuhGo video used today (from each answer to its end), for Free's daily video. */
+export async function goVideoToday(db: Db, userId: string, now: Date): Promise<number> {
   const r = await db.query<{ s: number | string | null }>(
     `SELECT sum(EXTRACT(EPOCH FROM (coalesce(ended_at, $3::timestamptz) - answered_at))) AS s FROM now_calls
      WHERE kind = 'go' AND (a_id = $1 OR b_id = $1) AND answered_at >= $2`,
     [userId, startOfDay(now).toISOString(), now.toISOString()],
   );
-  return Number(r[0]?.s ?? 0);
+  // G-YuhGo rooms share the same daily video.
+  return Number(r[0]?.s ?? 0) + (await roomVideoToday(db, userId, now));
 }
 
 /** What the other person may see: name, username and country, the languages they share; never gender. */
@@ -217,6 +219,7 @@ export function nowModule(ctx: AppContext) {
       if (left === 0) return fail(reply, 'rateLimited', 'New accounts can meet a set number of people a day. You can meet more tomorrow.');
       const open = await currentCall(ctx.db, m.id, ctx.now());
       if (open) return reply.send({ ok: true, state: 'matched', call: await callView(ctx, open, m.id) });
+      if ((await inRoom(ctx.db, m.id, t))?.state === 'in') return fail(reply, 'conflict', 'You are already on a call.');
 
       const b = req.body ?? {};
       const asked = typeof b.wants === 'string' && WANTS.has(b.wants) ? (b.wants as GenderPreference) : 'anyone';
@@ -272,7 +275,9 @@ export function nowModule(ctx: AppContext) {
         const last = (await ctx.db.query<Call>(`SELECT ${CALL} FROM now_calls WHERE a_id = $1 OR b_id = $1 ORDER BY started_at DESC, id DESC LIMIT 1`, [m.id]))[0];
         const queued = (await ctx.db.query('SELECT 1 FROM now_queue WHERE user_id = $1', [m.id])).length > 0;
         // How the last call ended, so the caller of a YuhGo can be told "didn't answer" or "can't talk right now".
-        return reply.send({ ok: true, call: null, waiting: queued, lastCall: last && last.ended_at ? { id: last.id, ended: true, kind: last.kind, reason: last.end_reason, endedBy: last.ended_by === m.id ? 'you' : 'them' } : null });
+        // A G-YuhGo ringing for you (the same sheet answers it).
+        const invite = await roomInvite(ctx, m.id);
+        return reply.send({ ok: true, call: null, waiting: queued, invite, lastCall: last && last.ended_at ? { id: last.id, ended: true, kind: last.kind, reason: last.end_reason, endedBy: last.ended_by === m.id ? 'you' : 'them' } : null });
       }
       const signals = await ctx.db.query<{ id: string; kind: string; body: unknown }>('DELETE FROM now_signals WHERE call_id = $1 AND to_id = $2 RETURNING id, kind, body', [c.id, m.id]);
       return reply.send({ ok: true, call: await callView(ctx, c, m.id), signals: signals.sort((x, y) => (x.id < y.id ? -1 : 1)).map((s) => ({ kind: s.kind, body: s.body })) });
@@ -413,16 +418,7 @@ export function nowModule(ctx: AppContext) {
     // ---- YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json): a private call between two people who keep up
     // with each other. Same record, relay, connection messages, Report and Block as YuhHop; no softened start.
 
-    /** People who keep up with each other: the only ones who can ring each other. Blocked either way never shows. */
-    async function mutuals(userId: string): Promise<string[]> {
-      const r = await ctx.db.query<{ id: string; at: string | Date }>(
-        `SELECT a.creator_id AS id, greatest(a.at, b.at) AS at FROM keep_up a JOIN keep_up b ON b.user_id = a.creator_id AND b.creator_id = a.user_id
-         WHERE a.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = a.creator_id) OR (blocker_id = a.creator_id AND blocked_id = $1))
-         ORDER BY at DESC LIMIT 500`,
-        [userId],
-      );
-      return r.map((x) => x.id);
-    }
+    const mutuals = (userId: string) => mutualsOf(ctx.db, userId);
 
     // Who you can call, most recent Keep up first.
     app.get('/v1/go/people', async (req, reply) => {
@@ -443,8 +439,8 @@ export function nowModule(ctx: AppContext) {
       if (!to || to === m.id || !(await mutuals(m.id)).includes(to)) return fail(reply, 'forbidden', 'You can call people who keep up with you too.', { field: 'to' });
       const them = await me(ctx.db, to);
       if (!them?.age_checked_at) return fail(reply, 'forbidden', "This person can't take calls yet.", { field: 'to' });
-      if (await currentCall(ctx.db, m.id, t)) return fail(reply, 'conflict', 'You are already on a call.');
-      if (await currentCall(ctx.db, to, t)) return fail(reply, 'conflict', 'They are on another call.', { field: 'to' });
+      if ((await currentCall(ctx.db, m.id, t)) || (await inRoom(ctx.db, m.id, t))) return fail(reply, 'conflict', 'You are already on a call.');
+      if ((await currentCall(ctx.db, to, t)) || (await inRoom(ctx.db, to, t))) return fail(reply, 'conflict', 'They are on another call.', { field: 'to' });
       const id = newId('call');
       // No softened start between people who know each other: both count as ready.
       await ctx.db.query(`INSERT INTO now_calls (id, a_id, b_id, started_at, a_ready, b_ready, kind) VALUES ($1, $2, $3, $4, true, true, 'go')`, [id, m.id, to, t.toISOString()]);

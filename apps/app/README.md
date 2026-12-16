@@ -179,6 +179,21 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Recording or posting a call | Members | Nothing is recorded. YuhDrop & End and Save for Later stay hidden until recording together and planning calls are built. |
 | Large text or right to left breaking the call | Members using 200% text or Arabic | The eleven new states are in `checks/l20.py` (full matrix). |
 
+## Safety risk assessment (S1): G-YuhGo group calls (owner 2026-12-16: "Own LiveKit server (Recommended)")
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Being pulled into a group with strangers or someone you blocked | Members | Only the host's mutual Keep ups (both ways, age-checked) can be rung; never two people with a block between them, in either direction, and the host is not told who blocked whom; each person answers or declines on their own; it rings for 30 seconds. |
+| Seeing where people are from their internet address | Members | Every picture and sound goes through YuhShi's own group server (LiveKit, Apache-2.0); phones never connect to each other, so nobody sees anyone's address. Passes to the server last 10 minutes and are given only to people in the room right now. |
+| Someone staying in the room after leaving, blocking or being blocked | Members | Leave, Block and Report take the person out on the server too (the group server is told to remove them) and they get no new pass; Block or Report takes you out at once, so you are never in a call together again. |
+| A host using the room to pressure people | Members | Every member can Leave, Report or Block in one tap, whatever the host does; the host can't mute, remove, record or keep anyone; when the host leaves the first person who joined becomes host; the room ends when fewer than 2 are left. |
+| Someone made bigger or ranked | Members | Every picture is the same size (equal presence); only a ring shows who is speaking; Grid or Overlay changes only your own screen; no counts or ranks. |
+| Members seeing who said no | Members | Only the host sees who declined or didn't answer; members see who is in and who is still being rung. |
+| Evidence and recording | Members | Nothing is recorded. Report sends only the last 10 seconds of the reported person's picture, kept in memory on your phone until then, as in YuhHop. |
+| YuhCheck in a group | Members | The host and each member get their own quiet check-ins; a member's answer never ends the room; Wrap Up in 5 Minutes is the host's, a countdown everyone sees that ends nothing. |
+| Free video running out | Members on Free | Group video counts toward the same 60 minutes a day; after that only video stops, sound goes on. |
+| Many people on a small screen or at 200% text | Members using large text, small phones, Arabic | Pictures never get smaller than 72 points across; when they can't all fit, their space scrolls and Leave, Mic, Camera, Sound, Report, Block and Layout stay on the screen (`checks/l20.py`, eight group states, full matrix). |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |

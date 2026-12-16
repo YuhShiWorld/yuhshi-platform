@@ -23,6 +23,7 @@ import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
 import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
+import { GROUP_MAX_CHOSEN, GroupStage, roomEndWords, type RoomView } from '../../calls/GroupStage';
 import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
@@ -114,7 +115,9 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   // YuhGo: who to call (one person) or G-YuhGo (a group, still being built), and how the last call went.
   const [peopleWay, setPeopleWay] = useState<'go' | 'group'>('go');
   const [callNote, setCallNote] = useState<string | null>(null);
-  const camera = useCamera(!hopCall);
+  // G-YuhGo: the group call you started from here.
+  const [groupRoom, setGroupRoom] = useState<RoomView | null>(null);
+  const camera = useCamera(!hopCall && !groupRoom);
   const record = records(mode) ? mode : null;
   const lessonsOpen = false;
   const locked = mode === 'lessons' && !lessonsOpen;
@@ -418,6 +421,16 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
 
   return (
     <>
+      {groupRoom ? (
+        <GroupStage
+          room={groupRoom}
+          onDone={(how) => {
+            setGroupRoom(null);
+            const words = roomEndWords(how);
+            setCallNote(words ? w.t(words) : null);
+          }}
+        />
+      ) : null}
       {hopCall ? (
         <CallStage
           call={hopCall.call}
@@ -703,6 +716,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         onCall={(call) => {
           setSheet(null);
           setHopCall({ call, plus: false });
+        }}
+        onRoom={(room) => {
+          setSheet(null);
+          setGroupRoom(room);
         }}
       />
     </>
@@ -1436,21 +1453,23 @@ function CountrySheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function PeopleSheet({ open, way, onClose, onCall }: { open: boolean; way: 'go' | 'group'; onClose: () => void; onCall: (call: HopCallView) => void }) {
+function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; way: 'go' | 'group'; onClose: () => void; onCall: (call: HopCallView) => void; onRoom: (room: RoomView) => void }) {
   const { w, session } = useApp();
   const [people, setPeople] = useState<KeptPerson[] | null>(null);
   const [calling, setCalling] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<readonly string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
     setPeople(null);
     setNote(null);
-    // YuhGo rings only people who keep up with you too (registers/calls.v1.json); G-YuhGo lists who you keep up with.
-    if (way === 'go') void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => setPeople(r.ok ? r.data.people : []));
-    else void session.api.get<{ keepingUpWith: KeptPerson[] }>('/v1/me/keep-up').then((k) => setPeople(k.ok ? k.data.keepingUpWith : []));
+    setChosen([]);
+    // YuhGo and G-YuhGo ring only people who keep up with you too (registers/calls.v1.json).
+    void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => setPeople(r.ok ? r.data.people : []));
   }, [open, way, session]);
+  const failed = (r: { kind: string; status: number; message: string | null }, name: string) =>
+    setNote(r.kind === 'offline' ? w.t('create.live.offline') : r.status === 409 ? w.t('go.busy', { name }) : r.status === 403 ? (r.message ?? w.t('go.notMutual')) : (r.message ?? w.t('now.failed')));
   const ring = async (p: KeptPerson) => {
-    const name = p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'));
     setCalling(p.userId);
     setNote(null);
     const r = await session.api.post<{ call: HopCallView }>('/v1/go/calls', { to: p.userId });
@@ -1458,13 +1477,25 @@ function PeopleSheet({ open, way, onClose, onCall }: { open: boolean; way: 'go' 
     // Only a call that really came back opens; anything else says it couldn't start, never a blank screen.
     if (r.ok && r.data.call) return onCall(r.data.call);
     if (r.ok) return setNote(w.t('now.failed'));
-    setNote(r.kind === 'offline' ? w.t('create.live.offline') : r.status === 409 ? w.t('go.busy', { name }) : r.status === 403 ? w.t('go.notMutual') : r.message ?? w.t('now.failed'));
+    failed(r, nameOf(p));
   };
-  const nameOf = (p: KeptPerson) => p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'));
+  // G-YuhGo: everyone ticked is rung at once; you are in the room straight away.
+  const ringGroup = async () => {
+    setCalling('group');
+    setNote(null);
+    const r = await session.api.post<{ room: RoomView }>('/v1/go/rooms', { people: chosen });
+    setCalling(null);
+    if (r.ok && r.data.room) return onRoom(r.data.room);
+    if (r.ok) return setNote(w.t('now.failed'));
+    failed(r, chosen.length === 1 ? nameOf(people?.find((p) => p.userId === chosen[0])) : w.t('group.everyone'));
+  };
+  const toggle = (id: string, on: boolean) => setChosen((c) => (on ? (c.length < GROUP_MAX_CHOSEN && !c.includes(id) ? [...c, id] : c) : c.filter((x) => x !== id)));
+  const nameOf = (p: KeptPerson | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
+  const full = chosen.length >= GROUP_MAX_CHOSEN;
   return (
-    <AppSheet open={open} title={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.peopleTitle')} onClose={onClose} testID="create-people">
+    <AppSheet open={open} title={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onClose={onClose} testID="create-people">
       <View style={{ gap: space.md }}>
-        {way === 'group' ? <Banner tone="info" icon="live" message={w.t('create.live.groupSoon')} testID="create-people-soon" /> : null}
+        {way === 'group' ? <Text variant="body.secondary" tone="secondary" testID="create-people-limit">{w.tn('group.chooseUpTo', GROUP_MAX_CHOSEN)}</Text> : null}
         {note ? <Banner tone="info" icon="video" message={note} testID="create-people-note" /> : null}
         {people === null ? null : people.length ? (
           <View>
@@ -1479,13 +1510,33 @@ function PeopleSheet({ open, way, onClose, onCall }: { open: boolean; way: 'go' 
                   testID={`create-person-${p.userId}`}
                 />
               ) : (
-                <Row key={p.userId} icon="friends" title={nameOf(p)} detail={p.country ? w.country(p.country) : undefined} testID={`create-person-${p.userId}`} />
+                <Check
+                  key={p.userId}
+                  label={nameOf(p)}
+                  hint={p.country ? w.country(p.country) : undefined}
+                  checked={chosen.includes(p.userId)}
+                  onChange={(on) => (on && full ? setNote(w.tn('group.full', GROUP_MAX_CHOSEN)) : toggle(p.userId, on))}
+                  testID={`group-choose-${p.userId}`}
+                  flush
+                />
               ),
             )}
           </View>
         ) : (
-          <Text variant="body.secondary" tone="secondary" testID="create-people-nobody">{w.t(way === 'go' ? 'create.live.nobodyMutual' : 'create.live.nobody')}</Text>
+          <Text variant="body.secondary" tone="secondary" testID="create-people-nobody">{w.t('create.live.nobodyMutual')}</Text>
         )}
+        {way === 'group' && people?.length ? (
+          // A form's main button keeps its fill (rule 30).
+          <Button
+            fullWidth
+            icon="video"
+            label={chosen.length ? w.tn('group.callPeople', chosen.length) : w.t('group.chooseFirst')}
+            disabled={chosen.length === 0 || calling !== null}
+            loading={calling === 'group'}
+            onPress={() => void ringGroup()}
+            testID="group-call-start"
+          />
+        ) : null}
         <Text variant="meta.footnote" tone="secondary">{w.t('create.live.callsSafety')}</Text>
       </View>
     </AppSheet>
