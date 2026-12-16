@@ -13,7 +13,7 @@ import { people } from './posts';
  */
 const DAY = 86_400_000;
 
-export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string };
+export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string };
 
 /** Adds a notification if the person wants this kind and nobody involved is blocked either way. */
 export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; now: Date }): Promise<boolean> {

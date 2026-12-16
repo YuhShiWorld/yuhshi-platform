@@ -75,6 +75,10 @@ const YuhRoots = lazy(() => import('./WorldSections').then((m) => ({ default: m.
 const YuhLingo = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhLingo })));
 const YuhDaily = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhDaily })));
 const YuhDiscoveries = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhDiscoveries })));
+const YuhSpaces = lazy(() => import('./Spaces').then((m) => ({ default: m.YuhSpaces })));
+const SpacePage = lazy(() => import('./Spaces').then((m) => ({ default: m.SpacePage })));
+const NewSpace = lazy(() => import('./Spaces').then((m) => ({ default: m.NewSpace })));
+const SpaceThread = lazy(() => import('./Spaces').then((m) => ({ default: m.SpaceThread })));
 const YuhEvents = lazy(() => import('./Events').then((m) => ({ default: m.YuhEvents })));
 const EventPage = lazy(() => import('./Events').then((m) => ({ default: m.EventPage })));
 const HostEvent = lazy(() => import('./Events').then((m) => ({ default: m.HostEvent })));
@@ -111,6 +115,10 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.lingo': 'world.section.lingo',
   'world.daily': 'world.section.daily',
   'world.discoveries': 'world.section.discoveries',
+  'world.spaces': 'world.section.space',
+  'world.space': 'world.section.spaceOne',
+  'world.space-new': 'spaces.createTitle',
+  'world.space-thread': 'spaces.discussionTitle',
   'world.events': 'world.section.events',
   'world.event': 'world.section.event',
   'world.event-new': 'events.hostTitle',
@@ -170,6 +178,14 @@ function body(id: string, nav: Navigate): ReactNode {
       return <YuhDaily nav={nav} />;
     case 'world.discoveries':
       return <YuhDiscoveries nav={nav} />;
+    case 'world.spaces':
+      return <YuhSpaces nav={nav} />;
+    case 'world.space':
+      return <SpacePage nav={nav} />;
+    case 'world.space-new':
+      return <NewSpace nav={nav} />;
+    case 'world.space-thread':
+      return <SpaceThread nav={nav} />;
     case 'world.events':
       return <YuhEvents nav={nav} />;
     case 'world.event':

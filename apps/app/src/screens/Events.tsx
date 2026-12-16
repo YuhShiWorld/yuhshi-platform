@@ -29,7 +29,8 @@ export type EventView = {
   language: string | null;
   startsAt: string;
   minutes: number;
-  audience: EventAudience;
+  audience: EventAudience | 'space';
+  spaceId: string | null;
   host: { userId: string; username: string | null; displayName: string | null; country: string | null } | null;
   youAreHost: boolean;
   youAreGoing: boolean;
@@ -46,6 +47,13 @@ type ReasonId = (typeof safety.reasons)[number]['id'];
 // The event a screen shows (one at a time, like the YuhAtlas place).
 let chosenEvent: string | null = null;
 let editing: EventView | null = null;
+// Hosting for a YuhSpace: its events are for its members only.
+let inSpace: string | null = null;
+export function hostInSpace(nav: Navigate, spaceId: string): void {
+  editing = null;
+  inSpace = spaceId;
+  nav.open('world.event-new');
+}
 export function openEvent(nav: Navigate, id: string): void {
   chosenEvent = id;
   nav.open('world.event');
@@ -96,7 +104,7 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md, paddingTop: space.md }}>
           <Text variant="body.secondary" tone="secondary">{w.t('events.intro')}</Text>
           {/* A form's main button keeps its fill (rule 30). */}
-          <Button fullWidth icon="add" label={w.t('events.host')} onPress={() => { editing = null; nav.open('world.event-new'); }} testID="events-host" />
+          <Button fullWidth icon="add" label={w.t('events.host')} onPress={() => { editing = null; inSpace = null; nav.open('world.event-new'); }} testID="events-host" />
           <Choice
             label={w.t('events.show')}
             value={view}
@@ -225,7 +233,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
               {ev.live || ev.canOpen ? <Button fullWidth icon="live" label={w.t(ev.live ? 'events.backIn' : 'events.open')} loading={busy === 'enter'} onPress={() => void enter()} testID="event-open" /> : <Text variant="body.secondary" tone="secondary" testID="event-opens">{w.t('events.opensAt', { minutes: E.hostOpensMinutesBefore })}</Text>}
               {ev.live ? null : (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                  <Button variant="secondary" icon="edit" label={w.t('events.change')} onPress={() => { editing = ev; nav.open('world.event-new'); }} testID="event-change" />
+                  <Button variant="secondary" icon="edit" label={w.t('events.change')} onPress={() => { editing = ev; inSpace = ev.spaceId; nav.open('world.event-new'); }} testID="event-change" />
                   <Button variant="secondary" icon="close" label={w.t('events.cancel')} onPress={() => setSheet('cancel')} testID="event-cancel" />
                 </View>
               )}
@@ -248,7 +256,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
         <Row icon="idea" title={w.t(`events.topic.${ev.topic}` as WordKey)} detail={w.t('events.kind')} testID="event-topic" />
         {ev.place ? <Row icon="map" title={w.country(ev.place)} detail={w.t('events.about.place')} trailing={<Flag code={ev.place} size={20} />} testID="event-place" /> : null}
         {ev.language ? <Row icon="translate" title={languageName(ev.language, w.lang)} detail={w.t('events.about.language')} testID="event-language" /> : null}
-        <Row icon="lock" title={w.t(ev.audience === 'public' ? 'events.audience.public' : 'events.audience.keep-ups')} detail={w.t('events.whoSees')} testID="event-audience" />
+        <Row icon="lock" title={w.t(ev.audience === 'public' ? 'events.audience.public' : ev.audience === 'space' ? 'events.audience.space' : 'events.audience.keep-ups')} detail={w.t('events.whoSees')} testID="event-audience" />
       </Section>
       {ev.about ? (
         <Padded>
@@ -297,6 +305,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
 export function HostEvent({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const was = editing;
+  const spaceId = inSpace;
   const start = was ? new Date(was.startsAt) : null;
   const [title, setTitle] = useState(was?.title ?? '');
   const [about, setAbout] = useState(was?.about ?? '');
@@ -306,7 +315,7 @@ export function HostEvent({ nav }: { nav: Navigate }) {
   const [minutes, setMinutes] = useState<string>(String(was?.minutes ?? E.defaultMinutes));
   const [place, setPlace] = useState<string>(was?.place ?? NONE);
   const [language, setLanguage] = useState<string>(was?.language ?? NONE);
-  const [audience, setAudience] = useState<EventAudience>(was?.audience ?? (E.defaultAudience as EventAudience));
+  const [audience, setAudience] = useState<EventAudience>(was && was.audience !== 'space' ? was.audience : (E.defaultAudience as EventAudience));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ field?: string; message: string } | null>(null);
 
@@ -335,12 +344,13 @@ export function HostEvent({ nav }: { nav: Navigate }) {
     const [y, mo, d] = day.split('-').map(Number) as [number, number, number];
     const [h, mi] = time.split(':').map(Number) as [number, number];
     const startsAt = new Date(y, mo - 1, d, h, mi).toISOString();
-    const body = { title, about, topic, startsAt, minutes: Number(minutes), place: place === NONE ? null : place, language: language === NONE ? null : language, audience };
+    const body = { title, about, topic, startsAt, minutes: Number(minutes), place: place === NONE ? null : place, language: language === NONE ? null : language, ...(spaceId ? (was ? {} : { spaceId }) : { audience }) };
     setBusy(true);
     const r = was ? await session.api.put<{ event: EventView }>(`/v1/events/${was.id}`, body) : await session.api.post<{ event: EventView }>('/v1/events', body);
     setBusy(false);
     if (r.ok && r.data.event) {
       editing = null;
+      inSpace = null;
       chosenEvent = r.data.event.id;
       nav.back();
       if (!was) nav.open('world.event');
@@ -363,6 +373,9 @@ export function HostEvent({ nav }: { nav: Navigate }) {
           <Choice label={w.t('events.field.length')} value={minutes} onChange={setMinutes} options={E.minutes.map((m) => ({ value: String(m), label: m < 60 ? w.t('events.minutes', { n: m }) : w.t('events.hours', { n: w.number(m / 60) }) }))} layout="menu" flush testID="host-length" />
           <Choice label={w.t('events.about.place')} value={place} onChange={setPlace} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-place" />
           <Choice label={w.t('events.about.language')} value={language} onChange={setLanguage} options={languages} layout="menu" search={{ label: w.t('events.languageSearch'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-language" />
+          {spaceId ? (
+            <Text variant="meta.footnote" tone="secondary" testID="host-space">{w.t('events.audience.spaceHint')}</Text>
+          ) : (
           <Choice
             label={w.t('events.whoSees')}
             value={audience}
@@ -371,6 +384,7 @@ export function HostEvent({ nav }: { nav: Navigate }) {
             flush
             testID="host-audience"
           />
+          )}
           {problem && (!problem.field || problem.field === 'startsAt' || problem.field === 'topic' || problem.field === 'minutes' || problem.field === 'audience' || problem.field === 'place' || problem.field === 'language') ? <Banner tone="info" icon="events" message={problem.message} testID="host-problem" /> : null}
           <Button fullWidth icon="events" label={w.t(was ? 'events.save' : 'events.create')} disabled={title.trim().length < 3 || !topic || !day || !time} loading={busy} onPress={() => void send()} testID="host-send" />
           <Text variant="meta.footnote" tone="secondary">{w.t('events.freeNote')}</Text>

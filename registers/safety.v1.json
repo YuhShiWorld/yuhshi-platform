@@ -14,7 +14,11 @@
     "gift",
     "game",
     "call",
-    "event"
+    "event",
+    "space",
+    "space-post",
+    "space-discussion",
+    "space-reply"
   ],
   "queues": {
     "urgent": {

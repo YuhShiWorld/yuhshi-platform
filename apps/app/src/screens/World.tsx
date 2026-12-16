@@ -83,6 +83,7 @@ export function World({ nav }: { nav: Navigate }) {
         <Row icon="play" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
         <Row icon="phrasebook" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
         <Row icon="play" title={w.t('world.section.daily')} detail={w.t('world.dailyHint')} onPress={() => nav.open('world.daily')} testID="open-daily" />
+        <Row icon="friends" title={w.t('world.section.space')} detail={w.t('world.spaceHint')} onPress={() => nav.open('world.spaces')} testID="open-spaces" />
         <Row icon="events" title={w.t('world.section.events')} detail={w.t('world.eventsHint')} onPress={() => nav.open('world.events')} testID="open-events" />
         {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
         <View testID="world-missions">

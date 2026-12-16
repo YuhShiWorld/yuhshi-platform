@@ -41,6 +41,13 @@ export const idPrefixes = {
   room: 'rom',
   /** A YuhEvent (an online event with its room). */
   yuhEvent: 'yev',
+  /** A YuhSpace community, and what is in it. */
+  space: 'spc',
+  spacePost: 'spp',
+  discussion: 'dsc',
+  spaceReply: 'spr',
+  libraryItem: 'lib',
+  spaceContact: 'spm',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
   /** A request to get back into an account. */

@@ -46,6 +46,26 @@
    "id": "event-changed",
    "default": true,
    "what": "The host changed the time of, or cancelled, an event you're going to"
+  },
+  {
+   "id": "space-invite",
+   "default": true,
+   "what": "A moderator invited you to a YuhSpace"
+  },
+  {
+   "id": "space-approved",
+   "default": true,
+   "what": "Your request to join a YuhSpace was accepted"
+  },
+  {
+   "id": "space-request",
+   "default": true,
+   "what": "Someone asked to join a YuhSpace you moderate"
+  },
+  {
+   "id": "space-reply",
+   "default": true,
+   "what": "Someone replied in a discussion you started in a YuhSpace"
   }
  ],
  "never": [
