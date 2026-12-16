@@ -13,6 +13,7 @@ import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
 import { Create } from '../create/camera/Create';
 import { appOpened, onCreateRequest, requestWatch } from '../viewer-bus';
+import { chosenPlace } from '../world-bus';
 import { VideoEditorHost } from '../create/video/host';
 import { ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { setImmersive } from '../mood';
@@ -68,6 +69,11 @@ const MeetProfile = lazy(() => import('./DiscoverMore').then((m) => ({ default: 
 const YuhInterests = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhInterests })));
 const YuhMissions = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMissions })));
 const YuhSpotlight = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhSpotlight })));
+const CountryPage = lazy(() => import('./WorldSections').then((m) => ({ default: m.CountryPage })));
+const YuhRoots = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhRoots })));
+const YuhLingo = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhLingo })));
+const YuhDaily = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhDaily })));
+const YuhDiscoveries = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhDiscoveries })));
 const Username = lazy(() => import('./Username').then((m) => ({ default: m.Username })));
 
 export interface Navigate {
@@ -95,7 +101,12 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.now': 'now.title',
   'world.yuhshi': 'tabs.yuhshi',
   'world.passport': 'world.passport',
-  'world.countries': 'world.countries',
+  'world.countries': 'world.section.atlas',
+  'world.country': 'world.section.country',
+  'world.roots': 'world.section.roots',
+  'world.lingo': 'world.section.lingo',
+  'world.daily': 'world.section.daily',
+  'world.discoveries': 'world.section.discoveries',
   'world.phrasebook': 'world.bridge',
   'tab.keepups': 'tabs.keepups',
   'tab.profile': 'tabs.profile',
@@ -126,6 +137,12 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'profile.cover': 'cover.title',
 };
 
+/** A screen's title: its word, or for a YuhAtlas page the place's own name (MVP2). */
+function screenTitle(w: { t: (k: WordKey) => string; country: (code: string) => string }, id: string): string {
+  const place = id === 'world.country' ? chosenPlace() : null;
+  return place ? w.country(place) : w.t(TITLE_KEYS[id]!);
+}
+
 function body(id: string, nav: Navigate): ReactNode {
   switch (id) {
     case 'tab.world':
@@ -136,6 +153,16 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Passport nav={nav} />;
     case 'world.countries':
       return <Countries nav={nav} />;
+    case 'world.country':
+      return <CountryPage nav={nav} />;
+    case 'world.roots':
+      return <YuhRoots nav={nav} />;
+    case 'world.lingo':
+      return <YuhLingo nav={nav} />;
+    case 'world.daily':
+      return <YuhDaily nav={nav} />;
+    case 'world.discoveries':
+      return <YuhDiscoveries nav={nav} />;
     case 'discover.market':
       return <Market />;
     case 'world.now':
@@ -272,7 +299,7 @@ export function Shell() {
   const here = current(state);
   // Page head: the browser tab says which screen this is (signed-in screens are never indexed).
   useEffect(() => {
-    platform.setTitle(notFound ? `${w.t('notFound.title')} · YuhShi` : `${w.t(TITLE_KEYS[here]!)} · YuhShi`);
+    platform.setTitle(notFound ? `${w.t('notFound.title')} · YuhShi` : `${screenTitle(w, here)} · YuhShi`);
   }, [here, notFound, platform, w, hidden]);
   useEffect(() => {
     if (notFound) return;
@@ -352,8 +379,8 @@ export function Shell() {
     const stack = state.stacks[tab];
     const id = stack[stack.length - 1]!;
     const parentId = stack.length > 1 ? stack[stack.length - 2]! : null;
-    const title = w.t(TITLE_KEYS[id]!);
-    const backTo = parentId ? w.t('common.backTo', { screen: w.t(TITLE_KEYS[parentId]!) }) : null;
+    const title = screenTitle(w, id);
+    const backTo = parentId ? w.t('common.backTo', { screen: screenTitle(w, parentId) }) : null;
     const visible = tab === state.tab && !notFound;
     // Discover is the video viewer itself: full screen, its own top with the Drops · Glints switch and the search circle.
     if (id === 'tab.discover') {
@@ -377,7 +404,7 @@ export function Shell() {
           onSearch={() => setJumping(true)}
           onNotifications={id === 'notifications' || id === 'settings.notifications' ? undefined : () => nav.open('notifications')}
           crumbs={stack.map((sid, i) => ({
-            label: w.t(TITLE_KEYS[sid]!),
+            label: screenTitle(w, sid),
             ...(i < stack.length - 1
               ? {
                   onPress: () => {

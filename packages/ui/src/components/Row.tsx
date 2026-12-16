@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { borderWidth, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
@@ -33,9 +33,13 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
   const ticking = checked !== undefined;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
+  const { width } = useWindowDimensions();
+  // Very large text or a very narrow screen (under 300 CSS px: small phones, browser zoom): the words get the room.
+  const roomy = width >= 300 && PixelRatio.getFontScale() <= 1.6;
   const body = (
     <>
-      {leading ?? (icon ? <Icon name={icon} size={iconSize.md} color={danger ? colors.state.error.text : colors.text.secondary} /> : null)}
+      {/* Where room is short the decorative icon steps aside so one long word never breaks; a flag or picture stays. */}
+      {leading ?? (icon && roomy ? <Icon name={icon} size={iconSize.md} color={danger ? colors.state.error.text : colors.text.secondary} /> : null)}
       {/* The text keeps at least half the row; at large text a trailing button moves under it instead of squeezing it.
           The small arrow stays beside the text, never on a line of its own. */}
       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, flexDirection: 'row', alignItems: 'center', gap: parts.row.gap }}>

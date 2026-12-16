@@ -3,7 +3,7 @@
  * the pills beside Drops · Glints; World keeps a short link to the exchanges.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../src/App';
 import { exchangeArea, invitesOf } from '../src/screens/DiscoverSections';
 import type { ExchangeView } from '../src/screens/Yuhshi';
@@ -140,5 +140,41 @@ describe('YuhMeet, YuhInterests, YuhMissions and YuhSpotlight (MVP2)', () => {
     await screen.findByTestId('discover-sections');
     const ids = [...screen.getByTestId('discover-sections').querySelectorAll('[data-testid^="section-"]')].map((e) => e.getAttribute('data-testid'));
     expect(ids).toEqual(['section-meet', 'section-exchanges', 'section-invites', 'section-interests', 'section-missions', 'section-connect', 'section-spotlight']);
+  });
+});
+
+describe('World sections (MVP2)', () => {
+  it('plays a YuhRoots area from one chosen place', async () => {
+    const { api, device } = await at('/world/roots');
+    fireEvent.click(await screen.findByTestId('roots-music'));
+    await screen.findByTestId('discover');
+    expect(device.pathNow).toBe('/discover');
+    expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('Traditional%20Music'))).toBe(true);
+  });
+
+  it('plays a YuhDaily area', async () => {
+    const { api } = await at('/world/daily');
+    fireEvent.click(await screen.findByTestId('daily-mornings'));
+    await screen.findByTestId('discover');
+    expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('Morning%20Rituals'))).toBe(true);
+  });
+
+  it('opens YuhLingo with your languages, each finding people in YuhMeet who speak it', async () => {
+    const { api } = await at('/world/lingo', (a) => {
+      a.user = { ...a.user, languages: ['en', 'yo'] } as typeof a.user;
+    });
+    expect(await screen.findByTestId('lingo-phrases')).toBeTruthy();
+    fireEvent.click(await screen.findByTestId('lingo-language-yo'));
+    await screen.findByTestId('meet');
+    await waitFor(() => expect(api.calls.some((c) => c.path === '/v1/meet?language=yo')).toBe(true));
+  });
+
+  it('suggests places you have not discovered yet, opening their YuhAtlas page', async () => {
+    await at('/world/discoveries');
+    const cards = await screen.findAllByTestId(/^discovery-open-/);
+    expect(cards).toHaveLength(6);
+    fireEvent.click(cards[0]!);
+    expect(await screen.findByTestId('country-name')).toBeTruthy();
+    expect(screen.getByTestId('country-overview')).toBeTruthy();
   });
 });

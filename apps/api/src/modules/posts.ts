@@ -770,7 +770,9 @@ export function postsModule(ctx: AppContext) {
       // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
       const topics = kind === 'topic' ? String(req.query.topics ?? '').split(',').map((t) => t.trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 10) : null;
       if (kind === 'topic' && !topics!.length) return fail(reply, 'invalid', 'Choose a YuhTopic.', { field: 'topics' });
-      const country = kind === 'country' ? String(req.query.country ?? '').toUpperCase() : null;
+      // A topic set can also be narrowed to one place (YuhAtlas › culture and everyday life, MVP2).
+      const country = kind === 'country' || (kind === 'topic' && req.query.country) ? String(req.query.country ?? '').toUpperCase() : null;
+      if (kind === 'topic' && country !== null && !/^[A-Z]{2}$/.test(country)) return fail(reply, 'invalid', 'Choose a country.', { field: 'country' });
       if (kind === 'country' && !/^[A-Z]{2}$/.test(country!)) return fail(reply, 'invalid', 'Choose a country.', { field: 'country' });
       // One person's videos: from the YuhYarns strip or Keep Ups (only someone you keep up with), or More › More from
       // @username (anyone, within what each video lets you see), in the order they posted.

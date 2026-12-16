@@ -416,13 +416,15 @@ describe('the app (W3)', () => {
 
   it('shows each tab honestly: what will appear, and that the country is not open yet', async () => {
     await signedInApp();
-    // World holds YuhPassport and the Language Bridge (owner, 2026-12-08).
+    // World holds YuhPassport, and YuhLingo holds the Language Bridge's phrases (owner, 2026-12-08; MVP2).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-passport'));
     expect(await screen.findByText('Your Passport to 248 Countries and Territories')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
+    // The Language Bridge's phrases now live in YuhLingo (MVP2, owner 2026-12-16).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
-    fireEvent.click(await screen.findByTestId('open-phrasebook'));
+    fireEvent.click(await screen.findByTestId('open-lingo'));
+    fireEvent.click(await screen.findByTestId('lingo-phrases'));
     expect(await screen.findByText('Your Phrasebook')).toBeTruthy();
   });
 

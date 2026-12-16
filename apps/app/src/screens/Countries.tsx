@@ -1,8 +1,8 @@
 /**
- * Countries (World, owner 2026-12-08): all 248 countries and territories (owner, 2026-12-10) in the reader's own alphabetical order, never ranked or
+ * YuhAtlas (World, owner 2026-12-08; MVP2): all 248 countries and territories (owner, 2026-12-10) in the reader's own alphabetical order, never ranked or
  * ordered by size, members or money. Search follows the one search rule (rule "search"): names in your language that
- * start with what you type first, then other words of the name, the English name and the two-letter code. Choosing one plays YuhGlints from there in Discover; its own page (culture, phrases, missions)
- * fills in on the same template with the country pages (W6).
+ * start with what you type first, then other words of the name, the English name and the two-letter code. This is YuhAtlas
+ * (MVP2 5.1): choosing a place opens its own page, the same template for every one.
  */
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -11,7 +11,7 @@ import { countriesAlphabetical } from '@yuhshi/geo';
 import { Flag, KeyboardGroup, Row, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Padded, Section } from '../components/Chrome';
-import { requestWatch } from '../viewer-bus';
+import { openPlace } from './WorldSections';
 import { findMatches } from '@yuhshi/registers/find';
 import type { Navigate } from './Shell';
 
@@ -42,11 +42,8 @@ export function Countries({ nav }: { nav: Navigate }) {
               key={c.code}
               leading={<Flag code={c.code} />}
               title={c.name}
-              detail={w.t('countries.watch', { country: c.name })}
-              onPress={() => {
-                requestWatch({ kind: 'country', country: c.code });
-                nav.switchTo('discover');
-              }}
+              detail={w.t(c.kind === 'territory' ? 'atlas.territory' : 'atlas.country')}
+              onPress={() => openPlace(nav, c.code)}
               testID={`country-${c.code}`}
             />
           ))

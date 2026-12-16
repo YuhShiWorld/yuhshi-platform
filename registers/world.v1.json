@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "source": "YuhShi 2.0 Master MVP Blueprint (MVP2, owner-approved 2026-12-12), sections 2.2 and 5.1 to 5.8; owner decisions 2026-12-16 (\"Build all of this\").",
+ "order": ["atlas", "roots", "lingo", "daily", "space", "events", "missions", "discoveries"],
+ "rule": "World explores countries, cultures, languages, everyday life, communities, events and discoveries. Every one of the places gets the same page and the same care, small territories included; nothing is ranked or counted by country. Content is the same canonical videos wherever it shows (YuhTopics and countries), never copied. Sections that are not built yet are not shown.",
+ "atlas": {
+  "rule": "A page for every country and territory: its flag and name in the reader's language, whether it is a country or a territory, its languages, currencies and local time from the places register, and one tap to its everyday life, culture, people who chose to be shown in YuhMeet, YuhDiscoveries and exchanges. No member counts or rankings."
+ },
+ "roots": {
+  "rule": "Cultures and heritage, shared by the people they belong to (Community Guidelines: no stereotypes; sacred things only with the community's consent). Each area plays the videos on its YuhTopics, from everywhere or one place.",
+  "areas": [
+   { "id": "traditions", "label": { "en": "Traditions and Customs" }, "topics": ["Our Traditions", "Traditions"] },
+   { "id": "food", "label": { "en": "Food" }, "topics": ["Street Food", "What We Eat", "Food"] },
+   { "id": "music", "label": { "en": "Music" }, "topics": ["Traditional Music", "Music From My Home", "Music"] },
+   { "id": "dance", "label": { "en": "Dance" }, "topics": ["Dance"] },
+   { "id": "clothing", "label": { "en": "Clothing" }, "topics": ["Clothing"] },
+   { "id": "arts", "label": { "en": "Arts and Crafts" }, "topics": ["Arts and Crafts"] },
+   { "id": "festivals", "label": { "en": "Festivals and Celebrations" }, "topics": ["Festivals", "Celebrations"] },
+   { "id": "history", "label": { "en": "History" }, "topics": ["History"] },
+   { "id": "identity", "label": { "en": "Cultural Identity" }, "topics": ["Cultural Identity"] },
+   { "id": "everyday", "label": { "en": "Everyday Culture" }, "topics": ["A Day in My Country", "Everyday Culture"] }
+  ]
+ },
+ "daily": {
+  "rule": "Everyday life around the world: genuine ordinary days, not only tourism, landmarks or special occasions. Each area plays the videos on its YuhTopics, from everywhere or one place.",
+  "areas": [
+   { "id": "mornings", "label": { "en": "Morning Routines" }, "topics": ["Morning Rituals", "Morning Across Borders"] },
+   { "id": "meals", "label": { "en": "Food and Meals" }, "topics": ["What We Eat", "Street Food"] },
+   { "id": "school-work", "label": { "en": "School and Work" }, "topics": ["School Life Around the World", "Work"] },
+   { "id": "neighbourhoods", "label": { "en": "Neighbourhoods" }, "topics": ["My Neighbourhood", "Hometown"] },
+   { "id": "family", "label": { "en": "Family Life" }, "topics": ["Family Life", "Family"] },
+   { "id": "recreation", "label": { "en": "Recreation" }, "topics": ["Recreation", "Hobbies"] },
+   { "id": "local-traditions", "label": { "en": "Local Traditions" }, "topics": ["Our Traditions"] },
+   { "id": "responsibilities", "label": { "en": "Daily Responsibilities" }, "topics": ["Daily Responsibilities", "Chores"] },
+   { "id": "activities", "label": { "en": "Everyday Activities" }, "topics": ["A Day in My Country", "Everyday Activities"] }
+  ]
+ },
+ "lingo": {
+  "rule": "Languages and the people who speak or learn them: useful phrases (the Phrasebook), people to practise with in YuhMeet who chose to be shown, and language videos. The Language Bridge stays the translation layer everywhere: machine translation is labelled and the original is always one tap away.",
+  "topics": ["Language", "Teach Me a Word"]
+ },
+ "discoveries": {
+  "rule": "Places you have not discovered yet, a fresh handful each day, every place with the same chance (no popularity, size or members). YuhPassport stays your private record of the countries you have met; this never shows anyone else's.",
+  "perDay": 6
+ }
+}
