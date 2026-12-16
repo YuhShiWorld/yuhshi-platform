@@ -24,19 +24,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: FFmpeg for the video turn tests (the version in registers/exchanges.v1.json, LGPL only, G10)
         # The exact FFmpeg the servers use: the newest release (kept there by Renovate), an LGPL build checked
-        # against its published checksum, and refused if it was built with GPL or non-free parts.
+        # against its published checksum, and refused if it was built with GPL or non-free parts. Taken from the
+        # newest dated build, never the rolling "latest" one: that is deleted and made again every day, so for a few
+        # minutes it doesn't exist and every download of it fails (seen on PR #207, 2026-12-16).
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           v=$(python3 -c "import json; print(json.load(open('registers/exchanges.v1.json'))['video']['ffmpeg']['version'])")
-          name="ffmpeg-n$v-latest-linux64-lgpl-$v"
-          base=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest
+          ve=${v//./\\.}
           mkdir -p "$RUNNER_TEMP/ffmpeg" && cd "$RUNNER_TEMP/ffmpeg"
-          curl -fsSL --retry 3 -o "$name.tar.xz" "$base/$name.tar.xz"
-          curl -fsSL --retry 3 -o checksums.sha256 "$base/checksums.sha256"
-          grep " $name.tar.xz\$" checksums.sha256 | sha256sum -c -
-          tar -xJf "$name.tar.xz"
-          echo "$RUNNER_TEMP/ffmpeg/$name/bin" >> "$GITHUB_PATH"
-          "$name/bin/ffmpeg" -hide_banner -version | head -1 | grep -q "version n$v" || { echo "FFmpeg is not version $v"; exit 1; }
-          if "$name/bin/ffmpeg" -hide_banner -buildconf | grep -qE -- '--enable-(gpl|nonfree)'; then echo "GPL or non-free FFmpeg build refused (G10)"; exit 1; fi
+          tag="" file=""
+          for t in $(gh release list -R BtbN/FFmpeg-Builds --limit 8 --json tagName --jq '.[].tagName' | grep '^autobuild-'); do
+            file=$(gh release view "$t" -R BtbN/FFmpeg-Builds --json assets --jq '.assets[].name' | grep -E "^ffmpeg-n$ve(-[0-9]+-g[0-9a-f]+)?-linux64-lgpl-$ve\.tar\.xz$" | head -1 || true)
+            if [ -n "$file" ]; then tag="$t"; break; fi
+          done
+          [ -n "$tag" ] || { echo "No LGPL FFmpeg $v build in the newest dated releases"; exit 1; }
+          echo "FFmpeg $v from $tag: $file"
+          gh release download "$tag" -R BtbN/FFmpeg-Builds -p "$file" -p checksums.sha256
+          grep " $file\$" checksums.sha256 | sha256sum -c -
+          tar -xJf "$file"
+          dir="${file%.tar.xz}"
+          echo "$RUNNER_TEMP/ffmpeg/$dir/bin" >> "$GITHUB_PATH"
+          "$dir/bin/ffmpeg" -hide_banner -version | head -1 | grep -q "version n$v" || { echo "FFmpeg is not version $v"; exit 1; }
+          if "$dir/bin/ffmpeg" -hide_banner -buildconf | grep -qE -- '--enable-(gpl|nonfree)'; then echo "GPL or non-free FFmpeg build refused (G10)"; exit 1; fi
       - name: Code licences (G10, registers/licences.v1.json)
         run: python3 scripts/check-licences.py
       - run: pnpm typecheck
