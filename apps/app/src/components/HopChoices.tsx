@@ -24,6 +24,16 @@ export type HopCallView = {
   theyReady: boolean;
   ended: { at: string; reason: string } | null;
   makesOffer: boolean;
+  /** hop: YuhHop; go: YuhGo with someone you keep up with both ways (registers/calls.v1.json). */
+  kind?: 'hop' | 'go';
+  /** YuhGo: ringing until the other person answers. */
+  ringing?: boolean;
+  answeredAt?: string | null;
+  youCalled?: boolean;
+  youBreak?: boolean;
+  theyBreak?: boolean;
+  /** YuhGo on Free: video seconds left today (sound never runs out); null when unlimited. */
+  videoSecondsLeft?: number | null;
 };
 export type HopStatus = {
   open: boolean;

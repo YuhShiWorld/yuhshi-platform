@@ -1087,6 +1087,19 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '043_yuhgo_yuhcheck',
+    sql: `
+      -- YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json): a private call between two people who keep up with each
+      -- other uses the same call record as YuhHop. kind tells them apart; a YuhGo rings (answered_at empty) until the
+      -- other answers, declines or ringSeconds pass. A short break (YuhCheck's Take a Break) is shown to the other side.
+      ALTER TABLE now_calls ADD COLUMN kind text NOT NULL DEFAULT 'hop' CHECK (kind IN ('hop', 'go'));
+      ALTER TABLE now_calls ADD COLUMN answered_at timestamptz;
+      ALTER TABLE now_calls ADD COLUMN a_break boolean NOT NULL DEFAULT false;
+      ALTER TABLE now_calls ADD COLUMN b_break boolean NOT NULL DEFAULT false;
+      CREATE INDEX now_calls_kind ON now_calls (kind, started_at);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

@@ -273,13 +273,27 @@ class FakeApi:
             ]})
         if path.startswith('/v1/people/by-username/'):
             return body(200, {'ok': True, 'keepingUp': False, 'self': False, 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}})
+        if path == '/v1/go/people':
+            st = self.setup or ''
+            people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}]
+            return body(200, {'ok': True, 'people': people})
+        if path == '/v1/now/call' and (self.setup or '').startswith('go-'):
+            # YuhGo (registers/calls.v1.json): ringing until answered; the one coming in is someone ringing you.
+            st = self.setup or ''
+            other = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'languages': ['en']}
+            ringing = st in ('go-ringing', 'go-incoming')
+            go = {'id': 'cal_go1', 'kind': 'go', 'ringing': ringing, 'youCalled': st != 'go-incoming', 'answeredAt': None if ringing else '2026-12-16T10:00:00.000Z', 'startedAt': '2026-12-16T10:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'youBreak': False, 'theyBreak': st == 'go-they-break', 'videoSecondsLeft': 0 if st == 'go-video-used' else 3600, 'ended': None, 'makesOffer': True}
+            return body(200, {'ok': True, 'call': None if st == 'go-nobody' else go, 'signals': []})
+        if path == '/v1/go/calls':
+            other = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'languages': ['en']}
+            return body(200, {'ok': True, 'call': {'id': 'cal_go1', 'kind': 'go', 'ringing': True, 'youCalled': True, 'answeredAt': None, 'startedAt': '2026-12-16T10:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'youBreak': False, 'theyBreak': False, 'videoSecondsLeft': 3600, 'ended': None, 'makesOffer': True}})
         if path == '/v1/now' or path.startswith('/v1/now/') or path == '/v1/me/gender':
             st = self.setup or ''
             other = {'userId': 'usr_now1', 'username': 'joao.silva', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'languages': ['pt']}
-            call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'theyReady': st in ('now-call-ready', 'now-report', 'now-phrases'), 'ended': None, 'makesOffer': True}
+            call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': st in ('now-call-ready', 'now-report', 'now-phrases') or st.startswith('now-yuhcheck'), 'theyReady': st in ('now-call-ready', 'now-report', 'now-phrases') or st.startswith('now-yuhcheck'), 'ended': None, 'makesOffer': True}
             if path == '/v1/now':
                 plus = st != 'now-free'
-                return body(200, {'ok': True, 'open': st != 'create-live-now-closed', 'preview': True, 'ageChecked': st not in ('now-age', 'create-live-now-age'), 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': st != 'create-live-now-nogender', 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st in ('now-report', 'now-phrases') else None})
+                return body(200, {'ok': True, 'open': st != 'create-live-now-closed', 'preview': True, 'ageChecked': st not in ('now-age', 'create-live-now-age'), 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': st != 'create-live-now-nogender', 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st.startswith('now-yuhcheck') or st in ('now-report', 'now-phrases') else None})
             if path == '/v1/now/queue' and st in ('create-live-now-call', 'create-live-now-keep-up'):
                 return body(200, {'ok': True, 'state': 'matched', 'call': call})
             if path == '/v1/now/queue':
@@ -678,6 +692,21 @@ STATES = [
     ('now-age', '/now', True, 'now-age'),
     ('now-finding', '/now', True, 'now-finding'),
     ('now-call', '/now', True, 'now-call'),
+    # YuhCheck (MVP2 6.6, owner 2026-12-16): the pill at 2 minutes (the preview runs call time 20 times faster), its
+    # choices after No, and a topic card; never over Leave, Report, Block, Mic, Camera or Sound.
+    ('now-yuhcheck', '/now', True, 'now-yuhcheck'),
+    ('now-yuhcheck-choices', '/now', True, 'now-yuhcheck-choices'),
+    ('now-yuhcheck-topic', '/now', True, 'now-yuhcheck-topic'),
+    # YuhGo (owner 2026-12-08, MVP2; "YuhGo first", 2026-12-16): choosing the person, ringing, the call, a break, the
+    # other's break, Free video used up, nobody to call, and a call coming in.
+    ('go-people', '/discover', True, 'go-people'),
+    ('go-nobody', '/discover', True, 'go-nobody'),
+    ('go-ringing', '/discover', True, 'go-ringing'),
+    ('go-call', '/discover', True, 'go-call'),
+    ('go-break', '/discover', True, 'go-break'),
+    ('go-they-break', '/discover', True, 'go-they-break'),
+    ('go-video-used', '/discover', True, 'go-video-used'),
+    ('go-incoming', '/discover', True, 'go-incoming'),
     ('now-call-ready', '/now', True, 'now-call-ready'),
     ('now-report', '/now', True, 'now-report'),
     ('now-phrases', '/now', True, 'now-phrases'),
@@ -1465,6 +1494,47 @@ def run():
                 if setup in ('now-call', 'now-call-ready', 'now-report', 'now-phrases'):
                     page.get_by_test_id('now-tools').wait_for()
                     page.wait_for_timeout(600)
+                if (setup or '').startswith('now-yuhcheck'):
+                    page.get_by_test_id('now-tools').wait_for()
+                    page.get_by_test_id('yuhcheck').wait_for(timeout=15000)
+                    if setup != 'now-yuhcheck':
+                        page.get_by_test_id('yuhcheck-no').click()
+                        page.get_by_test_id('yuhcheck-choices').wait_for()
+                    if setup == 'now-yuhcheck-topic':
+                        page.get_by_test_id('yuhcheck-change-topic').click()
+                        page.get_by_test_id('yuhcheck-card').wait_for()
+                    page.wait_for_timeout(500)
+                if (setup or '').startswith('go-') and setup != 'go-incoming':
+                    page.get_by_test_id('tab-create').click()
+                    page.get_by_test_id('create').wait_for()
+                    page.keyboard.press('4')
+                    page.get_by_test_id('create-live').wait_for()
+                    open_menu(page, 'create-live-way')
+                    page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
+                    page.get_by_test_id('create-live-people').click()
+                    page.get_by_test_id('create-people').wait_for()
+                    if setup == 'go-nobody':
+                        page.get_by_test_id('create-people-nobody').wait_for()
+                    elif setup != 'go-people':
+                        page.get_by_test_id('go-call-usr_go1').click()
+                        page.get_by_test_id('now-call').wait_for()
+                        if setup == 'go-ringing':
+                            page.get_by_test_id('go-ringing').wait_for()
+                        else:
+                            page.get_by_test_id('call-toggles').wait_for(timeout=8000)
+                        if setup == 'go-break':
+                            page.get_by_test_id('yuhcheck').wait_for(timeout=15000)
+                            page.get_by_test_id('yuhcheck-no').click()
+                            page.get_by_test_id('yuhcheck-take-break').click()
+                            page.get_by_test_id('call-break').wait_for()
+                        if setup == 'go-they-break':
+                            page.get_by_test_id('call-they-break').wait_for(timeout=8000)
+                        if setup == 'go-video-used':
+                            page.get_by_test_id('go-video-used').wait_for(timeout=8000)
+                    page.wait_for_timeout(600)
+                if setup == 'go-incoming':
+                    page.get_by_test_id('go-incoming').wait_for(timeout=10000)
+                    page.wait_for_timeout(600)
                 if setup in ('now-report', 'now-phrases'):
                     page.get_by_test_id(setup).click()
                     page.get_by_test_id(setup + '-sheet').wait_for()
@@ -1897,6 +1967,37 @@ def run():
                         later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                         late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
                     problems += late
+                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'now-call', 'now-call-ready', 'create-live-now-call'):
+                    # YuhCheck is never a safety tool (MVP2 6.6): nothing in the middle of a call covers Leave, Report,
+                    # Block, Mic, Camera, Sound or Next, and they are all there.
+                    problems += page.evaluate("""() => {
+                      const out = [];
+                      const mid = ['yuhcheck', 'yuhcheck-card', 'call-break', 'call-they-break', 'go-video-used'].map((id) => document.querySelector('[data-testid="' + id + '"]')).filter(Boolean);
+                      const tools = ['now-end', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound', 'now-next'];
+                      for (const id of tools.slice(0, 6)) if (!document.querySelector('[data-testid="' + id + '"]')) out.push('call: ' + id + ' missing');
+                      // One tap away means on the screen, never pushed past its edge by what is in the middle.
+                      for (const id of tools) {
+                        const t = document.querySelector('[data-testid="' + id + '"]');
+                        if (!t) continue;
+                        const b = t.getBoundingClientRect();
+                        if (b.bottom > window.innerHeight + 1 || b.top < -1 || b.right > window.innerWidth + 1 || b.left < -1) out.push('call: ' + id + ' off the screen');
+                      }
+                      // What can be seen of the middle: its own scrolling space clips anything taller.
+                      const space = document.querySelector('[data-testid="call-middle"]')?.getBoundingClientRect();
+                      const middle = document.querySelector('[data-testid="call-middle"]');
+                      if (middle && getComputedStyle(middle).overflowY === 'visible') out.push('call: the middle does not keep its content inside');
+                      for (const m of mid) {
+                        const r = m.getBoundingClientRect();
+                        const a = space ? { left: Math.max(r.left, space.left), right: Math.min(r.right, space.right), top: Math.max(r.top, space.top), bottom: Math.min(r.bottom, space.bottom) } : r;
+                        for (const id of tools) {
+                          const t = document.querySelector('[data-testid="' + id + '"]');
+                          if (!t) continue;
+                          const b = t.getBoundingClientRect();
+                          if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('call: ' + m.dataset.testid + ' covers ' + id);
+                        }
+                      }
+                      return out;
+                    }""")
                 if setup in ('now-call', 'now-call-ready', 'create-live-now-call'):
                     # Pass-through standard (owner, 2026-12-11): the call's menus are white on dark glass in both themes,
                     # straight on the picture, with the same pill as Add sound and glass tiles; no light circles.

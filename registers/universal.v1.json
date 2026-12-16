@@ -225,6 +225,10 @@
   {
    "id": "media",
    "rule": "One list of the files people can add anywhere in YuhShi, registers/media.v1.json (owner, 2026-12-11: \"determine the file formats and size applicable across the entire YuhShi ecosystem\"; chosen the same day): photos JPEG, PNG, WebP and HEIC (HEIC made JPEG on the device), up to 8 MB picked, kept as WebP at 150 to 400 KB, never GIF; voice notes up to 4 minutes; sound files MP3, M4A, WAV, OGG and FLAC, up to 4 minutes and 20 MB, kept as clean 96 kbps AAC; videos in comments and turns MP4, WebM and MOV, up to 3 minutes, 1080p (720p on Lite) and 32 MB; posted videos as video.v1.json formats say; never documents. Every picker and the server read it; the server reads each file's type from its bytes, and registers carrying the same numbers are tested against it. On every device: phones and tablets use their own camera, recorder and files; where a browser inside another app opens none of them, the bar says so instead of staying silent."
+  },
+  {
+   "id": "yuhcheck",
+   "rule": "YuhCheck in live conversations (MVP2 6.6, owner 2026-12-16; registers/calls.v1.json): one small check-in pill at MVP2's times (YuhHop and YuhGo 2, 7, 15, 30, 60 minutes and every 30 after; G-YuhGo host 5, 60 and every 30 after, members 15 and 30), asking whether it is still going well; Yes closes it, No offers that checkpoint's choices (in YuhGo Next is Keep going). No sound, gone after 10 seconds unanswered, never two at once, and it waits while a sheet, a softened start, ringing, a break or a camera question is open. Never a safety tool: Leave, Mute, Camera, Mic, Block and Report stay one tap away and the pill never covers them. One part, YuhCheckPill in @yuhshi/ui (parts.yuhCheck); packages/registers/test/calls.test.ts and apps/app/test/calls.test.tsx refuse anything else."
   }
  ]
 }

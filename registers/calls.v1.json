@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "decided": "YuhShi 2.0 Master MVP Blueprint 6.6 (approved 2026-12-12), built 2026-12-16 (owner: \"YuhGo first, then G-YuhGo\"; \"YuhCheck in YuhHop too\"). YuhCheck replaces the 10-minute checkpoints and the 60/120-minute wrap-up points of 2026-12-08.",
+  "yuhcheck": {
+    "rule": "A small pill at the elapsed times below asks whether the conversation is still going well (Yes or No). The conversation goes on behind it; an unanswered pill goes after answerSeconds; it never makes a sound, never stacks (only the newest due checkpoint shows) and waits while something important is happening. It is never a safety tool: Leave, Mute, Camera, Mic, Block and Report stay one tap away and the pill never covers them.",
+    "answerSeconds": 10,
+    "sound": false,
+    "deferWhile": [
+      "sheet",
+      "soft-start",
+      "ringing",
+      "break",
+      "camera-asking",
+      "reporting"
+    ],
+    "stages": [
+      "warming-up",
+      "getting-into-it",
+      "flowing",
+      "deep-in-it",
+      "marathon",
+      "still-rolling"
+    ],
+    "tables": {
+      "one-to-one": {
+        "note": "YuhHop and YuhGo (MVP2's YuhGo table). In YuhGo, a call with someone you already Keep up with, Next becomes Keep going (owner, 2026-12-16).",
+        "points": [
+          {
+            "minute": 2,
+            "stage": "warming-up",
+            "no": [
+              "next",
+              "change-topic",
+              "take-break"
+            ]
+          },
+          {
+            "minute": 7,
+            "stage": "getting-into-it",
+            "no": [
+              "next",
+              "try-game",
+              "change-topic"
+            ]
+          },
+          {
+            "minute": 15,
+            "stage": "flowing",
+            "no": [
+              "next",
+              "keep-up-end",
+              "take-break"
+            ]
+          },
+          {
+            "minute": 30,
+            "stage": "deep-in-it",
+            "no": [
+              "next",
+              "yuhdrop-end",
+              "take-break"
+            ]
+          },
+          {
+            "minute": 60,
+            "stage": "marathon",
+            "no": [
+              "end",
+              "save-later",
+              "yuhdrop-end"
+            ]
+          }
+        ],
+        "after": {
+          "everyMinutes": 30,
+          "stage": "still-rolling",
+          "no": [
+            "end",
+            "yuhdrop-end"
+          ]
+        }
+      },
+      "group-host": {
+        "note": "G-YuhGo, the host only (built with G-YuhGo).",
+        "points": [
+          {
+            "minute": 5,
+            "stage": "warming-up",
+            "no": [
+              "change-topic",
+              "start-game",
+              "end-room"
+            ]
+          },
+          {
+            "minute": 60,
+            "stage": "marathon",
+            "no": [
+              "end-room",
+              "yuhdrop-end",
+              "pass-host-leave"
+            ]
+          }
+        ],
+        "after": {
+          "everyMinutes": 30,
+          "stage": "still-rolling",
+          "no": [
+            "end-room",
+            "yuhdrop-end",
+            "pass-host-leave"
+          ]
+        }
+      },
+      "group-member": {
+        "note": "G-YuhGo, every participant on their own; a member's private answer never ends the room.",
+        "points": [
+          {
+            "minute": 15,
+            "stage": "getting-into-it",
+            "no": [
+              "leave",
+              "mute-stay",
+              "change-topic"
+            ]
+          },
+          {
+            "minute": 30,
+            "stage": "flowing",
+            "no": [
+              "leave",
+              "take-break",
+              "keep-up-host-leave"
+            ]
+          }
+        ]
+      }
+    },
+    "replace": {
+      "yuhgo": {
+        "next": "keep-going"
+      }
+    },
+    "needs": {
+      "yuhdrop-end": "Recording together and YuhDrop in calls (open build list B8, B9): hidden until built.",
+      "save-later": "Planning another call (Keep Ups, open build list B14): hidden until built."
+    },
+    "topics": [
+      "home-food",
+      "morning",
+      "music",
+      "festival",
+      "word",
+      "place",
+      "learned",
+      "weekend"
+    ],
+    "games": [
+      "two-truths",
+      "one-word",
+      "teach-word",
+      "guess-where",
+      "favourites",
+      "would-you"
+    ]
+  },
+  "yuhgo": {
+    "rule": "A private live call between two people who Keep up with each other (both ways). It rings for ringSeconds; the other person answers or declines; nobody else can ring you. No softened start (you know each other); Report, Block, Mic, Camera and Sound are always one tap away; nothing is recorded, except the last seconds of the other picture when you Report. No gifts in a two-person YuhGo (owner, 2026-12-08). Video is 60 minutes a day on Free and unlimited on Plus and above; sound is always unlimited, so a call never ends on a timer.",
+    "ringSeconds": 30,
+    "incomingCheckMs": 4000,
+    "mutualKeepUpOnly": true,
+    "freeVideoMinutesPerDay": 60,
+    "gifts": false
+  }
+}

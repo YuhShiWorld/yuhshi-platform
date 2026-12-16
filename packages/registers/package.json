@@ -37,6 +37,7 @@
     "./find": "./src/find.ts",
     "./engagement": "./src/engagement.ts",
     "./meet": "./src/meet.ts",
-    "./world": "./src/world.ts"
+    "./world": "./src/world.ts",
+    "./calls": "./src/calls.ts"
   }
 }

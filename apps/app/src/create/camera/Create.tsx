@@ -111,6 +111,9 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   // the call has the camera to itself. Next asks the choices again here; only when the call is over does the person go
   // to YuhHop in World.
   const [hopCall, setHopCall] = useState<{ call: HopCallView; plus: boolean } | null>(null);
+  // YuhGo: who to call (one person) or G-YuhGo (a group, still being built), and how the last call went.
+  const [peopleWay, setPeopleWay] = useState<'go' | 'group'>('go');
+  const [callNote, setCallNote] = useState<string | null>(null);
   const camera = useCamera(!hopCall);
   const record = records(mode) ? mode : null;
   const lessonsOpen = false;
@@ -420,7 +423,15 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           call={hopCall.call}
           plus={hopCall.plus}
           onDone={(how) => {
+            const wasGo = hopCall.call.kind === 'go';
             setHopCall(null);
+            // YuhGo stays in ＋ and says how it went; YuhHop goes on to YuhHop in World as before.
+            if (wasGo) {
+              const name = hopCall.call.other?.displayName ?? w.t('video.someone');
+              return setCallNote(
+                how === 'declined' ? w.t('go.declined', { name }) : how === 'no-answer' ? w.t('go.noAnswer', { name }) : how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('go.ended') : null,
+              );
+            }
             if (how === 'next') return;
             handOverHopEnd(how);
             onClose();
@@ -456,7 +467,12 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                 {record && !locked && (camera.state === 'off' || camera.state === 'none') ? <CameraOff state={camera.state} onRetry={camera.retry} /> : null}
                 {mode === 'yuhshi' ? <YuhShiPanel onCountry={() => setSheet('country')} onOpenScreen={(id) => { onClose(); onOpenScreen(id); }} country={country} /> : null}
                 {mode === 'live' ? <LivePanel
-                    onPeople={() => setSheet('people')}
+                    onPeople={(way) => {
+                      setPeopleWay(way);
+                      setCallNote(null);
+                      setSheet('people');
+                    }}
+                    note={callNote}
                     onMatched={(call, plus) => setHopCall({ call, plus })}
                     onAge={() => {
                       onClose();
@@ -680,7 +696,15 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       </AppSheet>
 
       <CountrySheet open={sheet === 'country'} onClose={() => setSheet(null)} />
-      <PeopleSheet open={sheet === 'people'} onClose={() => setSheet(null)} />
+      <PeopleSheet
+        open={sheet === 'people'}
+        way={peopleWay}
+        onClose={() => setSheet(null)}
+        onCall={(call) => {
+          setSheet(null);
+          setHopCall({ call, plus: false });
+        }}
+      />
     </>
   );
 }
@@ -1084,7 +1108,7 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
 type NowGate = 'ready' | 'age' | 'closed' | 'unknown';
 const HOP_POLL = NOW_REGISTER.calls.signalPollMs;
 
-function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; offline: boolean }) {
+function LivePanel({ onPeople, onMatched, onAge, offline, note }: { onPeople: (way: 'go' | 'group') => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; offline: boolean; note?: string | null }) {
   const { w, snap, session } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('now');
@@ -1162,7 +1186,7 @@ function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => vo
         )
       )
     ) : (
-      <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onPress={onPeople} testID="create-live-people" />
+      <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} disabled={offline} onPress={() => onPeople(way === 'go' ? 'go' : 'group')} testID="create-live-people" />
     );
   return (
     <Panel
@@ -1171,6 +1195,7 @@ function LivePanel({ onPeople, onMatched, onAge, offline }: { onPeople: () => vo
       footer={
         <>
           {offline ? <Banner tone="info" icon="offline" message={w.t('create.live.offline')} testID="create-live-offline" /> : null}
+          {note && (way === 'go' || way === 'group') ? <Banner tone="info" icon="video" message={note} testID="create-live-call-note" /> : null}
           {locked ? <Banner tone="info" icon="lock" message={locked} testID="create-live-locked" /> : null}
           {main}
         </>
@@ -1411,25 +1436,53 @@ function CountrySheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function PeopleSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function PeopleSheet({ open, way, onClose, onCall }: { open: boolean; way: 'go' | 'group'; onClose: () => void; onCall: (call: HopCallView) => void }) {
   const { w, session } = useApp();
   const [people, setPeople] = useState<KeptPerson[] | null>(null);
+  const [calling, setCalling] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
-    void session.api.get<{ keepingUpWith: KeptPerson[] }>('/v1/me/keep-up').then((k) => setPeople(k.ok ? k.data.keepingUpWith : []));
-  }, [open, session]);
+    setPeople(null);
+    setNote(null);
+    // YuhGo rings only people who keep up with you too (registers/calls.v1.json); G-YuhGo lists who you keep up with.
+    if (way === 'go') void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => setPeople(r.ok ? r.data.people : []));
+    else void session.api.get<{ keepingUpWith: KeptPerson[] }>('/v1/me/keep-up').then((k) => setPeople(k.ok ? k.data.keepingUpWith : []));
+  }, [open, way, session]);
+  const ring = async (p: KeptPerson) => {
+    const name = p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'));
+    setCalling(p.userId);
+    setNote(null);
+    const r = await session.api.post<{ call: HopCallView }>('/v1/go/calls', { to: p.userId });
+    setCalling(null);
+    if (r.ok) return onCall(r.data.call);
+    setNote(r.kind === 'offline' ? w.t('create.live.offline') : r.status === 409 ? w.t('go.busy', { name }) : r.status === 403 ? w.t('go.notMutual') : r.message ?? w.t('now.failed'));
+  };
+  const nameOf = (p: KeptPerson) => p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'));
   return (
-    <AppSheet open={open} title={w.t('create.live.peopleTitle')} onClose={onClose} testID="create-people">
+    <AppSheet open={open} title={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.peopleTitle')} onClose={onClose} testID="create-people">
       <View style={{ gap: space.md }}>
-        <Banner tone="info" icon="live" message={w.t('create.live.callsSoon')} testID="create-people-soon" />
+        {way === 'group' ? <Banner tone="info" icon="live" message={w.t('create.live.groupSoon')} testID="create-people-soon" /> : null}
+        {note ? <Banner tone="info" icon="video" message={note} testID="create-people-note" /> : null}
         {people === null ? null : people.length ? (
           <View>
-            {people.map((p) => (
-              <Row key={p.userId} icon="friends" title={p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'))} detail={p.country ? w.country(p.country) : undefined} testID={`create-person-${p.userId}`} />
-            ))}
+            {people.map((p) =>
+              way === 'go' ? (
+                <Row
+                  key={p.userId}
+                  icon="video"
+                  title={nameOf(p)}
+                  detail={p.country ? w.country(p.country) : undefined}
+                  trailing={<Button size="sm" icon="video" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name: nameOf(p) })} loading={calling === p.userId} disabled={calling !== null} onPress={() => void ring(p)} testID={`go-call-${p.userId}`} />}
+                  testID={`create-person-${p.userId}`}
+                />
+              ) : (
+                <Row key={p.userId} icon="friends" title={nameOf(p)} detail={p.country ? w.country(p.country) : undefined} testID={`create-person-${p.userId}`} />
+              ),
+            )}
           </View>
         ) : (
-          <Text variant="body.secondary" tone="secondary">{w.t('create.live.nobody')}</Text>
+          <Text variant="body.secondary" tone="secondary" testID="create-people-nobody">{w.t(way === 'go' ? 'create.live.nobodyMutual' : 'create.live.nobody')}</Text>
         )}
         <Text variant="meta.footnote" tone="secondary">{w.t('create.live.callsSafety')}</Text>
       </View>

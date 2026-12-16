@@ -164,6 +164,20 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Turning, mirroring or cropping a video so a face, name or sign that was hidden comes into view, or the picture is saved too small to read a safety notice | Members, people in the video | Turn and Flip only change how the same picture is shown; nothing outside the recording can appear. The panel shows the exact size it saves at and says when that is below HD, so nobody posts a blur by surprise. Posted videos go through the same checks as any other. The snap tap respects reduced motion and is silent where there is no vibration. | Low |
 | Trimming frame by frame to cut out a moment that changes what a video means (a reply, a warning, a correction) | The public, people in the video | Trimming was already possible to a tenth of a second; frame steps, zoom and snapping only make it exact. Posted videos go through the same checks and Report as any other, and the fakes rules cover misleading edits. The sound wave is worked out from the video's own sound in the phone's memory and never stored or sent. | Low |
 
+## Safety risk assessment (S1): YuhGo and YuhCheck (owner 2026-12-08, MVP2 6.6; built 2026-12-16)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Unwanted calls or calls used to pressure someone | Members | YuhGo rings only between people who keep up with each other, both ways; never across a block either way; both age-checked; it rings for 30 seconds and stops ("didn't answer"); Decline is one tap and says nothing to the caller beyond "can't talk right now". |
+| A call going badly with no quick way out | Members | Leave, Report and Block are always one tap away, plus Mic, Camera and Sound beside your picture (MVP2 10.3). Report ends the call, keeps only the last seconds of the other picture, and can block too, as in YuhHop. |
+| YuhCheck mistaken for a safety tool, or covering safety controls | Members | It is only a check-in (MVP2: "not a safety mechanism"). It sits between the top bar and the bottom tools and never covers Leave, Report, Block, Mic, Camera, Sound or Next (checked in `checks/l20.py`); it never makes a sound, goes after 10 seconds, never stacks, and waits while a sheet, a softened start, ringing or a break is open. |
+| Pressure to stay ("Marathon", "Still Rolling") or to end | Members | Yes is always the first choice and ends nothing; leaving is never behind YuhCheck. No streaks, counts or rewards for long calls. |
+| A short break showing a frozen picture or keeping the microphone on | Members | Take a Break turns your camera and microphone off on your phone; the other side sees only "is taking a short break". |
+| Gifts or money in a private two-person call | Members | No gifts in a two-person YuhGo (owner, 2026-12-08). |
+| Free's daily video limit cutting a call off | Members on Free | Only the video stops after 60 minutes a day; the call goes on with sound, with a plain note. |
+| Recording or posting a call | Members | Nothing is recorded. YuhDrop & End and Save for Later stay hidden until recording together and planning calls are built. |
+| Large text or right to left breaking the call | Members using 200% text or Arabic | The eleven new states are in `checks/l20.py` (full matrix). |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |

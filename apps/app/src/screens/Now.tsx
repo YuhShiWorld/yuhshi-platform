@@ -14,7 +14,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -23,6 +23,8 @@ import { PREVIEW } from '../settings';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
+import { CallCheck } from '../calls/CallCheck';
+import type { CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
 
 type CallView = HopCallView;
@@ -49,7 +51,7 @@ export function phrasesFor(languages: readonly string[]): { lang: string; lines:
  * person come to YuhHop in World, which says how it ended (reported, blocked, they left). Read once.
  */
 let handedOver: HopEnd | null = null;
-export type HopEnd = 'next' | 'end' | 'report' | 'block' | 'they-left';
+export type HopEnd = 'next' | 'end' | 'report' | 'block' | 'they-left' | 'declined' | 'no-answer';
 export function handOverHopEnd(how: HopEnd) {
   handedOver = how;
 }
@@ -127,7 +129,7 @@ export function Now({ nav }: { nav: Navigate }) {
     setStage('setup');
   }, [session]);
   const after = useCallback(
-    (how: 'next' | 'end' | 'report' | 'block' | 'they-left') => {
+    (how: HopEnd) => {
       setCall(null);
       // Next asks the choices again before the next person (owner, 2026-12-10: "Next still ask for the preferences
       // and then go through same cycle").
@@ -247,11 +249,14 @@ export function BetweenAd({ onDone }: { onDone: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [left, setLeft] = useState(AD_SECONDS);
+  // Read through a ref, so a redraw around the ad never restarts its second.
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
-    if (left <= 0) return onDone();
+    if (left <= 0) return done.current();
     const t = setTimeout(() => setLeft((n) => n - 1), 1000);
     return () => clearTimeout(t);
-  }, [left, onDone]);
+  }, [left]);
   return (
     <View style={{ gap: space.xs, padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.card }} testID="now-ad" accessibilityLiveRegion="polite">
       <Text variant="meta.footnote" tone="secondary">{w.t('now.adLabel')}</Text>
@@ -283,7 +288,13 @@ function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream
       v.remove();
       el.current = null;
     };
-  }, [muted, src, testID]);
+  }, [src, testID]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // Sound on or off for you (the call's Sound button): the same element, so the picture never blinks.
+  const firstMute = useRef(true);
+  useEffect(() => {
+    if (firstMute.current) return void (firstMute.current = false);
+    if (el.current) el.current.muted = muted;
+  }, [muted]);
   useEffect(() => {
     const v = el.current;
     if (!v) return;
@@ -312,12 +323,12 @@ function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream
 }
 
 /** The call: the other picture fills the screen, yours sits small in a corner; tools stay one tap away. */
-export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDone: (how: 'next' | 'end' | 'report' | 'block' | 'they-left') => void }) {
-  const { w, session } = useApp();
+export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void }) {
+  const { w, session, snap } = useApp();
   // The call is always on its picture (OnVideo below), so its own words use the dark viewing colours too.
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
-  const { edge } = useSpacing();
+  const { edge, compact } = useSpacing();
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [view, setView] = useState(call);
@@ -332,9 +343,32 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [sending, setSending] = useState(false);
   const frames = useRef<string[]>([]);
   const pc = useRef<RTCPeerConnection | null>(null);
+  // The latest onDone, read through a ref: a redraw of the screen around the call (＋) never restarts the connection
+  // or the waiting for an answer.
+  const done = useRef(onDone);
+  done.current = onDone;
   const both = view.youReady && view.theyReady;
   const other = view.other;
   const name = other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone'));
+  // YuhGo (registers/calls.v1.json): rings until answered, no softened start, no Next; the same call otherwise.
+  const go = (call.kind ?? 'hop') === 'go';
+  const ringing = Boolean(view.ringing);
+  // Always one tap away (MVP2 10.3): your microphone, your camera and the call's sound, plus a short break.
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(true);
+  const [onBreak, setOnBreak] = useState(false);
+  // Free's daily YuhGo video is used up: the call goes on with sound only (it never ends on a timer).
+  const videoOut = go && view.videoSecondsLeft === 0;
+  // YuhCheck counts from the moment the call is really on: both clear (YuhHop) or answered (YuhGo).
+  const [since, setSince] = useState<number | null>(null);
+  useEffect(() => {
+    if (since === null && both && !ringing) setSince(Date.now());
+  }, [both, ringing, since]);
+  useEffect(() => {
+    local?.getAudioTracks().forEach((t) => (t.enabled = micOn && !onBreak));
+    local?.getVideoTracks().forEach((t) => (t.enabled = camOn && !onBreak && !videoOut));
+  }, [local, micOn, camOn, onBreak, videoOut]);
 
   // Your camera, at the plan's height: HD on Wi-Fi in Plus, 360p otherwise (registers/now.v1.json quality).
   useEffect(() => {
@@ -361,7 +395,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
 
   // The connection: through the relay only. The preview has nobody on the other end, so a sample picture stands in.
   useEffect(() => {
-    if (PREVIEW || typeof RTCPeerConnection === 'undefined' || camera === 'asking') return;
+    if (PREVIEW || typeof RTCPeerConnection === 'undefined' || camera === 'asking' || ringing) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const waiting: RTCIceCandidateInit[] = [];
@@ -380,7 +414,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       const poll = async () => {
         const r = await session.api.get<{ call: CallView | null; signals?: Signal[] }>('/v1/now/call');
         if (!live) return;
-        if (r.ok && (!r.data.call || r.data.call.id !== call.id)) return onDone('they-left');
+        if (r.ok && (!r.data.call || r.data.call.id !== call.id)) return done.current('they-left');
         if (r.ok && r.data.call) {
           setView(r.data.call);
           for (const s of r.data.signals ?? []) {
@@ -404,7 +438,34 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       pc.current?.close();
       pc.current = null;
     };
-  }, [call.id, call.makesOffer, camera, local, session, onDone]);
+  }, [call.id, call.makesOffer, camera, local, session, ringing]);
+
+  // Ringing (YuhGo): wait for the answer; a decline or no answer comes back as how the last call ended.
+  useEffect(() => {
+    if (!ringing) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pretend: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      const r = await session.api.get<{ call: CallView | null; lastCall?: { id: string; reason: string | null } | null }>('/v1/now/call');
+      if (!live) return;
+      if (r.ok && r.data.call?.id === call.id) setView(r.data.call);
+      else if (r.ok) {
+        const why = r.data.lastCall?.id === call.id ? r.data.lastCall.reason : null;
+        return done.current(why === 'declined' ? 'declined' : why === 'no-answer' ? 'no-answer' : 'they-left');
+      } else if (PREVIEW && !pretend) {
+        // The preview has no one on the other end: they answer a moment after the ring.
+        pretend = setTimeout(() => live && setView((v) => ({ ...v, ringing: false, answeredAt: new Date().toISOString() })), 2500);
+      }
+      timer = setTimeout(() => void poll(), POLL);
+    };
+    void poll();
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+      if (pretend) clearTimeout(pretend);
+    };
+  }, [ringing, call.id, session]);
 
   // In the preview the other person taps Ready a moment after you.
   useEffect(() => {
@@ -441,6 +502,17 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     await session.api.post(`/v1/now/calls/${call.id}/${how}`);
     onDone(how);
   };
+  const takeBreak = (on: boolean) => {
+    setOnBreak(on);
+    void session.api.post(`/v1/now/calls/${call.id}/break`, { on });
+  };
+  // What a YuhCheck choice does in this call (the pill handles Keep going, topics and games itself).
+  const checkChoice = (c: CheckChoice) => {
+    if (c === 'next') return void leave('next');
+    if (c === 'take-break') return takeBreak(true);
+    if (c === 'keep-up-end' && other) void session.queue('keep_up.started', snap.me?.userId ?? '', { creator: other.userId }, 'essential');
+    if (c === 'keep-up-end' || c === 'end' || c === 'leave') return void leave('end');
+  };
   const report = async () => {
     if (!reason) return;
     setSending(true);
@@ -449,18 +521,36 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     if (r.ok || r.kind === 'offline') onDone('report');
   };
 
-  const phrases = phrasesFor(other?.languages ?? []);
   const corner = Math.round(Math.min(width, height) * 0.28);
+  // On small screens your picture shares the middle; it steps aside while something there needs the room.
+  const [checkShown, setCheckShown] = useState(false);
+  // Never while the camera needs attention: "Camera blocked" and Try again always stay in view.
+  const middleBusy = camera === 'on' && (!both || ringing || onBreak || Boolean(view.theyBreak) || videoOut || checkShown);
+  // Your picture, small, mirrored like a mirror.
+  const selfPicture = (
+    <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
+      {camera !== 'on' ? (
+        <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
+      ) : camOn && !onBreak && !videoOut ? (
+        <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" />
+      ) : (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={w.t('call.cameraOn')} testID="now-local-off">
+          <Icon name="camera-off" color={cinema.inkSoft} />
+        </View>
+      )}
+    </View>
+  );
+  const phrases = phrasesFor(other?.languages ?? []);
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
 
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave('end')} statusBarTranslucent>
-      <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="now-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('now.callWith', { name })}>
+      <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="now-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={go ? w.t('go.callWith', { name }) : w.t('now.callWith', { name })}>
         {/* The clean pass-through standard (owner, 2026-12-11), the same as the ＋ camera: the picture fills the screen
             and the menus sit straight on it, white on dark glass in both themes, with soft scrims top and bottom. */}
         <OnVideo>
           {remote || sampleSrc ? (
-            <VideoTile stream={remote} src={sampleSrc} muted={false} soft={!both} label={w.t('now.theirPicture', { name })} testID="now-remote" />
+            <VideoTile stream={remote} src={sampleSrc} muted={!soundOn} soft={!both || ringing} label={w.t('now.theirPicture', { name })} testID="now-remote" />
           ) : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge }} testID="now-connecting">
               <Text variant="body.primary" color={cinema.ink}>{w.t('now.connecting')}</Text>
@@ -473,8 +563,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 gender) and Keep up as the same pill as Add sound. Keep up shows once both pictures are clear (owner,
                 2026-12-10), private; it moves under the name only when there is no room, so the name is never cut. */}
             <PassThroughBar
-              start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('now.end')} onPress={() => void leave('end')} testID="now-end" />}
-              end={other && both ? <KeepUpPill userId={other.userId} name={name} testID="now-keep-up" /> : undefined}
+              start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={ringing ? w.t('go.cancel') : go ? w.t('call.leave') : w.t('now.end')} onPress={() => void leave('end')} testID="now-end" />}
+              end={other && both && !go ? <KeepUpPill userId={other.userId} name={name} testID="now-keep-up" /> : undefined}
             >
               <PassThroughPill
                 leading={other?.country ? <Flag code={other.country} size={iconSize.sm} /> : undefined}
@@ -484,27 +574,51 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               />
             </PassThroughBar>
 
-            {!both ? (
-              <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: 420 }} testID="now-soft">
-                <Icon name="hide" color={cinema.ink} />
-                <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{view.youReady ? w.t('now.waitingForThem', { name }) : w.t('now.softStart')}</Text>
-                {!view.youReady ? <Button fullWidth icon="show" label={w.t('now.ready')} onPress={() => void ready()} testID="now-ready" /> : null}
-              </View>
-            ) : <View />}
-
-            <View style={{ gap: space.md }}>
-              {/* Your picture, small, mirrored like a mirror. */}
-              <View style={{ alignSelf: 'flex-end', width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
-                {camera === 'on' ? <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" /> : (
-                  <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
+            {/* The middle: what is happening (softened start, ringing, a break) and YuhCheck, in its own scrolling space,
+                so nothing in it can push Leave, Report, Block, Mic, Camera or Sound off the screen. With little room
+                (small phones, 200% text) your small picture moves up here, beside it. */}
+            <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', alignItems: 'stretch', gap: space.sm, marginVertical: space.sm }} pointerEvents="box-none">
+              <KeyboardScroll style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.sm }} showsVerticalScrollIndicator={false} testID="call-middle">
+                {!both ? (
+                  <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: 420 }} testID="now-soft">
+                    <Icon name="hide" color={cinema.ink} />
+                    <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{view.youReady ? w.t('now.waitingForThem', { name }) : w.t('now.softStart')}</Text>
+                    {!view.youReady ? <Button fullWidth icon="show" label={w.t('now.ready')} onPress={() => void ready()} testID="now-ready" /> : null}
+                  </View>
+                ) : ringing ? (
+                  <CallCard icon="video" title={w.t('go.calling', { name })} line={w.t('go.callingLine')} testID="go-ringing" />
+                ) : onBreak ? (
+                  <CallCard icon="pause" title={w.t('call.breakTitle')} line={w.t('call.breakLine')} testID="call-break">
+                    <PassThroughPill icon="play" label={w.t('call.back')} onPress={() => takeBreak(false)} testID="call-break-back" />
+                  </CallCard>
+                ) : (
+                  // The middle of the screen: notes about the call, then YuhCheck, never over the tools above or below.
+                  <View style={{ gap: space.sm, alignItems: 'center' }} pointerEvents="box-none">
+                    {view.theyBreak ? <PassThroughPill icon="pause" label={w.t('call.theyBreak', { name })} testID="call-they-break" /> : null}
+                    {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                    <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
+                  </View>
                 )}
+              </KeyboardScroll>
+              {compact && !middleBusy ? <View style={{ justifyContent: 'center' }}>{selfPicture}</View> : null}
+            </View>
+
+            <View style={{ gap: compact ? space.sm : space.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm }}>
+                {/* Your microphone, your camera and the call's sound: always one tap away, beside your picture. */}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, flexShrink: 1 }} testID="call-toggles">
+                  <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" />
+                  <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" />
+                  <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
+                </View>
+                {compact ? null : selfPicture}
               </View>
               {/* Bottom, as on the camera: glass tiles with the word under them, all the same plain glass; Next, the main one, has its word bold. */}
               <PassThroughTools testID="now-tools">
-                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} testID="now-report" />
-                <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} testID="now-block" />
-                <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} testID="now-phrases" />
-                <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} testID="now-next" />
+                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} compactIcon testID="now-report" />
+                <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} compactIcon testID="now-block" />
+                <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
+                {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} compactIcon testID="now-next" />}
               </PassThroughTools>
             </View>
           </View>
@@ -587,6 +701,19 @@ function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'n
       {state === 'asking' ? null : (
         <PassThroughPill label={w.t(settings ? 'create.openSettings' : 'create.tryAgain')} onPress={settings ? openSettings : onRetry} testID="now-camera-retry" />
       )}
+    </View>
+  );
+}
+
+/** A glass card in the middle of a call (ringing, your break): never over the tools above or below it. */
+function CallCard({ icon, title, line, children, testID }: { icon: IconName; title: string; line?: string; children?: ReactNode; testID: string }) {
+  const cinema = cinemaFor('dark');
+  return (
+    <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: parts.yuhCheck.maxWidth }} accessibilityLiveRegion="polite" testID={testID}>
+      <Icon name={icon} color={cinema.ink} />
+      <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center', fontWeight: '600' }}>{title}</Text>
+      {line ? <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{line}</Text> : null}
+      {children}
     </View>
   );
 }

@@ -185,6 +185,11 @@ export const parts = {
    * the ＋ camera's mode row. `label` maps the siblings' text style to the main one's.
    */
   mainAction: { weight: '700', label: { 'meta.footnote': 'body.secondary', 'label.control': 'body.primary' } } as const,
+  /**
+   * YuhCheck (MVP2 6.6, owner 2026-12-16): the check-in pill in live conversations. Dark glass like the pass-through
+   * pills, one card wide at most, with the time left to answer as a thin line along its foot.
+   */
+  yuhCheck: { radius: radius.lg, paddingBlock: space.sm, paddingInline: space.md, gap: space.xs, maxWidth: 420, wordsMin: 160, timeLine: 2 },
   passThrough: { pillRadius: radius.full, pillPaddingInline: space.sm, pillPaddingBlock: space.xxs, pillGap: space.xs, tile: 48, tileRadius: radius.md, gap: space.sm, barMinHeight: touchTarget.min },
   camera: { record: 76, recordInner: 60, ring: 4, panelRadius: radius.xl, panelMaxWidth: 520, columnRatio: 9 / 16, modeGap: space.lg, countdown: 120 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
