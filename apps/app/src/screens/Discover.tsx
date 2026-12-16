@@ -230,7 +230,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
         if (r.kind === 'mine') void loadMine(r.id);
         else if (r.kind === 'keep-up') void load('keep-up');
         else if (r.kind === 'yarns') void load('keep-up', { creator: r.userId, format: 'yarns' });
-        else if (r.kind === 'topic') void load('topic', { topics: r.topics });
+        else if (r.kind === 'topic') void load('topic', { topics: r.topics, where: r.country });
         else if (r.kind === 'spotlight') void load('spotlight');
         else {
           setPick(r.country);

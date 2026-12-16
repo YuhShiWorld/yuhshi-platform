@@ -121,9 +121,8 @@ describe('World', () => {
     expect(screen.getByTestId('home-flag-PH')).toBeTruthy();
     expect(screen.getByTestId('world-passport-private').textContent).toContain('Only you see your YuhPassport');
     expect(screen.getByTestId('world-missions').textContent).toContain('No streaks, ever.');
-    expect(screen.getByText('Language Bridge')).toBeTruthy();
-    // The order the owner set: exchanges, YuhPassport, countries, missions, Language Bridge.
-    const ids = ['world-exchanges', 'open-passport', 'open-countries', 'world-missions', 'open-phrasebook'];
+    // MVP2 (owner, 2026-12-16): World's sections in order, then YuhPassport and the link to Your Exchanges.
+    const ids = ['open-countries', 'open-roots', 'open-lingo', 'open-daily', 'world-missions', 'open-discoveries', 'open-passport', 'world-exchanges'];
     const at = ids.map((id) => screen.getByTestId(id));
     for (let i = 1; i < at.length; i++) expect(at[i - 1]!.compareDocumentPosition(at[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -135,7 +134,7 @@ describe('World', () => {
     expect(screen.getByTestId('open-exchanges').textContent).not.toContain('Waiting for You');
   });
 
-  it('lists all 247 countries and territories and finds one, which plays YuhGlints from there in Discover', async () => {
+  it('lists all 247 countries and territories and finds one, whose YuhAtlas page plays its everyday life in Discover', async () => {
     const { api, device } = await signedIn(() => undefined, 'World');
     fireEvent.click(await screen.findByTestId('open-countries'));
     await screen.findByTestId('countries');
@@ -143,7 +142,12 @@ describe('World', () => {
     expect(screen.getByTestId('countries-count').textContent).toBe('247 countries and territories');
     fireEvent.change(screen.getByTestId('countries-query'), { target: { value: 'ghana' } });
     expect(screen.getByTestId('countries-count').textContent).toBe('1 country or territory');
+    // YuhAtlas (MVP2): the place's own page first, then its everyday life plays in Discover.
     fireEvent.click(screen.getByTestId('country-GH'));
+    expect((await screen.findByTestId('country-name')).textContent).toBe('Ghana');
+    expect(screen.getByTestId('country-overview').textContent).toContain('Languages:');
+    expect(screen.getByTestId('country-time').textContent).toMatch(/Local time: /);
+    fireEvent.click(screen.getByTestId('country-everyday'));
     await waitFor(() => expect(api.calls.some((c) => c.path.startsWith('/v1/videos/sets') && c.path.includes('kind=country&country=GH'))).toBe(true));
     expect(device.pathNow).toBe('/discover');
   });

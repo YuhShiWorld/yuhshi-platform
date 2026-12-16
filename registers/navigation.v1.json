@@ -316,7 +316,7 @@
    "tab": "world",
    "parent": "tab.world",
    "title": {
-    "en": "Countries"
+    "en": "YuhAtlas"
    },
    "back": "pop",
    "needs": [
@@ -329,6 +329,101 @@
    "offline": "device",
    "status": "live",
    "path": "/world/countries"
+  },
+  {
+   "id": "world.country",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "world.countries",
+   "title": {
+    "en": "Country"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/country"
+  },
+  {
+   "id": "world.roots",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhRoots"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/roots"
+  },
+  {
+   "id": "world.lingo",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhLingo"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/lingo"
+  },
+  {
+   "id": "world.daily",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhDaily"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/daily"
+  },
+  {
+   "id": "world.discoveries",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhDiscoveries"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/discoveries"
   },
   {
    "id": "tab.keepups",
