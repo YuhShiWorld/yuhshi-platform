@@ -5,12 +5,14 @@ import { isCountryCode } from '@yuhshi/geo';
 import { languageCodes, reportReason, safety } from '@yuhshi/registers';
 import { canOpen, capacityFor, endsBy, events as E, remindersDue, startAllowed, type EventAudience } from '@yuhshi/registers/events';
 import { now as NOW } from '@yuhshi/registers/now';
+import { can, type SpaceAccess } from '@yuhshi/registers/spaces';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { clearBetween, notify } from './notifications';
 import { people } from './posts';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
+import { roleIn } from './spaces';
 
 /**
  * YuhEvents (MVP2, owner 2026-12-16: "Event room", "Free events first", "Any adult, 100; Extras 1,000";
@@ -32,7 +34,8 @@ type Ev = {
   language: string | null;
   starts_at: string | Date;
   minutes: number;
-  audience: EventAudience;
+  audience: EventAudience | 'space';
+  space_id: string | null;
   extras: boolean;
   cancelled_at: string | Date | null;
   started_at: string | Date | null;
@@ -41,7 +44,7 @@ type Ev = {
 type Person = { event_id: string; user_id: string; going_at: string | Date | null; reminded: string[]; joined_at: string | Date | null; left_at: string | Date | null; attended: boolean; on_stage: boolean; invited_at: string | Date | null; hand_at: string | Date | null; removed_at: string | Date | null };
 type Member = { id: string; age_checked_at: string | Date | null };
 
-const EV = 'id, host_id, title, about, topic, place, language, starts_at, minutes, audience, extras, cancelled_at, started_at, ended_at';
+const EV = 'id, host_id, title, about, topic, place, language, starts_at, minutes, audience, space_id, extras, cancelled_at, started_at, ended_at';
 const PERSON = 'event_id, user_id, going_at, reminded, joined_at, left_at, attended, on_stage, invited_at, hand_at, removed_at';
 
 async function getEvent(db: Db, id: string): Promise<Ev | null> {
@@ -54,10 +57,14 @@ async function blockedEither(db: Db, a: string, b: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [a, b])).length > 0;
 }
 
-/** Whether this person may see the event: the host; anyone for public; mutual Keep ups for keep-ups; never across a block. */
+/**
+ * Whether this person may see the event: the host; a YuhSpace's members for its events; anyone for public; mutual Keep
+ * ups for keep-ups; never across a block.
+ */
 async function maySee(db: Db, ev: Ev, userId: string): Promise<boolean> {
   if (ev.host_id === userId) return true;
   if (await blockedEither(db, ev.host_id, userId)) return false;
+  if (ev.space_id) return (await db.query('SELECT 1 FROM yuh_space_members m JOIN yuh_spaces s ON s.id = m.space_id AND s.deleted_at IS NULL WHERE m.space_id = $1 AND m.user_id = $2', [ev.space_id, userId])).length > 0;
   if (ev.audience === 'public') return true;
   return (await mutualsOf(db, userId)).includes(ev.host_id);
 }
@@ -90,6 +97,7 @@ async function eventView(ctx: AppContext, ev: Ev, userId: string) {
     startsAt: startsAt.toISOString(),
     minutes: ev.minutes,
     audience: ev.audience,
+    spaceId: ev.space_id,
     host: host ? { userId: host.userId, username: host.username, displayName: host.displayName, country: host.country } : null,
     youAreHost,
     youAreGoing: Boolean(me?.going_at),
@@ -220,7 +228,7 @@ export function eventsModule(ctx: AppContext) {
           `SELECT ${EV.split(', ').map((c) => 'e.' + c).join(', ')} FROM yuh_events e JOIN yuh_event_people p ON p.event_id = e.id AND p.user_id = $1 AND p.going_at IS NOT NULL WHERE e.starts_at > $2 ORDER BY e.starts_at, e.id LIMIT 100`,
           [m.id, since],
         );
-      else rows = await ctx.db.query<Ev>(`SELECT ${EV} FROM yuh_events WHERE cancelled_at IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) ORDER BY starts_at, id LIMIT 300`, [since, place]);
+      else rows = await ctx.db.query<Ev>(`SELECT ${EV} FROM yuh_events WHERE cancelled_at IS NULL AND space_id IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) ORDER BY starts_at, id LIMIT 300`, [since, place]);
       const out = [];
       for (const ev of rows) {
         if (!(await maySee(ctx.db, ev, m.id))) continue;
@@ -245,15 +253,22 @@ export function eventsModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       if (!m.age_checked_at) return fail(reply, 'ageCheckNeeded', 'Check your age first. Events are for adults.');
-      const f = fields(req.body ?? {}, reply, false);
+      // A YuhSpace's event: hosts and above in that space; only its members see it.
+      const spaceId = typeof req.body?.spaceId === 'string' && req.body.spaceId ? req.body.spaceId : null;
+      if (spaceId) {
+        const sp = (await ctx.db.query<{ access: SpaceAccess }>('SELECT access FROM yuh_spaces WHERE id = $1 AND deleted_at IS NULL', [spaceId]))[0];
+        if (!sp || !can(await roleIn(ctx.db, spaceId, m.id), 'events', sp.access)) return fail(reply, 'forbidden', 'Hosts and above can create this space’s events.', { field: 'spaceId' });
+      }
+      const f = fields({ ...(req.body ?? {}), ...(spaceId ? { audience: undefined } : {}) }, reply, false);
       if (!f) return reply;
+      if (spaceId) f.audience = 'space' as EventAudience;
       const t = ctx.now();
       const upcoming = Number((await ctx.db.query<{ n: number | string }>('SELECT count(*) AS n FROM yuh_events WHERE host_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL AND starts_at > $2', [m.id, t.toISOString()]))[0]?.n ?? 0);
       if (upcoming >= E.upcomingPerHost) return fail(reply, 'rateLimited', `You can have up to ${E.upcomingPerHost} upcoming events.`);
       const id = newId('yuhEvent');
       await ctx.db.query(
-        `INSERT INTO yuh_events (id, host_id, title, about, topic, place, language, starts_at, minutes, audience, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`,
-        [id, m.id, f.title, f.about, f.topic, f.place, f.language, f.starts_at, f.minutes, f.audience, t.toISOString()],
+        `INSERT INTO yuh_events (id, host_id, title, about, topic, place, language, starts_at, minutes, audience, space_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`,
+        [id, m.id, f.title, f.about, f.topic, f.place, f.language, f.starts_at, f.minutes, f.audience, spaceId, t.toISOString()],
       );
       return reply.send({ ok: true, event: await eventView(ctx, (await getEvent(ctx.db, id))!, m.id) });
     });
@@ -265,6 +280,7 @@ export function eventsModule(ctx: AppContext) {
       const ev = await hosting(req.params.id, m.id, reply);
       if (!ev) return reply;
       if (ev.cancelled_at || ev.started_at) return fail(reply, 'conflict', 'This event can no longer be changed.');
+      if (ev.space_id && req.body?.audience !== undefined) return fail(reply, 'invalid', 'A space’s events are for its members.', { field: 'audience' });
       const f = fields(req.body ?? {}, reply, true);
       if (!f) return reply;
       const cols = Object.keys(f) as (keyof typeof f)[];

@@ -208,6 +208,19 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Time confusion | Members everywhere | Times are kept exactly and shown in each person's own time zone, with the zone named; a changed time or a cancellation tells everyone going. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | The stage keeps 72-point pictures and scrolls; the invitation stays compact so both answers stay in view; every control stays on screen (`checks/l20.py`, nine event states, full matrix). |
 
+## Safety risk assessment (S1): YuhSpace part 1 (MVP2 5.5; owner 2026-12-16: "Two parts", "Any adult, up to 5", "Age-checked adults", "No member limit")
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Children in adult communities | Young people | Creating and joining a space need the age check (adults only). |
+| Hidden groups used to gather or pressure people | Members | Invitation-only spaces are hidden from everyone but members and invitees, and only moderators invite, only people who keep up with them both ways, never across a block. Anyone who can see a space can report it to YuhShi's safety team. |
+| Being exposed by membership | Members | Only a space's own members see who belongs; restricted content is never shown on public profiles (MVP2 line 773); there are no member counts. |
+| Harassment inside a space | Members | Blocked people never see each other's posts, discussions or replies. Every post, discussion and reply can be reported; moderators hide, close and remove people below their own role, and can stop someone coming back. |
+| Moderators misusing power | Members | Roles are given only downwards; only the owner hands on ownership and the founder role is never given. Moderators see what was reported, never who reported it. YuhShi's safety team reviews every report whatever the space decides. |
+| Spam spaces | Members | At most 5 spaces per founder; reports reach the safety team. |
+| Popularity and ranking | Members | No public counts of members, posts or replies; spaces are listed newest first, never ranked. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | Sections open from one drop-down; every tool opens in a sheet; people's own words keep their own direction (`checks/l20.py`, fifteen YuhSpace states, full matrix). |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |

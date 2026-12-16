@@ -138,6 +138,10 @@ export interface FakeApi {
   events: Record<string, unknown>[];
   eventRoom: Record<string, unknown> | null;
   eventActions: { path: string; method: string; body: unknown }[];
+  /** YuhSpace: the spaces the app sees, what is in each, and what the app asked. */
+  spaces: Record<string, unknown>[];
+  spaceStuff: Record<string, { posts: Record<string, unknown>[]; discussions: Record<string, unknown>[]; replies: Record<string, Record<string, unknown>[]>; library: Record<string, unknown>[]; members: Record<string, unknown>[]; events: Record<string, unknown>[]; requests: Record<string, unknown>[]; reported: Record<string, unknown>[]; messages: Record<string, unknown>[] }>;
+  spaceActions: { path: string; method: string; body: unknown }[];
 }
 
 export function fakeApi(): FakeApi {
@@ -174,6 +178,9 @@ export function fakeApi(): FakeApi {
     events: [],
     eventRoom: null,
     eventActions: [],
+    spaces: [],
+    spaceStuff: {},
+    spaceActions: [],
     frozen: false,
     takingPart: [],
     security: {
@@ -373,6 +380,76 @@ export function fakeApi(): FakeApi {
           return json(200, { ok: true });
         }
         return json(200, { ok: true, room: api.eventRoom });
+      }
+      if (p === '/v1/spaces' || p.startsWith('/v1/spaces/') || p.startsWith('/v1/spaces?')) {
+        const path = p.split('?')[0]!;
+        if (method !== 'GET') api.spaceActions.push({ path, method, body });
+        const parts = path.split('/');
+        const sp = api.spaces.find((x) => x.id === parts[3]) as Record<string, unknown> | undefined;
+        const me = { userId: 'usr_me', username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH' };
+        const all = { read: true, post: true, reply: true, library: true, events: true, moderate: true, invite: true, manage: true, delete: true };
+        if (path === '/v1/spaces' && method === 'GET') {
+          const mine = new URLSearchParams(p.split('?')[1] ?? '').get('view') === 'mine';
+          return json(200, { ok: true, spaces: api.spaces.filter((x) => (mine ? x.yourRole : x.access !== 'invitation' || x.yourRole)) });
+        }
+        if (path === '/v1/spaces' && method === 'POST') {
+          const b = body as Record<string, unknown>;
+          const made = { id: 'spc_new', name: b.name, about: b.about || null, type: b.type, access: b.access, places: b.places, languages: b.languages, rules: b.rules, createdAt: '2026-12-16T10:00:00.000Z', founder: me, yourRole: 'founder', can: all, requested: false, invited: false, banned: false, notify: { discussions: true, events: true } };
+          api.spaces.push(made);
+          return json(200, { ok: true, space: made });
+        }
+        if (!sp) return json(404, { ok: false, code: 'notFound', message: 'This space is not available.' });
+        const stuff = (api.spaceStuff[sp.id as string] ??= { posts: [], discussions: [], replies: {}, library: [], members: [], events: [], requests: [], reported: [], messages: [] });
+        const action = parts.slice(4).join('/');
+        if (!action && method === 'GET') return json(200, { ok: true, space: sp });
+        if (action === 'join') {
+          const asks = sp.access === 'approval' && !sp.invited;
+          if (asks) sp.requested = true;
+          else {
+            sp.yourRole = sp.access === 'read-only' ? 'guest' : 'member';
+            sp.invited = false;
+            sp.can = { ...all, post: sp.access !== 'read-only', reply: sp.access !== 'read-only', library: false, events: false, moderate: false, invite: false, manage: false, delete: false };
+          }
+          return json(200, { ok: true, state: asks ? 'requested' : 'member', space: sp });
+        }
+        if (action === 'posts' && method === 'GET') return json(200, { ok: true, posts: stuff.posts });
+        if (action === 'posts') {
+          stuff.posts.unshift({ id: `spp_${stuff.posts.length + 1}`, author: me, body: (body as { body: string }).body, at: '2026-12-16T10:00:00.000Z', hidden: false, yours: true });
+          return json(200, { ok: true, id: 'spp_x' });
+        }
+        if (action === 'discussions' && method === 'GET') return json(200, { ok: true, discussions: stuff.discussions });
+        if (action === 'discussions') {
+          const b = body as { title: string; body: string };
+          const d = { id: `dsc_${stuff.discussions.length + 1}`, title: b.title, body: b.body, author: me, at: '2026-12-16T10:00:00.000Z', lastAt: '2026-12-16T10:00:00.000Z', pinned: false, locked: false, hidden: false, yours: true };
+          stuff.discussions.unshift(d);
+          return json(200, { ok: true, id: d.id });
+        }
+        if (parts[4] === 'discussions' && parts[5]) {
+          const d = stuff.discussions.find((x) => x.id === parts[5]);
+          if (!d) return json(404, { ok: false, code: 'notFound', message: 'This discussion is not available.' });
+          const replies = (stuff.replies[parts[5]] ??= []);
+          if (parts[6] === 'replies') {
+            replies.push({ id: `spr_${replies.length + 1}`, author: me, body: (body as { body: string }).body, at: '2026-12-16T10:01:00.000Z', hidden: false, yours: true });
+            return json(200, { ok: true, id: 'spr_x' });
+          }
+          return json(200, { ok: true, discussion: d, replies });
+        }
+        if (action === 'moderate') {
+          const b = body as { kind: string; itemId: string; action: string; on?: boolean };
+          const d = stuff.discussions.find((x) => x.id === b.itemId);
+          if (d && b.action === 'lock') d.locked = b.on !== false;
+          if (d && b.action === 'pin') d.pinned = b.on !== false;
+          return json(200, { ok: true });
+        }
+        if (action === 'library' && method === 'GET') return json(200, { ok: true, items: stuff.library });
+        if (action === 'members') return json(200, { ok: true, members: stuff.members });
+        if (action === 'events') return json(200, { ok: true, events: stuff.events });
+        if (action === 'moderation') return json(200, { ok: true, requests: stuff.requests, reported: stuff.reported, messages: stuff.messages });
+        if (action.startsWith('requests/')) {
+          stuff.requests = stuff.requests.filter((x) => (x.person as { userId: string }).userId !== parts[5]);
+          return json(200, { ok: true });
+        }
+        return json(200, { ok: true, space: sp });
       }
       if (p === '/v1/go/rooms' && method === 'POST') {
         const ids = ((body as { people?: string[] })?.people ?? []) as string[];

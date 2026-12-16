@@ -277,6 +277,39 @@ class FakeApi:
             st = self.setup or ''
             people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}]
             return body(200, {'ok': True, 'people': people})
+        if path == '/v1/spaces' or path.startswith('/v1/spaces/'):
+            # YuhSpace (registers/spaces.v1.json): what each checked state needs.
+            st = self.setup or ''
+            ppl = lambda uid, name, user, country: {'userId': uid, 'username': user, 'displayName': name, 'country': country}
+            kofi = ppl('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH')
+            longp = ppl('usr_go2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'BR')
+            visitor = st in ('space-visitor', 'space-join-rules')
+            role = None if visitor else 'founder'
+            yes = not visitor
+            can = {'read': yes, 'post': yes, 'reply': yes, 'library': yes, 'events': yes, 'moderate': yes, 'invite': yes, 'manage': yes, 'delete': yes}
+            sp = {'id': 'spc_1', 'name': 'Accra Weavers and Friends of Kente from Bonwire', 'about': 'For everyone who weaves kente or wants to learn: patterns and their names, where to find good thread, and weaving nights online.', 'type': 'culture', 'access': 'approval', 'places': ['GH', 'TG'], 'languages': ['en', 'fr'], 'rules': ['Be kind and patient with beginners.', 'Credit the weaver when you share a pattern.', 'No selling in discussions; use YuhMarket.'], 'createdAt': '2026-12-01T10:00:00.000Z', 'founder': kofi, 'yourRole': role, 'can': can, 'requested': False, 'invited': False, 'banned': False, 'notify': {'discussions': True, 'events': True} if yes else None}
+            if path == '/v1/spaces':
+                if st == 'spaces-empty':
+                    return body(200, {'ok': True, 'spaces': []})
+                return body(200, {'ok': True, 'spaces': [{'id': 'spc_1', 'name': sp['name'], 'type': 'culture', 'access': 'approval', 'places': ['GH'], 'languages': ['en'], 'about': sp['about'], 'yourRole': role}, {'id': 'spc_2', 'name': 'Lagos Tech Learners', 'type': 'learning', 'access': 'open', 'places': [], 'languages': ['en'], 'about': None, 'yourRole': None}, {'id': 'spc_3', 'name': 'Español para todos', 'type': 'language', 'access': 'read-only', 'places': ['MX'], 'languages': ['es'], 'about': None, 'yourRole': 'guest'}]})
+            at = '2026-12-16T09:00:00.000Z'
+            if path == '/v1/spaces/spc_1':
+                return body(200, {'ok': True, 'space': sp})
+            if path.endswith('/posts'):
+                return body(200, {'ok': True, 'posts': [{'id': 'spp_1', 'author': kofi, 'body': 'Weaving night this Saturday! Bring your own loom if you have one.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'spp_2', 'author': longp, 'body': 'Does anyone know the name of the pattern with the small golden stool repeated in rows down the whole cloth?', 'at': at, 'hidden': False, 'yours': False}]})
+            if path.endswith('/discussions'):
+                return body(200, {'ok': True, 'discussions': [{'id': 'dsc_1', 'title': 'Best thread for Adinkra?', 'author': kofi, 'at': at, 'lastAt': at, 'pinned': True, 'locked': False, 'hidden': False}, {'id': 'dsc_2', 'title': 'A remarkably long discussion title about the many names of kente patterns across regions', 'author': longp, 'at': at, 'lastAt': at, 'pinned': False, 'locked': True, 'hidden': False}]})
+            if '/discussions/' in path:
+                return body(200, {'ok': True, 'discussion': {'id': 'dsc_1', 'title': 'Best thread for Adinkra?', 'body': 'I am starting my first Adinkra cloth and wonder which cotton holds the stamp best.', 'author': kofi, 'at': at, 'lastAt': at, 'pinned': True, 'locked': False, 'hidden': False, 'yours': False}, 'replies': [{'id': 'spr_1', 'author': longp, 'body': 'Cotton from Bonwire, washed twice.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'spr_2', 'author': kofi, 'body': 'Silk if you can, but it costs more.', 'at': at, 'hidden': False, 'yours': False}]})
+            if path.endswith('/members'):
+                return body(200, {'ok': True, 'members': [dict(ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH'), role='founder', isYou=True), dict(kofi, role='moderator', isYou=False), dict(longp, role='member', isYou=False)]})
+            if path.endswith('/moderation'):
+                return body(200, {'ok': True, 'requests': [{'person': longp, 'at': at}], 'reported': [{'kind': 'post', 'id': 'spp_9', 'text': 'Buy cheap gold thread here, best prices in town, message me now', 'author': longp}], 'messages': [{'id': 'spm_1', 'from': kofi, 'body': 'Can we have a Twi-only discussion each week?', 'at': at}]})
+            if path.endswith('/library'):
+                return body(200, {'ok': True, 'items': [{'id': 'lib_1', 'title': 'Pattern names', 'note': 'Fathia fata Nkrumah, Sika futuro, Oyokoman.', 'by': kofi, 'at': at, 'yours': False}]})
+            if path.endswith('/events'):
+                return body(200, {'ok': True, 'events': []})
+            return body(200, {'ok': True, 'space': sp})
         if path == '/v1/events' or path.startswith('/v1/events/'):
             # YuhEvents (registers/events.v1.json): what each checked state needs.
             st = self.setup or ''
@@ -768,6 +801,24 @@ STATES = [
     # YuhEvents (MVP2; owner 2026-12-16: "Event room", "Free events first", "Any adult, 100; Extras 1,000"): the list,
     # nothing yet, an event you're going to, one you host, the host form, and the room as audience, host, invited and
     # with the raised hands open.
+    # YuhSpace part 1 (MVP2 5.5; owner 2026-12-16): the list and nothing yet, a visitor and the rules to agree to, the
+    # section drop-down, and Home, Feed (with the docked bar), Discussions, a discussion, Members, About, Membership,
+    # Moderation, Settings and the create form.
+    ('spaces-list', '/world/spaces', True, 'spaces-list'),
+    ('spaces-empty', '/world/spaces', True, 'spaces-empty'),
+    ('space-visitor', '/world/spaces', True, 'space-visitor'),
+    ('space-join-rules', '/world/spaces', True, 'space-join-rules'),
+    ('space-sections', '/world/spaces', True, 'space-sections'),
+    ('space-home', '/world/spaces', True, 'space-home'),
+    ('space-feed', '/world/spaces', True, 'space-feed'),
+    ('space-discussions', '/world/spaces', True, 'space-discussions'),
+    ('space-thread', '/world/spaces', True, 'space-thread'),
+    ('space-members', '/world/spaces', True, 'space-members'),
+    ('space-about', '/world/spaces', True, 'space-about'),
+    ('space-membership', '/world/spaces', True, 'space-membership'),
+    ('space-moderation', '/world/spaces', True, 'space-moderation'),
+    ('space-settings', '/world/spaces', True, 'space-settings'),
+    ('space-new', '/world/spaces', True, 'space-new'),
     ('events-list', '/world/events', True, 'events-list'),
     ('events-empty', '/world/events', True, 'events-empty'),
     ('event-page', '/world/events', True, 'event-page'),
@@ -1636,6 +1687,33 @@ def run():
                     page.wait_for_timeout(600)
                 if setup == 'group-incoming':
                     page.get_by_test_id('go-incoming').wait_for(timeout=10000)
+                    page.wait_for_timeout(600)
+                if (setup or '').startswith('space'):
+                    if setup == 'spaces-empty':
+                        page.get_by_test_id('spaces-none').wait_for()
+                    elif setup == 'spaces-list':
+                        page.get_by_test_id('space-spc_3').wait_for()
+                    elif setup == 'space-new':
+                        page.get_by_test_id('spaces-create').click()
+                        page.get_by_test_id('new-space-name').wait_for()
+                    else:
+                        page.get_by_test_id('space-spc_1').click()
+                        page.get_by_test_id('space-name').wait_for()
+                        marks = {'space-feed': ('feed', 'space-post-spp_2'), 'space-discussions': ('discussions', 'space-discussion-dsc_2'), 'space-thread': ('discussions', 'space-discussion-dsc_1'), 'space-members': ('members', 'space-member-usr_go2'), 'space-about': ('about', 'space-about-since'), 'space-membership': ('membership', 'space-request-usr_go2'), 'space-moderation': ('moderation', 'space-message-spm_1'), 'space-settings': ('settings', 'space-delete')}
+                        if setup == 'space-join-rules':
+                            page.get_by_test_id('space-join').click()
+                            page.get_by_test_id('space-agree').wait_for()
+                        elif setup == 'space-sections':
+                            page.get_by_test_id('space-section-menu').click()
+                            page.get_by_test_id('space-section-moderation').wait_for()
+                        elif setup in marks:
+                            sec, mark = marks[setup]
+                            page.get_by_test_id('space-section-menu').click()
+                            page.get_by_test_id(f'space-section-{sec}').click()
+                            page.get_by_test_id(mark).wait_for()
+                            if setup == 'space-thread':
+                                page.get_by_test_id('space-discussion-dsc_1').click()
+                                page.get_by_test_id('thread-reply-spr_2').wait_for()
                     page.wait_for_timeout(600)
                 if (setup or '').startswith('event') and setup != 'events-list':
                     if setup == 'events-empty':

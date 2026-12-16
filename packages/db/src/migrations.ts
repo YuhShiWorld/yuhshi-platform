@@ -1179,6 +1179,114 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX yuh_event_people_user ON yuh_event_people (user_id, going_at);
     `,
   },
+  {
+    id: '047_yuhspace',
+    sql: `
+      -- YuhSpace part 1 (MVP2 5.5, owner 2026-12-16; registers/spaces.v1.json): communities with four access models,
+      -- eight roles, membership, a feed, discussions, a library, events, contact and moderation.
+      CREATE TABLE yuh_spaces (
+        id         text        PRIMARY KEY,
+        founder_id text        NOT NULL REFERENCES users (id),
+        name       text        NOT NULL,
+        about      text,
+        type       text        NOT NULL,
+        access     text        NOT NULL CHECK (access IN ('open', 'approval', 'invitation', 'read-only')),
+        places     text[]      NOT NULL DEFAULT '{}',
+        languages  text[]      NOT NULL DEFAULT '{}',
+        rules      text[]      NOT NULL DEFAULT '{}',
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        deleted_at timestamptz
+      );
+      CREATE INDEX yuh_spaces_founder ON yuh_spaces (founder_id);
+      CREATE TABLE yuh_space_members (
+        space_id           text        NOT NULL REFERENCES yuh_spaces (id),
+        user_id            text        NOT NULL REFERENCES users (id),
+        role               text        NOT NULL CHECK (role IN ('founder', 'owner', 'administrator', 'moderator', 'host', 'contributor', 'member', 'guest')),
+        joined_at          timestamptz NOT NULL,
+        notify_discussions boolean     NOT NULL DEFAULT true,
+        notify_events      boolean     NOT NULL DEFAULT true,
+        PRIMARY KEY (space_id, user_id)
+      );
+      CREATE INDEX yuh_space_members_user ON yuh_space_members (user_id);
+      -- Asking to join (approval spaces) and invitations (from moderators); answered ones are kept as a record.
+      CREATE TABLE yuh_space_asks (
+        space_id    text        NOT NULL REFERENCES yuh_spaces (id),
+        user_id     text        NOT NULL REFERENCES users (id),
+        kind        text        NOT NULL CHECK (kind IN ('request', 'invite')),
+        by_id       text        NOT NULL REFERENCES users (id),
+        at          timestamptz NOT NULL,
+        answered_at timestamptz,
+        answer      boolean,
+        PRIMARY KEY (space_id, user_id, kind)
+      );
+      CREATE TABLE yuh_space_bans (
+        space_id text        NOT NULL REFERENCES yuh_spaces (id),
+        user_id  text        NOT NULL REFERENCES users (id),
+        by_id    text        NOT NULL REFERENCES users (id),
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (space_id, user_id)
+      );
+      CREATE TABLE yuh_space_posts (
+        id         text        PRIMARY KEY,
+        space_id   text        NOT NULL REFERENCES yuh_spaces (id),
+        author_id  text        NOT NULL REFERENCES users (id),
+        body       text        NOT NULL,
+        video_id   text,
+        created_at timestamptz NOT NULL,
+        hidden_at  timestamptz,
+        hidden_by  text
+      );
+      CREATE INDEX yuh_space_posts_space ON yuh_space_posts (space_id, created_at);
+      CREATE TABLE yuh_space_discussions (
+        id         text        PRIMARY KEY,
+        space_id   text        NOT NULL REFERENCES yuh_spaces (id),
+        author_id  text        NOT NULL REFERENCES users (id),
+        title      text        NOT NULL,
+        body       text        NOT NULL,
+        created_at timestamptz NOT NULL,
+        last_at    timestamptz NOT NULL,
+        pinned     boolean     NOT NULL DEFAULT false,
+        locked     boolean     NOT NULL DEFAULT false,
+        hidden_at  timestamptz,
+        hidden_by  text
+      );
+      CREATE INDEX yuh_space_discussions_space ON yuh_space_discussions (space_id, last_at);
+      CREATE TABLE yuh_space_replies (
+        id            text        PRIMARY KEY,
+        discussion_id text        NOT NULL REFERENCES yuh_space_discussions (id),
+        space_id      text        NOT NULL REFERENCES yuh_spaces (id),
+        author_id     text        NOT NULL REFERENCES users (id),
+        body          text        NOT NULL,
+        created_at    timestamptz NOT NULL,
+        hidden_at     timestamptz,
+        hidden_by     text
+      );
+      CREATE INDEX yuh_space_replies_discussion ON yuh_space_replies (discussion_id, created_at);
+      CREATE TABLE yuh_space_library (
+        id         text        PRIMARY KEY,
+        space_id   text        NOT NULL REFERENCES yuh_spaces (id),
+        added_by   text        NOT NULL REFERENCES users (id),
+        title      text        NOT NULL,
+        note       text,
+        video_id   text,
+        created_at timestamptz NOT NULL,
+        removed_at timestamptz
+      );
+      CREATE TABLE yuh_space_contacts (
+        id         text        PRIMARY KEY,
+        space_id   text        NOT NULL REFERENCES yuh_spaces (id),
+        from_id    text        NOT NULL REFERENCES users (id),
+        body       text        NOT NULL,
+        created_at timestamptz NOT NULL,
+        handled_at timestamptz
+      );
+      -- A space's events are YuhEvents only its members see.
+      ALTER TABLE yuh_events ADD COLUMN space_id text REFERENCES yuh_spaces (id);
+      ALTER TABLE yuh_events DROP CONSTRAINT yuh_events_audience_check;
+      ALTER TABLE yuh_events ADD CONSTRAINT yuh_events_audience_check CHECK (audience IN ('public', 'keep-ups', 'space'));
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
