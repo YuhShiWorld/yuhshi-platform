@@ -1455,7 +1455,9 @@ function PeopleSheet({ open, way, onClose, onCall }: { open: boolean; way: 'go' 
     setNote(null);
     const r = await session.api.post<{ call: HopCallView }>('/v1/go/calls', { to: p.userId });
     setCalling(null);
-    if (r.ok) return onCall(r.data.call);
+    // Only a call that really came back opens; anything else says it couldn't start, never a blank screen.
+    if (r.ok && r.data.call) return onCall(r.data.call);
+    if (r.ok) return setNote(w.t('now.failed'));
     setNote(r.kind === 'offline' ? w.t('create.live.offline') : r.status === 409 ? w.t('go.busy', { name }) : r.status === 403 ? w.t('go.notMutual') : r.message ?? w.t('now.failed'));
   };
   const nameOf = (p: KeptPerson) => p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'));
