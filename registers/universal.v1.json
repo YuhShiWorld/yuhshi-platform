@@ -245,6 +245,10 @@
   {
    "id": "events",
    "rule": "YuhEvents (MVP2; owner 2026-12-16: \"Event room\", \"Free events first\", \"Any adult, 100; Extras 1,000\"; registers/events.v1.json): online events only. Any age-checked adult hosts for free, for up to 100 people (YuhAddon Event Extras raises it to 1,000 once billing is connected); paid tickets wait for billing. Times are kept exactly and shown in each reader's own time zone. Reminders a day and 10 minutes before; a changed time or a cancellation tells everyone going. The event room runs on YuhShi's own group server: the host and up to 9 speakers on stage, every picture the same size; the audience only watches and listens, can raise a hand, and goes on stage only after the host invites and they say yes. Keep ups only is the default audience. No public numbers. Report and Block always on screen. apps/api/test/events.test.ts, packages/registers/test/events.test.ts, apps/app/test/events.test.tsx and the L20 event states refuse anything else."
+  },
+  {
+   "id": "points",
+   "rule": "YuhPoints (MVP2 section 9; owner 2026-12-16: 1,000 YuhPoints = $1, activity points spending only, no streaks, \"Drop watch points\", \"50 for 3+ days a week\", \"Finishing the age check\"; registers/points.v1.json): one ledger in which every line keeps its source. Only points from a gift someone paid money for can ever be cashed out; earned, bonus, welcome, pack, report and points-paid gift points are spending only. Earning needs the age check, each thing earns once (the ledger refuses a repeat) and caps hold (calls per day, YuhYarns per day, confirmed reports 5 a month). Nothing is earned for watching or scrolling and there are no streaks: the weekly bonus comes from any 3 days in a week and a missed day costs nothing. YuhPass bonuses come once a calendar month; YuhPass Life's welcome of 5,000 once. YuhWallet in Profile shows only the person their own points. apps/api/test/points.test.ts, packages/registers/test/points.test.ts, apps/app/test/wallet.test.tsx and the L20 wallet states refuse anything else."
   }
  ]
 }

@@ -118,7 +118,8 @@ export const planNames = {
  * - Monthly bonus YuhPoints are for spending only. A gift paid with bonus points reaches the recipient as
  *   spending-only points too, so it can never be cashed out: user earnings only ever come from a real customer's
  *   payment, never from YuhShi (Master Blueprint 25).
- * - YuhPass Life has no monthly bonus points: a lifetime plan would carry a monthly cost for ever.
+ * - YuhPass Life has no monthly bonus points: a lifetime plan would carry a monthly cost for ever. It gets MVP2's
+ *   one-time welcome of 5,000 instead (owner, 2026-12-16; registers/points.v1.json lifeWelcome).
  * - Fam's storage is one shared allowance for the family.
  * - Live hours a month, at Band A. More hours come with YuhAddon YuhPub Hours. See liveRules for how an hour counts.
  */

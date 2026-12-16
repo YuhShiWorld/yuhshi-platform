@@ -6,6 +6,7 @@ import { reportReason, safety, safetyOutcome } from '@yuhshi/registers';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
+import { award } from './points';
 import type { OpResult } from './sync';
 
 type Tx = Db;
@@ -315,6 +316,8 @@ export function safetyModule(ctx: AppContext) {
         const until = outcome.days ? new Date(now.getTime() + outcome.days * DAY).toISOString() : null;
         await tx.query('INSERT INTO decisions (id, report_id, reviewer_id, target_id, outcome, rule, decided_at, until) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [id, r.id, me, r.target_id, outcome.id, rule, now.toISOString(), until]);
         await tx.query("UPDATE reports SET status = 'decided', decision_id = $2 WHERE id = $1", [r.id, id]);
+        // A confirmed report earns the reporter YuhPoints, at most 5 a month, spending only (owner, 2026-12-16).
+        if (outcome.id !== 'no-breach') await award(tx as unknown as Db, r.reporter_id, 'report-confirmed', r.id, now);
         await appendToStream(tx, r.id, {
           id: newId('event', now.getTime()),
           type: 'moderation.decided',

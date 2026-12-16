@@ -8,6 +8,7 @@ import { calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { inRoom, mutualsOf, stopRoomRinging } from './calls-shared';
+import { awardCallMinutes } from './points';
 import { clearBetween } from './notifications';
 import { currentCall, goVideoToday } from './now';
 import { people } from './posts';
@@ -84,6 +85,15 @@ async function closeRoom(ctx: AppContext, room: Room, by: string | null, reason:
   await ctx.db.query(`UPDATE go_room_people SET state = 'left', left_at = $2 WHERE room_id = $1 AND state = 'in'`, [room.id, t]);
   await ctx.db.query(`UPDATE go_room_people SET state = 'no-answer', left_at = $2 WHERE room_id = $1 AND state = 'ringing'`, [room.id, t]);
   await tellRoomServer(ctx, 'DeleteRoom', { room: room.id });
+  await roomPoints(ctx, room.id);
+}
+
+/** YuhPoints for time in the call (registers/points.v1.json gyuhgo-10-minutes): once per person per room, when they leave. */
+async function roomPoints(ctx: AppContext, roomId: string) {
+  const rows = await ctx.db.query<{ user_id: string; joined_at: string | Date; left_at: string | Date }>('SELECT user_id, joined_at, left_at FROM go_room_people WHERE room_id = $1 AND joined_at IS NOT NULL AND left_at IS NOT NULL', [roomId]);
+  const joined = Number((await ctx.db.query<{ n: number | string }>('SELECT count(*) AS n FROM go_room_people WHERE room_id = $1 AND joined_at IS NOT NULL', [roomId]))[0]?.n ?? 0);
+  if (joined < 2) return;
+  for (const r of rows) await awardCallMinutes(ctx.db, 'gyuhgo-10-minutes', r.user_id, roomId, (new Date(r.left_at).getTime() - new Date(r.joined_at).getTime()) / 60_000, ctx.now());
 }
 
 async function getRoom(db: Db, id: string): Promise<Room | null> {
@@ -124,6 +134,7 @@ async function takeOut(ctx: AppContext, room: Room, userId: string, state: 'left
   const t = ctx.now().toISOString();
   await ctx.db.query(`UPDATE go_room_people SET state = $3, left_at = $4, on_break = false WHERE room_id = $1 AND user_id = $2 AND state IN ('in', 'ringing')`, [room.id, userId, state, t]);
   await tellRoomServer(ctx, 'RemoveParticipant', { room: room.id, identity: userId });
+  await roomPoints(ctx, room.id);
   if (room.host_id === userId) {
     const next = (await ctx.db.query<{ user_id: string }>(`SELECT user_id FROM go_room_people WHERE room_id = $1 AND state = 'in' ORDER BY joined_at, user_id LIMIT 1`, [room.id]))[0];
     if (next) await ctx.db.query('UPDATE go_rooms SET host_id = $2 WHERE id = $1', [room.id, next.user_id]);

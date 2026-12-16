@@ -25,6 +25,7 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="edit" title={w.t('profile.usernameRow')} detail={me?.username ? handleText(me.username) : w.t('profile.noUsername')} onPress={() => nav.open('profile.username')} testID="open-username" />
         {/* Light or dark is one tap from Profile (owner 2026-12-03: "I cannot find where to switch"). */}
         {/* Your videos, now that Watch is the viewer itself (owner, 2026-12-03). */}
+        <Row icon="wallet" title={w.t('wallet.title')} detail={w.t('wallet.rowHint')} onPress={() => nav.open('profile.wallet')} testID="open-wallet" />
         <Row icon="notifications" title={w.t('notifications.title')} detail={unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')} onPress={() => nav.open('notifications')} testID="open-notifications-row" />
         <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
         <Row icon="time-capsule" title={w.t('yarns.archiveScreen')} detail={w.t('yarns.archiveRowHint')} onPress={() => nav.open('profile.yarns')} testID="open-yarn-archive" />

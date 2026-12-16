@@ -6,6 +6,7 @@ import { appOrigin, cleanDeviceName, clearedSessionCookie, createSession, hashTo
 import { fail, type AppContext } from '../server';
 import { seal, unseal } from '../seal';
 import { issueCode } from './security';
+import { settleVisit } from './points';
 import { SECURITY, requireConfirmed } from '../sign-in';
 import { openTicket, twoStepNeeded } from '../two-step';
 import { randomBytes } from 'node:crypto';
@@ -198,6 +199,8 @@ export function identityModule(ctx: AppContext) {
     app.get('/v1/me', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
+      // Today's visit, the week's bonus, a complete profile and the age check earn YuhPoints once each (never blocks /v1/me).
+      await settleVisit(ctx.db, userId, ctx.now()).catch((err) => req.log.error(err));
       type Me = { age_checked_at: string | null; name: string | null; display_name: string | null; real_name: string | null; country: string | null; languages: string[]; signup_completed_at: string | null; created_at: string | Date; display_name_changed_at: string | Date | null; display_name_script: string | null; username_changed_at: string | Date | null; username_free_used: boolean; username_undo_until: string | Date | null; username_before: string | null; country_changed_at: string | Date | null; pronunciation_key: string | null };
       const me = (await ctx.db.query<Me>(
         "SELECT u.age_checked_at, u.display_name, u.real_name, u.country, u.languages, u.signup_completed_at, u.created_at, u.display_name_changed_at, u.display_name_script, u.username_changed_at, u.username_free_used, u.username_undo_until, u.username_before, u.country_changed_at, u.pronunciation_key, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = $1",

@@ -1379,6 +1379,25 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE yuh_spaces ADD COLUMN kin_id text REFERENCES kin_groups (id);
     `,
   },
+  {
+    id: '050_yuhpoints',
+    sql: `
+      -- YuhPoints (MVP2 section 9; owner 2026-12-16; registers/points.v1.json): one ledger line per change, with its
+      -- source (which decides whether it can ever be cashed out) and what earned it. A thing earns once: the same
+      -- rule and reference cannot be written twice for a person.
+      CREATE TABLE points_ledger (
+        id         text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id),
+        amount     integer     NOT NULL CHECK (amount <> 0),
+        source     text        NOT NULL,
+        rule       text        NOT NULL,
+        ref        text        NOT NULL,
+        at         timestamptz NOT NULL,
+        UNIQUE (user_id, rule, ref)
+      );
+      CREATE INDEX points_ledger_user ON points_ledger (user_id, at);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

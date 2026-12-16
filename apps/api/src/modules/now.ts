@@ -8,6 +8,7 @@ import { calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { inRoom, mutualsOf, roomInvite, roomVideoToday } from './calls-shared';
+import { awardCallMinutes } from './points';
 import { clearBetween } from './notifications';
 import { people } from './posts';
 
@@ -135,8 +136,13 @@ async function callView(ctx: AppContext, c: Call, userId: string) {
 }
 
 async function endCall(db: Db, c: Call, by: string, reason: string, now: Date) {
-  await db.query('UPDATE now_calls SET ended_at = $2, ended_by = $3, end_reason = $4 WHERE id = $1 AND ended_at IS NULL', [c.id, now.toISOString(), by, reason]);
+  const ended = await db.query('UPDATE now_calls SET ended_at = $2, ended_by = $3, end_reason = $4 WHERE id = $1 AND ended_at IS NULL RETURNING id', [c.id, now.toISOString(), by, reason]);
   await db.query('DELETE FROM now_signals WHERE call_id = $1', [c.id]);
+  // YuhPoints for an answered YuhGo call, every 10 minutes, for both people (registers/points.v1.json).
+  if (ended.length && c.kind === 'go' && c.answered_at) {
+    const minutes = (now.getTime() - new Date(c.answered_at).getTime()) / 60_000;
+    for (const id of [c.a_id, c.b_id]) await awardCallMinutes(db, 'yuhgo-10-minutes', id, c.id, minutes, now);
+  }
 }
 
 /** Short-lived relay passwords (TURN REST): the relay checks them with the shared secret; nothing is stored. */

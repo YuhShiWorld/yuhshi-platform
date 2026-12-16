@@ -144,6 +144,8 @@ export interface FakeApi {
   spaceActions: { path: string; method: string; body: unknown }[];
   /** YuhKin: groups the app sees, posts per group, proposals, and what the app asked. */
   kinGroups: Record<string, unknown>[];
+  /** YuhWallet: what /v1/me/points answers. */
+  wallet: Record<string, unknown>;
   kinPosts: Record<string, Record<string, unknown>[]>;
   kinMine: Record<string, unknown>[];
   kinActions: { path: string; method: string; body: unknown }[];
@@ -190,6 +192,7 @@ export function fakeApi(): FakeApi {
     spaceLive: {},
     kinGroups: ['languages', 'music', 'food', 'education', 'technology', 'arts', 'culture', 'sports', 'hobbies', 'learning', 'collaboration'].map((i) => ({ id: `kin_${i}`, interest: i, core: true, name: null, about: null, joined: false })),
     kinPosts: {},
+    wallet: { canEarn: true, spending: 360, cashable: 0, pointsPerUsd: 1000, week: { days: 2, needed: 3, earned: false }, schedule: [{ id: 'daily-visit', points: 10, per: 'day' }, { id: 'age-check', points: 200, per: 'once', done: true }, { id: 'yuhgo-10-minutes', points: 20, per: '10 minutes', dayMax: 200, today: 40 }, { id: 'report-confirmed', points: 50, per: 'report', monthMax: 5 }], history: [{ id: 'pts_1', amount: 200, source: 'earned', rule: 'age-check', at: '2026-12-16T09:00:00.000Z', cashable: false }, { id: 'pts_2', amount: 10, source: 'earned', rule: 'daily-visit', at: '2026-12-16T09:00:00.000Z', cashable: false }] },
     kinMine: [],
     kinActions: [],
     frozen: false,
@@ -392,6 +395,7 @@ export function fakeApi(): FakeApi {
         }
         return json(200, { ok: true, room: api.eventRoom });
       }
+      if (p === '/v1/me/points' && method === 'GET') return json(200, { ok: true, ...api.wallet });
       if (p === '/v1/kin' || p.startsWith('/v1/kin/') || p.startsWith('/v1/kin?')) {
         const path = p.split('?')[0]!;
         if (method !== 'GET') api.kinActions.push({ path, method, body });
