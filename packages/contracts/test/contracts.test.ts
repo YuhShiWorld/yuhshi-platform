@@ -151,11 +151,18 @@ describe('giving (L25)', () => {
     expect(isGiftPlace('yuhhop')).toBe(false);
   });
 
-  it('YuhMarket creators keep 90% on every plan and every kind of sale (owner, 2026-12-17: "90% for all")', async () => {
-    const { creatorShares } = await import('../src/money');
-    expect(creatorShares.market).toBe(0.9);
-    for (const share of [creatorShares.digitalMarket, creatorShares.learnThroughYuhshi, creatorShares.studioLicence]) expect(share).toBe(creatorShares.market);
-    expect(creatorShares.learnOwnLink).toBe(0.95);
+  it('nobody keeps more than 90%; less where YuhShi does more (owner, 2026-12-17: "Prices accepted")', async () => {
+    const { creatorShares, ecosystemPrices } = await import('../src/money');
+    const all = [...Object.values(creatorShares.market), ...Object.values(creatorShares.work), creatorShares.explore, creatorShares.eventTickets, creatorShares.storeApps];
+    for (const share of all) expect(share).toBeLessThanOrEqual(creatorShares.ceiling);
+    expect(creatorShares.ceiling).toBe(0.9);
+    expect(creatorShares.market).toEqual({ digitalFiles: 0.9, learnOwnLink: 0.9, monthlyPacks: 0.88, learnThroughYuhshi: 0.85, studioLicence: 0.85 });
+    expect(creatorShares.work).toEqual({ free: 0.87, plus: 0.88, pro: 0.89, max: 0.9, fam: 0.9, life: 0.9 });
+    expect([creatorShares.explore, creatorShares.eventTickets, creatorShares.storeApps]).toEqual([0.85, 0.9, 0.9]);
+    expect(1 - ecosystemPrices.dev.appSales.sharePercent / 100).toBe(creatorShares.storeApps);
+    // Gifts stay within the same ceiling.
+    const { points } = await import('../../registers/src/points');
+    for (const share of Object.values(points.gifts.receiverShare)) expect(share).toBeLessThanOrEqual(creatorShares.ceiling);
   });
 });
 
@@ -251,6 +258,6 @@ describe('YuhStore, 2026-12-08 (owner)', () => {
   it('shows stars only from 10 reviews and refunds within 14 days', () => {
     expect(yuhstoreRules.starsFromReviews).toBe(10);
     expect(yuhstoreRules.refundDays).toBe(14);
-    expect(ecosystemPrices.dev.appSales).toEqual({ freeUpToCents: 100_000_000, sharePercent: 12 });
+    expect(ecosystemPrices.dev.appSales).toEqual({ freeUpToCents: 0, sharePercent: 10 });
   });
 });
