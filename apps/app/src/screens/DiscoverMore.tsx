@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
+import { coreKinId } from '@yuhshi/registers/kin';
 import { meet } from '@yuhshi/registers/meet';
 import { control, space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
@@ -15,6 +16,7 @@ import { ReportSheet } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions, placeOptions } from '../lists';
 import { requestCreate, requestWatch } from '../viewer-bus';
+import { kinName, openKin, takeKinProposed, type KinGroup } from './Kin';
 import { takeMeetFilter } from '../world-bus';
 import type { Navigate } from './Shell';
 
@@ -259,29 +261,53 @@ export function MeetProfile({ nav }: { nav: Navigate }) {
 }
 
 /** YuhInterests: each interest plays the videos on its YuhTopics, and finds people who share it in YuhMeet. */
+/**
+ * YuhInterests opens YuhKin (owner 2026-12-16: "Discover › YuhInterests"): one worldwide group per interest, then the
+ * groups members proposed and YuhShi approved, and your own proposals with their answers.
+ */
 export function YuhInterests({ nav }: { nav: Navigate }) {
-  const { w } = useApp();
+  const { w, session } = useApp();
+  const [groups, setGroups] = useState<KinGroup[] | null>(null);
+  const [mine, setMine] = useState<{ id: string; interest: string; name: string | null; state: string; reason: string | null }[]>([]);
+  const [sent] = useState(takeKinProposed);
+  useEffect(() => {
+    void session.api.get<{ groups: KinGroup[] }>('/v1/kin').then((r) => setGroups(r.ok ? r.data.groups : []));
+    void session.api.get<{ proposals: typeof mine }>('/v1/kin/proposals/mine').then((r) => r.ok && setMine(r.data.proposals));
+  }, [session]);
+  const joined = new Set((groups ?? []).filter((g) => g.joined).map((g) => g.id));
+  const others = (groups ?? []).filter((g) => !g.core);
   return (
     <Page testID="interests">
       <Padded>
-        <Text variant="body.secondary" tone="secondary">{w.t('interests.intro')}</Text>
+        <View style={{ gap: space.sm }}>
+          <Text variant="body.secondary" tone="secondary">{w.t('interests.intro')}</Text>
+          {sent ? <Banner tone="success" icon="check" message={w.t('kin.proposed')} testID="kin-proposed" /> : null}
+        </View>
       </Padded>
-      <Section>
+      <Section title={w.t('kin.groupsTitle')}>
         {meet.interests.map((i) => (
           <Row
             key={i.id}
-            icon="play"
+            icon="friends"
             title={interestLabel(w, i.id)}
-            detail={i.topics.join(' · ')}
-            onPress={() => {
-              requestWatch({ kind: 'topic', topics: i.topics });
-              nav.switchTo('discover');
-            }}
+            detail={joined.has(coreKinId(i.id)) ? w.t('kin.member') : i.topics.join(' · ')}
+            onPress={() => openKin(nav, coreKinId(i.id))}
             testID={`interest-${i.id}`}
           />
         ))}
       </Section>
+      {others.length ? (
+        <Section title={w.t('kin.moreTitle')}>
+          {others.map((g) => (
+            <Row key={g.id} icon="friends" title={kinName(w, g)} detail={`${interestLabel(w, g.interest)}${g.joined ? ` · ${w.t('kin.member')}` : ''}`} onPress={() => openKin(nav, g.id)} testID={`kin-group-${g.id}`} />
+          ))}
+        </Section>
+      ) : null}
       <Section>
+        <Row icon="add" title={w.t('kin.propose')} detail={w.t('kin.proposeHint')} onPress={() => nav.open('discover.kin-propose')} testID="kin-propose" />
+        {mine.map((p) => (
+          <Row key={p.id} icon="pending" title={kinName(w, { core: false, interest: p.interest, name: p.name })} detail={p.state === 'declined' && p.reason ? `${w.t('kin.state.declined')} · ${p.reason}` : w.t(`kin.state.${p.state}` as WordKey)} testID={`kin-mine-${p.id}`} />
+        ))}
         <Row icon="friends" title={w.t('interests.people')} onPress={() => nav.open('discover.meet')} testID="interests-people" />
       </Section>
     </Page>

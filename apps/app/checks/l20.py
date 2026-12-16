@@ -277,6 +277,27 @@ class FakeApi:
             st = self.setup or ''
             people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}]
             return body(200, {'ok': True, 'people': people})
+        if path == '/v1/kin' or path.startswith('/v1/kin/'):
+            # YuhKin (registers/kin.v1.json): the eleven worldwide groups, two members' groups, and your proposals.
+            st = self.setup or ''
+            ints = ['languages', 'music', 'food', 'education', 'technology', 'arts', 'culture', 'sports', 'hobbies', 'learning', 'collaboration']
+            joined = st == 'kin-member'
+            groups = [{'id': f'kin_{i}', 'interest': i, 'core': True, 'name': None, 'about': None, 'joined': joined and i == 'music'} for i in ints] + [
+                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN1', 'interest': 'music', 'core': False, 'name': 'Afrobeats', 'about': 'From Lagos to the world.', 'joined': False},
+                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'core': False, 'name': 'A remarkably long group name about chess openings', 'about': None, 'joined': False}]
+            if path == '/v1/kin':
+                return body(200, {'ok': True, 'groups': groups})
+            if path == '/v1/kin/proposals/mine':
+                return body(200, {'ok': True, 'proposals': [{'id': 'kin_p1', 'interest': 'food', 'name': 'Spices of the world', 'state': 'waiting', 'reason': None}, {'id': 'kin_p2', 'interest': 'food', 'name': 'Buy gold', 'state': 'declined', 'reason': 'Selling is not what YuhKin is for.'}]})
+            kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+            longp = {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}
+            at = '2026-12-16T09:00:00.000Z'
+            if path.endswith('/posts'):
+                return body(200, {'ok': True, 'posts': [] if st == 'kin-group' else [{'id': 'kpo_1', 'author': kofi, 'body': 'Highlife or Afrobeats? Tell me your favourite song from home.', 'at': at, 'yours': False}, {'id': 'kpo_2', 'author': longp, 'body': 'Samba school starts in February. Anyone want to learn the surdo with me online?', 'at': at, 'yours': False}]})
+            import datetime
+            soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=2)).strftime('%Y-%m-%dT19:00:00.000Z')
+            g = groups[1]
+            return body(200, {'ok': True, 'group': g, 'spaces': [] if st == 'kin-group' else [{'id': 'spc_1', 'name': 'Lagos Music Lovers', 'type': 'interest', 'access': 'open'}, {'id': 'spc_2', 'name': 'A remarkably long space name for drummers everywhere', 'type': 'interest', 'access': 'approval'}], 'events': [] if st == 'kin-group' else [{'id': 'yev_1', 'title': 'Drum circle', 'startsAt': soon, 'live': False}]})
         if path == '/v1/spaces' or path.startswith('/v1/spaces/'):
             # YuhSpace (registers/spaces.v1.json): what each checked state needs.
             st = self.setup or ''
@@ -642,6 +663,10 @@ STATES = [
     ('discover-meet-profile', '/discover/meet/profile', True, None),
     ('discover-meet-profile-off', '/discover/meet/profile', True, 'home-new'),
     ('discover-interests', '/discover/interests', True, None),
+    # YuhKin (MVP2; owner 2026-12-16): a group before joining, a member's group with posts, spaces and events, and the proposal form.
+    ('kin-group', '/discover/interests', True, 'kin-group'),
+    ('kin-member', '/discover/interests', True, 'kin-member'),
+    ('kin-propose', '/discover/interests', True, 'kin-propose'),
     ('discover-missions', '/discover/missions', True, None),
     ('discover-spotlight', '/discover/spotlight', True, None),
     ('discover-spotlight-empty', '/discover/spotlight', True, 'home-new'),
@@ -1709,6 +1734,14 @@ def run():
                     page.wait_for_timeout(600)
                 if setup == 'group-incoming':
                     page.get_by_test_id('go-incoming').wait_for(timeout=10000)
+                    page.wait_for_timeout(600)
+                if (setup or '').startswith('kin'):
+                    if setup == 'kin-propose':
+                        page.get_by_test_id('kin-propose').click()
+                        page.get_by_test_id('kin-propose-name').wait_for()
+                    else:
+                        page.get_by_test_id('interest-music').click()
+                        page.get_by_test_id('kin-no-posts' if setup == 'kin-group' else 'kin-post-kpo_2').wait_for()
                     page.wait_for_timeout(600)
                 if (setup or '').startswith('space'):
                     if setup == 'spaces-empty':

@@ -7,6 +7,7 @@ import { allowed, can, canGive, spaces as S, type SpaceAccess, type SpaceAction,
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
+import { openKinGroup } from './kin';
 import { notify } from './notifications';
 import { people } from './posts';
 
@@ -19,9 +20,9 @@ import { people } from './posts';
 const L = S.limits;
 const ROLES = new Set<string>(S.roles);
 
-export type Space = { id: string; founder_id: string; name: string; about: string | null; type: string; access: SpaceAccess; places: string[]; languages: string[]; rules: string[]; created_at: string | Date; deleted_at: string | Date | null };
+export type Space = { id: string; founder_id: string; name: string; about: string | null; type: string; access: SpaceAccess; places: string[]; languages: string[]; rules: string[]; kin_id: string | null; created_at: string | Date; deleted_at: string | Date | null };
 type Member = { id: string; age_checked_at: string | Date | null };
-const SPACE = 'id, founder_id, name, about, type, access, places, languages, rules, created_at, deleted_at';
+const SPACE = 'id, founder_id, name, about, type, access, places, languages, rules, kin_id, created_at, deleted_at';
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 
 export async function getSpace(db: Db, id: string): Promise<Space | null> {
@@ -79,6 +80,7 @@ export function spacesModule(ctx: AppContext) {
         places: sp.places,
         languages: sp.languages,
         rules: sp.rules,
+        kinId: sp.kin_id,
         createdAt: iso(sp.created_at),
         founder: founder ? { userId: founder.userId, username: founder.username, displayName: founder.displayName, country: founder.country } : null,
         yourRole: role,
@@ -91,8 +93,8 @@ export function spacesModule(ctx: AppContext) {
     }
 
     /** What a host typed for a space, checked; sends the problem when something is wrong. */
-    function fields(b: Record<string, unknown>, reply: FastifyReply, partial: boolean) {
-      const out: Partial<{ name: string; about: string | null; type: string; access: SpaceAccess; places: string[]; languages: string[]; rules: string[] }> = {};
+    async function fields(b: Record<string, unknown>, reply: FastifyReply, partial: boolean) {
+      const out: Partial<{ kin_id: string | null; name: string; about: string | null; type: string; access: SpaceAccess; places: string[]; languages: string[]; rules: string[] }> = {};
       const bad = (message: string, field: string) => (fail(reply, 'invalid', message, { field }), null);
       if (!partial || b.name !== undefined) {
         const name = cleanText(b.name, L.nameMax).replace(/\s+/g, ' ');
@@ -121,6 +123,12 @@ export function spacesModule(ctx: AppContext) {
         const langs = Array.isArray(b.languages) ? [...new Set(b.languages.filter((x): x is string => typeof x === 'string'))] : [];
         if (langs.length > S.languagesMax || langs.some((x) => !(languageCodes as readonly string[]).includes(x))) return bad(`Choose up to ${S.languagesMax} languages from the list.`, 'languages');
         out.languages = langs;
+      }
+      // The YuhKin group it belongs to (optional): an open group.
+      if (!partial || b.kinId !== undefined) {
+        const kinId = typeof b.kinId === 'string' && b.kinId ? b.kinId : null;
+        if (kinId && !(await openKinGroup(ctx.db, kinId, ctx.now()))) return bad('Choose a YuhKin group from the list.', 'kinId');
+        out.kin_id = kinId;
       }
       if (!partial || b.rules !== undefined) {
         const rules = Array.isArray(b.rules) ? b.rules.map((x) => cleanText(x, L.ruleMax)).filter(Boolean) : [];
@@ -152,14 +160,14 @@ export function spacesModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       if (!m.age_checked_at) return fail(reply, 'ageCheckNeeded', 'Check your age first. YuhSpace is for adults.');
-      const f = fields(req.body ?? {}, reply, false);
+      const f = await fields(req.body ?? {}, reply, false);
       if (!f) return reply;
       const count = Number((await ctx.db.query<{ n: number | string }>('SELECT count(*) AS n FROM yuh_spaces WHERE founder_id = $1 AND deleted_at IS NULL', [m.id]))[0]?.n ?? 0);
       if (count >= S.createPerPerson) return fail(reply, 'rateLimited', `You can create up to ${S.createPerPerson} spaces.`);
       const id = newId('space');
       const t = ctx.now().toISOString();
       await ctx.db.transaction(async (tx) => {
-        await tx.query('INSERT INTO yuh_spaces (id, founder_id, name, about, type, access, places, languages, rules, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)', [id, m.id, f.name, f.about, f.type, f.access, f.places, f.languages, f.rules, t]);
+        await tx.query('INSERT INTO yuh_spaces (id, founder_id, name, about, type, access, places, languages, rules, kin_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)', [id, m.id, f.name, f.about, f.type, f.access, f.places, f.languages, f.rules, f.kin_id ?? null, t]);
         await tx.query(`INSERT INTO yuh_space_members (space_id, user_id, role, joined_at) VALUES ($1, $2, 'founder', $3)`, [id, m.id, t]);
         await tx.query(`INSERT INTO yuh_space_channels (id, space_id, name, general, created_by, created_at) VALUES ($1, $2, $3, true, $4, $5)`, [newId('channel'), id, S.chat.general, m.id, t]);
       });
@@ -180,7 +188,7 @@ export function spacesModule(ctx: AppContext) {
       if (!m) return reply;
       const r = await allowedTo(req.params.id, m.id, 'manage', reply);
       if (!r) return reply;
-      const f = fields(req.body ?? {}, reply, true);
+      const f = await fields(req.body ?? {}, reply, true);
       if (!f) return reply;
       const cols = Object.keys(f) as (keyof typeof f)[];
       if (cols.length) await ctx.db.query(`UPDATE yuh_spaces SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = $${cols.length + 2} WHERE id = $1`, [r.sp.id, ...cols.map((c) => f[c]), ctx.now().toISOString()]);

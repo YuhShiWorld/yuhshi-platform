@@ -142,6 +142,11 @@ export interface FakeApi {
   spaces: Record<string, unknown>[];
   spaceStuff: Record<string, { posts: Record<string, unknown>[]; discussions: Record<string, unknown>[]; replies: Record<string, Record<string, unknown>[]>; library: Record<string, unknown>[]; members: Record<string, unknown>[]; events: Record<string, unknown>[]; requests: Record<string, unknown>[]; reported: Record<string, unknown>[]; messages: Record<string, unknown>[] }>;
   spaceActions: { path: string; method: string; body: unknown }[];
+  /** YuhKin: groups the app sees, posts per group, proposals, and what the app asked. */
+  kinGroups: Record<string, unknown>[];
+  kinPosts: Record<string, Record<string, unknown>[]>;
+  kinMine: Record<string, unknown>[];
+  kinActions: { path: string; method: string; body: unknown }[];
   spaceLive: Record<string, { channels: Record<string, unknown>[]; messages: Record<string, Record<string, unknown>[]>; rooms: Record<string, unknown>[] }>;
 }
 
@@ -183,6 +188,10 @@ export function fakeApi(): FakeApi {
     spaceStuff: {},
     spaceActions: [],
     spaceLive: {},
+    kinGroups: ['languages', 'music', 'food', 'education', 'technology', 'arts', 'culture', 'sports', 'hobbies', 'learning', 'collaboration'].map((i) => ({ id: `kin_${i}`, interest: i, core: true, name: null, about: null, joined: false })),
+    kinPosts: {},
+    kinMine: [],
+    kinActions: [],
     frozen: false,
     takingPart: [],
     security: {
@@ -382,6 +391,34 @@ export function fakeApi(): FakeApi {
           return json(200, { ok: true });
         }
         return json(200, { ok: true, room: api.eventRoom });
+      }
+      if (p === '/v1/kin' || p.startsWith('/v1/kin/') || p.startsWith('/v1/kin?')) {
+        const path = p.split('?')[0]!;
+        if (method !== 'GET') api.kinActions.push({ path, method, body });
+        const me = { userId: 'usr_me', username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH' };
+        if (path === '/v1/kin') return json(200, { ok: true, groups: api.kinGroups });
+        if (path === '/v1/kin/proposals' && method === 'POST') {
+          const b = body as { interest: string; name: string };
+          api.kinMine.unshift({ id: 'kin_p1', interest: b.interest, name: b.name, state: 'waiting', reason: null });
+          return json(200, { ok: true, id: 'kin_p1' });
+        }
+        if (path === '/v1/kin/proposals/mine') return json(200, { ok: true, proposals: api.kinMine });
+        const parts = path.split('/');
+        const g = api.kinGroups.find((x) => x.id === parts[3]);
+        if (!g) return json(404, { ok: false, code: 'notFound', message: 'This group is not available.' });
+        const posts = (api.kinPosts[g.id as string] ??= []);
+        const action = parts.slice(4).join('/');
+        if (!action) return json(200, { ok: true, group: g, spaces: [], events: [] });
+        if (action === 'join' || action === 'leave') {
+          g.joined = action === 'join';
+          return json(200, { ok: true, group: g });
+        }
+        if (action === 'posts' && method === 'POST') {
+          posts.unshift({ id: `kpo_${posts.length + 1}`, author: me, body: (body as { body: string }).body, at: '2026-12-16T10:00:00.000Z', yours: true });
+          return json(200, { ok: true, id: 'kpo_x' });
+        }
+        if (action === 'posts') return json(200, { ok: true, posts });
+        return json(200, { ok: true });
       }
       if (p === '/v1/spaces' || p.startsWith('/v1/spaces/') || p.startsWith('/v1/spaces?')) {
         const path = p.split('?')[0]!;

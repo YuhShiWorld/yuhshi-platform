@@ -10,10 +10,11 @@ import { SafetyView } from './SafetyView';
 import { CasesView } from './CasesView';
 import { VideosView } from './VideosView';
 import { SpotlightView } from './SpotlightView';
+import { KinView } from './KinView';
 import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin';
 type Role = 'connections' | 'safety' | 'legal' | 'content';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
@@ -25,6 +26,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'partners', label: 'Partners', role: 'connections', area: 'Connections' },
   { id: 'country', label: 'By country', role: 'connections', area: 'Connections' },
   { id: 'spotlight', label: 'YuhSpotlight', role: 'content', area: 'Content' },
+  { id: 'kin', label: 'YuhKin', role: 'content', area: 'Content' },
 ];
 
 /**
@@ -169,6 +171,8 @@ export function Console() {
           <CountryView onOpenPartner={openPartner} />
         ) : tab === 'spotlight' ? (
           <SpotlightView announce={setAnnouncement} />
+        ) : tab === 'kin' ? (
+          <KinView announce={setAnnouncement} />
         ) : tab === 'videos' ? (
           <VideosView announce={setAnnouncement} />
         ) : (

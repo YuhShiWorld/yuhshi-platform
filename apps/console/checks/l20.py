@@ -101,6 +101,11 @@ def handler(state):
             return send(200, {'ok': True, 'items': APPEALS})
         if '/internal/v1/cases' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'cases-empty' else (LEGAL_CASES if 'role=legal' in url else SAFETY_CASES)})
+        if url.endswith('/internal/v1/kin/proposals') and route.request.method == 'GET':
+            return send(200, {'ok': True, 'items': [] if state == 'kin-empty' else [
+                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN1', 'interest': 'music', 'name': 'Afrobeats', 'about': 'From Lagos to the world: new releases, classics and dance.', 'by': 'ama.mensah', 'at': '2026-12-16T09:00:00.000Z'},
+                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'name': 'A remarkably long group name about chess openings', 'about': None, 'by': 'someone.with.a.long.username', 'at': '2026-12-16T09:30:00.000Z'},
+            ]})
         if url.endswith('/internal/v1/spotlight') and route.request.method == 'GET':
             # YuhSpotlight (MVP2): what staff chose, with each creator's answer.
             return send(200, {'ok': True, 'items': [] if state == 'spotlight-empty' else [
@@ -120,7 +125,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -158,6 +163,9 @@ with sync_playwright() as p:
                 page.wait_for_timeout(400)
             if state and state.startswith('spotlight'):
                 page.get_by_role('tab', name='YuhSpotlight').click()
+                page.wait_for_timeout(400)
+            if state and state.startswith('kin'):
+                page.get_by_role('tab', name='YuhKin').click()
                 page.wait_for_timeout(400)
             if state == 'spotlight-problem':
                 page.get_by_role('button', name='Ask the creator').click()

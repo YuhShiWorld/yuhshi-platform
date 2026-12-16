@@ -68,6 +68,8 @@ const YuhConnect = lazy(() => import('./DiscoverSections').then((m) => ({ defaul
 const YuhMeet = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMeet })));
 const MeetProfile = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.MeetProfile })));
 const YuhInterests = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhInterests })));
+const KinGroupPage = lazy(() => import('./Kin').then((m) => ({ default: m.KinGroupPage })));
+const KinPropose = lazy(() => import('./Kin').then((m) => ({ default: m.KinPropose })));
 const YuhMissions = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMissions })));
 const YuhSpotlight = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhSpotlight })));
 const CountryPage = lazy(() => import('./WorldSections').then((m) => ({ default: m.CountryPage })));
@@ -103,6 +105,8 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'discover.meet': 'discover.section.meet',
   'discover.meet-profile': 'discover.section.meet-profile',
   'discover.interests': 'discover.section.interests',
+  'discover.kin': 'kin.title',
+  'discover.kin-propose': 'kin.proposeTitle',
   'discover.missions': 'discover.section.missions',
   'discover.spotlight': 'discover.section.spotlight',
   'tab.world': 'tabs.world',
@@ -211,6 +215,10 @@ function body(id: string, nav: Navigate): ReactNode {
       return <MeetProfile nav={nav} />;
     case 'discover.interests':
       return <YuhInterests nav={nav} />;
+    case 'discover.kin':
+      return <KinGroupPage nav={nav} />;
+    case 'discover.kin-propose':
+      return <KinPropose nav={nav} />;
     case 'discover.missions':
       return <YuhMissions nav={nav} />;
     case 'discover.spotlight':

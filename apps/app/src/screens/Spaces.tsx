@@ -21,7 +21,10 @@ import { languageOptions, placeOptions } from '../lists';
 import { languageName } from '../components/HopChoices';
 import { useWritingBar } from '../typing';
 import { eventWhen, hostInSpace, openEvent } from './Events';
+import { kinName, openKin, type KinGroup } from './Kin';
 import type { Navigate } from './Shell';
+
+const NO_KIN = '__none';
 
 const EventStage = lazy(() => import('../calls/EventStage').then((m) => ({ default: m.EventStage })));
 
@@ -40,6 +43,7 @@ export type SpaceView = {
   places: string[];
   languages: string[];
   rules: string[];
+  kinId: string | null;
   createdAt: string;
   founder: Person | null;
   yourRole: SpaceRole | null;
@@ -950,7 +954,7 @@ function MembersSection({ sp, say }: Body) {
   );
 }
 
-function AboutSection({ sp }: Body) {
+function AboutSection({ sp, nav }: Body) {
   const { w } = useApp();
   return (
     <>
@@ -964,6 +968,7 @@ function AboutSection({ sp }: Body) {
       <Section>
         <Row icon="idea" title={kindName(w, sp.type)} detail={w.t('spaces.kind')} testID="space-about-kind" />
         <Row icon="lock" title={accessName(w, sp.access)} detail={w.t(`spaces.accessHint.${sp.access}` as WordKey)} testID="space-about-access" />
+        {sp.kinId ? <Row icon="friends" title={w.t('spaces.kinGroup')} detail={w.t('spaces.kinGroupHint')} onPress={() => openKin(nav, sp.kinId!)} testID="space-about-kin" /> : null}
         <Row icon="map" title={sp.places.length ? listOf(w.lang, sp.places.map((c) => w.country(c))) : w.t('spaces.international')} detail={w.t('spaces.places')} testID="space-about-places" />
         {sp.languages.length ? <Row icon="translate" title={listOf(w.lang, sp.languages.map((l) => languageName(l, w.lang)))} detail={w.t('spaces.languages')} testID="space-about-languages" /> : null}
         <Row icon="friends" title={nameOf(w, sp.founder)} detail={w.t('spaces.role.founder')} trailing={sp.founder?.country ? <Flag code={sp.founder.country} size={20} /> : undefined} testID="space-about-founder" />
@@ -1770,6 +1775,11 @@ export function NewSpace({ nav }: { nav: Navigate }) {
   const [places, setPlaces] = useState<string[]>(was?.places ?? []);
   const [languages, setLanguages] = useState<string[]>(was?.languages ?? []);
   const [rules, setRules] = useState<string[]>(was?.rules.length ? was.rules : ['']);
+  const [kinId, setKinId] = useState<string>(was?.kinId ?? NO_KIN);
+  const [kinGroups, setKinGroups] = useState<KinGroup[]>([]);
+  useEffect(() => {
+    void session.api.get<{ groups: KinGroup[] }>('/v1/kin').then((r) => r.ok && setKinGroups(r.data.groups));
+  }, [session]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{
     field?: string;
@@ -1786,6 +1796,7 @@ export function NewSpace({ nav }: { nav: Navigate }) {
       places,
       languages,
       rules: rules.map((r) => r.trim()).filter(Boolean),
+      kinId: kinId === NO_KIN ? null : kinId,
     };
     setBusy(true);
     const r = was ? await session.api.put<{ space: SpaceView }>(`/v1/spaces/${was.id}`, body) : await session.api.post<{ space: SpaceView }>('/v1/spaces', body);
@@ -1842,6 +1853,16 @@ export function NewSpace({ nav }: { nav: Navigate }) {
             }))}
             flush
             testID="new-space-access"
+          />
+          {/* The YuhKin group it belongs to (optional): the group lists it, unless it is invitation-only. */}
+          <Choice
+            label={w.t('spaces.kinGroup')}
+            value={kinId}
+            onChange={setKinId}
+            options={[{ value: NO_KIN, label: w.t('spaces.noKin') }, ...kinGroups.map((g) => ({ value: g.id, label: kinName(w, g) }))]}
+            layout="menu"
+            flush
+            testID="new-space-kin"
           />
           {places.length < S.placesMax ? (
             <Choice

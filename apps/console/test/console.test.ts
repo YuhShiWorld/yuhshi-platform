@@ -9,6 +9,8 @@ import { fromBase64Url, toBase64Url } from '../lib/webauthn';
 import { NEXT_WORDS, ROLE_WORDS, envSummary } from '../lib/model';
 import { ALL_COUNTRIES, FOUNDING, coveredBy } from '../lib/places';
 import { videoIdFrom } from '../lib/spotlight';
+import { interestWords, kinPostIdFrom } from '../lib/kin';
+import { kinInterests } from '@yuhshi/registers/kin';
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -138,5 +140,14 @@ describe('YuhSpotlight in the console (MVP2)', () => {
     expect(videoIdFrom(' https://yuhshi.com/v/vid_01JD3Z8K7Q2M4N5P6R7S8TSPT1?x=1 ')).toBe('vid_01JD3Z8K7Q2M4N5P6R7S8TSPT1');
     expect(videoIdFrom('usr_01JD3Z8K7Q2M4N5P6R7S8TSPT1')).toBeNull();
     expect(videoIdFrom('')).toBeNull();
+  });
+});
+
+describe('YuhKin in the console (MVP2)', () => {
+  it('takes a post id on its own or inside a report, and names every interest', () => {
+    expect(kinPostIdFrom('kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1')).toBe('kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1');
+    expect(kinPostIdFrom('subject kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1 reported')).toBe('kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1');
+    expect(kinPostIdFrom('vid_01JD3Z8K7Q2M4N5P6R7S8TSPT1')).toBeNull();
+    expect(Object.keys(interestWords).sort()).toEqual([...kinInterests].sort());
   });
 });

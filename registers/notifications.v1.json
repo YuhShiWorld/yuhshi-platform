@@ -66,6 +66,11 @@
    "id": "space-reply",
    "default": true,
    "what": "Someone replied in a discussion you started in a YuhSpace"
+  },
+  {
+   "id": "kin-answered",
+   "default": true,
+   "what": "YuhShi approved or declined a YuhKin group you proposed"
   }
  ],
  "never": [

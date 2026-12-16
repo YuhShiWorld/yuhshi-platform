@@ -9,7 +9,7 @@ describe('notifications', () => {
     // spotlight asks the creator's yes for YuhSpotlight (MVP2): consent, never a count. The event kinds are about an
     // event you chose to go to (reminders, start, changes), never who else is going or how many. The YuhSpace kinds are
     // about you: an invitation, your request answered, a request to answer as a moderator, a reply to your discussion.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply']);
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

@@ -34,6 +34,7 @@ import { nowModule, sweepNowEvidence } from './modules/now';
 import { roomsModule } from './modules/rooms';
 import { eventsModule, sweepEventReminders } from './modules/events';
 import { spacesModule } from './modules/spaces';
+import { kinModule } from './modules/kin';
 import { spacesLiveModule, sweepQuietRooms } from './modules/spaces-live';
 import { engagementSweep } from './modules/engagement';
 
@@ -180,6 +181,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(eventsModule(ctx));
   await app.register(spacesModule(ctx));
   await app.register(spacesLiveModule(ctx));
+  await app.register(kinModule(ctx));
   app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx) } satisfies YuhshiJobs);
   return app;
 }
