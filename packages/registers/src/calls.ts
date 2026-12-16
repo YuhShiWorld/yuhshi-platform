@@ -64,11 +64,12 @@ export function dueCheckpoint(o: { kind: CallKind; elapsedSeconds: number; handl
 }
 
 /**
- * The choices a "No" offers in this call: YuhGo's replacements (Next becomes Keep going), without the ones whose
+ * The choices a "No" offers in this call: the call's replacements (YuhGo: Next becomes Keep going; G-YuhGo members:
+ * Keep Up with Host & Leave is plain Leave), without the ones whose
  * feature isn't built yet (they show the day it is).
  */
 export function choicesFor(kind: CallKind, point: Checkpoint, built: ReadonlySet<string> = new Set()): CheckChoice[] {
-  const replace = (kind === 'go' ? callsRegister.yuhcheck.replace.yuhgo : {}) as Partial<Record<CheckChoice, CheckChoice>>;
+  const replace = ((callsRegister.yuhcheck.replace as Record<string, unknown>)[kind === 'go' ? 'yuhgo' : kind] ?? {}) as Partial<Record<CheckChoice, CheckChoice>>;
   const needs = callsRegister.yuhcheck.needs as Partial<Record<CheckChoice, string>>;
   const out: CheckChoice[] = [];
   for (const c of point.no) {

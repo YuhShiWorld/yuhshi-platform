@@ -186,3 +186,87 @@ describe('YuhGo', () => {
     expect((await screen.findByTestId('now-call')).getAttribute('aria-label')).toBe('YuhGo with Kofi Boateng');
   });
 });
+
+describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () => {
+  const ana = { userId: 'usr_x2', displayName: 'Ana Souza', username: 'ana.s', country: 'BR' };
+  async function openGroup(setup: (api: ReturnType<typeof fakeApi>) => void) {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.ageChecked = true;
+    setup(api);
+    render(<App platform={fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
+    await screen.findByTestId('tab-bar');
+    fireEvent.click(screen.getByTestId('tab-create'));
+    await screen.findByTestId('create');
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' })));
+    fireEvent.click(await screen.findByTestId('create-live-way-group'));
+    fireEvent.click(screen.getByTestId('create-live-people'));
+    return api;
+  }
+
+  it('ticks up to 9 people who keep up with you too, then rings them all at once', async () => {
+    const api = await openGroup((a) => {
+      a.goPeople = [kofi, ana];
+    });
+    expect((await screen.findByTestId('create-people-limit')).textContent).toBe('Choose up to 9 people who keep up with you too.');
+    const start = screen.getByTestId('group-call-start');
+    expect(start.textContent).toBe('Choose who to call');
+    fireEvent.click(screen.getByTestId('group-choose-usr_x1'));
+    fireEvent.click(screen.getByTestId('group-choose-usr_x2'));
+    expect(screen.getByTestId('group-call-start').textContent).toBe('Call 2 people');
+    fireEvent.click(screen.getByTestId('group-call-start'));
+    expect((await screen.findByTestId('group-ringing')).textContent).toContain('Calling 2 people');
+    expect(screen.getByTestId('group-tile-usr_x1').getAttribute('aria-label')).toBe('Kofi Boateng, Ringing…');
+    // Leave, Report, Block, Mic, Camera and Sound one tap away; End for all only for the host.
+    for (const id of ['group-leave', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound', 'group-end-all']) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.queryByTestId('now-next')).toBeNull();
+    // Kofi joins: the room is on, his picture the same size as everyone's; the layout is your own choice.
+    (api.room!.people as { userId: string; state: string }[])[1]!.state = 'in';
+    await waitFor(() => expect(screen.queryByTestId('group-ringing')).toBeNull(), { timeout: 4000 });
+    expect(screen.getByTestId('group-who').getAttribute('aria-label')).toBe('G-YuhGo, 2 in the call');
+    fireEvent.click(screen.getByTestId('group-layout'));
+    expect(await screen.findByTestId('group-strip')).toBeTruthy();
+  });
+
+  it('Block someone takes you out of the room at once', async () => {
+    const api = await openGroup((a) => {
+      a.goPeople = [kofi, ana];
+    });
+    fireEvent.click(await screen.findByTestId('group-choose-usr_x1'));
+    fireEvent.click(screen.getByTestId('group-call-start'));
+    await screen.findByTestId('group-call');
+    (api.room!.people as { userId: string; state: string }[])[1]!.state = 'in';
+    fireEvent.click(await screen.findByTestId('group-tile-usr_x1'));
+    const sheet = await screen.findByTestId('group-person-sheet');
+    fireEvent.click(within(sheet).getByTestId('group-person-block'));
+    await waitFor(() => expect(screen.queryByTestId('group-call')).toBeNull());
+    expect(api.roomActions.at(-1)).toEqual({ action: 'block', body: { target: 'usr_x1' } });
+    expect((await screen.findByTestId('create-live-call-note')).textContent).toContain('Blocked');
+  });
+
+  it('a group call coming in says who is calling and how many others, and Answer joins it', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.roomInvite = { roomId: 'rom_9', host: kofi, others: 3 };
+    render(<App platform={fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
+    const sheet = await screen.findByTestId('go-incoming');
+    expect(sheet.textContent).toContain('Kofi Boateng is calling you to a group call');
+    expect(sheet.textContent).toContain('with 3 other people');
+    fireEvent.click(screen.getByTestId('go-answer'));
+    expect(await screen.findByTestId('group-call')).toBeTruthy();
+    expect(api.roomActions[0]!.action).toBe('join');
+    // A member never gets End for all.
+    expect(screen.queryByTestId('group-end-all')).toBeNull();
+  });
+});
+
+describe('equal pictures', () => {
+  it('chooses the columns that give every picture the most room', async () => {
+    const { gridColumns } = await import('../src/calls/GroupStage');
+    expect(gridColumns(1, 360, 500)).toBe(1);
+    expect(gridColumns(2, 360, 600)).toBe(1);
+    expect(gridColumns(4, 360, 500)).toBe(2);
+    expect(gridColumns(10, 360, 500)).toBe(3);
+    expect(gridColumns(4, 1200, 500)).toBe(4);
+  });
+});

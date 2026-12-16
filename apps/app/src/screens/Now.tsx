@@ -267,7 +267,7 @@ export function BetweenAd({ onDone }: { onDone: () => void }) {
 }
 
 /** A video element placed inside a View (the web build draws Views as elements). */
-function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream?: MediaStream | null; src?: string; muted: boolean; mirror?: boolean; soft: boolean; label: string; testID: string }) {
+export function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream?: MediaStream | null; src?: string; muted: boolean; mirror?: boolean; soft: boolean; label: string; testID: string }) {
   const host = useRef<unknown>(null);
   const el = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
@@ -684,7 +684,7 @@ function Phrase({ line, lang, meaning }: { line: string; lang: string; meaning: 
 }
 
 /** Below this width the small picture of you shows only the short words; the full line is still read out. */
-const SELF_ROOMY = 150;
+export const SELF_ROOMY = 150;
 
 /**
  * Your small picture when the camera is not on (owner, 2026-12-11, "Ok" to: say the camera was blocked and offer Try
@@ -692,7 +692,7 @@ const SELF_ROOMY = 150;
  * ask twice); no camera, or one busy in another app: says so and offers Try again. Roomy tiles (tablets, computers)
  * also show what to do; small ones read it out.
  */
-function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'none'; roomy: boolean; onRetry: () => void }) {
+export function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'none'; roomy: boolean; onRetry: () => void }) {
   const { w } = useApp();
   const cinema = cinemaFor('dark');
   const title = state === 'asking' ? w.t('now.cameraAsking') : state === 'off' ? w.t('now.cameraBlocked') : w.t('now.noCamera');
@@ -713,7 +713,7 @@ function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'n
 }
 
 /** A glass card in the middle of a call (ringing, your break): never over the tools above or below it. */
-function CallCard({ icon, title, line, children, testID }: { icon: IconName; title: string; line?: string; children?: ReactNode; testID: string }) {
+export function CallCard({ icon, title, line, children, testID }: { icon: IconName; title: string; line?: string; children?: ReactNode; testID: string }) {
   const cinema = cinemaFor('dark');
   return (
     <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: parts.yuhCheck.maxWidth }} accessibilityLiveRegion="polite" testID={testID}>
@@ -726,7 +726,7 @@ function CallCard({ icon, title, line, children, testID }: { icon: IconName; tit
 }
 
 /** Wrap Up in 5 Minutes: a quiet countdown both people see; when it reaches the end it goes, and the call goes on. */
-function WrapNote({ until }: { until: string }) {
+export function WrapNote({ until }: { until: string }) {
   const { w } = useApp();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

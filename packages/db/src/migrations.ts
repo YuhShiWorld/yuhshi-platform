@@ -1108,6 +1108,34 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE now_calls ADD COLUMN wrap_at timestamptz;
     `,
   },
+  {
+    id: '045_gyuhgo_rooms',
+    sql: `
+      -- G-YuhGo (owner 2026-12-16; registers/calls.v1.json gyuhgo): a private group call of up to 10 people. The
+      -- picture and sound go through YuhShi's own group server (LiveKit); this only keeps who is in the room.
+      CREATE TABLE go_rooms (
+        id         text        PRIMARY KEY,
+        host_id    text        NOT NULL REFERENCES users (id),
+        started_at timestamptz NOT NULL,
+        ended_at   timestamptz,
+        ended_by   text,
+        end_reason text,
+        wrap_at    timestamptz
+      );
+      -- Each person rung into a room: ringing, then in, declined or no-answer; in, then left or removed (Block, Report).
+      CREATE TABLE go_room_people (
+        room_id    text        NOT NULL REFERENCES go_rooms (id),
+        user_id    text        NOT NULL REFERENCES users (id),
+        state      text        NOT NULL CHECK (state IN ('ringing', 'in', 'declined', 'no-answer', 'left', 'removed')),
+        invited_at timestamptz NOT NULL,
+        joined_at  timestamptz,
+        left_at    timestamptz,
+        on_break   boolean     NOT NULL DEFAULT false,
+        PRIMARY KEY (room_id, user_id)
+      );
+      CREATE INDEX go_room_people_user ON go_room_people (user_id, state);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

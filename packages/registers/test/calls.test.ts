@@ -64,3 +64,22 @@ describe('YuhGo (owner 2026-12-08, MVP2)', () => {
     expect(videoSecondsLeft({ paid: true, usedSecondsToday: 99999 })).toBeNull();
   });
 });
+
+describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () => {
+  it('has room for 10 people, rings for 30 seconds, carries every picture through YuhShi\'s own group server', () => {
+    expect(calls.gyuhgo.maxPeople).toBe(10);
+    expect(calls.gyuhgo.ringSeconds).toBe(30);
+    expect(calls.gyuhgo.server.url).toBe('wss://rooms.yuhshi.com');
+    expect(calls.gyuhgo.server.software).toContain('Apache-2.0');
+    expect(calls.gyuhgo.layouts).toEqual(['grid', 'overlay']);
+    expect(calls.gyuhgo.gifts).toBe(false);
+  });
+
+  it('gives the host and each member their own check-ins; members never get a second Leave', () => {
+    expect(choicesFor('group-host', checkpointAt('group-host', 5)!)).toEqual(['change-topic', 'start-game', 'end-room']);
+    expect(choicesFor('group-host', checkpointAt('group-host', 90)!)).toEqual(['wrap-up', 'end-room', 'pass-host-leave']);
+    expect(choicesFor('group-member', checkpointAt('group-member', 15)!)).toEqual(['leave', 'mute-stay', 'change-topic']);
+    expect(choicesFor('group-member', checkpointAt('group-member', 30)!)).toEqual(['leave', 'take-break']);
+    expect(checkpointAt('group-member', 60)).toBeNull();
+  });
+});

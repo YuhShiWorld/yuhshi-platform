@@ -1,0 +1,63 @@
+import type { Db } from '@yuhshi/db';
+import { calls as CALLS } from '@yuhshi/registers/calls';
+import type { AppContext } from '../server';
+import { people } from './posts';
+
+/**
+ * What YuhGo (now.ts) and G-YuhGo (rooms.ts) both need: who may ring whom, whether someone is in a group room,
+ * and how much video a person used today across both (registers/calls.v1.json).
+ */
+const startOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+
+/** People who keep up with each other: the only ones who can ring each other. Blocked either way never shows. */
+export async function mutualsOf(db: Db, userId: string): Promise<string[]> {
+  const r = await db.query<{ id: string; at: string | Date }>(
+    `SELECT a.creator_id AS id, greatest(a.at, b.at) AS at FROM keep_up a JOIN keep_up b ON b.user_id = a.creator_id AND b.creator_id = a.user_id
+     WHERE a.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = a.creator_id) OR (blocker_id = a.creator_id AND blocked_id = $1))
+     ORDER BY at DESC LIMIT 500`,
+    [userId],
+  );
+  return r.map((x) => x.id);
+}
+
+/** Invitations nobody answered within ringSeconds stop ringing ("didn't answer"). */
+export async function stopRoomRinging(db: Db, now: Date) {
+  await db.query(`UPDATE go_room_people SET state = 'no-answer', left_at = $1 WHERE state = 'ringing' AND invited_at < $2`, [
+    now.toISOString(),
+    new Date(now.getTime() - CALLS.gyuhgo.ringSeconds * 1000).toISOString(),
+  ]);
+}
+
+/** The open G-YuhGo room this person is in or being rung into, if any. */
+export async function inRoom(db: Db, userId: string, now: Date): Promise<{ roomId: string; state: 'ringing' | 'in' } | null> {
+  await stopRoomRinging(db, now);
+  const r = await db.query<{ room_id: string; state: 'ringing' | 'in' }>(
+    `SELECT p.room_id, p.state FROM go_room_people p JOIN go_rooms r ON r.id = p.room_id
+     WHERE p.user_id = $1 AND p.state IN ('ringing', 'in') AND r.ended_at IS NULL ORDER BY p.invited_at DESC LIMIT 1`,
+    [userId],
+  );
+  return r[0] ? { roomId: r[0].room_id, state: r[0].state } : null;
+}
+
+/** Seconds of G-YuhGo video used today (from each join to its leave), counted with YuhGo for Free's daily video. */
+export async function roomVideoToday(db: Db, userId: string, now: Date): Promise<number> {
+  const r = await db.query<{ s: number | string | null }>(
+    `SELECT sum(EXTRACT(EPOCH FROM (coalesce(p.left_at, r.ended_at, $3::timestamptz) - p.joined_at))) AS s
+     FROM go_room_people p JOIN go_rooms r ON r.id = p.room_id WHERE p.user_id = $1 AND p.joined_at >= $2`,
+    [userId, startOfDay(now).toISOString(), now.toISOString()],
+  );
+  return Number(r[0]?.s ?? 0);
+}
+
+/** A G-YuhGo ringing for this person: who is calling and how many others are in it. Never who declined. */
+export async function roomInvite(ctx: AppContext, userId: string) {
+  const at = await inRoom(ctx.db, userId, ctx.now());
+  if (!at || at.state !== 'ringing') return null;
+  const r = (await ctx.db.query<{ host_id: string; n: number | string }>(
+    `SELECT r.host_id, (SELECT count(*) FROM go_room_people p WHERE p.room_id = r.id AND p.state IN ('ringing', 'in') AND p.user_id <> $2) AS n FROM go_rooms r WHERE r.id = $1`,
+    [at.roomId, userId],
+  ))[0];
+  if (!r) return null;
+  const host = (await people(ctx.db, [r.host_id], ctx.now())).get(r.host_id);
+  return { roomId: at.roomId, host: host ? { userId: host.userId, username: host.username, displayName: host.displayName, country: host.country } : null, others: Number(r.n) - 1 };
+}

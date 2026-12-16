@@ -277,6 +277,26 @@ class FakeApi:
             st = self.setup or ''
             people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}]
             return body(200, {'ok': True, 'people': people})
+        if (path == '/v1/go/rooms' or path.startswith('/v1/go/rooms/')) or (path == '/v1/now/call' and (self.setup or '').startswith('group-')):
+            # G-YuhGo (registers/calls.v1.json gyuhgo): one room; who is in it depends on the state being checked.
+            st = self.setup or ''
+            def person(uid, name, user, country, state='in', host=False, you=False, brk=False):
+                return {'userId': uid, 'username': user, 'displayName': name, 'country': country, 'state': state, 'onBreak': brk, 'isHost': host, 'isYou': you}
+            me = person('usr_1', 'Ama Mensah', 'ama.mensah', 'GH', host=True, you=True)
+            if st == 'group-ringing':
+                people = [me, person('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH', 'ringing'), person('usr_go2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'BR', 'ringing')]
+            elif st == 'group-ten':
+                names = [('Kofi Boateng', 'GH'), ('Ana Souza', 'BR'), ('Priya Raman', 'IN'), ('Wanjiru Kamau', 'KE'), ('Someone with a remarkably long display name indeed', 'BR'), ('Lars Nilsson', 'SE'), ('Amina Yusuf', 'NG'), ('Hiro Tanaka', 'JP'), ('Lucía Pérez', 'MX')]
+                people = [me] + [person(f'usr_g{i}', n, n.lower().replace(' ', '.')[:24], c) for i, (n, c) in enumerate(names)]
+            else:
+                people = [me, person('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH'), person('usr_go2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'BR', brk=True), person('usr_go3', 'Priya Raman', 'priya.r', 'IN', 'ringing')]
+            room = {'id': 'rom_g1', 'kind': 'group', 'startedAt': '2026-12-16T10:00:00.000Z', 'youAreHost': True, 'yourState': 'in', 'answeredAt': None if st == 'group-ringing' else '2026-12-16T10:00:05.000Z', 'youJoinedAt': '2026-12-16T10:00:00.000Z', 'youBreak': False, 'wrapUntil': None, 'videoSecondsLeft': 3600, 'people': people, 'ended': None}
+            if path == '/v1/now/call':
+                invite = {'roomId': 'rom_g1', 'host': {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, 'others': 3} if st == 'group-incoming' else None
+                return body(200, {'ok': True, 'call': None, 'invite': invite, 'lastCall': None})
+            if path.endswith('/pass'):
+                return body(503, {'ok': False, 'code': 'unavailable', 'message': 'Group calls are not open yet.'})
+            return body(200, {'ok': True, 'room': room})
         if path == '/v1/now/call' and (self.setup or '').startswith('go-'):
             # YuhGo (registers/calls.v1.json): ringing until answered; the one coming in is someone ringing you.
             st = self.setup or ''
@@ -712,6 +732,16 @@ STATES = [
     ('go-video-used', '/discover', True, 'go-video-used'),
     ('go-wrap', '/discover', True, 'go-wrap'),
     ('go-incoming', '/discover', True, 'go-incoming'),
+    # G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)"): choosing people, ringing, the call in Grid and
+    # Overlay, a full room of 10, one person's sheet, Report, and a group call coming in.
+    ('group-people', '/discover', True, 'group-people'),
+    ('group-ringing', '/discover', True, 'group-ringing'),
+    ('group-call', '/discover', True, 'group-call'),
+    ('group-overlay', '/discover', True, 'group-overlay'),
+    ('group-ten', '/discover', True, 'group-ten'),
+    ('group-person', '/discover', True, 'group-person'),
+    ('group-report', '/discover', True, 'group-report'),
+    ('group-incoming', '/discover', True, 'group-incoming'),
     ('now-call-ready', '/now', True, 'now-call-ready'),
     ('now-report', '/now', True, 'now-report'),
     ('now-phrases', '/now', True, 'now-phrases'),
@@ -1407,7 +1437,7 @@ def run():
                         open_menu(page, 'create-live-way')
                         page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
                         page.get_by_test_id('create-live-people').click()
-                        page.get_by_test_id('create-people-soon').wait_for()
+                        page.get_by_test_id('create-people-limit').wait_for()
                         page.wait_for_timeout(400)
                     if setup.startswith('create-upload'):
                         files = {'create-upload-edit': ['portrait-vp9.mp4'], 'create-upload-multi': ['glint.webm', 'glint.webm', 'portrait-vp9.mp4'], 'create-upload-steps': ['long-12min.webm'], 'create-upload-too-long': ['long-6min.webm']}.get(setup, ['glint.webm'])
@@ -1540,6 +1570,36 @@ def run():
                             page.get_by_test_id('call-wrap').wait_for(timeout=8000)
                     page.wait_for_timeout(600)
                 if setup == 'go-incoming':
+                    page.get_by_test_id('go-incoming').wait_for(timeout=10000)
+                    page.wait_for_timeout(600)
+                if (setup or '').startswith('group-') and setup != 'group-incoming':
+                    page.get_by_test_id('tab-create').click()
+                    page.get_by_test_id('create').wait_for()
+                    page.keyboard.press('4')
+                    page.get_by_test_id('create-live').wait_for()
+                    open_menu(page, 'create-live-way')
+                    page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
+                    page.get_by_test_id('create-live-people').click()
+                    page.get_by_test_id('create-people-limit').wait_for()
+                    if setup != 'group-people':
+                        page.get_by_test_id('group-choose-usr_go1').click()
+                        page.get_by_test_id('group-choose-usr_go2').click()
+                        page.get_by_test_id('group-call-start').click()
+                        page.get_by_test_id('group-call').wait_for()
+                        page.get_by_test_id('group-ringing' if setup == 'group-ringing' else 'group-tile-usr_go1' if setup != 'group-ten' else 'group-tile-usr_g8').wait_for(timeout=8000)
+                        if setup == 'group-overlay':
+                            page.get_by_test_id('group-layout').click()
+                            page.get_by_test_id('group-strip').wait_for()
+                        if setup == 'group-person':
+                            page.get_by_test_id('group-tile-usr_go1').click()
+                            page.get_by_test_id('group-person-sheet').wait_for()
+                        if setup == 'group-report':
+                            page.get_by_test_id('now-report').click()
+                            page.get_by_test_id('now-report-sheet').wait_for()
+                    else:
+                        page.get_by_test_id('group-choose-usr_go1').click()
+                    page.wait_for_timeout(600)
+                if setup == 'group-incoming':
                     page.get_by_test_id('go-incoming').wait_for(timeout=10000)
                     page.wait_for_timeout(600)
                 if setup in ('now-report', 'now-phrases'):
@@ -1974,6 +2034,42 @@ def run():
                         later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                         late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
                     problems += late
+                if setup in ('group-ringing', 'group-call', 'group-overlay', 'group-ten'):
+                    # G-YuhGo: Leave, Report, Block, Mic, Camera and Sound on the screen; every picture inside the pictures'
+                    # space, never over another or a tool; in Grid every picture the same size (equal presence).
+                    problems += page.evaluate("""(grid) => {
+                      const out = [];
+                      const tools = ['group-leave', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound'];
+                      const box = (id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect();
+                      const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+                      for (const id of tools) {
+                        const b = box(id);
+                        if (!b) { out.push('group: ' + id + ' missing'); continue; }
+                        if (b.bottom > window.innerHeight + 1 || b.top < -1 || b.right > window.innerWidth + 1 || b.left < -1) out.push('group: ' + id + ' off the screen');
+                      }
+                      const area = box('group-pictures');
+                      // When the pictures scroll (too many for the space at their smallest), only what shows of each counts.
+                      const scrolls = Boolean(document.querySelector('[data-testid="group-pictures-scroll"]'));
+                      const clip = (r) => (scrolls && area ? { left: r.left, right: r.right, top: Math.max(r.top, area.top), bottom: Math.min(r.bottom, area.bottom), width: r.width, height: r.height } : r);
+                      const tiles = [...document.querySelectorAll('[data-testid^="group-tile-"]')].map((t) => ({ id: t.dataset.testid, r: clip(t.getBoundingClientRect()) })).filter((t) => t.r.bottom > t.r.top);
+                      if (!tiles.length) out.push('group: no pictures');
+                      for (const t of tiles) {
+                        // Overlay's strip scrolls sideways, so only Grid keeps every picture inside side to side.
+                        if (area && (t.r.top < area.top - 1 || t.r.bottom > area.bottom + 1 || (grid && (t.r.left < area.left - 1 || t.r.right > area.right + 1)))) out.push('group: ' + t.id + ' outside the pictures');
+                        if (scrolls && getComputedStyle(document.querySelector('[data-testid="group-pictures-scroll"]')).overflowY === 'visible') out.push('group: the pictures spill instead of scrolling');
+                        for (const id of tools) { const b = box(id); if (b && hit(t.r, b)) out.push('group: ' + t.id + ' under ' + id); }
+                        for (const u of tiles) if (u !== t && hit(t.r, u.r)) out.push('group: ' + t.id + ' over ' + u.id);
+                        if (t.r.width < 40 || (!scrolls && t.r.height < 40)) out.push('group: ' + t.id + ' too small (' + Math.round(t.r.width) + 'x' + Math.round(t.r.height) + ')');
+                      }
+                      if (grid) {
+                        const ws = tiles.map((t) => Math.round(t.r.width)), hs = tiles.map((t) => Math.round(t.r.height ?? (t.r.bottom - t.r.top)));
+                        if (Math.max(...ws) - Math.min(...ws) > 1 || Math.max(...hs) - Math.min(...hs) > 1) out.push('group: pictures not the same size');
+                      }
+                      const mid = box('call-middle');
+                      if (mid) for (const id of tools) { const b = box(id); if (b && hit(mid, b)) out.push('group: the middle covers ' + id); }
+                      if (mid && area && hit(mid, area)) out.push('group: the middle covers the pictures');
+                      return [...new Set(out)];
+                    }""", setup != 'group-overlay')
                 if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'go-wrap', 'now-call', 'now-call-ready', 'create-live-now-call'):
                     # YuhCheck is never a safety tool (MVP2 6.6): nothing in the middle of a call covers Leave, Report,
                     # Block, Mic, Camera, Sound or Next, and they are all there.
