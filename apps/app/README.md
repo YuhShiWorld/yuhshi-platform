@@ -154,6 +154,7 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Drag-only controls shutting people out | Members without touch, screen reader users | Every handle and the crop frame are sliders for the keyboard and screen readers, with Zoom, Across and Down sliders where there is no touch (rule 19) |
 | Large text or right to left breaking the editor | Members using 200% text or Arabic | The six new states are in `checks/l20.py`: full matrix 0 problems (2026-12-15) |
 | Joining clips on the device leaking or keeping data | Members | Clips are joined in the phone's memory into one new MP4 (picture copied, sound re-encoded); nothing extra is stored or sent, and the joined video goes through the same intake and frame scan as any upload |
+| Discover's sections showing someone who didn't agree to be seen (YuhConnect, YuhInvites) | Members | YuhConnect lists only people with a Mutual Yes, both ways, and never anyone blocked either way (the server's own query). YuhInvites shows only exchanges someone asked you to. Nothing is counted or ranked for others. Leaving YuhConnect stays silent for the other person. |
 
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
