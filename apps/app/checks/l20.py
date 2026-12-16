@@ -323,7 +323,7 @@ class FakeApi:
             return body(200, {'ok': True, 'youAreShown': True, 'people': [] if self.picture == 'home-new' else [
                 p2('1', 'Ana Souza', 'ana.souza', 'BR', ['pt', 'en'], ['food', 'music'], 'I cook moqueca on Sundays and love learning Yorùbá greetings.'),
                 p2('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'PH', ['tl', 'en'], ['languages', 'learning', 'culture', 'technology', 'arts', 'sports'], None),
-                p2('3', 'Kwame', 'kwame.a', 'NG', ['en'], [], 'Same country as you, so no exchange button.'),
+                p2('3', 'Kwame', 'kwame.a', 'NG', ['en'], [], 'Lagos-born, learning Spanish one word at a time.'),
             ]})
         if path == '/v1/me/meet':
             if req.method == 'PUT':
