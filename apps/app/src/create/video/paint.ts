@@ -139,6 +139,7 @@ export class FramePainter {
   private readonly uv: WebGLBuffer;
   private readonly loc: { m: WebGLUniformLocation; o: WebGLUniformLocation; uv: number };
   private rotation = -1;
+  private flipped = false;
   private onLight = true;
   private place = -1;
   private frames = 0;
@@ -228,9 +229,10 @@ export class FramePainter {
   }
 
   /** Texture corners for a picture that must be turned upright (0, 90, 180 or 270 degrees clockwise). */
-  private turn(rotation: number) {
-    if (rotation === this.rotation) return;
+  private turn(rotation: number, flip = false) {
+    if (rotation === this.rotation && flip === this.flipped) return;
     this.rotation = rotation;
+    this.flipped = flip;
     // Screen corners: bottom-left, bottom-right, top-left, top-right (WebGL y up; textures load top row first).
     const corners: Record<number, number[]> = {
       0: [0, 1, 1, 1, 0, 0, 1, 0],
@@ -240,15 +242,18 @@ export class FramePainter {
     };
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.uv);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(corners[rotation] ?? corners[0]!), gl.STATIC_DRAW);
+    const uv = [...(corners[rotation] ?? corners[0]!)];
+    // Mirrored: the left and right screen corners swap their texture points.
+    const shown = flip ? [uv[2]!, uv[3]!, uv[0]!, uv[1]!, uv[6]!, uv[7]!, uv[4]!, uv[5]!] : uv;
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(shown), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(this.loc.uv);
     gl.vertexAttribPointer(this.loc.uv, 2, gl.FLOAT, false, 0, 0);
   }
 
   /** Draws a frame of the original (a VideoFrame or a playing video) with the edit; `t` is its time in the result. */
-  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'texts'> & { enhance?: VideoEdit['enhance'] }, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
+  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'texts'> & { enhance?: VideoEdit['enhance']; flip?: boolean }, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
     const gl = this.gl;
-    this.turn(rotation);
+    this.turn(rotation, edit.flip === true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     const { matrix: m, overlay } = editColour(withEnhance(edit.light, edit.enhance), edit.filter, edit.strength);
     // Column-major 3×3 from the 4×5 colour matrix rows, plus the offsets.

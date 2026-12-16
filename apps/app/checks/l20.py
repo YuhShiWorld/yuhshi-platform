@@ -662,6 +662,7 @@ STATES = [
     ('video-editor', '/yuhshi', True, 'video-editor'),
     ('video-editor-cant', '/yuhshi', True, 'video-cant'),
     ('video-editor-parts', '/yuhshi', True, 'video-editor-parts'),
+    ('video-editor-trim-zoomed', '/yuhshi', True, 'video-editor-trim-zoomed'),
     ('video-editor-speed', '/yuhshi', True, 'video-editor-speed'),
     ('video-editor-filters', '/yuhshi', True, 'video-editor-filters'),
     ('video-editor-text', '/yuhshi', True, 'video-editor-text'),
@@ -669,6 +670,7 @@ STATES = [
     ('video-editor-joined', '/yuhshi', True, 'video-editor-joined'),
     ('video-editor-crop', '/yuhshi', True, 'video-editor-crop'),
     ('video-editor-cropped', '/yuhshi', True, 'video-editor-cropped'),
+    ('video-editor-turned', '/yuhshi', True, 'video-editor-turned'),
     ('video-editor-library', '/yuhshi', True, 'video-editor-library'),
     ('video-editor-sound-added', '/yuhshi', True, 'video-editor-sound-added'),
     ('video-editor-muted', '/yuhshi', True, 'video-editor-muted'),
@@ -1135,7 +1137,7 @@ def run():
                         page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
                     page.get_by_test_id('video-editor-tools').wait_for()
                     page.wait_for_timeout(600)
-                    tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound', 'video-editor-crop': 'crop', 'video-editor-cropped': 'crop', 'video-editor-library': 'sound', 'video-editor-sound-added': 'sound'}.get(setup)
+                    tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound', 'video-editor-crop': 'crop', 'video-editor-cropped': 'crop', 'video-editor-turned': 'crop', 'video-editor-library': 'sound', 'video-editor-sound-added': 'sound'}.get(setup)
                     if setup == 'video-editor-parts':
                         page.get_by_test_id('video-editor-tools-parts').click()
                         page.get_by_test_id('video-editor-forward').click()
@@ -1143,6 +1145,17 @@ def run():
                         page.wait_for_timeout(300)
                         page.get_by_test_id('video-editor-split').click()
                         page.get_by_test_id('video-part-0-later').scroll_into_view_if_needed()
+                    if setup == 'video-editor-trim-zoomed':
+                        # Trim polish (owner, 2026-12-15): the strip zoomed four times, the playing line two frames on, and the sound wave.
+                        page.get_by_test_id('video-editor-tools-parts').click()
+                        page.wait_for_timeout(300)
+                        page.get_by_test_id('video-trim-strip').hover()
+                        page.keyboard.down('Control')
+                        page.mouse.wheel(0, -280)
+                        page.keyboard.up('Control')
+                        page.get_by_test_id('video-frame-forward').click()
+                        page.get_by_test_id('video-frame-forward').click()
+                        page.wait_for_timeout(600)
                     if tool:
                         page.get_by_test_id('video-editor-tools-' + tool).click()
                         page.wait_for_timeout(200)
@@ -1154,6 +1167,14 @@ def run():
                         page.get_by_test_id('video-filters-horizon').click()
                     if setup in ('video-editor-crop', 'video-editor-cropped'):
                         # Trim, crop and sound (owner, 2026-12-09): the shape drop-down, then the frame over the whole picture.
+                        open_menu(page, 'video-crop-shape')
+                        page.get_by_test_id('video-crop-shape').get_by_role('radio').nth(2).click()
+                        page.wait_for_timeout(300)
+                    if setup == 'video-editor-turned':
+                        # Turn and flip (owner, 2026-12-15): a quarter turn right and a mirror, then a shape.
+                        page.get_by_test_id('video-turn-right').click()
+                        page.get_by_test_id('video-flip').click()
+                        page.wait_for_timeout(300)
                         open_menu(page, 'video-crop-shape')
                         page.get_by_test_id('video-crop-shape').get_by_role('radio').nth(2).click()
                         page.wait_for_timeout(300)
