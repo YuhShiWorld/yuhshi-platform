@@ -83,7 +83,7 @@ export function recoveryModule(ctx: AppContext) {
       return signedIn(ctx, req, reply, { userId: found.user.id, method: 'recovery' });
     });
 
-    // The ways that wait: Passport Friends, email and phone codes together, or an ID check.
+    // The ways that wait: YuhConnect connections, email and phone codes together, or an ID check.
     app.post<{ Body: { identifier?: unknown; method?: unknown; country?: unknown } }>('/v1/recover/start', async (req, reply) => {
       const method = req.body?.method;
       if (method !== 'passport-friends' && method !== 'email-and-phone-codes' && method !== 'id-check') return fail(reply, 'invalid', 'Choose a way to get back in.', { field: 'method' });
@@ -202,7 +202,7 @@ export function recoveryModule(ctx: AppContext) {
       return signedIn(ctx, req, reply, { userId: fresh.user_id, method: 'recovery' });
     });
 
-    // ---------- Passport Friends: choose them, and approve a friend's request ----------
+    // ---------- YuhConnect connections: choose them, and approve a friend's request ----------
 
     app.put<{ Body: { friendIds?: unknown } }>('/v1/me/recovery-friends', async (req, reply) => {
       const session = await requireSession(ctx.db, ctx.now(), req, reply);
@@ -212,15 +212,15 @@ export function recoveryModule(ctx: AppContext) {
       const had = Number((await ctx.db.query<{ n: string | number }>('SELECT count(*) AS n FROM recovery_friends WHERE user_id = $1', [session.userId]))[0]?.n ?? 0);
       if (had && !(await requireConfirmed(ctx.db, now, session.sessionId, reply))) return reply;
       const ids = Array.isArray(req.body?.friendIds) ? [...new Set(req.body!.friendIds.filter((x): x is string => typeof x === 'string'))] : [];
-      if (ids.length !== friendsRule.friends) return fail(reply, 'invalid', `Choose ${friendsRule.friends} Passport Friends.`, { field: 'friendIds' });
-      // Only Passport Friends: both keep in touch, and neither has blocked the other.
+      if (ids.length !== friendsRule.friends) return fail(reply, 'invalid', `Choose ${friendsRule.friends} YuhConnect connections.`, { field: 'friendIds' });
+      // Only YuhConnect connections: both keep in touch, and neither has blocked the other.
       for (const id of ids) {
         const ok = await ctx.db.query(
           `SELECT 1 FROM keep_in_touch x JOIN keep_in_touch y ON y.user_id = x.other_id AND y.other_id = x.user_id
             WHERE x.user_id = $1 AND x.other_id = $2 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = $2) OR (b.blocker_id = $2 AND b.blocked_id = $1))`,
           [session.userId, id],
         );
-        if (!ok[0]) return fail(reply, 'invalid', 'Choose only Passport Friends: people you both keep in touch with.', { field: 'friendIds' });
+        if (!ok[0]) return fail(reply, 'invalid', 'Choose only YuhConnect connections: people you both chose to stay connected with.', { field: 'friendIds' });
       }
       await ctx.db.transaction(async (tx) => {
         await tx.query('DELETE FROM recovery_friends WHERE user_id = $1', [session.userId]);

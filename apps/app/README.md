@@ -407,7 +407,7 @@ Checked in `checks/l20.py` (notifications, notifications-empty, notifications-th
 
 ## Safety risk assessment (S1): reactions, tappable @mentions, Except… and share links (owner, 2026-12-09)
 
-- **What changed:** "How did this land?" shows the five quick picks, then More reactions opens 13 more in four groups (Feeling, Learning, Culture, For the creator), each in an equal row with its own icon. @usernames in comments and descriptions show in YuhShi indigo and open a small person sheet (names, Keep up, their YuhYarns, profile address); anyone gone or blocked either way stays plain words, and old handles open the right person. Except… is a full-width button under the audience choices on posting and on Go live ("Except 2 people" once chosen), picking from people you keep up with and Passport Friends. More › Copy link gives the video's yuhshi.com address.
+- **What changed:** "How did this land?" shows the five quick picks, then More reactions opens 13 more in four groups (Feeling, Learning, Culture, For the creator), each in an equal row with its own icon. @usernames in comments and descriptions show in YuhShi indigo and open a small person sheet (names, Keep up, their YuhYarns, profile address); anyone gone or blocked either way stays plain words, and old handles open the right person. Except… is a full-width button under the audience choices on posting and on Go live ("Except 2 people" once chosen), picking from people you keep up with and YuhConnect connections. More › Copy link gives the video's yuhshi.com address.
 - **Data:** reactions as before (creator-only totals from 5); Except… keeps the chosen people on the video only; links carry a random code, never anything personal.
 
 | Risk | Who could be hurt | What stops it |

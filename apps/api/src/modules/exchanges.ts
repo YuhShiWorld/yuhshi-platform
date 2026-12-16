@@ -542,7 +542,7 @@ export function exchangesModule(ctx: AppContext) {
       return reply.send({ ok: true, stamps: stamps.map((s) => ({ country: s.country, kind: s.kind, awardedAt: iso(s.awarded_at) })) });
     });
 
-    // Passport Friends: people with a Mutual Yes, for asking them directly.
+    // YuhConnect connections: people with a Mutual Yes, for asking them directly.
     app.get('/v1/friends', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
