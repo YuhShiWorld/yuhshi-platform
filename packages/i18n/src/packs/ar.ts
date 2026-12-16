@@ -2569,7 +2569,7 @@ export const ar: Pack = {
   "yuhcheck.game.guess-where": "خمّن المكان: صف مكانًا قريبًا منك، ويخمّن الآخر ما هو.",
   "yuhcheck.game.favourites": "المفضّلات السريعة: طعام وأغنية ومكان، خمس ثوانٍ لكل منها.",
   "yuhcheck.game.would-you": "ماذا تفضّل: تناوبا على طرح سؤال.",
-  "call.breakTitle": "أنت في استراحة قصيرة",
+  "call.breakTitle": "أنت في استراحة قصيرة.",
   "call.breakLine": "الكاميرا والميكروفون متوقفان.",
   "call.back": "عودة",
   "call.theyBreak": "{name} في استراحة قصيرة",

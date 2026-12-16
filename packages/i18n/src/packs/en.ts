@@ -2453,7 +2453,7 @@ export const en = {
   "yuhcheck.game.guess-where": "Guess where: describe a place near you; the other guesses what it is.",
   "yuhcheck.game.favourites": "Quick favourites: food, song and place, five seconds each.",
   "yuhcheck.game.would-you": "Would you rather: take turns asking one.",
-  "call.breakTitle": "You're on a short break",
+  "call.breakTitle": "You're on a short break.",
   "call.breakLine": "Your camera and microphone are off.",
   "call.back": "Back",
   "call.theyBreak": "{name} is taking a short break",

@@ -45,7 +45,9 @@ describe('rule "sound-first"', () => {
   it('the other person in a call is heard; only your own picture is muted', () => {
     const now = all.find(([f]) => f === 'screens/Now.tsx')![1];
     expect(now).toMatch(/testID="now-remote"/);
-    expect(now).toMatch(/<VideoTile stream=\{remote\}[^>]*muted=\{false\}/);
+    // The call starts with sound; only the person's own Sound button (MVP2 10.3, "Mute") can turn it off for them.
+    expect(now).toMatch(/<VideoTile stream=\{remote\}[^>]*muted=\{!soundOn\}/);
+    expect(now).toMatch(/const \[soundOn, setSoundOn\] = useState\(true\)/);
     expect(now).toMatch(/<VideoTile stream=\{local\} muted /);
   });
 });
