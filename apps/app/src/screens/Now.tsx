@@ -328,7 +328,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // The call is always on its picture (OnVideo below), so its own words use the dark viewing colours too.
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
-  const { edge } = useSpacing();
+  const { edge, compact } = useSpacing();
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [view, setView] = useState(call);
@@ -521,8 +521,26 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     if (r.ok || r.kind === 'offline') onDone('report');
   };
 
-  const phrases = phrasesFor(other?.languages ?? []);
   const corner = Math.round(Math.min(width, height) * 0.28);
+  // On small screens your picture shares the middle; it steps aside while something there needs the room.
+  const [checkShown, setCheckShown] = useState(false);
+  // Never while the camera needs attention: "Camera blocked" and Try again always stay in view.
+  const middleBusy = camera === 'on' && (!both || ringing || onBreak || Boolean(view.theyBreak) || videoOut || checkShown);
+  // Your picture, small, mirrored like a mirror.
+  const selfPicture = (
+    <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
+      {camera !== 'on' ? (
+        <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
+      ) : camOn && !onBreak && !videoOut ? (
+        <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" />
+      ) : (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={w.t('call.cameraOn')} testID="now-local-off">
+          <Icon name="camera-off" color={cinema.inkSoft} />
+        </View>
+      )}
+    </View>
+  );
+  const phrases = phrasesFor(other?.languages ?? []);
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
 
   return (
@@ -556,54 +574,51 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               />
             </PassThroughBar>
 
-            {!both ? (
-              <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: 420 }} testID="now-soft">
-                <Icon name="hide" color={cinema.ink} />
-                <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{view.youReady ? w.t('now.waitingForThem', { name }) : w.t('now.softStart')}</Text>
-                {!view.youReady ? <Button fullWidth icon="show" label={w.t('now.ready')} onPress={() => void ready()} testID="now-ready" /> : null}
-              </View>
-            ) : ringing ? (
-              <CallCard icon="video" title={w.t('go.calling', { name })} line={w.t('go.callingLine')} testID="go-ringing" />
-            ) : onBreak ? (
-              <CallCard icon="pause" title={w.t('call.breakTitle')} line={w.t('call.breakLine')} testID="call-break">
-                <PassThroughPill icon="play" label={w.t('call.back')} onPress={() => takeBreak(false)} testID="call-break-back" />
-              </CallCard>
-            ) : (
-              // The middle of the screen: notes about the call, then YuhCheck, never over the tools above or below.
-              <View style={{ gap: space.sm, alignItems: 'center' }} pointerEvents="box-none">
-                {view.theyBreak ? <PassThroughPill icon="pause" label={w.t('call.theyBreak', { name })} testID="call-they-break" /> : null}
-                {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
-                <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} />
-              </View>
-            )}
+            {/* The middle: what is happening (softened start, ringing, a break) and YuhCheck, in its own scrolling space,
+                so nothing in it can push Leave, Report, Block, Mic, Camera or Sound off the screen. With little room
+                (small phones, 200% text) your small picture moves up here, beside it. */}
+            <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', alignItems: 'stretch', gap: space.sm, marginVertical: space.sm }} pointerEvents="box-none">
+              <KeyboardScroll style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.sm }} showsVerticalScrollIndicator={false} testID="call-middle">
+                {!both ? (
+                  <View style={{ alignItems: 'center', gap: space.sm, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, padding: space.lg, alignSelf: 'center', maxWidth: 420 }} testID="now-soft">
+                    <Icon name="hide" color={cinema.ink} />
+                    <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{view.youReady ? w.t('now.waitingForThem', { name }) : w.t('now.softStart')}</Text>
+                    {!view.youReady ? <Button fullWidth icon="show" label={w.t('now.ready')} onPress={() => void ready()} testID="now-ready" /> : null}
+                  </View>
+                ) : ringing ? (
+                  <CallCard icon="video" title={w.t('go.calling', { name })} line={w.t('go.callingLine')} testID="go-ringing" />
+                ) : onBreak ? (
+                  <CallCard icon="pause" title={w.t('call.breakTitle')} line={w.t('call.breakLine')} testID="call-break">
+                    <PassThroughPill icon="play" label={w.t('call.back')} onPress={() => takeBreak(false)} testID="call-break-back" />
+                  </CallCard>
+                ) : (
+                  // The middle of the screen: notes about the call, then YuhCheck, never over the tools above or below.
+                  <View style={{ gap: space.sm, alignItems: 'center' }} pointerEvents="box-none">
+                    {view.theyBreak ? <PassThroughPill icon="pause" label={w.t('call.theyBreak', { name })} testID="call-they-break" /> : null}
+                    {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                    <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
+                  </View>
+                )}
+              </KeyboardScroll>
+              {compact && !middleBusy ? <View style={{ justifyContent: 'center' }}>{selfPicture}</View> : null}
+            </View>
 
-            <View style={{ gap: space.md }}>
-              {/* Your picture, small, mirrored like a mirror. */}
+            <View style={{ gap: compact ? space.sm : space.md }}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm }}>
                 {/* Your microphone, your camera and the call's sound: always one tap away, beside your picture. */}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, flexShrink: 1 }} testID="call-toggles">
-                  <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} testID="call-mic" />
-                  <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} testID="call-camera" />
-                  <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} testID="call-sound" />
+                  <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" />
+                  <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" />
+                  <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
                 </View>
-                <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
-                  {camera !== 'on' ? (
-                    <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
-                  ) : camOn && !onBreak && !videoOut ? (
-                    <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" />
-                  ) : (
-                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={w.t('call.cameraOn')} testID="now-local-off">
-                      <Icon name="camera-off" color={cinema.inkSoft} />
-                    </View>
-                  )}
-                </View>
+                {compact ? null : selfPicture}
               </View>
               {/* Bottom, as on the camera: glass tiles with the word under them, all the same plain glass; Next, the main one, has its word bold. */}
               <PassThroughTools testID="now-tools">
-                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} testID="now-report" />
-                <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} testID="now-block" />
-                <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} testID="now-phrases" />
-                {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} testID="now-next" />}
+                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} compactIcon testID="now-report" />
+                <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} compactIcon testID="now-block" />
+                <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
+                {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} compactIcon testID="now-next" />}
               </PassThroughTools>
             </View>
           </View>

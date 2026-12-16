@@ -111,9 +111,15 @@ export function PassThroughPill({ icon, leading, label, detail, accessibilityLab
  * the ＋ camera's mode row (owner, 2026-12-11: "since it is the main botton, make it bold like the YuhShi button under
  * +"; values in `parts.mainAction`). Every word keeps room for the larger line, so the glass squares stay level.
  */
-export function PassThroughTile({ icon, label, onPress, main = false, accessibilityLabel, testID }: { icon: IconName; label: string; onPress: () => void; main?: boolean; accessibilityLabel?: string; testID?: string }) {
+/**
+ * A glass tile with its word under it. With `compactIcon`, where there is little room (below the compact width: small
+ * phones, browser zoom, very large text) the tile shows its icon alone, like PassThroughPill's; the word is still read out.
+ */
+export function PassThroughTile({ icon, label, onPress, main = false, accessibilityLabel, compactIcon = false, testID }: { icon: IconName; label: string; onPress: () => void; main?: boolean; accessibilityLabel?: string; compactIcon?: boolean; testID?: string }) {
   const cinema = useCinema();
   const reduced = useReducedMotion();
+  const { compact } = useSpacing();
+  const iconOnly = compactIcon && compact;
   const word = main ? MAIN_WORD : 'meta.footnote';
   return (
     <Pressable
@@ -121,12 +127,13 @@ export function PassThroughTile({ icon, label, onPress, main = false, accessibil
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       testID={testID}
+      {...(Platform.OS === 'web' && iconOnly ? ({ title: accessibilityLabel ?? label } as object) : {})}
       style={({ pressed }) => ({ alignItems: 'center', gap: space.xxs, minWidth: touchTarget.min, maxWidth: '100%', opacity: pressed ? 0.8 : 1, ...pressStyle(pressed, reduced) })}
     >
       <View style={{ width: P.tile, height: P.tile, borderRadius: P.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }}>
         <Icon name={icon} color={cinema.ink} />
       </View>
-      <Text variant={word} color={cinema.ink} align="center" style={[{ fontWeight: main ? parts.mainAction.weight : '600', minHeight: MAIN_LINE }, parts.rail.textShadow]}>{label}</Text>
+      {iconOnly ? null : <Text variant={word} color={cinema.ink} align="center" style={[{ fontWeight: main ? parts.mainAction.weight : '600', minHeight: MAIN_LINE }, parts.rail.textShadow]}>{label}</Text>}
     </Pressable>
   );
 }

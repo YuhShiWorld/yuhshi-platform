@@ -33,7 +33,7 @@ export function useCallSeconds(since: number | null): number {
 
 type Card = { kind: 'topic' | 'game'; id: string };
 
-export function CallCheck({ kind, since, deferred, onChoice }: { kind: CallKind; since: number | null; deferred: boolean; onChoice: (choice: CheckChoice) => void }) {
+export function CallCheck({ kind, since, deferred, onChoice, onShown }: { kind: CallKind; since: number | null; deferred: boolean; onChoice: (choice: CheckChoice) => void; /** Whether the pill or a card is showing (small screens give it the full width). */ onShown?: (shown: boolean) => void }) {
   const { w } = useApp();
   const cinema = cinemaFor('dark');
   const seconds = useCallSeconds(since);
@@ -41,6 +41,10 @@ export function CallCheck({ kind, since, deferred, onChoice }: { kind: CallKind;
   const [card, setCard] = useState<Card | null>(null);
   const point = since === null ? null : dueCheckpoint({ kind, elapsedSeconds: seconds, handled, deferred: deferred || card !== null });
   const choices = useMemo(() => (point ? choicesFor(kind, point, BUILT) : []), [kind, point]);
+  const shown = point !== null || card !== null;
+  useEffect(() => {
+    onShown?.(shown);
+  }, [shown, onShown]);
 
   // Handled: this checkpoint and every one before it, so an older one never comes back.
   const close = () => point && setHandled((s) => new Set([...s, ...checkpointMinutes(kind, point.minute)]));

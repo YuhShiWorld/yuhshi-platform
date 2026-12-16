@@ -1967,7 +1967,7 @@ def run():
                         later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                         late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
                     problems += late
-                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-break', 'go-they-break', 'go-video-used'):
+                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'now-call', 'now-call-ready', 'create-live-now-call'):
                     # YuhCheck is never a safety tool (MVP2 6.6): nothing in the middle of a call covers Leave, Report,
                     # Block, Mic, Camera, Sound or Next, and they are all there.
                     problems += page.evaluate("""() => {
@@ -1975,8 +1975,20 @@ def run():
                       const mid = ['yuhcheck', 'yuhcheck-card', 'call-break', 'call-they-break', 'go-video-used'].map((id) => document.querySelector('[data-testid="' + id + '"]')).filter(Boolean);
                       const tools = ['now-end', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound', 'now-next'];
                       for (const id of tools.slice(0, 6)) if (!document.querySelector('[data-testid="' + id + '"]')) out.push('call: ' + id + ' missing');
+                      // One tap away means on the screen, never pushed past its edge by what is in the middle.
+                      for (const id of tools) {
+                        const t = document.querySelector('[data-testid="' + id + '"]');
+                        if (!t) continue;
+                        const b = t.getBoundingClientRect();
+                        if (b.bottom > window.innerHeight + 1 || b.top < -1 || b.right > window.innerWidth + 1 || b.left < -1) out.push('call: ' + id + ' off the screen');
+                      }
+                      // What can be seen of the middle: its own scrolling space clips anything taller.
+                      const space = document.querySelector('[data-testid="call-middle"]')?.getBoundingClientRect();
+                      const middle = document.querySelector('[data-testid="call-middle"]');
+                      if (middle && getComputedStyle(middle).overflowY === 'visible') out.push('call: the middle does not keep its content inside');
                       for (const m of mid) {
-                        const a = m.getBoundingClientRect();
+                        const r = m.getBoundingClientRect();
+                        const a = space ? { left: Math.max(r.left, space.left), right: Math.min(r.right, space.right), top: Math.max(r.top, space.top), bottom: Math.min(r.bottom, space.bottom) } : r;
                         for (const id of tools) {
                           const t = document.querySelector('[data-testid="' + id + '"]');
                           if (!t) continue;
