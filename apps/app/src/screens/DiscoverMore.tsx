@@ -14,6 +14,7 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions, placeOptions } from '../lists';
 import { requestCreate, requestWatch } from '../viewer-bus';
+import { takeMeetFilter } from '../world-bus';
 import type { Navigate } from './Shell';
 
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null; languages: string[]; interests: string[]; intro: string | null };
@@ -49,9 +50,11 @@ function useMeetSettings() {
 export function YuhMeet({ nav }: { nav: Navigate }) {
   const { w, session, snap, country: here } = useApp();
   const { settings } = useMeetSettings();
-  const [country, setCountry] = useState<string>(ANY);
-  const [language, setLanguage] = useState<string>(ANY);
-  const [interest, setInterest] = useState<string>(ANY);
+  // From a country page or YuhLingo, YuhMeet opens already filtered (MVP2).
+  const [start] = useState(takeMeetFilter);
+  const [country, setCountry] = useState<string>(start.country ?? ANY);
+  const [language, setLanguage] = useState<string>(start.language ?? ANY);
+  const [interest, setInterest] = useState<string>(start.interest ?? ANY);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [error, setError] = useState(false);
   const [asked, setAsked] = useState<Record<string, 'asked' | 'full'>>({});

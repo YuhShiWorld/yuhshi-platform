@@ -77,17 +77,17 @@ export function World({ nav }: { nav: Navigate }) {
         <Button fullWidth variant="connection" icon="video" label={w.t('now.open')} onPress={() => nav.open('world.now')} testID="open-now" />
       </View>
 
-      {/* Exchanges moved to Discover › YuhExchanges (MVP2, owner 2026-12-16); this short link stays while people learn the way. */}
-      <Section title={w.t('world.yourExchanges')} hint={w.t('world.yourExchangesHint')}>
-        <View testID="world-exchanges">
-          <Row
-            icon="exchange"
-            title={w.t('discover.section.exchanges')}
-            detail={list && list.some((x) => exchangeArea(x) === 'waiting') ? w.t('exchanges.area.waiting') : undefined}
-            onPress={() => nav.open('discover.exchanges')}
-            testID="open-exchanges"
-          />
+      {/* World's sections in the MVP2 order (5.1 to 5.8); YuhSpace and YuhEvents join when they are built. */}
+      <Section title={w.t('world.explore')}>
+        <Row icon="map" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
+        <Row icon="play" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
+        <Row icon="phrasebook" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
+        <Row icon="play" title={w.t('world.section.daily')} detail={w.t('world.dailyHint')} onPress={() => nav.open('world.daily')} testID="open-daily" />
+        {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
+        <View testID="world-missions">
+          <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
         </View>
+        <Row icon="passport" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
       </Section>
 
       <Pressable
@@ -133,20 +133,19 @@ export function World({ nav }: { nav: Navigate }) {
 
       <Text variant="meta.footnote" tone="secondary" style={{ paddingHorizontal: edge }} testID="world-passport-private">{w.t('world.passportPrivate')}</Text>
 
-      <Section title={w.t('world.countries')} hint={w.t('world.countriesHint')}>
-        <Row icon="map" title={w.t('world.countriesOpen')} onPress={() => nav.open('world.countries')} testID="open-countries" />
-      </Section>
-
-      {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
-      <Section title={w.t('world.missions')}>
-        <View testID="world-missions">
-          <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
+      {/* Exchanges moved to Discover › YuhExchanges (MVP2, owner 2026-12-16); this short link stays while people learn the way. */}
+      <Section title={w.t('world.yourExchanges')} hint={w.t('world.yourExchangesHint')}>
+        <View testID="world-exchanges">
+          <Row
+            icon="exchange"
+            title={w.t('discover.section.exchanges')}
+            detail={list && list.some((x) => exchangeArea(x) === 'waiting') ? w.t('exchanges.area.waiting') : undefined}
+            onPress={() => nav.open('discover.exchanges')}
+            testID="open-exchanges"
+          />
         </View>
       </Section>
 
-      <Section title={w.t('world.bridge')} hint={w.t('world.bridgeHint')}>
-        <Row icon="phrasebook" title={w.t('world.openBridge')} onPress={() => nav.open('world.phrasebook')} testID="open-phrasebook" />
-      </Section>
     </Page>
   );
 }

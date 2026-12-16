@@ -199,5 +199,11 @@ describe('YuhSpotlight', () => {
     const set = (await app.inject({ url: '/v1/videos/sets?format=glints&kind=topic&topics=What%20We%20Eat,Street%20Food', headers: auth(ama.sessionToken) })).json();
     expect(set.set.items.map((i: { id: string }) => i.id)).toEqual([vid]);
     expect((await app.inject({ url: '/v1/videos/sets?format=glints&kind=topic', headers: auth(ama.sessionToken) })).statusCode).toBe(422);
+    // YuhAtlas: a topic set narrowed to one place (MVP2).
+    await db.query("UPDATE video_posts SET country = 'GH' WHERE id = $1", [vid]);
+    const here = (await app.inject({ url: '/v1/videos/sets?format=glints&kind=topic&topics=What%20We%20Eat&country=GH', headers: auth(ama.sessionToken) })).json();
+    expect(here.set.items.map((i: { id: string }) => i.id)).toEqual([vid]);
+    const elsewhere = (await app.inject({ url: '/v1/videos/sets?format=glints&kind=topic&topics=What%20We%20Eat&country=NG', headers: auth(ama.sessionToken) })).json();
+    expect(elsewhere.set.items).toEqual([]);
   });
 });

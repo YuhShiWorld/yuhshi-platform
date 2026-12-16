@@ -537,6 +537,13 @@ STATES = [
     ('discover-mine-spotlight', '/discover/mine', True, 'mine-spotlight'),
     ('world-countries', '/world/countries', True, None),
     ('world-countries-end', '/world/countries', True, 'scroll-end'),
+    # World's sections (MVP2, owner 2026-12-16).
+    ('world-country', '/world/countries', True, 'country-page'),
+    ('world-country-territory', '/world/countries', True, 'territory-page'),
+    ('world-roots', '/world/roots', True, None),
+    ('world-lingo', '/world/lingo', True, None),
+    ('world-daily', '/world/daily', True, None),
+    ('world-discoveries', '/world/discoveries', True, None),
     ('keepups', '/keepups', True, None),
     ('keepups-new', '/keepups', True, 'home-new'),
     ('discover-comments', '/discover', True, 'video-comments'),
@@ -1142,6 +1149,12 @@ def run():
                     page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
                     page.wait_for_timeout(300)
                     page.get_by_test_id('languages').scroll_into_view_if_needed()
+                if setup in ('country-page', 'territory-page'):
+                    # A YuhAtlas page: a country, and a small territory (the same page for every place).
+                    page.get_by_test_id('countries-query').fill('Ghana' if setup == 'country-page' else 'Pitcairn')
+                    page.get_by_test_id('country-GH' if setup == 'country-page' else 'country-PN').click()
+                    page.get_by_test_id('country-name').wait_for()
+                    page.wait_for_timeout(300)
                 if setup == 'languages-add':
                     page.get_by_test_id('languages-add-menu').click()
                     page.get_by_test_id('languages-add-search').wait_for()
