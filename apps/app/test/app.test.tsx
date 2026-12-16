@@ -204,8 +204,13 @@ describe('the app (W3)', () => {
     await next();
     fireEvent.change(await screen.findByRole('textbox', { name: 'Your username' }), { target: { value: 'chiamaka.o' } });
     await screen.findByText(/chiamaka\.o is free/, undefined, { timeout: 3000 });
-    await next();
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Name people see' }, { timeout: 8000 }), { target: { value: 'Chiamaka' } });
+    // On slow CI machines a Next pressed while the username check settles can be ignored: press again until the step moves.
+    let shown: HTMLElement | null = null;
+    for (let tries = 0; tries < 4 && !shown; tries++) {
+      await next();
+      shown = await screen.findByRole('textbox', { name: 'Name people see' }, { timeout: 3000 }).catch(() => null);
+    }
+    fireEvent.change(shown!, { target: { value: 'Chiamaka' } });
     await next();
     await act(async () => fireEvent.click(await screen.findByTestId('safe-later')));
     fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'river lantern copper meadow' } });

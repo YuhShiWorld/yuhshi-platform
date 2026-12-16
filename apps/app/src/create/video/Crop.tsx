@@ -3,9 +3,10 @@ import { PanResponder, Platform, View, type GestureResponderEvent, type LayoutCh
 import type { WordKey } from '@yuhshi/i18n';
 import { create } from '@yuhshi/registers';
 import { cinemaDark, neutral, space } from '@yuhshi/tokens';
-import { Choice, Slider, Text, useInputKind } from '@yuhshi/ui';
+import { Button, Choice, Slider, Text, useInputKind } from '@yuhshi/ui';
 import { useApp } from '../../context';
-import { cropFor, cropZoom, dragFree, moveCrop, setCropSize, setCropZoom, zoomCrop, type Corner, type Crop, type CropShape, type Side } from './timeline';
+import { tick } from '../../haptics';
+import { cropFor, cropPixels, cropZoom, dragFree, moveCrop, setCropSize, setCropZoom, snapCrop, zoomCrop, type Corner, type Crop, type CropShape, type Side } from './timeline';
 
 /**
  * Crop in the video editor (owner, 2026-12-09): the whole picture with the kept part outlined. Drag any corner or side
@@ -34,7 +35,7 @@ export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H
   const shown = draft ?? crop;
   const latest = useRef({ crop, box, W, H, onCommit });
   latest.current = { crop, box, W, H, onCommit };
-  const gesture = useRef<{ mode: Mode; start: Crop; now: Crop }>({ mode: null, start: crop, now: crop });
+  const gesture = useRef<{ mode: Mode; start: Crop; now: Crop; snap: string; lastTap: number }>({ mode: null, start: crop, now: crop, snap: '', lastTap: 0 });
 
   const responder = useMemo(
     () =>
@@ -45,7 +46,7 @@ export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H
         onPanResponderGrant: (e) => {
           const { crop: c, box: b } = latest.current;
           const t = touchesOf(e);
-          gesture.current = { mode: null, start: c, now: c };
+          gesture.current = { ...gesture.current, mode: null, start: c, now: c, snap: '' };
           if (t.length >= 2) {
             gesture.current.mode = { kind: 'pinch', dist: spread(t) };
             return;
@@ -83,12 +84,28 @@ export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H
             return setDraft(next);
           }
           if (!s.mode || s.mode.kind === 'pinch') return;
-          const next = s.mode.kind === 'handle' ? dragFree(s.start, s.mode.handle, g.dx / b.w, g.dy / b.h) : moveCrop(s.start, g.dx / b.w, g.dy / b.h);
+          const moved = s.mode.kind === 'handle' ? dragFree(s.start, s.mode.handle, g.dx / b.w, g.dy / b.h) : moveCrop(s.start, g.dx / b.w, g.dy / b.h);
+          // Edges click onto the thirds and the middle, with one light tap as they catch (owner, 2026-12-15).
+          const { crop: next, snapped } = snapCrop(moved, s.mode.kind === 'handle' ? s.mode.handle : 'move');
+          if (snapped && snapped !== s.snap) tick();
+          s.snap = snapped;
           s.now = next;
           setDraft(next);
         },
-        onPanResponderRelease: () => {
+        onPanResponderRelease: (_e, g) => {
           const s = gesture.current;
+          // A double tap on the frame puts the whole picture back (owner, 2026-12-15).
+          if (Math.abs(g.dx) < 6 && Math.abs(g.dy) < 6 && s.mode?.kind !== 'pinch') {
+            const now = Date.now();
+            const again = now - s.lastTap < 320;
+            s.lastTap = again ? 0 : now;
+            if (again) {
+              s.mode = null;
+              setDraft(null);
+              if (latest.current.crop.w < 0.999 || latest.current.crop.h < 0.999) latest.current.onCommit(wholePicture());
+              return;
+            }
+          }
           if (s.now !== latest.current.crop) latest.current.onCommit(s.now);
           s.mode = null;
           setDraft(null);
@@ -175,7 +192,7 @@ export function CropOverlay({ crop, W, H, onCommit }: { crop: Crop; W: number; H
 }
 
 /** Under the picture: the shape, and for mouse, trackpad, keyboard and TV the sliders that match the gestures. */
-export function CropPanel({ crop, W, H, onChange }: { crop: Crop | null; W: number; H: number; onChange: (c: Crop | null) => void }) {
+export function CropPanel({ crop, W, H, onChange, flip, onTurn, onFlip }: { crop: Crop | null; W: number; H: number; onChange: (c: Crop | null) => void; flip: boolean; onTurn: (by: 90 | -90) => void; onFlip: () => void }) {
   const { w } = useApp();
   const buttons = useInputKind().buttons;
   const c = crop ?? wholePicture();
@@ -183,8 +200,15 @@ export function CropPanel({ crop, W, H, onChange }: { crop: Crop | null; W: numb
   const roomX = 1 - c.w;
   const roomY = 1 - c.h;
   const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const px = cropPixels(W, H, crop);
   return (
     <View style={{ gap: space.sm }}>
+      {/* Turn and flip, the same buttons as the photo editor's (owner, 2026-12-15). */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <Button size="sm" variant="secondary" label={w.t('editor.turnLeft')} onPress={() => onTurn(-90)} testID="video-turn-left" />
+        <Button size="sm" variant="secondary" label={w.t('editor.turnRight')} onPress={() => onTurn(90)} testID="video-turn-right" />
+        <Button size="sm" variant="secondary" selected={flip} label={w.t('editor.flip')} onPress={onFlip} testID="video-flip" />
+      </View>
       <Choice<CropShape>
         label={w.t('videoEditor.shape')}
         value={c.shape}
@@ -192,6 +216,10 @@ export function CropPanel({ crop, W, H, onChange }: { crop: Crop | null; W: numb
         options={SHAPES.map((s) => ({ value: s, label: w.t(`videoEditor.shape.${s.replace(':', 'x')}` as WordKey) }))}
         testID="video-crop-shape"
       />
+      {/* The size it saves at, never upscaled; a note when that is below HD. */}
+      <Text variant="meta.footnote" tone={px.belowHd ? 'primary' : 'secondary'} testID="video-crop-size">
+        {px.belowHd ? w.t('videoEditor.cropBelowHd', { w: px.width, h: px.height }) : w.t('videoEditor.cropSaves', { w: px.width, h: px.height })}
+      </Text>
       {buttons ? (
         <>
           <Slider label={w.t('editor.width')} value={c.w} min={C.minShare} max={1} step={0.05} format={pct} onChange={(v) => onChange(setCropSize(c, v, c.h))} testID="video-crop-width" />

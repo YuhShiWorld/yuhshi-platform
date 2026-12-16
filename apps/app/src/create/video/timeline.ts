@@ -54,6 +54,24 @@ export interface VideoEdit {
   added: AddedSound | null;
   /** What Enhance added to the light, when the person turned it on; null when off (never on by itself). */
   enhance: Partial<Light> | null;
+  /** The person's own turn, clockwise, on top of how the phone held it (owner, 2026-12-15); left out means 0. */
+  turn?: Turn;
+  /** Mirrored left to right; left out means not. */
+  flip?: boolean;
+}
+
+export type Turn = 0 | 90 | 180 | 270;
+
+/** The picture as the edit shows it: its upright size after the person's turn, and the whole turn to apply. */
+export function turnedView(info: { width: number; height: number; rotation: number }, e: Pick<VideoEdit, 'turn' | 'flip'> | null): { width: number; height: number; rotation: Turn; flip: boolean } {
+  const t = e?.turn ?? 0;
+  const across = t % 180 === 90;
+  return { width: across ? info.height : info.width, height: across ? info.width : info.height, rotation: (((info.rotation + t) % 360) as Turn), flip: e?.flip === true };
+}
+
+/** Turns the picture a quarter left or right; the crop starts again, since its sides have moved. */
+export function turnBy(e: VideoEdit, by: 90 | -90): VideoEdit {
+  return { ...e, turn: ((((e.turn ?? 0) + by) % 360 + 360) % 360) as Turn, crop: null };
 }
 
 let nextPart = 0;
@@ -134,7 +152,7 @@ export function outputTime(e: VideoEdit, index: number, t: number): number | nul
 /** Whether the edit changes anything, so an untouched video can be sent as chosen. */
 export function isUntouched(e: VideoEdit, seconds: number): boolean {
   const p = e.parts[0];
-  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && Object.values(e.light).every((v) => v === 0);
+  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && !e.turn && !e.flip && Object.values(e.light).every((v) => v === 0);
 }
 
 export interface VideoHistory {
@@ -158,20 +176,46 @@ export function redoVideo(h: VideoHistory): VideoHistory {
 /* Trim ---------------------------------------------------------------------------------------------------------- */
 
 /** Moves a part's start or end to `to` seconds of the original, on the trim step, within the rules of trimPart. */
-export function trimTo(e: VideoEdit, id: string, side: 'start' | 'end', to: number, seconds: number): VideoEdit {
+export function trimTo(e: VideoEdit, id: string, side: 'start' | 'end', to: number, seconds: number, step: number = V.trim.stepSeconds): VideoEdit {
   const p = e.parts.find((q) => q.id === id);
   if (!p) return e;
-  const step = V.trim.stepSeconds;
-  const at = Math.round(to / step) * step;
+  const at = Math.round((Math.round(to / step) * step) * 1000) / 1000;
   return trimPart(e, id, side, at - p[side], seconds);
 }
 
-/** A time to tenths of a second: 0:03.4, 1:02.0. */
-export function preciseClock(s: number): string {
-  const t = Math.max(0, Math.round(s * 10) / 10);
+/** A time to tenths of a second: 0:03.4, 1:02.0; with `digits` 2, to hundredths for frame-exact work (0:03.43). */
+export function preciseClock(s: number, digits: 1 | 2 = 1): string {
+  const k = digits === 2 ? 100 : 10;
+  const t = Math.max(0, Math.round(s * k) / k);
   const m = Math.floor(t / 60);
   const rest = t - m * 60;
-  return `${m}:${rest.toFixed(1).padStart(4, '0')}`;
+  return `${m}:${rest.toFixed(digits).padStart(digits + 3, '0')}`;
+}
+
+/** One frame of the saved video (it is always written at the output frame rate). */
+export const FRAME_SECONDS = 1 / V.output.fps;
+
+/**
+ * The stretch of the video the strip shows (owner, 2026-12-15: zoom the strip to trim exactly). At zoom 1 the whole
+ * video; zoomed in, a window around `centre`, kept inside the video.
+ */
+export function stripWindow(seconds: number, zoom: number, centre: number): { from: number; span: number } {
+  const z = Math.min(V.trim.zoomMax, Math.max(1, zoom));
+  const span = Math.max(0.01, seconds / z);
+  const from = Math.min(Math.max(0, centre - span / 2), Math.max(0, seconds - span));
+  return { from, span };
+}
+
+/** The step a dragged handle moves in: tenths of a second, or single frames once zoomed in far enough. */
+export function trimStep(zoom: number): number {
+  return zoom >= V.trim.frameStepsFromZoom ? FRAME_SECONDS : V.trim.stepSeconds;
+}
+
+/** A dragged handle clicks onto the nearest target (the playing line, another part's edge) within `within` seconds. */
+export function snapTime(t: number, targets: readonly number[], within: number): { t: number; caught: number | null } {
+  let best: number | null = null;
+  for (const g of targets) if (Math.abs(g - t) <= within && (best === null || Math.abs(g - t) < Math.abs(best - t))) best = g;
+  return best === null ? { t, caught: null } : { t: best, caught: best };
 }
 
 /* Crop ---------------------------------------------------------------------------------------------------------- */
@@ -275,6 +319,74 @@ export function dragFree(c: Crop, handle: Corner | Side, dx: number, dy: number)
   }
   if (moveBottom) h = clamp(h + dy, min, 1 - y);
   return inside({ shape: 'free', x: r4(x), y: r4(y), w: r4(w), h: r4(h) });
+}
+
+/**
+ * Snapping (owner, 2026-12-15): an edge being dragged clicks onto the thirds or the middle when it comes within a small
+ * share of the picture, and a frame being moved centres itself the same way. `snapped` names what it caught (empty when
+ * nothing), so the phone can give one light tap as it catches.
+ */
+export function snapCrop(c: Crop, by: Corner | Side | 'move'): { crop: Crop; snapped: string } {
+  const near = V.crop.snapShare;
+  const lines = V.crop.snapTo as readonly number[];
+  const catchAt = (v: number) => lines.find((l) => Math.abs(l - v) <= near);
+  let { x, y, w, h } = c;
+  const caught: string[] = [];
+  if (by === 'move') {
+    if (Math.abs(x + w / 2 - 0.5) <= near) {
+      x = r4(0.5 - w / 2);
+      caught.push('cx');
+    }
+    if (Math.abs(y + h / 2 - 0.5) <= near) {
+      y = r4(0.5 - h / 2);
+      caught.push('cy');
+    }
+    return { crop: { ...c, x, y }, snapped: caught.join(',') };
+  }
+  const left = by === 'tl' || by === 'bl' || by === 'left';
+  const right = by === 'tr' || by === 'br' || by === 'right';
+  const top = by === 'tl' || by === 'tr' || by === 'top';
+  const bottom = by === 'bl' || by === 'br' || by === 'bottom';
+  const min = V.crop.minShare;
+  if (left) {
+    const l = catchAt(x);
+    if (l !== undefined && x + w - l >= min) {
+      w = r4(x + w - l);
+      x = l;
+      caught.push(`l${l}`);
+    }
+  }
+  if (right) {
+    const l = catchAt(x + w);
+    if (l !== undefined && l - x >= min) {
+      w = r4(l - x);
+      caught.push(`r${l}`);
+    }
+  }
+  if (top) {
+    const l = catchAt(y);
+    if (l !== undefined && y + h - l >= min) {
+      h = r4(y + h - l);
+      y = l;
+      caught.push(`t${l}`);
+    }
+  }
+  if (bottom) {
+    const l = catchAt(y + h);
+    if (l !== undefined && l - y >= min) {
+      h = r4(l - y);
+      caught.push(`b${l}`);
+    }
+  }
+  return { crop: { ...c, x, y, w, h }, snapped: caught.join(',') };
+}
+
+/** The saved picture's size for a crop, and whether it falls below HD on its short side (never upscaled). */
+export function cropPixels(W: number, H: number, c: Crop | null): { width: number; height: number; belowHd: boolean } {
+  const s = croppedSize(W, H, c);
+  const width = Math.round(s.width);
+  const height = Math.round(s.height);
+  return { width, height, belowHd: Math.min(width, height) < V.crop.hdShortSidePx };
 }
 
 /** Width and height as shares of the picture, keeping the centre where there is room (keyboard and TV, rule 19). */
