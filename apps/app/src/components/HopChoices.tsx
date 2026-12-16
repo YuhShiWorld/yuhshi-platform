@@ -34,6 +34,8 @@ export type HopCallView = {
   theyBreak?: boolean;
   /** YuhGo on Free: video seconds left today (sound never runs out); null when unlimited. */
   videoSecondsLeft?: number | null;
+  /** Wrap Up in 5 Minutes (YuhCheck): when the countdown ends; nothing ends with it. */
+  wrapUntil?: string | null;
 };
 export type HopStatus = {
   open: boolean;

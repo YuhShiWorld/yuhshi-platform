@@ -1100,6 +1100,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX now_calls_kind ON now_calls (kind, started_at);
     `,
   },
+  {
+    id: '044_call_wrap_up',
+    sql: `
+      -- Wrap Up in 5 Minutes (YuhCheck, owner 2026-12-16): when someone chose it, so both sides see the same quiet
+      -- countdown. Nothing ends by itself.
+      ALTER TABLE now_calls ADD COLUMN wrap_at timestamptz;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

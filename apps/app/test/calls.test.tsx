@@ -69,6 +69,16 @@ describe('YuhCheck', () => {
     expect(screen.queryByTestId('yuhcheck')).toBeNull();
   });
 
+  it('at 60 minutes offers Wrap Up in 5 Minutes first (owner, 2026-12-16)', async () => {
+    const onChoice = vi.fn();
+    await withApp(<CallCheck kind="go" since={ago(60 * 60 + 5)} deferred={false} onChoice={onChoice} />);
+    expect((await screen.findByTestId('yuhcheck-stage')).textContent).toBe('Marathon · 60 min');
+    fireEvent.click(screen.getByTestId('yuhcheck-no'));
+    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Wrap Up in 5 Minutes', 'End']);
+    fireEvent.click(screen.getByTestId('yuhcheck-wrap-up'));
+    expect(onChoice).toHaveBeenCalledWith('wrap-up');
+  });
+
   it('never stacks and waits while something important is happening', async () => {
     await withApp(<CallCheck kind="go" since={ago(7 * 60 + 20)} deferred={true} onChoice={() => undefined} />);
     expect(screen.queryByTestId('yuhcheck')).toBeNull();
@@ -140,6 +150,17 @@ describe('YuhGo', () => {
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
     expect((await screen.findByTestId('create-people-note')).textContent).toBe('Something went wrong. Try again.');
     expect(screen.queryByTestId('now-call')).toBeNull();
+  });
+
+  it('shows the wrap-up countdown to both people, and the call goes on', async () => {
+    const api = await openGo((a) => {
+      a.goPeople = [kofi];
+    });
+    fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    await screen.findByTestId('go-ringing');
+    api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, wrapUntil: new Date(Date.now() + 5 * 60_000 - 1000).toISOString(), ended: null, makesOffer: true };
+    expect((await screen.findByTestId('call-wrap', {}, { timeout: 4000 })).textContent).toBe('Wrapping up · 5 min left');
+    expect(screen.getByTestId('now-call')).toBeTruthy();
   });
 
   it('tells the caller when the other person declines', async () => {

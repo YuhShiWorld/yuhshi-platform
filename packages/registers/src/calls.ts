@@ -9,6 +9,7 @@ export type CheckStage = (typeof callsRegister.yuhcheck.stages)[number];
 /** Every choice a "No" can offer, across the tables, plus Keep going (YuhGo's Next). */
 export type CheckChoice =
   | 'next'
+  | 'wrap-up'
   | 'keep-going'
   | 'change-topic'
   | 'take-break'
