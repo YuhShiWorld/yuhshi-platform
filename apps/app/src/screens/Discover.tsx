@@ -267,6 +267,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
       side={side}
       onSide={chooseSide}
       onMarket={() => nav.open('discover.market')}
+      onSection={(id) => nav.open(id)}
       onSearch={nav.search}
       onBell={() => nav.open('notifications')}
       people={strip}
@@ -331,7 +332,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
  * (over a playing video on short screens or with very large text): one row, the switch beside the title and no strip,
  * so the video keeps its room; the strip is back when the set ends, and the same people are in Keep Ups.
  */
-function DiscoverTop({ side, onSide, onMarket, onSearch, onBell, people, onYourYarn, onPerson, compact = false, playing = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSearch: () => void; onBell?: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; playing?: boolean; me?: string | null }) {
+function DiscoverTop({ side, onSide, onMarket, onSection, onSearch, onBell, people, onYourYarn, onPerson, compact = false, playing = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSection?: (id: string) => void; onSearch: () => void; onBell?: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; playing?: boolean; me?: string | null }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
@@ -379,7 +380,27 @@ function DiscoverTop({ side, onSide, onMarket, onSearch, onBell, people, onYourY
         </View>
       </View>
       {/* While a set plays only the title row stays (approved YuhGlint layout); the switch and strip are back when it ends. */}
-      {compact || playing ? null : <View style={{ paddingHorizontal: edge, flexDirection: 'row' }}>{switcher}</View>}
+      {/* Discover's sections (MVP2, owner 2026-12-16) sit beside the switch on the same row, so the video keeps its room. */}
+      {compact || playing ? null : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: edge, gap: space.sm, alignItems: 'center' }} {...({ dataSet: { part: 'scroll-row' } } as object)} testID="discover-sections">
+          {switcher}
+          {onSection ? (
+            <View accessibilityRole="list" accessibilityLabel={w.t('discover.sections')} style={{ flexDirection: 'row', gap: space.xs }}>
+              {DISCOVER_SECTIONS.map((sec) => (
+                <Pressable
+                  key={sec}
+                  accessibilityRole="button"
+                  onPress={() => onSection(`discover.${sec}`)}
+                  testID={`section-${sec}`}
+                  style={({ pressed }) => ({ minHeight: touchTarget.min, paddingHorizontal: space.md, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: cinema.glass, borderWidth: 1, borderColor: cinema.glassBorder, opacity: pressed ? 0.8 : 1 })}
+                >
+                  <Text variant="label.control" color={cinema.ink}>{w.t(`discover.section.${sec}`)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </ScrollView>
+      )}
       {compact || playing ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={w.t('discover.yarns')} contentContainerStyle={{ paddingHorizontal: edge, gap: space.md, alignItems: 'flex-start' }} testID="yarns-strip">
         <StoryBubble face={face} named={named} name={w.t('discover.yourYarn')} initialsOf={me ?? undefined} label={w.t('discover.yourYarnLong')} add onPress={onYourYarn} testID="yarn-you" />
         {(people ?? []).map((p) => {
@@ -393,6 +414,9 @@ function DiscoverTop({ side, onSide, onMarket, onSearch, onBell, people, onYourY
     </View>
   );
 }
+
+/** Discover's sections, in the MVP2 order; more join as they are built. */
+const DISCOVER_SECTIONS = ['exchanges', 'invites', 'connect'] as const;
 
 /** The ring around a YuhYarns bubble: its gap and line, each side. */
 const RING = space.xxs + 2;

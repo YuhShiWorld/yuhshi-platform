@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 4128,
+ "words": 4144,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 2230
+   "failures": 2246
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 2230
+   "failures": 2246
   },
   {
    "id": 8,
@@ -953,6 +953,38 @@
   "7 yuhshi.keepMine: no record of two passes for this text",
   "6 yuhshi.keepMutual: no back-translation record for this text",
   "7 yuhshi.keepMutual: no record of two passes for this text",
+  "6 exchanges.intro: no back-translation record for this text",
+  "7 exchanges.intro: no record of two passes for this text",
+  "6 exchanges.start: no back-translation record for this text",
+  "7 exchanges.start: no record of two passes for this text",
+  "6 exchanges.area.waiting: no back-translation record for this text",
+  "7 exchanges.area.waiting: no record of two passes for this text",
+  "6 exchanges.area.active: no back-translation record for this text",
+  "7 exchanges.area.active: no record of two passes for this text",
+  "6 exchanges.area.pending: no back-translation record for this text",
+  "7 exchanges.area.pending: no record of two passes for this text",
+  "6 exchanges.area.completed: no back-translation record for this text",
+  "7 exchanges.area.completed: no record of two passes for this text",
+  "6 exchanges.area.history: no back-translation record for this text",
+  "7 exchanges.area.history: no record of two passes for this text",
+  "6 invites.none: no back-translation record for this text",
+  "7 invites.none: no record of two passes for this text",
+  "6 connect.intro: no back-translation record for this text",
+  "7 connect.intro: no record of two passes for this text",
+  "6 connect.none: no back-translation record for this text",
+  "7 connect.none: no record of two passes for this text",
+  "6 discover.sections: no back-translation record for this text",
+  "7 discover.sections: no record of two passes for this text",
+  "6 discover.section.exchanges: no back-translation record for this text",
+  "7 discover.section.exchanges: no record of two passes for this text",
+  "6 discover.section.invites: no back-translation record for this text",
+  "7 discover.section.invites: no record of two passes for this text",
+  "6 discover.section.connect: no back-translation record for this text",
+  "7 discover.section.connect: no record of two passes for this text",
+  "6 world.yourExchanges: no back-translation record for this text",
+  "7 world.yourExchanges: no record of two passes for this text",
+  "6 world.yourExchangesHint: no back-translation record for this text",
+  "7 world.yourExchangesHint: no record of two passes for this text",
   "6 yuhshi.keepStop: no back-translation record for this text",
   "7 yuhshi.keepStop: no record of two passes for this text",
   "6 yuhshi.countryNeeded: no back-translation record for this text",

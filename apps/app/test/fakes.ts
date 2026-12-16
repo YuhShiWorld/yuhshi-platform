@@ -106,6 +106,7 @@ export interface FakeApi {
   /** World's and Keep Ups' data: passport stamps, YuhShis, the people kept up with and how many keep up with you. */
   stamps: Array<{ country: string; kind: string; awardedAt: string }>;
   exchanges: unknown[];
+  friends: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>;
   keeping: Array<{ userId: string; displayName: string | null; username: string | null }>;
   withYou: number | null;
   /** YuhHop: open in the person's country (preview builds report it open). */
@@ -134,6 +135,7 @@ export function fakeApi(): FakeApi {
     twoStepOn: false,
     stamps: [],
     exchanges: [],
+    friends: [],
     keeping: [],
     withYou: null,
     nowOpen: true,
@@ -247,6 +249,7 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
       if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
+      if (p === '/v1/friends' && method === 'GET') return json(200, { ok: true, friends: api.friends });
       if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping, withYou: api.withYou });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (/^\/v1\/videos\/[^/]+\/taking-part$/.test(p)) return json(200, { ok: true, taking: api.takingPart.includes(String(u.searchParams.get('username') ?? '').replace(/^@/, '').toLowerCase()) });
