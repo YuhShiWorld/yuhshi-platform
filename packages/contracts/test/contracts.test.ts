@@ -151,11 +151,11 @@ describe('giving (L25)', () => {
     expect(isGiftPlace('yuhhop')).toBe(false);
   });
 
-  it('YuhMarket creators keep at least 85%, more where today\'s rule already gives them more', async () => {
+  it('YuhMarket creators keep 90% on every plan and every kind of sale (owner, 2026-12-17: "90% for all")', async () => {
     const { creatorShares } = await import('../src/money');
-    const all = [...Object.values(creatorShares.digitalMarket), creatorShares.learnThroughYuhshi, creatorShares.learnOwnLink, creatorShares.studioLicence];
-    for (const share of all) expect(share).toBeGreaterThanOrEqual(creatorShares.floor);
-    expect(creatorShares.floor).toBe(0.85);
+    expect(creatorShares.market).toBe(0.9);
+    for (const share of [creatorShares.digitalMarket, creatorShares.learnThroughYuhshi, creatorShares.studioLicence]) expect(share).toBe(creatorShares.market);
+    expect(creatorShares.learnOwnLink).toBe(0.95);
   });
 });
 
