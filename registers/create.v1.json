@@ -298,13 +298,18 @@
     "enhance"
    ],
    "trim": {
-    "rule": "Drag the start and end handles straight on the strip; a playing line runs along it with the exact time, to tenths of a second, shown above it, and jumps to a handle while it is dragged so the frame there shows. Tap or drag the strip to move the playing line. No Start here or End here buttons and no part label (owner, 2026-12-09). Keys: arrows move a handle by one step, Page Up and Page Down by a second.",
+    "rule": "Drag the start and end handles straight on the strip; a playing line runs along it with the exact time, to tenths of a second, shown above it, and jumps to a handle while it is dragged so the frame there shows. Tap or drag the strip to move the playing line. No Start here or End here buttons and no part label (owner, 2026-12-09). Keys: arrows move a handle by one step, Page Up and Page Down by a second, Alt with an arrow by one frame. Pinch the strip (or Ctrl and scroll; Zoom in and Zoom out without touch) to zoom it up to 8 times around the playing line; from 3 times a dragged handle moves in single frames and the time shows hundredths. One frame back and One frame forward move the playing line by one frame of the saved video. A dragged handle clicks onto the playing line and the edges of the other parts with one light tap. The sound shows as a wave along the bottom of the strip (owner, 2026-12-15: \"Do what is best for better UX\").",
     "stepSeconds": 0.1,
     "bigStepSeconds": 1,
-    "handleHitPx": 44
+    "handleHitPx": 44,
+    "zoomMax": 8,
+    "zoomStep": 2,
+    "frameStepsFromZoom": 3,
+    "snapPx": 10,
+    "waveBars": 96
    },
    "crop": {
-    "rule": "Drag any corner or side to crop, free hand to any shape (owner, 2026-12-15: \"it should be hand free\"); the shapes are only where the frame starts, and a drag makes it Free. Drag inside to move, pinch to zoom (owner, 2026-12-09). Without touch (mouse, trackpad, keyboard, TV) Width, Height, Zoom, Across and Down sliders do the same (rule 19). The whole picture shows while cropping, with the kept part outlined and thirds lines while dragging; the editor shows the cropped video everywhere else.",
+    "rule": "Drag any corner or side to crop, free hand to any shape (owner, 2026-12-15: \"it should be hand free\"); the shapes are only where the frame starts, and a drag makes it Free. Drag inside to move, pinch to zoom (owner, 2026-12-09). Edges click onto the thirds and the middle and a moved frame onto the centre, with one light tap; a double tap on the frame brings the whole picture back; Turn left, Turn right and Flip turn and mirror the video; the panel shows the size it saves at and says when that is below HD (owner, 2026-12-15: \"Do what is best for better UX\"). Without touch (mouse, trackpad, keyboard, TV) Width, Height, Zoom, Across and Down sliders do the same (rule 19). The whole picture shows while cropping, with the kept part outlined and thirds lines while dragging; the editor shows the cropped video everywhere else.",
     "shapes": [
      "free",
      "9:16",
@@ -314,6 +319,9 @@
     ],
     "minShare": 0.2,
     "cornerHitPx": 44,
+    "snapShare": 0.015,
+    "snapTo": [0.3333, 0.5, 0.6667],
+    "hdShortSidePx": 720,
     "wheelZoomStep": 0.1
    },
    "volume": {

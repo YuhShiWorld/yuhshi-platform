@@ -16,3 +16,15 @@ export function buzz(ms = 12): void {
     // No vibration on this device: nothing to do.
   }
 }
+
+/**
+ * The lightest tap, for a control that catches something: a crop edge clicking onto a third or the middle, a trim handle
+ * onto the playing line (owner, 2026-12-15). At most one every 60 ms, so a drag along a line doesn't buzz.
+ */
+let lastTick = 0;
+export function tick(): void {
+  const now = Date.now();
+  if (now - lastTick < 60) return;
+  lastTick = now;
+  buzz(6);
+}

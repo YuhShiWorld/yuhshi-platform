@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 4120,
+ "words": 4128,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 2222
+   "failures": 2230
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 2222
+   "failures": 2230
   },
   {
    "id": 8,
@@ -1151,6 +1151,18 @@
   "7 videoEditor.back: no record of two passes for this text",
   "6 videoEditor.forward: no back-translation record for this text",
   "7 videoEditor.forward: no record of two passes for this text",
+  "6 videoEditor.frameBack: no back-translation record for this text",
+  "7 videoEditor.frameBack: no record of two passes for this text",
+  "6 videoEditor.frameBackShort: no back-translation record for this text",
+  "7 videoEditor.frameBackShort: no record of two passes for this text",
+  "6 videoEditor.frameForward: no back-translation record for this text",
+  "7 videoEditor.frameForward: no record of two passes for this text",
+  "6 videoEditor.frameForwardShort: no back-translation record for this text",
+  "7 videoEditor.frameForwardShort: no record of two passes for this text",
+  "6 videoEditor.zoomIn: no back-translation record for this text",
+  "7 videoEditor.zoomIn: no record of two passes for this text",
+  "6 videoEditor.zoomOut: no back-translation record for this text",
+  "7 videoEditor.zoomOut: no record of two passes for this text",
   "6 videoEditor.backShort: no back-translation record for this text",
   "7 videoEditor.backShort: no record of two passes for this text",
   "6 videoEditor.forwardShort: no back-translation record for this text",
@@ -4580,6 +4592,10 @@
   "7 videoEditor.cropFrame: no record of two passes for this text",
   "6 videoEditor.cropHint: no back-translation record for this text",
   "7 videoEditor.cropHint: no record of two passes for this text",
+  "6 videoEditor.cropSaves: no back-translation record for this text",
+  "7 videoEditor.cropSaves: no record of two passes for this text",
+  "6 videoEditor.cropBelowHd: no back-translation record for this text",
+  "7 videoEditor.cropBelowHd: no record of two passes for this text",
   "6 videoEditor.shape: no back-translation record for this text",
   "7 videoEditor.shape: no record of two passes for this text",
   "6 videoEditor.shape.free: no back-translation record for this text",
