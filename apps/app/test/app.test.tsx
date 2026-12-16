@@ -580,6 +580,9 @@ describe('the app (W3)', () => {
     // A slow CI machine can take a few seconds to save and confirm.
     expect(await screen.findByText('Your username is @taken_ng.', undefined, { timeout: 8000 })).toBeTruthy();
     expect(api.user.username).toBe('taken_ng');
+    // The confirmation stays after the account refreshes with the new name (it was cleared before: CI caught it).
+    await waitFor(() => expect(screen.getByTestId('handle-status').textContent).toContain('your username'));
+    expect(screen.getByText('Your username is @taken_ng.')).toBeTruthy();
   });
 
   it('clears my settings only, never waiting work or drafts, and links to what is kept', async () => {

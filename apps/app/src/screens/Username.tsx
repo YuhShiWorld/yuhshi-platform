@@ -25,8 +25,9 @@ export function Username({ nav }: { nav: Navigate }) {
   const asked = useRef(0);
   const offline = snap.connection === 'offline';
 
+  // A new word in the box clears the last message; saving (which changes `current`) keeps "Your username is …" on screen.
+  useEffect(() => setNotice(null), [value]);
   useEffect(() => {
-    setNotice(null);
     if (!value) return setStatus({ state: 'idle' });
     if (value === current) return setStatus({ state: 'free', message: w.t('username.current') });
     const local = checkUsername(value);
