@@ -316,6 +316,8 @@ class FakeApi:
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/exchanges/') and '/photos/' in path:
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, '..', '..', '..', 'packages', 'scan', 'test', 'fixtures', 'cover-with-number.jpg'), 'rb').read())
+        if path == '/v1/friends' and self.picture == 'home-new':
+            return body(200, {'ok': True, 'friends': []})
         if path == '/v1/friends':
             return body(200, {'ok': True, 'friends': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}]})
         if path == '/v1/passport':
@@ -503,6 +505,12 @@ STATES = [
     # Scrolled past the greeting: the top bar's title shows again (decision 11).
     ('world-scrolled', '/world', True, 'scroll-end'),
     ('world-passport', '/world/passport', True, None),
+    # Discover's sections (MVP2, owner 2026-12-16).
+    ('discover-exchanges', '/discover/exchanges', True, None),
+    ('discover-exchanges-empty', '/discover/exchanges', True, 'home-new'),
+    ('discover-invites', '/discover/invites', True, None),
+    ('discover-invites-empty', '/discover/invites', True, 'home-new'),
+    ('discover-connect', '/discover/connect', True, None),
     ('world-countries', '/world/countries', True, None),
     ('world-countries-end', '/world/countries', True, 'scroll-end'),
     ('keepups', '/keepups', True, None),
