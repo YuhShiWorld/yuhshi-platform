@@ -258,7 +258,18 @@
     "where": "hidden players that only read a video's length, frames or encode it",
     "why": "nobody watches or hears them"
    }
-  ]
+  ],
+  "rail": {
+   "order": [
+    "react",
+    "comments",
+    "share",
+    "save",
+    "gift",
+    "more"
+   ],
+   "rule": "The video rail, top to bottom, on every player: YuhLike, YuhComments, YuhShare, YuhSave, Gift (only on another person's video), More (owner, 2026-12-17: gift moved to where Save was, Share and Save moved up)."
+  }
  },
  "quality": {
   "settings": [
