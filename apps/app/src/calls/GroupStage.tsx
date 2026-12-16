@@ -124,6 +124,8 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [giftTo, setGiftTo] = useState<string>('room');
   const [giftPicked, setGiftPicked] = useState<Gift | null>(null);
   const [giftCue, setGiftCue] = useState<PromptCue | null>(null);
+  // Who was speaking when Send YuhGift opened: the split said in the sheet and the one sent are the same person.
+  const [giftSpeaker, setGiftSpeaker] = useState<string | null>(null);
   const giftsSeen = useRef<Set<string>>(new Set());
   const [area, setArea] = useState({ w: 0, h: 0 });
   const frames = useRef<Record<string, string[]>>({});
@@ -320,6 +322,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   };
   const openGift = (to: string) => {
     setGiftTo(to);
+    setGiftSpeaker(speakerNow?.userId ?? null);
     setGiftPicked(null);
     setSheet('gift');
   };
@@ -435,18 +438,19 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const targetPerson = view.people.find((p) => p.userId === target);
   // Who a gift reaches, said before sending (the split preview): never what anyone receives.
   const hostOther = host && !host.isYou && host.state === 'in' ? host : null;
+  const speakerHeld = others.find((p) => p.userId === giftSpeaker && !p.isHost) ?? null;
   const giftOptions = [{ value: 'room', label: w.t('group.giftRoom') }, ...others.map((p) => ({ value: p.userId, label: nameOf(p) }))];
   const namedTo = giftTo === 'room' ? null : others.find((p) => p.userId === giftTo) ?? null;
   const giftSplit = namedTo
     ? w.t('group.giftNamed', { name: nameOf(namedTo) })
-    : hostOther && speakerNow
-      ? w.t('group.giftSplit', { host: nameOf(hostOther), speaker: nameOf(speakerNow) })
+    : hostOther && speakerHeld
+      ? w.t('group.giftSplit', { host: nameOf(hostOther), speaker: nameOf(speakerHeld) })
       : hostOther
         ? w.t('group.giftHostOnly', { host: nameOf(hostOther) })
-        : speakerNow
-          ? w.t('group.giftSpeakerOnly', { speaker: nameOf(speakerNow) })
+        : speakerHeld
+          ? w.t('group.giftSpeakerOnly', { speaker: nameOf(speakerHeld) })
           : w.t('group.giftNobody');
-  const giftTarget = namedTo ? nameOf(namedTo) : hostOther && speakerNow ? w.t('group.giftAnd', { a: nameOf(hostOther), b: nameOf(speakerNow) }) : hostOther ? nameOf(hostOther) : speakerNow ? nameOf(speakerNow) : null;
+  const giftTarget = namedTo ? nameOf(namedTo) : hostOther && speakerHeld ? w.t('group.giftAnd', { a: nameOf(hostOther), b: nameOf(speakerHeld) }) : hostOther ? nameOf(hostOther) : speakerHeld ? nameOf(speakerHeld) : null;
 
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leaveRoom()} statusBarTranslucent>
@@ -519,7 +523,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           footer={
             <GiftSendBar
               picked={giftPicked}
-              target={giftTarget ? { place: 'group-call', placeId: view.id, to: namedTo ? giftTo : 'room', speakerId: speakerNow?.userId ?? null, name: giftTarget } : null}
+              target={giftTarget ? { place: 'group-call', placeId: view.id, to: namedTo ? giftTo : 'room', speakerId: speakerHeld?.userId ?? null, name: giftTarget } : null}
             />
           }
           testID="group-gift-sheet"
