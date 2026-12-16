@@ -160,6 +160,17 @@ describe('asking someone from YuhMeet', () => {
   });
 });
 
+describe('reporting from YuhMeet', () => {
+  it('reports someone shown there, and only while they are shown', async () => {
+    const ama = await shown('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await shown('kofi@example.com', 'kofi.b', 'NG');
+    const report = () => op(ama.sessionToken, 'report.filed', newId('report'), { subjectKind: 'person', username: 'kofi.b', reason: 'harassment', from: { kind: 'meet', id: kofi.userId } });
+    expect((await report()).state).toBe('delivered');
+    await app.inject({ method: 'PUT', url: '/v1/me/meet', headers: auth(kofi.sessionToken), payload: { visible: false } });
+    expect((await report()).state).not.toBe('delivered');
+  });
+});
+
 describe('YuhSpotlight', () => {
   it('shows a chosen video only after its creator says yes, until they take it out', async () => {
     const kofi = await member('kofi@example.com', 'kofi.b');
@@ -171,8 +182,12 @@ describe('YuhSpotlight', () => {
       [vid, kofi.userId, clock.toISOString()],
     );
     const staff = await editor('staff@example.com');
-    const chose = await app.inject({ method: 'POST', url: '/v1/staff/spotlight', headers: auth(staff.sessionToken), payload: { videoId: vid, reason: 'A warm family meal, clearly explained' } });
+    const chose = await app.inject({ method: 'POST', url: '/internal/v1/spotlight', headers: auth(staff.sessionToken), payload: { videoId: vid, reason: 'A warm family meal, clearly explained' } });
     expect(chose.statusCode).toBe(200);
+    const listed = (await app.inject({ url: '/internal/v1/spotlight', headers: auth(staff.sessionToken) })).json();
+    expect(listed.items[0]).toMatchObject({ videoId: vid, reason: 'A warm family meal, clearly explained', creator: 'kofi.b', state: 'asked' });
+    // Members can't see the private side at all.
+    expect((await app.inject({ url: '/internal/v1/spotlight', headers: auth(ama.sessionToken) })).statusCode).toBe(404);
     const available = async () => (await app.inject({ url: '/v1/spotlight', headers: auth(ama.sessionToken) })).json().available;
     expect(await available()).toBe(false);
     const notes = await db.query<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = $1', [kofi.userId]);

@@ -56,7 +56,7 @@ export function ReportForm({ nav, about, onDone, onCancel, testID = 'report' }: 
   const chosen = reason ? reportReason(reason) : undefined;
   // The person filled in: the creator, or the one other person in a YuhShi.
   const named = who === 'creator' ? (about?.creator ?? about?.only ?? null) : null;
-  const where = about?.from.kind === 'exchange' ? w.t('report.inExchange') : w.t('report.inVideo');
+  const where = about?.from.kind === 'exchange' ? w.t('report.inExchange') : about?.from.kind === 'meet' ? w.t('report.inMeet') : w.t('report.inVideo');
 
   async function send() {
     const typed = username.trim().replace(/^@/, '');

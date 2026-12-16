@@ -106,8 +106,8 @@ export function meetModule(ctx: AppContext) {
       return reply.send({ ok: true, available: r.length > 0 });
     });
 
-    // Staff choose a posted, public video with a reason; the creator is asked.
-    app.post<{ Body: { videoId?: unknown; reason?: unknown } }>('/v1/staff/spotlight', async (req, reply) => {
+    // Staff with the content role choose a posted, public video with a reason; the creator is asked.
+    app.post<{ Body: { videoId?: unknown; reason?: unknown } }>('/internal/v1/spotlight', async (req, reply) => {
       const staffId = await requireStaffRole(ctx, req, reply, 'content');
       if (!staffId) return reply;
       const videoId = typeof req.body?.videoId === 'string' ? req.body.videoId : '';
@@ -120,6 +120,20 @@ export function meetModule(ctx: AppContext) {
       const added = await ctx.db.query('INSERT INTO spotlight (video_id, chosen_by, reason, asked_at) VALUES ($1, $2, $3, $4) ON CONFLICT (video_id) DO NOTHING RETURNING video_id', [videoId, staffId, reason, now.toISOString()]);
       if (added.length) await notify(ctx.db, { userId: v.owner_id, kind: 'spotlight', subject: videoId, link: { videoId }, now });
       return reply.send({ ok: true, asked: added.length > 0 });
+    });
+
+    // What staff have chosen, newest first, with each creator's answer (never view counts).
+    app.get('/internal/v1/spotlight', async (req, reply) => {
+      const staffId = await requireStaffRole(ctx, req, reply, 'content');
+      if (!staffId) return reply;
+      const rows = await ctx.db.query<{ video_id: string; title: string | null; name: string | null; reason: string; asked_at: string | Date; answer: string | null; removed_at: string | Date | null }>(
+        `SELECT s.video_id, v.title, n.name, s.reason, s.asked_at, s.answer, s.removed_at
+           FROM spotlight s JOIN video_posts v ON v.id = s.video_id
+           LEFT JOIN usernames n ON n.owner_id = v.owner_id AND n.status = 'current'
+          ORDER BY s.asked_at DESC LIMIT 100`,
+      );
+      const iso = (d: string | Date | null) => (d === null ? null : new Date(d).toISOString());
+      return reply.send({ ok: true, items: rows.map((r) => ({ videoId: r.video_id, title: r.title, creator: r.name, reason: r.reason, askedAt: iso(r.asked_at), state: r.removed_at ? 'out' : (r.answer ?? 'asked') })) });
     });
 
     // The creator's answer: yes shows it, no or out takes it away, at any time.

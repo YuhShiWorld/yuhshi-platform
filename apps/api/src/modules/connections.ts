@@ -98,8 +98,9 @@ export function connectionsModule(ctx: AppContext) {
       if (!session) return reply.send({ ok: true, signedIn: false, staff: false, passkey: false });
       const staff = (await ctx.db.query<{ roles: string[] }>('SELECT roles FROM staff WHERE user_id = $1', [session.user_id]))[0];
       const owner = ctx.ownerUserIds.includes(session.user_id) || !!staff?.roles.includes('owner');
-      // Which parts of the private side this person may open (connections, safety); the owner sees all.
-      const roles = owner ? ['connections', 'safety', 'legal'] : (staff?.roles ?? []).filter((r) => r === 'connections' || r === 'safety' || r === 'legal');
+      // Which parts of the private side this person may open (connections, safety, legal, content); the owner sees all.
+      // content: choosing YuhSpotlight videos (MVP2).
+      const roles = owner ? ['connections', 'safety', 'legal', 'content'] : (staff?.roles ?? []).filter((r) => r === 'connections' || r === 'safety' || r === 'legal' || r === 'content');
       return reply.send({ ok: true, signedIn: true, staff: roles.length > 0, passkey: session.method === 'passkey', roles });
     });
 

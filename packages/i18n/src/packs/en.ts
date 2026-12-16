@@ -811,6 +811,7 @@ export const en = {
   'report.notTakingPart': "{name} isn't taking part in this video. To report them, use Report someone in Safety.",
   'report.change': "Change",
   'report.inVideo': "In this video",
+  'report.inMeet': "Shown in YuhMeet",
   'report.inExchange': "In this YuhShi with you",
   'safety.appealSent': "Appeal sent. A different reviewer will look again.",
   'safety.appealOpen': "Appeal sent: a different reviewer is looking",

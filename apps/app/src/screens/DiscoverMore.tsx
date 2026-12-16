@@ -11,6 +11,7 @@ import { control, space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { Banner, Button, Card, Check, Choice, Flag, handleText, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { ReportSheet } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions, placeOptions } from '../lists';
 import { requestCreate, requestWatch } from '../viewer-bus';
@@ -58,6 +59,7 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
   const [people, setPeople] = useState<Person[] | null>(null);
   const [error, setError] = useState(false);
   const [asked, setAsked] = useState<Record<string, 'asked' | 'full'>>({});
+  const [reporting, setReporting] = useState<Person | null>(null);
   const mine = snap.me?.country ?? here;
 
   const load = useCallback(() => {
@@ -154,6 +156,10 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
                         <Button icon="exchange" label={w.t('meet.ask')} disabled={snap.connection === 'offline'} onPress={() => void ask(p)} testID={`meet-ask-${p.userId}`} />
                       </View>
                     ) : null}
+                    {/* Report (and Block, on by default in the form) for anyone shown here (MVP2 safety). */}
+                    <View style={{ alignSelf: 'flex-start' }}>
+                      <Button size="sm" variant="secondary" icon="report" label={w.t('video.report')} accessibilityLabel={`${w.t('video.report')} ${name}`} onPress={() => setReporting(p)} testID={`meet-report-${p.userId}`} />
+                    </View>
                   </View>
                 </Card>
               );
@@ -161,6 +167,18 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
           </View>
         </Padded>
       )}
+      {reporting ? (
+        <ReportSheet
+          nav={nav}
+          open
+          onClose={() => {
+            setReporting(null);
+            load();
+          }}
+          about={{ from: { kind: 'meet', id: reporting.userId }, only: { userId: reporting.userId, username: reporting.username, name: reporting.displayName ?? (reporting.username ? handleText(reporting.username) : w.t('video.someone')) } }}
+          testID="meet-report-sheet"
+        />
+      ) : null}
     </Page>
   );
 }

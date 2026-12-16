@@ -88,7 +88,7 @@ def handler(state):
                 return send(200, {'ok': True, 'signedIn': True, 'staff': False, 'passkey': False, 'roles': []})
             if state == 'needs-passkey':
                 return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': False, 'roles': ['connections']})
-            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal']})
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content']})
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_me', 'connectors': connections()})
         if '/internal/v1/coverage/' in url:
@@ -101,6 +101,15 @@ def handler(state):
             return send(200, {'ok': True, 'items': APPEALS})
         if '/internal/v1/cases' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'cases-empty' else (LEGAL_CASES if 'role=legal' in url else SAFETY_CASES)})
+        if url.endswith('/internal/v1/spotlight') and route.request.method == 'GET':
+            # YuhSpotlight (MVP2): what staff chose, with each creator's answer.
+            return send(200, {'ok': True, 'items': [] if state == 'spotlight-empty' else [
+                {'videoId': 'vid_01JD3Z8K7Q2M4N5P6R7S8TSPT1', 'title': 'Akwaaba: how we welcome guests in Kumasi', 'creator': 'ama.mensah', 'reason': 'A warm, clear look at a welcome custom, explained by someone who lives it.', 'askedAt': '2026-12-15T10:00:00.000Z', 'state': 'yes'},
+                {'videoId': 'vid_01JD3Z8K7Q2M4N5P6R7S8TSPT2', 'title': None, 'creator': 'someone.with.a.remarkably.long.username', 'reason': 'Teaches three greetings in Yorùbá with the tones shown slowly.', 'askedAt': '2026-12-16T08:00:00.000Z', 'state': 'asked'},
+                {'videoId': 'vid_01JD3Z8K7Q2M4N5P6R7S8TSPT3', 'title': 'Market day', 'creator': 'kofi.b', 'reason': 'Everyday life on a busy street.', 'askedAt': '2026-12-14T08:00:00.000Z', 'state': 'out'},
+            ]})
+        if url.endswith('/internal/v1/spotlight'):
+            return send(200, {'ok': True, 'asked': True})
         if url.endswith('/internal/v1/videos/review'):
             return send(200, {'ok': True, 'items': [] if state == 'videos-empty' else VIDEOS})
         if '/internal/v1/videos/' in url and url.endswith('/file'):
@@ -111,7 +120,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -147,6 +156,12 @@ with sync_playwright() as p:
             if state in ('cases', 'cases-empty', 'legal', 'legal-missing'):
                 page.get_by_role('tab', name='Legal' if state.startswith('legal') else 'Cases').click()
                 page.wait_for_timeout(400)
+            if state and state.startswith('spotlight'):
+                page.get_by_role('tab', name='YuhSpotlight').click()
+                page.wait_for_timeout(400)
+            if state == 'spotlight-problem':
+                page.get_by_role('button', name='Ask the creator').click()
+                page.wait_for_timeout(200)
             if state and state.startswith('videos'):
                 page.get_by_role('tab', name='Videos').click()
                 page.wait_for_timeout(400)

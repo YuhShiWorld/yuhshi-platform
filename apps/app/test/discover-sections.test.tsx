@@ -93,6 +93,20 @@ describe('YuhMeet, YuhInterests, YuhMissions and YuhSpotlight (MVP2)', () => {
     expect(api.calls.some((c) => c.path === '/v1/ops' && JSON.stringify(c.body).includes('"matching":"yuhmeet"'))).toBe(true);
   });
 
+  it('reports someone from YuhMeet, with Block on by default', async () => {
+    await at('/discover/meet', (a) => {
+      a.meetPeople = [{ userId: 'usr_ana', displayName: 'Ana', username: 'ana.souza', country: 'BR', languages: ['pt'], interests: [], intro: null }];
+    });
+    fireEvent.click(await screen.findByTestId('meet-report-usr_ana'));
+    expect(await screen.findByTestId('meet-report-sheet')).toBeTruthy();
+    const named = (await screen.findByTestId('report-named')).textContent!.replace(/[\u200b\u2060]/g, '');
+    expect(named).toContain('@ana.souza');
+    expect(named).toContain('Shown in YuhMeet');
+    const block = screen.getByTestId('report-block');
+    expect(block.textContent).toContain('Also block them');
+    expect((block.getAttribute('aria-checked') ?? block.querySelector('[aria-checked]')?.getAttribute('aria-checked'))).toBe('true');
+  });
+
   it('keeps you hidden until you switch it on, and saves your interests', async () => {
     const { api } = await at('/discover/meet/profile');
     const visible = await screen.findByTestId('meet-visible');

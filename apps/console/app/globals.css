@@ -54,6 +54,9 @@ img { display: block; }
   .bar > .brand-divider { display: none; }
   .bar > .brand-area { grid-area: title; white-space: normal; }
 }
+/* A heading that is one long product name (YuhSpotlight) takes the section size below 360 CSS px, so it never breaks
+   mid-word at 200% text. */
+@media (max-width: 22.499em) { h1.name-title { font-size: var(--yh-type-heading-section-size); } }
 .brand-staff { font-size: var(--yh-type-label-control-size); color: var(--yh-text-secondary); }
 .brand-name { font-weight: 600; overflow-wrap: anywhere; }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--yh-space-xs); padding: var(--yh-space-xs) var(--yh-page-edge-fluid); border-block-end: 1px solid var(--yh-border-subtle); }

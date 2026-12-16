@@ -827,6 +827,7 @@ export const ar: Pack = {
   'report.notTakingPart': "{name} لا يشارك في هذا الفيديو. للإبلاغ عنه، استخدم «الإبلاغ عن شخص» في الأمان.",
   'report.change': "تغيير",
   'report.inVideo': "في هذا الفيديو",
+  'report.inMeet': "ظاهر في YuhMeet",
   'report.inExchange': "في هذا YuhShi معك",
   'safety.appealSent': "أُرسل الاعتراض. سينظر مراجع آخر مرة أخرى.",
   'safety.appealOpen': "أُرسل الاعتراض: ينظر فيه مراجع آخر",
