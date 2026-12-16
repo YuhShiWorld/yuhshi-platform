@@ -39,7 +39,7 @@ export function roomPass(o: { key: string; secret: string; identity: string; nam
 }
 
 /** The group server's address and keys: live from the vault; tests and previews use stand-ins and only call out when told where. */
-async function roomServer(ctx: AppContext) {
+export async function roomServer(ctx: AppContext) {
   const env = ctx.environment;
   const key = (await ctx.vault.get(`rooms/${env}/key`)) ?? (env === 'live' ? undefined : 'test-rooms-key');
   const secret = (await ctx.vault.get(`rooms/${env}/secret`)) ?? (env === 'live' ? undefined : 'test-rooms-secret');
@@ -48,7 +48,7 @@ async function roomServer(ctx: AppContext) {
 }
 
 /** Asks the group server to take someone out (or close the room). Best effort: their pass is also no longer renewed. */
-async function tellRoomServer(ctx: AppContext, method: 'RemoveParticipant' | 'DeleteRoom', body: { room: string; identity?: string }) {
+export async function tellRoomServer(ctx: AppContext, method: 'RemoveParticipant' | 'DeleteRoom' | 'UpdateParticipant', body: { room: string; identity?: string; permission?: Record<string, boolean> }) {
   const s = await roomServer(ctx);
   if (!s?.api) return;
   const grants = method === 'DeleteRoom' ? { roomCreate: true } : { roomAdmin: true };

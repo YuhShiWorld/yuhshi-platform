@@ -277,6 +277,29 @@ class FakeApi:
             st = self.setup or ''
             people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}]
             return body(200, {'ok': True, 'people': people})
+        if path == '/v1/events' or path.startswith('/v1/events/'):
+            # YuhEvents (registers/events.v1.json): what each checked state needs.
+            st = self.setup or ''
+            import datetime
+            soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=2)).strftime('%Y-%m-%dT19:00:00.000Z')
+            host = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+            mine = st in ('event-page-host', 'event-room-host', 'event-hands')
+            def ev(i, title, extra={}):
+                e = {'id': f'yev_{i}', 'title': title, 'about': 'Learn the kente patterns with weavers from Bonwire, then try your own on paper. Bring coloured pencils.', 'topic': 'workshop', 'place': 'GH', 'language': 'en', 'startsAt': soon, 'minutes': 90, 'audience': 'public', 'host': {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'} if mine else host, 'youAreHost': mine, 'youAreGoing': st in ('event-page', 'event-room-audience', 'event-room-invited'), 'full': False, 'live': st.startswith('event-room') or st == 'event-hands', 'canOpen': mine, 'cancelled': False, 'ended': False, 'removed': False, 'counts': {'going': 37, 'attended': 0, 'capacity': 100} if mine else None}
+                e.update(extra)
+                return e
+            events = [] if st == 'events-empty' else [ev(1, 'Kente weaving night'), ev(2, 'A remarkably long event title about jollof rice, its many cousins and the friendly arguments', {'live': True, 'host': {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}})]
+            if path == '/v1/events':
+                return body(200, {'ok': True, 'events': events})
+            e = events[0] if events else ev(1, 'Kente weaving night')
+            person = lambda uid, name, user, country, isHost=False, you=False: {'userId': uid, 'username': user, 'displayName': name, 'country': country, 'isHost': isHost, 'isYou': you}
+            stage = [person('usr_1' if mine else 'usr_go1', 'Ama Mensah' if mine else 'Kofi Boateng', 'ama.mensah' if mine else 'kofi.b', 'GH', True, mine), person('usr_go2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'BR'), person('usr_go3', 'Priya Raman', 'priya.r', 'IN')]
+            room = {'eventId': 'yev_1', 'title': e['title'], 'live': True, 'youAreHost': mine, 'youInRoom': True, 'youOnStage': mine, 'yourHand': False, 'youInvited': st == 'event-room-invited', 'stage': stage, 'hands': [person('usr_h1', 'Lars Nilsson', 'lars.n', 'SE'), person('usr_h2', 'Amina Yusuf', 'amina.y', 'NG')] if mine else [], 'inRoom': 41 if mine else None}
+            if path.endswith('/room') or path.endswith('/enter') or path.endswith('/start'):
+                return body(200, {'ok': True, 'room': room, 'event': e})
+            if path.endswith('/pass'):
+                return body(503, {'ok': False, 'code': 'unavailable', 'message': 'Event rooms are not open yet.'})
+            return body(200, {'ok': True, 'event': e, 'room': room})
         if (path == '/v1/go/rooms' or path.startswith('/v1/go/rooms/')) or (path == '/v1/now/call' and (self.setup or '').startswith('group-')):
             # G-YuhGo (registers/calls.v1.json gyuhgo): one room; who is in it depends on the state being checked.
             st = self.setup or ''
@@ -742,6 +765,18 @@ STATES = [
     ('group-person', '/discover', True, 'group-person'),
     ('group-report', '/discover', True, 'group-report'),
     ('group-incoming', '/discover', True, 'group-incoming'),
+    # YuhEvents (MVP2; owner 2026-12-16: "Event room", "Free events first", "Any adult, 100; Extras 1,000"): the list,
+    # nothing yet, an event you're going to, one you host, the host form, and the room as audience, host, invited and
+    # with the raised hands open.
+    ('events-list', '/world/events', True, 'events-list'),
+    ('events-empty', '/world/events', True, 'events-empty'),
+    ('event-page', '/world/events', True, 'event-page'),
+    ('event-page-host', '/world/events', True, 'event-page-host'),
+    ('event-host-form', '/world/events', True, 'event-host-form'),
+    ('event-room-audience', '/world/events', True, 'event-room-audience'),
+    ('event-room-host', '/world/events', True, 'event-room-host'),
+    ('event-room-invited', '/world/events', True, 'event-room-invited'),
+    ('event-hands', '/world/events', True, 'event-hands'),
     ('now-call-ready', '/now', True, 'now-call-ready'),
     ('now-report', '/now', True, 'now-report'),
     ('now-phrases', '/now', True, 'now-phrases'),
@@ -1602,6 +1637,27 @@ def run():
                 if setup == 'group-incoming':
                     page.get_by_test_id('go-incoming').wait_for(timeout=10000)
                     page.wait_for_timeout(600)
+                if (setup or '').startswith('event') and setup != 'events-list':
+                    if setup == 'events-empty':
+                        page.get_by_test_id('events-none').wait_for()
+                    elif setup == 'event-host-form':
+                        page.get_by_test_id('events-host').click()
+                        page.get_by_test_id('host-title').wait_for()
+                    else:
+                        page.get_by_test_id('event-yev_1').click()
+                        page.get_by_test_id('event-zone').wait_for()
+                        if setup.startswith('event-room') or setup == 'event-hands':
+                            page.get_by_test_id('event-open' if setup in ('event-room-host', 'event-hands') else 'event-join').click()
+                            page.get_by_test_id('event-tile-usr_go3').wait_for(timeout=8000)
+                            if setup == 'event-room-invited':
+                                page.get_by_test_id('event-invited').wait_for()
+                            if setup == 'event-hands':
+                                page.get_by_test_id('event-hands').click()
+                                page.get_by_test_id('event-hands-sheet').wait_for()
+                    page.wait_for_timeout(600)
+                if setup == 'events-list':
+                    page.get_by_test_id('event-yev_2').wait_for()
+                    page.wait_for_timeout(400)
                 if setup in ('now-report', 'now-phrases'):
                     page.get_by_test_id(setup).click()
                     page.get_by_test_id(setup + '-sheet').wait_for()
@@ -2034,6 +2090,36 @@ def run():
                         later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                         late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
                     problems += late
+                if setup in ('event-room-audience', 'event-room-host', 'event-room-invited'):
+                    # The event room: Leave, Sound, Report and Block on the screen; pictures never under a tool or each
+                    # other, all the same size; notes never over the stage.
+                    problems += page.evaluate("""() => {
+                      const out = [];
+                      const tools = ['event-leave', 'now-report', 'now-block', 'call-sound'];
+                      const box = (id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect();
+                      const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+                      for (const id of tools) {
+                        const b = box(id);
+                        if (!b) { out.push('event: ' + id + ' missing'); continue; }
+                        if (b.bottom > window.innerHeight + 1 || b.top < -1 || b.right > window.innerWidth + 1 || b.left < -1) out.push('event: ' + id + ' off the screen');
+                      }
+                      const area = box('event-stage');
+                      // The stage clips (and scrolls when the pictures can't all fit): only what shows of each counts.
+                      const clip = (r) => (area ? { left: r.left, right: r.right, top: Math.max(r.top, area.top), bottom: Math.min(r.bottom, area.bottom), width: r.width, height: r.height } : r);
+                      const tiles = [...document.querySelectorAll('[data-testid^="event-tile-"]')].map((t) => ({ id: t.dataset.testid, r: clip(t.getBoundingClientRect()) })).filter((t) => t.r.bottom > t.r.top);
+                      if (!tiles.length) out.push('event: no pictures');
+                      for (const t of tiles) {
+                        for (const id of tools) { const b = box(id); if (b && hit(t.r, b)) out.push('event: ' + t.id + ' under ' + id); }
+                        for (const u of tiles) if (u !== t && hit(t.r, u.r)) out.push('event: ' + t.id + ' over ' + u.id);
+                        if (t.r.width < 40) out.push('event: ' + t.id + ' too small');
+                      }
+                      const ws = tiles.map((t) => Math.round(t.r.width)), hs = tiles.map((t) => Math.round(t.r.height));
+                      if (Math.max(...ws) - Math.min(...ws) > 1 || Math.max(...hs) - Math.min(...hs) > 1) out.push('event: pictures not the same size');
+                      const mid = box('call-middle');
+                      if (mid && area && hit(mid, area)) out.push('event: the notes cover the stage');
+                      if (mid) for (const id of tools) { const b = box(id); if (b && hit(mid, b)) out.push('event: the notes cover ' + id); }
+                      return [...new Set(out)];
+                    }""")
                 if setup in ('group-ringing', 'group-call', 'group-overlay', 'group-ten'):
                     # G-YuhGo: Leave, Report, Block, Mic, Camera and Sound on the screen; every picture inside the pictures'
                     # space, never over another or a tool; in Grid every picture the same size (equal presence).

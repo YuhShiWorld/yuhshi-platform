@@ -14,9 +14,10 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { setUnread } from '../dots';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
+import { openEvent } from './Events';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string }; person: Person | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string }; person: Person | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
 const ICONS: Record<NotificationKind, IconName> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play' };
@@ -51,6 +52,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
+    else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
   };
   const unread = (items ?? []).filter((n) => n.unread).length;
 

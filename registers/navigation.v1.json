@@ -426,6 +426,63 @@
    "path": "/world/discoveries"
   },
   {
+   "id": "world.events",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhEvents"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/events"
+  },
+  {
+   "id": "world.event",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "world.events",
+   "title": {
+    "en": "Event"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/events/event"
+  },
+  {
+   "id": "world.event-new",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "world.events",
+   "title": {
+    "en": "Host an Event"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/events/new"
+  },
+  {
    "id": "tab.keepups",
    "kind": "tab-home",
    "tab": "keepups",

@@ -1136,6 +1136,49 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX go_room_people_user ON go_room_people (user_id, state);
     `,
   },
+  {
+    id: '046_yuhevents',
+    sql: `
+      -- YuhEvents (MVP2, owner 2026-12-16; registers/events.v1.json): online events with registration, reminders,
+      -- attendance and an event room on YuhShi's own group server. Times are kept in UTC; screens show the reader's.
+      CREATE TABLE yuh_events (
+        id           text        PRIMARY KEY,
+        host_id      text        NOT NULL REFERENCES users (id),
+        title        text        NOT NULL,
+        about        text,
+        topic        text        NOT NULL,
+        place        text,
+        language     text,
+        starts_at    timestamptz NOT NULL,
+        minutes      integer     NOT NULL,
+        audience     text        NOT NULL CHECK (audience IN ('public', 'keep-ups')),
+        extras       boolean     NOT NULL DEFAULT false,
+        created_at   timestamptz NOT NULL,
+        updated_at   timestamptz NOT NULL,
+        cancelled_at timestamptz,
+        started_at   timestamptz,
+        ended_at     timestamptz
+      );
+      CREATE INDEX yuh_events_starts ON yuh_events (starts_at);
+      CREATE INDEX yuh_events_host ON yuh_events (host_id, starts_at);
+      -- Who is going, who came, who is on stage and who raised a hand. going_at empty = not going (cancelled).
+      CREATE TABLE yuh_event_people (
+        event_id   text        NOT NULL REFERENCES yuh_events (id),
+        user_id    text        NOT NULL REFERENCES users (id),
+        going_at   timestamptz,
+        reminded   text[]      NOT NULL DEFAULT '{}',
+        joined_at  timestamptz,
+        left_at    timestamptz,
+        attended   boolean     NOT NULL DEFAULT false,
+        on_stage   boolean     NOT NULL DEFAULT false,
+        invited_at timestamptz,
+        hand_at    timestamptz,
+        removed_at timestamptz,
+        PRIMARY KEY (event_id, user_id)
+      );
+      CREATE INDEX yuh_event_people_user ON yuh_event_people (user_id, going_at);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

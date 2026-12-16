@@ -38,6 +38,7 @@
     "./engagement": "./src/engagement.ts",
     "./meet": "./src/meet.ts",
     "./world": "./src/world.ts",
-    "./calls": "./src/calls.ts"
+    "./calls": "./src/calls.ts",
+    "./events": "./src/events.ts"
   }
 }

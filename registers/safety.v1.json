@@ -13,7 +13,8 @@
     "photo",
     "gift",
     "game",
-    "call"
+    "call",
+    "event"
   ],
   "queues": {
     "urgent": {

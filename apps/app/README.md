@@ -194,6 +194,20 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Free video running out | Members on Free | Group video counts toward the same 60 minutes a day; after that only video stops, sound goes on. |
 | Many people on a small screen or at 200% text | Members using large text, small phones, Arabic | Pictures never get smaller than 72 points across; when they can't all fit, their space scrolls and Leave, Mic, Camera, Sound, Report, Block and Layout stay on the screen (`checks/l20.py`, eight group states, full matrix). |
 
+## Safety risk assessment (S1): YuhEvents (MVP2; owner 2026-12-16: "Event room", "Free events first", "Any adult, 100; Extras 1,000")
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Children in live rooms with strangers | Young people | Hosting, going and coming into the room need the age check (adults only). |
+| Being seen or heard without meaning to | Audience members | The audience only receives: their camera and microphone are never asked for. Going on stage needs the host's invitation and the person's own yes, said before anything turns on. The server gives a speaking pass only to people on stage. |
+| A speaker or host behaving badly | Audience, speakers | Report and Block are always on the screen and take you out of the room at once. Report keeps only the last 10 seconds of that person's picture. The host can move a speaker back to the audience or take anyone out, and the group server removes them too. |
+| A host using events to gather or pressure people | Members | Events are online only and never in search engines. "Keep ups only" (the default) shows an event only to mutual Keep ups. Blocked people never see each other's events. Nobody but the host sees who or how many are going, and the host sees numbers only, never a list of the audience. |
+| Popularity and ranking | Members | No public counts, no ranking of events or hosts; "Full" is said in words. |
+| Internet addresses | Members | Everything goes through YuhShi's own group server; nobody connects to anyone else directly. |
+| Spam events | Members | At most 10 upcoming events per host. Each event can be reported, and a report can block the host. |
+| Time confusion | Members everywhere | Times are kept exactly and shown in each person's own time zone, with the zone named; a changed time or a cancellation tells everyone going. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | The stage keeps 72-point pictures and scrolls; the invitation stays compact so both answers stay in view; every control stays on screen (`checks/l20.py`, nine event states, full matrix). |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |

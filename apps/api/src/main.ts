@@ -65,5 +65,7 @@ setInterval(() => void app.jobs.sweepNotifications().catch((err) => app.log.erro
 setInterval(() => void app.jobs.sweepYarns().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // Public engagement levels: words and minerals worked out every hour (owner, 2026-12-11).
 setInterval(() => void app.jobs.engagementSweep().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+// YuhEvents reminders a day and 10 minutes before: checked every 2 minutes.
+setInterval(() => void app.jobs.sweepEventReminders().catch((err) => app.log.error(err)), 2 * 60 * 1000).unref();
 setInterval(() => void app.jobs.sweepNowEvidence().catch((err) => app.log.error(err)), 24 * 60 * 60 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

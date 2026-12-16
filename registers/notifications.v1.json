@@ -31,6 +31,21 @@
    "id": "spotlight",
    "default": true,
    "what": "YuhShi would like to show your video in YuhSpotlight (it shows only if you say yes)"
+  },
+  {
+   "id": "event-reminder",
+   "default": true,
+   "what": "An event you're going to is coming up (a day before and 10 minutes before)"
+  },
+  {
+   "id": "event-live",
+   "default": true,
+   "what": "An event you're going to has started"
+  },
+  {
+   "id": "event-changed",
+   "default": true,
+   "what": "The host changed the time of, or cancelled, an event you're going to"
   }
  ],
  "never": [
