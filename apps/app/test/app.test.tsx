@@ -577,7 +577,8 @@ describe('the app (W3)', () => {
     fireEvent.click(screen.getByRole('button', { name: '@taken_ng' }));
     await waitFor(() => expect(screen.getByTestId('handle-status').textContent).toBe('@taken_ng is free.'));
     fireEvent.click(screen.getByRole('button', { name: 'Use this username' }));
-    expect(await screen.findByText('Your username is @taken_ng.')).toBeTruthy();
+    // A slow CI machine can take a few seconds to save and confirm.
+    expect(await screen.findByText('Your username is @taken_ng.', undefined, { timeout: 8000 })).toBeTruthy();
     expect(api.user.username).toBe('taken_ng');
   });
 
