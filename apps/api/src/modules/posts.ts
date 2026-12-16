@@ -18,6 +18,7 @@ import { playbackGainDb } from '@yuhshi/loudness';
 import { areConnected, pausedForReview, sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
 import { notify } from './notifications';
+import { award, awardViewMilestones } from './points';
 import { linkable } from './links';
 import { activeLimit, blockedEitherWay, resolvePerson, takingPart } from './safety';
 import type { OpResult } from './sync';
@@ -222,6 +223,7 @@ async function reviewedPublic(db: Db, ownerId: string): Promise<number> {
 async function post(tx: Tx, v: Post, now: Date) {
   await tx.query("UPDATE video_posts SET status = 'posted', posted_at = COALESCE(posted_at, $2) WHERE id = $1", [v.id, now.toISOString()]);
   await appendToStream(tx, v.id, { id: newId('event', now.getTime()), type: 'video.posted', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'video' }, subject: v.id, payload: { format: v.format } });
+  if (v.format === 'yarns') await award(tx as unknown as Db, v.owner_id, 'post-yarn', v.id, now);
 }
 
 async function removeVideo(tx: Tx, v: Post, now: Date, rule: string, reason: string | null) {
@@ -873,7 +875,10 @@ export function postsModule(ctx: AppContext) {
       if (!paused && v.owner_id !== userId) {
         const added = await ctx.db.query<{ added: boolean }>('INSERT INTO video_views (user_id, video_id, at) VALUES ($1, $2, $3) ON CONFLICT (user_id, video_id) DO UPDATE SET at = $3 RETURNING (xmax = 0) AS added', [userId, v.id, ctx.now().toISOString()]);
         // YuhViews: a different age-checked person, counted once and kept when they clear their history (owner, 2026-12-11).
-        if (added[0]?.added) await ctx.db.query('UPDATE video_posts SET viewers = viewers + 1 WHERE id = $1 AND EXISTS (SELECT 1 FROM users WHERE id = $2 AND age_checked_at IS NOT NULL)', [v.id, userId]);
+        if (added[0]?.added) {
+          await ctx.db.query('UPDATE video_posts SET viewers = viewers + 1 WHERE id = $1 AND EXISTS (SELECT 1 FROM users WHERE id = $2 AND age_checked_at IS NOT NULL)', [v.id, userId]);
+          await awardViewMilestones(ctx.db, v.id, ctx.now());
+        }
       }
       return reply.send({ ok: true, recorded: !paused });
     });

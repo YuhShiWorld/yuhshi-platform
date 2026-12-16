@@ -8,6 +8,7 @@ import { requireSession, requireUser } from '../auth';
 import { requireConfirmed } from '../sign-in';
 import { canEditTurn, canRemoveTurn, edits as EDITS, nextChange } from '@yuhshi/registers/edits';
 import { notify } from './notifications';
+import { award } from './points';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
@@ -170,6 +171,11 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (x.status !== 'completed') return { refused: refused(opId, 'conflict', 'You can say yes to keeping in touch once both of you have taken your turns.') };
     if (await blockedEitherWay(tx, userId, other)) return { refused: unavailable(opId) };
     await tx.query('INSERT INTO keep_in_touch (user_id, other_id, exchange_id, at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [userId, other, x.id, now.toISOString()]);
+    // Both said yes: a YuhConnect connection earns each of them YuhPoints once (registers/points.v1.json).
+    if (await mutualYes(tx, userId, other)) {
+      await award(tx as unknown as Db, userId, 'connect-accepted', other, now);
+      await award(tx as unknown as Db, other, 'connect-accepted', userId, now);
+    }
     return { payload: { about: payload.about, exchangeId: x.id } };
   }
 

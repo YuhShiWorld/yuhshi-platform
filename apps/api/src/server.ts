@@ -35,6 +35,7 @@ import { roomsModule } from './modules/rooms';
 import { eventsModule, sweepEventReminders } from './modules/events';
 import { spacesModule } from './modules/spaces';
 import { kinModule } from './modules/kin';
+import { pointsModule, sweepPlanPoints } from './modules/points';
 import { spacesLiveModule, sweepQuietRooms } from './modules/spaces-live';
 import { engagementSweep } from './modules/engagement';
 
@@ -64,6 +65,7 @@ export interface YuhshiJobs {
   /** YuhEvents reminders a day and 10 minutes before (every few minutes). */
   sweepEventReminders(): Promise<{ sent: number }>;
   sweepQuietRooms(): Promise<number>;
+  sweepPlanPoints(): Promise<{ given: number }>;
 }
 
 declare module 'fastify' {
@@ -182,6 +184,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(spacesModule(ctx));
   await app.register(spacesLiveModule(ctx));
   await app.register(kinModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx) } satisfies YuhshiJobs);
+  await app.register(pointsModule(ctx));
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx), sweepPlanPoints: () => sweepPlanPoints(ctx) } satisfies YuhshiJobs);
   return app;
 }

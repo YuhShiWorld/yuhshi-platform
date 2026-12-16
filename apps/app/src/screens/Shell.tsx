@@ -67,6 +67,7 @@ const YuhInvites = lazy(() => import('./DiscoverSections').then((m) => ({ defaul
 const YuhConnect = lazy(() => import('./DiscoverSections').then((m) => ({ default: m.YuhConnect })));
 const YuhMeet = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMeet })));
 const MeetProfile = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.MeetProfile })));
+const YuhWallet = lazy(() => import('./Wallet').then((m) => ({ default: m.YuhWallet })));
 const YuhInterests = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhInterests })));
 const KinGroupPage = lazy(() => import('./Kin').then((m) => ({ default: m.KinGroupPage })));
 const KinPropose = lazy(() => import('./Kin').then((m) => ({ default: m.KinPropose })));
@@ -149,6 +150,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.age-check': 'age.title',
   'settings.sign-out': 'signOut.title',
   'profile.yarns': 'yarns.archiveScreen',
+  'profile.wallet': 'wallet.title',
   'profile.names': 'names.title',
   'profile.username': 'username.title',
   'profile.picture': 'picture.title',
@@ -271,6 +273,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <AgeCheck />;
     case 'settings.sign-out':
       return <SignOut nav={nav} />;
+    case 'profile.wallet':
+      return <YuhWallet nav={nav} />;
     case 'profile.yarns':
       return <YarnArchive />;
     case 'profile.names':

@@ -69,5 +69,7 @@ setInterval(() => void app.jobs.engagementSweep().catch((err) => app.log.error(e
 setInterval(() => void app.jobs.sweepEventReminders().catch((err) => app.log.error(err)), 2 * 60 * 1000).unref();
 // YuhSpace rooms nobody has been in for a few minutes close (an app closed without Leave).
 setInterval(() => void app.jobs.sweepQuietRooms().catch((err) => app.log.error(err)), 60 * 1000).unref();
+// YuhPass monthly bonus points (and YuhPass Life's welcome) once each calendar month, checked every hour.
+setInterval(() => void app.jobs.sweepPlanPoints().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 setInterval(() => void app.jobs.sweepNowEvidence().catch((err) => app.log.error(err)), 24 * 60 * 60 * 1000).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

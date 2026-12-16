@@ -277,6 +277,12 @@ class FakeApi:
             st = self.setup or ''
             people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}]
             return body(200, {'ok': True, 'people': people})
+        if path == '/v1/me/points':
+            # YuhWallet (registers/points.v1.json): earned points, the week, how to earn and what changed.
+            st = self.setup or ''
+            sched = [{'id': 'daily-visit', 'points': 10, 'per': 'day'}, {'id': 'weekly-bonus', 'points': 50, 'per': 'week'}, {'id': 'profile-complete', 'points': 100, 'per': 'once', 'done': True}, {'id': 'age-check', 'points': 200, 'per': 'once', 'done': st != 'wallet-age'}, {'id': 'yuhgo-10-minutes', 'points': 20, 'per': '10 minutes', 'dayMax': 200, 'today': 40}, {'id': 'gyuhgo-10-minutes', 'points': 25, 'per': '10 minutes', 'dayMax': 250, 'today': 0}, {'id': 'glint-10-views', 'points': 20, 'per': 'video'}, {'id': 'post-yarn', 'points': 10, 'per': 'video', 'dayMax': 30, 'today': 10}, {'id': 'connect-accepted', 'points': 30, 'per': 'person'}, {'id': 'report-confirmed', 'points': 50, 'per': 'report', 'monthMax': 5}, {'id': 'yuhset-100-views', 'points': 100, 'per': 'video'}, {'id': 'glint-1000-views', 'points': 100, 'per': 'video'}]
+            hist = [] if st == 'wallet-age' else [{'id': 'pts_1', 'amount': 5000, 'source': 'welcome', 'rule': 'life-welcome', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}, {'id': 'pts_2', 'amount': 200, 'source': 'earned', 'rule': 'age-check', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}, {'id': 'pts_3', 'amount': 40, 'source': 'earned', 'rule': 'yuhgo-10-minutes', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}, {'id': 'pts_4', 'amount': 10, 'source': 'earned', 'rule': 'daily-visit', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}]
+            return body(200, {'ok': True, 'canEarn': st != 'wallet-age', 'spending': 0 if st == 'wallet-age' else 5250, 'cashable': 12900 if st == 'wallet-cash' else 0, 'pointsPerUsd': 1000, 'week': {'days': 3 if st == 'wallet-cash' else 2, 'needed': 3, 'earned': st == 'wallet-cash'}, 'schedule': sched, 'history': hist})
         if path == '/v1/kin' or path.startswith('/v1/kin/'):
             # YuhKin (registers/kin.v1.json): the eleven worldwide groups, two members' groups, and your proposals.
             st = self.setup or ''
@@ -663,6 +669,10 @@ STATES = [
     ('discover-meet-profile', '/discover/meet/profile', True, None),
     ('discover-meet-profile-off', '/discover/meet/profile', True, 'home-new'),
     ('discover-interests', '/discover/interests', True, None),
+    # YuhWallet (MVP2 section 9; owner 2026-12-16): your points, before the age check, and with points from paid gifts.
+    ('wallet', '/profile/wallet', True, 'wallet'),
+    ('wallet-age', '/profile/wallet', True, 'wallet-age'),
+    ('wallet-cash', '/profile/wallet', True, 'wallet-cash'),
     # YuhKin (MVP2; owner 2026-12-16): a group before joining, a member's group with posts, spaces and events, and the proposal form.
     ('kin-group', '/discover/interests', True, 'kin-group'),
     ('kin-member', '/discover/interests', True, 'kin-member'),
@@ -1735,6 +1745,9 @@ def run():
                 if setup == 'group-incoming':
                     page.get_by_test_id('go-incoming').wait_for(timeout=10000)
                     page.wait_for_timeout(600)
+                if (setup or '').startswith('wallet'):
+                    page.get_by_test_id('wallet-rule-glint-1000-views').wait_for()
+                    page.wait_for_timeout(400)
                 if (setup or '').startswith('kin'):
                     if setup == 'kin-propose':
                         page.get_by_test_id('kin-propose').click()

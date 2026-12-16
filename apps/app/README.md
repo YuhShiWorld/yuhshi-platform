@@ -235,6 +235,18 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Popularity and ranking | Members | No member counts, no ranking of groups or posts; members' groups are listed by name. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | Group pages use the standard rows and the docked writing bar; people's words keep their own direction (`checks/l20.py`, three YuhKin states; console YuhKin tab). |
 
+## Safety risk assessment (S1): YuhPoints and YuhWallet (MVP2 section 9; owner 2026-12-16)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Paying people to keep scrolling | Everyone | No points for watching (owner: "Drop watch points"); the sets that end stay as they are. |
+| Streak pressure | Everyone, especially people who need breaks | No streaks; the weekly bonus comes from any 3 days in a week and a missed day or week costs nothing. |
+| Bots and farms | YuhShi, honest members | Earning needs the age check; each thing earns once (the ledger refuses a repeat for the same call, video, person or report); daily and monthly caps; earned points are spending only, so farming never turns into money. |
+| YuhShi paying out of its own pocket | YuhShi | Only points from a gift someone paid money for can be cashed out (Master Blueprint 25); every line keeps its source. |
+| False reports to earn points | Reported members | Only reports YuhShi's safety team confirms earn, at most 5 a month, spending only. |
+| Exposing someone's money | Members | YuhWallet is shown only to its owner; no balances, ranks or totals anywhere public. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | Standard rows and cards (`checks/l20.py`, three wallet states). |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |

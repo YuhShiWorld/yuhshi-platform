@@ -41,6 +41,7 @@
     "./calls": "./src/calls.ts",
     "./events": "./src/events.ts",
     "./spaces": "./src/spaces.ts",
-    "./kin": "./src/kin.ts"
+    "./kin": "./src/kin.ts",
+    "./points": "./src/points.ts"
   }
 }
