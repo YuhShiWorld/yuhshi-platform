@@ -34,7 +34,7 @@ describe('Flag', () => {
     wrap(<Probe />);
     expect(firstFrame).toContain('<svg');
   });
-  it('leaves the circle empty for a code outside the 247, never guessing', () => {
+  it('leaves the circle empty for a code outside the 248, never guessing', () => {
     const r = wrap(<Flag code="XX" testID="x" />);
     expect(r.getByTestId('x').querySelector('[data-testid="svg"]')).toBeNull();
   });

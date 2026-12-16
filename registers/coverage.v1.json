@@ -122,13 +122,13 @@
   }
  },
  "summary": {
-  "age-check": 241,
-  "seller-check": 241,
-  "identity-check": 241,
-  "card-payments": 241,
+  "age-check": 242,
+  "seller-check": 242,
+  "identity-check": 242,
+  "card-payments": 242,
   "local-payment-methods": 83,
   "payouts": 83,
-  "text-messages": 241,
+  "text-messages": 242,
   "ussd": 10
  },
  "countries": {
@@ -9543,6 +9543,43 @@
    }
   },
   "WS": {
+   "age-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "seller-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "identity-check": {
+    "partners": [
+     "incode"
+    ]
+   },
+   "card-payments": {
+    "partners": [
+     "stripe"
+    ]
+   },
+   "local-payment-methods": {
+    "gap": "No local-method partner found yet; buyers pay by card through Stripe. Ask dLocal and Flutterwave about this country on the next sales call."
+   },
+   "payouts": {
+    "gap": "No local payout partner found yet. Stripe Global Payouts says it reaches 160+ countries: confirm this country with Stripe before sellers here can be paid."
+   },
+   "text-messages": {
+    "partners": [
+     "infobip",
+     "twilio"
+    ]
+   },
+   "ussd": {
+    "gap": "No USSD partner found; basic phones here get text messages only."
+   }
+  },
+  "XK": {
    "age-check": {
     "partners": [
      "incode"

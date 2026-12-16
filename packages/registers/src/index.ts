@@ -300,7 +300,7 @@ export const create = createRegister;
 export { titleCaseProblems, toTitleCase, SMALL_WORDS } from './case';
 
 /**
- * The shared CruxOmni list (owner, 2026-12-10, LOCKED): all 247 countries and territories and all 122 languages,
+ * The shared CruxOmni list (owner, 2026-12-10, LOCKED): all 248 countries and territories and all 122 languages,
  * generated from LynkOmni v0.184.0 by scripts/generate-places.py. Every list of places or languages reads these,
  * whatever each item's readiness (owner: "listed where applicable even if not yet built").
  */

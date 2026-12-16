@@ -94,8 +94,8 @@ describe('console logic', () => {
     expect(envSummary(c, { ...e, countriesOn: ['NG'] }).words).toBe('On in 1 country');
     expect(envSummary(c, { ...e, waitingApprovals: [{ id: 'a', countries: ['US'], requestedBy: 'x', requestedAt: '' }] }).words).toBe('Waiting for a second approval');
   });
-  it('offers only countries a partner serves, all 247 for country view, founding six first', () => {
-    expect(ALL_COUNTRIES).toHaveLength(247);
+  it('offers only countries a partner serves, all 248 for country view, founding six first', () => {
+    expect(ALL_COUNTRIES).toHaveLength(248);
     expect([...FOUNDING].sort()).toEqual(['BR', 'IN', 'NG', 'PH', 'US', 'ZA']);
     expect(coveredBy({ countries: ['NG', 'GH'] })).toEqual(['GH', 'NG']);
     const worldwide = coveredBy({ countries: 'global' });

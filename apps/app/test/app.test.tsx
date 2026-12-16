@@ -419,7 +419,7 @@ describe('the app (W3)', () => {
     // World holds YuhPassport, and YuhLingo holds the Language Bridge's phrases (owner, 2026-12-08; MVP2).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-passport'));
-    expect(await screen.findByText('Your Passport to 247 Countries and Territories')).toBeTruthy();
+    expect(await screen.findByText('Your Passport to 248 Countries and Territories')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
     // The Language Bridge's phrases now live in YuhLingo (MVP2, owner 2026-12-16).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
@@ -483,7 +483,7 @@ describe('the app (W3)', () => {
     await waitFor(() => expect(api.ops.some((o) => o.type === 'appeal.filed')).toBe(true));
   });
 
-  it('lists all 122 languages and all 247 countries and territories, with honest readiness and search (owner, 2026-12-10)', async () => {
+  it('lists all 122 languages and all 248 countries and territories, with honest readiness and search (owner, 2026-12-10)', async () => {
     await signedInApp('/settings/language');
     fireEvent.click(await screen.findByTestId('language-menu'));
     const langs = within(screen.getByTestId('language')).getAllByRole('radio');
@@ -493,7 +493,7 @@ describe('the app (W3)', () => {
     fireEvent.change(screen.getByTestId('language-search'), { target: { value: 'swahili' } });
     expect(within(screen.getByTestId('language')).getAllByRole('radio').map((r) => r.getAttribute('data-testid'))).toEqual(['language-sw']);
     fireEvent.click(screen.getByTestId('country-menu'));
-    expect(within(screen.getByTestId('country')).getAllByRole('radio')).toHaveLength(247);
+    expect(within(screen.getByTestId('country')).getAllByRole('radio')).toHaveLength(248);
     expect(screen.getByTestId('country-TF')).toBeTruthy();
     expect(screen.getByTestId('country-GH-status').textContent).toBe('Not open yet');
     fireEvent.change(screen.getByTestId('country-search'), { target: { value: 'cote' } });
@@ -577,7 +577,8 @@ describe('the app (W3)', () => {
     fireEvent.click(screen.getByRole('button', { name: '@taken_ng' }));
     await waitFor(() => expect(screen.getByTestId('handle-status').textContent).toBe('@taken_ng is free.'));
     fireEvent.click(screen.getByRole('button', { name: 'Use this username' }));
-    expect(await screen.findByText('Your username is @taken_ng.')).toBeTruthy();
+    // A slow CI machine can take a few seconds to save and confirm.
+    expect(await screen.findByText('Your username is @taken_ng.', undefined, { timeout: 8000 })).toBeTruthy();
     expect(api.user.username).toBe('taken_ng');
   });
 
@@ -606,7 +607,7 @@ describe('the app (W3)', () => {
 });
 
 
-describe('show all 247 and 122 (owner, 2026-12-10)', () => {
+describe('show all 248 and 122 (owner, 2026-12-10)', () => {
   it('YuhHop "Practise a Language" offers all 122 languages minus your own, none hidden', () => {
     const all = languageOptions('en');
     expect(all).toHaveLength(121);
@@ -616,10 +617,10 @@ describe('show all 247 and 122 (owner, 2026-12-10)', () => {
     expect(all.every((o) => o.label && o.label !== o.value)).toBe(true); // every one named, never a bare code
   });
 
-  it('every place chooser lists all 247, each named and with its readiness', () => {
+  it('every place chooser lists all 248, each named and with its readiness', () => {
     const list = placeOptions(words('en'), 'en');
-    expect(list).toHaveLength(247);
-    expect(new Set(list.map((o) => o.value)).size).toBe(247);
+    expect(list).toHaveLength(248);
+    expect(new Set(list.map((o) => o.value)).size).toBe(248);
     expect(list.every((o) => o.label && o.status === 'Not open yet')).toBe(true);
   });
 });

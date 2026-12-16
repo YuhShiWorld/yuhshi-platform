@@ -127,7 +127,9 @@ describe('the ID check through Smile ID, by signed callback (decision F)', () =>
     expect((await app.inject({ method: 'POST', url: '/webhooks/smile-id', payload: callback })).statusCode).toBe(200);
     const row = (await db.query<Record<string, unknown>>('SELECT * FROM recovery_requests'))[0]!;
     expect(row.partner_outcome).toBe('match');
-    expect(JSON.stringify(row)).not.toMatch(/EZE|1995/);
+    // Look for the name and date of birth whole: record ids are random letters and can contain a short piece like "EZE".
+    const kept = JSON.stringify(row);
+    for (const part of ['EZE ADANAYA CHIAMAKA', 'ADANAYA', 'CHIAMAKA', '1995-04-12']) expect(kept).not.toContain(part);
     const status = (await app.inject({ method: 'POST', url: '/v1/recover/status', payload: { id: r.id, secret: r.secret } })).json();
     expect(new Date(status.readyAt).getTime() - clock.getTime()).toBe(72 * 3600_000);
     expect((await db.query<{ partner_ref: string | null; partner_outcome: string | null }>('SELECT partner_ref, partner_outcome FROM recovery_requests'))[0]).toEqual({ partner_ref: null, partner_outcome: null });

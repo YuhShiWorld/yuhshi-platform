@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECKED = "2026-12-01"
 
 ALL = [p["code"] for p in json.loads((ROOT / "registers/places.v1.json").read_text())["places"]]
-assert len(ALL) == 247, len(ALL)  # the shared CruxOmni list (owner, 2026-12-10)
+assert len(ALL) == 248, len(ALL)  # the shared CruxOmni list (owner, 2026-12-10)
 
 # Countries global partners exclude or suspend under sanctions rules. Kept equal in content (G4); counsel confirms.
 EXCLUDED = {
