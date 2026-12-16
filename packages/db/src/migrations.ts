@@ -1287,6 +1287,56 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE yuh_events ADD CONSTRAINT yuh_events_audience_check CHECK (audience IN ('public', 'keep-ups', 'space'));
     `,
   },
+  {
+    id: '048_yuhspace_chat_rooms',
+    sql: `
+      -- YuhSpace part 2 (owner 2026-12-16: "Channels", "Drop-in live rooms", "Hosts and above"): chat channels and
+      -- drop-in rooms on YuhShi's own group server. Rooms are never recorded.
+      CREATE TABLE yuh_space_channels (
+        id         text        PRIMARY KEY,
+        space_id   text        NOT NULL REFERENCES yuh_spaces (id),
+        name       text        NOT NULL,
+        general    boolean     NOT NULL DEFAULT false,
+        created_by text        NOT NULL REFERENCES users (id),
+        created_at timestamptz NOT NULL,
+        deleted_at timestamptz
+      );
+      CREATE UNIQUE INDEX yuh_space_channels_general ON yuh_space_channels (space_id) WHERE general;
+      CREATE TABLE yuh_space_messages (
+        id         text        PRIMARY KEY,
+        channel_id text        NOT NULL REFERENCES yuh_space_channels (id),
+        space_id   text        NOT NULL REFERENCES yuh_spaces (id),
+        author_id  text        NOT NULL REFERENCES users (id),
+        body       text        NOT NULL,
+        created_at timestamptz NOT NULL,
+        deleted_at timestamptz,
+        hidden_at  timestamptz,
+        hidden_by  text
+      );
+      CREATE INDEX yuh_space_messages_channel ON yuh_space_messages (channel_id, created_at, id);
+      CREATE TABLE yuh_space_rooms (
+        id         text        PRIMARY KEY,
+        space_id   text        NOT NULL REFERENCES yuh_spaces (id),
+        title      text        NOT NULL,
+        opened_by  text        NOT NULL REFERENCES users (id),
+        opened_at  timestamptz NOT NULL,
+        closed_at  timestamptz
+      );
+      CREATE INDEX yuh_space_rooms_open ON yuh_space_rooms (space_id) WHERE closed_at IS NULL;
+      CREATE TABLE yuh_space_room_people (
+        room_id    text        NOT NULL REFERENCES yuh_space_rooms (id),
+        user_id    text        NOT NULL REFERENCES users (id),
+        joined_at  timestamptz NOT NULL,
+        seen_at    timestamptz NOT NULL,
+        left_at    timestamptz,
+        on_stage   boolean     NOT NULL DEFAULT false,
+        hand_at    timestamptz,
+        invited_at timestamptz,
+        removed_at timestamptz,
+        PRIMARY KEY (room_id, user_id)
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

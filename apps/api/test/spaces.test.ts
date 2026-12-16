@@ -247,3 +247,107 @@ describe('YuhSpace', () => {
     expect((await sp(kofi.sessionToken, s.id)).statusCode).toBe(404);
   });
 });
+
+describe('YuhSpace chat and rooms (part 2)', () => {
+  const chat = (t: string, id: string, what = '', method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', payload?: Record<string, unknown>) =>
+    app.inject({ method, url: `/v1/spaces/${id}/${what}`, headers: auth(t), ...(payload ? { payload } : {}) });
+
+  it('every space has General; moderators add up to 10 channels; members chat, guests in read-only spaces only read', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const s = (await create(ama.sessionToken, { ...accra, rules: [] })).json().space;
+    await chat(kofi.sessionToken, s.id, 'join', 'POST', {});
+    const list = (await chat(kofi.sessionToken, s.id, 'channels')).json();
+    expect(list).toMatchObject({ canWrite: true, canManage: false });
+    expect(list.channels.map((c: { name: string }) => c.name)).toEqual(['General']);
+    expect((await chat(kofi.sessionToken, s.id, 'channels', 'POST', { name: 'Twi practice' })).statusCode).toBe(403);
+    for (let i = 1; i <= 10; i++) expect((await chat(ama.sessionToken, s.id, 'channels', 'POST', { name: `Topic ${i}` })).statusCode).toBe(200);
+    expect((await chat(ama.sessionToken, s.id, 'channels', 'POST', { name: 'Topic 11' })).statusCode).toBe(429);
+    expect((await chat(ama.sessionToken, s.id, 'channels', 'POST', { name: 'topic 1' })).statusCode).toBe(429);
+    const gen = list.channels[0].id;
+    expect((await chat(ama.sessionToken, s.id, `channels/${gen}`, 'DELETE')).statusCode).toBe(409);
+
+    await chat(kofi.sessionToken, s.id, `channels/${gen}/messages`, 'POST', { body: 'Akwaaba!' });
+    clock = new Date(clock.getTime() + 1000);
+    await chat(ama.sessionToken, s.id, `channels/${gen}/messages`, 'POST', { body: 'Medaase, Kofi.' });
+    const page = (await chat(kofi.sessionToken, s.id, `channels/${gen}/messages`)).json();
+    expect(page.messages.map((x: { body: string }) => x.body)).toEqual(['Akwaaba!', 'Medaase, Kofi.']);
+    const first = page.messages[0].id;
+    expect((await chat(kofi.sessionToken, s.id, `channels/${gen}/messages?after=${first}`)).json().messages.map((x: { body: string }) => x.body)).toEqual(['Medaase, Kofi.']);
+    // Your own messages go; someone else's can't be deleted.
+    expect((await chat(ama.sessionToken, s.id, `messages/${first}/delete`, 'POST')).statusCode).toBe(404);
+    expect((await chat(kofi.sessionToken, s.id, `messages/${first}/delete`, 'POST')).statusCode).toBe(200);
+    expect((await chat(ama.sessionToken, s.id, `channels/${gen}/messages`)).json().messages).toHaveLength(1);
+    // A block hides messages both ways.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [kofi.userId, ama.userId, clock.toISOString()]);
+    expect((await chat(kofi.sessionToken, s.id, `channels/${gen}/messages`)).json().messages).toEqual([]);
+
+    const notice = (await create(ama.sessionToken, { ...accra, name: 'Weaving Notices', access: 'read-only', rules: [] })).json().space;
+    const esi = await person('esi@example.com', 'esi.owusu', 'GH');
+    await chat(esi.sessionToken, notice.id, 'join', 'POST', {});
+    const nGen = (await chat(esi.sessionToken, notice.id, 'channels')).json().channels[0].id;
+    expect((await chat(esi.sessionToken, notice.id, `channels/${nGen}/messages`, 'POST', { body: 'Hi' })).statusCode).toBe(403);
+    expect((await chat(esi.sessionToken, notice.id, `channels/${nGen}/messages`)).statusCode).toBe(200);
+  });
+
+  it('chat messages can be reported and hidden; moderators see them in the queue without who reported', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const esi = await person('esi@example.com', 'esi.owusu', 'GH');
+    const s = (await create(ama.sessionToken, { ...accra, rules: [] })).json().space;
+    for (const p of [kofi, esi]) await chat(p.sessionToken, s.id, 'join', 'POST', {});
+    const gen = (await chat(kofi.sessionToken, s.id, 'channels')).json().channels[0].id;
+    const mid = (await chat(kofi.sessionToken, s.id, `channels/${gen}/messages`, 'POST', { body: 'Buy cheap gold here' })).json().id;
+    expect((await chat(esi.sessionToken, s.id, 'report', 'POST', { kind: 'message', itemId: mid, reason: 'spam' })).statusCode).toBe(200);
+    const q = (await chat(ama.sessionToken, s.id, 'moderation')).json();
+    expect(q.reported).toEqual([{ kind: 'message', id: mid, text: 'Buy cheap gold here', author: expect.objectContaining({ userId: kofi.userId }) }]);
+    await chat(ama.sessionToken, s.id, 'moderate', 'POST', { kind: 'message', itemId: mid, action: 'hide' });
+    expect((await chat(esi.sessionToken, s.id, `channels/${gen}/messages`)).json().messages).toEqual([]);
+    expect((await chat(ama.sessionToken, s.id, `channels/${gen}/messages`)).json().messages[0]).toMatchObject({ hidden: true });
+  });
+
+  it('rooms: hosts open them; members come in listening and go on stage only after an invitation and a yes', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const s = (await create(ama.sessionToken, { ...accra, rules: [] })).json().space;
+    await chat(kofi.sessionToken, s.id, 'join', 'POST', {});
+    expect((await chat(kofi.sessionToken, s.id, 'rooms', 'POST', { title: 'Weaving chat' })).statusCode).toBe(403);
+    const opened = (await chat(ama.sessionToken, s.id, 'rooms', 'POST', { title: 'Weaving chat' })).json().room;
+    expect(opened).toMatchObject({ title: 'Weaving chat', live: true, youAreHost: true, youOnStage: true, inRoom: 1 });
+    const rid = opened.roomId;
+    expect((await chat(kofi.sessionToken, s.id, 'rooms')).json()).toMatchObject({ canOpen: false, rooms: [{ id: rid, title: 'Weaving chat' }] });
+    const k = (await chat(kofi.sessionToken, s.id, `rooms/${rid}/enter`, 'POST')).json().room;
+    expect(k).toMatchObject({ youAreHost: false, youOnStage: false, inRoom: null, hands: [] });
+    expect((await chat(kofi.sessionToken, s.id, `rooms/${rid}/pass`)).json()).toMatchObject({ speaks: false });
+    await chat(kofi.sessionToken, s.id, `rooms/${rid}/hand`, 'POST', { up: true });
+    const host = (await chat(ama.sessionToken, s.id, `rooms/${rid}/room`)).json().room;
+    expect(host.hands.map((h: { userId: string }) => h.userId)).toEqual([kofi.userId]);
+    await chat(ama.sessionToken, s.id, `rooms/${rid}/stage`, 'POST', { userId: kofi.userId });
+    expect((await chat(kofi.sessionToken, s.id, `rooms/${rid}/room`)).json().room).toMatchObject({ youInvited: true, youOnStage: false });
+    expect((await chat(kofi.sessionToken, s.id, `rooms/${rid}/stage/answer`, 'POST', { yes: true })).json().room.youOnStage).toBe(true);
+    expect((await chat(kofi.sessionToken, s.id, `rooms/${rid}/pass`)).json().speaks).toBe(true);
+    expect((await chat(kofi.sessionToken, s.id, `rooms/${rid}/end`, 'POST')).statusCode).toBe(403);
+    // The last one out closes the room.
+    await chat(kofi.sessionToken, s.id, `rooms/${rid}/leave`, 'POST');
+    await chat(ama.sessionToken, s.id, `rooms/${rid}/leave`, 'POST');
+    expect((await chat(kofi.sessionToken, s.id, 'rooms')).json().rooms).toEqual([]);
+  });
+
+  it('rooms close when quiet, a report takes you out at once, and outsiders never get in', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const esi = await person('esi@example.com', 'esi.owusu', 'GH');
+    const s = (await create(ama.sessionToken, { ...accra, rules: [] })).json().space;
+    await chat(kofi.sessionToken, s.id, 'join', 'POST', {});
+    const rid = (await chat(ama.sessionToken, s.id, 'rooms', 'POST', { title: 'Evening chat' })).json().room.roomId;
+    expect((await chat(esi.sessionToken, s.id, `rooms/${rid}/enter`, 'POST')).statusCode).toBe(403);
+    await chat(kofi.sessionToken, s.id, `rooms/${rid}/enter`, 'POST');
+    expect((await chat(kofi.sessionToken, s.id, `rooms/${rid}/report`, 'POST', { reason: 'harassment' })).statusCode).toBe(200);
+    expect((await chat(kofi.sessionToken, s.id, `rooms/${rid}/room`)).json().room.youInRoom).toBe(false);
+    expect((await db.query<{ subject_kind: string }>('SELECT subject_kind FROM reports')).map((r) => r.subject_kind)).toEqual(['space-room']);
+    expect(await app.jobs.sweepQuietRooms()).toBe(0);
+    clock = new Date(clock.getTime() + 6 * 60_000);
+    expect(await app.jobs.sweepQuietRooms()).toBe(1);
+    expect((await chat(ama.sessionToken, s.id, 'rooms')).json().rooms).toEqual([]);
+  });
+});

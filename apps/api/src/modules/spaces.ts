@@ -19,22 +19,22 @@ import { people } from './posts';
 const L = S.limits;
 const ROLES = new Set<string>(S.roles);
 
-type Space = { id: string; founder_id: string; name: string; about: string | null; type: string; access: SpaceAccess; places: string[]; languages: string[]; rules: string[]; created_at: string | Date; deleted_at: string | Date | null };
+export type Space = { id: string; founder_id: string; name: string; about: string | null; type: string; access: SpaceAccess; places: string[]; languages: string[]; rules: string[]; created_at: string | Date; deleted_at: string | Date | null };
 type Member = { id: string; age_checked_at: string | Date | null };
 const SPACE = 'id, founder_id, name, about, type, access, places, languages, rules, created_at, deleted_at';
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 
-async function getSpace(db: Db, id: string): Promise<Space | null> {
+export async function getSpace(db: Db, id: string): Promise<Space | null> {
   return (await db.query<Space>(`SELECT ${SPACE} FROM yuh_spaces WHERE id = $1 AND deleted_at IS NULL`, [id]))[0] ?? null;
 }
 export async function roleIn(db: Db, spaceId: string, userId: string): Promise<SpaceRole | null> {
   return ((await db.query<{ role: SpaceRole }>('SELECT role FROM yuh_space_members WHERE space_id = $1 AND user_id = $2', [spaceId, userId]))[0]?.role ?? null);
 }
-async function blockedWith(db: Db, userId: string): Promise<Set<string>> {
+export async function blockedWith(db: Db, userId: string): Promise<Set<string>> {
   const r = await db.query<{ other: string }>('SELECT CASE WHEN blocker_id = $1 THEN blocked_id ELSE blocker_id END AS other FROM blocks WHERE blocker_id = $1 OR blocked_id = $1', [userId]);
   return new Set(r.map((x) => x.other));
 }
-const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/\r\n/g, '\n').slice(0, max + 1) : '');
+export const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/\r\n/g, '\n').slice(0, max + 1) : '');
 
 export function spacesModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
@@ -161,6 +161,7 @@ export function spacesModule(ctx: AppContext) {
       await ctx.db.transaction(async (tx) => {
         await tx.query('INSERT INTO yuh_spaces (id, founder_id, name, about, type, access, places, languages, rules, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)', [id, m.id, f.name, f.about, f.type, f.access, f.places, f.languages, f.rules, t]);
         await tx.query(`INSERT INTO yuh_space_members (space_id, user_id, role, joined_at) VALUES ($1, $2, 'founder', $3)`, [id, m.id, t]);
+        await tx.query(`INSERT INTO yuh_space_channels (id, space_id, name, general, created_by, created_at) VALUES ($1, $2, $3, true, $4, $5)`, [newId('channel'), id, S.chat.general, m.id, t]);
       });
       return reply.send({ ok: true, space: await spaceView((await getSpace(ctx.db, id))!, m.id, 'founder') });
     });
@@ -193,6 +194,7 @@ export function spacesModule(ctx: AppContext) {
       const r = await allowedTo(req.params.id, m.id, 'delete', reply);
       if (!r) return reply;
       await ctx.db.query('UPDATE yuh_spaces SET deleted_at = $2 WHERE id = $1', [r.sp.id, ctx.now().toISOString()]);
+      await ctx.db.query('UPDATE yuh_space_rooms SET closed_at = $2 WHERE space_id = $1 AND closed_at IS NULL', [r.sp.id, ctx.now().toISOString()]);
       await ctx.db.query(`UPDATE yuh_events SET cancelled_at = $2 WHERE space_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL`, [r.sp.id, ctx.now().toISOString()]);
       return reply.send({ ok: true });
     });
@@ -452,7 +454,7 @@ export function spacesModule(ctx: AppContext) {
       if (!m) return reply;
       const r = await allowedTo(req.params.id, m.id, 'moderate', reply);
       if (!r) return reply;
-      const table = { post: 'yuh_space_posts', discussion: 'yuh_space_discussions', reply: 'yuh_space_replies' }[String(req.body?.kind)] as string | undefined;
+      const table = { post: 'yuh_space_posts', discussion: 'yuh_space_discussions', reply: 'yuh_space_replies', message: 'yuh_space_messages' }[String(req.body?.kind)] as string | undefined;
       const action = String(req.body?.action);
       const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId : '';
       const on = req.body?.on !== false;
@@ -543,7 +545,7 @@ export function spacesModule(ctx: AppContext) {
       let subjectId = r.sp.id;
       let target = r.sp.founder_id;
       if (kind !== 'space') {
-        const table = { post: 'yuh_space_posts', discussion: 'yuh_space_discussions', reply: 'yuh_space_replies' }[kind];
+        const table = { post: 'yuh_space_posts', discussion: 'yuh_space_discussions', reply: 'yuh_space_replies', message: 'yuh_space_messages' }[kind];
         const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId : '';
         const row = table ? (await ctx.db.query<{ author_id: string }>(`SELECT author_id FROM ${table} WHERE id = $1 AND space_id = $2`, [itemId, r.sp.id]))[0] : undefined;
         if (!row) return fail(reply, 'invalid', 'Choose what you are reporting.', { field: 'itemId' });
@@ -567,7 +569,8 @@ export function spacesModule(ctx: AppContext) {
       const reported = await ctx.db.query<{ kind: string; id: string; body: string; author_id: string }>(
         `SELECT DISTINCT 'post' AS kind, p.id, p.body, p.author_id FROM reports x JOIN yuh_space_posts p ON x.subject_kind = 'space-post' AND x.subject_id = p.id WHERE p.space_id = $1 AND p.hidden_at IS NULL
          UNION SELECT DISTINCT 'discussion', d.id, d.title, d.author_id FROM reports x JOIN yuh_space_discussions d ON x.subject_kind = 'space-discussion' AND x.subject_id = d.id WHERE d.space_id = $1 AND d.hidden_at IS NULL
-         UNION SELECT DISTINCT 'reply', y.id, y.body, y.author_id FROM reports x JOIN yuh_space_replies y ON x.subject_kind = 'space-reply' AND x.subject_id = y.id WHERE y.space_id = $1 AND y.hidden_at IS NULL`,
+         UNION SELECT DISTINCT 'reply', y.id, y.body, y.author_id FROM reports x JOIN yuh_space_replies y ON x.subject_kind = 'space-reply' AND x.subject_id = y.id WHERE y.space_id = $1 AND y.hidden_at IS NULL
+         UNION SELECT DISTINCT 'message', g.id, g.body, g.author_id FROM reports x JOIN yuh_space_messages g ON x.subject_kind = 'space-message' AND x.subject_id = g.id WHERE g.space_id = $1 AND g.hidden_at IS NULL AND g.deleted_at IS NULL`,
         [r.sp.id],
       );
       const contacts = await ctx.db.query<{ id: string; from_id: string; body: string; created_at: string | Date }>('SELECT id, from_id, body, created_at FROM yuh_space_contacts WHERE space_id = $1 AND handled_at IS NULL ORDER BY created_at', [r.sp.id]);

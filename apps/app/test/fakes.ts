@@ -142,6 +142,7 @@ export interface FakeApi {
   spaces: Record<string, unknown>[];
   spaceStuff: Record<string, { posts: Record<string, unknown>[]; discussions: Record<string, unknown>[]; replies: Record<string, Record<string, unknown>[]>; library: Record<string, unknown>[]; members: Record<string, unknown>[]; events: Record<string, unknown>[]; requests: Record<string, unknown>[]; reported: Record<string, unknown>[]; messages: Record<string, unknown>[] }>;
   spaceActions: { path: string; method: string; body: unknown }[];
+  spaceLive: Record<string, { channels: Record<string, unknown>[]; messages: Record<string, Record<string, unknown>[]>; rooms: Record<string, unknown>[] }>;
 }
 
 export function fakeApi(): FakeApi {
@@ -181,6 +182,7 @@ export function fakeApi(): FakeApi {
     spaces: [],
     spaceStuff: {},
     spaceActions: [],
+    spaceLive: {},
     frozen: false,
     takingPart: [],
     security: {
@@ -445,6 +447,40 @@ export function fakeApi(): FakeApi {
         if (action === 'members') return json(200, { ok: true, members: stuff.members });
         if (action === 'events') return json(200, { ok: true, events: stuff.events });
         if (action === 'moderation') return json(200, { ok: true, requests: stuff.requests, reported: stuff.reported, messages: stuff.messages });
+        const live = (api.spaceLive[sp.id as string] ??= { channels: [{ id: 'chn_gen', name: 'General', general: true }], messages: {}, rooms: [] });
+        if (action === 'channels' && method === 'GET') return json(200, { ok: true, channels: live.channels, canWrite: (sp.can as Record<string, boolean>)?.chat !== false, canManage: Boolean((sp.can as Record<string, boolean>)?.channels) });
+        if (action === 'channels' && method === 'POST') {
+          const c = { id: `chn_${live.channels.length}`, name: (body as { name: string }).name, general: false };
+          live.channels.push(c);
+          return json(200, { ok: true, channel: c });
+        }
+        if (parts[4] === 'channels' && parts[6] === 'messages') {
+          const list = (live.messages[parts[5]!] ??= []);
+          if (method === 'POST') {
+            list.push({ id: `msg_${list.length + 1}`, author: me, body: (body as { body: string }).body, at: '2026-12-16T10:00:00.000Z', hidden: false, yours: true });
+            return json(200, { ok: true, id: 'msg_x' });
+          }
+          const after = new URLSearchParams(p.split('?')[1] ?? '').get('after');
+          const i = after ? list.findIndex((x) => x.id === after) + 1 : 0;
+          const page = list.slice(i);
+          return json(200, { ok: true, messages: page, last: page.at(-1)?.id ?? after ?? null });
+        }
+        if (action === 'rooms' && method === 'GET') return json(200, { ok: true, canOpen: Boolean((sp.can as Record<string, boolean>)?.rooms), rooms: live.rooms });
+        const roomView = (id: string, title: string, host: boolean) => ({ eventId: id, roomId: id, spaceId: sp.id, title, live: true, youAreHost: host, youInRoom: true, youOnStage: host, yourHand: false, youInvited: false, stage: [{ ...me, isHost: host, isYou: host }], hands: [], inRoom: host ? 1 : null });
+        if (action === 'rooms' && method === 'POST') {
+          const room = { id: 'srm_1', title: (body as { title: string }).title, openedAt: '2026-12-16T10:00:00.000Z', openedBy: me, yours: true };
+          live.rooms.push(room);
+          return json(200, { ok: true, room: roomView(room.id, room.title, true) });
+        }
+        if (parts[4] === 'rooms' && parts[5]) {
+          const room = live.rooms.find((x) => x.id === parts[5]);
+          if (!room) return json(404, { ok: false, code: 'notFound', message: 'This room is not available.' });
+          if (parts[6] === 'leave' || parts[6] === 'end') {
+            live.rooms = live.rooms.filter((x) => x !== room);
+            return json(200, { ok: true });
+          }
+          return json(200, { ok: true, room: roomView(room.id as string, room.title as string, Boolean(room.yours)) });
+        }
         if (action.startsWith('requests/')) {
           stuff.requests = stuff.requests.filter((x) => (x.person as { userId: string }).userId !== parts[5]);
           return json(200, { ok: true });

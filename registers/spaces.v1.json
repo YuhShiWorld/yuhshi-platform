@@ -1,24 +1,60 @@
 {
   "version": 1,
-  "decided": "YuhShi 2.0 Master MVP Blueprint (MVP2, approved 2026-12-12) section 5.5: community types, access models, capabilities, the 8 roles and the standard internal navigation. Owner, 2026-12-16: \"Two parts (Recommended)\" (part 1 now; Chat and Rooms in part 2), \"Any adult, up to 5 (Recommended)\", \"Age-checked adults (Recommended)\", \"No member limit (Recommended)\".",
+  "decided": "YuhShi 2.0 Master MVP Blueprint (MVP2, approved 2026-12-12) section 5.5: community types, access models, capabilities, the 8 roles and the standard internal navigation. Owner, 2026-12-16: \"Two parts (Recommended)\" (part 1 now; Chat and Rooms in part 2), \"Any adult, up to 5 (Recommended)\", \"Age-checked adults (Recommended)\", \"No member limit (Recommended)\". Part 2 (owner, 2026-12-16): \"Channels (Recommended)\", \"Drop-in live rooms (Recommended)\", \"Hosts and above (Recommended)\".",
   "rule": "Communities inside World. Any age-checked adult can create up to createPerPerson spaces for free; joining needs the age check; no member limit. Who can see a space and what it holds follows its access model and membership. Nobody but a space's own members sees who belongs to it, and nothing shows numbers publicly. Blocked people never see each other's posts, discussions or replies. Reports go to YuhShi's safety team, and the space's moderators see that an item was reported (never by whom) so they can act under their rules. YuhSpace is spelled the same in the singular and the plural.",
   "createPerPerson": 5,
-  "types": ["country", "culture", "language", "everyday", "interest", "learning"],
+  "types": [
+    "country",
+    "culture",
+    "language",
+    "everyday",
+    "interest",
+    "learning"
+  ],
   "placesMax": 10,
   "languagesMax": 5,
   "access": {
-    "open": { "join": "instant", "listed": true, "role": "member", "posting": "member" },
-    "approval": { "join": "request", "listed": true, "role": "member", "posting": "member" },
-    "invitation": { "join": "invite", "listed": false, "role": "member", "posting": "member" },
-    "read-only": { "join": "instant", "listed": true, "role": "guest", "posting": "contributor" }
+    "open": {
+      "join": "instant",
+      "listed": true,
+      "role": "member",
+      "posting": "member"
+    },
+    "approval": {
+      "join": "request",
+      "listed": true,
+      "role": "member",
+      "posting": "member"
+    },
+    "invitation": {
+      "join": "invite",
+      "listed": false,
+      "role": "member",
+      "posting": "member"
+    },
+    "read-only": {
+      "join": "instant",
+      "listed": true,
+      "role": "guest",
+      "posting": "contributor"
+    }
   },
-  "roles": ["founder", "owner", "administrator", "moderator", "host", "contributor", "member", "guest"],
+  "roles": [
+    "founder",
+    "owner",
+    "administrator",
+    "moderator",
+    "host",
+    "contributor",
+    "member",
+    "guest"
+  ],
   "roleNotes": {
     "founder": "Who created the space: kept as its founder for ever, with every power while they are also the owner.",
     "owner": "One per space: every power, including handing ownership on and deleting the space.",
     "administrator": "Settings, rules, roles below their own, and everything a moderator does.",
-    "moderator": "Join requests, invitations, hiding posts, discussions and replies, pinning and locking, removing and banning members.",
-    "host": "Creates the space's events and hosts its rooms.",
+    "moderator": "Join requests, invitations, chat channels, hiding posts, discussions, replies and chat messages, pinning and locking, removing and banning members, and every room's tools.",
+    "host": "Creates the space's events and opens its rooms.",
     "contributor": "Posts, starts discussions and adds to the library, also in read-only spaces.",
     "member": "Posts, starts discussions and replies, except in read-only spaces.",
     "guest": "Reads only."
@@ -27,9 +63,12 @@
     "read": "guest",
     "post": "access.posting",
     "reply": "access.posting",
+    "chat": "access.posting",
     "library": "contributor",
     "events": "host",
+    "rooms": "host",
     "moderate": "moderator",
+    "channels": "moderator",
     "invite": "moderator",
     "manage": "administrator",
     "delete": "owner"
@@ -47,7 +86,43 @@
     "libraryNoteMax": 1000,
     "contactMax": 1000
   },
-  "sections": ["home", "feed", "discussions", "events", "library", "members"],
-  "more": ["about", "rules", "contact", "notifications", "help", "privacy", "report", "settings", "membership", "moderation"],
-  "partTwo": ["chat", "rooms"]
+  "sections": [
+    "home",
+    "feed",
+    "discussions",
+    "chat",
+    "rooms",
+    "events",
+    "library",
+    "members"
+  ],
+  "more": [
+    "about",
+    "rules",
+    "contact",
+    "notifications",
+    "help",
+    "privacy",
+    "report",
+    "settings",
+    "membership",
+    "moderation"
+  ],
+  "partTwo": [],
+  "chat": {
+    "rule": "Channels like Discord or Slack: every space has General, and moderators add up to channelsMax topic channels. Members chat as they post (contributors and above in read-only spaces); guests read. Newest at the bottom; your own messages can be deleted; moderators hide. No public numbers, no read receipts.",
+    "general": "General",
+    "channelsMax": 10,
+    "channelNameMax": 40,
+    "messageMax": 2000,
+    "page": 50,
+    "pollMs": 4000
+  },
+  "rooms": {
+    "rule": "Drop-in live rooms on YuhShi's own group server (the one G-YuhGo and event rooms use): hosts and above open one; members come and go; whoever opened it and the space's moderators are on stage when they come in; up to stageMax on camera and microphone; everyone else only listens and watches, raises a hand, and goes on stage after an invitation and their own yes. Never recorded and never made public (MVP2: private sessions and rooms never automatically become public). A room closes when its opener or a moderator closes it, or when nobody has been in it for quietMinutes.",
+    "stageMax": 10,
+    "openPerSpace": 3,
+    "titleMax": 60,
+    "quietMinutes": 5
+  }
 }

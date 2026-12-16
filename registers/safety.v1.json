@@ -18,7 +18,9 @@
     "space",
     "space-post",
     "space-discussion",
-    "space-reply"
+    "space-reply",
+    "space-message",
+    "space-room"
   ],
   "queues": {
     "urgent": {
