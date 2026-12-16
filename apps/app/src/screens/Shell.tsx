@@ -2,6 +2,7 @@
  * The signed-in app: the four tabs and the ＋ (Discover · World · ＋ · Keep Ups · Profile) with a history each, Back that always has somewhere to go, the Android
  * back button, and on the web an address for every screen (reload, share and the browser's Back all work).
  */
+import { IncomingCalls } from '../calls/Incoming';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
 import { moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
@@ -436,6 +437,8 @@ export function Shell() {
           {notFound ? <NotFound onHome={() => chooseTab('discover')} onBack={() => { setNotFound(false); }} /> : null}
           {TABS.filter((t) => visited.current.has(t)).map(frame)}
         </View>
+        {/* A YuhGo coming in: asked about while the app is open, answered or declined in one sheet. */}
+        <IncomingCalls />
         {jumping ? (
           <JumpTo
             titles={TITLE_KEYS}

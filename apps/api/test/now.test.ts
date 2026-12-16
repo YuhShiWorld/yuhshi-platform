@@ -206,3 +206,82 @@ describe('YuhHop', () => {
     expect(s.ads).toBe(false);
   });
 });
+
+describe('YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json)', () => {
+  const keepUp = (a: string, b: string) => db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [a, b, clock.toISOString()]);
+  const ring = (t: string, to: string) => app.inject({ method: 'POST', url: '/v1/go/calls', headers: auth(t), payload: { to } });
+
+  it('rings only between people who keep up with each other', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    await keepUp(ama.userId, kofi.userId);
+    const one = await ring(ama.sessionToken, kofi.userId);
+    expect(one.statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: '/v1/go/people', headers: auth(ama.sessionToken) })).json().people).toEqual([]);
+    await keepUp(kofi.userId, ama.userId);
+    const people = (await app.inject({ method: 'GET', url: '/v1/go/people', headers: auth(ama.sessionToken) })).json().people;
+    expect(people.map((p: { userId: string }) => p.userId)).toEqual([kofi.userId]);
+    const r = await ring(ama.sessionToken, kofi.userId);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().call).toMatchObject({ kind: 'go', ringing: true, youCalled: true, youReady: true, theyReady: true });
+    // Kofi sees it ringing on his side.
+    expect((await call(kofi.sessionToken)).call).toMatchObject({ kind: 'go', ringing: true, youCalled: false });
+  });
+
+  it('starts when answered, never touches YuhHop limits, and only the person rung can answer', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    await keepUp(ama.userId, kofi.userId);
+    await keepUp(kofi.userId, ama.userId);
+    const before = (await app.inject({ method: 'GET', url: '/v1/now', headers: auth(ama.sessionToken) })).json().callsLeftToday;
+    const id = (await ring(ama.sessionToken, kofi.userId)).json().call.id;
+    expect((await act(ama.sessionToken, id, 'answer')).statusCode).toBe(403);
+    const a = await act(kofi.sessionToken, id, 'answer');
+    expect(a.json().call).toMatchObject({ ringing: false });
+    expect(a.json().call.answeredAt).toBe(clock.toISOString());
+    expect((await act(ama.sessionToken, id, 'signal', { kind: 'offer', body: { type: 'offer', sdp: 'x' } })).statusCode).toBe(200);
+    expect((await call(kofi.sessionToken)).signals).toHaveLength(1);
+    expect((await app.inject({ method: 'GET', url: '/v1/now', headers: auth(ama.sessionToken) })).json().callsLeftToday).toBe(before);
+  });
+
+  it('tells the caller when it was declined, unanswered after 30 seconds, or they are busy', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const ana = await person('ana@example.com', 'ana.souza', 'BR');
+    for (const [x, y] of [[ama, kofi], [kofi, ama], [ana, kofi], [kofi, ana]] as const) await keepUp(x.userId, y.userId);
+    const id = (await ring(ama.sessionToken, kofi.userId)).json().call.id;
+    await act(kofi.sessionToken, id, 'decline');
+    expect((await call(ama.sessionToken)).lastCall).toMatchObject({ kind: 'go', reason: 'declined', endedBy: 'them' });
+
+    await ring(ama.sessionToken, kofi.userId);
+    const busy = await ring(ana.sessionToken, kofi.userId);
+    expect(busy.statusCode).toBe(409);
+    expect(busy.json().field).toBe('to');
+    clock = new Date(clock.getTime() + 31_000);
+    expect((await call(ama.sessionToken)).lastCall).toMatchObject({ reason: 'no-answer' });
+    expect((await call(kofi.sessionToken)).call).toBeNull();
+  });
+
+  it('never rings across a block', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    await keepUp(ama.userId, kofi.userId);
+    await keepUp(kofi.userId, ama.userId);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [kofi.userId, ama.userId, clock.toISOString()]);
+    expect((await ring(ama.sessionToken, kofi.userId)).statusCode).toBe(403);
+  });
+
+  it('shows a short break to the other side, and counts Free video from the answer (sound never runs out)', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH', { plan: 'plus' });
+    await keepUp(ama.userId, kofi.userId);
+    await keepUp(kofi.userId, ama.userId);
+    const id = (await ring(ama.sessionToken, kofi.userId)).json().call.id;
+    await act(kofi.sessionToken, id, 'answer');
+    await act(ama.sessionToken, id, 'break', { on: true });
+    expect((await call(kofi.sessionToken)).call).toMatchObject({ theyBreak: true, youBreak: false });
+    clock = new Date(clock.getTime() + 50 * 60_000);
+    expect((await call(ama.sessionToken)).call.videoSecondsLeft).toBe(600);
+    expect((await call(kofi.sessionToken)).call.videoSecondsLeft).toBeNull();
+  });
+});

@@ -44,3 +44,4 @@ export * from './gesture';
 export * from './keyboard';
 export * from './components/OrbitProgress';
 export * from './components/Engagement';
+export * from './components/YuhCheck';

@@ -122,6 +122,12 @@ export interface FakeApi {
   nowGenderOpen: boolean;
   /** Report from a video: the usernames taking part in it (its creator and people with comments showing). */
   takingPart: string[];
+  /** YuhGo: who you can call (people who keep up with you too). */
+  goPeople: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>;
+  /** YuhGo: the call the server returns for GET /v1/now/call (one coming in, or yours once answered). */
+  callNow: Record<string, unknown> | null;
+  /** YuhGo: how the last call ended, when there is none now. */
+  lastCall: Record<string, unknown> | null;
 }
 
 export function fakeApi(): FakeApi {
@@ -148,6 +154,9 @@ export function fakeApi(): FakeApi {
     dropsAvailable: false,
     nowMatch: false,
     nowGenderOpen: false,
+    goPeople: [],
+    callNow: null,
+    lastCall: null,
     frozen: false,
     takingPart: [],
     security: {
@@ -301,6 +310,19 @@ export function fakeApi(): FakeApi {
         return json(200, { ok: true, open: api.nowOpen, preview: true, ageChecked: api.ageChecked, plus: false, gender: null, genderMatching: { open: api.nowGenderOpen }, callsLeftToday: null, quality: { wifi: 360, mobile: 360 }, ads: true, call: null });
       if (p === '/v1/now/queue' && method === 'POST')
         return json(200, api.nowMatch ? { ok: true, state: 'matched', call: { id: 'nwc_1', startedAt: '2026-12-10T10:00:00.000Z', other: { userId: 'usr_x1', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH', languages: ['en'] }, youReady: false, theyReady: false, ended: null, makesOffer: true } } : { ok: true, state: 'waiting' });
+      if (p === '/v1/go/people' && method === 'GET') return json(200, { ok: true, people: api.goPeople });
+      if (p === '/v1/go/calls' && method === 'POST') {
+        const to = api.goPeople.find((x) => x.userId === (body as { to?: string })?.to);
+        if (!to) return json(403, { ok: false, code: 'forbidden', message: 'You can call people who keep up with you too.' });
+        api.callNow = { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
+        return json(200, { ok: true, call: { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true } });
+      }
+      if (p === '/v1/now/call' && method === 'GET') return json(200, { ok: true, call: api.callNow, signals: [], lastCall: api.lastCall });
+      if (p.startsWith('/v1/now/calls/') && p.endsWith('/answer') && method === 'POST') {
+        const answered = api.callNow ? { ...api.callNow, ringing: false, answeredAt: new Date().toISOString() } : null;
+        api.callNow = answered;
+        return json(200, { ok: true, call: answered });
+      }
       if (p.startsWith('/v1/now/calls/') && p.endsWith('/ready') && method === 'POST')
         return json(200, { ok: true, call: { id: 'nwc_1', startedAt: '2026-12-10T10:00:00.000Z', other: { userId: 'usr_x1', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH', languages: ['en'] }, youReady: true, theyReady: true, ended: null, makesOffer: true } });
       if (p.startsWith('/v1/now/calls/') && method === 'POST') return json(200, { ok: true });

@@ -1,0 +1,156 @@
+/**
+ * YuhCheck (MVP2 6.6) and YuhGo (owner 2026-12-08, MVP2; owner 2026-12-16: "YuhGo first", "YuhCheck in YuhHop too").
+ * Rule "yuhcheck" in registers/universal.v1.json.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { YuhCheckPill } from '@yuhshi/ui';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeProvider } from '@yuhshi/ui';
+import { App } from '../src/App';
+import { AppProvider } from '../src/context';
+import { AppSession } from '../src/session';
+import { readSettings } from '../src/settings';
+import { CallCheck, PREVIEW_SPEED } from '../src/calls/CallCheck';
+import { fakeApi, fakeDevice } from './fakes';
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const kofi = { userId: 'usr_x1', displayName: 'Kofi Boateng', username: 'kofi.b', country: 'GH' };
+
+async function withApp(ui: React.ReactNode) {
+  const api = fakeApi();
+  api.signedIn = true;
+  const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+  const session = new AppSession(device, { lite: () => false, mediaOnWeak: () => false });
+  await session.start();
+  render(
+    <SafeAreaProvider>
+      <AppProvider platform={device} session={session} initial={readSettings(device)}>
+        <ThemeProvider preference="dark" direction="ltr">{ui}</ThemeProvider>
+      </AppProvider>
+    </SafeAreaProvider>,
+  );
+  return api;
+}
+
+// Tests run as the preview, where call time runs PREVIEW_SPEED times faster: `ago(125)` is 2 min 5 s into a call.
+const ago = (seconds: number) => Date.now() - (seconds * 1000) / PREVIEW_SPEED;
+
+describe('YuhCheck', () => {
+  it('asks at 2 minutes, closes on Yes, and offers YuhHop its choices on No (Next stays)', async () => {
+    const onChoice = vi.fn();
+    await withApp(<CallCheck kind="hop" since={ago(125)} deferred={false} onChoice={onChoice} />);
+    const pill = await screen.findByTestId('yuhcheck');
+    expect(screen.getByTestId('yuhcheck-stage').textContent).toBe('Warming Up · 2 min');
+    expect(pill.textContent).toContain('Still going well?');
+    fireEvent.click(screen.getByTestId('yuhcheck-no'));
+    const choices = screen.getByTestId('yuhcheck-choices');
+    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual(['Next', 'Change Topic', 'Take a Break']);
+    fireEvent.click(screen.getByTestId('yuhcheck-next'));
+    expect(onChoice).toHaveBeenCalledWith('next');
+    expect(screen.queryByTestId('yuhcheck')).toBeNull();
+  });
+
+  it('in YuhGo, Next becomes Keep going; Change topic shows a topic card with Another and Done', async () => {
+    await withApp(<CallCheck kind="go" since={ago(125)} deferred={false} onChoice={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('yuhcheck-no'));
+    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keep Going', 'Change Topic', 'Take a Break']);
+    fireEvent.click(screen.getByTestId('yuhcheck-change-topic'));
+    const first = screen.getByTestId('yuhcheck-card-text').textContent;
+    expect(screen.getByTestId('yuhcheck-card').textContent).toContain('Try This Topic');
+    fireEvent.click(screen.getByTestId('yuhcheck-card-another'));
+    expect(screen.getByTestId('yuhcheck-card-text').textContent).not.toBe(first);
+    fireEvent.click(screen.getByTestId('yuhcheck-card-done'));
+    expect(screen.queryByTestId('yuhcheck-card')).toBeNull();
+    expect(screen.queryByTestId('yuhcheck')).toBeNull();
+  });
+
+  it('never stacks and waits while something important is happening', async () => {
+    await withApp(<CallCheck kind="go" since={ago(7 * 60 + 20)} deferred={true} onChoice={() => undefined} />);
+    expect(screen.queryByTestId('yuhcheck')).toBeNull();
+    cleanup();
+    await withApp(<CallCheck kind="go" since={ago(7 * 60 + 20)} deferred={false} onChoice={() => undefined} />);
+    // The 2-minute one was missed while waiting: only the newest, 7 minutes, shows, and only once.
+    expect((await screen.findByTestId('yuhcheck-stage')).textContent).toBe('Getting Into It · 7 min');
+    expect(screen.getAllByTestId('yuhcheck')).toHaveLength(1);
+  });
+
+  it('goes by itself after 10 seconds unanswered, without a sound', () => {
+    vi.useFakeTimers();
+    const gone = vi.fn();
+    render(<YuhCheckPill stage="Warming Up · 2 min" question="Still going well?" yes="Yes" no="No" choices={[]} seconds={10} onYes={() => undefined} onChoice={() => undefined} onTimeout={gone} />);
+    act(() => void vi.advanceTimersByTime(9_900));
+    expect(gone).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(200));
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('audio')).toBeNull();
+  });
+});
+
+describe('YuhGo', () => {
+  async function openGo(setup: (api: ReturnType<typeof fakeApi>) => void) {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.ageChecked = true;
+    setup(api);
+    const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    render(<App platform={device} />);
+    await screen.findByTestId('tab-bar');
+    fireEvent.click(screen.getByTestId('tab-create'));
+    await screen.findByTestId('create');
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' })));
+    fireEvent.click(await screen.findByTestId('create-live-way-go'));
+    fireEvent.click(screen.getByTestId('create-live-people'));
+    return api;
+  }
+
+  it('lists only people who keep up with you too, and says so when there is nobody', async () => {
+    await openGo(() => undefined);
+    expect((await screen.findByTestId('create-people-nobody')).textContent).toContain('keep up with each other');
+  });
+
+  it('rings, then the call has Mic, Camera and Sound one tap away and no Next', async () => {
+    const api = await openGo((a) => {
+      a.goPeople = [kofi];
+    });
+    fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    expect((await screen.findByTestId('go-ringing')).textContent).toContain('Calling Kofi Boateng');
+    // Kofi answers.
+    api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
+    await waitFor(() => expect(screen.queryByTestId('go-ringing')).toBeNull(), { timeout: 4000 });
+    expect(screen.getByTestId('now-call').getAttribute('aria-label')).toBe('YuhGo with Kofi Boateng');
+    expect(screen.queryByTestId('now-next')).toBeNull();
+    expect(screen.queryByTestId('now-ready')).toBeNull();
+    for (const id of ['now-end', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound']) expect(screen.getByTestId(id)).toBeTruthy();
+    const mic = screen.getByTestId('call-mic');
+    expect(mic.getAttribute('aria-label')).toBe('Turn your microphone off');
+    fireEvent.click(mic);
+    expect(screen.getByTestId('call-mic').getAttribute('aria-label')).toBe('Turn your microphone on');
+  });
+
+  it('tells the caller when the other person declines', async () => {
+    const api = await openGo((a) => {
+      a.goPeople = [kofi];
+    });
+    fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    await screen.findByTestId('go-ringing');
+    api.callNow = null;
+    api.lastCall = { id: 'nwc_go1', ended: true, kind: 'go', reason: 'declined', endedBy: 'them' };
+    expect((await screen.findByTestId('create-live-call-note', {}, { timeout: 4000 })).textContent).toContain("Kofi Boateng can't talk right now.");
+  });
+
+  it('a call coming in can be answered or declined in one sheet', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.callNow = { id: 'nwc_go2', kind: 'go', ringing: true, youCalled: false, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: null, ended: null, makesOffer: false };
+    render(<App platform={fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
+    const sheet = await screen.findByTestId('go-incoming');
+    expect(sheet.textContent).toContain('Kofi Boateng is calling');
+    fireEvent.click(screen.getByTestId('go-answer'));
+    expect((await screen.findByTestId('now-call')).getAttribute('aria-label')).toBe('YuhGo with Kofi Boateng');
+  });
+});
