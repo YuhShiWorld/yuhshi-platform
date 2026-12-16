@@ -155,6 +155,22 @@ export function liveHoursFor(tier: keyof typeof planAllowances, band: keyof type
   return Math.floor(hours * liveRules.hoursShareByBand[band] * 2) / 2;
 }
 
+/**
+ * What creators keep from a sale on YuhMarket (Revenue and Pricing Plan, locked; MVP2's "YuhMarket creator 85% /
+ * platform 15%" adopted on 2026-12-16 "where it isn't already the rule"). 85% is the floor: where today's rule already
+ * leaves the creator more, it stays (the MVP2 review: "where today's version is better, it stays").
+ * - Digital Market files: YuhShi's fee 8% / 6% / 5% (Free / Pro / Max), so the creator keeps 92% to 95%.
+ * - YuhLessons and YuhCourses sold through YuhShi: 85% (was 80% in the fee table); through the teacher's own link 95%.
+ * - YuhStudio licences: 85% (a 15% fee).
+ */
+export const creatorShares = {
+  floor: 0.85,
+  digitalMarket: { free: 0.92, pro: 0.94, max: 0.95 },
+  learnThroughYuhshi: 0.85,
+  learnOwnLink: 0.95,
+  studioLicence: 0.85,
+} as const;
+
 /** Where YuhPoints came from decides whether they can ever be cashed out. */
 export type PointsSource = 'gift-paid' | 'gift-from-bonus' | 'bonus' | 'passport-milestone' | 'mission';
 

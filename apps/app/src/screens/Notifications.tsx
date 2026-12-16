@@ -55,6 +55,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'stamp') nav.open('world.passport');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
+    else if (n.kind === 'gift-received') nav.open('profile.wallet');
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
     else if (n.kind.startsWith('space-') && n.link.spaceId) openSpace(nav, n.link.spaceId, n.kind === 'space-request' ? 'membership' : n.kind === 'space-reply' ? 'discussions' : null);
   };

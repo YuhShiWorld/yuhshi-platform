@@ -1398,6 +1398,48 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX points_ledger_user ON points_ledger (user_id, at);
     `,
   },
+  {
+    id: '051_yuhgifts_points',
+    sql: `
+      -- Send YuhGift with YuhPoints (owner, 2026-12-16; registers/points.v1.json gifts). One row per person a gift
+      -- reaches: a gift to a G-YuhGo room is two rows (host and speaker) with one send_id. What the giver paid is kept
+      -- by bucket (spending-only first, then cashable), so what reaches the receiver keeps its source. A gift with fraud
+      -- signals is held for a person to review (gift_reviews); the receiver gets nothing until it is released.
+      CREATE TABLE gifts_given (
+        id             text        PRIMARY KEY,
+        send_id        text        NOT NULL,
+        gift_id        text        NOT NULL,
+        giver_id       text        NOT NULL REFERENCES users (id),
+        recipient_id   text        NOT NULL REFERENCES users (id),
+        place          text        NOT NULL,
+        place_id       text        NOT NULL,
+        room_role      text,
+        paid_with      text        NOT NULL DEFAULT 'points',
+        from_spending  integer     NOT NULL DEFAULT 0,
+        from_cashable  integer     NOT NULL DEFAULT 0,
+        received       integer     NOT NULL DEFAULT 0,
+        status         text        NOT NULL,
+        created_at     timestamptz NOT NULL,
+        decided_at     timestamptz
+      );
+      CREATE INDEX gifts_given_recipient ON gifts_given (recipient_id, created_at);
+      CREATE INDEX gifts_given_giver ON gifts_given (giver_id, created_at);
+      CREATE INDEX gifts_given_place ON gifts_given (place, place_id, created_at);
+      -- How a gift paid with money arrives: as cashable points or kept for a cash payout (Pro and above).
+      ALTER TABLE giving_settings ADD COLUMN gift_choice text NOT NULL DEFAULT 'points';
+      -- Cash-out requests: cashable points only, once a calendar month, paid by the licensed payout partner.
+      CREATE TABLE points_payouts (
+        id            text        PRIMARY KEY,
+        user_id       text        NOT NULL REFERENCES users (id),
+        points        integer     NOT NULL CHECK (points > 0),
+        amount_minor  integer     NOT NULL CHECK (amount_minor > 0),
+        month         text        NOT NULL,
+        status        text        NOT NULL,
+        requested_at  timestamptz NOT NULL,
+        UNIQUE (user_id, month)
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

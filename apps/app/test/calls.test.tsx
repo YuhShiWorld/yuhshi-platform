@@ -228,6 +228,35 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     expect(await screen.findByTestId('group-strip')).toBeTruthy();
   });
 
+  it('Send YuhGift in the call: the room (said before sending: all to the host when nobody else speaks) or one person', async () => {
+    const api = await openGroup((a) => {
+      a.goPeople = [kofi, ana];
+      a.roomInvite = null;
+    });
+    fireEvent.click(await screen.findByTestId('group-choose-usr_x1'));
+    fireEvent.click(screen.getByTestId('group-choose-usr_x2'));
+    fireEvent.click(screen.getByTestId('group-call-start'));
+    await screen.findByTestId('group-call');
+    // You host; Kofi and Ana join. Nobody else is speaking.
+    (api.room!.people as { userId: string; state: string }[])[1]!.state = 'in';
+    (api.room!.people as { userId: string; state: string }[])[2]!.state = 'in';
+    fireEvent.click(await screen.findByTestId('group-gift', undefined, { timeout: 4000 }));
+    const sheet = await screen.findByTestId('group-gift-sheet');
+    expect(within(sheet).getByTestId('group-gift-split').textContent).toBe('Choose who receives it. Nobody else is speaking.');
+    fireEvent.click(within(sheet).getByTestId('group-gift-to-usr_x1'));
+    expect(within(sheet).getByTestId('group-gift-split').textContent).toBe('All to Kofi Boateng.');
+    fireEvent.click(within(sheet).getByTestId('gift-wingmedal'));
+    const send = await within(sheet).findByText(/350 YuhPoints/);
+    expect(send.textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Send Wingmedal · 350 YuhPoints');
+    fireEvent.click(within(sheet).getByTestId('gift-send'));
+    expect((await within(sheet).findByTestId('gift-send-note')).textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.');
+    expect(api.gifts.sent).toEqual([{ gift: 'wingmedal', place: 'group-call', placeId: 'rom_1', to: 'usr_x1' }]);
+    // Everyone in the call sees the moment, never a value.
+    api.room = { ...api.room!, gifts: [{ sendId: 'gsd_1', gift: 'wingmedal', from: 'usr_me', to: ['usr_x1'], room: false, at: new Date().toISOString() }] };
+    // (Shown for the one prompt timing; read out through the shared announcer.)
+    await waitFor(() => expect(document.getElementById('yh-announce')?.textContent).toBe('You sent Kofi Boateng Wingmedal'), { timeout: 4000 });
+  });
+
   it('Block someone takes you out of the room at once', async () => {
     const api = await openGroup((a) => {
       a.goPeople = [kofi, ana];

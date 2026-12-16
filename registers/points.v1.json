@@ -1,37 +1,245 @@
 {
   "version": 1,
-  "decided": "YuhShi 2.0 Master MVP Blueprint (MVP2) section 9 with the owner's decisions of 2026-12-16 (https://claude.ai/artifact/Dosd8WdL8iRMJW5zNNjXjk: 1,000 YuhPoints = $1; activity points spending only; no streaks but a weekly bonus; Life welcome 5,000; report reward only for confirmed reports, at most 5 a month, spending only) and the economy answers of 2026-12-16: \"Drop watch points\", \"50 for 3+ days a week\", \"Finishing the age check\", \"Yes, with YuhPoints now\".",
+  "decided": "YuhShi 2.0 Master MVP Blueprint (MVP2) section 9 with the owner's decisions of 2026-12-16 (https://claude.ai/artifact/Dosd8WdL8iRMJW5zNNjXjk: 1,000 YuhPoints = $1; activity points spending only; no streaks but a weekly bonus; Life welcome 5,000; report reward only for confirmed reports, at most 5 a month, spending only) and the economy answers of 2026-12-16: \"Drop watch points\", \"50 for 3+ days a week\", \"Finishing the age check\", \"Yes, with YuhPoints now\". Part 2 (\"Go\", 2026-12-16): Send YuhGift with YuhPoints, the receiver's points-or-cash choice, G-YuhGo room gifts 50/50, cash-out rules (Revenue and Pricing Plan).",
   "rule": "Every YuhPoint has a source kept in the ledger. Only points from a real payment someone else made (a paid gift converted to points) can ever be cashed out; points earned by activity, plan bonuses, the Life welcome, purchased packs and gifts paid with points are spending only, so YuhShi never pays people out of its own pocket and farming earns nothing worth taking. Points are earned only by age-checked adults, only for real activity, each award once (the ledger refuses a second one for the same thing) and within daily or monthly caps. Nothing is earned for watching or scrolling, and there are no streaks: a missed day never costs anything.",
   "pointsPerUsd": 1000,
   "sources": {
-    "earned": { "cashable": false, "what": "activity in the earning schedule" },
-    "bonus": { "cashable": false, "what": "a YuhPass tier's monthly bonus" },
-    "welcome": { "cashable": false, "what": "YuhPass Life's one-time welcome" },
-    "pack": { "cashable": false, "what": "a YuhPoints pack someone bought" },
-    "report": { "cashable": false, "what": "a confirmed report" },
-    "gift-from-points": { "cashable": false, "what": "a gift someone paid for with YuhPoints" },
-    "gift-paid": { "cashable": true, "what": "a gift someone paid for with money, converted to points" },
-    "spent": { "cashable": false, "what": "points spent" }
+    "earned": {
+      "cashable": false,
+      "what": "activity in the earning schedule"
+    },
+    "bonus": {
+      "cashable": false,
+      "what": "a YuhPass tier's monthly bonus"
+    },
+    "welcome": {
+      "cashable": false,
+      "what": "YuhPass Life's one-time welcome"
+    },
+    "pack": {
+      "cashable": false,
+      "what": "a YuhPoints pack someone bought"
+    },
+    "report": {
+      "cashable": false,
+      "what": "a confirmed report"
+    },
+    "gift-from-points": {
+      "cashable": false,
+      "what": "a gift someone paid for with YuhPoints"
+    },
+    "gift-paid": {
+      "cashable": true,
+      "what": "a gift someone paid for with money, converted to points"
+    },
+    "spent": {
+      "cashable": false,
+      "what": "points spent"
+    },
+    "spent-cashable": {
+      "cashable": true,
+      "what": "cashable points spent on a gift (a minus line on the cashable balance)"
+    },
+    "cashed-out": {
+      "cashable": true,
+      "what": "cashable points cashed out (a minus line on the cashable balance)"
+    }
   },
   "schedule": [
-    { "id": "daily-visit", "points": 10, "per": "day", "what": "Open YuhShi today", "active": true },
-    { "id": "weekly-bonus", "points": 50, "per": "week", "daysNeeded": 3, "what": "Open YuhShi on 3 or more days in a week (Monday to Sunday, UTC); a missed week costs nothing", "active": true },
-    { "id": "profile-complete", "points": 100, "per": "once", "what": "Display name, username, country and a language you speak", "active": true },
-    { "id": "age-check", "points": 200, "per": "once", "what": "Finish the age check (MVP2's Verify ID; no ID is ever kept)", "active": true },
-    { "id": "yuhgo-10-minutes", "points": 20, "per": "10 minutes", "dayMax": 200, "what": "Every 10 minutes of an answered YuhGo call", "active": true },
-    { "id": "gyuhgo-10-minutes", "points": 25, "per": "10 minutes", "dayMax": 250, "what": "Every 10 minutes in a G-YuhGo call with at least one other person", "active": true },
-    { "id": "glint-10-views", "points": 20, "per": "video", "what": "A YuhGlint you posted reaches 10 people", "active": true },
-    { "id": "post-yarn", "points": 10, "per": "video", "dayMax": 30, "what": "Post a YuhYarn (3 a day earn points)", "active": true },
-    { "id": "lesson-complete", "points": 30, "per": "lesson", "what": "Complete a YuhLesson to 100%", "active": false, "waitsFor": "YuhLessons" },
-    { "id": "course-finish", "points": 100, "per": "course", "what": "Finish a YuhCourse", "active": false, "waitsFor": "YuhCourses" },
-    { "id": "connect-accepted", "points": 30, "per": "person", "what": "A YuhConnect connection both of you said yes to (MVP2's Keep up Stage 2 accepted)", "active": true },
-    { "id": "referral-verified", "points": 200, "per": "person", "what": "Someone you invited joins and finishes the age check", "active": false, "waitsFor": "invitations" },
-    { "id": "referral-pass", "points": 500, "per": "person", "what": "Someone you invited buys a YuhPass", "active": false, "waitsFor": "billing" },
-    { "id": "report-confirmed", "points": 50, "per": "report", "monthMax": 5, "source": "report", "what": "A report YuhShi's safety team confirmed (5 a month earn points)", "active": true },
-    { "id": "yuhset-100-views", "points": 100, "per": "video", "what": "A YuhSet (YuhDrop) you posted reaches 100 people", "active": true },
-    { "id": "glint-1000-views", "points": 100, "per": "video", "what": "A YuhGlint you posted reaches 1,000 people", "active": true }
+    {
+      "id": "daily-visit",
+      "points": 10,
+      "per": "day",
+      "what": "Open YuhShi today",
+      "active": true
+    },
+    {
+      "id": "weekly-bonus",
+      "points": 50,
+      "per": "week",
+      "daysNeeded": 3,
+      "what": "Open YuhShi on 3 or more days in a week (Monday to Sunday, UTC); a missed week costs nothing",
+      "active": true
+    },
+    {
+      "id": "profile-complete",
+      "points": 100,
+      "per": "once",
+      "what": "Display name, username, country and a language you speak",
+      "active": true
+    },
+    {
+      "id": "age-check",
+      "points": 200,
+      "per": "once",
+      "what": "Finish the age check (MVP2's Verify ID; no ID is ever kept)",
+      "active": true
+    },
+    {
+      "id": "yuhgo-10-minutes",
+      "points": 20,
+      "per": "10 minutes",
+      "dayMax": 200,
+      "what": "Every 10 minutes of an answered YuhGo call",
+      "active": true
+    },
+    {
+      "id": "gyuhgo-10-minutes",
+      "points": 25,
+      "per": "10 minutes",
+      "dayMax": 250,
+      "what": "Every 10 minutes in a G-YuhGo call with at least one other person",
+      "active": true
+    },
+    {
+      "id": "glint-10-views",
+      "points": 20,
+      "per": "video",
+      "what": "A YuhGlint you posted reaches 10 people",
+      "active": true
+    },
+    {
+      "id": "post-yarn",
+      "points": 10,
+      "per": "video",
+      "dayMax": 30,
+      "what": "Post a YuhYarn (3 a day earn points)",
+      "active": true
+    },
+    {
+      "id": "lesson-complete",
+      "points": 30,
+      "per": "lesson",
+      "what": "Complete a YuhLesson to 100%",
+      "active": false,
+      "waitsFor": "YuhLessons"
+    },
+    {
+      "id": "course-finish",
+      "points": 100,
+      "per": "course",
+      "what": "Finish a YuhCourse",
+      "active": false,
+      "waitsFor": "YuhCourses"
+    },
+    {
+      "id": "connect-accepted",
+      "points": 30,
+      "per": "person",
+      "what": "A YuhConnect connection both of you said yes to (MVP2's Keep up Stage 2 accepted)",
+      "active": true
+    },
+    {
+      "id": "referral-verified",
+      "points": 200,
+      "per": "person",
+      "what": "Someone you invited joins and finishes the age check",
+      "active": false,
+      "waitsFor": "invitations"
+    },
+    {
+      "id": "referral-pass",
+      "points": 500,
+      "per": "person",
+      "what": "Someone you invited buys a YuhPass",
+      "active": false,
+      "waitsFor": "billing"
+    },
+    {
+      "id": "report-confirmed",
+      "points": 50,
+      "per": "report",
+      "monthMax": 5,
+      "source": "report",
+      "what": "A report YuhShi's safety team confirmed (5 a month earn points)",
+      "active": true
+    },
+    {
+      "id": "yuhset-100-views",
+      "points": 100,
+      "per": "video",
+      "what": "A YuhSet (YuhDrop) you posted reaches 100 people",
+      "active": true
+    },
+    {
+      "id": "glint-1000-views",
+      "points": 100,
+      "per": "video",
+      "what": "A YuhGlint you posted reaches 1,000 people",
+      "active": true
+    }
   ],
-  "notEarned": ["watching YuhGlints", "watching YuhYarns", "streaks"],
+  "notEarned": [
+    "watching YuhGlints",
+    "watching YuhYarns",
+    "streaks"
+  ],
   "lifeWelcome": 5000,
-  "history": { "page": 50 }
+  "history": {
+    "page": 50
+  },
+  "gifts": {
+    "what": "Send YuhGift with YuhPoints (owner, 2026-12-16: \"Yes, with YuhPoints now\"). A gift costs its value in the giver's price band at 1,000 YuhPoints = $1, with no pack minimum (packs exist only for payment fees). Spending-only points are used first, then cashable ones. The receiver gets their plan's share of the points; what came from spending-only points stays spending only (gift-from-points), what came from cashable points stays cashable (gift-paid). The giver never sees the receiver's share.",
+    "pointsPerUsdCent": 10,
+    "spendOrder": [
+      "spending-only",
+      "cashable"
+    ],
+    "receiverShare": {
+      "free": 0.85,
+      "plus": 0.85,
+      "pro": 0.8,
+      "max": 0.9,
+      "fam": 0.9,
+      "life": 0.9
+    },
+    "places": {
+      "post": "YuhGlints, YuhYarns and YuhLessons of other people",
+      "group-call": "G-YuhGo: one person in the call, or the room"
+    },
+    "room": {
+      "host": 0.5,
+      "speaker": 0.5,
+      "what": "A gift to the room is split 50/50 between the host and the person speaking when it is sent; with nobody else speaking, or the host speaking, the host gets it all (owner, 2026-12-16)."
+    },
+    "never": [
+      "two-person YuhGo",
+      "YuhHop",
+      "chats and messages",
+      "exchanges",
+      "games"
+    ],
+    "choice": {
+      "values": [
+        "points",
+        "cash"
+      ],
+      "default": "points",
+      "cashFrom": "pro",
+      "what": "How a gift paid with money arrives: as cashable YuhPoints or kept for a cash payout. YuhPass Free and Plus keep them as points (cash-out is Pro and above). Gifts paid with YuhPoints always arrive as YuhPoints."
+    },
+    "recentSeconds": 15,
+    "thanks": {
+      "perDay": 5,
+      "what": "Thanks is free and costs no points: 5 a day for each giver (gifts register: \"a few each day\"; number set by the build under the owner's 2026-12-01 delegation).",
+      "setBy": "build"
+    }
+  },
+  "cashOut": {
+    "what": "Only cashable points (from gifts someone paid money for) can be cashed out, on YuhPass Pro and above, once a month, from $10, through the licensed payout partner where the country's giving switch (convert) is on (Revenue and Pricing Plan, locked).",
+    "pointsPer10Usd": {
+      "pro": 12000,
+      "max": 10000,
+      "fam": 10000,
+      "life": 10000
+    },
+    "minimumUsd": 10,
+    "perMonth": 1,
+    "needs": [
+      "age check",
+      "confirmed email and phone",
+      "Confirm it's you",
+      "the country's giving convert switch"
+    ]
+  }
 }

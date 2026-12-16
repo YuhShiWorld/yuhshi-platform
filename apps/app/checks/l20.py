@@ -282,7 +282,11 @@ class FakeApi:
             st = self.setup or ''
             sched = [{'id': 'daily-visit', 'points': 10, 'per': 'day'}, {'id': 'weekly-bonus', 'points': 50, 'per': 'week'}, {'id': 'profile-complete', 'points': 100, 'per': 'once', 'done': True}, {'id': 'age-check', 'points': 200, 'per': 'once', 'done': st != 'wallet-age'}, {'id': 'yuhgo-10-minutes', 'points': 20, 'per': '10 minutes', 'dayMax': 200, 'today': 40}, {'id': 'gyuhgo-10-minutes', 'points': 25, 'per': '10 minutes', 'dayMax': 250, 'today': 0}, {'id': 'glint-10-views', 'points': 20, 'per': 'video'}, {'id': 'post-yarn', 'points': 10, 'per': 'video', 'dayMax': 30, 'today': 10}, {'id': 'connect-accepted', 'points': 30, 'per': 'person'}, {'id': 'report-confirmed', 'points': 50, 'per': 'report', 'monthMax': 5}, {'id': 'yuhset-100-views', 'points': 100, 'per': 'video'}, {'id': 'glint-1000-views', 'points': 100, 'per': 'video'}]
             hist = [] if st == 'wallet-age' else [{'id': 'pts_1', 'amount': 5000, 'source': 'welcome', 'rule': 'life-welcome', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}, {'id': 'pts_2', 'amount': 200, 'source': 'earned', 'rule': 'age-check', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}, {'id': 'pts_3', 'amount': 40, 'source': 'earned', 'rule': 'yuhgo-10-minutes', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}, {'id': 'pts_4', 'amount': 10, 'source': 'earned', 'rule': 'daily-visit', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}]
-            return body(200, {'ok': True, 'canEarn': st != 'wallet-age', 'spending': 0 if st == 'wallet-age' else 5250, 'cashable': 12900 if st == 'wallet-cash' else 0, 'pointsPerUsd': 1000, 'week': {'days': 3 if st == 'wallet-cash' else 2, 'needed': 3, 'earned': st == 'wallet-cash'}, 'schedule': sched, 'history': hist})
+            if st == 'wallet-cash':
+                hist = [{'id': 'pts_9', 'amount': 1530, 'source': 'gift-paid', 'rule': 'gift-received-paid', 'at': '2026-12-16T10:00:00.000Z', 'cashable': True}, {'id': 'pts_8', 'amount': -350, 'source': 'spent', 'rule': 'gift-sent', 'at': '2026-12-16T09:30:00.000Z', 'cashable': False}] + hist
+            plan = {'wallet-cash': 'max', 'wallet-cash-closed': 'pro', 'wallet-cash-asked': 'life'}.get(st, 'free')
+            cash_out = {'minimumPoints': {'pro': 12000}.get(plan, 10000) if plan != 'free' else None, 'pointsPer10Usd': {'pro': 12000}.get(plan, 10000) if plan != 'free' else None, 'open': st != 'wallet-cash-closed', 'thisMonth': {'points': 12900, 'amountMinor': 1290, 'status': 'requested'} if st == 'wallet-cash-asked' else None}
+            return body(200, {'ok': True, 'plan': plan, 'giftChoice': 'cash' if st == 'wallet-cash' else 'points', 'cashOut': cash_out, 'canEarn': st != 'wallet-age', 'spending': 0 if st == 'wallet-age' else 5250, 'cashable': 12900 if st in ('wallet-cash', 'wallet-cash-asked') else 3200 if st == 'wallet-cash-closed' else 0, 'pointsPerUsd': 1000, 'week': {'days': 3 if st == 'wallet-cash' else 2, 'needed': 3, 'earned': st == 'wallet-cash'}, 'schedule': sched, 'history': hist})
         if path == '/v1/kin' or path.startswith('/v1/kin/'):
             # YuhKin (registers/kin.v1.json): the eleven worldwide groups, two members' groups, and your proposals.
             st = self.setup or ''
@@ -390,7 +394,8 @@ class FakeApi:
                 people = [me] + [person(f'usr_g{i}', n, n.lower().replace(' ', '.')[:24], c) for i, (n, c) in enumerate(names)]
             else:
                 people = [me, person('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH'), person('usr_go2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'BR', brk=True), person('usr_go3', 'Priya Raman', 'priya.r', 'IN', 'ringing')]
-            room = {'id': 'rom_g1', 'kind': 'group', 'startedAt': '2026-12-16T10:00:00.000Z', 'youAreHost': True, 'yourState': 'in', 'answeredAt': None if st == 'group-ringing' else '2026-12-16T10:00:05.000Z', 'youJoinedAt': '2026-12-16T10:00:00.000Z', 'youBreak': False, 'wrapUntil': None, 'videoSecondsLeft': 3600, 'people': people, 'ended': None}
+            gifts = [{'sendId': 'gsd_9', 'gift': 'heartglow', 'from': 'usr_go1', 'to': ['usr_1'], 'room': True, 'at': '2026-12-16T10:00:06.000Z'}] if st == 'group-gift-moment' else []
+            room = {'gifts': gifts, 'id': 'rom_g1', 'kind': 'group', 'startedAt': '2026-12-16T10:00:00.000Z', 'youAreHost': True, 'yourState': 'in', 'answeredAt': None if st == 'group-ringing' else '2026-12-16T10:00:05.000Z', 'youJoinedAt': '2026-12-16T10:00:00.000Z', 'youBreak': False, 'wrapUntil': None, 'videoSecondsLeft': 3600, 'people': people, 'ended': None}
             if path == '/v1/now/call':
                 invite = {'roomId': 'rom_g1', 'host': {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, 'others': 3} if st == 'group-incoming' else None
                 return body(200, {'ok': True, 'call': None, 'invite': invite, 'lastCall': None})
@@ -427,7 +432,13 @@ class FakeApi:
             return body(200, {'ok': True, 'call': call})
         if path.startswith('/v1/gifts/') and path.endswith('/offer'):
             # What Send charges in Nigeria (band C, local methods from $1): Gemspire 70 cents, so a pack of 2.
-            return body(200, {'ok': True, 'gift': path.split('/')[3], 'currency': 'USD', 'owned': 0, 'eachCents': 70, 'pack': 2, 'totalCents': 140})
+            # With YuhPoints (owner, 2026-12-16): 700 points; open where Giving is open (gift-points states stand in for that).
+            pts = (self.setup or '').startswith('video-gift-points') or (self.setup or '').startswith('group-gift')
+            return body(200, {'ok': True, 'gift': path.split('/')[3], 'currency': 'USD', 'owned': 0, 'eachCents': 70, 'pack': 2, 'totalCents': 140, 'points': 700, 'balance': 120 if self.setup == 'video-gift-points-short' else 5250, 'pointsOpen': pts, 'confirm': self.setup == 'video-gift-points-confirm'})
+        if path == '/v1/gifts/send':
+            if self.setup == 'video-gift-points-confirm' and json.loads(route.request.post_data or '{}').get('confirm') is not True:
+                return body(200, {'ok': True, 'sent': False, 'needsConfirm': True, 'points': 20000})
+            return body(200, {'ok': True, 'sent': True, 'sendId': 'gsd_1', 'gift': 'gemspire', 'points': 700, 'held': False, 'balance': 4550})
         if path == '/v1/notifications':
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})
@@ -673,6 +684,9 @@ STATES = [
     ('wallet', '/profile/wallet', True, 'wallet'),
     ('wallet-age', '/profile/wallet', True, 'wallet-age'),
     ('wallet-cash', '/profile/wallet', True, 'wallet-cash'),
+    # Gifts you receive and cash-out (owner, 2026-12-16): Pro closed in the country, a request this month.
+    ('wallet-cash-closed', '/profile/wallet', True, 'wallet-cash-closed'),
+    ('wallet-cash-asked', '/profile/wallet', True, 'wallet-cash-asked'),
     # YuhKin (MVP2; owner 2026-12-16): a group before joining, a member's group with posts, spaces and events, and the proposal form.
     ('kin-group', '/discover/interests', True, 'kin-group'),
     ('kin-member', '/discover/interests', True, 'kin-member'),
@@ -717,6 +731,11 @@ STATES = [
     ('discover-gift-treasures', '/discover', True, 'video-gift-treasures'),
     # Send, pinned under the gifts (owner, 2026-12-10), and its honest note while Giving is closed.
     ('discover-gift-send', '/discover', True, 'video-gift-send'),
+    # Send YuhGift with YuhPoints (owner, 2026-12-16): enough points, not enough, sent, and the $20 confirm.
+    ('discover-gift-points', '/discover', True, 'video-gift-points'),
+    ('discover-gift-points-short', '/discover', True, 'video-gift-points-short'),
+    ('discover-gift-points-sent', '/discover', True, 'video-gift-points-sent'),
+    ('discover-gift-points-confirm', '/discover', True, 'video-gift-points-confirm'),
     ('discover-mine-watch', '/discover/mine', True, 'mine-watch'),
     ('discover-keeping', '/discover', True, 'video-keeping'),
     ('discover-controls', '/discover', True, 'video-controls'),
@@ -850,6 +869,10 @@ STATES = [
     ('group-person', '/discover', True, 'group-person'),
     ('group-report', '/discover', True, 'group-report'),
     ('group-incoming', '/discover', True, 'group-incoming'),
+    # Send YuhGift in G-YuhGo: the room with the split said first, one person, and the moment everyone sees.
+    ('group-gift', '/discover', True, 'group-gift'),
+    ('group-gift-person', '/discover', True, 'group-gift-person'),
+    ('group-gift-moment', '/discover', True, 'group-gift-moment'),
     # YuhEvents (MVP2; owner 2026-12-16: "Event room", "Free events first", "Any adult, 100; Extras 1,000"): the list,
     # nothing yet, an event you're going to, one you host, the host form, and the room as audience, host, invited and
     # with the raised hands open.
@@ -1739,6 +1762,16 @@ def run():
                         if setup == 'group-report':
                             page.get_by_test_id('now-report').click()
                             page.get_by_test_id('now-report-sheet').wait_for()
+                        if setup in ('group-gift', 'group-gift-person'):
+                            page.get_by_test_id('group-gift').click()
+                            page.get_by_test_id('group-gift-sheet').wait_for()
+                            if setup == 'group-gift-person':
+                                page.get_by_test_id('group-gift-to-usr_go1').click()
+                            page.get_by_test_id('gift-wingmedal').scroll_into_view_if_needed()
+                            page.get_by_test_id('gift-wingmedal').click()
+                            page.get_by_test_id('gift-send-under').wait_for()
+                        if setup == 'group-gift-moment':
+                            page.get_by_test_id('play-prompt-text').wait_for(timeout=8000)
                     else:
                         page.get_by_test_id('group-choose-usr_go1').click()
                     page.wait_for_timeout(600)
@@ -2061,6 +2094,15 @@ def run():
                     page.get_by_test_id('video-not-this').click()
                     page.get_by_test_id('video-undo').wait_for()
                     page.wait_for_timeout(300)
+                if (setup or '').startswith('video-gift-points'):
+                    page.get_by_test_id('video-gift').click()
+                    page.get_by_test_id('gift-gemspire').scroll_into_view_if_needed()
+                    page.get_by_test_id('gift-gemspire').click()
+                    page.get_by_test_id('gift-send-under').wait_for()
+                    if setup in ('video-gift-points-sent', 'video-gift-points-confirm'):
+                        page.get_by_test_id('gift-send').click()
+                        page.get_by_test_id('gift-send-note' if setup == 'video-gift-points-sent' else 'gift-send-confirm').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'video-gift-send':
                     page.get_by_test_id('video-gift').click()
                     page.get_by_test_id('gift-gemspire').scroll_into_view_if_needed()

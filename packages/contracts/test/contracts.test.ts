@@ -145,6 +145,17 @@ describe('giving (L25)', () => {
     const { giftPlaces, giftNeverIn, isGiftPlace } = await import('../src/gifts');
     for (const p of giftNeverIn) expect(isGiftPlace(p)).toBe(false);
     expect(giftPlaces).toContain('live');
+    // G-YuhGo takes gifts; two-person YuhGo and YuhHop never do (owner, 2026-12-08 and 2026-12-16).
+    expect(isGiftPlace('group-call')).toBe(true);
+    expect(isGiftPlace('yuhgo')).toBe(false);
+    expect(isGiftPlace('yuhhop')).toBe(false);
+  });
+
+  it('YuhMarket creators keep at least 85%, more where today\'s rule already gives them more', async () => {
+    const { creatorShares } = await import('../src/money');
+    const all = [...Object.values(creatorShares.digitalMarket), creatorShares.learnThroughYuhshi, creatorShares.learnOwnLink, creatorShares.studioLicence];
+    for (const share of all) expect(share).toBeGreaterThanOrEqual(creatorShares.floor);
+    expect(creatorShares.floor).toBe(0.85);
   });
 });
 

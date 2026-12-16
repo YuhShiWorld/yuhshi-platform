@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { newId, planAllowances } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { cashableSource, earnRule, isoWeek, minutesPoints, points as P } from '@yuhshi/registers/points';
+import { cashableSource, cashOutMinimumPoints, earnRule, isoWeek, minutesPoints, points as P } from '@yuhshi/registers/points';
 import { requireUser } from '../auth';
 import type { AppContext } from '../server';
 
@@ -125,8 +125,21 @@ export function pointsModule(ctx: AppContext) {
       const visitDays = (await ctx.db.query<{ ref: string }>("SELECT ref FROM points_ledger WHERE user_id = $1 AND rule = 'daily-visit' AND at >= $2", [userId, new Date(now.getTime() - 7 * 86_400_000).toISOString()])).filter((r) => isoWeek(new Date(`${r.ref}T12:00:00Z`)) === week).length;
       const doneOnce = new Set((await ctx.db.query<{ rule: string }>("SELECT rule FROM points_ledger WHERE user_id = $1 AND ref = 'once'", [userId])).map((r) => r.rule));
       const todayBy = new Map((await ctx.db.query<{ rule: string; n: number | string }>('SELECT rule, sum(amount) AS n FROM points_ledger WHERE user_id = $1 AND at >= $2 GROUP BY rule', [userId, `${day(now)}T00:00:00.000Z`])).map((r) => [r.rule, Number(r.n)]));
+      // Cash-out (Pro and above, once a month, from $10, cashable points only) and how gifts paid with money arrive.
+      const me = (await ctx.db.query<{ plan: string; country: string | null }>('SELECT pass_plan AS plan, country FROM users WHERE id = $1', [userId]))[0];
+      const plan = me?.plan ?? 'free';
+      const choice = (await ctx.db.query<{ gift_choice: string }>('SELECT gift_choice FROM giving_settings WHERE user_id = $1', [userId]))[0]?.gift_choice ?? 'points';
+      const thisMonth = (await ctx.db.query<{ points: number; amount_minor: number; status: string }>('SELECT points, amount_minor, status FROM points_payouts WHERE user_id = $1 AND month = $2', [userId, now.toISOString().slice(0, 7)]))[0];
       return reply.send({
         ok: true,
+        plan,
+        giftChoice: choice,
+        cashOut: {
+          minimumPoints: cashOutMinimumPoints(plan),
+          pointsPer10Usd: (P.cashOut.pointsPer10Usd as Record<string, number>)[plan] ?? null,
+          open: ctx.givingOpen(me?.country ?? null, 'convert'),
+          thisMonth: thisMonth ? { points: thisMonth.points, amountMinor: thisMonth.amount_minor, status: thisMonth.status } : null,
+        },
         canEarn: Boolean(u?.age_checked_at),
         spending: b.spending,
         cashable: b.cashable,

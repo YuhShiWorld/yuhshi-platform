@@ -101,6 +101,12 @@ def handler(state):
             return send(200, {'ok': True, 'items': APPEALS})
         if '/internal/v1/cases' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'cases-empty' else (LEGAL_CASES if 'role=legal' in url else SAFETY_CASES)})
+        if url.endswith('/internal/v1/gifts/held') and route.request.method == 'GET':
+            # Held YuhGifts (owner 2026-12-16): a gift circle and a room gift with a long name.
+            return send(200, {'ok': True, 'items': [] if state == 'gifts-empty' else [
+                {'sendId': 'gsd_01JD3Z8K7Q2M4N5P6R7S8TGFT1', 'gift': 'wingmedal', 'from': 'kofi.b', 'to': ['ama.mensah'], 'place': 'post', 'placeId': 'vid_1', 'points': 350, 'at': '2026-12-16T09:00:00.000Z', 'signals': ['circle']},
+                {'sendId': 'gsd_01JD3Z8K7Q2M4N5P6R7S8TGFT2', 'gift': 'worldlet', 'from': 'someone.with.a.long.username', 'to': ['ama.mensah', 'priya.raman.from.chennai.india'], 'place': 'group-call', 'placeId': 'rom_1', 'points': 49990, 'at': '2026-12-16T09:30:00.000Z', 'signals': ['circle', 'spike']},
+            ]})
         if url.endswith('/internal/v1/kin/proposals') and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'kin-empty' else [
                 {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN1', 'interest': 'music', 'name': 'Afrobeats', 'about': 'From Lagos to the world: new releases, classics and dance.', 'by': 'ama.mensah', 'at': '2026-12-16T09:00:00.000Z'},
@@ -125,7 +131,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -163,6 +169,9 @@ with sync_playwright() as p:
                 page.wait_for_timeout(400)
             if state and state.startswith('spotlight'):
                 page.get_by_role('tab', name='YuhSpotlight').click()
+                page.wait_for_timeout(400)
+            if state and state.startswith('gifts'):
+                page.get_by_role('tab', name='Held gifts').click()
                 page.wait_for_timeout(400)
             if state and state.startswith('kin'):
                 page.get_by_role('tab', name='YuhKin').click()

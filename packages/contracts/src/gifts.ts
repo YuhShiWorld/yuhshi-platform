@@ -5,10 +5,13 @@
  */
 import { money, type Money } from './money';
 
-/** Where a gift may be given. Never in exchanges, YuhChat, messages or games. */
-export const giftPlaces = ['post', 'live', 'event', 'lesson', 'experience', 'culture-contribution'] as const;
+/**
+ * Where a gift may be given. Never in exchanges, YuhChat, messages or games, and never in two-person YuhGo or YuhHop
+ * (owner, 2026-12-08 and 2026-12-16). 'group-call' is G-YuhGo: one person in the call, or the room.
+ */
+export const giftPlaces = ['post', 'live', 'event', 'lesson', 'experience', 'culture-contribution', 'group-call'] as const;
 export type GiftPlace = (typeof giftPlaces)[number];
-export const giftNeverIn = ['exchange', 'chat', 'message', 'game'] as const;
+export const giftNeverIn = ['exchange', 'chat', 'message', 'game', 'yuhgo', 'yuhhop'] as const;
 
 export function isGiftPlace(place: string): place is GiftPlace {
   return (giftPlaces as readonly string[]).includes(place);

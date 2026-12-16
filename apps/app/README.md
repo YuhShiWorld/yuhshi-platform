@@ -247,6 +247,19 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Exposing someone's money | Members | YuhWallet is shown only to its owner; no balances, ranks or totals anywhere public. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | Standard rows and cards (`checks/l20.py`, three wallet states). |
 
+## Safety risk assessment (S1): Send YuhGift with YuhPoints, the receiver's choice and cash-out (owner 2026-12-16)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Pressure to give, or paid intimacy | Members in calls | Never in two-person YuhGo or YuhHop, chats, messages or games; only on other people's videos and in G-YuhGo. No totals, values, rankings or leaderboards; the call shows only who sent what, for the one prompt timing. Self-pause and new-account limits still apply. |
+| Overspending | Givers | From $20 a gift asks once more ("Send for 20,000 YuhPoints?"); the new-account limit of $50 to one person a day; the self-pause; activity points are spent first so bought points last longer. |
+| Laundering or farming points into cash | YuhShi, honest members | What reaches the receiver keeps its source: points from activity stay spending only, only points that came from a real payment can be cashed out. A circle of gifts or a sudden spike is held for a person (never refused by a machine). |
+| Gifts to someone who doesn't want them, or across a block | Receivers | Receiving is switched on by the receiver after the age check, both contacts and Confirm it's you; blocks either way stop every gift; restricted accounts neither give nor receive. |
+| Room gifts reaching the wrong person | Hosts and speakers | The split is said before Send (half to the host, half to whoever is speaking, or all to the host); the server checks both are in the call. |
+| Cash-out taken over by someone else | Receivers | Pro and above only, once a month, from $10, both contacts confirmed and Confirm it's you; paid by the licensed payout partner where the country's lawyer-confirmed convert switch is on. |
+| Exposing what someone earns | Receivers | The giver never sees the receiver's share; staff see held gifts only with the safety role, and never decide on a gift they are part of. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | Shared sheet, Choice and Button (`checks/l20.py`: four gift states on a video, three in G-YuhGo, three wallet states; the console's held gifts). |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |

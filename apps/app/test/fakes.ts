@@ -146,6 +146,10 @@ export interface FakeApi {
   kinGroups: Record<string, unknown>[];
   /** YuhWallet: what /v1/me/points answers. */
   wallet: Record<string, unknown>;
+  /** Send YuhGift with YuhPoints: what the offer says and every gift sent. */
+  gifts: { balance: number; pointsOpen: boolean; needsConfirmFrom: number | null; sent: Record<string, unknown>[] };
+  giftChoice: string[];
+  cashOuts: Record<string, unknown>[];
   kinPosts: Record<string, Record<string, unknown>[]>;
   kinMine: Record<string, unknown>[];
   kinActions: { path: string; method: string; body: unknown }[];
@@ -192,7 +196,10 @@ export function fakeApi(): FakeApi {
     spaceLive: {},
     kinGroups: ['languages', 'music', 'food', 'education', 'technology', 'arts', 'culture', 'sports', 'hobbies', 'learning', 'collaboration'].map((i) => ({ id: `kin_${i}`, interest: i, core: true, name: null, about: null, joined: false })),
     kinPosts: {},
-    wallet: { canEarn: true, spending: 360, cashable: 0, pointsPerUsd: 1000, week: { days: 2, needed: 3, earned: false }, schedule: [{ id: 'daily-visit', points: 10, per: 'day' }, { id: 'age-check', points: 200, per: 'once', done: true }, { id: 'yuhgo-10-minutes', points: 20, per: '10 minutes', dayMax: 200, today: 40 }, { id: 'report-confirmed', points: 50, per: 'report', monthMax: 5 }], history: [{ id: 'pts_1', amount: 200, source: 'earned', rule: 'age-check', at: '2026-12-16T09:00:00.000Z', cashable: false }, { id: 'pts_2', amount: 10, source: 'earned', rule: 'daily-visit', at: '2026-12-16T09:00:00.000Z', cashable: false }] },
+    gifts: { balance: 2300, pointsOpen: true, needsConfirmFrom: null, sent: [] },
+    giftChoice: [],
+    cashOuts: [],
+    wallet: { plan: 'free', giftChoice: 'points', cashOut: { minimumPoints: null, pointsPer10Usd: null, open: false, thisMonth: null }, canEarn: true, spending: 360, cashable: 0, pointsPerUsd: 1000, week: { days: 2, needed: 3, earned: false }, schedule: [{ id: 'daily-visit', points: 10, per: 'day' }, { id: 'age-check', points: 200, per: 'once', done: true }, { id: 'yuhgo-10-minutes', points: 20, per: '10 minutes', dayMax: 200, today: 40 }, { id: 'report-confirmed', points: 50, per: 'report', monthMax: 5 }], history: [{ id: 'pts_1', amount: 200, source: 'earned', rule: 'age-check', at: '2026-12-16T09:00:00.000Z', cashable: false }, { id: 'pts_2', amount: 10, source: 'earned', rule: 'daily-visit', at: '2026-12-16T09:00:00.000Z', cashable: false }] },
     kinMine: [],
     kinActions: [],
     frozen: false,
@@ -396,6 +403,32 @@ export function fakeApi(): FakeApi {
         return json(200, { ok: true, room: api.eventRoom });
       }
       if (p === '/v1/me/points' && method === 'GET') return json(200, { ok: true, ...api.wallet });
+      if (p.startsWith('/v1/gifts/') && p.endsWith('/offer') && method === 'GET') {
+        // Wingmedal in Nigeria (band C): 35 cents, 350 YuhPoints; Thanks free.
+        const free = p.includes('/thanks/');
+        return json(200, { ok: true, gift: p.split('/')[3], currency: 'USD', owned: 0, eachCents: free ? 0 : 35, pack: free ? 1 : 3, totalCents: free ? 0 : 105, points: free ? 0 : 350, balance: api.gifts.balance, pointsOpen: api.gifts.pointsOpen, confirm: false });
+      }
+      if (p === '/v1/gifts/send' && method === 'POST') {
+        const b = (body ?? {}) as Record<string, unknown>;
+        const cost = b.gift === 'thanks' ? 0 : 350;
+        if (api.gifts.needsConfirmFrom !== null && cost >= api.gifts.needsConfirmFrom && b.confirm !== true) return json(200, { ok: true, sent: false, needsConfirm: true, points: cost });
+        if (cost > api.gifts.balance) return json(409, { ok: false, code: 'conflict', message: `You need ${cost} YuhPoints for this gift.` });
+        api.gifts.sent.push(b);
+        api.gifts.balance -= cost;
+        return json(200, { ok: true, sent: true, sendId: `gsd_${api.gifts.sent.length}`, gift: b.gift, points: cost, held: false, balance: api.gifts.balance });
+      }
+      if (p === '/v1/me/gifts/choice' && method === 'POST') {
+        api.giftChoice.push((body as { choice: string }).choice);
+        return json(200, { ok: true, choice: (body as { choice: string }).choice });
+      }
+      if (p === '/v1/me/points/cash-out' && method === 'POST') {
+        if (!api.confirmed) return json(403, { ok: false, code: 'confirmNeeded', message: "Confirm it's you to make this change." });
+        api.cashOuts.push(body as Record<string, unknown>);
+        const pts = (body as { points: number }).points;
+        const amount = Math.floor((pts * 1000) / 10000);
+        api.wallet = { ...api.wallet, cashable: 0, cashOut: { ...(api.wallet.cashOut as object), thisMonth: { points: pts, amountMinor: amount, status: 'requested' } } };
+        return json(200, { ok: true, payoutId: 'pyo_1', points: pts, amountMinor: amount, currency: 'USD', status: 'requested' });
+      }
       if (p === '/v1/kin' || p.startsWith('/v1/kin/') || p.startsWith('/v1/kin?')) {
         const path = p.split('?')[0]!;
         if (method !== 'GET') api.kinActions.push({ path, method, body });

@@ -44,4 +44,37 @@ describe('YuhWallet', () => {
     expect(screen.getByTestId('wallet-split').textContent).toBe('0 for spending · 900 from paid gifts, which can be cashed out on Pro and above');
     expect(screen.getByTestId('wallet-empty')).toBeTruthy();
   });
+
+  it('Free and Plus keep gifts as points; there is no cash-out to see', async () => {
+    await openWallet();
+    expect(screen.getByTestId('wallet-choice-points-only').textContent).toContain('Cash comes with YuhPass Pro');
+    expect(screen.getByTestId('wallet-choice-share').textContent).toContain('85%');
+    expect(screen.queryByTestId('wallet-cash')).toBeNull();
+  });
+
+  it('on Max: choose cash, and cash out paid-gift points once confirmed', async () => {
+    const api = await openWallet((a) => {
+      a.confirmed = true;
+      a.wallet = { ...a.wallet, plan: 'max', cashable: 12_900, cashOut: { minimumPoints: 10_000, pointsPer10Usd: 10_000, open: true, thisMonth: null } };
+    });
+    expect(screen.getByTestId('wallet-choice-share').textContent).toContain('90%');
+    fireEvent.click(screen.getByTestId('wallet-choice-cash'));
+    expect((await screen.findByTestId('wallet-choice-note')).textContent).toBe('Saved.');
+    expect(api.giftChoice).toEqual(['cash']);
+    expect(screen.getByTestId('wallet-cash-rate').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('10,000 YuhPoints = $10.00 · from $10.00 · once a month');
+    const button = screen.getByTestId('wallet-cash-out');
+    expect(button.textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Cash out 12,900 · $12.90');
+    fireEvent.click(button);
+    expect((await screen.findByTestId('wallet-cash-note')).textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Asked. $12.90 is on its way through the payout partner.');
+    expect(api.cashOuts).toEqual([{ points: 12_900 }]);
+    expect((await screen.findByTestId('wallet-cash-requested')).textContent).toContain('Asked this month');
+  });
+
+  it('says honestly when cash-out is not open in the country', async () => {
+    await openWallet((a) => {
+      a.wallet = { ...a.wallet, plan: 'pro', cashable: 500, cashOut: { minimumPoints: 12_000, pointsPer10Usd: 12_000, open: false, thisMonth: null } };
+    });
+    expect(screen.getByTestId('wallet-cash-closed').textContent).toContain('isn’t open in your country yet');
+    expect(screen.queryByTestId('wallet-cash-out')).toBeNull();
+  });
 });
