@@ -19,7 +19,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string }; person: Person | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Record<NotificationKind, IconName> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending' };
+const ICONS: Record<NotificationKind, IconName> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -50,7 +50,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     if ((n.kind === 'reply' || n.kind === 'mention') && n.link.videoId) setThread(n.link.videoId);
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
-    else if (n.kind === 'comments-waiting') nav.open('discover.mine');
+    else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
   };
   const unread = (items ?? []).filter((n) => n.unread).length;
 

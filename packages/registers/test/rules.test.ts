@@ -832,7 +832,7 @@ describe('rule "exchanges" (sections 6 to 9, 14, 20; L4, G9)', () => {
     expect(exchanges.turns.order).toEqual([['asker', 'share'], ['partner', 'try'], ['partner', 'share'], ['asker', 'try']]);
     expect(exchanges.matching.how).toMatch(/both asked/);
     for (const never of ['blocked either way', 'an account without names or the age check']) expect(exchanges.matching.never).toContain(never);
-    expect(exchanges.matching.modes.map((m) => m.id)).toEqual(['explore-unknown', 'surprise-me', 'passport-friends', 'shared-language', 'shared-curiosity']);
+    expect(exchanges.matching.modes.map((m) => m.id)).toEqual(['explore-unknown', 'surprise-me', 'passport-friends', 'yuhmeet', 'shared-language', 'shared-curiosity']);
   });
   it('has the twelve communication cards, optional neutral prompts, server-only stamps and 90-day turns', () => {
     expect(exchanges.cards).toHaveLength(12);

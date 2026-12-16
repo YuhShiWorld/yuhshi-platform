@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "source": "YuhShi 2.0 Master MVP Blueprint (MVP2, owner-approved 2026-12-12), sections 4.1, 4.6, 4.7 and 4.8; owner decisions 2026-12-16 (\"Build all of this\").",
+ "meet": {
+  "rule": "YuhMeet shows only people who switched on Show me in YuhMeet (off until they choose), who are age-checked and finished signing up, never the viewer themself, never anyone blocked either way, restricted or frozen. Country shows only if the person has one on their account. No follower counts, popularity scores or rankings: people who share more of your interests come first, then a fresh order each day.",
+  "visibleByDefault": false,
+  "pageSize": 30,
+  "introMax": 160,
+  "interestsMax": 6,
+  "filters": ["country", "language", "interest"]
+ },
+ "interests": [
+  { "id": "languages", "label": { "en": "Languages" }, "topics": ["Language", "Teach Me a Word"] },
+  { "id": "music", "label": { "en": "Music" }, "topics": ["Traditional Music", "Music From My Home"] },
+  { "id": "food", "label": { "en": "Food" }, "topics": ["Street Food", "What We Eat"] },
+  { "id": "education", "label": { "en": "Education" }, "topics": ["School Life Around the World"] },
+  { "id": "technology", "label": { "en": "Technology" }, "topics": ["Technology"] },
+  { "id": "arts", "label": { "en": "Arts" }, "topics": ["Arts and Crafts"] },
+  { "id": "culture", "label": { "en": "Culture" }, "topics": ["Our Traditions", "A Day in My Country"] },
+  { "id": "sports", "label": { "en": "Sports" }, "topics": ["Sports"] },
+  { "id": "hobbies", "label": { "en": "Hobbies" }, "topics": ["Hobbies"] },
+  { "id": "learning", "label": { "en": "Learning" }, "topics": ["Learn Together"] },
+  { "id": "collaboration", "label": { "en": "Collaboration" }, "topics": ["Friendship Across Borders"] }
+ ],
+ "missions": {
+  "rule": "One mission system, shown in Discover and World. Taking part means posting a YuhGlint or YuhYarn on the mission's YuhTopic, or starting a YuhShi exchange on it; contributions are the videos on that YuhTopic. No streaks, no country-versus-country rankings, nothing counted for others.",
+  "list": [
+   { "id": "a-day-in-my-country", "name": { "en": "A Day in My Country" }, "topic": "A Day in My Country", "ways": ["solo", "global"], "what": { "en": "Show one ordinary day where you live, from morning to night." } },
+   { "id": "what-we-eat", "name": { "en": "What We Eat" }, "topic": "What We Eat", "ways": ["solo", "pair", "global"], "what": { "en": "Share a meal you eat often and how it is made." } },
+   { "id": "morning-across-borders", "name": { "en": "Morning Across Borders" }, "topic": "Morning Across Borders", "ways": ["pair", "group"], "what": { "en": "Swap your morning routine with someone in another country." } },
+   { "id": "teach-me-a-word", "name": { "en": "Teach Me a Word" }, "topic": "Teach Me a Word", "ways": ["pair", "global"], "what": { "en": "Teach one word from your language and learn one back." } },
+   { "id": "music-from-my-home", "name": { "en": "Music From My Home" }, "topic": "Music From My Home", "ways": ["solo", "global"], "what": { "en": "Share a song or sound people hear where you grew up." } },
+   { "id": "our-traditions", "name": { "en": "Our Traditions" }, "topic": "Our Traditions", "ways": ["solo", "community"], "what": { "en": "Explain a tradition, celebration or custom you take part in." } },
+   { "id": "my-neighbourhood", "name": { "en": "My Neighbourhood" }, "topic": "My Neighbourhood", "ways": ["solo", "global"], "what": { "en": "Walk people through your street or neighbourhood, without your address." } },
+   { "id": "school-life", "name": { "en": "School Life Around the World" }, "topic": "School Life Around the World", "ways": ["solo", "group"], "what": { "en": "Show what a school or study day looks like for you." } },
+   { "id": "learn-together", "name": { "en": "Learn Together" }, "topic": "Learn Together", "ways": ["pair", "group"], "what": { "en": "Pick something new and learn it with someone from another country." } },
+   { "id": "friendship-across-borders", "name": { "en": "Friendship Across Borders" }, "topic": "Friendship Across Borders", "ways": ["pair", "community"], "what": { "en": "Share what a friendship with someone far away has taught you." } }
+  ]
+ },
+ "spotlight": {
+  "rule": "YuhSpotlight shows contributions YuhShi staff chose as meaningful (cultural, educational, creative, missions, community), only after the creator said yes, and only to people the video's own settings let see it. Never paid, never a ranking, never counts. A creator can take theirs out at any time.",
+  "pageSize": 20
+ }
+}

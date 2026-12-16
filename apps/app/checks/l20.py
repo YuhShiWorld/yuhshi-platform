@@ -257,10 +257,12 @@ class FakeApi:
             return body(201, {'ok': True, 'id': 'fil_1', 'seconds': 7, 'width': 270, 'height': 480, 'bytes': 54918, 'recorded': True})
         if path == '/v1/me/videos':
             mine = lambda i, status, stage, title, **k: {'id': 'vid_M' + i, 'format': k.get('format', 'glints'), 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': None, 'visibility': k.get('visibility', 'everyone'), 'holdComments': False, 'status': status, 'stage': stage, 'mayAskAgain': stage == 'removed', 'commentsWaiting': k.get('waiting', 0), 'reactions': k.get('reactions'), 'captions': CAPTIONS if i == '2' else None, 'saveable': i == '2'}
+            spot = 'asked' if self.picture == 'mine-spotlight' else None
             return body(200, {'ok': True, 'items': [
                 mine('1', 'submitted', 'person', 'Akwaaba: how we welcome guests'),
                 {**mine('2', 'posted', None, 'Making kelewele on a Friday night with my cousins in Kumasi', reactions={'total': 14, 'kinds': {'learned-something': 6, 'made-me-smile': 5}}, waiting=2, format='yarns'), 'creator': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'GH'}, 'totals': {'reactions': 14, 'comments': 1240, 'commentPeople': 640, 'shares': None, 'saves': 7, 'views': 62400}, 'engagement': {'like': 'appreciated', 'comment': 'lively', 'date': 'still-watched', 'mineral': 'gold'},
                  'description': 'Ripe plantain, ginger and pepper, fried until the edges go dark.', 'topic': 'Street Food', 'hashtags': ['kelewele', 'kumasi', 'fridaynight'], 'translations': {'fr': {'title': 'Kelewele un vendredi soir avec mes cousins à Kumasi', 'description': None, 'by': 'creator'}}},
+                {**mine('5', 'posted', None, 'Our street on market day'), 'spotlight': spot},
                 mine('3', 'requires-attention', 'removed', None, visibility='connected'),
                 mine('4', 'submitted', 'checking', None, visibility='only-me'),
             ]})
@@ -316,6 +318,19 @@ class FakeApi:
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/exchanges/') and '/photos/' in path:
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, '..', '..', '..', 'packages', 'scan', 'test', 'fixtures', 'cover-with-number.jpg'), 'rb').read())
+        if path == '/v1/meet':
+            p2 = lambda i, n, u, c, langs, ints, intro: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8TMEET' + i, 'displayName': n, 'username': u, 'country': c, 'languages': langs, 'interests': ints, 'intro': intro}
+            return body(200, {'ok': True, 'youAreShown': True, 'people': [] if self.picture == 'home-new' else [
+                p2('1', 'Ana Souza', 'ana.souza', 'BR', ['pt', 'en'], ['food', 'music'], 'I cook moqueca on Sundays and love learning Yorùbá greetings.'),
+                p2('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'PH', ['tl', 'en'], ['languages', 'learning', 'culture', 'technology', 'arts', 'sports'], None),
+                p2('3', 'Kwame', 'kwame.a', 'NG', ['en'], [], 'Same country as you, so no exchange button.'),
+            ]})
+        if path == '/v1/me/meet':
+            if req.method == 'PUT':
+                return body(200, {'ok': True})
+            return body(200, {'ok': True, 'visible': self.picture != 'home-new', 'interests': ['food', 'languages'], 'intro': 'Jollof every Sunday.'})
+        if path == '/v1/spotlight':
+            return body(200, {'ok': True, 'available': self.picture != 'home-new'})
         if path == '/v1/friends' and self.picture == 'home-new':
             return body(200, {'ok': True, 'friends': []})
         if path == '/v1/friends':
@@ -511,6 +526,15 @@ STATES = [
     ('discover-invites', '/discover/invites', True, None),
     ('discover-invites-empty', '/discover/invites', True, 'home-new'),
     ('discover-connect', '/discover/connect', True, None),
+    ('discover-meet', '/discover/meet', True, None),
+    ('discover-meet-empty', '/discover/meet', True, 'home-new'),
+    ('discover-meet-profile', '/discover/meet/profile', True, None),
+    ('discover-meet-profile-off', '/discover/meet/profile', True, 'home-new'),
+    ('discover-interests', '/discover/interests', True, None),
+    ('discover-missions', '/discover/missions', True, None),
+    ('discover-spotlight', '/discover/spotlight', True, None),
+    ('discover-spotlight-empty', '/discover/spotlight', True, 'home-new'),
+    ('discover-mine-spotlight', '/discover/mine', True, 'mine-spotlight'),
     ('world-countries', '/world/countries', True, None),
     ('world-countries-end', '/world/countries', True, 'scroll-end'),
     ('keepups', '/keepups', True, None),
@@ -873,7 +897,7 @@ def run():
                 errors = []
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight'}.get(setup or '', 'avatar'))
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")

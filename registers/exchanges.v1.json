@@ -104,6 +104,11 @@
     "rule": "only someone the asker has a Mutual Yes with; they are asked and may say yes or pass"
    },
    {
+    "id": "yuhmeet",
+    "status": "live",
+    "rule": "someone the asker found in YuhMeet who chose to be shown there, in another country; they are asked and may say yes or pass (MVP2, owner 2026-12-16)"
+   },
+   {
     "id": "shared-language",
     "status": "live",
     "rule": "a person in another country who shows at least one language the asker shows"

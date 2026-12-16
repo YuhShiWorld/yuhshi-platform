@@ -109,7 +109,7 @@ export type Item = {
   source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
-type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from';
+type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight';
 const FORMATS: Format[] = ['glints', 'yarns'];
 const REACTIONS = video.reactions.kinds as readonly string[];
 
@@ -181,11 +181,11 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   // someone's YuhYarns) is dropped instead of replacing it.
   const latest = useRef(0);
   const load = useCallback(
-    async (kind: SetKind, opts: { where?: string; creator?: string; format?: Format } = {}) => {
+    async (kind: SetKind, opts: { where?: string; creator?: string; format?: Format; topics?: string[] } = {}) => {
       const mine = ++latest.current;
       update({ busy: true, problem: null });
       const format = opts.format ?? 'glints';
-      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}`);
+      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}${opts.topics ? `&topics=${encodeURIComponent(opts.topics.join(','))}` : ''}`);
       if (latest.current !== mine) return;
       if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
       update({ busy: false, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
@@ -230,6 +230,8 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
         if (r.kind === 'mine') void loadMine(r.id);
         else if (r.kind === 'keep-up') void load('keep-up');
         else if (r.kind === 'yarns') void load('keep-up', { creator: r.userId, format: 'yarns' });
+        else if (r.kind === 'topic') void load('topic', { topics: r.topics });
+        else if (r.kind === 'spotlight') void load('spotlight');
         else {
           setPick(r.country);
           void load('country', { where: r.country });
@@ -415,8 +417,8 @@ function DiscoverTop({ side, onSide, onMarket, onSection, onSearch, onBell, peop
   );
 }
 
-/** Discover's sections, in the MVP2 order; more join as they are built. */
-const DISCOVER_SECTIONS = ['exchanges', 'invites', 'connect'] as const;
+/** Discover's sections, in the MVP2 order (4.1 to 4.8). */
+const DISCOVER_SECTIONS = ['meet', 'exchanges', 'invites', 'interests', 'missions', 'connect', 'spotlight'] as const;
 
 /** The ring around a YuhYarns bubble: its gap and line, each side. */
 const RING = space.xxs + 2;
@@ -1903,7 +1905,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   );
 }
 
-type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; reactions: { total: number; kinds: Record<string, number> } | null };
+type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; spotlight?: 'asked' | 'yes' | 'no' | 'out' | null; reactions: { total: number; kinds: Record<string, number> } | null };
 
 /**
  * In My videos, the creator's own numbers beside what everyone else sees (owner, 2026-12-11): the YuhViews mineral
@@ -2074,6 +2076,33 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             : w.t('video.reactionsFew', { n: video.reactions.creatorTotalsFrom })}
         </Text>
         {v.status === 'posted' ? <MineLevels v={v} /> : null}
+        {/* YuhSpotlight (MVP2): asked by YuhShi, shown only after the creator's yes, out again at any time. */}
+        {v.spotlight === 'asked' || v.spotlight === 'yes' ? (
+          <Banner
+            tone="info"
+            icon="play"
+            message={v.spotlight === 'asked' ? w.t('video.spotlightAsk') : w.t('video.spotlightIn')}
+            testID={`mine-spotlight-${v.id}`}
+          />
+        ) : null}
+        {v.spotlight === 'asked' || v.spotlight === 'yes' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {(v.spotlight === 'asked' ? (['yes', 'no'] as const) : (['out'] as const)).map((answer) => (
+              <Button
+                key={answer}
+                size="sm"
+                variant={answer === 'yes' ? 'primary' : 'secondary'}
+                label={w.t(answer === 'yes' ? 'video.spotlightYes' : answer === 'no' ? 'video.spotlightNo' : 'video.spotlightOut')}
+                onPress={async () => {
+                  const r = await session.api.post(`/v1/videos/${v.id}/spotlight`, { answer });
+                  if (r.ok) reload();
+                  else setNote(r.message ?? w.t('video.needsConnection'));
+                }}
+                testID={`mine-spotlight-${answer}-${v.id}`}
+              />
+            ))}
+          </View>
+        ) : null}
         {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {v.status === 'posted' ? (

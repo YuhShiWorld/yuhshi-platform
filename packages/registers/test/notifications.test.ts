@@ -6,7 +6,8 @@ import { grouped, notifications, wants } from '../src/notifications';
 describe('notifications', () => {
   it('are never about popularity', () => {
     const ids = notifications.kinds.map((k) => k.id);
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting']);
+    // spotlight asks the creator's yes for YuhSpotlight (MVP2): consent, never a count.
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

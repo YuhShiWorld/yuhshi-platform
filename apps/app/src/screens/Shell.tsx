@@ -63,6 +63,11 @@ const Names = lazy(() => import('./Names').then((m) => ({ default: m.Names })));
 const YuhExchanges = lazy(() => import('./DiscoverSections').then((m) => ({ default: m.YuhExchanges })));
 const YuhInvites = lazy(() => import('./DiscoverSections').then((m) => ({ default: m.YuhInvites })));
 const YuhConnect = lazy(() => import('./DiscoverSections').then((m) => ({ default: m.YuhConnect })));
+const YuhMeet = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMeet })));
+const MeetProfile = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.MeetProfile })));
+const YuhInterests = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhInterests })));
+const YuhMissions = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMissions })));
+const YuhSpotlight = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhSpotlight })));
 const Username = lazy(() => import('./Username').then((m) => ({ default: m.Username })));
 
 export interface Navigate {
@@ -81,6 +86,11 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'discover.exchange': 'exchanges.start',
   'discover.invites': 'discover.section.invites',
   'discover.connect': 'discover.section.connect',
+  'discover.meet': 'discover.section.meet',
+  'discover.meet-profile': 'discover.section.meet-profile',
+  'discover.interests': 'discover.section.interests',
+  'discover.missions': 'discover.section.missions',
+  'discover.spotlight': 'discover.section.spotlight',
   'tab.world': 'tabs.world',
   'world.now': 'now.title',
   'world.yuhshi': 'tabs.yuhshi',
@@ -139,6 +149,16 @@ function body(id: string, nav: Navigate): ReactNode {
       return <YuhInvites nav={nav} />;
     case 'discover.connect':
       return <YuhConnect nav={nav} />;
+    case 'discover.meet':
+      return <YuhMeet nav={nav} />;
+    case 'discover.meet-profile':
+      return <MeetProfile nav={nav} />;
+    case 'discover.interests':
+      return <YuhInterests nav={nav} />;
+    case 'discover.missions':
+      return <YuhMissions nav={nav} />;
+    case 'discover.spotlight':
+      return <YuhSpotlight nav={nav} />;
     case 'tab.discover':
       return <DiscoverHome nav={nav} active />;
     case 'discover.post':

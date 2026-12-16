@@ -761,12 +761,15 @@ export function postsModule(ctx: AppContext) {
 
     // Sets that end (Video Framework sections 1, 21, 22): several countries and creators, at least one creator new to
     // the viewer, at most 2 from one creator, nothing seen before, nothing hidden, nobody blocked either way.
-    app.get<{ Querystring: { format?: string; kind?: string; country?: string; creator?: string } }>('/v1/videos/sets', async (req, reply) => {
+    app.get<{ Querystring: { format?: string; kind?: string; country?: string; creator?: string; topics?: string } }>('/v1/videos/sets', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.query.format ?? 'glints');
       if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
-      const kind = ['fresh', 'country', 'different', 'keep-up', 'from'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
+      const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
+      // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
+      const topics = kind === 'topic' ? String(req.query.topics ?? '').split(',').map((t) => t.trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 10) : null;
+      if (kind === 'topic' && !topics!.length) return fail(reply, 'invalid', 'Choose a YuhTopic.', { field: 'topics' });
       const country = kind === 'country' ? String(req.query.country ?? '').toUpperCase() : null;
       if (kind === 'country' && !/^[A-Z]{2}$/.test(country!)) return fail(reply, 'invalid', 'Choose a country.', { field: 'country' });
       // One person's videos: from the YuhYarns strip or Keep Ups (only someone you keep up with), or More › More from
@@ -788,8 +791,11 @@ export function postsModule(ctx: AppContext) {
             AND NOT ($2 = ANY(v.except_ids))
             -- A YuhYarn is a story: gone from everyone else 24 hours after posting (owner, 2026-12-08).
             AND (v.format <> 'yarns' OR v.posted_at > $6)
+            AND ($7::text[] IS NULL OR lower(regexp_replace(coalesce(v.topic, ''), '\\s+', ' ', 'g')) = ANY($7))
+            -- YuhSpotlight: only videos whose creator said yes, public, until they take them out.
+            AND ($8::boolean = false OR (v.visibility = 'everyone' AND EXISTS (SELECT 1 FROM spotlight s WHERE s.video_id = v.id AND s.answer = 'yes' AND s.removed_at IS NULL)))
           ORDER BY v.posted_at DESC LIMIT 400`,
-        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString()],
+        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topics, kind === 'spotlight'],
       );
       const connected = new Map<string, boolean>();
       const visible: Post[] = [];
@@ -989,6 +995,8 @@ export function postsModule(ctx: AppContext) {
       // How many different people take part in the YuhComments, for the creator alone.
       const talkers = await countBy("SELECT video_id, count(DISTINCT user_id)::int AS n FROM video_comments WHERE video_id = ANY($1) AND status = 'shown' GROUP BY video_id");
       const levels = await levelsFor(ctx.db, ids);
+      // YuhSpotlight (MVP2): asked and waiting for the creator's answer, or in it now.
+      const spot = new Map((await ctx.db.query<{ video_id: string; answer: string | null; removed_at: string | null }>('SELECT video_id, answer, removed_at FROM spotlight WHERE video_id = ANY($1)', [ids])).map((r) => [r.video_id, r.removed_at ? 'out' : (r.answer ?? 'asked')]));
       const from = (n: number | undefined) => (n !== undefined && n >= FROM ? n : null);
       return reply.send({
         ok: true,
@@ -1005,6 +1013,7 @@ export function postsModule(ctx: AppContext) {
             // The Community Guideline a removed video breaks, never what a held one was held for.
             rule: v.status === 'removed' ? v.rule : null,
             commentsWaiting: waiting.get(v.id) ?? 0,
+            spotlight: spot.get(v.id) ?? null,
             // Private totals only from 5, so nobody can be picked out; never who reacted.
             reactions: total >= FROM ? { total, kinds: Object.fromEntries(mine.filter((r) => r.n >= FROM).map((r) => [r.kind, r.n])) } : null,
             totals: { reactions: from(total), comments: from(shown.get(v.id)), commentPeople: from(talkers.get(v.id)), shares: from(shares.get(v.id)), saves: from(saves.get(v.id)), views: from(views.get(v.id)) },

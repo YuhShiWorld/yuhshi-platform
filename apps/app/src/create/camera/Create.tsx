@@ -31,7 +31,7 @@ import { TopicPicker } from '../../components/Topics';
 import { findCountries } from '../../screens/Countries';
 import type { KeptPerson } from '../../screens/KeepUps';
 import { canMeet } from '../../screens/Yuhshi';
-import { preparePost } from '../../viewer-bus';
+import { preparePost, takeCreateTopic } from '../../viewer-bus';
 import { secondsOf } from '../../video-length';
 import { buzz } from '../../haptics';
 import { useReducedMotion } from '../../reduced-motion';
@@ -96,7 +96,8 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [drafts, setDrafts] = useState<Array<{ id: string; body: CameraDraft; updatedAt: string }>>([]);
   // The ready sheet: caption, YuhTopic and hashtags.
   const [caption, setCaption] = useState('');
-  const [topic, setTopic] = useState<string | null>(null);
+  // A mission's Take Part opens the camera on its YuhTopic (MVP2); otherwise none until chosen.
+  const [topic, setTopic] = useState<string | null>(() => takeCreateTopic());
   const [tags, setTags] = useState<Tag[]>([]);
   const [busy, setBusy] = useState(false);
   // Upload.
