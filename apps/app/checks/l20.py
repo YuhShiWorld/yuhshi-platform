@@ -282,7 +282,11 @@ class FakeApi:
             st = self.setup or ''
             other = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'languages': ['en']}
             ringing = st in ('go-ringing', 'go-incoming')
-            go = {'id': 'cal_go1', 'kind': 'go', 'ringing': ringing, 'youCalled': st != 'go-incoming', 'answeredAt': None if ringing else '2026-12-16T10:00:00.000Z', 'startedAt': '2026-12-16T10:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'youBreak': False, 'theyBreak': st == 'go-they-break', 'videoSecondsLeft': 0 if st == 'go-video-used' else 3600, 'ended': None, 'makesOffer': True}
+            go = {'id': 'cal_go1', 'kind': 'go', 'ringing': ringing, 'youCalled': st != 'go-incoming', 'answeredAt': None if ringing else '2026-12-16T10:00:00.000Z', 'startedAt': '2026-12-16T10:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'youBreak': False, 'theyBreak': st == 'go-they-break', 'videoSecondsLeft': 0 if st == 'go-video-used' else 3600, 'wrapUntil': '2099-01-01T00:04:30.000Z' if st == 'go-wrap' else None, 'ended': None, 'makesOffer': True}
+            if st == 'go-wrap':
+                # Wrap Up in 5 Minutes, chosen a moment ago (registers/calls.v1.json wrapUp).
+                import datetime
+                go['wrapUntil'] = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=4, seconds=50)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
             return body(200, {'ok': True, 'call': None if st == 'go-nobody' else go, 'signals': []})
         if path == '/v1/go/calls':
             other = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'languages': ['en']}
@@ -706,6 +710,7 @@ STATES = [
     ('go-break', '/discover', True, 'go-break'),
     ('go-they-break', '/discover', True, 'go-they-break'),
     ('go-video-used', '/discover', True, 'go-video-used'),
+    ('go-wrap', '/discover', True, 'go-wrap'),
     ('go-incoming', '/discover', True, 'go-incoming'),
     ('now-call-ready', '/now', True, 'now-call-ready'),
     ('now-report', '/now', True, 'now-report'),
@@ -1531,6 +1536,8 @@ def run():
                             page.get_by_test_id('call-they-break').wait_for(timeout=8000)
                         if setup == 'go-video-used':
                             page.get_by_test_id('go-video-used').wait_for(timeout=8000)
+                        if setup == 'go-wrap':
+                            page.get_by_test_id('call-wrap').wait_for(timeout=8000)
                     page.wait_for_timeout(600)
                 if setup == 'go-incoming':
                     page.get_by_test_id('go-incoming').wait_for(timeout=10000)
@@ -1967,12 +1974,12 @@ def run():
                         later = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                         late = [x + (' (still after 1.5 s more: ' + later[0] + ')' if later else ' (in view 1.5 s later)') for x in late]
                     problems += late
-                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'now-call', 'now-call-ready', 'create-live-now-call'):
+                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'go-wrap', 'now-call', 'now-call-ready', 'create-live-now-call'):
                     # YuhCheck is never a safety tool (MVP2 6.6): nothing in the middle of a call covers Leave, Report,
                     # Block, Mic, Camera, Sound or Next, and they are all there.
                     problems += page.evaluate("""() => {
                       const out = [];
-                      const mid = ['yuhcheck', 'yuhcheck-card', 'call-break', 'call-they-break', 'go-video-used'].map((id) => document.querySelector('[data-testid="' + id + '"]')).filter(Boolean);
+                      const mid = ['yuhcheck', 'yuhcheck-card', 'call-break', 'call-they-break', 'go-video-used', 'call-wrap'].map((id) => document.querySelector('[data-testid="' + id + '"]')).filter(Boolean);
                       const tools = ['now-end', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound', 'now-next'];
                       for (const id of tools.slice(0, 6)) if (!document.querySelector('[data-testid="' + id + '"]')) out.push('call: ' + id + ' missing');
                       // One tap away means on the screen, never pushed past its edge by what is in the middle.

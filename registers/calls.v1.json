@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "decided": "YuhShi 2.0 Master MVP Blueprint 6.6 (approved 2026-12-12), built 2026-12-16 (owner: \"YuhGo first, then G-YuhGo\"; \"YuhCheck in YuhHop too\"). YuhCheck replaces the 10-minute checkpoints and the 60/120-minute wrap-up points of 2026-12-08.",
+  "decided": "YuhShi 2.0 Master MVP Blueprint 6.6 (approved 2026-12-12), built 2026-12-16 (owner: \"YuhGo first, then G-YuhGo\"; \"YuhCheck in YuhHop too\"). YuhCheck replaces the 10-minute checkpoints of 2026-12-08; their wrap-up idea stays as the Wrap Up in 5 Minutes choice (owner, 2026-12-16).",
   "yuhcheck": {
     "rule": "A small pill at the elapsed times below asks whether the conversation is still going well (Yes or No). The conversation goes on behind it; an unanswered pill goes after answerSeconds; it never makes a sound, never stacks (only the newest due checkpoint shows) and waits while something important is happening. It is never a safety tool: Leave, Mute, Camera, Mic, Block and Report stay one tap away and the pill never covers them.",
     "answerSeconds": 10,
@@ -65,6 +65,7 @@
             "minute": 60,
             "stage": "marathon",
             "no": [
+              "wrap-up",
               "end",
               "save-later",
               "yuhdrop-end"
@@ -75,6 +76,7 @@
           "everyMinutes": 30,
           "stage": "still-rolling",
           "no": [
+            "wrap-up",
             "end",
             "yuhdrop-end"
           ]
@@ -96,6 +98,7 @@
             "minute": 60,
             "stage": "marathon",
             "no": [
+              "wrap-up",
               "end-room",
               "yuhdrop-end",
               "pass-host-leave"
@@ -106,6 +109,7 @@
           "everyMinutes": 30,
           "stage": "still-rolling",
           "no": [
+            "wrap-up",
             "end-room",
             "yuhdrop-end",
             "pass-host-leave"
@@ -162,7 +166,11 @@
       "guess-where",
       "favourites",
       "would-you"
-    ]
+    ],
+    "wrapUp": {
+      "minutes": 5,
+      "rule": "Owner, 2026-12-16 (kept from the 2026-12-08 wrap-up points): Wrap Up in 5 Minutes at 60 minutes and every 30 after. Everyone in the call sees a quiet note counting down; nothing ends by itself, and anyone can still end the call or keep going."
+    }
   },
   "yuhgo": {
     "rule": "A private live call between two people who Keep up with each other (both ways). It rings for ringSeconds; the other person answers or declines; nobody else can ring you. No softened start (you know each other); Report, Block, Mic, Camera and Sound are always one tap away; nothing is recorded, except the last seconds of the other picture when you Report. No gifts in a two-person YuhGo (owner, 2026-12-08). Video is 60 minutes a day on Free and unlimited on Plus and above; sound is always unlimited, so a call never ends on a timer.",

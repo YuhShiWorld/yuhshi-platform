@@ -2602,4 +2602,7 @@ export const ar: Pack = {
   "go.callLabel": "اتصل بـ {name} عبر YuhGo",
   "create.live.nobodyMutual": "لا أحد ممن تتابعهم يتابعك بعد. مكالمات YuhGo بين أشخاص يتابع كل منهم الآخر.",
   "create.live.groupSoon": "مكالمات G-YuhGo الجماعية قيد البناء. ستتصل من هنا بما يصل إلى 9 أشخاص تتابعهم.",
+  "yuhcheck.choice.wrap-up": "اختتم خلال 5 دقائق",
+  "call.wrapping": "الاختتام · بقي {minutes} د",
+  "call.wrapLabel": "الاختتام: بقي {minutes} دقائق. لا ينتهي شيء من تلقاء نفسه.",
 };

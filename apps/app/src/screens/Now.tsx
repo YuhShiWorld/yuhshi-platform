@@ -24,7 +24,7 @@ import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck } from '../calls/CallCheck';
-import type { CheckChoice } from '@yuhshi/registers/calls';
+import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
 
 type CallView = HopCallView;
@@ -510,6 +510,12 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const checkChoice = (c: CheckChoice) => {
     if (c === 'next') return void leave('next');
     if (c === 'take-break') return takeBreak(true);
+    if (c === 'wrap-up') {
+      // Both sides see the same countdown (the server keeps when it was chosen); nothing ends by itself.
+      setView((v) => ({ ...v, wrapUntil: new Date(Date.now() + CALLS.yuhcheck.wrapUp.minutes * 60_000).toISOString() }));
+      void session.api.post<{ call: CallView }>(`/v1/now/calls/${call.id}/wrap`).then((r) => r.ok && r.data.call && setView(r.data.call));
+      return;
+    }
     if (c === 'keep-up-end' && other) void session.queue('keep_up.started', snap.me?.userId ?? '', { creator: other.userId }, 'essential');
     if (c === 'keep-up-end' || c === 'end' || c === 'leave') return void leave('end');
   };
@@ -525,7 +531,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // On small screens your picture shares the middle; it steps aside while something there needs the room.
   const [checkShown, setCheckShown] = useState(false);
   // Never while the camera needs attention: "Camera blocked" and Try again always stay in view.
-  const middleBusy = camera === 'on' && (!both || ringing || onBreak || Boolean(view.theyBreak) || videoOut || checkShown);
+  const middleBusy = camera === 'on' && (!both || ringing || onBreak || Boolean(view.theyBreak) || videoOut || Boolean(view.wrapUntil) || checkShown);
   // Your picture, small, mirrored like a mirror.
   const selfPicture = (
     <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
@@ -596,6 +602,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                   <View style={{ gap: space.sm, alignItems: 'center' }} pointerEvents="box-none">
                     {view.theyBreak ? <PassThroughPill icon="pause" label={w.t('call.theyBreak', { name })} testID="call-they-break" /> : null}
                     {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                {view.wrapUntil ? <WrapNote until={view.wrapUntil} /> : null}
                     <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
                   </View>
                 )}
@@ -716,4 +723,18 @@ function CallCard({ icon, title, line, children, testID }: { icon: IconName; tit
       {children}
     </View>
   );
+}
+
+/** Wrap Up in 5 Minutes: a quiet countdown both people see; when it reaches the end it goes, and the call goes on. */
+function WrapNote({ until }: { until: string }) {
+  const { w } = useApp();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  // Never more than the choice's 5 minutes, whatever the clocks on the two sides say.
+  const left = Math.min(CALLS.yuhcheck.wrapUp.minutes, Math.ceil((Date.parse(until) - now) / 60_000));
+  if (left <= 0) return null;
+  return <PassThroughPill icon="timer" label={w.t('call.wrapping', { minutes: left })} accessibilityLabel={w.t('call.wrapLabel', { minutes: left })} testID="call-wrap" />;
 }

@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 4359,
+ "words": 4362,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 2461
+   "failures": 2464
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 2461
+   "failures": 2464
   },
   {
    "id": 8,
@@ -5149,6 +5149,12 @@
   "7 create.live.nobodyMutual: no record of two passes for this text",
   "6 create.live.groupSoon: no back-translation record for this text",
   "7 create.live.groupSoon: no record of two passes for this text",
+  "6 yuhcheck.choice.wrap-up: no back-translation record for this text",
+  "7 yuhcheck.choice.wrap-up: no record of two passes for this text",
+  "6 call.wrapping: no back-translation record for this text",
+  "7 call.wrapping: no record of two passes for this text",
+  "6 call.wrapLabel: no back-translation record for this text",
+  "7 call.wrapLabel: no record of two passes for this text",
   "3 emoji.1f600: missing",
   "3 emoji.1f603: missing",
   "3 emoji.1f604: missing",

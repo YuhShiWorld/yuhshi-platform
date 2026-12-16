@@ -2486,6 +2486,9 @@ export const en = {
   "go.callLabel": "Call {name} on YuhGo",
   "create.live.nobodyMutual": "Nobody you keep up with keeps up with you yet. YuhGo calls are between people who keep up with each other.",
   "create.live.groupSoon": "G-YuhGo group calls are being built. You'll call up to 9 people you keep up with from here.",
+  "yuhcheck.choice.wrap-up": "Wrap Up in 5 Minutes",
+  "call.wrapping": "Wrapping up · {minutes} min left",
+  "call.wrapLabel": "Wrapping up: {minutes} minutes left. Nothing ends by itself.",
 } as const;
 
 export type WordKey = keyof typeof en;

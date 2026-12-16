@@ -39,8 +39,9 @@ type Call = {
   answered_at: string | Date | null;
   a_break: boolean;
   b_break: boolean;
+  wrap_at: string | Date | null;
 };
-const CALL = 'id, a_id, b_id, started_at, a_ready, b_ready, ended_at, ended_by, end_reason, kind, answered_at, a_break, b_break';
+const CALL = 'id, a_id, b_id, started_at, a_ready, b_ready, ended_at, ended_by, end_reason, kind, answered_at, a_break, b_break, wrap_at';
 
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const startOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -118,6 +119,8 @@ async function callView(ctx: AppContext, c: Call, userId: string) {
     youCalled: mine,
     youBreak: mine ? c.a_break : c.b_break,
     theyBreak: mine ? c.b_break : c.a_break,
+    // Wrap Up in 5 Minutes: the same countdown on both sides; nothing ends when it runs out.
+    wrapUntil: c.wrap_at ? new Date(new Date(c.wrap_at).getTime() + CALLS.yuhcheck.wrapUp.minutes * 60_000).toISOString() : null,
     videoSecondsLeft: c.kind === 'go' ? videoSecondsLeft({ paid: PAID.has(plan), usedSecondsToday: await goVideoToday(ctx.db, userId, ctx.now()) }) : null,
     other: other && { userId: other.userId, username: other.username, displayName: other.displayName, country: other.country, languages: langs },
     // The picture stays softened until both have tapped ready.
@@ -393,6 +396,18 @@ export function nowModule(ctx: AppContext) {
       if (c.ended_at) return fail(reply, 'conflict', 'This call has ended.');
       await ctx.db.query(`UPDATE now_calls SET ${c.a_id === m.id ? 'a_break' : 'b_break'} = $2 WHERE id = $1`, [c.id, req.body?.on === true]);
       return reply.send({ ok: true, youBreak: req.body?.on === true });
+    });
+
+    // Wrap Up in 5 Minutes (YuhCheck at 60 minutes and every 30 after): either person; both see the countdown.
+    app.post<{ Params: { id: string } }>('/v1/now/calls/:id/wrap', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const c = await myCall(req.params.id, m.id, reply);
+      if (!c) return reply;
+      if (c.ended_at) return fail(reply, 'conflict', 'This call has ended.');
+      await ctx.db.query('UPDATE now_calls SET wrap_at = $2 WHERE id = $1', [c.id, ctx.now().toISOString()]);
+      const fresh = (await myCall(c.id, m.id, reply))!;
+      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id) });
     });
 
     // ---- YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json): a private call between two people who keep up

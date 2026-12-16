@@ -31,7 +31,14 @@ describe('YuhCheck (MVP2 6.6, owner 2026-12-16)', () => {
     const thirty = checkpointAt('go', 30)!;
     expect(choicesFor('go', thirty)).toEqual(['keep-going', 'take-break']);
     expect(choicesFor('go', thirty, new Set(['yuhdrop-end']))).toEqual(['keep-going', 'yuhdrop-end', 'take-break']);
-    expect(choicesFor('go', checkpointAt('go', 90)!)).toEqual(['end']);
+    expect(choicesFor('go', checkpointAt('go', 90)!)).toEqual(['wrap-up', 'end']);
+  });
+
+  it('offers Wrap Up in 5 Minutes at 60 minutes and every 30 after (owner, 2026-12-16), never earlier', () => {
+    for (const m of [60, 90, 120]) expect(choicesFor('go', checkpointAt('go', m)!)[0]).toBe('wrap-up');
+    for (const m of [2, 7, 15, 30]) expect(choicesFor('go', checkpointAt('go', m)!)).not.toContain('wrap-up');
+    expect(checkpointAt('group-host', 60)!.no[0]).toBe('wrap-up');
+    expect(calls.yuhcheck.wrapUp.minutes).toBe(5);
   });
 
   it('is quiet and short: no sound, 10 seconds to answer', () => {

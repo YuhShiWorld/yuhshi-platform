@@ -284,4 +284,18 @@ describe('YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json)', () => {
     expect((await call(ama.sessionToken)).call.videoSecondsLeft).toBe(600);
     expect((await call(kofi.sessionToken)).call.videoSecondsLeft).toBeNull();
   });
+
+  it('Wrap Up in 5 Minutes shows the same countdown to both and ends nothing', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    await keepUp(ama.userId, kofi.userId);
+    await keepUp(kofi.userId, ama.userId);
+    const id = (await ring(ama.sessionToken, kofi.userId)).json().call.id;
+    await act(kofi.sessionToken, id, 'answer');
+    const until = new Date(clock.getTime() + 5 * 60_000).toISOString();
+    expect((await act(ama.sessionToken, id, 'wrap')).json().call.wrapUntil).toBe(until);
+    expect((await call(kofi.sessionToken)).call.wrapUntil).toBe(until);
+    clock = new Date(clock.getTime() + 6 * 60_000);
+    expect((await call(kofi.sessionToken)).call).toMatchObject({ id, ended: null });
+  });
 });
