@@ -1,4 +1,4 @@
-import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
+import { Platform, Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 import { typography, type TypographyToken } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
@@ -28,6 +28,8 @@ export function keepNamesWhole(text: string): string {
   return text.replace(/\bG-(?=Yuh)/g, 'G\u2011');
 }
 
+const textFits: TextStyle = Platform.OS === 'web' ? { flexShrink: 1, minWidth: 'auto', minHeight: 'auto' } : { flexShrink: 1 };
+
 const headingVariants: TypographyToken[] = ['display.hero', 'heading.screen', 'heading.section', 'heading.card'];
 
 export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', bold = false, style, children, ...rest }: TextProps) {
@@ -45,6 +47,10 @@ export function Text({ variant = 'body.primary', tone = 'primary', color, align 
     // In a right-to-left language every line starts on the right, even one that opens with a Latin word
     // ("YuhShi …"); otherwise the script decides, so a phrase in Arabic still reads right to left.
     writingDirection: pinned ?? (rtl ? 'rtl' : 'auto'),
+    // Text beside an icon or a button in a row wraps inside the room it has instead of running past the edge. React Native
+    // on phones never shrinks text by itself, and react-native-web does the same since 0.22; on the web the words also keep
+    // their natural least width, so a row never breaks a word in the middle (L20: no cut-off or broken words).
+    ...textFits,
     ...('tabularNums' in t && t.tabularNums ? { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] } : {}),
   };
   return (
