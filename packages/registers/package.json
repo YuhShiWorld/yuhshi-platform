@@ -40,6 +40,7 @@
     "./world": "./src/world.ts",
     "./calls": "./src/calls.ts",
     "./events": "./src/events.ts",
-    "./spaces": "./src/spaces.ts"
+    "./spaces": "./src/spaces.ts",
+    "./kin": "./src/kin.ts"
   }
 }

@@ -1337,6 +1337,48 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '049_yuhkin',
+    sql: `
+      -- YuhKin (MVP2; owner 2026-12-16: "YuhShi's list + proposals", "Discover › YuhInterests", "Feed + linked spaces and
+      -- events"; registers/kin.v1.json): one worldwide group per interest, plus groups members propose and staff approve.
+      CREATE TABLE kin_groups (
+        id            text        PRIMARY KEY,
+        interest      text        NOT NULL,
+        core          boolean     NOT NULL DEFAULT false,
+        name          text,
+        about         text,
+        proposed_by   text        REFERENCES users (id),
+        created_at    timestamptz NOT NULL,
+        approved_at   timestamptz,
+        approved_by   text,
+        declined_at   timestamptz,
+        decline_reason text,
+        removed_at    timestamptz
+      );
+      CREATE INDEX kin_groups_interest ON kin_groups (interest);
+      CREATE TABLE kin_members (
+        group_id  text        NOT NULL REFERENCES kin_groups (id),
+        user_id   text        NOT NULL REFERENCES users (id),
+        joined_at timestamptz NOT NULL,
+        PRIMARY KEY (group_id, user_id)
+      );
+      CREATE INDEX kin_members_user ON kin_members (user_id);
+      CREATE TABLE kin_posts (
+        id         text        PRIMARY KEY,
+        group_id   text        NOT NULL REFERENCES kin_groups (id),
+        author_id  text        NOT NULL REFERENCES users (id),
+        body       text        NOT NULL,
+        created_at timestamptz NOT NULL,
+        deleted_at timestamptz,
+        hidden_at  timestamptz,
+        hidden_by  text
+      );
+      CREATE INDEX kin_posts_group ON kin_posts (group_id, created_at);
+      -- A YuhSpace may link to one YuhKin group (shown there unless it is invitation-only).
+      ALTER TABLE yuh_spaces ADD COLUMN kin_id text REFERENCES kin_groups (id);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

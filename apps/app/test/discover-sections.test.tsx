@@ -120,12 +120,34 @@ describe('YuhMeet, YuhInterests, YuhMissions and YuhSpotlight (MVP2)', () => {
     expect(api.meetSettings).toMatchObject({ visible: true, interests: ['music'] });
   });
 
-  it('plays an interest’s YuhTopics in Discover', async () => {
+  it('opens an interest’s YuhKin group, which plays its YuhTopics in Discover', async () => {
     const { api, device } = await at('/discover/interests');
     fireEvent.click(await screen.findByTestId('interest-food'));
+    fireEvent.click(await screen.findByTestId('kin-watch'));
     await screen.findByTestId('discover');
     expect(device.pathNow).toBe('/discover');
     expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('Street%20Food'))).toBe(true);
+  });
+
+  it('YuhKin: join an interest group, post in the docked bar, and propose a new group', async () => {
+    const { api } = await at('/discover/interests');
+    fireEvent.click(await screen.findByTestId('interest-music'));
+    expect((await screen.findByTestId('kin-name')).textContent).toBe('Music');
+    expect(screen.getByTestId('kin-join-note').textContent).toContain('nobody sees how many members');
+    fireEvent.click(screen.getByTestId('kin-join'));
+    await screen.findByTestId('kin-leave');
+    fireEvent.change(await screen.findByTestId('kin-post'), { target: { value: 'Highlife or Afrobeats?' } });
+    fireEvent.click(screen.getByTestId('kin-post-send'));
+    expect((await screen.findByTestId('kin-post-kpo_1')).textContent).toContain('Highlife or Afrobeats?');
+    expect(api.kinActions.map((a) => a.path)).toEqual(['/v1/kin/kin_music/join', '/v1/kin/kin_music/posts']);
+    fireEvent.click(screen.getAllByTestId('back')[0]!);
+    fireEvent.click(await screen.findByTestId('kin-propose'));
+    fireEvent.click(await screen.findByTestId('kin-propose-interest-menu'));
+    fireEvent.click(await screen.findByTestId('kin-propose-interest-hobbies'));
+    fireEvent.change(screen.getByTestId('kin-propose-name'), { target: { value: 'Chess' } });
+    fireEvent.click(screen.getByTestId('kin-propose-send'));
+    expect((await screen.findByTestId('kin-proposed')).textContent).toContain('Proposal sent');
+    expect((await screen.findByTestId('kin-mine-kin_p1')).textContent).toContain('Waiting for YuhShi');
   });
 
   it('lists the ten missions with no streaks, and plays what people shared', async () => {

@@ -233,6 +233,44 @@
    "path": "/discover/interests"
   },
   {
+   "id": "discover.kin",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.interests",
+   "title": {
+    "en": "YuhKin Group"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/discover/interests/kin"
+  },
+  {
+   "id": "discover.kin-propose",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.interests",
+   "title": {
+    "en": "Propose a YuhKin Group"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/discover/interests/kin/propose"
+  },
+  {
    "id": "discover.missions",
    "kind": "screen",
    "tab": "discover",

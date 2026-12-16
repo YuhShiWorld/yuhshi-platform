@@ -51,6 +51,9 @@ export const idPrefixes = {
   channel: 'chn',
   chatMessage: 'msg',
   spaceRoom: 'srm',
+  /** A YuhKin group members proposed, and its posts. */
+  kin: 'kin',
+  kinPost: 'kpo',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
   /** A request to get back into an account. */

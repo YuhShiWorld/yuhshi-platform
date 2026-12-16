@@ -224,6 +224,17 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Forgotten open rooms | Members | A room closes when its opener or a moderator closes it, when the last person leaves, or after 5 minutes with nobody in it. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | Sections and channels open from drop-downs; every tool opens in a sheet; people's own words keep their own direction; the room uses the event stage's compact layout (`checks/l20.py`, twenty YuhSpace states, full matrix). |
 
+## Safety risk assessment (S1): YuhKin (MVP2; owner 2026-12-16: "YuhShi's list + proposals", "Discover › YuhInterests", "Feed + linked spaces and events")
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Children in worldwide groups | Young people | Joining, posting and proposing need the age check (adults only). |
+| Harmful or misleading groups | Members | Only YuhShi creates the core groups; members' proposals open only after YuhShi's content team approves them, and a decline says why. Safety staff can remove a members' group at any time; its linked spaces are unlinked. |
+| Harassment in a worldwide feed | Members | Every post can be reported to YuhShi's safety team, which hides posts; blocked people never see each other's posts; your own posts can be deleted. |
+| Private spaces exposed through a group | Members | A group never lists invitation-only spaces or a space's own events; only public YuhEvents show. |
+| Popularity and ranking | Members | No member counts, no ranking of groups or posts; members' groups are listed by name. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | Group pages use the standard rows and the docked writing bar; people's words keep their own direction (`checks/l20.py`, three YuhKin states; console YuhKin tab). |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |
