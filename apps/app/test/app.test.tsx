@@ -644,6 +644,24 @@ describe('gift Send (owner, 2026-12-10)', () => {
     // No offer yet (waiting or offline): the gift's name only, never a guessed price.
     expect(strip(sendWords(w, 'Stargleam', null).label)).toBe('Send Stargleam');
   });
+
+  it('pays with YuhPoints where it can (owner, 2026-12-16), and says what the points would need where it can\'t', async () => {
+    const { sendWords, paysWithPoints } = await import('../src/components/GiftsSheet');
+    const { words } = await import('@yuhshi/i18n');
+    const w = words('en');
+    const strip = (t: string | null) => (t ?? '').replace(/[\u2068\u2069]/g, '');
+    const o = (x: Record<string, unknown>) => ({ eachCents: 35, pack: 1, totalCents: 35, owned: 0, currency: 'USD', points: 350, balance: 2300, pointsOpen: true, ...x });
+    const enough = sendWords(w, 'Wingmedal', o({}));
+    expect([strip(enough.label), strip(enough.under)]).toEqual(['Send Wingmedal · 350 YuhPoints', 'You have 2,300 YuhPoints']);
+    expect(paysWithPoints(o({}))).toBe(true);
+    const short = sendWords(w, 'Wingmedal', o({ balance: 120 }));
+    expect([strip(short.label), strip(short.under)]).toEqual(['Send Wingmedal · $0.35', 'You have 120 YuhPoints; this needs 350']);
+    expect(paysWithPoints(o({ balance: 120 }))).toBe(false);
+    // Closed where the giver lives: the money price, no points line.
+    expect(paysWithPoints(o({ pointsOpen: false }))).toBe(false);
+    expect(strip(sendWords(w, 'Wingmedal', o({ pointsOpen: false })).under)).toBe('');
+    expect(strip(sendWords(w, 'Thanks', o({ points: 0, eachCents: 0, totalCents: 0 })).label)).toBe('Send Thanks · Free');
+  });
 });
 
 describe('languages you speak (owner, 2026-12-10: all 122)', () => {

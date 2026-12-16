@@ -14,7 +14,9 @@ import { safety } from '@yuhshi/registers';
 import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, PlayPrompt, RailButton, Text, useReducedMotion, useSpacing, type PromptCue } from '@yuhshi/ui';
+import { gift as giftById, type Gift } from '@yuhshi/registers/gifts';
+import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
@@ -44,12 +46,14 @@ export type RoomView = {
   videoSecondsLeft: number | null;
   people: RoomPerson[];
   ended: { at: string | null; reason: string | null } | null;
+  /** YuhGifts sent in the last few seconds (owner, 2026-12-16): the gift and who, never a value. */
+  gifts?: Array<{ sendId: string; gift: string; from: string; to: string[]; room: boolean; at: string }>;
 };
 /** How a group call ended for you, for the line ＋ shows afterwards. */
 export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-type Sheet = null | 'report' | 'block' | 'host' | 'person';
+type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift';
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
@@ -116,6 +120,11 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [sending, setSending] = useState(false);
   const [checkShown, setCheckShown] = useState(false);
+  // Send YuhGift in the call (owner, 2026-12-16): to one person, or to the room (half host, half whoever is speaking).
+  const [giftTo, setGiftTo] = useState<string>('room');
+  const [giftPicked, setGiftPicked] = useState<Gift | null>(null);
+  const [giftCue, setGiftCue] = useState<PromptCue | null>(null);
+  const giftsSeen = useRef<Set<string>>(new Set());
   const [area, setArea] = useState({ w: 0, h: 0 });
   const frames = useRef<Record<string, string[]>>({});
   const done = useRef(onDone);
@@ -135,6 +144,34 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const host = view.people.find((p) => p.isHost);
   const videoOut = view.videoSecondsLeft === 0;
   const alone = others.length === 0;
+  // Whoever is speaking now, other than you and the host: half of a room gift goes to them.
+  const speakerNow = inside.find((p) => !p.isYou && !p.isHost && speaking.has(p.userId)) ?? null;
+
+  // A gift sent in the call: one short line for everyone in it, for the one prompt timing (rule 25), never a value.
+  useEffect(() => {
+    for (const g of view.gifts ?? []) {
+      if (giftsSeen.current.has(g.sendId)) continue;
+      giftsSeen.current.add(g.sendId);
+      const named = (id: string) => {
+        const p = view.people.find((x) => x.userId === id);
+        return p?.isYou || id === me ? w.t('group.you') : nameOf(p);
+      };
+      let giftName = g.gift;
+      try {
+        giftName = giftById(g.gift).name;
+      } catch {
+        // A gift this app doesn't know yet keeps its id.
+      }
+      const to = g.to.map(named);
+      const toYou = g.to.length === 1 && Boolean(view.people.find((x) => x.userId === g.to[0])?.isYou);
+      const text = g.room
+        ? w.t('group.giftMomentRoom', { from: named(g.from), gift: giftName })
+        : toYou
+          ? w.t('group.giftMomentYou', { from: named(g.from), gift: giftName })
+        : w.t('group.giftMoment', { from: named(g.from), to: to.length === 2 ? w.t('group.giftAnd', { a: to[0]!, b: to[1]! }) : (to[0] ?? ''), gift: giftName });
+      setGiftCue({ key: Date.now(), text, icon: 'rail-gift' });
+    }
+  }, [view.gifts]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // YuhCheck counts from when the room really started on this phone: the host when the first person joins, a member from joining.
   const [since, setSince] = useState<number | null>(room.youAreHost ? null : Date.now());
@@ -281,6 +318,11 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
     }
     if (c === 'leave') return void leaveRoom();
   };
+  const openGift = (to: string) => {
+    setGiftTo(to);
+    setGiftPicked(null);
+    setSheet('gift');
+  };
   const openSheet = (s: Sheet, who: string | null) => {
     setTarget(who);
     setReason(null);
@@ -391,6 +433,20 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
 
   const inRoomNames = others.map((p) => ({ value: p.userId, label: nameOf(p) }));
   const targetPerson = view.people.find((p) => p.userId === target);
+  // Who a gift reaches, said before sending (the split preview): never what anyone receives.
+  const hostOther = host && !host.isYou && host.state === 'in' ? host : null;
+  const giftOptions = [{ value: 'room', label: w.t('group.giftRoom') }, ...others.map((p) => ({ value: p.userId, label: nameOf(p) }))];
+  const namedTo = giftTo === 'room' ? null : others.find((p) => p.userId === giftTo) ?? null;
+  const giftSplit = namedTo
+    ? w.t('group.giftNamed', { name: nameOf(namedTo) })
+    : hostOther && speakerNow
+      ? w.t('group.giftSplit', { host: nameOf(hostOther), speaker: nameOf(speakerNow) })
+      : hostOther
+        ? w.t('group.giftHostOnly', { host: nameOf(hostOther) })
+        : speakerNow
+          ? w.t('group.giftSpeakerOnly', { speaker: nameOf(speakerNow) })
+          : w.t('group.giftNobody');
+  const giftTarget = namedTo ? nameOf(namedTo) : hostOther && speakerNow ? w.t('group.giftAnd', { a: nameOf(hostOther), b: nameOf(speakerNow) }) : hostOther ? nameOf(hostOther) : speakerNow ? nameOf(speakerNow) : null;
 
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leaveRoom()} statusBarTranslucent>
@@ -428,6 +484,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
             )}
 
             {pictures}
+            <PlayPrompt cue={giftCue} />
 
             <View style={{ gap: compact ? space.sm : space.md }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="call-toggles">
@@ -436,6 +493,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
               </View>
               <PassThroughTools testID="now-tools">
+                {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 <PassThroughTile
                   icon={layout === 'grid' ? 'picture-in-picture' : 'split'}
@@ -452,6 +510,27 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           </View>
         </OnVideo>
 
+        {/* Send YuhGift (owner, 2026-12-16): to the room (half to the host, half to whoever is speaking) or one person. The
+            sender sees who gets the gift, never what anyone receives. */}
+        <AppSheet
+          open={sheet === 'gift'}
+          title={w.t('gifts.title')}
+          onClose={() => setSheet(null)}
+          footer={
+            <GiftSendBar
+              picked={giftPicked}
+              target={giftTarget ? { place: 'group-call', placeId: view.id, to: namedTo ? giftTo : 'room', speakerId: speakerNow?.userId ?? null, name: giftTarget } : null}
+            />
+          }
+          testID="group-gift-sheet"
+        >
+          <View style={{ gap: space.md }}>
+            <Choice label={w.t('group.giftTo')} value={namedTo ? giftTo : 'room'} onChange={(v) => setGiftTo(v ?? 'room')} options={giftOptions} testID="group-gift-to" flush />
+            <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID="group-gift-split">{giftSplit}</Text>
+            <GiftsSheetBody creator={giftTarget ?? w.t('group.giftRoom')} picked={giftPicked} onPick={setGiftPicked} />
+          </View>
+        </AppSheet>
+
         {/* One person: tap their picture. Report and Block always take you out of the call (you are never in one together again). */}
         <AppSheet open={sheet === 'person'} title={nameOf(targetPerson)} onClose={() => setSheet(null)} testID="group-person-sheet">
           <View style={{ gap: space.md }}>
@@ -462,6 +541,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
               </View>
             ) : null}
             {view.youAreHost && targetPerson?.state === 'in' ? <Button fullWidth variant="secondary" icon="friends" label={w.t('group.makeHost')} loading={sending} onPress={() => void passHost(false)} testID="group-make-host" /> : null}
+            {targetPerson?.state === 'in' ? <Button fullWidth variant="secondary" icon="rail-gift" label={w.t('gifts.title')} onPress={() => openGift(target ?? 'room')} testID="group-person-gift" /> : null}
             <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target)} testID="group-person-report" />
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={sending} onPress={() => void block()} testID="group-person-block" />
             <Text variant="meta.footnote" tone="secondary">{w.t('group.blockNote')}</Text>

@@ -1094,7 +1094,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         <TalkSheet videoId={item.id} mine={mineVideo} level={item.engagement?.comment ?? null} people={mineVideo ? (item.totals?.commentPeople ?? null) : null} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === 'gift' ? (
-        <BottomSheet title={w.t('gifts.title')} onClose={() => { setSheet(null); setGift(null); }} footer={<GiftSendBar picked={gift} />} testID="sheet-gift">
+        <BottomSheet title={w.t('gifts.title')} onClose={() => { setSheet(null); setGift(null); }} footer={<GiftSendBar picked={gift} target={item.creator ? { place: 'post', placeId: item.id, name: who } : null} />} testID="sheet-gift">
           <GiftsSheetBody creator={who} picked={gift} onPick={setGift} />
         </BottomSheet>
       ) : null}

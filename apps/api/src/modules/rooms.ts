@@ -12,6 +12,7 @@ import { awardCallMinutes } from './points';
 import { clearBetween } from './notifications';
 import { currentCall, goVideoToday } from './now';
 import { people } from './posts';
+import { recentRoomGifts } from './gifts';
 
 /**
  * G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)"; registers/calls.v1.json gyuhgo): a private group call
@@ -126,6 +127,8 @@ async function roomView(ctx: AppContext, room: Room, userId: string) {
       return { userId: s.user_id, username: p?.username ?? null, displayName: p?.displayName ?? null, country: p?.country ?? null, state: s.state, onBreak: s.on_break, isHost: s.user_id === room.host_id, isYou: s.user_id === userId };
     }),
     ended: room.ended_at ? { at: iso(room.ended_at), reason: room.end_reason } : null,
+    // YuhGifts sent in the last few seconds, for the moment everyone in the call sees: the gift and who, never a value.
+    gifts: room.ended_at ? [] : await recentRoomGifts(ctx.db, room.id, ctx.now()),
   };
 }
 

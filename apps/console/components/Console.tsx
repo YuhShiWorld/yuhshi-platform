@@ -11,10 +11,11 @@ import { CasesView } from './CasesView';
 import { VideosView } from './VideosView';
 import { SpotlightView } from './SpotlightView';
 import { KinView } from './KinView';
+import { GiftsView } from './GiftsView';
 import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts';
 type Role = 'connections' | 'safety' | 'legal' | 'content';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
@@ -22,6 +23,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'appeals', label: 'Appeals', role: 'safety', area: 'Safety' },
   { id: 'videos', label: 'Videos', role: 'safety', area: 'Safety' },
   { id: 'cases', label: 'Cases', role: 'safety', area: 'Safety' },
+  { id: 'gifts', label: 'Held gifts', role: 'safety', area: 'Safety' },
   { id: 'legal', label: 'Legal', role: 'legal', area: 'Legal' },
   { id: 'partners', label: 'Partners', role: 'connections', area: 'Connections' },
   { id: 'country', label: 'By country', role: 'connections', area: 'Connections' },
@@ -173,6 +175,8 @@ export function Console() {
           <SpotlightView announce={setAnnouncement} />
         ) : tab === 'kin' ? (
           <KinView announce={setAnnouncement} />
+        ) : tab === 'gifts' ? (
+          <GiftsView announce={setAnnouncement} />
         ) : tab === 'videos' ? (
           <VideosView announce={setAnnouncement} />
         ) : (

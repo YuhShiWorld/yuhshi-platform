@@ -32,3 +32,57 @@ export function minutesPoints(rule: EarnRule, minutes: number, earnedToday: numb
   const room = rule.dayMax === undefined ? Infinity : Math.max(0, rule.dayMax - earnedToday);
   return Math.min(blocks * rule.points, room);
 }
+
+type Plan = keyof typeof pointsRegister.gifts.receiverShare;
+const planOf = (plan: string): Plan => (plan in pointsRegister.gifts.receiverShare ? (plan as Plan) : 'free');
+
+/** What a gift costs in YuhPoints: its value in the giver's price band (US cents) at 1,000 YuhPoints = $1. */
+export function giftPoints(bandCents: number): number {
+  if (!Number.isSafeInteger(bandCents) || bandCents < 0) throw new RangeError('gift value must be whole cents');
+  return bandCents * pointsRegister.gifts.pointsPerUsdCent;
+}
+
+/** The receiver's share of a gift's points by their plan, rounded down to whole points. */
+export function receiverPoints(points: number, plan: string): number {
+  return Math.floor(points * pointsRegister.gifts.receiverShare[planOf(plan)]);
+}
+
+/**
+ * How spending a number of points takes them from a balance: spending-only first, then cashable.
+ * Null when the balance is not enough.
+ */
+export function spendFrom(balance: { spending: number; cashable: number }, cost: number): { spending: number; cashable: number } | null {
+  if (cost > balance.spending + balance.cashable) return null;
+  const spending = Math.min(cost, balance.spending);
+  return { spending, cashable: cost - spending };
+}
+
+/** A gift to a G-YuhGo room: half to the host, half to the person speaking (the host keeps the odd point); all to the host when nobody else speaks. */
+export function roomSplit(points: number, speaking: boolean): { host: number; speaker: number } {
+  if (!speaking) return { host: points, speaker: 0 };
+  const speaker = Math.floor(points * pointsRegister.gifts.room.speaker);
+  return { host: points - speaker, speaker };
+}
+
+/** The receiver's choice of how gifts paid with money arrive; Free and Plus keep points (cash-out is Pro and above). */
+export function giftChoiceAllowed(plan: string, choice: string): boolean {
+  if (!(pointsRegister.gifts.choice.values as string[]).includes(choice)) return false;
+  return choice === 'points' || plan in pointsRegister.cashOut.pointsPer10Usd;
+}
+
+/**
+ * What cashing out points pays, in US cents, on a plan: Pro 12,000 = $10, Max, Fam and Life 10,000 = $10.
+ * Null on plans without cash-out or below the $10 minimum.
+ */
+export function cashOutCents(plan: string, pts: number): number | null {
+  const per10 = (pointsRegister.cashOut.pointsPer10Usd as Record<string, number>)[plan];
+  if (!per10 || !Number.isSafeInteger(pts) || pts <= 0) return null;
+  const cents = Math.floor((pts * 1000) / per10);
+  return cents >= pointsRegister.cashOut.minimumUsd * 100 ? cents : null;
+}
+
+/** The fewest points that reach the cash-out minimum on a plan (null without cash-out). */
+export function cashOutMinimumPoints(plan: string): number | null {
+  const per10 = (pointsRegister.cashOut.pointsPer10Usd as Record<string, number>)[plan];
+  return per10 ? (per10 * pointsRegister.cashOut.minimumUsd) / 10 : null;
+}

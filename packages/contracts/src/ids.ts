@@ -56,6 +56,12 @@ export const idPrefixes = {
   kinPost: 'kpo',
   /** A line in the YuhPoints ledger. */
   points: 'pts',
+  /** A YuhGift reaching one person (a room gift is two). */
+  giftGiven: 'gvn',
+  /** One Send YuhGift (one or two people reached). */
+  giftSend: 'gsd',
+  /** A held gift waiting for a person's review. */
+  giftReview: 'grv',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
   /** A request to get back into an account. */

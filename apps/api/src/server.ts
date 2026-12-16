@@ -9,6 +9,8 @@ import { syncModule } from './modules/sync';
 import { usernamesModule } from './modules/usernames';
 import { ageModule } from './modules/age';
 import { givingModule } from './modules/giving';
+import { giftsModule } from './modules/gifts';
+import { countryPack } from '@yuhshi/registers';
 import { photosModule } from './modules/photos';
 import { picturesModule } from './modules/pictures';
 import { namesModule } from './modules/names';
@@ -97,6 +99,11 @@ export interface AppOptions {
   httpFetch?: HttpFetch;
   /** Media file storage (Cloudflare R2 in production). */
   files?: FileStore;
+  /**
+   * Whether Giving is switched on in a country (buy, receive or convert). Always the lawyer-confirmed switches in
+   * registers/countries.v1.json; tests pass their own so the rules behind the switch can be checked.
+   */
+  givingOpen?: (country: string | null, kind: 'buy' | 'receive' | 'convert') => boolean;
 }
 
 export interface AppContext extends Required<Omit<AppOptions, 'logger'>> {}
@@ -128,6 +135,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
     environment: opts.environment ?? 'test',
     httpFetch: opts.httpFetch ?? ((url, init) => fetch(url, init)),
     files: opts.files ?? new MemoryFileStore(),
+    givingOpen: opts.givingOpen ?? ((country, kind) => (country ? countryPack(country).giving?.[kind] === true : false)),
     webauthn:
       opts.webauthn ??
       (() => {
@@ -168,6 +176,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(connectionsModule(ctx));
   await app.register(safetyModule(ctx));
   await app.register(givingModule(ctx));
+  await app.register(giftsModule(ctx));
   await app.register(photosModule(ctx));
   await app.register(picturesModule(ctx));
   await app.register(casesModule(ctx));

@@ -9,6 +9,8 @@ import { requireBothContacts, requireConfirmed } from '../sign-in';
 import { fail, type AppContext } from '../server';
 import { activeLimit } from './safety';
 import { isNewAccount, pauseEnd } from '../giving-rules';
+import { giftPoints } from '@yuhshi/registers/points';
+import { balances } from './points';
 
 /**
  * Each member's own Giving controls (L25, Giving framework section 4, W4): receiving on or off (only
@@ -25,6 +27,7 @@ interface Row {
   pending_limit_from: string | Date | null;
   cooling_off: boolean;
   paused_until: string | Date | null;
+  gift_choice: string;
 }
 
 const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null);
@@ -32,7 +35,7 @@ const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null);
 /** The member's settings, with a raised limit applied once its waiting time has passed. */
 export async function givingSettings(db: Db, userId: string, now: Date) {
   const r = (await db.query<Row>('SELECT * FROM giving_settings WHERE user_id = $1', [userId]))[0];
-  if (!r) return { receiving: false, monthlyLimitMinor: null as number | null, pendingLimit: null as null | { minor: number | null; from: string }, coolingOff: false, pausedUntil: null as string | null };
+  if (!r) return { receiving: false, monthlyLimitMinor: null as number | null, pendingLimit: null as null | { minor: number | null; from: string }, coolingOff: false, pausedUntil: null as string | null, giftChoice: 'points' };
   let limit = r.monthly_limit_minor;
   let pending: { minor: number | null; from: string } | null = r.pending_limit_from ? { minor: r.pending_limit_minor, from: iso(r.pending_limit_from)! } : null;
   if (pending && new Date(pending.from) <= now) {
@@ -41,7 +44,7 @@ export async function givingSettings(db: Db, userId: string, now: Date) {
     await db.query('UPDATE giving_settings SET monthly_limit_minor = $2, pending_limit_minor = NULL, pending_limit_from = NULL WHERE user_id = $1', [userId, limit]);
   }
   const paused = r.paused_until && new Date(r.paused_until) > now ? iso(r.paused_until) : null;
-  return { receiving: r.receiving, monthlyLimitMinor: limit, pendingLimit: pending, coolingOff: r.cooling_off, pausedUntil: paused };
+  return { receiving: r.receiving, monthlyLimitMinor: limit, pendingLimit: pending, coolingOff: r.cooling_off, pausedUntil: paused, giftChoice: r.gift_choice ?? 'points' };
 }
 
 export function givingModule(ctx: AppContext) {
@@ -63,8 +66,22 @@ export function givingModule(ctx: AppContext) {
       const each = g.giftValueUsd === 0 ? 0 : bandPriceUsd(Math.round(g.giftValueUsd * 100), band).minor;
       const method = giftPaymentMethodFor(country);
       const offer = giftOffer(each, giftMinimumPaymentUsd(method, gifts.rules));
-      // Gifts already bought and not yet sent: none until the Gift Shop keeps them.
-      return reply.send({ ok: true, gift: g.id, currency: 'USD', owned: 0, ...offer });
+      // Send YuhGift with YuhPoints (owner, 2026-12-16): the same value at 1,000 YuhPoints = $1, no pack minimum, open
+      // where the country's buy switch is on. The giver's own balance is shown; never what the receiver gets.
+      const b = await balances(ctx.db, userId);
+      const usd = each / 100;
+      return reply.send({
+        ok: true,
+        gift: g.id,
+        currency: 'USD',
+        // Gifts already bought and not yet sent: none until the Gift Shop keeps them.
+        owned: 0,
+        ...offer,
+        points: giftPoints(each),
+        balance: b.spending + b.cashable,
+        pointsOpen: g.giftValueUsd === 0 || ctx.givingOpen(country, 'buy'),
+        confirm: usd >= gifts.safety.confirmAtUsd,
+      });
     });
 
     app.get('/v1/me/giving', async (req, reply) => {

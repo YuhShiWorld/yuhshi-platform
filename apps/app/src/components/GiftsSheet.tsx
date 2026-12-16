@@ -70,14 +70,24 @@ export function GiftsSheetBody({ creator, picked, onPick }: { creator: string; p
   );
 }
 
-/** What Send charges now, from the server (owner, 2026-12-10). */
-export type GiftOffer = { eachCents: number; pack: number; totalCents: number; owned: number; currency: string };
+/** What Send charges now, from the server (owner, 2026-12-10), and the same gift in YuhPoints (owner, 2026-12-16). */
+export type GiftOffer = { eachCents: number; pack: number; totalCents: number; owned: number; currency: string; points?: number; balance?: number; pointsOpen?: boolean; confirm?: boolean };
+
+/** Where a gift goes: a video (its creator) or a G-YuhGo call (one person, or the room: host and speaker). */
+export type GiftTarget = { place: 'post' | 'group-call'; placeId: string; to?: string; speakerId?: string | null; name: string };
 
 /** Keeps a Latin name or a price in its own direction inside right-to-left words (Unicode isolates). */
 const isolate = (t: string) => `\u2068${t}\u2069`;
 
+/** Whether Send pays with YuhPoints: open in the giver's country and enough points (free Thanks always). */
+export function paysWithPoints(offer: GiftOffer | null): boolean {
+  if (!offer || offer.points === undefined || !offer.pointsOpen) return false;
+  return offer.points === 0 || (offer.balance ?? 0) >= offer.points;
+}
+
 /**
  * The Send button's words (owner, 2026-12-10: the price on the button is what is charged now):
+ * - with YuhPoints (owner, 2026-12-16): "Send Wingmedal · 350 YuhPoints", "You have 2,300 YuhPoints";
  * - already bought: "Send Stargleam", "You have 14";
  * - below the payment minimum: "Send Stargleam · 15 for $1.05", "$0.07 each · unused ones can be refunded";
  * - otherwise: "Send Wingmedal · $0.35"; free: "Send Thanks · Free".
@@ -87,24 +97,34 @@ export function sendWords(w: Words, name: string, offer: GiftOffer | null): { la
   const money = (c: number) => isolate(formatMoney(c, offer?.currency ?? 'USD', w.lang as never));
   const gift = isolate(name);
   if (!offer) return { label: w.t('gifts.sendOnly', { gift }), under: null };
+  if (offer.totalCents === 0 || offer.points === 0) return { label: w.t('gifts.send', { gift, price: w.t('gifts.free') }), under: null };
+  const have = offer.balance !== undefined && offer.pointsOpen ? w.t('gifts.youHave', { points: w.number(offer.balance) }) : null;
+  if (paysWithPoints(offer)) return { label: w.t('gifts.sendPoints', { gift, points: w.number(offer.points!) }), under: have };
+  // Not enough points: the money price, and what the points would need.
+  const short = have && offer.points ? w.t('gifts.needPoints', { have: w.number(offer.balance!), points: w.number(offer.points) }) : null;
   if (offer.owned > 0) return { label: w.t('gifts.sendOnly', { gift }), under: w.tn('gifts.owned', offer.owned) };
-  if (offer.totalCents === 0) return { label: w.t('gifts.send', { gift, price: w.t('gifts.free') }), under: null };
-  if (offer.pack > 1) return { label: w.t('gifts.sendPack', { gift, n: offer.pack, price: money(offer.totalCents) }), under: w.t('gifts.each', { price: money(offer.eachCents), days: GIVING.rules.refundUnusedDays }) };
-  return { label: w.t('gifts.send', { gift, price: money(offer.totalCents) }), under: null };
+  if (offer.pack > 1) return { label: w.t('gifts.sendPack', { gift, n: offer.pack, price: money(offer.totalCents) }), under: short ?? w.t('gifts.each', { price: money(offer.eachCents), days: GIVING.rules.refundUnusedDays }) };
+  return { label: w.t('gifts.send', { gift, price: money(offer.totalCents) }), under: short };
 }
 
+type Sent = { sent: boolean; needsConfirm?: boolean; points: number; held?: boolean; balance?: number };
+
 /**
- * Send, pinned under the gifts (owner, 2026-12-10). The offer comes from the server when a gift is chosen. Until
- * Giving opens in the person's country (a lawyer-confirmed switch) and the Gift Shop is built, Send says so honestly
- * and charges nothing. The receiver's share is never shown.
+ * Send, pinned under the gifts (owner, 2026-12-10). The offer comes from the server when a gift is chosen. With enough
+ * YuhPoints where Giving is open, Send sends at once (from $20 it asks once more: "Send for 20,000 YuhPoints?").
+ * Otherwise it is the money price: until Giving opens in the person's country (a lawyer-confirmed switch) and the Gift
+ * Shop is built, Send says so honestly and charges nothing. The receiver's share is never shown.
  */
-export function GiftSendBar({ picked }: { picked: Gift | null }) {
+export function GiftSendBar({ picked, target, onSent }: { picked: Gift | null; target?: GiftTarget | null; onSent?: () => void }) {
   const { w, country, session, snap } = useApp();
   const [note, setNote] = useState<string | null>(null);
   const [offer, setOffer] = useState<GiftOffer | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [sending, setSending] = useState(false);
   useEffect(() => {
     setOffer(null);
     setNote(null);
+    setConfirming(false);
     if (!picked) return;
     let live = true;
     void session.api.get<GiftOffer>(`/v1/gifts/${picked.id}/offer`).then((r) => {
@@ -116,18 +136,35 @@ export function GiftSendBar({ picked }: { picked: Gift | null }) {
   }, [picked, session]);
   if (!picked) return <Text variant="body.secondary" tone="secondary" testID="gift-send-hint">{w.t('gifts.chooseOne')}</Text>;
   const open = country ? countryPack(country).giving?.buy === true : false;
-  const words = sendWords(w, picked.name, offer);
+  const points = Boolean(target) && paysWithPoints(offer);
+  const words = sendWords(w, picked.name, target ? offer : offer ? { ...offer, points: undefined } : null);
+  const send = async () => {
+    if (!target || !offer) return;
+    setSending(true);
+    const r = await session.api.post<Sent>('/v1/gifts/send', { gift: picked.id, place: target.place, placeId: target.placeId, to: target.to, speakerId: target.speakerId ?? undefined, confirm: confirming || undefined });
+    setSending(false);
+    if (!r.ok) return setNote(r.kind === 'offline' ? w.t('gifts.sendOffline') : (r.message ?? w.t('common.somethingWrong')));
+    if (r.data.needsConfirm) return setConfirming(true);
+    setConfirming(false);
+    setOffer({ ...offer, balance: r.data.balance ?? offer.balance });
+    setNote(r.data.held ? w.t('gifts.sentHeld', { gift: isolate(picked.name), name: isolate(target.name) }) : w.t('gifts.sent', { gift: isolate(picked.name), name: isolate(target.name) }));
+    onSent?.();
+  };
   const press = () => {
     if (!offer) return setNote(snap.connection === 'offline' ? w.t('gifts.priceOffline') : w.t('gifts.priceWaiting'));
+    if (points) return void send();
     setNote(open ? w.t('gifts.shopSoon') : w.t('gifts.sendNotOpen', { country: country ? w.country(country) : w.t('gifts.yourCountry') }));
   };
+  const label = confirming && offer?.points !== undefined ? w.t('gifts.confirmPoints', { gift: isolate(picked.name), points: w.number(offer.points) }) : words.label;
   return (
     <>
-      <Button fullWidth icon="rail-gift" label={words.label} onPress={press} testID="gift-send" />
+      <Button fullWidth icon="rail-gift" label={label} loading={sending} onPress={press} testID={confirming ? 'gift-send-confirm' : 'gift-send'} />
       {/* One line under Send, so the foot of the sheet stays short at large text: the honest note once tapped,
-          otherwise the price of each gift in a pack. */}
+          otherwise the points you have or the price of each gift in a pack. */}
       {note ? (
         <Text variant="meta.footnote" tone="secondary" align="center" accessibilityLiveRegion="polite" testID="gift-send-note">{note}</Text>
+      ) : confirming ? (
+        <Text variant="meta.footnote" tone="secondary" align="center" accessibilityLiveRegion="polite" testID="gift-send-under">{w.t('gifts.confirmUnder')}</Text>
       ) : words.under ? (
         <Text variant="meta.footnote" tone="secondary" align="center" testID="gift-send-under">{words.under}</Text>
       ) : null}

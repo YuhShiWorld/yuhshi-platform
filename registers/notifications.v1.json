@@ -71,6 +71,11 @@
    "id": "kin-answered",
    "default": true,
    "what": "YuhShi approved or declined a YuhKin group you proposed"
+  },
+  {
+   "id": "gift-received",
+   "default": true,
+   "what": "Someone sent you a YuhGift (never its value to anyone but you)"
   }
  ],
  "never": [
