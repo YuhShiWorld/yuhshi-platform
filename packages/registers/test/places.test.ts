@@ -16,7 +16,7 @@ describe('the shared CruxOmni list', () => {
     expect(languageCodes).toHaveLength(122);
     expect(new Set(places.map((p) => p.code)).size).toBe(248);
     expect(new Set(languageCodes).size).toBe(122);
-    for (const r of [placesRegister, languagesRegister, scriptsRegister, waves]) expect(r.source).toEqual({ repository: 'LynkOmni/lynkomni-platform', version: 'v0.187.0', commit: '16fa35b' });
+    for (const r of [placesRegister, languagesRegister, scriptsRegister, waves]) expect(r.source).toEqual({ repository: 'LynkOmni/lynkomni-platform', version: 'v0.188.2', commit: '544c7d9' });
     expect(Object.keys(placesRegister.sourceFiles)).toHaveLength(251); // waves, scripts and 249 packs (248 places; XX is the template)
   });
 
