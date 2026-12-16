@@ -75,6 +75,9 @@ const YuhRoots = lazy(() => import('./WorldSections').then((m) => ({ default: m.
 const YuhLingo = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhLingo })));
 const YuhDaily = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhDaily })));
 const YuhDiscoveries = lazy(() => import('./WorldSections').then((m) => ({ default: m.YuhDiscoveries })));
+const YuhEvents = lazy(() => import('./Events').then((m) => ({ default: m.YuhEvents })));
+const EventPage = lazy(() => import('./Events').then((m) => ({ default: m.EventPage })));
+const HostEvent = lazy(() => import('./Events').then((m) => ({ default: m.HostEvent })));
 const Username = lazy(() => import('./Username').then((m) => ({ default: m.Username })));
 
 export interface Navigate {
@@ -108,6 +111,9 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.lingo': 'world.section.lingo',
   'world.daily': 'world.section.daily',
   'world.discoveries': 'world.section.discoveries',
+  'world.events': 'world.section.events',
+  'world.event': 'world.section.event',
+  'world.event-new': 'events.hostTitle',
   'world.phrasebook': 'world.bridge',
   'tab.keepups': 'tabs.keepups',
   'tab.profile': 'tabs.profile',
@@ -164,6 +170,12 @@ function body(id: string, nav: Navigate): ReactNode {
       return <YuhDaily nav={nav} />;
     case 'world.discoveries':
       return <YuhDiscoveries nav={nav} />;
+    case 'world.events':
+      return <YuhEvents nav={nav} />;
+    case 'world.event':
+      return <EventPage nav={nav} />;
+    case 'world.event-new':
+      return <HostEvent nav={nav} />;
     case 'discover.market':
       return <Market />;
     case 'world.now':

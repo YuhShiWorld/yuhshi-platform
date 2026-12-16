@@ -6,8 +6,9 @@ import { grouped, notifications, wants } from '../src/notifications';
 describe('notifications', () => {
   it('are never about popularity', () => {
     const ids = notifications.kinds.map((k) => k.id);
-    // spotlight asks the creator's yes for YuhSpotlight (MVP2): consent, never a count.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight']);
+    // spotlight asks the creator's yes for YuhSpotlight (MVP2): consent, never a count. The event kinds are about an
+    // event you chose to go to (reminders, start, changes), never who else is going or how many.
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

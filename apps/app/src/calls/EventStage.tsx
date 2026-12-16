@@ -1,0 +1,378 @@
+/**
+ * The YuhEvents room (owner 2026-12-16: "Event room (Recommended)"; registers/events.v1.json). The host and up to 9
+ * speakers are on stage, every picture the same size with a ring round whoever speaks; everyone else watches and
+ * listens. The audience can raise a hand; the host invites, and the person says yes before going on stage. Nobody in
+ * the audience is ever seen or heard, and their camera and microphone are never opened. The clean pass-through
+ * standard (rule 28): Leave at the top, glass tiles at the bottom; Report and Block always on screen and taking you
+ * out at once.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { WordKey } from '@yuhshi/i18n';
+import { safety } from '@yuhshi/registers';
+import { now as NOW } from '@yuhshi/registers/now';
+import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { useApp } from '../context';
+import { AppSheet } from '../components/AppSheet';
+import { PREVIEW } from '../settings';
+import { SelfCameraOff, VideoTile } from '../screens/Now';
+import { tileLayout } from './GroupStage';
+
+type StagePerson = { userId: string; username: string | null; displayName: string | null; country: string | null; isHost: boolean; isYou: boolean };
+export type EventRoomView = {
+  eventId: string;
+  title: string;
+  live: boolean;
+  youAreHost: boolean;
+  youInRoom: boolean;
+  youOnStage: boolean;
+  yourHand: boolean;
+  youInvited: boolean;
+  stage: StagePerson[];
+  hands: StagePerson[];
+  inRoom: number | null;
+};
+type ReasonId = (typeof safety.reasons)[number]['id'];
+const POLL = NOW.calls.signalPollMs;
+const EVIDENCE = NOW.safety.reportEvidenceSeconds;
+
+export function EventStage({ eventId, title, onDone }: { eventId: string; title: string; onDone: (how: 'left' | 'ended' | 'report' | 'block' | 'removed') => void }) {
+  const { w, session } = useApp();
+  const cinema = cinemaFor('dark');
+  const insets = useSafeAreaInsets();
+  const { edge, compact } = useSpacing();
+  const { width, height } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const [room, setRoom] = useState<EventRoomView | null>(null);
+  const [local, setLocal] = useState<MediaStream | null>(null);
+  const [streams, setStreams] = useState<Record<string, MediaStream>>({});
+  const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
+  const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
+  const [cameraTry, setCameraTry] = useState(0);
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(true);
+  const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block'>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  const [reason, setReason] = useState<ReasonId | null>(null);
+  const [alsoBlock, setAlsoBlock] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [area, setArea] = useState({ w: 0, h: 0 });
+  const frames = useRef<Record<string, string[]>>({});
+  const done = useRef(onDone);
+  done.current = onDone;
+  const finished = useRef(false);
+  const finish = (how: 'left' | 'ended' | 'report' | 'block' | 'removed') => {
+    if (finished.current) return;
+    finished.current = true;
+    done.current(how);
+  };
+  const onStage = Boolean(room?.youOnStage);
+  const nameOf = (p: Pick<StagePerson, 'displayName' | 'username'> | undefined | null) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
+
+  // Who is on stage, hands and invitations, every couple of seconds; the event ending or you being out ends the room.
+  useEffect(() => {
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      const r = await session.api.get<{ room: EventRoomView }>(`/v1/events/${eventId}/room`);
+      if (!live) return;
+      if (r.ok && r.data.room) {
+        if (!r.data.room.live) return finish('ended');
+        if (!r.data.room.youInRoom) return finish('removed');
+        setRoom(r.data.room);
+      } else if (!r.ok && r.status === 404) return finish('ended');
+      timer = setTimeout(() => void poll(), POLL);
+    };
+    void poll();
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [eventId, session]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Your camera and microphone open only on stage; the audience's are never asked for.
+  useEffect(() => {
+    if (!onStage) {
+      setLocal(null);
+      return;
+    }
+    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
+    if (!md?.getUserMedia) return setCamera('none');
+    setCamera('asking');
+    let live = true;
+    let got: MediaStream | null = null;
+    md.getUserMedia({ video: { facingMode: 'user', height: { ideal: NOW.quality.free.height } }, audio: true }).then(
+      (s) => {
+        if (!live) return s.getTracks().forEach((t) => t.stop());
+        got = s;
+        setLocal(s);
+        setCamera('on');
+      },
+      (e: DOMException) => live && setCamera(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
+    );
+    return () => {
+      live = false;
+      got?.getTracks().forEach((t) => t.stop());
+    };
+  }, [onStage, cameraTry]);
+  useEffect(() => {
+    local?.getAudioTracks().forEach((t) => (t.enabled = micOn));
+    local?.getVideoTracks().forEach((t) => (t.enabled = camOn));
+  }, [local, micOn, camOn]);
+
+  // The group server: speakers send once; everyone receives the stage at the size this screen shows.
+  useEffect(() => {
+    if (PREVIEW || !room || typeof RTCPeerConnection === 'undefined' || (onStage && camera === 'asking')) return;
+    let live = true;
+    let leave = () => undefined as void;
+    void (async () => {
+      const pass = await session.api.get<{ url: string; token: string }>(`/v1/events/${eventId}/pass`);
+      if (!live || !pass.ok) return;
+      const lk = await import('livekit-client');
+      const r = new lk.Room({ adaptiveStream: true, dynacast: true });
+      leave = () => void r.disconnect();
+      const refresh = () => {
+        const next: Record<string, MediaStream> = {};
+        for (const p of r.remoteParticipants.values()) {
+          const tracks = [...p.trackPublications.values()].map((t) => t.track?.mediaStreamTrack).filter((t): t is MediaStreamTrack => Boolean(t));
+          if (tracks.length) next[p.identity] = new MediaStream(tracks);
+        }
+        setStreams(next);
+      };
+      r.on(lk.RoomEvent.TrackSubscribed, refresh)
+        .on(lk.RoomEvent.TrackUnsubscribed, refresh)
+        .on(lk.RoomEvent.ParticipantDisconnected, refresh)
+        .on(lk.RoomEvent.ActiveSpeakersChanged, (ps) => setSpeaking(new Set(ps.map((p) => p.identity))));
+      await r.connect(pass.data.url, pass.data.token);
+      if (!live) return void r.disconnect();
+      if (onStage) for (const t of local?.getTracks() ?? []) await r.localParticipant.publishTrack(t, { simulcast: t.kind === 'video' });
+      refresh();
+    })().catch(() => undefined);
+    return () => {
+      live = false;
+      leave();
+    };
+  }, [eventId, onStage, camera, local, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  // In the preview nobody is on the other end: whoever is on stage takes turns speaking.
+  useEffect(() => {
+    if (!PREVIEW || !room) return;
+    const t = setInterval(() => {
+      const ids = room.stage.map((p) => p.userId);
+      setSpeaking(new Set(ids.length ? [ids[Math.floor(Date.now() / 3000) % ids.length]!] : []));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [room]);
+
+  // Evidence for Report: each picture on stage, one small frame a second, only in memory, the last 10 seconds.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const canvas = document.createElement('canvas');
+    const t = setInterval(() => {
+      for (const v of document.querySelectorAll<HTMLVideoElement>('video[data-now-tile^="event-"]')) {
+        const id = v.dataset.nowTile!.slice('event-'.length);
+        if (!v.videoWidth) continue;
+        canvas.width = 240;
+        canvas.height = Math.round((240 * v.videoHeight) / v.videoWidth);
+        canvas.getContext('2d')?.drawImage(v, 0, 0, canvas.width, canvas.height);
+        try {
+          frames.current[id] = [...(frames.current[id] ?? []), canvas.toDataURL('image/jpeg', 0.6)].slice(-EVIDENCE);
+        } catch {
+          // A picture the browser won't let us read: nothing is kept.
+        }
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const post = (what: string, body?: Record<string, unknown>) => session.api.post<{ room?: EventRoomView }>(`/v1/events/${eventId}/${what}`, body);
+  const apply = (r: { ok: boolean; data?: { room?: EventRoomView } }) => r.ok && r.data?.room && setRoom(r.data.room);
+  const leave = async () => {
+    await post('leave');
+    finish('left');
+  };
+  const end = async () => {
+    await post('end');
+    finish('ended');
+  };
+  const openSheet = (s: typeof sheet, who: string | null) => {
+    setTarget(who);
+    setReason(null);
+    setAlsoBlock(false);
+    setSheet(s);
+  };
+  const report = async () => {
+    if (!reason) return;
+    setBusy(true);
+    const r = await post('report', { target, reason, alsoBlock, frames: (target && frames.current[target]) ?? [] });
+    setBusy(false);
+    if (r.ok || r.kind === 'offline') finish('report');
+  };
+  const block = async () => {
+    setBusy(true);
+    const r = await post('block', { target });
+    setBusy(false);
+    if (r.ok || r.kind === 'offline') finish('block');
+  };
+
+  const others = room?.stage.filter((p) => !p.isYou) ?? [];
+  const tiles = room?.stage ?? [];
+  const space_ = { w: area.w || width - 2 * edge, h: area.h || height * 0.5 };
+  const grid = tileLayout(Math.max(1, tiles.length), space_.w, space_.h, space.xs);
+  const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
+  const targetPerson = room?.stage.find((p) => p.userId === target) ?? room?.hands.find((p) => p.userId === target);
+
+  const tile = (p: StagePerson) => {
+    const talking = speaking.has(p.userId);
+    const label = p.isYou ? w.t('now.yourPicture') : w.t('now.theirPicture', { name: nameOf(p) });
+    const showVideo = p.isYou ? camera === 'on' && camOn : Boolean(streams[p.userId] || sampleSrc);
+    return (
+      <Pressable
+        key={p.userId}
+        accessibilityRole={p.isYou ? undefined : 'button'}
+        accessibilityLabel={p.isYou ? label : w.t('group.personLabel', { name: nameOf(p) })}
+        disabled={p.isYou}
+        onPress={() => openSheet('person', p.userId)}
+        style={{ width: grid.w, height: grid.h, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: talking ? 3 : 1, borderColor: talking ? brand.human : cinema.glassBorder }}
+        testID={`event-tile-${p.userId}`}
+      >
+        {p.isYou && camera !== 'on' ? (
+          <SelfCameraOff state={camera} roomy={grid.w >= 150} onRetry={() => setCameraTry((n) => n + 1)} />
+        ) : showVideo ? (
+          <VideoTile stream={p.isYou ? local : (streams[p.userId] ?? null)} src={p.isYou ? undefined : sampleSrc} muted={p.isYou || !soundOn} mirror={p.isYou} soft={false} label={label} testID={`event-${p.userId}`} />
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="camera-off" color={cinema.inkSoft} />
+          </View>
+        )}
+        <View style={{ position: 'absolute', bottom: space.xs, start: space.xs, end: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
+          {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}
+          <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{p.isYou ? w.t('group.you') : nameOf(p)}</Text>
+          {p.isHost && grid.w >= 120 ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{`· ${w.t('group.host')}`}</Text> : null}
+        </View>
+      </Pressable>
+    );
+  };
+
+  return (
+    <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave()} statusBarTranslucent>
+      <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="event-room" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={title}>
+        <OnVideo>
+          <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
+            <PassThroughBar start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('call.leave')} onPress={() => void leave()} testID="event-leave" />}>
+              {/* One short line: Live now, with the title (and, for the host, how many are in) where there is room. */}
+              <PassThroughPill
+                icon="live"
+                label={w.t('events.liveNow')}
+                detail={room?.inRoom !== null && room?.inRoom !== undefined ? `${title} · ${w.tn('events.inRoom', room.inRoom)}` : title}
+                testID="event-who"
+              />
+            </PassThroughBar>
+
+            {/* Notes above the stage push it smaller, never over a picture or a tool. */}
+            {room && (room.youInvited || (!room.youOnStage && room.yourHand) || (room.youAreHost && room.hands.length > 0) || !room.youOnStage) ? (
+              <KeyboardScroll style={{ flexGrow: 0, maxHeight: '45%' }} contentContainerStyle={{ gap: space.sm, alignItems: 'center' }} showsVerticalScrollIndicator={false} testID="call-middle">
+                {room.youInvited ? (
+                  // Compact on purpose: on a small phone at 200% text both answers stay in view.
+                  <View style={{ alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" testID="event-invited">
+                    <PassThroughPill icon="friends" label={w.t('events.invited')} accessibilityLabel={`${w.t('events.invited')}. ${w.t('events.invitedLine')}`} testID="event-invited-title" />
+                    {compact ? null : <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{w.t('events.invitedLine')}</Text>}
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' }}>
+                      <PassThroughPill icon="check" label={w.t('events.goOnStage')} onPress={() => void post('stage/answer', { yes: true }).then(apply)} testID="event-invited-yes" />
+                      <PassThroughPill icon="close" label={w.t('events.notNow')} onPress={() => void post('stage/answer', { yes: false }).then(apply)} testID="event-invited-no" />
+                    </View>
+                  </View>
+                ) : !room.youOnStage ? (
+                  <PassThroughPill icon={room.yourHand ? 'check' : 'hide'} label={w.t(room.yourHand ? 'events.handUpNote' : 'events.listening')} testID="event-listening" />
+                ) : null}
+                {room.youAreHost && room.hands.length ? <PassThroughPill icon="friends" label={w.tn('events.handsWaiting', room.hands.length)} onPress={() => openSheet('hands', null)} testID="event-hands-note" /> : null}
+              </KeyboardScroll>
+            ) : null}
+
+            <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="event-stage">
+              {grid.scroll ? (
+                <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} showsVerticalScrollIndicator={false}>
+                  {tiles.map(tile)}
+                </KeyboardScroll>
+              ) : (
+                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignContent: 'center', justifyContent: 'center' }}>{tiles.map(tile)}</View>
+              )}
+            </View>
+
+            <View style={{ gap: compact ? space.sm : space.md }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="call-toggles">
+                {onStage ? <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" /> : null}
+                {onStage ? <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" /> : null}
+                <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
+              </View>
+              <PassThroughTools testID="now-tools">
+                {room && !room.youAreHost && !room.youOnStage ? (
+                  <PassThroughTile icon="friends" label={w.t(room.yourHand ? 'events.handDown' : 'events.handUp')} accessibilityLabel={w.t(room.yourHand ? 'events.handDownLabel' : 'events.handUpLabel')} onPress={() => void post('hand', { up: !room.yourHand }).then(apply)} compactIcon testID="event-hand" />
+                ) : null}
+                {room?.youAreHost ? <PassThroughTile icon="friends" label={w.t('events.hands')} accessibilityLabel={w.t('events.handsLabel')} onPress={() => openSheet('hands', null)} compactIcon testID="event-hands" /> : null}
+                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('events.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
+                <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('events.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
+                {room?.youAreHost ? <PassThroughTile icon="close" label={w.t('events.end')} accessibilityLabel={w.t('events.endLabel')} onPress={() => void end()} compactIcon testID="event-end" /> : null}
+              </PassThroughTools>
+            </View>
+          </View>
+        </OnVideo>
+
+        {/* Raised hands, oldest first: the host invites; the person says yes first. */}
+        <AppSheet open={sheet === 'hands'} title={w.t('events.hands')} onClose={() => setSheet(null)} testID="event-hands-sheet">
+          <View>
+            {room?.hands.length ? (
+              room.hands.map((p) => (
+                <Row
+                  key={p.userId}
+                  icon="friends"
+                  title={nameOf(p)}
+                  detail={p.country ? w.country(p.country) : undefined}
+                  trailing={<Button size="sm" label={w.t('events.invite')} accessibilityLabel={w.t('events.inviteLabel', { name: nameOf(p) })} onPress={() => void post('stage', { userId: p.userId }).then(apply)} testID={`event-invite-${p.userId}`} />}
+                  testID={`event-hand-${p.userId}`}
+                />
+              ))
+            ) : (
+              <Text variant="body.secondary" tone="secondary" testID="event-hands-none">{w.t('events.noHands')}</Text>
+            )}
+          </View>
+        </AppSheet>
+
+        <AppSheet open={sheet === 'person'} title={nameOf(targetPerson)} onClose={() => setSheet(null)} testID="event-person-sheet">
+          <View style={{ gap: space.md }}>
+            {room?.youAreHost && targetPerson && !targetPerson.isHost ? (
+              <>
+                <Button fullWidth variant="secondary" icon="friends" label={w.t('events.toAudience')} onPress={() => { setSheet(null); void post('stage', { userId: targetPerson.userId, action: 'remove' }).then(apply); }} testID="event-to-audience" />
+                <Button fullWidth variant="secondary" icon="close" label={w.t('events.takeOut')} onPress={() => { setSheet(null); void post('remove', { userId: targetPerson.userId }).then(apply); }} testID="event-take-out" />
+              </>
+            ) : null}
+            <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target)} testID="event-person-report" />
+            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={busy} onPress={() => void block()} testID="event-person-block" />
+            <Text variant="meta.footnote" tone="secondary">{w.t('events.blockNote')}</Text>
+          </View>
+        </AppSheet>
+
+        <AppSheet open={sheet === 'report'} title={targetPerson ? w.t('now.reportTitle', { name: nameOf(targetPerson) }) : w.t('group.reportTitle')} onClose={() => setSheet(null)} testID="now-report-sheet">
+          <View style={{ gap: space.md }}>
+            {others.length > 1 ? <Choice layout="list" label={w.t('group.reportWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="event-report-who" flush /> : null}
+            <Text variant="body.secondary" tone="secondary">{w.tn('group.evidenceNote', EVIDENCE)}</Text>
+            <Choice layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
+            <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || (!target && (others.length > 1 || Boolean(room?.youAreHost)))} loading={busy} onPress={() => void report()} testID="now-report-send" />
+          </View>
+        </AppSheet>
+
+        <AppSheet open={sheet === 'block'} title={w.t('group.blockTitle')} onClose={() => setSheet(null)} testID="group-block-sheet">
+          <View style={{ gap: space.md }}>
+            {others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="event-block-who" flush /> : null}
+            <Text variant="body.secondary" tone="secondary">{w.t('events.blockNote')}</Text>
+            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target && (others.length > 1 || Boolean(room?.youAreHost))} loading={busy} onPress={() => void block()} testID="group-block-send" />
+          </View>
+        </AppSheet>
+      </KeyboardRoom>
+    </Modal>
+  );
+}

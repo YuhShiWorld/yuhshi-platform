@@ -134,6 +134,10 @@ export interface FakeApi {
   room: Record<string, unknown> | null;
   roomInvite: Record<string, unknown> | null;
   roomActions: { action: string; body: unknown }[];
+  /** YuhEvents: the events the app sees, the room, and what the app asked. */
+  events: Record<string, unknown>[];
+  eventRoom: Record<string, unknown> | null;
+  eventActions: { path: string; method: string; body: unknown }[];
 }
 
 export function fakeApi(): FakeApi {
@@ -167,6 +171,9 @@ export function fakeApi(): FakeApi {
     room: null,
     roomInvite: null,
     roomActions: [],
+    events: [],
+    eventRoom: null,
+    eventActions: [],
     frozen: false,
     takingPart: [],
     security: {
@@ -327,6 +334,45 @@ export function fakeApi(): FakeApi {
         if (!to) return json(403, { ok: false, code: 'forbidden', message: 'You can call people who keep up with you too.' });
         api.callNow = { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
         return json(200, { ok: true, call: { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true } });
+      }
+      if (p === '/v1/events' || p.startsWith('/v1/events/') || p.startsWith('/v1/events?')) {
+        const path = p.split('?')[0]!;
+        if (method !== 'GET') api.eventActions.push({ path, method, body });
+        const id = path.split('/')[3];
+        const ev = api.events.find((e) => e.id === id) as Record<string, unknown> | undefined;
+        if (path === '/v1/events' && method === 'GET') {
+          const view = new URLSearchParams(p.split('?')[1] ?? '').get('view');
+          return json(200, { ok: true, events: api.events.filter((e) => (view === 'going' ? e.youAreGoing : view === 'hosting' ? e.youAreHost : true)) });
+        }
+        if (path === '/v1/events' && method === 'POST') {
+          const b = body as Record<string, unknown>;
+          const made = { id: 'yev_new', title: b.title, about: b.about || null, topic: b.topic, place: b.place, language: b.language, startsAt: b.startsAt, minutes: b.minutes, audience: b.audience, host: { userId: 'usr_me', username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH' }, youAreHost: true, youAreGoing: false, full: false, live: false, canOpen: false, cancelled: false, ended: false, removed: false, counts: { going: 0, attended: 0, capacity: 100 } };
+          api.events.push(made);
+          return json(200, { ok: true, event: made });
+        }
+        if (!ev) return json(404, { ok: false, code: 'notFound', message: 'This event is not available.' });
+        const action = path.split('/').slice(4).join('/');
+        if (!action && method === 'GET') return json(200, { ok: true, event: ev });
+        if (action === 'going') {
+          ev.youAreGoing = (body as { on?: boolean })?.on !== false;
+          return json(200, { ok: true, event: ev });
+        }
+        if (action === 'room') return json(200, { ok: true, room: api.eventRoom, event: ev });
+        if (action === 'enter' || action === 'start') return json(200, { ok: true, room: api.eventRoom });
+        if (action === 'hand' && api.eventRoom) {
+          api.eventRoom = { ...api.eventRoom, yourHand: (body as { up?: boolean })?.up !== false };
+          return json(200, { ok: true, room: api.eventRoom });
+        }
+        if (action === 'stage/answer' && api.eventRoom) {
+          const yes = (body as { yes?: boolean })?.yes === true;
+          api.eventRoom = { ...api.eventRoom, youInvited: false, youOnStage: yes, yourHand: false };
+          return json(200, { ok: true, room: api.eventRoom });
+        }
+        if (['leave', 'end', 'report', 'block'].includes(action)) {
+          if (action !== 'report') api.eventRoom = null;
+          return json(200, { ok: true });
+        }
+        return json(200, { ok: true, room: api.eventRoom });
       }
       if (p === '/v1/go/rooms' && method === 'POST') {
         const ids = ((body as { people?: string[] })?.people ?? []) as string[];
