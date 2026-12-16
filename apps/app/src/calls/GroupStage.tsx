@@ -378,9 +378,9 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           ) : null}
         </View>
       ) : grid.scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} showsVerticalScrollIndicator={false} testID="group-pictures-scroll">
+        <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} showsVerticalScrollIndicator={false} testID="group-pictures-scroll">
           {tiles.map((p) => tile(p, { width: grid.w, height: grid.h }))}
-        </ScrollView>
+        </KeyboardScroll>
       ) : (
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignContent: 'center', justifyContent: 'center' }}>
           {tiles.map((p) => tile(p, { width: grid.w, height: grid.h }))}
