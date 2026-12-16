@@ -158,7 +158,8 @@ describe('YuhGo', () => {
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
     await screen.findByTestId('go-ringing');
-    api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, wrapUntil: new Date(Date.now() + 5 * 60_000 - 1000).toISOString(), ended: null, makesOffer: true };
+    api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, wrapUntil: new Date(Date.now() + 5 * 60_000 + 20_000).toISOString(), ended: null, makesOffer: true };
+    // A clock a little ahead on the other side still reads 5, never 6.
     expect((await screen.findByTestId('call-wrap', {}, { timeout: 4000 })).textContent).toBe('Wrapping up · 5 min left');
     expect(screen.getByTestId('now-call')).toBeTruthy();
   });

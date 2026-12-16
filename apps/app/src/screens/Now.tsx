@@ -733,7 +733,8 @@ function WrapNote({ until }: { until: string }) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const left = Math.ceil((Date.parse(until) - now) / 60_000);
+  // Never more than the choice's 5 minutes, whatever the clocks on the two sides say.
+  const left = Math.min(CALLS.yuhcheck.wrapUp.minutes, Math.ceil((Date.parse(until) - now) / 60_000));
   if (left <= 0) return null;
   return <PassThroughPill icon="timer" label={w.t('call.wrapping', { minutes: left })} accessibilityLabel={w.t('call.wrapLabel', { minutes: left })} testID="call-wrap" />;
 }
