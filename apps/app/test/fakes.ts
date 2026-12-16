@@ -128,6 +128,8 @@ export interface FakeApi {
   callNow: Record<string, unknown> | null;
   /** YuhGo: how the last call ended, when there is none now. */
   lastCall: Record<string, unknown> | null;
+  /** YuhGo: the server says ok but sends no call (a broken answer the app must survive). */
+  goNoCall: boolean;
 }
 
 export function fakeApi(): FakeApi {
@@ -157,6 +159,7 @@ export function fakeApi(): FakeApi {
     goPeople: [],
     callNow: null,
     lastCall: null,
+    goNoCall: false,
     frozen: false,
     takingPart: [],
     security: {
@@ -312,6 +315,7 @@ export function fakeApi(): FakeApi {
         return json(200, api.nowMatch ? { ok: true, state: 'matched', call: { id: 'nwc_1', startedAt: '2026-12-10T10:00:00.000Z', other: { userId: 'usr_x1', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH', languages: ['en'] }, youReady: false, theyReady: false, ended: null, makesOffer: true } } : { ok: true, state: 'waiting' });
       if (p === '/v1/go/people' && method === 'GET') return json(200, { ok: true, people: api.goPeople });
       if (p === '/v1/go/calls' && method === 'POST') {
+        if (api.goNoCall) return json(200, { ok: true });
         const to = api.goPeople.find((x) => x.userId === (body as { to?: string })?.to);
         if (!to) return json(403, { ok: false, code: 'forbidden', message: 'You can call people who keep up with you too.' });
         api.callNow = { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };

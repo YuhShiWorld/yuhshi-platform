@@ -132,6 +132,16 @@ describe('YuhGo', () => {
     expect(screen.getByTestId('call-mic').getAttribute('aria-label')).toBe('Turn your microphone on');
   });
 
+  it('says it could not start, never a blank screen, when the answer has no call in it', async () => {
+    await openGo((a) => {
+      a.goPeople = [kofi];
+      a.goNoCall = true;
+    });
+    fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    expect((await screen.findByTestId('create-people-note')).textContent).toBe('Something went wrong. Try again.');
+    expect(screen.queryByTestId('now-call')).toBeNull();
+  });
+
   it('tells the caller when the other person declines', async () => {
     const api = await openGo((a) => {
       a.goPeople = [kofi];
