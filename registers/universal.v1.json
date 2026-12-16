@@ -120,7 +120,7 @@
   },
   {
    "id": "exchanges",
-   "rule": "A YuhShi pairs only two people who both asked (or a Passport Friend who says yes), never blocked people, the same person twice in 30 days, or anyone without names and the age check; turns follow Share, Try, Switch, Connect with no timer; turn words are kept 90 days and never in the event log; stamps are awarded only by the server for a completed exchange, once per country, with no counts, streaks or rankings."
+   "rule": "A YuhShi pairs only two people who both asked (or a YuhConnect connection who says yes), never blocked people, the same person twice in 30 days, or anyone without names and the age check; turns follow Share, Try, Switch, Connect with no timer; turn words are kept 90 days and never in the event log; stamps are awarded only by the server for a completed exchange, once per country, with no counts, streaks or rankings."
   },
   {
    "id": "create",

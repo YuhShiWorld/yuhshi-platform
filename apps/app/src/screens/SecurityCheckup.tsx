@@ -1,6 +1,6 @@
 /**
  * Settings › Security, the parts from the Sign-Up and Sign-In Framework: the checkup (each fix one tap away, never
- * red or scary), email and phone, password, recovery code and backup codes, Passport Friends, sign-in requests from
+ * red or scary), email and phone, password, recovery code and backup codes, YuhConnect connections, sign-in requests from
  * another device or a QR code, recoveries in progress (stop one), recent sign-ins for 90 days, and "Someone else got
  * into my account". Sensitive changes go through "Confirm it's you"; stopping a recovery and pausing never do.
  */

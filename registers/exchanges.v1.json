@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "Master Blueprint sections 7 (Cultural Exchange), 8 (Matching), 9 (Language Bridge cards), 14 (neutral prompts), 20 (Passport Friends), 6 (stamps); L4, G9. Server-side rules for a YuhShi (exchange). Not listed means not built.",
+ "source": "Master Blueprint sections 7 (Cultural Exchange), 8 (Matching), 9 (Language Bridge cards), 14 (neutral prompts), 20 (YuhConnect connections), 6 (stamps); L4, G9. Server-side rules for a YuhShi (exchange). Not listed means not built.",
  "lengths": [
   {
    "id": "quick",
@@ -118,7 +118,7 @@
   "never": [
    "blocked either way",
    "the same person twice within repeatDays",
-   "the same country (except Passport Friends)",
+   "the same country (except YuhConnect connections)",
    "an account without names or the age check",
    "an account under a Limit, Suspension or Removal",
    "a country that is not open (with live partners)"
@@ -194,7 +194,7 @@
   "goodbye"
  ],
  "connect": {
-  "what": "After the last turn each person may say yes to keeping in touch. Only when both say yes is there a Mutual Yes: Passport Friends, connected photos, and later messages. Either can withdraw at any time, silently.",
+  "what": "After the last turn each person may say yes to keeping in touch. Only when both say yes is there a Mutual Yes: YuhConnect connections, connected photos, and later messages. Either can withdraw at any time, silently.",
   "consent": "keep-in-touch"
  },
  "stamps": {

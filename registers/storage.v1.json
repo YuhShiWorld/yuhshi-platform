@@ -519,7 +519,7 @@
    "owner": "sign-in",
    "kind": "essential",
    "purpose": {
-    "en": "While you wait to get back into your account (Passport Friends, email and phone codes, or an ID check), remembers that request on this device so you can finish it. It holds a one-time number, never your email, phone number or codes."
+    "en": "While you wait to get back into your account (YuhConnect connections, email and phone codes, or an ID check), remembers that request on this device so you can finish it. It holds a one-time number, never your email, phone number or codes."
    },
    "keepsFor": "until the request finishes or ends, at most 7 days",
    "sizeBudget": 256,

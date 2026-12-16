@@ -152,14 +152,14 @@ describe('a YuhShi (W6.1)', () => {
     // A device can't award itself a stamp.
     expect(await op(ama.sessionToken, 'stamp.awarded', ama.userId, { country: 'JP' })).toMatchObject({ state: 'failed', code: 'forbidden' });
 
-    // Mutual Yes only when both say yes; then Passport Friends.
+    // Mutual Yes only when both say yes; then YuhConnect connections.
     expect(await op(ama.sessionToken, 'consent.given', a, { about: 'keep-in-touch', exchangeId: a })).toMatchObject({ state: 'delivered' });
     expect((await app.inject({ method: 'GET', url: '/v1/friends', headers: auth(ama.sessionToken) })).json().friends).toEqual([]);
     expect(await op(ana.sessionToken, 'consent.given', a, { about: 'keep-in-touch', exchangeId: a })).toMatchObject({ state: 'delivered' });
     expect((await app.inject({ method: 'GET', url: '/v1/friends', headers: auth(ama.sessionToken) })).json().friends).toMatchObject([{ username: 'ana.souza', country: 'BR' }]);
     expect((await mine(ana.sessionToken))[0]!.keepInTouch).toEqual({ mine: true, mutual: true });
 
-    // Passport Friends: asked directly, they say yes, and it starts.
+    // YuhConnect connections: asked directly, they say yes, and it starts.
     const c = newId('exchange');
     expect(await op(ama.sessionToken, 'exchange.requested', c, { matching: 'passport-friends', to: ana.userId, length: 'mini' })).toMatchObject({ state: 'delivered' });
     expect((await mine(ana.sessionToken)).find((x) => x.id === c)).toMatchObject({ role: 'invited', status: 'asked' });
