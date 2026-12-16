@@ -6,7 +6,7 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -22,6 +22,8 @@ import { languageName } from '../components/HopChoices';
 import { useWritingBar } from '../typing';
 import { eventWhen, hostInSpace, openEvent } from './Events';
 import type { Navigate } from './Shell';
+
+const EventStage = lazy(() => import('../calls/EventStage').then((m) => ({ default: m.EventStage })));
 
 type Person = {
   userId: string;
@@ -100,7 +102,7 @@ type SpaceEvent = {
 type Queue = {
   requests: { person: Person; at: string }[];
   reported: {
-    kind: 'post' | 'discussion' | 'reply';
+    kind: 'post' | 'discussion' | 'reply' | 'message';
     id: string;
     text: string;
     author: Person;
@@ -264,6 +266,7 @@ export function SpacePage({ nav }: { nav: Navigate }) {
   const id = chosenSpace;
   const [sp, setSp] = useState<SpaceView | null>(null);
   const [section, setSection] = useState<SectionId>(startAt ?? 'home');
+  const [channel, setChannel] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
@@ -312,8 +315,9 @@ export function SpacePage({ nav }: { nav: Navigate }) {
   const sections = sectionsFor(sp);
   const shown = sections.includes(section) ? section : 'home';
   const writing = shown === 'feed' && sp.can.post;
+  const chatting = shown === 'chat' && sp.can.chat && channel !== null;
   return (
-    <Page testID="screen-world.space" footer={writing ? <PostBar sp={sp} onPosted={() => setNote(null)} /> : undefined}>
+    <Page testID="screen-world.space" footer={writing ? <PostBar sp={sp} onPosted={() => setNote(null)} /> : chatting ? <ChatBar sp={sp} channel={channel!} /> : undefined}>
       <Padded>
         <View style={{ gap: space.sm, paddingTop: space.md }}>
           <Text variant="heading.section" {...AUTO_DIR} testID="space-name">
@@ -368,7 +372,7 @@ export function SpacePage({ nav }: { nav: Navigate }) {
           />
         </View>
       </Padded>
-      <SectionBody key={`${sp.id}-${shown}`} sp={sp} section={shown} nav={nav} reload={load} go={setSection} say={setNote} />
+      <SectionBody key={`${sp.id}-${shown}`} sp={sp} section={shown} nav={nav} reload={load} go={setSection} say={setNote} channel={channel} setChannel={setChannel} />
       <AppSheet open={joining} title={w.t('spaces.rulesTitle')} onClose={() => setJoining(false)} testID="space-join-sheet">
         <View style={{ gap: space.md }}>
           <Text variant="body.secondary" tone="secondary">
@@ -440,6 +444,8 @@ type Body = {
   reload: () => void;
   go: (s: SectionId) => void;
   say: (s: string | null) => void;
+  channel: string | null;
+  setChannel: (id: string | null) => void;
 };
 function SectionBody(p: Body) {
   switch (p.section) {
@@ -449,6 +455,10 @@ function SectionBody(p: Body) {
       return <FeedSection {...p} />;
     case 'discussions':
       return <DiscussionsSection {...p} />;
+    case 'chat':
+      return <ChatSection {...p} />;
+    case 'rooms':
+      return <RoomsSection {...p} />;
     case 'events':
       return <EventsSection {...p} />;
     case 'library':
@@ -551,7 +561,7 @@ function ItemActions({
 }: {
   sp: SpaceView;
   item: {
-    kind: 'post' | 'discussion' | 'reply';
+    kind: 'post' | 'discussion' | 'reply' | 'message';
     id: string;
     yours: boolean;
     hidden: boolean;
@@ -573,6 +583,12 @@ function ItemActions({
     });
     setBusy(null);
     onDone(r.ok ? w.t(item.hidden ? 'spaces.shown' : 'spaces.hidden') : problemOf(w, r));
+  };
+  const remove = async () => {
+    setBusy('delete');
+    const r = await session.api.post(`/v1/spaces/${sp.id}/messages/${item.id}/delete`);
+    setBusy(null);
+    onDone(r.ok ? w.t('spaces.chat.deleted') : problemOf(w, r));
   };
   const report = async () => {
     setBusy('report');
@@ -597,6 +613,9 @@ function ItemActions({
             onPress={() => void hide()}
             testID="space-item-hide"
           />
+        ) : null}
+        {item.yours && item.kind === 'message' ? (
+          <Button fullWidth variant="destructive" icon="delete" label={w.t('spaces.chat.delete')} loading={busy === 'delete'} onPress={() => void remove()} testID="space-item-delete" />
         ) : null}
         {item.yours ? null : (
           <>
@@ -1308,6 +1327,262 @@ function ModerationSection({ sp, say }: Body) {
           <Button fullWidth variant="secondary" icon="check" label={w.t('spaces.done')} onPress={() => msg && void done(msg.id)} testID="space-message-done" />
         </View>
       </AppSheet>
+    </>
+  );
+}
+
+// ── Chat (part 2; owner 2026-12-16: "Channels (Recommended)") ──────────────────────────────────────────────────────
+type Channel = { id: string; name: string; general: boolean };
+type ChatMessage = { id: string; author: Person; body: string; at: string; hidden: boolean; yours: boolean };
+const chatChanged = new Set<() => void>();
+
+/** One channel at a time, newest at the bottom; new messages arrive every few seconds while the section is open. */
+function ChatSection({ sp, say, channel, setChannel }: Body) {
+  const { w, session } = useApp();
+  const [channels, setChannels] = useState<{ list: Channel[]; canWrite: boolean; canManage: boolean } | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [item, setItem] = useState<ChatMessage | null>(null);
+  const [managing, setManaging] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const loadChannels = useCallback(() => {
+    void session.api.get<{ channels: Channel[]; canWrite: boolean; canManage: boolean }>(`/v1/spaces/${sp.id}/channels`).then((r) => {
+      if (!r.ok) return setProblem(problemOf(w, r));
+      setChannels({ list: r.data.channels, canWrite: r.data.canWrite, canManage: r.data.canManage });
+      if (!channel || !r.data.channels.some((c) => c.id === channel)) setChannel(r.data.channels[0]?.id ?? null);
+    });
+  }, [sp.id, session, w, channel, setChannel]);
+  useEffect(loadChannels, [sp.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Messages: the newest page, then only what came after the last one, every few seconds.
+  useEffect(() => {
+    if (!channel) return;
+    let live = true;
+    let last: string | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setMessages(null);
+    const pull = async () => {
+      const r = await session.api.get<{ messages: ChatMessage[]; last: string | null }>(`/v1/spaces/${sp.id}/channels/${channel}/messages${last ? `?after=${last}` : ''}`);
+      if (!live) return;
+      if (r.ok) {
+        setProblem(null);
+        const fresh = r.data.messages;
+        setMessages((was) => (last && was ? [...was, ...fresh.filter((x) => !was.some((y) => y.id === x.id))] : fresh));
+        last = r.data.last ?? last;
+      } else {
+        setProblem(problemOf(w, r));
+        setMessages((was) => was ?? []);
+      }
+      timer = setTimeout(() => void pull(), S.chat.pollMs);
+    };
+    const again = () => {
+      if (timer) clearTimeout(timer);
+      void pull();
+    };
+    chatChanged.add(again);
+    void pull();
+    return () => {
+      live = false;
+      chatChanged.delete(again);
+      if (timer) clearTimeout(timer);
+    };
+  }, [sp.id, channel, session, w]);
+  const add = async () => {
+    setBusy(true);
+    const r = await session.api.post<{ channel: Channel }>(`/v1/spaces/${sp.id}/channels`, { name });
+    setBusy(false);
+    if (!r.ok) return setErr(problemOf(w, r));
+    setErr(null);
+    setName('');
+    setManaging(false);
+    setChannel(r.data.channel.id);
+    loadChannels();
+  };
+  const drop = async (c: Channel) => {
+    const r = await session.api.del(`/v1/spaces/${sp.id}/channels/${c.id}`);
+    say(r.ok ? w.t('spaces.chat.removed', { name: c.name }) : problemOf(w, r));
+    if (r.ok && channel === c.id) setChannel(null);
+    loadChannels();
+  };
+  if (!channels) return <Loading problem={problem} />;
+  // Messages show in the order written and in each writer's own direction; times are how long ago on this device.
+  return (
+    <>
+      <Padded>
+        <View style={{ gap: space.sm }}>
+          <Choice
+            label={w.t('spaces.chat.channel')}
+            value={channel}
+            onChange={setChannel}
+            options={channels.list.map((c) => ({ value: c.id, label: c.general ? w.t('spaces.chat.general') : c.name }))}
+            layout="menu"
+            flush
+            testID="space-channel"
+          />
+          {channels.canManage ? <Button variant="secondary" icon="settings" label={w.t('spaces.chat.manage')} onPress={() => setManaging(true)} testID="space-channels-manage" /> : null}
+          {channels.canWrite ? null : (
+            <Text variant="meta.footnote" tone="secondary" testID="space-chat-readonly">
+              {w.t('spaces.chat.readOnly')}
+            </Text>
+          )}
+          {problem ? <Banner tone="info" icon="offline" message={problem} testID="space-chat-problem" /> : null}
+        </View>
+      </Padded>
+      {messages === null ? (
+        <Padded>
+          <Skeleton shape="list" rows={4} />
+        </Padded>
+      ) : messages.length ? (
+        <Section>
+          {messages.map((x) => (
+            <Row
+              key={x.id}
+              title={isolate(x.body)}
+              detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
+              accessibilityHint={w.t('spaces.itemHint')}
+              onPress={() => setItem(x)}
+              testID={`space-message-${x.id}`}
+            />
+          ))}
+        </Section>
+      ) : (
+        <Empty k="spaces.chat.none" testID="space-chat-none" />
+      )}
+      <ItemActions sp={sp} item={item ? { kind: 'message', ...item } : null} onClose={() => setItem(null)} onDone={(said) => { setItem(null); say(said); chatChanged.forEach((f) => f()); }} />
+      <AppSheet open={managing} title={w.t('spaces.chat.manageTitle')} onClose={() => setManaging(false)} testID="space-channels-sheet">
+        <View style={{ gap: space.md }}>
+          {channels.list.filter((c) => !c.general).map((c) => (
+            <Row key={c.id} icon="delete" title={isolate(c.name)} accessibilityLabel={w.t('spaces.chat.removeLabel', { name: c.name })} onPress={() => void drop(c)} testID={`space-channel-drop-${c.id}`} />
+          ))}
+          {channels.list.length - 1 < S.chat.channelsMax ? (
+            <>
+              <TextField label={w.t('spaces.chat.newName')} value={name} onChangeText={setName} maxLength={S.chat.channelNameMax} counter error={err ?? undefined} testID="space-channel-name" />
+              <Button fullWidth icon="add" label={w.t('spaces.chat.add')} disabled={name.trim().length < 2} loading={busy} onPress={() => void add()} testID="space-channel-add" />
+            </>
+          ) : (
+            <Text variant="meta.footnote" tone="secondary">{w.t('spaces.chat.full', { n: S.chat.channelsMax })}</Text>
+          )}
+        </View>
+      </AppSheet>
+    </>
+  );
+}
+
+/** The docked bar for the chosen channel (rule 24). */
+function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
+  const { w, session, snap } = useApp();
+  const [words, setWords] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const [emoji, setEmoji] = useState(false);
+  const touch = !useInputKind().buttons;
+  useWritingBar();
+  const me = snap.me?.displayName ?? snap.me?.username ?? null;
+  const send = async () => {
+    setEmoji(false);
+    const r = await session.api.post(`/v1/spaces/${sp.id}/channels/${channel}/messages`, { body: words });
+    setNote(problemOf(w, r));
+    if (r.ok) {
+      setWords('');
+      chatChanged.forEach((f) => f());
+    }
+  };
+  return (
+    <Composer
+      label={me ? w.t('spaces.chat.writeAs', { name: me }) : w.t('spaces.chat.write')}
+      hint={w.t('spaces.postHint', { n: S.chat.messageMax })}
+      value={words}
+      onChangeText={setWords}
+      onSend={() => void send()}
+      sendLabel={w.t('video.send')}
+      maxLength={S.chat.messageMax}
+      note={note}
+      tools={<IconButton icon={emoji && touch ? 'keyboard' : 'emoji'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="space-chat-emoji" />}
+      panel={emoji ? <EmojiPicker fill onPick={(e) => setWords((x) => x + e)} testID="space-chat-emojis" /> : null}
+      onPanelClose={() => setEmoji(false)}
+      panelCloseLabel={w.t('composer.backToTyping')}
+      testID="space-chat"
+      sendTestID="space-chat-send"
+    />
+  );
+}
+
+// ── Rooms (part 2; owner 2026-12-16: "Drop-in live rooms (Recommended)", "Hosts and above (Recommended)") ──────────
+type OpenRoom = { id: string; title: string; openedAt: string; openedBy: Person; yours: boolean };
+
+function RoomsSection({ sp, say }: Body) {
+  const { w, session } = useApp();
+  const { data, problem, reload } = useList<{ canOpen: boolean; rooms: OpenRoom[] }>(`/v1/spaces/${sp.id}/rooms`, (d) => ({ canOpen: Boolean(d.canOpen), rooms: (d.rooms as OpenRoom[]) ?? [] }));
+  const [opening, setOpening] = useState(false);
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<{ field?: string; message: string } | null>(null);
+  const [inside, setInside] = useState<{ id: string; title: string } | null>(null);
+  // Who is in a room changes on its own: the list is checked again every half minute.
+  useEffect(() => {
+    const t = setInterval(reload, 30_000);
+    return () => clearInterval(t);
+  }, [reload]);
+  const open = async () => {
+    setBusy('open');
+    const r = await session.api.post<{ room: { roomId: string; title: string } }>(`/v1/spaces/${sp.id}/rooms`, { title });
+    setBusy(null);
+    if (!r.ok) return setErr({ field: r.field, message: problemOf(w, r)! });
+    setErr(null);
+    setTitle('');
+    setOpening(false);
+    setInside({ id: r.data.room.roomId, title: r.data.room.title });
+  };
+  const enter = async (room: OpenRoom) => {
+    setBusy(room.id);
+    const r = await session.api.post(`/v1/spaces/${sp.id}/rooms/${room.id}/enter`);
+    setBusy(null);
+    if (r.ok) setInside({ id: room.id, title: room.title });
+    else say(problemOf(w, r));
+  };
+  if (!data) return <Loading problem={problem} />;
+  return (
+    <>
+      <Padded>
+        <View style={{ gap: space.sm }}>
+          <Text variant="body.secondary" tone="secondary">{w.t('spaces.room.lead')}</Text>
+          {data.canOpen ? <Button fullWidth icon="live" label={w.t('spaces.room.open')} onPress={() => setOpening(true)} testID="space-room-new" /> : null}
+        </View>
+      </Padded>
+      {data.rooms.length ? (
+        <Section>
+          {data.rooms.map((x) => (
+            <Row key={x.id} icon="live" title={isolate(x.title)} detail={`${nameOf(w, x.openedBy)} · ${w.ago(x.openedAt).short}`} accessibilityHint={w.t('spaces.room.enterHint')} onPress={() => void enter(x)} testID={`space-room-${x.id}`} />
+          ))}
+        </Section>
+      ) : (
+        <Empty k="spaces.room.none" testID="space-rooms-none" />
+      )}
+      <AppSheet open={opening} title={w.t('spaces.room.openTitle')} onClose={() => setOpening(false)} testID="space-room-sheet">
+        <View style={{ gap: space.md }}>
+          <TextField label={w.t('spaces.room.name')} value={title} onChangeText={setTitle} maxLength={S.rooms.titleMax} counter error={err?.field === 'title' ? err.message : undefined} testID="space-room-title" />
+          <Text variant="meta.footnote" tone="secondary">{w.t('spaces.room.openNote', { n: S.rooms.stageMax })}</Text>
+          {err && !err.field ? <Banner tone="info" icon="offline" message={err.message} testID="space-room-problem" /> : null}
+          <Button fullWidth icon="live" label={w.t('spaces.room.openYes')} disabled={title.trim().length < 3} loading={busy === 'open'} onPress={() => void open()} testID="space-room-open" />
+        </View>
+      </AppSheet>
+      {inside ? (
+        <Suspense fallback={null}>
+          <EventStage
+            eventId={inside.id}
+            title={inside.title}
+            base={`/v1/spaces/${sp.id}/rooms/${inside.id}`}
+            kind="room"
+            onDone={(how) => {
+              setInside(null);
+              const said: Record<typeof how, WordKey | null> = { left: null, ended: 'spaces.room.closed', report: 'now.reported', block: 'now.blocked', removed: 'spaces.room.removed' };
+              const key = said[how];
+              say(key ? w.t(key) : null);
+              reload();
+            }}
+          />
+        </Suspense>
+      ) : null}
     </>
   );
 }

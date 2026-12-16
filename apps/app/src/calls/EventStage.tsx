@@ -38,8 +38,14 @@ type ReasonId = (typeof safety.reasons)[number]['id'];
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
-export function EventStage({ eventId, title, onDone }: { eventId: string; title: string; onDone: (how: 'left' | 'ended' | 'report' | 'block' | 'removed') => void }) {
+/**
+ * Also the YuhSpace drop-in room (owner 2026-12-16: "Drop-in live rooms (Recommended)"): the same stage, hands and
+ * tools, at the room's own address (`base`), with the room's words where they differ.
+ */
+export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { eventId: string; title: string; onDone: (how: 'left' | 'ended' | 'report' | 'block' | 'removed') => void; base?: string; kind?: 'event' | 'room' }) {
   const { w, session } = useApp();
+  const at = base ?? `/v1/events/${eventId}`;
+  const say = (k: 'takeOut' | 'blockNote' | 'end' | 'endLabel') => w.t((kind === 'room' ? `spaces.room.${k}` : `events.${k}`) as WordKey);
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
   const { edge, compact } = useSpacing();
@@ -77,7 +83,7 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const poll = async () => {
-      const r = await session.api.get<{ room: EventRoomView }>(`/v1/events/${eventId}/room`);
+      const r = await session.api.get<{ room: EventRoomView }>(`${at}/room`);
       if (!live) return;
       if (r.ok && r.data.room) {
         if (!r.data.room.live) return finish('ended');
@@ -91,7 +97,7 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
       live = false;
       if (timer) clearTimeout(timer);
     };
-  }, [eventId, session]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [at, session]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // Your camera and microphone open only on stage; the audience's are never asked for.
   useEffect(() => {
@@ -129,7 +135,7 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
     let live = true;
     let leave = () => undefined as void;
     void (async () => {
-      const pass = await session.api.get<{ url: string; token: string }>(`/v1/events/${eventId}/pass`);
+      const pass = await session.api.get<{ url: string; token: string }>(`${at}/pass`);
       if (!live || !pass.ok) return;
       const lk = await import('livekit-client');
       const r = new lk.Room({ adaptiveStream: true, dynacast: true });
@@ -155,7 +161,7 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
       live = false;
       leave();
     };
-  }, [eventId, onStage, camera, local, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [at, onStage, camera, local, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // In the preview nobody is on the other end: whoever is on stage takes turns speaking.
   useEffect(() => {
@@ -188,7 +194,7 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
     return () => clearInterval(t);
   }, []);
 
-  const post = (what: string, body?: Record<string, unknown>) => session.api.post<{ room?: EventRoomView }>(`/v1/events/${eventId}/${what}`, body);
+  const post = (what: string, body?: Record<string, unknown>) => session.api.post<{ room?: EventRoomView }>(`${at}/${what}`, body);
   const apply = (r: { ok: boolean; data?: { room?: EventRoomView } }) => r.ok && r.data?.room && setRoom(r.data.room);
   const leave = async () => {
     await post('leave');
@@ -315,7 +321,7 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
                 {room?.youAreHost ? <PassThroughTile icon="friends" label={w.t('events.hands')} accessibilityLabel={w.t('events.handsLabel')} onPress={() => openSheet('hands', null)} compactIcon testID="event-hands" /> : null}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('events.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('events.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
-                {room?.youAreHost ? <PassThroughTile icon="close" label={w.t('events.end')} accessibilityLabel={w.t('events.endLabel')} onPress={() => void end()} compactIcon testID="event-end" /> : null}
+                {room?.youAreHost ? <PassThroughTile icon="close" label={say('end')} accessibilityLabel={say('endLabel')} onPress={() => void end()} compactIcon testID="event-end" /> : null}
               </PassThroughTools>
             </View>
           </View>
@@ -346,12 +352,12 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
             {room?.youAreHost && targetPerson && !targetPerson.isHost ? (
               <>
                 <Button fullWidth variant="secondary" icon="friends" label={w.t('events.toAudience')} onPress={() => { setSheet(null); void post('stage', { userId: targetPerson.userId, action: 'remove' }).then(apply); }} testID="event-to-audience" />
-                <Button fullWidth variant="secondary" icon="close" label={w.t('events.takeOut')} onPress={() => { setSheet(null); void post('remove', { userId: targetPerson.userId }).then(apply); }} testID="event-take-out" />
+                <Button fullWidth variant="secondary" icon="close" label={say('takeOut')} onPress={() => { setSheet(null); void post('remove', { userId: targetPerson.userId }).then(apply); }} testID="event-take-out" />
               </>
             ) : null}
             <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target)} testID="event-person-report" />
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={busy} onPress={() => void block()} testID="event-person-block" />
-            <Text variant="meta.footnote" tone="secondary">{w.t('events.blockNote')}</Text>
+            <Text variant="meta.footnote" tone="secondary">{say('blockNote')}</Text>
           </View>
         </AppSheet>
 
@@ -368,7 +374,7 @@ export function EventStage({ eventId, title, onDone }: { eventId: string; title:
         <AppSheet open={sheet === 'block'} title={w.t('group.blockTitle')} onClose={() => setSheet(null)} testID="group-block-sheet">
           <View style={{ gap: space.md }}>
             {others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="event-block-who" flush /> : null}
-            <Text variant="body.secondary" tone="secondary">{w.t('events.blockNote')}</Text>
+            <Text variant="body.secondary" tone="secondary">{say('blockNote')}</Text>
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target && (others.length > 1 || Boolean(room?.youAreHost))} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>

@@ -13,6 +13,9 @@ describe('YuhSpace', () => {
     expect([...spaces.sections, ...spaces.more, ...spaces.partTwo].sort()).toEqual(
       ['about', 'chat', 'contact', 'discussions', 'events', 'feed', 'help', 'home', 'library', 'members', 'membership', 'moderation', 'notifications', 'privacy', 'report', 'rooms', 'rules', 'settings'].sort(),
     );
+    expect(spaces.partTwo).toEqual([]);
+    expect(spaces.sections.slice(0, 5)).toEqual(['home', 'feed', 'discussions', 'chat', 'rooms']
+    );
   });
 
   it('members post except in read-only spaces, where contributors and above do; guests only read', () => {
@@ -23,7 +26,12 @@ describe('YuhSpace', () => {
     expect(can('guest', 'read', 'open')).toBe(true);
     expect(can(null, 'read', 'open')).toBe(false);
     expect(needs('events', 'open')).toBe('host');
-    expect(allowed('moderator', 'approval')).toMatchObject({ moderate: true, invite: true, manage: false, delete: false, events: true });
+    expect(allowed('moderator', 'approval')).toMatchObject({ moderate: true, invite: true, manage: false, delete: false, events: true, rooms: true, channels: true });
+    expect(can('host', 'rooms', 'open')).toBe(true);
+    expect(can('contributor', 'rooms', 'open')).toBe(false);
+    expect(can('member', 'chat', 'open')).toBe(true);
+    expect(can('member', 'chat', 'read-only')).toBe(false);
+    expect(can('member', 'channels', 'open')).toBe(false);
   });
 
   it('roles are given only downwards; ownership is handed on only by the owner; nobody becomes founder', () => {

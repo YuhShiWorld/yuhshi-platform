@@ -103,3 +103,42 @@ describe('YuhSpace', () => {
     expect(api.spaceActions.at(-1)).toMatchObject({ path: '/v1/spaces/spc_1/moderate', body: { kind: 'discussion', action: 'lock', on: true } });
   });
 });
+
+describe('YuhSpace chat and rooms', () => {
+  const member = { ...none, read: true, post: true, reply: true, chat: true };
+  it('chat: General first, messages newest at the bottom, written in the docked bar', async () => {
+    const api = await openSpaces((a) => {
+      a.spaces = [space({ yourRole: 'member', can: member })];
+      a.spaceLive = { spc_1: { channels: [{ id: 'chn_gen', name: 'General', general: true }], messages: { chn_gen: [{ id: 'msg_1', author: kofi, body: 'Akwaaba!', at: '2026-12-16T09:00:00.000Z', hidden: false, yours: false }] }, rooms: [] } };
+    });
+    fireEvent.click(await screen.findByTestId('space-spc_1'));
+    fireEvent.click(await screen.findByTestId('space-section-menu'));
+    fireEvent.click(await screen.findByTestId('space-section-chat'));
+    expect((await screen.findByTestId('space-message-msg_1')).textContent).toContain('Akwaaba!');
+    expect(screen.queryByTestId('space-channels-manage')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tab-bar')).toBeNull());
+    fireEvent.change(screen.getByTestId('space-chat'), { target: { value: 'Medaase!' } });
+    fireEvent.click(screen.getByTestId('space-chat-send'));
+    expect((await screen.findByTestId('space-message-msg_2')).textContent).toContain('Medaase!');
+    expect(api.spaceActions.at(-1)).toMatchObject({ path: '/v1/spaces/spc_1/channels/chn_gen/messages', body: { body: 'Medaase!' } });
+  });
+
+  it('rooms: a host opens one, goes on stage and closes it for everyone', async () => {
+    const api = await openSpaces((a) => {
+      a.spaces = [space({ yourRole: 'host', can: { ...member, events: true, rooms: true } })];
+    });
+    fireEvent.click(await screen.findByTestId('space-spc_1'));
+    fireEvent.click(await screen.findByTestId('space-section-menu'));
+    fireEvent.click(await screen.findByTestId('space-section-rooms'));
+    expect((await screen.findByTestId('space-rooms-none')).textContent).toBe('No rooms open right now.');
+    fireEvent.click(screen.getByTestId('space-room-new'));
+    fireEvent.change(await screen.findByTestId('space-room-title'), { target: { value: 'Evening weaving chat' } });
+    fireEvent.click(screen.getByTestId('space-room-open'));
+    await screen.findByTestId('event-room');
+    await waitFor(() => expect(screen.getByTestId('call-mic')).toBeTruthy());
+    expect(screen.getByTestId('event-end').getAttribute('aria-label')).toBe('Close the room for everyone');
+    fireEvent.click(screen.getByTestId('event-end'));
+    await waitFor(() => expect(screen.queryByTestId('event-room')).toBeNull());
+    expect(api.spaceActions.at(-1)).toMatchObject({ path: '/v1/spaces/spc_1/rooms/srm_1/end' });
+  });
+});

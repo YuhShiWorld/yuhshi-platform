@@ -208,7 +208,7 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Time confusion | Members everywhere | Times are kept exactly and shown in each person's own time zone, with the zone named; a changed time or a cancellation tells everyone going. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | The stage keeps 72-point pictures and scrolls; the invitation stays compact so both answers stay in view; every control stays on screen (`checks/l20.py`, nine event states, full matrix). |
 
-## Safety risk assessment (S1): YuhSpace part 1 (MVP2 5.5; owner 2026-12-16: "Two parts", "Any adult, up to 5", "Age-checked adults", "No member limit")
+## Safety risk assessment (S1): YuhSpace (MVP2 5.5; owner 2026-12-16: "Two parts", "Any adult, up to 5", "Age-checked adults", "No member limit"; part 2: "Channels", "Drop-in live rooms", "Hosts and above")
 
 | Risk | Who could be hurt | What stops it |
 |---|---|---|
@@ -219,7 +219,10 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Moderators misusing power | Members | Roles are given only downwards; only the owner hands on ownership and the founder role is never given. Moderators see what was reported, never who reported it. YuhShi's safety team reviews every report whatever the space decides. |
 | Spam spaces | Members | At most 5 spaces per founder; reports reach the safety team. |
 | Popularity and ranking | Members | No public counts of members, posts or replies; spaces are listed newest first, never ranked. |
-| Small screens and large text | Members using 200% text, small phones, Arabic | Sections open from one drop-down; every tool opens in a sheet; people's own words keep their own direction (`checks/l20.py`, fifteen YuhSpace states, full matrix). |
+| Live rooms with strangers in a community | Members | Part 2: rooms only for a space's own age-checked members; whoever opened the room and the moderators decide who speaks; listeners are never seen or heard and their camera and microphone are never asked for; going on stage needs an invitation and the person's own yes. Report (with the last 10 seconds of that person's picture) and Block are always on screen and take you out at once. Rooms are never recorded and never made public. |
+| Chat used to harass or spam | Members | Chat follows the space's posting rule; blocked people never see each other's messages; any message can be reported; moderators hide messages; channels only by moderators, at most 10 besides General. No read receipts or counts. |
+| Forgotten open rooms | Members | A room closes when its opener or a moderator closes it, when the last person leaves, or after 5 minutes with nobody in it. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | Sections and channels open from drop-downs; every tool opens in a sheet; people's own words keep their own direction; the room uses the event stage's compact layout (`checks/l20.py`, twenty YuhSpace states, full matrix). |
 
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 

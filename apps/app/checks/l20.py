@@ -286,7 +286,7 @@ class FakeApi:
             visitor = st in ('space-visitor', 'space-join-rules')
             role = None if visitor else 'founder'
             yes = not visitor
-            can = {'read': yes, 'post': yes, 'reply': yes, 'library': yes, 'events': yes, 'moderate': yes, 'invite': yes, 'manage': yes, 'delete': yes}
+            can = {'read': yes, 'post': yes, 'reply': yes, 'chat': yes, 'library': yes, 'events': yes, 'rooms': yes, 'moderate': yes, 'channels': yes, 'invite': yes, 'manage': yes, 'delete': yes}
             sp = {'id': 'spc_1', 'name': 'Accra Weavers and Friends of Kente from Bonwire', 'about': 'For everyone who weaves kente or wants to learn: patterns and their names, where to find good thread, and weaving nights online.', 'type': 'culture', 'access': 'approval', 'places': ['GH', 'TG'], 'languages': ['en', 'fr'], 'rules': ['Be kind and patient with beginners.', 'Credit the weaver when you share a pattern.', 'No selling in discussions; use YuhMarket.'], 'createdAt': '2026-12-01T10:00:00.000Z', 'founder': kofi, 'yourRole': role, 'can': can, 'requested': False, 'invited': False, 'banned': False, 'notify': {'discussions': True, 'events': True} if yes else None}
             if path == '/v1/spaces':
                 if st == 'spaces-empty':
@@ -303,6 +303,23 @@ class FakeApi:
                 return body(200, {'ok': True, 'discussion': {'id': 'dsc_1', 'title': 'Best thread for Adinkra?', 'body': 'I am starting my first Adinkra cloth and wonder which cotton holds the stamp best.', 'author': kofi, 'at': at, 'lastAt': at, 'pinned': True, 'locked': False, 'hidden': False, 'yours': False}, 'replies': [{'id': 'spr_1', 'author': longp, 'body': 'Cotton from Bonwire, washed twice.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'spr_2', 'author': kofi, 'body': 'Silk if you can, but it costs more.', 'at': at, 'hidden': False, 'yours': False}]})
             if path.endswith('/members'):
                 return body(200, {'ok': True, 'members': [dict(ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH'), role='founder', isYou=True), dict(kofi, role='moderator', isYou=False), dict(longp, role='member', isYou=False)]})
+            if path.endswith('/channels'):
+                return body(200, {'ok': True, 'canWrite': True, 'canManage': True, 'channels': [{'id': 'chn_gen', 'name': 'General', 'general': True}, {'id': 'chn_2', 'name': 'Twi practice', 'general': False}, {'id': 'chn_3', 'name': 'A remarkably long channel name here', 'general': False}]})
+            if '/channels/' in path and path.endswith('/messages'):
+                if 'after=' in route.request.url:
+                    return body(200, {'ok': True, 'messages': [], 'last': None})
+                return body(200, {'ok': True, 'last': 'msg_3', 'messages': [{'id': 'msg_1', 'author': kofi, 'body': 'Akwaaba, everyone! Weaving night is on Saturday.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_2', 'author': longp, 'body': 'Does anyone have a spare shuttle I could borrow for the weekend workshop in Bonwire?', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_3', 'author': ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH'), 'body': 'Medaase!', 'at': at, 'hidden': False, 'yours': True}]})
+            if path.endswith('/rooms') and route.request.method == 'GET':
+                return body(200, {'ok': True, 'canOpen': True, 'rooms': [{'id': 'srm_1', 'title': 'Evening weaving chat', 'openedAt': at, 'openedBy': kofi, 'yours': False}, {'id': 'srm_2', 'title': 'A remarkably long room name about kente patterns', 'openedAt': at, 'openedBy': longp, 'yours': False}]})
+            if '/rooms/' in path or path.endswith('/rooms'):
+                hostr = st == 'space-room-host'
+                pe = lambda p_, isHost=False, you=False: dict(p_, isHost=isHost, isYou=you)
+                me1 = ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH')
+                stage = [pe(me1, True, True)] if hostr else [pe(kofi, True), pe(longp), pe(ppl('usr_go3', 'Priya Raman', 'priya.r', 'IN'))]
+                if hostr:
+                    stage += [pe(kofi), pe(ppl('usr_go3', 'Priya Raman', 'priya.r', 'IN'))]
+                room = {'eventId': 'srm_1', 'roomId': 'srm_1', 'spaceId': 'spc_1', 'title': 'Evening weaving chat', 'live': True, 'youAreHost': hostr, 'youInRoom': True, 'youOnStage': hostr, 'yourHand': False, 'youInvited': False, 'stage': stage, 'hands': [ppl('usr_h1', 'Lars Nilsson', 'lars.n', 'SE')] if hostr else [], 'inRoom': 12 if hostr else None}
+                return body(200, {'ok': True, 'room': room})
             if path.endswith('/moderation'):
                 return body(200, {'ok': True, 'requests': [{'person': longp, 'at': at}], 'reported': [{'kind': 'post', 'id': 'spp_9', 'text': 'Buy cheap gold thread here, best prices in town, message me now', 'author': longp}], 'messages': [{'id': 'spm_1', 'from': kofi, 'body': 'Can we have a Twi-only discussion each week?', 'at': at}]})
             if path.endswith('/library'):
@@ -813,6 +830,11 @@ STATES = [
     ('space-feed', '/world/spaces', True, 'space-feed'),
     ('space-discussions', '/world/spaces', True, 'space-discussions'),
     ('space-thread', '/world/spaces', True, 'space-thread'),
+    ('space-chat', '/world/spaces', True, 'space-chat'),
+    ('space-chat-manage', '/world/spaces', True, 'space-chat-manage'),
+    ('space-rooms', '/world/spaces', True, 'space-rooms'),
+    ('space-room-host', '/world/spaces', True, 'space-room-host'),
+    ('space-room-listener', '/world/spaces', True, 'space-room-listener'),
     ('space-members', '/world/spaces', True, 'space-members'),
     ('space-about', '/world/spaces', True, 'space-about'),
     ('space-membership', '/world/spaces', True, 'space-membership'),
@@ -1699,7 +1721,7 @@ def run():
                     else:
                         page.get_by_test_id('space-spc_1').click()
                         page.get_by_test_id('space-name').wait_for()
-                        marks = {'space-feed': ('feed', 'space-post-spp_2'), 'space-discussions': ('discussions', 'space-discussion-dsc_2'), 'space-thread': ('discussions', 'space-discussion-dsc_1'), 'space-members': ('members', 'space-member-usr_go2'), 'space-about': ('about', 'space-about-since'), 'space-membership': ('membership', 'space-request-usr_go2'), 'space-moderation': ('moderation', 'space-message-spm_1'), 'space-settings': ('settings', 'space-delete')}
+                        marks = {'space-feed': ('feed', 'space-post-spp_2'), 'space-discussions': ('discussions', 'space-discussion-dsc_2'), 'space-thread': ('discussions', 'space-discussion-dsc_1'), 'space-members': ('members', 'space-member-usr_go2'), 'space-about': ('about', 'space-about-since'), 'space-membership': ('membership', 'space-request-usr_go2'), 'space-moderation': ('moderation', 'space-message-spm_1'), 'space-settings': ('settings', 'space-delete'), 'space-chat': ('chat', 'space-message-msg_3'), 'space-chat-manage': ('chat', 'space-message-msg_3'), 'space-rooms': ('rooms', 'space-room-srm_2'), 'space-room-host': ('rooms', 'space-room-new'), 'space-room-listener': ('rooms', 'space-room-srm_1')}
                         if setup == 'space-join-rules':
                             page.get_by_test_id('space-join').click()
                             page.get_by_test_id('space-agree').wait_for()
@@ -1711,6 +1733,17 @@ def run():
                             page.get_by_test_id('space-section-menu').click()
                             page.get_by_test_id(f'space-section-{sec}').click()
                             page.get_by_test_id(mark).wait_for()
+                            if setup == 'space-chat-manage':
+                                page.get_by_test_id('space-channels-manage').click()
+                                page.get_by_test_id('space-channel-name').wait_for()
+                            if setup == 'space-room-host':
+                                page.get_by_test_id('space-room-new').click()
+                                page.get_by_test_id('space-room-title').fill('Evening weaving chat')
+                                page.get_by_test_id('space-room-open').click()
+                                page.get_by_test_id('event-tile-usr_go3').wait_for(timeout=8000)
+                            if setup == 'space-room-listener':
+                                page.get_by_test_id('space-room-srm_1').click()
+                                page.get_by_test_id('event-tile-usr_go3').wait_for(timeout=8000)
                             if setup == 'space-thread':
                                 page.get_by_test_id('space-discussion-dsc_1').click()
                                 page.get_by_test_id('thread-reply-spr_2').wait_for()
