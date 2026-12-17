@@ -703,6 +703,7 @@ STATES = [
     ('discover-set', '/discover', True, 'video-set'),
     ('discover-guide', '/discover', True, 'video-guide'),
     ('discover-bits', '/discover', True, 'video-bits'),
+    ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
     ('yarn-archive', '/profile/yarns', True, None),
     ('yarn-archive-empty', '/profile/yarns', True, 'yarn-archive-empty'),
     ('discover-hidden', '/discover', True, 'video-hidden'),
@@ -1986,6 +1987,49 @@ def run():
                     page.get_by_test_id(setup).click()
                     page.get_by_test_id(setup + '-sheet').wait_for()
                     page.wait_for_timeout(600)
+                if setup == 'swipe-everywhere' and width < 1024:
+                    # A swipe moves the feed wherever it starts on the video (owner, 2026-12-17: "swipe to move to next
+                    # YuhBit instead pausing"): the empty middle, the name and title, the rail's buttons, low and high.
+                    # A real finger (touch events, as a phone sends them), not a mouse drag.
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.wait_for_timeout(600)
+                    cdp = ctx.new_cdp_session(page)
+
+                    def finger(x, y0, y1):
+                        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y0}]})
+                        for i in range(1, 9):
+                            page.wait_for_timeout(16)
+                            cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y0 + (y1 - y0) * i / 8}]})
+                        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+
+                    box = page.get_by_test_id('watch-vid_V1').bounding_box()
+                    starts = {'middle': (0.5, 0.45)}
+                    for tid in ('video-name', 'video-title', 'video-save', 'video-comments'):
+                        el = page.get_by_test_id(tid)
+                        if el.count() and el.first.is_visible():
+                            b = el.first.bounding_box()
+                            # Only where a finger can reach it: its middle shows (not scrolled away or under a bar).
+                            if not page.evaluate("([id, x, y]) => { const h = document.elementFromPoint(x, y); return !!h && !!h.closest('[data-testid=\"' + id + '\"]'); }", [tid, b['x'] + b['width'] / 2, b['y'] + b['height'] / 2]):
+                                continue
+                            starts[tid] = ((b['x'] + b['width'] / 2 - box['x']) / box['width'], (b['y'] + b['height'] / 2 - box['y']) / box['height'])
+                    for where, (fx, fy) in starts.items():
+                        x, y = box['x'] + box['width'] * fx, box['y'] + box['height'] * fy
+                        reach = min(box['height'] * 0.4, y - box['y'] - 4)
+                        finger(x, y, y - reach)
+                        try:
+                            page.get_by_test_id('watch-vid_V2').wait_for(timeout=2000)
+                        except Exception:
+                            errors.append(f'swipe: a swipe up from {where} did not move to the next video')
+                            continue
+                        if page.locator('[data-testid^="sheet-"]').count():
+                            errors.append(f'swipe: a swipe from {where} opened a sheet')
+                            page.keyboard.press('Escape')
+                        page.wait_for_timeout(400)
+                        finger(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.3, box['y'] + box['height'] * 0.7)
+                        page.get_by_test_id('watch-vid_V1').wait_for(timeout=3000)
+                        page.wait_for_timeout(400)
+                    if page.evaluate("() => [...document.querySelectorAll('video')].some((v) => v.paused && v.currentTime > 0)"):
+                        errors.append('swipe: a swipe paused the video')
                 if setup == 'video-bits':
                     page.get_by_test_id('watch-vid_V1').wait_for()
                     page.keyboard.press('ArrowDown')
