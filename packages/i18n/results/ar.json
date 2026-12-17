@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5127,
+ "words": 5140,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3204
+   "failures": 3217
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3204
+   "failures": 3217
   },
   {
    "id": 8,
@@ -4815,10 +4815,36 @@
   "7 video.dropSoon: no record of two passes for this text",
   "6 video.dropSoonShort: no back-translation record for this text",
   "7 video.dropSoonShort: no record of two passes for this text",
-  "6 video.swipeNext: no back-translation record for this text",
-  "7 video.swipeNext: no record of two passes for this text",
-  "6 video.swipeNextYarn: no back-translation record for this text",
-  "7 video.swipeNextYarn: no record of two passes for this text",
+  "6 video.kind.glints: no back-translation record for this text",
+  "7 video.kind.glints: no record of two passes for this text",
+  "6 video.kind.lessons: no back-translation record for this text",
+  "7 video.kind.lessons: no record of two passes for this text",
+  "6 video.kind.yarns: no back-translation record for this text",
+  "7 video.kind.yarns: no record of two passes for this text",
+  "6 video.fullScreen: no back-translation record for this text",
+  "7 video.fullScreen: no record of two passes for this text",
+  "6 video.fullScreenLeave: no back-translation record for this text",
+  "7 video.fullScreenLeave: no record of two passes for this text",
+  "6 watchPage.all: no back-translation record for this text",
+  "7 watchPage.all: no record of two passes for this text",
+  "6 watchPage.from: no back-translation record for this text",
+  "7 watchPage.from: no record of two passes for this text",
+  "6 watchPage.similar: no back-translation record for this text",
+  "7 watchPage.similar: no record of two passes for this text",
+  "6 watchPage.more: no back-translation record for this text",
+  "7 watchPage.more: no record of two passes for this text",
+  "6 watchPage.moreHint: no back-translation record for this text",
+  "7 watchPage.moreHint: no record of two passes for this text",
+  "6 watchPage.moreActions: no back-translation record for this text",
+  "7 watchPage.moreActions: no record of two passes for this text",
+  "6 watchPage.none: no back-translation record for this text",
+  "7 watchPage.none: no record of two passes for this text",
+  "6 watchPage.next: no back-translation record for this text",
+  "7 watchPage.next: no record of two passes for this text",
+  "6 video.resumedAt: no back-translation record for this text",
+  "7 video.resumedAt: no record of two passes for this text",
+  "6 video.similar: no back-translation record for this text",
+  "7 video.similar: no record of two passes for this text",
   "6 video.watchDrop: no back-translation record for this text",
   "7 video.watchDrop: no record of two passes for this text",
   "6 video.from.yuhgo: no back-translation record for this text",

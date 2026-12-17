@@ -279,7 +279,7 @@
     "why": "follows the creator's own Keep the sound choice"
    },
    {
-    "where": "hidden players that only read a video's length, frames or encode it",
+    "where": "hidden players that only read a video's length, frames or encode it (also the next videos loading ahead out of sight and the scrub picture's still frame, apps/app/src/video-ahead.tsx)",
     "why": "nobody watches or hears them"
    }
   ],

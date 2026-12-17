@@ -3,7 +3,7 @@
  * (regular or compact, never the old panel), Lock with hold to unlock, and the ambient glow around the video. Every
  * control is a named button; every gesture also has a button (More › Controls).
  */
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { Animated, Easing, PixelRatio, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
@@ -20,21 +20,24 @@ export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 export type Handle = { player: VideoPlayer; view: VideoView | null };
 
 /** Time, length, playing and muted, kept up to date from the player's own events. */
-export function usePlayerState(handle: Handle | null) {
+export function usePlayerState(handle: Handle | null, o: { time?: boolean } = {}) {
   const [, tick] = useState(0);
+  // Only parts that show the time follow it (owner, 2026-12-17: "it is slow"): the whole player redrawing four times a
+  // second made phones lag. The viewer itself follows play, pause, sound and loading; the line and captions the clock.
+  const withTime = o.time !== false;
   useEffect(() => {
     if (!handle) return;
     const p = handle.player;
     // A quarter second keeps captions in step with the words.
     if (!p.timeUpdateEventInterval || p.timeUpdateEventInterval > 0.25) p.timeUpdateEventInterval = 0.25;
     const subs = [
-      p.addListener?.('timeUpdate', () => tick((n) => n + 1)),
+      withTime ? p.addListener?.('timeUpdate', () => tick((n) => n + 1)) : undefined,
       p.addListener?.('playingChange', () => tick((n) => n + 1)),
       p.addListener?.('mutedChange', () => tick((n) => n + 1)),
       p.addListener?.('statusChange', () => tick((n) => n + 1)),
     ];
     return () => subs.forEach((s) => s?.remove());
-  }, [handle]);
+  }, [handle, withTime]);
   const p = handle?.player;
   // Waiting for the network: the player wants to play but has no picture yet.
   return { time: p?.currentTime ?? 0, length: p?.duration ?? 0, playing: p?.playing ?? false, muted: p?.muted ?? true, rate: p?.playbackRate ?? 1, waiting: p?.status === 'loading' };
@@ -461,4 +464,10 @@ export function Locked({ onUnlock }: { onUnlock: () => void }) {
 
 function buzzUnlock() {
   if (Platform.OS === 'web' && typeof navigator !== 'undefined') (navigator as { vibrate?: (ms: number) => boolean }).vibrate?.(8);
+}
+
+/** Draws its children with the player's time, so only they follow the clock. */
+export function Timed({ handle, children }: { handle: Handle | null; children: (s: { time: number; length: number }) => ReactNode }) {
+  const s = usePlayerState(handle);
+  return <>{children({ time: s.time, length: s.length })}</>;
 }
