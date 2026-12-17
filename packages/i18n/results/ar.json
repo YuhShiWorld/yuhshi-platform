@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5125,
+ "words": 5127,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3202
+   "failures": 3204
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3202
+   "failures": 3204
   },
   {
    "id": 8,
@@ -6338,6 +6338,10 @@
   "7 comments.stickerName.back-soon: no record of two passes for this text",
   "6 comments.stickerName.shh: no back-translation record for this text",
   "7 comments.stickerName.shh: no record of two passes for this text",
+  "6 picker.gifFamily.yuhshi: no back-translation record for this text",
+  "7 picker.gifFamily.yuhshi: no record of two passes for this text",
+  "6 picker.gifFamily.answers: no back-translation record for this text",
+  "7 picker.gifFamily.answers: no record of two passes for this text",
   "6 world.section.events: no back-translation record for this text",
   "7 world.section.events: no record of two passes for this text",
   "6 world.section.event: no back-translation record for this text",

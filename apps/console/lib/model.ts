@@ -52,6 +52,7 @@ export const ROLE_WORDS: Record<string, string> = {
   payouts: 'Payouts',
   'local-payment-methods': 'Local ways to pay',
   'text-and-ussd': 'Text messages and USSD',
+  gifs: 'GIFs (free, no ads)',
   'safety-support': 'Safety support',
   insurance: 'Insurance',
   hosting: 'Hosting',
