@@ -115,6 +115,28 @@
         "image/webp"
       ]
     },
+    "blog": {
+      "who": "YuhBlog staff (B25), for a post's cover and its pictures",
+      "shape": "landscape",
+      "aspect": "16:9",
+      "maxWideAspect": 2.4,
+      "minSidePx": 640,
+      "maxSidePx": 1600,
+      "maxSidePxLite": 800,
+      "maxBytes": 409600,
+      "kept": [
+        400,
+        800,
+        1600
+      ],
+      "count": 200,
+      "placeholder": "\"Checking\" until YuhShi's own scan decides; public on yuhshi.com/blog only in an approved post",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
     "listing": {
       "who": "seller, teacher, host or YuhOrg",
       "shape": "square",

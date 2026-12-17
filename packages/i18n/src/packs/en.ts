@@ -1170,6 +1170,7 @@ export const en = {
   "video.manage": "Manage",
   "video.manageTitle": "Manage This Video",
   "safety.chooseReason": "Choose a reason",
+  "settings.blogDetail": "News, safety and culture from YuhShi",
   "settings.appearance": "Appearance",
   "jump.also.display": "dark, light, theme, night, appearance, Lite, text size",
   "tabs.keepups": "Keep Ups",

@@ -33,6 +33,8 @@ export function stepFor(pathname: string, search: string, preferred = 'en'): Ste
     if (!hasLang) return { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
     return { list: { username: rest[0]!.slice(1), code: rest[2]!, lang } };
   }
+  // YuhBlog (B25): yuhshi.com/blog and everything under it, in the reader's language.
+  if (rest[0] === 'blog') return hasLang ? null : { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
   const item = readAddress(`/${rest.join('/')}`);
   if (!item) return null;
   // Rule 1: a link without a language opens in the reader's language.
