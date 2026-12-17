@@ -10,7 +10,7 @@
   {
    "id": "mention",
    "default": true,
-   "what": "Someone mentioned you in a comment (only people you keep up with, or who keep up with you)"
+   "what": "Someone mentioned you in a YuhComment or in a video's own words (only people you keep up with, or who keep up with you; for a video, once, and only if you can watch it)"
   },
   {
    "id": "turn",

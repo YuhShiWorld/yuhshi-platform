@@ -14,7 +14,7 @@ import { CardFill, TextCard } from '../../components/TextCard';
 /** The register's text YuhYarn rules: length, lines, colours. */
 export const TEXT_YARN = (video.formats.find((f) => f.id === 'yarns') as unknown as { text: { maxChars: number; maxLines: number; cards: string[]; defaultCard: string } }).text;
 
-export function TextYarnFields({ words, onWords, card, onCard }: { words: string; onWords: (w: string) => void; card: string; onCard: (c: string) => void }) {
+export function TextYarnFields({ words, onWords, card, onCard, error }: { words: string; onWords: (w: string) => void; card: string; onCard: (c: string) => void; error?: string | null }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const name = (id: string) => w.t(`textYarn.card.${id}` as WordKey);
@@ -52,6 +52,7 @@ export function TextYarnFields({ words, onWords, card, onCard }: { words: string
       <TextField
         label={w.t('textYarn.words')}
         hint={w.t('textYarn.wordsHint')}
+        error={error ?? undefined}
         value={words}
         onChangeText={(t) => onWords(t.split('\n').slice(0, TEXT_YARN.maxLines).join('\n'))}
         multiline

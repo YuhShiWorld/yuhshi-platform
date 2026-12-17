@@ -17,7 +17,7 @@ import { CommentsSheet } from '../components/Comments';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
 import { openKin } from './Kin';
-import { requestCreate } from '../viewer-bus';
+import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string; kinId?: string }; person: Person | null };
@@ -51,7 +51,11 @@ export function Notifications({ nav }: { nav: Navigate }) {
   };
   const go = (n: Note) => {
     void read(n);
-    if ((n.kind === 'reply' || n.kind === 'mention') && n.link.videoId) setThread(n.link.videoId);
+    // A mention in a video's own words opens the video; in a YuhComment, its comments.
+    if (n.kind === 'mention' && n.link.videoId && !n.link.commentId) {
+      requestWatch({ kind: 'video', id: n.link.videoId });
+      nav.switchTo('discover');
+    } else if ((n.kind === 'reply' || n.kind === 'mention') && n.link.videoId) setThread(n.link.videoId);
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
@@ -103,7 +107,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
           items.map((n) => {
             const name = n.person?.displayName ?? (n.person?.username ? `@${n.person.username}` : w.t('video.someone'));
             const many = MANY[n.kind];
-            const title = n.others && many ? w.tn(many, n.others, { name }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
+            // A mention in a video's own words says so ("mentioned you in a video"), not "in a comment".
+            const inVideo = n.kind === 'mention' && !n.link.commentId;
+            const title = inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
             const when = w.date(n.at, { dateStyle: 'medium', timeStyle: 'short' });
             return (
               <Row
@@ -113,7 +119,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
                 detail={n.unread ? `${w.t('notifications.new')} · ${when}` : when}
                 trailing={n.unread ? <UnreadDot /> : undefined}
                 onPress={() => go(n)}
-                accessibilityHint={w.t(`notifications.open.${n.kind}` as WordKey)}
+                accessibilityHint={w.t(inVideo ? 'notifications.open.mentionVideo' : (`notifications.open.${n.kind}` as WordKey))}
                 testID={`note-${n.id}`}
               />
             );

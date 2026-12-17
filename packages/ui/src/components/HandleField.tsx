@@ -89,7 +89,12 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
       </View>
       {message ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }} accessibilityLiveRegion="polite" accessible testID={`${testID}-status`}>
-          {problem ? <Icon name="failed" size={16} color={tone} /> : null}
+          {problem ? (
+            // Beside the first line when the words run onto more lines, as in every field.
+            <View style={{ marginTop: Math.max(0, (typography[control.hint].fontSize * typography[control.hint].lineHeight - 16) / 2) }}>
+              <Icon name="failed" size={16} color={tone} />
+            </View>
+          ) : null}
           <Text variant={control.hint} color={tone} style={{ flexShrink: 1 }}>
             {message}
           </Text>

@@ -107,6 +107,8 @@ export interface FakeApi {
   stamps: Array<{ country: string; kind: string; awardedAt: string }>;
   /** The notifications list (GET /v1/notifications). */
   notes: Record<string, unknown>[];
+  /** @names that find someone you can't mention (POST /v1/me/mentions answers them as cannot). */
+  cannotMention: string[];
   exchanges: unknown[];
   friends: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>;
   meetPeople: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null; languages: string[]; interests: string[]; intro: string | null }>;
@@ -172,6 +174,7 @@ export function fakeApi(): FakeApi {
     twoStepOn: false,
     stamps: [],
     notes: [],
+    cannotMention: ['lin.wei'],
     exchanges: [],
     friends: [],
     meetPeople: [],
@@ -311,6 +314,10 @@ export function fakeApi(): FakeApi {
         return json(200, { ok: true });
       }
       if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
+      if (p === '/v1/me/mentions' && method === 'POST') {
+        const names = ((body as { names?: string[] } | null)?.names ?? []).map((n) => n.toLowerCase());
+        return json(200, { ok: true, names: names.filter((n) => !api.cannotMention.includes(n) && n !== 'nobody.here'), cannot: names.filter((n) => api.cannotMention.includes(n)) });
+      }
       if (p === '/v1/notifications' && method === 'GET') return json(200, { ok: true, items: api.notes, unread: api.notes.filter((n) => n.unread).length });
       if (p === '/v1/notifications/read' && method === 'POST') return json(200, { ok: true });
       if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
