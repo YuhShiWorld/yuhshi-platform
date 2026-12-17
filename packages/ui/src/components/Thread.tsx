@@ -173,9 +173,10 @@ export function CreatorChip({ label }: { label: string }) {
 
 /**
  * Words that stop at `parts.thread.clampLines` lines with Read more (and Show less). `render(lines)` draws the words with
- * that many lines, or all of them when `lines` is undefined; a hidden full copy measures whether they run longer.
+ * that many lines, or all of them when `lines` is undefined; a hidden full copy (`measuring`: draw it plain, with no
+ * links or test ids) measures whether they run longer.
  */
-export function ReadMore({ render, moreLabel, lessLabel, testID }: { render: (lines?: number) => ReactNode; moreLabel: string; lessLabel: string; testID?: string }) {
+export function ReadMore({ render, moreLabel, lessLabel, testID }: { render: (lines?: number, measuring?: boolean) => ReactNode; moreLabel: string; lessLabel: string; testID?: string }) {
   const { colors } = useTheme();
   const [full, setFull] = useState(0);
   const [clamped, setClamped] = useState(0);
@@ -184,7 +185,7 @@ export function ReadMore({ render, moreLabel, lessLabel, testID }: { render: (li
   return (
     <View>
       <View aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ position: 'absolute', opacity: 0, start: 0, end: 0 }} onLayout={(e) => setFull(e.nativeEvent.layout.height)}>
-        {render(undefined)}
+        {render(undefined, true)}
       </View>
       <View onLayout={(e) => setClamped(e.nativeEvent.layout.height)} {...({ dataSet: { part: open ? 'read-more-open' : 'read-more' } } as object)}>{render(open ? undefined : T.clampLines)}</View>
       {longer || open ? (

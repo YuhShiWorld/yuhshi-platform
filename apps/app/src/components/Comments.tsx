@@ -461,8 +461,9 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null }: { c:
           moreLabel={w.t('comments.readMore')}
           lessLabel={w.t('comments.showLess')}
           testID={`comment-read-more-${item.id}`}
-          render={(lines) => (
+          render={(lines, measuring) => (
             <MentionText
+              plain={measuring}
               text={showing}
               links={c.links}
               lines={lines}

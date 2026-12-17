@@ -63,11 +63,12 @@ export function mentionParts(text: string, links: Record<string, string>): Array
   return out;
 }
 
-export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID, lines, times }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string; lines?: number; times?: { seconds: number; onSeek: (at: number) => void; spoken: (time: string) => string } | null }) {
+export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID, lines, times, plain }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string; lines?: number; plain?: boolean; times?: { seconds: number; onSeek: (at: number) => void; spoken: (time: string) => string } | null }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
-  const parts = mentionParts(text, links ?? {});
+  // `plain`: a hidden copy that only measures the words (Read more): no links, no test ids.
+  const parts = plain ? [{ text }] : mentionParts(text, links ?? {});
   return (
     <>
       <Text variant={variant} {...(color ? { color } : {})} {...(tone ? { tone } : {})} {...(lines ? { numberOfLines: lines } : {})} testID={testID}>
@@ -86,7 +87,7 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
             >
               {p.text}
             </Text>
-          ) : times ? (
+          ) : times && !plain ? (
             // Times in the words ("0:42") jump the video there (owner, 2026-12-17, improvement 4).
             withTimes(p.text, times.seconds).map((q, k) =>
               q.at === null ? (
