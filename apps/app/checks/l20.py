@@ -260,6 +260,8 @@ class FakeApi:
         if path == '/v1/gifs':
             return body(200, {'ok': True, 'available': False, 'credit': None, 'gifs': []})
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
+            # A reply that arrives while you read (the next poll), for the person-to-person spark check.
+            self.comment_gets = getattr(self, 'comment_gets', 0) + 1
             return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'pinnedId': 'cmt_10', 'creatorId': 'usr_creator', 'canPin': False, 'translates': True, 'links': {'kofi.b': 'kofi.b'}, 'comments': [
                 {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'mine': False, 'edited': True},
                 {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG', 'nameScript': 'أما منصة'}, 'mine': True, 'editSeconds': 600, 'editsLeft': 4},
@@ -277,7 +279,7 @@ class FakeApi:
                 {'id': 'cmt_10', 'words': 'Thank you all! The trick is at 0:12, low fire and patience. Bring your own pot to the next YuhShi Day.', 'status': 'shown', 'at': '2026-12-02T08:00:00.000Z', 'person': {'userId': 'usr_creator', 'displayName': 'Chioma Mercy', 'username': 'chioma.mercy', 'country': 'NG'}, 'mine': False, 'creator': True, 'parentId': None, 'replyTo': None, 'reaction': None},
                 {'id': 'cmt_11', 'words': 'My grandmother cooked it every Sunday. First the onions, slowly, until they are sweet. Then the peppers, blended with tomatoes and a little ginger. Then the stock, and only then the rice, washed three times. Nobody was allowed to lift the lid, and the whole street knew when it was ready.', 'status': 'shown', 'at': '2026-12-02T08:30:00.000Z', 'person': {'userId': 'usr_x5', 'displayName': 'Lin Wei', 'username': 'lin.wei', 'country': 'SG'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None},
                 {'id': 'cmt_12', 'words': "Bonjour ! J'adore ce jollof, c'est magnifique.", 'status': 'shown', 'at': '2026-12-02T08:45:00.000Z', 'person': {'userId': 'usr_x6', 'displayName': 'Awa Diop', 'username': 'awa.diop', 'country': 'SN'}, 'mine': False, 'lang': 'fr', 'parentId': None, 'replyTo': None, 'reaction': None},
-            ]})
+            ] + ([{'id': 'cmt_new', 'words': 'Palm oil at the end, yes. My aunt swears by it.', 'status': 'shown', 'at': '2026-12-17T16:00:00.000Z', 'person': {'userId': 'usr_newreply', 'displayName': 'Efua Owusu', 'username': 'efua.o', 'country': 'GH'}, 'mine': False, 'parentId': 'cmt_1', 'replyTo': None}] if self.picture == 'thread-new-reply' and self.comment_gets > 1 else [])})
         if path.startswith('/v1/videos/') and path.endswith('/taking-part'):
             # Report from a video (owner, 2026-12-11): its creator and the people with comments showing take part.
             who = (parse_qs(urlparse(route.request.url).query).get('username') or [''])[0].lstrip('@').lower()
@@ -759,6 +761,8 @@ STATES = [
     ('discover-comments-removed-thread', '/discover', True, 'removed-thread'),
     ('discover-comment-edit', '/discover', True, 'comment-edit'),
     ('discover-thread', '/discover', True, 'thread-open'),
+    # A reply joining a thread: its elbow in the replier's colour and the spark, caught mid-flash.
+    ('discover-thread-new-reply', '/discover', True, 'thread-new-reply'),
     ('discover-mention', '/discover', True, 'mention-person'),
     ('discover-reply', '/discover', True, 'thread-reply'),
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
@@ -1237,7 +1241,7 @@ def run():
                 # browser's own note, not an error in the page.
                 page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight', 'thread-new-reply': 'thread-new-reply'}.get(setup or '', 'avatar'))
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
@@ -2003,6 +2007,16 @@ def run():
                     page.get_by_test_id('thread-toggle-cmt_4').click()
                     page.get_by_test_id('thread-removed-avatar').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup == 'thread-new-reply':
+                    # Someone replies while you read: "1 new YuhComment" comes with the next poll; showing it lands the reply
+                    # in the replier's colour with the spark, caught mid-flash.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('thread-toggle-cmt_1').click()
+                    page.get_by_test_id('comments-new-vid_V1').click(timeout=25000)
+                    spark = page.get_by_test_id('thread-join-spark')
+                    spark.wait_for(state='attached', timeout=5000)
+                    spark.scroll_into_view_if_needed()
+                    page.wait_for_timeout(150)
                 if setup in ('thread-open', 'thread-reply'):
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('thread-toggle-cmt_1').click()

@@ -305,6 +305,9 @@ export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsV
   const { w, snap } = useApp();
   const { colors } = useTheme();
   const myHandle = snap.me?.username ?? null;
+  // The comments there when the list first showed: only replies that arrive after that get the join spark.
+  const seen = useRef<Set<string> | null>(null);
+  if (seen.current === null && c.list !== null) seen.current = new Set(c.list.map((x) => x.id));
   return (
     <View testID={`comments-${c.videoId}`}>
       {c.incomingCount ? (
@@ -340,7 +343,9 @@ export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsV
                   testID={`thread-toggle-${top.id}`}
                 />
               ) : null}
-              {open ? replies.map((r, i) => <One key={r.id} c={c} item={r} top={top.id} isReply at={at} elbow={hue} lineBelow={i < replies.length - 1 ? hue : null} />) : null}
+              {/* Person to person (owner, 2026-12-17, option C): the line keeps the writer's colour, each elbow turns into the
+                  replier's (their picture's), and a reply that arrives while you read lands with a spark in that colour. */}
+              {open ? replies.map((r, i) => <One key={r.id} c={c} item={r} top={top.id} isReply at={at} elbow={threadHue(r.person?.userId)} spark={!!seen.current && !seen.current.has(r.id)} lineBelow={i < replies.length - 1 ? hue : null} />) : null}
             </View>
           );
         })
@@ -351,7 +356,7 @@ export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsV
 }
 
 /** One comment in YouTube's order: picture, "@username · 2d" (Creator chip), words, then YuhLike, YuhReply and "…". */
-function One({ c, item, top, isReply, at, lineBelow = null, elbow = null }: { c: CommentsState; item: Comment; top: string; isReply: boolean; at: CommentsVideo; lineBelow?: string | null; elbow?: string | null }) {
+function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark = false }: { c: CommentsState; item: Comment; top: string; isReply: boolean; at: CommentsVideo; lineBelow?: string | null; elbow?: string | null; spark?: boolean }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [exact, setExact] = useState(false);
@@ -384,6 +389,7 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null }: { c:
     <ThreadItem
       reply={isReply}
       elbow={elbow}
+      spark={spark}
       lineBelow={lineBelow}
       onSwipeReply={canReact ? () => {
         buzz(8);

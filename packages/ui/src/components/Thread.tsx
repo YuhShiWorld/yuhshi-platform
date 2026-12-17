@@ -14,9 +14,10 @@
  * "N replies" and each opened reply; it mirrors in right-to-left (start and end sides). The lines and the Creator chip
  * are decorative for screen readers; everything they show is also said in words.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { Animated, PanResponder, Platform, Pressable, View, type GestureResponderEvent, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
-import { brand, gradients, parts, space, toCssGradient, typography } from '@yuhshi/tokens';
+import { brand, gradients, parts, promptMs, space, toCssGradient, typography } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon } from './Icon';
@@ -55,6 +56,47 @@ function Elbow({ color, drop, reach, top = 0 }: { color: string; drop: number; r
   );
 }
 
+/**
+ * The Orbit spark where a new reply joins its thread (owner, 2026-12-17: option C with B's spark; "the spark maintains
+ * the color of the line that carries"): the four-point spark in the elbow's own colour, the replier's, at the elbow's
+ * end. It swells and fades once; with reduced motion it shows still for the prompt time, then goes.
+ */
+function JoinSpark({ color, x, y }: { color: string; x: number; y: number }) {
+  const reduced = useReducedMotion();
+  const k = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (reduced) {
+      const t = setTimeout(() => setGone(true), promptMs);
+      return () => clearTimeout(t);
+    }
+    const half = T.sparkMs / 2;
+    const a = Animated.sequence([Animated.timing(k, { toValue: 1, duration: half, useNativeDriver: Platform.OS !== 'web' }), Animated.timing(k, { toValue: 0, duration: half, useNativeDriver: Platform.OS !== 'web' })]);
+    a.start();
+    // Gone on the clock, not on the animation's end, so it leaves even where animations are cut short.
+    const t = setTimeout(() => setGone(true), T.sparkMs);
+    return () => {
+      a.stop();
+      clearTimeout(t);
+    };
+  }, [k, reduced]);
+  if (gone) return null;
+  const s = T.sparkSize;
+  return (
+    <Animated.View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      testID="thread-join-spark"
+      style={{ position: 'absolute', start: x - s / 2, top: y - s / 2, width: s, height: s, opacity: k, transform: [{ scale: reduced ? 1 : k.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.3] }) }] }}
+    >
+      <Svg width={s} height={s} viewBox="0 0 10 10">
+        <Path d="M5 0 L6.2 3.8 L10 5 L6.2 6.2 L5 10 L3.8 6.2 L0 5 L3.8 3.8 Z" fill={color} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 export interface ThreadItemProps {
   /** The picture (an `Avatar` at `parts.thread.avatar`, or `replyAvatar` for replies). */
   avatar: ReactNode;
@@ -69,8 +111,10 @@ export interface ThreadItemProps {
   reply?: boolean;
   /** The line's colour when the line runs on below this comment (it has replies, or more replies follow it). */
   lineBelow?: string | null;
-  /** On a reply: the elbow's colour, joining the line from the top comment. */
+  /** On a reply: the elbow's colour, joining the line from the top comment (the replier's colour, owner 2026-12-17). */
   elbow?: string | null;
+  /** A reply that has just arrived: the spark flashes once where its elbow lands, in the elbow's colour. */
+  spark?: boolean;
   /** A swipe toward the end side starts a reply (touch screens; owner 2026-12-17, improvement 3). */
   onSwipeReply?: () => void;
   testID?: string;
@@ -92,7 +136,7 @@ export function RemovedAvatar({ reply = false }: { reply?: boolean }) {
 }
 
 /** One comment, reply, question or review in a thread. */
-export function ThreadItem({ avatar, meta, children, actions, below, reply = false, lineBelow, elbow, onSwipeReply, testID }: ThreadItemProps) {
+export function ThreadItem({ avatar, meta, children, actions, below, reply = false, lineBelow, elbow, spark = false, onSwipeReply, testID }: ThreadItemProps) {
   const size = reply ? T.replyAvatar : T.avatar;
   const input = useInputKind();
   const reduced = useReducedMotion();
@@ -119,6 +163,7 @@ export function ThreadItem({ avatar, meta, children, actions, below, reply = fal
     <View testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} {...({ dataSet: { part: 'thread-item' } } as object)}>
       {lineBelow ? <Line color={lineBelow} top={reply ? 0 : T.rowPaddingTop + size + space.xxs} /> : null}
       {elbow ? <Elbow color={elbow} drop={T.rowPaddingTop + size / 2} reach={T.replyIndent - threadLineAt - space.xxs} /> : null}
+      {elbow && spark ? <JoinSpark color={elbow} x={T.replyIndent - space.xxs} y={T.rowPaddingTop + size / 2} /> : null}
       <Animated.View
         {...(swipes ? pan.panHandlers : {})}
         style={{ flexDirection: 'row', gap: T.gap, paddingTop: T.rowPaddingTop, paddingBottom: T.rowPaddingBottom, paddingStart: reply ? T.replyIndent : 0, transform: [{ translateX: shift }] }}
