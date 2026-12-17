@@ -1175,6 +1175,12 @@ SHEET_STATE = """(v) => {
 }"""
 
 
+PICKER_STATE = """() => {
+  const r = (id) => { const e = document.querySelector(`[data-testid="${id}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.top), Math.round(q.height), Math.round(q.width), getComputedStyle(e).display]; };
+  return JSON.stringify({ panel: r('comment-panel-vid_V1'), picker: r('comment-picker-vid_V1'), grid: r('comment-picker-vid_V1-grid'), tools: r('comment-emoji-vid_V1'), box: r('comment-words-vid_V1'), view: [innerWidth, innerHeight], active: document.activeElement && document.activeElement.getAttribute('data-testid') });
+}"""
+
+
 def run():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
@@ -2054,7 +2060,12 @@ def run():
                     page.get_by_test_id('comment-emoji-vid_V1' if setup in ('comment-emoji', 'comment-stickers') else 'comment-attach-vid_V1').click()
                     if setup in ('comment-stickers', 'comment-emoji'):
                         # The one picker (Facebook's): tabs, mood chips and a grid of 4; the emoji list loads the first time.
-                        page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
+                        try:
+                            page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
+                        except Exception:
+                            # Say what the screen held, so the log alone shows why (another browser engine, a small size).
+                            print(f'{name} {width} {scheme} {lang} x{zoom}: ' + page.evaluate(PICKER_STATE), flush=True)
+                            raise
                     if setup == 'comment-emoji':
                         page.get_by_test_id('comment-picker-vid_V1-tab-emoji').click()
                         page.get_by_test_id('comment-picker-vid_V1-e-😀').wait_for()
