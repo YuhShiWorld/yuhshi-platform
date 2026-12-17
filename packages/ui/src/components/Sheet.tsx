@@ -1,13 +1,14 @@
 import type { ComponentRef, ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cinema, motion, parts, radius, space } from '@yuhshi/tokens';
+import { cinema, parts, radius, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Button } from './Button';
 import { gestureEnd, gestureStarts, showsGestureButtons, useInputKind, type InputKind } from '../gesture';
 import { KeyboardRoom, KeyboardScroll } from '../keyboard';
+import { move } from '../motion';
 
 export interface SheetProps {
   open: boolean;
@@ -157,7 +158,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
       return;
     }
     drop.setValue(room);
-    Animated.timing(drop, { toValue: 0, duration: motion.panel, useNativeDriver: native }).start();
+    Animated.timing(drop, { toValue: 0, ...move('in'), useNativeDriver: native }).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, drop, reduced]);
   // The veil follows the sheet (owner, 2026-12-10: no faint shadow after a swipe down): full while the sheet is up, fading
@@ -174,11 +175,11 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
     closing.current = true;
     if (reduced) return onClose();
     drop.stopAnimation();
-    Animated.timing(drop, { toValue: (shown.current || maxHeight) + insets.bottom, duration: motion.panel, useNativeDriver: native }).start(() => onClose());
+    Animated.timing(drop, { toValue: (shown.current || maxHeight) + insets.bottom, ...move('out'), useNativeDriver: native }).start(() => onClose());
   }, [reduced, onClose, drop, insets.bottom, native, maxHeight]);
   const back = useCallback(() => {
     if (reduced) return drop.setValue(0);
-    Animated.timing(drop, { toValue: 0, duration: motion.panel, useNativeDriver: native }).start();
+    Animated.timing(drop, { toValue: 0, ...move('small'), useNativeDriver: native }).start();
   }, [reduced, drop, native]);
 
   // The drag reads the latest close and settle through a ref, so its tracker is made once and never rebuilt mid-drag (a

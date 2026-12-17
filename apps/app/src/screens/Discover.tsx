@@ -11,7 +11,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll } from '@yuhshi/ui';
+import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll, move } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -599,8 +599,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const bounce = (dir: 1 | -1) => {
     if (reduced) return;
     Animated.sequence([
-      Animated.timing(shift, { toValue: dir * space.lg, duration: 90, useNativeDriver: Platform.OS !== 'web' }),
-      Animated.spring(shift, { toValue: 0, useNativeDriver: Platform.OS !== 'web', friction: 5, tension: 160 }),
+      Animated.timing(shift, { toValue: dir * space.lg, ...move('small'), useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(shift, { toValue: 0, ...move('in'), useNativeDriver: Platform.OS !== 'web' }),
     ]).start();
   };
   const playing = usePlayerState(handle);

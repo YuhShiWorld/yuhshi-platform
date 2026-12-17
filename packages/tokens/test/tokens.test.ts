@@ -124,11 +124,11 @@ describe('Hybrid Premium Layout V1 (owner, 2026-12-08)', () => {
     expect(contrastRatio('#FFFFFF', stage.night)).toBeGreaterThanOrEqual(7);
   });
 
-  it('presses in gently on the micro curve and changes mood in 280 ms', () => {
+  it('presses in gently on the micro curve and changes mood at YouTube pace (rule "speed", 2026-12-17)', () => {
     expect(parts.press.scale).toBeGreaterThanOrEqual(0.94);
     expect(parts.press.scale).toBeLessThan(1);
-    expect(parts.press.duration).toBe(150);
-    expect(parts.mood.duration).toBe(280);
+    expect(parts.press.duration).toBe(100);
+    expect(parts.mood.duration).toBe(200);
     expect(easing.micro).toBe('cubic-bezier(0.2, 0, 0, 1)');
     expect(easing.mode).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
     expect(parts.hero.radius).toBe(24);

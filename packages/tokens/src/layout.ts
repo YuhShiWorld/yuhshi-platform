@@ -41,24 +41,33 @@ export const iconSize = { xs: 16, sm: 20, md: 24, lg: 28, xl: 32 } as const;
 export const borderWidth = { hairline: 1, control: 1.5, focus: 2 } as const;
 
 /**
- * Motion durations in ms. With reduced motion on, use `motion.reduced` (0)
- * for decorative movement; essential state changes cross-fade instead of moving.
+ * Motion durations in ms, at YouTube's pace (owner, 2026-12-17: "Should be fast like YouTube and speed in this regard
+ * should be that of YouTube as a standard across the entire YuhShi ecosystem"). Taps answer at once; small changes take
+ * about a tenth of a second; sheets, panels, the pushed-up video and screen changes about a fifth, opening on the
+ * `enter` curve and closing a step quicker on `exit`. Nothing that moves or changes size takes longer than `maxShift`
+ * (rule "speed"); only the brief expressive moments (a reaction stamp, a Fusion Moment) and prompts (`promptTiming`,
+ * which hold to be read) last longer. With reduced motion on, use `motion.reduced` (0) for decorative movement;
+ * essential state changes cross-fade instead of moving.
  */
 export const motion = {
   instant: 0,
-  fast: 120,
-  standard: 200,
-  emphasized: 320,
-  /** Panels and sheets (Premium Fusion: 200–300 ms). */
-  panel: 260,
-  /** Screen changes (Premium Fusion: 220–350 ms). */
-  screen: 280,
-  /** Brief, optional expressive moments such as a stamp reaction (Premium Fusion: 300–500 ms). */
+  fast: 100,
+  standard: 150,
+  emphasized: 200,
+  /** Panels and sheets opening, the pushed-up video, the emoji and sticker panel (YouTube's ~200 ms). */
+  panel: 200,
+  /** Panels and sheets closing: a step quicker than opening, as YouTube's do. */
+  panelOut: 160,
+  /** Screen changes and the move between clean and immersive mode. */
+  screen: 200,
+  /** Brief, optional expressive moments such as a stamp reaction (not a shift). */
   expressive: 400,
   /** Fusion Moment and passport milestones only (E3). */
   celebration: 900,
-  /** The press-in of a tap (Hybrid Premium Layout V1). */
-  press: 150,
+  /** The press-in of a tap. */
+  press: 100,
+  /** The longest anything may take to move, open, close or change size (rule "speed"). */
+  maxShift: 250,
   reduced: 0,
 } as const;
 
@@ -70,7 +79,11 @@ export const motion = {
 export const easing = {
   micro: 'cubic-bezier(0.2, 0, 0, 1)',
   mode: 'cubic-bezier(0.22, 1, 0.36, 1)',
-  bezier: { micro: [0.2, 0, 0, 1], mode: [0.22, 1, 0.36, 1] },
+  /** Something arriving (a sheet or panel opening, the video moving up): fast at first, settling gently. */
+  enter: 'cubic-bezier(0, 0, 0.2, 1)',
+  /** Something leaving (a sheet closing): gathers speed and is gone. */
+  exit: 'cubic-bezier(0.4, 0, 1, 1)',
+  bezier: { micro: [0.2, 0, 0, 1], mode: [0.22, 1, 0.36, 1], enter: [0, 0, 0.2, 1], exit: [0.4, 0, 1, 1] },
 } as const;
 
 /**

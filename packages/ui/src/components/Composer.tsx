@@ -35,6 +35,7 @@ import { IconButton } from './IconButton';
 import { SheetHandleBar } from './Sheet';
 import { keyboardHeight, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
+import { move } from '../motion';
 
 const C = parts.composer;
 
@@ -284,7 +285,7 @@ function ComposerPanel({ children, onClose, closeLabel, testID }: { children: Re
   latest.current = { onClose, height, touch };
   // A swipe down closes the panel (the one gesture setting for all of YuhShi); a short drag springs back.
   const pan = useMemo(() => {
-    const back = () => Animated.spring(drag, { toValue: 0, useNativeDriver: false, bounciness: 0 }).start();
+    const back = () => Animated.timing(drag, { toValue: 0, ...move('small'), useNativeDriver: false }).start();
     const end = (_: unknown, g: PanResponderGestureState) => {
       if (gestureEnd({ delta: g.dy, velocity: g.vy, size: latest.current.height ?? C.panelMin }) === 'complete') {
         drag.setValue(0);
