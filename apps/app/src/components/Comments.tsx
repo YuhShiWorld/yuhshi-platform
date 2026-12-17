@@ -519,7 +519,7 @@ function ReactPanel({ name, chosen, onPick, testID }: { name: string; chosen: st
           ))
         : null}
       <Button size="sm" variant="ghost" label={w.t(more ? 'video.fewerReactions' : 'video.moreReactions')} selected={more} onPress={() => setMore((m) => !m)} testID={`${testID}-more`} />
-      <Text variant="meta.footnote" tone="secondary">{w.t('comments.reactPrivate', { name: `${isolate(name)}\u2060` })}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t('comments.reactPrivate', { name: isolate(name) })}</Text>
     </View>
   );
 }

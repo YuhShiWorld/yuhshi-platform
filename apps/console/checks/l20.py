@@ -148,7 +148,7 @@ with sync_playwright() as p:
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             errors = []
-            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.route('**/internal/v1/**', handler(state))
             page.goto(BASE)

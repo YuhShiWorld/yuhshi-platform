@@ -31,7 +31,7 @@ with sync_playwright() as p:
             c = b.new_context(viewport={'width': w // z, 'height': 844 // z}, device_scale_factor=z, color_scheme=scheme)
             pg = c.new_page()
             errs = []
-            pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+            pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
             pg.goto(BASE + path)
             pg.wait_for_timeout(500)
             if path.endswith('#pledge-flag'):

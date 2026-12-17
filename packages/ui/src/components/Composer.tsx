@@ -153,8 +153,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
   const open = !!panel;
   // A panel takes the keyboard's place: the keyboard goes down as it opens.
+  // When a panel opened (Safari can hand the focus back to the box as the panel opens; that is not a tap to type).
+  const openedAt = useRef(0);
   useEffect(() => {
     if (!open) return;
+    openedAt.current = Date.now();
     box.current?.blur();
     Keyboard.dismiss();
   }, [open]);
@@ -261,7 +264,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               setLingering(false);
               if (linger.current) clearTimeout(linger.current);
               // Typing in the box is the way back from a panel.
-              if (open) onPanelClose?.();
+              if (open && Date.now() - openedAt.current > C.toolsLingerMs / 3) onPanelClose?.();
               reveal.focus(box, group);
             }}
             onBlur={() => {

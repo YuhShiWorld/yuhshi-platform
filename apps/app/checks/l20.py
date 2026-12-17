@@ -1076,7 +1076,9 @@ CHECK = r"""
   while ((node = walker.nextNode())) {
     const el = node.parentElement;
     if (!el || el.closest('[aria-hidden="true"]') || el.getClientRects().length === 0 || el.closest('details:not([open]) > :not(summary)') || getComputedStyle(el).visibility === 'hidden') continue;
-    const re = /[^\s·/@.,()\-_\u200B]{4,}/g;
+    // Punctuation is not part of a word, the Arabic comma and the direction marks round a name included (Firefox may put
+    // a comma after a Latin name in Arabic on the next line, as it does after any word).
+    const re = /[^\s·/@.,،()\-_\u200B\u2060\u2066-\u2069]{4,}/g;
     let m;
     while ((m = re.exec(node.textContent))) {
       const range = document.createRange();
@@ -2056,7 +2058,8 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-cmt_1').wait_for()
                     # The tools come in once the bar is in use (YouTube's quiet bar).
-                    page.get_by_test_id('comment-words-vid_V1').focus()
+                    page.get_by_test_id('comment-words-vid_V1').click()
+                    page.get_by_test_id('comment-emoji-vid_V1').wait_for()
                     page.get_by_test_id('comment-emoji-vid_V1' if setup in ('comment-emoji', 'comment-stickers') else 'comment-attach-vid_V1').click()
                     if setup in ('comment-stickers', 'comment-emoji'):
                         # The one picker (Facebook's): tabs, mood chips and a grid of 4; the emoji list loads the first time.
@@ -2085,7 +2088,8 @@ def run():
                 if setup in ('comments-search', 'comments-gifs'):
                     # Search folds the picker and brings the keyboard; the GIF tab plays YuhShi's own GIFs (owner, 2026-12-17).
                     page.get_by_test_id('video-comments').click()
-                    page.get_by_test_id('comment-words-vid_V1').focus()
+                    page.get_by_test_id('comment-words-vid_V1').click()
+                    page.get_by_test_id('comment-emoji-vid_V1').wait_for()
                     page.get_by_test_id('comment-emoji-vid_V1').click()
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
                     if setup == 'comments-search':
