@@ -255,13 +255,15 @@ describe('editing and change rules', () => {
     expect(list.map((c: { id: string }) => c.id)).toEqual([second, first]);
     // Kofi keeps up with nobody: a new @ana.souza wouldn't reach her, but in a reply to her comment it does.
     const ask = (token: string, payload: object) => app.inject({ method: 'POST', url: `/v1/videos/${id}/mentions`, headers: auth(token), payload });
-    expect((await ask(kofi.sessionToken, { names: ['ana.souza', 'nobody.here', 'Bad Name!'] })).json()).toEqual({ ok: true, names: [] });
-    expect((await ask(kofi.sessionToken, { names: ['ana.souza'], replyTo: first })).json()).toEqual({ ok: true, names: ['ana.souza'] });
+    // Names that find someone but can't be used come back as cannot (shown with the reason before sending); names
+    // that find nobody are in neither list.
+    expect((await ask(kofi.sessionToken, { names: ['ana.souza', 'nobody.here', 'Bad Name!'] })).json()).toEqual({ ok: true, names: [], cannot: ['ana.souza'] });
+    expect((await ask(kofi.sessionToken, { names: ['ana.souza'], replyTo: first })).json()).toEqual({ ok: true, names: ['ana.souza'], cannot: [] });
     await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [ana.userId, kofi.userId, clock.toISOString()]);
     expect((await ask(kofi.sessionToken, { names: ['ana.souza'] })).json().names).toEqual(['ana.souza']);
     // Blocked: never lit, and the answer never says why.
     await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, kofi.userId, clock.toISOString()]);
-    expect((await ask(kofi.sessionToken, { names: ['ana.souza'], replyTo: first })).json()).toEqual({ ok: true, names: [] });
+    expect((await ask(kofi.sessionToken, { names: ['ana.souza'], replyTo: first })).json()).toEqual({ ok: true, names: [], cannot: ['ana.souza'] });
     // No public numerical comment count (owner, 2026-12-11): the set carries the YuhComment word, never a number.
     const shown = async (token: string) => (await setFor(token)).items.find((v: { id: string }) => v.id === id);
     const leo = await member('leo@example.com', 'leo.k');

@@ -26,6 +26,8 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const t = typography['body.primary'];
+  // Centres a 16-point icon on the first line of the hint or error.
+  const hintIconTop = Math.max(0, (typography[control.hint].fontSize * typography[control.hint].lineHeight - 16) / 2);
   const borderColor = error ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
   // Characters as people count them (an emoji is one), the same way the server counts them.
   const used = [...(rest.value ?? '')].length;
@@ -66,9 +68,12 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
           <View style={{ flex: 1 }}>
             {error ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" accessible>
-                <Icon name="failed" size={16} color={colors.state.error.text} />
-                <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }}>{error}</Text>
+              // The icon stays beside the first line when the words run onto more lines.
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }} accessibilityLiveRegion="polite" accessible>
+                <View style={{ marginTop: hintIconTop }}>
+                  <Icon name="failed" size={16} color={colors.state.error.text} />
+                </View>
+                <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }} testID={rest.testID ? `${rest.testID}-error` : undefined}>{error}</Text>
               </View>
             ) : hint ? (
               <Text variant={control.hint} tone="secondary">{hint}</Text>

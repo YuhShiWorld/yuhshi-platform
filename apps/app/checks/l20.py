@@ -469,11 +469,16 @@ class FakeApi:
             if self.setup == 'video-gift-points-confirm' and json.loads(route.request.post_data or '{}').get('confirm') is not True:
                 return body(200, {'ok': True, 'sent': False, 'needsConfirm': True, 'points': 20000})
             return body(200, {'ok': True, 'sent': True, 'sendId': 'gsd_1', 'gift': 'gemspire', 'points': 700, 'held': False, 'balance': 4550})
+        if path == '/v1/me/mentions':
+            # The mention rule while writing: someone nobody keeps up with can't be named (registers/video.v1.json).
+            names = [n.lower() for n in (json.loads(req.post_data or '{}').get('names') or [])]
+            return body(200, {'ok': True, 'names': [n for n in names if n != 'someone.with.a.long.username'], 'cannot': [n for n in names if n == 'someone.with.a.long.username']})
         if path == '/v1/notifications':
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})
             who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
-            return body(200, {'ok': True, 'unread': 4, 'items': [
+            return body(200, {'ok': True, 'unread': 5, 'items': [
+                {'id': 'ntf_7', 'kind': 'mention', 'subject': 'vid_V1', 'at': '2026-12-09T09:40:00.000Z', 'unread': True, 'others': 0, 'link': {'videoId': 'vid_V1'}, 'person': who('1', 'Ana Souza', 'ana.souza')},
                 {'id': 'ntf_6', 'kind': 'missed-call', 'subject': 'cal_go9', 'at': '2026-12-09T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': who('4', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username')},
                 {'id': 'ntf_1', 'kind': 'reply', 'subject': 'cmt_3', 'at': '2026-12-09T09:20:00.000Z', 'unread': True, 'others': 2, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_3'}, 'person': who('1', 'Ana Souza', 'ana.souza')},
                 {'id': 'ntf_2', 'kind': 'turn', 'subject': 'xch_2', 'at': '2026-12-09T08:00:00.000Z', 'unread': True, 'others': 0, 'link': {'exchangeId': 'xch_2'}, 'person': who('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username')},
@@ -807,6 +812,8 @@ STATES = [
     ('create-text', '/discover', True, 'create-text'),
     ('create-text-long', '/discover', True, 'create-text-long'),
     ('create-text-post', '/discover', True, 'create-text-post'),
+    # An @name that can't be used (nobody keeps up either way): said under the box, Next waits.
+    ('create-text-mention', '/discover', True, 'create-text-mention'),
     ('create-yuhshi-add-topic', '/discover', True, 'create-yuhshi-add-topic'),
     ('create-glint', '/discover', True, 'create-glint'),
     ('create-glint-labels', '/discover', True, 'create-glint-labels'),
@@ -1563,9 +1570,11 @@ def run():
                         page.wait_for_timeout(300)
                         page.get_by_test_id('create-text' if page.get_by_test_id('create-text').count() else 'create-text-nocamera').click()
                         page.get_by_test_id('text-yarn-words').wait_for()
-                        page.get_by_test_id('text-yarn-words').fill('Harmattan morning in Kano: the street smells of fresh kosai.' if setup != 'create-text-long' else ('Long words like internationalisation still fit on the card. ' * 9)[:500].strip())
+                        page.get_by_test_id('text-yarn-words').fill('Harmattan morning in Kano with @someone.with.a.long.username' if setup == 'create-text-mention' else 'Harmattan morning in Kano: the street smells of fresh kosai.' if setup != 'create-text-long' else ('Long words like internationalisation still fit on the card. ' * 9)[:500].strip())
                         page.get_by_test_id('text-yarn-colour-human' if setup != 'create-text-long' else 'text-yarn-colour-universe').click()
                         page.wait_for_timeout(300)
+                        if setup == 'create-text-mention':
+                            page.get_by_test_id('text-yarn-words-error').wait_for(timeout=8000)
                         if setup == 'create-text-post':
                             page.get_by_test_id('create-text-next').click()
                             page.get_by_test_id('post-text-card-words').wait_for()

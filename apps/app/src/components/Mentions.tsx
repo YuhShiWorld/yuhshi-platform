@@ -12,9 +12,36 @@ import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
 import { ListsSection } from './Lists';
 import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
+import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 
 type Person = { userId: string; displayName: string | null; username: string | null; nameScript?: string | null; previousUsername?: string | null; changedName?: boolean };
+
+/**
+ * While a video's own words are written (post screen, ＋, editing, translations): the reason an @name in them can't be
+ * used, or null. Checked with YuhShi's server as they are typed, by the same rule as sending (a keep-up either way,
+ * never across a block, and a block is never revealed). Names that find nobody stay plain words; offline, nothing is
+ * shown and the server still decides when the post is sent.
+ */
+export function useMentionProblem(text: string | null | undefined): string | null {
+  const { w, session } = useApp();
+  const key = text ? [...new Set(mentionsIn(text))].sort().join(' ') : '';
+  const [cannot, setCannot] = useState<string[]>([]);
+  useEffect(() => {
+    if (!key) return setCannot([]);
+    let live = true;
+    const t = setTimeout(() => {
+      void session.api.post<{ cannot?: string[] }>('/v1/me/mentions', { names: key.split(' ') }).then((r) => live && setCannot(r.ok ? (r.data.cannot ?? []) : []));
+    }, 350);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [key, session]);
+  const first = key ? key.split(' ').find((n) => cannot.includes(n)) : undefined;
+  // The handle keeps its own direction inside right-to-left words ("@name", never "name@").
+  return first ? w.t('mentions.cannot', { handle: isolate(`@${first}`) }) : null;
+}
 
 /** Splits words into plain parts and the @mentions that open someone (`links`: handle → current username). */
 export function mentionParts(text: string, links: Record<string, string>): Array<{ text: string; username?: string }> {

@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 
-export type WatchRequest = { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string } | { kind: 'yarns'; userId: string } | { kind: 'topic'; topics: string[]; country?: string } | { kind: 'spotlight' } | { kind: 'list'; userId: string; list: string };
+export type WatchRequest = { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string } | { kind: 'yarns'; userId: string } | { kind: 'topic'; topics: string[]; country?: string } | { kind: 'spotlight' } | { kind: 'list'; userId: string; list: string } | { kind: 'video'; id: string };
 
 type State = { playing: boolean };
 let state: State = { playing: false };

@@ -260,6 +260,16 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Exposing what someone earns | Receivers | The giver never sees the receiver's share; staff see held gifts only with the safety role, and never decide on a gift they are part of. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | Shared sheet, Choice and Button (`checks/l20.py`: four gift states on a video, three in G-YuhGo, three wallet states; the console's held gifts). |
 
+## Safety risk assessment (S1): @mentions in a video's own words (2026-12-17)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Naming a stranger to pull them into a video, or to pile on someone | People named | The YuhComments rule: you can name someone only if one of you keeps up with the other; never across a block; the box says so before posting and the server refuses it anyway. |
+| Finding out who blocked you | People who blocked someone | A blocked person and someone you don't keep up with get the same words ("only if one of you keeps up with the other"), so a block is never revealed. |
+| Being told about a video you can't watch, or told again and again | People named | Told once, when the video is first posted (or when an edit first names them), and only if they can watch it: never someone left out with Except…, never Keep ups only when they aren't one; the notice can be turned off in Settings › Notifications. |
+| A mention reaching someone through an old handle | People who changed their username | Links open only the current person and never across a block, as in YuhComments; notices go only to current usernames. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | `checks/l20.py`: the reason under the box with a long username (`create-text-mention`) and the video mention in Notifications. |
+
 ## Safety risk assessment (S1): missed YuhGo calls, passport stamps from calls, weak connections (open build list B6, 2026-12-17)
 
 | Risk | Who could be hurt | What stops it |

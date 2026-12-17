@@ -23,6 +23,7 @@ import { canSaveVideo, saveVideo } from '../save/save-video';
 import { useSaveRing } from '../save/use-save-ring';
 import { savePhoto } from '../save/save';
 import { CardFill, TextCard, TextCardWords, type TextCardValue } from '../components/TextCard';
+import { useMentionProblem } from '../components/Mentions';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
@@ -115,7 +116,7 @@ export type Item = {
   source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
-type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight';
+type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight' | 'one';
 const FORMATS: Format[] = ['glints', 'yarns'];
 const REACTIONS = video.reactions.kinds as readonly string[];
 
@@ -187,11 +188,11 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   // someone's YuhYarns) is dropped instead of replacing it.
   const latest = useRef(0);
   const load = useCallback(
-    async (kind: SetKind, opts: { where?: string; creator?: string; format?: Format; topics?: string[] } = {}) => {
+    async (kind: SetKind, opts: { where?: string; creator?: string; format?: Format; topics?: string[]; video?: string } = {}) => {
       const mine = ++latest.current;
       update({ busy: true, problem: null });
       const format = opts.format ?? 'glints';
-      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}${opts.topics ? `&topics=${encodeURIComponent(opts.topics.join(','))}` : ''}`);
+      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}${opts.topics ? `&topics=${encodeURIComponent(opts.topics.join(','))}` : ''}${opts.video ? `&video=${opts.video}` : ''}`);
       if (latest.current !== mine) return;
       if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
       update({ busy: false, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
@@ -254,6 +255,8 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
         else if (r.kind === 'yarns') void load('keep-up', { creator: r.userId, format: 'yarns' });
         else if (r.kind === 'topic') void load('topic', { topics: r.topics, where: r.country });
         else if (r.kind === 'spotlight') void load('spotlight');
+        // One video, from a notification (someone mentioned you in its words).
+        else if (r.kind === 'video') void load('one', { video: r.id });
         else {
           setPick(r.country);
           void load('country', { where: r.country });
@@ -1702,6 +1705,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   useEffect(() => releasePreparedPost(prepared), [prepared]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState(prepared?.caption ?? '');
+  // @mentions in the title and description follow the YuhComments rule; one that can't be used is said under its box.
+  const titleMention = useMentionProblem(title);
+  const descriptionMention = useMentionProblem(description);
   const [topic, setTopic] = useState<string | null>(prepared?.topic ?? null);
   const [tags, setTags] = useState<Tag[]>(prepared?.hashtags ?? []);
   // Keep ups only by default, always said on the post screen (owner, 2026-12-08); Public is one tap away.
@@ -1854,7 +1860,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="post-problem" /> : null}
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
           {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
-          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={card ? false : offline || !chosen || !fits.length} onPress={() => void post()} testID="post-send" />
+          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={Boolean(titleMention || descriptionMention) || (card ? false : offline || !chosen || !fits.length)} onPress={() => void post()} testID="post-send" />
         </>
       }
     >
@@ -1910,10 +1916,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           <Section title={card ? w.t('textYarn.topicTitle') : w.t('video.words')}>
             <Padded>
               <View style={{ gap: space.lg, paddingVertical: space.md }}>
-                {card ? null : <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID="post-title" />}
+                {card ? null : <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} error={titleMention ?? undefined} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID="post-title" />}
                 {card ? null : (
                 <View style={{ gap: space.sm }}>
-                  <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID="post-description" />
+                  <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} error={descriptionMention ?? undefined} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID="post-description" />
                   <HashtagNotice
                     text={description}
                     have={tags}

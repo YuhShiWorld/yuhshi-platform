@@ -42,6 +42,7 @@ import type { VideoEdit } from '../video/timeline';
 import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
 import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
 import { clipFile, forgetClips, keepClip, type Clip } from './clips';
+import { useMentionProblem } from '../../components/Mentions';
 import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode as modeOf, MODES, postsNow, promptAt, records, ringFraction, secondsOfSpace, SPEEDS, startMode, stepMode, TIMERS, type Makes, type ModeId, type RecordMode } from './logic';
 
 const C = create.camera;
@@ -104,6 +105,9 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [textCard, setTextCard] = useState<string>(TEXT_YARN.defaultCard);
   // The ready sheet: caption, YuhTopic and hashtags.
   const [caption, setCaption] = useState('');
+  // @mentions in the caption and a text YuhYarn's words follow the YuhComments rule, said under the box as typed.
+  const captionMention = useMentionProblem(caption);
+  const textMention = useMentionProblem(textWords);
   // A mission's Take Part opens the camera on its YuhTopic (MVP2); otherwise none until chosen.
   const [topic, setTopic] = useState<string | null>(start.topic);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -595,7 +599,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           <Button
             fullWidth
             label={w.t('create.next')}
-            disabled={!textWords.trim()}
+            disabled={!textWords.trim() || Boolean(textMention)}
             onPress={() => {
               preparePost({ format: 'yarns', parts: [], type: '', seconds: 0, caption: '', topic, hashtags: tags, clipIds: [], draftId: null, card: { words: textWords.trim(), card: textCard } });
               onClose();
@@ -605,7 +609,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           />
         }
       >
-        <TextYarnFields words={textWords} onWords={setTextWords} card={textCard} onCard={setTextCard} />
+        <TextYarnFields words={textWords} onWords={setTextWords} card={textCard} onCard={setTextCard} error={textMention} />
       </AppSheet>
 
       <AppSheet open={sheet === 'close'} title={w.t('create.keepDraft')} onClose={() => setSheet(null)} testID="create-close-sheet">
@@ -621,12 +625,12 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         title={w.t(`create.ready.${record ?? 'glints'}` as WordKey)}
         onClose={() => setSheet(null)}
         testID="create-ready"
-        footer={<Button fullWidth label={w.t('create.next')} loading={busy} onPress={() => void readyNext()} testID="create-ready-next" />}
+        footer={<Button fullWidth label={w.t('create.next')} loading={busy} disabled={Boolean(captionMention)} onPress={() => void readyNext()} testID="create-ready-next" />}
       >
         <View style={{ gap: space.lg }}>
           <Text variant="body.secondary" tone="secondary" testID="create-ready-clips">{w.tn('create.clips', clips.length, { time: clock(used) })}</Text>
           <View style={{ gap: space.sm }}>
-            <TextField label={w.t('create.caption')} hint={w.t('create.captionHint')} value={caption} onChangeText={setCaption} multiline maxLength={video.posting.descriptionMaxChars} counter testID="create-caption" />
+            <TextField label={w.t('create.caption')} hint={w.t('create.captionHint')} error={captionMention ?? undefined} value={caption} onChangeText={setCaption} multiline maxLength={video.posting.descriptionMaxChars} counter testID="create-caption" />
             <HashtagNotice
               text={caption}
               have={tags}

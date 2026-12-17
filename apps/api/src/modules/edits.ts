@@ -10,6 +10,8 @@ import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { audioLoudness } from '../video';
 import { audioType } from './exchanges';
+import { checkMentions } from './mentions';
+import { postFor, tellMentioned } from './posts';
 
 /**
  * Editing and change rules (owner, 2026-12-09; registers/edits.v1.json): a video's words, YuhTopic and hashtags change
@@ -71,6 +73,13 @@ async function saveWords(db: Db, userId: string, before: Words & { id: string },
   return true;
 }
 
+/** After a change to a posted video's words, the people newly mentioned are told (never again those already were). */
+async function tellNewlyMentioned(ctx: AppContext, before: Pick<Words, 'title' | 'description'> & { id: string }, after: Pick<Words, 'title' | 'description'>) {
+  const v = await postFor(ctx.db, before.id);
+  if (!v || v.status !== 'posted') return;
+  await tellMentioned(ctx.db, v, [after.title, after.description], ctx.now(), [before.title, before.description]);
+}
+
 /** Earlier versions past 30 days are deleted (longer only for an open report or a legal hold: not held here yet). */
 export async function sweepVersions(ctx: AppContext): Promise<{ removed: number }> {
   const before = new Date(ctx.now().getTime() - EDITS.versions.keepDays * DAY).toISOString();
@@ -88,7 +97,12 @@ export function editsModule(ctx: AppContext) {
       if (!v) return fail(reply, 'notFound', 'This video isn’t available.');
       const c = checkWords(req.body ?? {});
       if (!c.ok) return fail(reply, 'invalid', c.message, { field: c.field });
+      const next = { ...v, ...c.words };
+      // @mentions follow the same rule as when posting; only people newly mentioned are told.
+      const named = await checkMentions(ctx.db, userId, [next.title, next.description]);
+      if (named.problem) return fail(reply, 'forbidden', named.problem, { field: c.words.description !== undefined ? 'description' : 'title' });
       const changed = await ctx.db.transaction((tx) => saveWords(tx, userId, v, c.words, ctx.now()));
+      if (changed) await tellNewlyMentioned(ctx, v, next);
       const now = (await ownVideo(ctx.db, userId, v.id))!;
       return reply.send({ ok: true, changed, words: { title: now.title, description: now.description, topic: now.topic, hashtags: now.hashtags } });
     });
@@ -111,7 +125,10 @@ export function editsModule(ctx: AppContext) {
       if (!v) return fail(reply, 'notFound', 'This video isn’t available.');
       const row = (await ctx.db.query<{ words: Words; saved_at: string | Date }>("SELECT words, saved_at FROM word_versions WHERE id = $1 AND kind = 'video' AND subject_id = $2 AND owner_id = $3", [String(req.body?.version ?? ''), v.id, userId]))[0];
       if (!row || versionExpired(row.saved_at, ctx.now())) return fail(reply, 'notFound', `Earlier versions are kept for ${EDITS.versions.keepDays} days.`);
-      await ctx.db.transaction((tx) => saveWords(tx, userId, v, row.words, ctx.now()));
+      // Someone mentioned then may have blocked you since: the same mention rule as any change.
+      const named = await checkMentions(ctx.db, userId, [row.words.title, row.words.description]);
+      if (named.problem) return fail(reply, 'forbidden', named.problem, { field: 'version' });
+      if (await ctx.db.transaction((tx) => saveWords(tx, userId, v, row.words, ctx.now()))) await tellNewlyMentioned(ctx, v, row.words);
       return reply.send({ ok: true, words: row.words });
     });
 
@@ -153,6 +170,8 @@ export function editsModule(ctx: AppContext) {
       if (!/^[a-z]{2,3}$/.test(lang)) return fail(reply, 'invalid', 'Choose a language.', { field: 'lang' });
       const c = checkWords({ title: req.body?.title ?? null, description: req.body?.description ?? null });
       if (!c.ok) return fail(reply, 'invalid', c.message, { field: c.field });
+      const named = await checkMentions(ctx.db, userId, [c.words.title, c.words.description]);
+      if (named.problem) return fail(reply, 'forbidden', named.problem, { field: 'description' });
       if (!c.words.title && !c.words.description) {
         await ctx.db.query('DELETE FROM video_translations WHERE video_id = $1 AND lang = $2', [v.id, lang]);
         return reply.send({ ok: true, removed: true });

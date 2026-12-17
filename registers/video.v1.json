@@ -547,7 +547,8 @@
    "needs": "keep-up-either-way",
    "replyException": true,
    "blockedNever": true,
-   "rule": "Typing an @ to mention someone new works only if you keep up with them or they keep up with you; the person you reply to is the exception; blocked people never (owner, 2026-12-08 and 2026-12-09)."
+   "rule": "Typing an @ to mention someone new works only if you keep up with them or they keep up with you; the person you reply to is the exception; blocked people never (owner, 2026-12-08 and 2026-12-09). The same rule applies to a video's own words: its title, description, a text YuhYarn's card, edits and the creator's translations (2026-12-17); the people named are told once when the video is first posted, or when a later edit first names them, and only if they can watch it.",
+   "inVideoWords": true
   },
   "attachments": {
    "kinds": [
