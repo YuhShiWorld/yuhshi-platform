@@ -53,6 +53,7 @@ import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
 import { hashtagsIn } from '@yuhshi/registers/topics';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../resume';
+import { ScrubPreview, timeOf, useVideoSource, Warm } from '../video-ahead';
 import { buzz } from '../haptics';
 
 /**
@@ -454,9 +455,6 @@ function DiscoverTop({ lead = null, side, onSide, onMarket, onSection, onSearch,
     </View>
   );
 }
-
-/** 3:12 */
-const timeOf = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 /** A name kept for screen readers only (no text drawn). */
 const hiddenBox = { position: 'absolute' as const, width: 1, height: 1, overflow: 'hidden' as const, opacity: 0 };
@@ -1709,34 +1707,6 @@ function KeepUpButton({ userId, name, value, onChange }: { userId: string; name:
   );
 }
 
-/** A small picture of the moment under the finger, with its time; muted and still, its own player seeks there. */
-function ScrubPreview({ id, copy, aspect, at, left, width }: { id: string; copy: 'main' | 'small'; aspect: number; at: number; left: number; width: number }) {
-  const cinema = useCinema();
-  const source = useVideoSource(id, copy);
-  const player = useVideoPlayer(source, (p) => {
-    p.muted = true;
-    p.loop = false;
-  });
-  const last = useRef(0);
-  useEffect(() => {
-    const now = Date.now();
-    if (now - last.current < parts.scrub.previewEveryMs) return;
-    last.current = now;
-    player.currentTime = at;
-  }, [player, at]);
-  const w = parts.scrub.preview;
-  const h = Math.round(w / Math.max(0.3, Math.min(aspect || 1, 3)));
-  const x = Math.max(0, Math.min(width - w, left - w / 2));
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', bottom: space.xl, left: x, width: w, alignItems: 'center', gap: space.xxs }} testID="video-scrub-preview">
-      <View style={{ width: w, height: h, borderRadius: radius.md, overflow: 'hidden', borderWidth: borderWidth.focus, borderColor: cinema.ink, backgroundColor: cinema.glassStrong }}>
-        <VideoView player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
-      </View>
-      <Text variant="label.control" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]} testID="video-scrub-time">{timeOf(at)}</Text>
-    </View>
-  );
-}
-
 /** Where a YuhGlint or YuhYarn was cut from (YuhCut): "From a YuhGo" with the countries' flags, and the drop while visible. */
 function SourceRow({ source, onDrop }: { source: NonNullable<Item['source']>; onDrop: () => void }) {
   const { w } = useApp();
@@ -1779,25 +1749,6 @@ function NextUp({ items }: { items: Item[] }) {
       ))}
     </View>
   );
-}
-
-function Warm({ id, copy }: { id: string; copy: 'main' | 'small' }) {
-  const source = useVideoSource(id, copy);
-  const player = useVideoPlayer(source, (p) => {
-    p.muted = true;
-    p.loop = false;
-  });
-  return <VideoView player={player} nativeControls={false} style={{ width: 1, height: 1 }} testID={`next-up-${id}`} />;
-}
-
-/** Where a video plays from, cached on phones so a video loaded ahead plays from what is already there. */
-function useVideoSource(id: string, copy: 'main' | 'small') {
-  const { platform } = useApp();
-  const [token, setToken] = useState<string | null>(null);
-  useEffect(() => {
-    if (platform.kind === 'native') void platform.session.get().then(setToken);
-  }, [platform]);
-  return useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${id}/file?copy=${copy}`, useCaching: Platform.OS !== 'web', ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, id, copy, token]);
 }
 
 /** Similar videos: one glass line with a search glass and the video's own words; a tap plays a similar set. */
