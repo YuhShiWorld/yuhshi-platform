@@ -3070,7 +3070,7 @@ export const ar: Pack = {
   "call.keepVideo": "إبقاء الفيديو",
   "call.keepVideoLabel": "أبقِ الفيديو لكما معًا رغم ضعف الاتصال",
   "call.videoKept": "يبقى الفيديو",
-  "mentions.cannot": "يمكنك ذكر @{username} فقط إذا كان أحدكما يتابع الآخر.",
+  "mentions.cannot": "يمكنك ذكر {handle} فقط إذا كان أحدكما يتابع الآخر.",
   "notifications.mentionVideo": "ذكرك {name} في فيديو",
   "notifications.open.mentionVideo": "يفتح الفيديو",
   "world.section.events": "YuhEvents",

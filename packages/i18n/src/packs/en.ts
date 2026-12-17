@@ -2922,7 +2922,7 @@ export const en = {
   "call.keepVideo": "Keep video",
   "call.keepVideoLabel": "Keep video on for both of you, even with the weak connection",
   "call.videoKept": "Video stays on",
-  "mentions.cannot": "You can mention @{username} only if one of you keeps up with the other.",
+  "mentions.cannot": "You can mention {handle} only if one of you keeps up with the other.",
   "notifications.mentionVideo": "{name} mentioned you in a video",
   "notifications.open.mentionVideo": "Opens the video",
   "world.section.events": "YuhEvents",

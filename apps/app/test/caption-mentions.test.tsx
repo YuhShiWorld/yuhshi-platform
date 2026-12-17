@@ -21,7 +21,7 @@ describe('@mentions in a video', () => {
     fireEvent.click(await screen.findByTestId('create-text-nocamera', undefined, SCREEN));
     const box = screen.getByTestId('text-yarn-words');
     fireEvent.change(box, { target: { value: 'Morning with @lin.wei and @kofi.b' } });
-    expect(await screen.findByText('You can mention @lin.wei only if one of you keeps up with the other.', undefined, SCREEN)).toBeTruthy();
+    expect((await screen.findByTestId('text-yarn-words-error', undefined, SCREEN)).textContent?.replace(/[\u2068\u2069]/g, '')).toBe('You can mention @lin.wei only if one of you keeps up with the other.');
     expect(screen.getByTestId('create-text-next').getAttribute('aria-disabled')).toBe('true');
     // Names that find nobody, or people you keep up with, are fine.
     fireEvent.change(box, { target: { value: 'Morning with @kofi.b and @nobody.here' } });

@@ -10,6 +10,7 @@ import { space } from '@yuhshi/tokens';
 import { Avatar, Button, handleText, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
+import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 
 type Person = { userId: string; displayName: string | null; username: string | null; nameScript?: string | null; previousUsername?: string | null; changedName?: boolean };
@@ -36,7 +37,8 @@ export function useMentionProblem(text: string | null | undefined): string | nul
     };
   }, [key, session]);
   const first = key ? key.split(' ').find((n) => cannot.includes(n)) : undefined;
-  return first ? w.t('mentions.cannot', { username: first }) : null;
+  // The handle keeps its own direction inside right-to-left words ("@name", never "name@").
+  return first ? w.t('mentions.cannot', { handle: isolate(`@${first}`) }) : null;
 }
 
 /** Splits words into plain parts and the @mentions that open someone (`links`: handle → current username). */

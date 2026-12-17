@@ -1549,7 +1549,7 @@ def run():
                         page.get_by_test_id('text-yarn-colour-human' if setup != 'create-text-long' else 'text-yarn-colour-universe').click()
                         page.wait_for_timeout(300)
                         if setup == 'create-text-mention':
-                            page.get_by_text('only if one of you keeps up', exact=False).first.wait_for(timeout=8000)
+                            page.get_by_test_id('text-yarn-words-error').wait_for(timeout=8000)
                         if setup == 'create-text-post':
                             page.get_by_test_id('create-text-next').click()
                             page.get_by_test_id('post-text-card-words').wait_for()

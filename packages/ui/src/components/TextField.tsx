@@ -73,7 +73,7 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
                 <View style={{ marginTop: hintIconTop }}>
                   <Icon name="failed" size={16} color={colors.state.error.text} />
                 </View>
-                <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }}>{error}</Text>
+                <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }} testID={rest.testID ? `${rest.testID}-error` : undefined}>{error}</Text>
               </View>
             ) : hint ? (
               <Text variant={control.hint} tone="secondary">{hint}</Text>
