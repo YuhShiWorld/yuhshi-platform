@@ -81,28 +81,23 @@ let arm: () => void = () => undefined;
  * Wraps a video's play() so its refusal is known to be the video's own (a camera's NotAllowedError stays an error).
  * WebKit can refuse again after a first tap (a play that starts outside the tap; on iPhone each video on its own): the
  * same refusal, so the video goes muted with "Tap for sound" again and the next tap brings sound back. A play() cut
- * short by moving on (AbortError) is expected too; anything else stays an error.
+ * short by moving on (AbortError) is expected too; anything else rejects as it always did.
  */
 export function watchPlay(play: (this: HTMLMediaElement) => Promise<void>): (this: HTMLMediaElement) => Promise<void> {
   const watched = function (this: HTMLMediaElement) {
     const started = play.call(this);
-    if (started && typeof started.catch === 'function') {
-      void started.catch((err: { name?: string }) => {
-        if (err?.name === 'NotAllowedError') {
-          if (this.muted) return;
-          if (allowed) {
-            allowed = false;
-            arm();
-          }
-          refuse();
-        } else if (err?.name !== 'AbortError') {
-          setTimeout(() => {
-            throw err;
-          }, 0);
-        }
-      });
-    }
-    return started;
+    if (!started || typeof started.catch !== 'function') return started;
+    // The same promise for anything else, so a failure no one waits for is reported exactly as before.
+    return started.catch((err: { name?: string }) => {
+      if (err?.name === 'AbortError') return;
+      if (err?.name !== 'NotAllowedError') throw err;
+      if (this.muted) return;
+      if (allowed) {
+        allowed = false;
+        arm();
+      }
+      refuse();
+    });
   };
   (watched as { yuhWatched?: boolean }).yuhWatched = true;
   return watched;

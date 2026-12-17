@@ -118,7 +118,7 @@ describe('sound on the web', () => {
     expect(again.defaultPrevented).toBe(false);
   });
 
-  it("a video's own refusal after a tap mutes it again (WebKit), never reported; other failures stay errors", async () => {
+  it("a video's own refusal after a tap mutes it again (WebKit), never reported; other failures reject as before", async () => {
     const m = await import('../src/sound-first');
     m.allowSound();
     const v = document.createElement('video');
@@ -140,12 +140,8 @@ describe('sound on the web', () => {
     window.dispatchEvent(new MouseEvent('click'));
     m.allowSound();
     expect(m.soundAllowed()).toBe(true);
-    // Anything else still reaches the error log.
-    vi.useFakeTimers();
-    const other = fail('TypeError');
-    await other.catch(() => undefined);
-    await Promise.resolve();
-    expect(() => vi.runAllTimers()).toThrow('TypeError');
-    vi.useRealTimers();
+    // Anything else still rejects, so it is reported as before.
+    await expect(fail('NotSupportedError')).rejects.toMatchObject({ name: 'NotSupportedError' });
+    await expect(fail('AbortError')).resolves.toBeUndefined();
   });
 });
