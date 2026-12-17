@@ -27,6 +27,7 @@ import { useMentionProblem } from '../components/Mentions';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
+import { ringStep } from './VolumeRing';
 import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
@@ -972,7 +973,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         if (at > 0) onPrevious();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') moveBit((e.key === 'ArrowRight') !== rtl);
       else if (e.key === 'h' || e.key === 'H') setChrome((c) => !c);
-      else if (e.key === '+' || e.key === '=' || e.key === '-') setVolume((handle ? levelOf(handle.player) : 1) + (e.key === '-' ? -parts.volume.step : parts.volume.step));
+      else if (e.key === '+' || e.key === '=' || e.key === '-') setVolume(ringStep(handle ? levelOf(handle.player) : 1, e.key !== '-'));
       else if ((e.key === 'm' || e.key === 'M') && handle) {
         allowSound();
         handle.player.muted = !handle.player.muted;

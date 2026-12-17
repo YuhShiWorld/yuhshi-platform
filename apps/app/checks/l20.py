@@ -69,6 +69,26 @@ KEYBOARD_CHECK = '''(id) => {
 }'''
 
 
+# The field being typed in is never cut off by anything round it (owner's screenshot, 2026-12-17: the picker's search
+# box cut in half above the keyboard): every box that clips it holds it whole, and so does the room above the keyboard.
+CLIP_CHECK = '''(id) => {
+  const el = document.querySelector('[data-testid="' + id + '"]');
+  if (!el) return ['clipped: field missing'];
+  const r = el.getBoundingClientRect();
+  const out = [];
+  for (let a = el.parentElement; a; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+    const b = a.getBoundingClientRect();
+    if (r.top < b.top - 1 || r.bottom > b.bottom + 1) {
+      out.push('clipped: field ' + Math.round(r.top) + '-' + Math.round(r.bottom) + ' cut by ' + (a.dataset.testid || a.dataset.part || a.tagName) + ' ' + Math.round(b.top) + '-' + Math.round(b.bottom));
+      break;
+    }
+  }
+  return out;
+}'''
+
+
 def open_menu(page, tid=None):
     """Long lists drop down (owner, 2026-12-10): open the drop-down before choosing from it."""
     if tid:
@@ -791,6 +811,9 @@ STATES = [
     ('discover-comment-emoji', '/discover', True, 'comment-emoji'),
     ('discover-comment-sticker-shown', '/discover', True, 'comment-sticker-shown'),
     ('discover-comments-search', '/discover', True, 'comments-search'),
+    # The same on a short screen: a phone's browser inside another app (the Claude app's preview), where the page is
+    # never told about the keyboard (owner's screenshot, 2026-12-17: the search box cut in half).
+    ('discover-comments-search-short', '/discover', True, 'comments-search-short'),
     ('discover-comments-gifs', '/discover', True, 'comments-gifs'),
     ('discover-comments-order', '/discover', True, 'comments-order'),
     ('discover-end', '/discover', True, 'video-end'),
@@ -2175,16 +2198,20 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-words-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
-                if setup in ('comments-search', 'comments-gifs'):
+                if setup == 'comments-search-short':
+                    page.set_viewport_size({'width': width // zoom, 'height': 640 // zoom})
+                    page.wait_for_timeout(300)
+                if setup in ('comments-search', 'comments-gifs', 'comments-search-short'):
                     # Search folds the picker and brings the keyboard; the GIF tab plays YuhShi's own GIFs (owner, 2026-12-17).
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-words-vid_V1').click()
                     page.get_by_test_id('comment-emoji-vid_V1').wait_for()
                     page.get_by_test_id('comment-emoji-vid_V1').click()
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
-                    if setup == 'comments-search':
+                    if setup in ('comments-search', 'comments-search-short'):
                         page.get_by_test_id('comment-picker-vid_V1-tab-search').click()
                         page.get_by_test_id('comment-picker-vid_V1-search').fill('hel')
+                        page.wait_for_timeout(400)
                     else:
                         page.get_by_test_id('comment-picker-vid_V1-tab-gifs').click()
                     page.wait_for_timeout(500)
@@ -2551,6 +2578,8 @@ def run():
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)
                 problems = page.evaluate(CHECK)
+                if setup in ('comments-search', 'comments-search-short'):
+                    problems += page.evaluate(CLIP_CHECK, 'comment-picker-vid_V1-search')
                 if setup == 'create-live-now-keyboard':
                     late = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                     if late:
