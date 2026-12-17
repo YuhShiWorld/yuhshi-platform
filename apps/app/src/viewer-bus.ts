@@ -97,6 +97,8 @@ export type PreparedPost = {
   draftId: string | null;
   /** The video carries a track from YuhShi's music library (the post is marked as music). */
   music?: boolean;
+  /** A text YuhYarn (MVP2 decision 5): its words and colour card; there are no parts. */
+  card?: { words: string; card: string };
 };
 let prepared: PreparedPost | null = null;
 export function preparePost(p: PreparedPost): void {

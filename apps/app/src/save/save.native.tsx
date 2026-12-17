@@ -5,6 +5,7 @@ import { captureRef } from 'react-native-view-shot';
 import * as MediaLibrary from 'expo-media-library';
 import { create } from '@yuhshi/registers';
 import { insideLayout, markLayout, markStyle, type Corner } from './mark';
+import { TextCard } from '../components/TextCard';
 
 /**
  * Saves a photo with the still Orbit Mark on phones (L27): the photo and the mark are laid out off screen exactly as
@@ -19,7 +20,12 @@ export interface SaveRequest {
   mark: boolean;
   corner?: Corner;
   rtl?: boolean;
+  /** A text YuhYarn: its card is drawn off screen (9:16) and captured, instead of a picture from `uri`. */
+  card?: { words: string; card: string };
 }
+
+/** The size a text YuhYarn is saved at: a 9:16 story picture. */
+export const CARD_PICTURE = { width: 1080, height: 1920 } as const;
 
 type Job = SaveRequest & { size: { width: number; height: number }; done: (r: SaveResult) => void };
 let enqueue: ((job: Job) => void) | null = null;
@@ -27,6 +33,7 @@ let enqueue: ((job: Job) => void) | null = null;
 export async function savePhoto(req: SaveRequest): Promise<SaveResult> {
   const permission = await MediaLibrary.requestPermissionsAsync(true);
   if (!permission.granted) return 'denied';
+  if (req.card) return new Promise((done) => (enqueue ? enqueue({ ...req, size: { ...CARD_PICTURE }, done }) : done('failed')));
   const size = await new Promise<{ width: number; height: number } | null>((resolve) =>
     Image.getSizeWithHeaders(req.uri, req.headers ?? {}, (width, height) => resolve({ width, height }), () => resolve(null)),
   );
@@ -73,7 +80,14 @@ export function SaveHost() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: -100000, top: 0, width: width / pr, height: height / pr }} aria-hidden>
       <View ref={ref} collapsable={false} style={{ width: width / pr, height: height / pr }}>
-        <Image source={{ uri: job.uri, ...(job.headers ? { headers: job.headers } : {}) }} style={{ width: '100%', height: '100%' }} onLoad={() => void capture()} onError={() => finish('failed')} />
+        {job.card ? (
+          // A text YuhYarn: the same card the player shows, captured once it has been laid out.
+          <View style={{ width: '100%', height: '100%' }} onLayout={() => setTimeout(() => void capture(), 50)}>
+            <TextCard value={job.card} room={{ top: 0.12, bottom: 0.18 }} preview />
+          </View>
+        ) : (
+          <Image source={{ uri: job.uri, ...(job.headers ? { headers: job.headers } : {}) }} style={{ width: '100%', height: '100%' }} onLoad={() => void capture()} onError={() => finish('failed')} />
+        )}
         {job.mark ? (
           <>
             <View style={{ position: 'absolute', left: I.logo.x / pr, top: I.logo.y / pr, opacity: I.opacity }}>

@@ -73,6 +73,8 @@ VIDEOS = [
     {'id': 'vid_1', 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', 'description': 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.', 'country': 'NG', 'visibility': 'everyone', 'why': 'held', 'rule': 'adults-only', 'submittedAt': '2026-12-02T08:00:00.000Z'},
     {'id': 'vid_2', 'format': 'yarns', 'seconds': 170, 'aspect': 1.778, 'title': None, 'description': None, 'country': 'BR', 'visibility': 'everyone', 'why': 'first-public', 'rule': None, 'submittedAt': '2026-12-02T09:00:00.000Z'},
     {'id': 'vid_3', 'format': 'glints', 'seconds': 12, 'aspect': 0.563, 'title': 'Frevo', 'description': None, 'country': 'BR', 'visibility': 'connected', 'why': 'look-again', 'rule': 'no-sexual-content', 'submittedAt': '2026-12-01T09:00:00.000Z'},
+    # A text YuhYarn: its words on a card, no video (the longest words, a long handle and line breaks).
+    {'id': 'vid_4', 'format': 'yarns', 'seconds': 30, 'aspect': 0.5625, 'title': None, 'description': None, 'country': 'GH', 'visibility': 'everyone', 'why': 'first-public', 'rule': None, 'submittedAt': '2026-12-02T10:00:00.000Z', 'card': {'card': 'pulse', 'words': 'Good morning, Accra!\nThanks @someone.with.a.long.username for the internationalisation tips. ' * 3}},
 ]
 
 

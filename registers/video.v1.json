@@ -56,6 +56,30 @@
     "maxParts": 5,
     "archive": "private, in Profile, owner only, deletable, can be switched off",
     "decided": "owner, 2026-12-08 (item 13: A agreed)"
+   },
+   "text": {
+    "what": "Text YuhYarns (MVP2 decision 5, owner 2026-12-16: \"keep video and add text yarns (words on a colour card), so both are YuhYarns\"): words on one of YuhShi's colour cards, posted like a video YuhYarn (24 hours, the private archive, Keep ups only by default, YuhComments, YuhLike, YuhShare, YuhSave, Report and Block), with no file. Made from the ＋ camera's Text tool in Yarn mode.",
+    "minChars": 1,
+    "maxChars": 500,
+    "maxLines": 12,
+    "cards": [
+     "spirit",
+     "fusion",
+     "universe",
+     "human",
+     "pulse",
+     "horizon",
+     "orbit"
+    ],
+    "defaultCard": "spirit",
+    "seconds": {
+     "min": 5,
+     "max": 30,
+     "wordsPerSecond": 3,
+     "what": "How long a text YuhYarn counts as: about 3 words a second to read, 5 to 30 seconds. It never moves on by itself; sets end, nothing auto-advances."
+    },
+    "checks": "the same as titles and descriptions: no phone numbers, addresses, other apps or payment details; the first 3 public posts of a new account looked at by a person",
+    "save": "YuhSave saves a picture of the card with the still YuhShi mark, when the creator lets people save"
    }
   },
   {

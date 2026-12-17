@@ -260,6 +260,16 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Exposing what someone earns | Receivers | The giver never sees the receiver's share; staff see held gifts only with the safety role, and never decide on a gift they are part of. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | Shared sheet, Choice and Button (`checks/l20.py`: four gift states on a video, three in G-YuhGo, three wallet states; the console's held gifts). |
 
+## Safety risk assessment (S1): text YuhYarns (MVP2 decision 5, owner 2026-12-16)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Words used to move people off YuhShi or to ask for money | Everyone | The same check as titles: no phone numbers, addresses, other apps or payment details; refused with the reason before posting. |
+| Harmful words reaching many people at once | Everyone | Keep ups only by default; a new account's first 3 public ones are looked at by a person, who sees the words and card; Report and Block on every one, like any YuhYarn; gone after 24 hours. |
+| Unreadable words | People with low vision, 200% text, small phones, Arabic | Only the brand colours, each with an ink that passes AA on every part of the card (tokens test); the words take the largest step of the type scale that fits and never break in the middle of a word; screen readers read the words. |
+| A saved picture spreading without credit | Creators | Saving is the creator's choice (off by default) and the picture carries the YuhShi mark with their @username, like saved photos; no location or device data. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | `checks/l20.py`: writing (short and 500 characters), the post screen, the player (short and 500 characters) and My videos. |
+
 ## Safety risk assessment (S1): YuhGlints and YuhYarns in the app (L28, W6)
 
 | Risk | Who could be hurt | What stops it |

@@ -34,6 +34,7 @@ export type IconName =
   | 'text'
   | 'photo'
   | 'drawing'
+  | 'text-card'
   | 'sign-language'
   | 'audio-postcard'
   | 'translate'
@@ -429,6 +430,11 @@ export const icons: Record<IconName, IconEntry> = {
   "drawing": {
     "group": "modes",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Drawing\"><title>Drawing</title><path d=\"M18.5 4.5c-3 1.5-6.5 5-8.3 7.8l2 2c2.8-1.8 6.3-5.3 7.8-8.3a1 1 0 0 0-1.5-1.5z\"/><path d=\"M10.2 12.3c-2.2-.2-3.7 1.3-3.7 3.4 0 1.6-.9 2.8-2.5 3.3 3.8 1.2 7.6.1 8.2-4.7z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "text-card": {
+    "group": "modes",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Text card\"><title>Text card</title><path d=\"M2.75 19L7.75 5h.5L13.25 19M4.75 14h7\"/><path d=\"M21 11.5V19M21 15.25a3 3 0 1 1-6 0 3 3 0 1 1 6 0z\"/></svg>",
     "mirrorInRtl": false
   },
   "sign-language": {

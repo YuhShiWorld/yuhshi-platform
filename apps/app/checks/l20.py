@@ -216,6 +216,12 @@ class FakeApi:
             item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'engagement': ({'like': 'treasured', 'comment': 'thought-provoking', 'date': 'enduring', 'mineral': 'diamond'} if i == 'V1' else {'like': 'warmly-received', 'comment': None, 'date': 'fresh', 'mineral': 'stone'}), 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'hashtags': HASHTAGS if i == 'V1' else [], 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
+                if self.setup in ('strip-text', 'strip-text-long'):
+                    # Text YuhYarns (MVP2 decision 5): words on a colour card, no file; a short one and the longest.
+                    words = ('Harmattan morning in Kano: the whole street smells of fresh kosai, and the dust turns the sun silver. Who else is up this early?'
+                             if self.setup == 'strip-text' else ('Long words like internationalisation and @someone.with.a.long.username still fit. ' * 7)[:500].strip())
+                    t = {**y('Y1', None, ('Chioma Mercy', 'chiomamercy'), 'NG'), 'seconds': 8, 'still': None, 'copies': {'main': {'bytes': 0, 'height': 0}, 'small': None}, 'loudness': None, 'saveable': True, 'card': {'words': words, 'card': 'fusion' if self.setup == 'strip-text' else 'horizon'}, 'link': 'https://yuhshi.com/yarn/k3v9tqzm', 'code': 'k3v9tqzm'}
+                    return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 1, 'complete': False, 'items': [t]}})
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
                     y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
                 ]}})
@@ -265,6 +271,7 @@ class FakeApi:
                 {**mine('5', 'posted', None, 'Our street on market day'), 'spotlight': spot},
                 mine('3', 'requires-attention', 'removed', None, visibility='connected'),
                 mine('4', 'submitted', 'checking', None, visibility='only-me'),
+                {**mine('6', 'posted', None, None, format='yarns', visibility='connected'), 'seconds': 6, 'copies': {'main': {'bytes': 0, 'height': 0}, 'small': None}, 'card': {'words': 'Market day in Kumasi. Come early, the kenkey goes fast!', 'card': 'pulse'}},
             ]})
         if path.startswith('/v1/me/videos/') and path.endswith('/versions'):
             return body(200, {'ok': True, 'versions': [
@@ -454,7 +461,7 @@ class FakeApi:
             return body(200, {'ok': True, 'settings': {'reply': True, 'mention': True, 'turn': True, 'stamp': False, 'comments-waiting': True}})
         if path == '/v1/drops/available':
             # Drops exist only where a state shows the Drops side itself; everywhere else Discover opens on Glints.
-            return body(200, {'ok': True, 'available': self.setup in ('drops', 'strip-person')})
+            return body(200, {'ok': True, 'available': self.setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long')})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
         if path == '/v1/me/keep-up':
@@ -662,6 +669,9 @@ STATES = [
     # Discover opens on Drops (owner, 2026-12-08); the other video states are on Glints.
     ('discover-drops', '/discover', True, 'drops'),
     ('discover-yarns', '/discover', True, 'strip-person'),
+    # Text YuhYarns (MVP2 decision 5): a short one on Fusion, and the longest (500 characters) on Amber.
+    ('discover-text-yarn', '/discover', True, 'strip-text'),
+    ('discover-text-yarn-long', '/discover', True, 'strip-text-long'),
     ('discover-market', '/market', True, None),
     ('discover-search', '/discover', True, 'search-country'),
     ('world', '/world', True, None),
@@ -764,6 +774,10 @@ STATES = [
     ('discover-post', '/discover/post', True, None),
     # ＋ Create as a camera (owner, 2026-12-09): opened from ＋ over Discover; a fake camera in the checks' browser.
     ('create-yuhshi', '/discover', True, 'create-yuhshi'),
+    # Writing a text YuhYarn from Yarn mode, short and at the 500-character limit, and its post screen.
+    ('create-text', '/discover', True, 'create-text'),
+    ('create-text-long', '/discover', True, 'create-text-long'),
+    ('create-text-post', '/discover', True, 'create-text-post'),
     ('create-yuhshi-add-topic', '/discover', True, 'create-yuhshi-add-topic'),
     ('create-glint', '/discover', True, 'create-glint'),
     ('create-glint-labels', '/discover', True, 'create-glint-labels'),
@@ -1139,7 +1153,7 @@ def run():
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':
-                    side = 'drops' if setup in ('drops', 'strip-person') else 'glints'
+                    side = 'drops' if setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long') else 'glints'
                     seen = ''
                     page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}'{seen} }}));")
                 else:
@@ -1483,11 +1497,13 @@ def run():
                         # No open video to tap (very little room): the keyboard's H does the same.
                         page.keyboard.press('h')
                     page.get_by_test_id('viewer-show').wait_for()
-                if setup == 'strip-person':
+                if setup in ('strip-person', 'strip-text', 'strip-text-long'):
                     # From Drops (nothing playing, the strip is shown at every size): someone's YuhYarns play.
                     page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').scroll_into_view_if_needed()
                     page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').click()
                     page.get_by_test_id('watch-vid_Y1').wait_for()
+                    if setup != 'strip-person':
+                        page.get_by_test_id('text-yarn-card-words').wait_for()
                     page.wait_for_timeout(600)
                 if setup and setup.startswith('create-'):
                     if setup in ('create-offline', 'create-live-offline'):
@@ -1496,13 +1512,25 @@ def run():
                     page.get_by_test_id('tab-create').click()
                     page.get_by_test_id('create').wait_for()
                     page.wait_for_timeout(600)
-                    mode_key = {'create-lesson-locked': '5'}.get(setup, '4' if setup.startswith('create-live') else '3' if setup.startswith('create-yuhshi') else '1')
+                    mode_key = {'create-lesson-locked': '5'}.get(setup, '4' if setup.startswith('create-live') else '3' if setup.startswith('create-yuhshi') else '2' if setup.startswith('create-text') else '1')
                     if mode_key != '3':
                         page.keyboard.press(mode_key)
                     page.wait_for_timeout(400 if setup == 'create-glint-labels' else 300)
                     if setup in ('create-glint', 'create-recording', 'create-clips', 'create-ready', 'create-ready-hashtag-notice', 'create-countdown', 'create-idea', 'create-low-space', 'create-offline'):
                         # The rail's words fade after 2.5 s; these states show the camera as people mostly see it.
                         page.wait_for_timeout(2600)
+                    if setup.startswith('create-text'):
+                        # Text from the rail when the camera is on, or the pill shown without a camera.
+                        page.wait_for_timeout(300)
+                        page.get_by_test_id('create-text' if page.get_by_test_id('create-text').count() else 'create-text-nocamera').click()
+                        page.get_by_test_id('text-yarn-words').wait_for()
+                        page.get_by_test_id('text-yarn-words').fill('Harmattan morning in Kano: the street smells of fresh kosai.' if setup != 'create-text-long' else ('Long words like internationalisation still fit on the card. ' * 9)[:500].strip())
+                        page.get_by_test_id('text-yarn-colour-human' if setup != 'create-text-long' else 'text-yarn-colour-universe').click()
+                        page.wait_for_timeout(300)
+                        if setup == 'create-text-post':
+                            page.get_by_test_id('create-text-next').click()
+                            page.get_by_test_id('post-text-card-words').wait_for()
+                            page.wait_for_timeout(400)
                     if setup == 'create-yuhshi-add-topic':
                         page.get_by_test_id('create-yuhshi-topic-add').scroll_into_view_if_needed()
                         page.get_by_test_id('create-yuhshi-topic-add').click()
