@@ -27,6 +27,8 @@ import { NotFound } from './NotFound';
 import { Page } from '../components/Chrome';
 import { Waiting } from '@yuhshi/ui';
 import { onConfirmSetUp } from '../components/Confirm';
+import { FeedbackScreen, FeedbackSheet, type FeedbackStart } from '../components/Feedback';
+import { feedback as FB, serviceFor } from '@yuhshi/registers/feedback';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
@@ -95,6 +97,8 @@ export interface Navigate {
   switchTo(tab: Tab): void;
   /** Opens Search (the search circle at the top right of the main screens and the viewer). */
   search(): void;
+  /** Opens YuhFeedback (B26) about the screen in view: Suggest or tell us, or Rate this. */
+  feedback(start?: FeedbackStart): void;
 }
 
 const TITLE_KEYS: Record<string, WordKey> = {
@@ -141,6 +145,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.storage': 'settings.storage',
   notifications: 'notifications.title',
   'settings.notifications': 'notifications.settingsTitle',
+  'settings.feedback': 'yuhFeedback.title',
   'settings.safety': 'safety.title',
   'settings.safety.report': 'safety.report',
   'settings.safety.blocked': 'safety.blocked',
@@ -244,6 +249,12 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Notifications nav={nav} />;
     case 'settings.notifications':
       return <NotificationSettings />;
+    case 'settings.feedback':
+      return (
+        <Page testID="screen-settings.feedback">
+          <FeedbackScreen onOpen={(start) => nav.feedback(start)} />
+        </Page>
+      );
     case 'settings.language':
       return (
         <Page testID="screen-settings.language">
@@ -313,6 +324,8 @@ export function Shell() {
     return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) ?? initialNav('discover') : null) ?? navForPath(path) ?? initialNav('discover');
   });
   const [jumping, setJumping] = useState(false);
+  // YuhFeedback (B26): one sheet for every screen, about the service in view; Alt+Shift+F on computers.
+  const [feedbackOpen, setFeedbackOpen] = useState<FeedbackStart | null>(null);
   const dots = useTabDots();
   // Which tabs' top screens show a large greeting in place of the bar's title (decision 11, 2026-12-08).
   const [titleHidden, setTitleHidden] = useState<Partial<Record<Tab, boolean>>>({});
@@ -383,7 +396,20 @@ export function Shell() {
     },
     switchTo: (t) => chooseTab(t),
     search: () => setJumping(true),
+    feedback: (start = 'suggest') => setFeedbackOpen(start),
   };
+  useEffect(() => {
+    if (RNPlatform.OS !== 'web' || typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
+        e.preventDefault();
+        setFeedbackOpen('suggest');
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  const feedbackService = serviceFor(here);
 
   // ＋ Create opened from elsewhere on a chosen mode.
   useEffect(() => {
@@ -480,6 +506,22 @@ export function Shell() {
           {notFound ? <NotFound onHome={() => chooseTab('discover')} onBack={() => { setNotFound(false); }} /> : null}
           {TABS.filter((t) => visited.current.has(t)).map(frame)}
         </View>
+        <FeedbackSheet
+          open={feedbackOpen !== null}
+          start={feedbackOpen ?? 'suggest'}
+          onClose={() => setFeedbackOpen(null)}
+          service={feedbackService}
+          serviceName={FB.services.find((x) => x.id === feedbackService)?.name ?? 'YuhShi'}
+          screen={here}
+          onHelp={() => {
+            setFeedbackOpen(null);
+            nav.open('settings.safety.help');
+          }}
+          onReport={() => {
+            setFeedbackOpen(null);
+            nav.open('settings.safety.report');
+          }}
+        />
         {/* A YuhGo coming in: asked about while the app is open, answered or declined in one sheet. */}
         <IncomingCalls />
         {jumping ? (

@@ -7,7 +7,8 @@
   "blog": "home",
   "contact": "home",
   "cookies": "home",
-  "privacy-choices": "home"
+  "privacy-choices": "home",
+  "feedback": "home"
  },
  "labels": {
   "home": {
@@ -27,6 +28,9 @@
   },
   "privacy-choices": {
    "en": "Privacy Choices"
+  },
+  "feedback": {
+   "en": "YuhFeedback"
   }
  }
 }

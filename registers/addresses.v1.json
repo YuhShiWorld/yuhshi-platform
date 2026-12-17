@@ -362,6 +362,12 @@
    "indexable": true
   },
   {
+   "id": "feedback",
+   "path": "/feedback",
+   "status": "live",
+   "indexable": true
+  },
+  {
    "id": "blog",
    "path": "/blog",
    "status": "live",

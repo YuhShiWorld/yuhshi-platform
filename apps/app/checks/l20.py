@@ -506,6 +506,11 @@ class FakeApi:
                 {'id': 'ntf_4', 'kind': 'stamp', 'subject': 'xch_4:ZA', 'at': '2026-12-01T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'exchangeId': 'xch_4', 'country': 'ZA'}, 'person': None},
                 {'id': 'ntf_5', 'kind': 'mention', 'subject': 'cmt_9', 'at': '2026-11-30T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_9'}, 'person': who('3', 'Kofi Boateng', 'kofi.b')},
             ]})
+        if path == '/v1/me/feedback':
+            return body(200, {'ok': True, 'neverAsk': False, 'ratings': [{'service': 'discover', 'stars': 4, 'better': None, 'at': '2026-12-10T08:00:00.000Z'}], 'items': [
+                {'id': 'fbk_1', 'service': 'discover', 'kind': 'idea', 'words': 'Let me pin a favourite YuhGlint to the top of my profile so people see it first.', 'status': 'planned', 'reason': None, 'anonymous': False, 'sentAt': '2026-12-10T08:00:00.000Z', 'updatedAt': '2026-12-12T08:00:00.000Z'},
+                {'id': 'fbk_2', 'service': 'yuhkin', 'kind': 'missing', 'words': 'A YuhKin group for people learning Twi.', 'status': 'not-planned', 'reason': 'Language groups live in YuhLingo instead.', 'anonymous': False, 'sentAt': '2026-12-11T08:00:00.000Z', 'updatedAt': '2026-12-13T08:00:00.000Z'},
+            ]})
         if path == '/v1/me/notification-settings':
             return body(200, {'ok': True, 'settings': {'reply': True, 'mention': True, 'turn': True, 'stamp': False, 'comments-waiting': True}})
         if path == '/v1/drops/available':
@@ -1004,6 +1009,10 @@ STATES = [
     ('notifications-empty', '/notifications', True, 'home-new'),
     ('notifications-thread', '/notifications', True, 'note-thread'),
     ('notification-settings', '/settings/notifications', True, None),
+    # YuhFeedback (B26, LOCKED): the sheet's two parts, and your own list with its statuses.
+    ('feedback-mine', '/settings/feedback', True, None),
+    ('feedback-sheet', '/settings/feedback', True, 'feedback-sheet'),
+    ('feedback-rate', '/settings/feedback', True, 'feedback-rate'),
     ('yuhshi-video', '/yuhshi', True, 'video-added'),
     ('yuhshi-attach', '/yuhshi', True, 'turn-attach'),
     ('yuhshi-cards', '/yuhshi', True, 'turn-cards'),
@@ -1997,6 +2006,12 @@ def run():
                     page.get_by_test_id(setup).click()
                     page.get_by_test_id(setup + '-sheet').wait_for()
                     page.wait_for_timeout(600)
+                if setup in ('feedback-sheet', 'feedback-rate'):
+                    page.get_by_test_id('feedback-open-suggest' if setup == 'feedback-sheet' else 'feedback-open-rate').click()
+                    page.get_by_test_id('feedback-sheet').wait_for()
+                    if setup == 'feedback-rate':
+                        page.get_by_test_id('feedback-star-4').click()
+                    page.wait_for_timeout(500)
                 if setup == 'swipe-everywhere' and width < 1024:
                     # A swipe moves the feed wherever it starts on the video (owner, 2026-12-17: "swipe to move to next
                     # YuhBit instead pausing"): the empty middle, the name and title, the rail's buttons, low and high.

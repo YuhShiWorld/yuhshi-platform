@@ -1452,6 +1452,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                 testID="video-not-creator"
               />
             ) : null}
+            <Row icon="mutual-yes" title={w.t('yuhFeedback.title')} detail={w.t('yuhFeedback.settingsDetail')} onPress={() => { setSheet(null); nav.feedback(); }} testID="video-feedback" />
             <Row icon="report" danger title={w.t('video.report')} onPress={() => setSheet('report')} testID="video-report" />
           </RowGroup>
         </BottomSheet>

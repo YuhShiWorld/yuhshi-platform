@@ -8,6 +8,7 @@ import { applyCoverOp, applyPictureOp } from './pictures';
 import { applyExchangeOp, EXCHANGE_OPS } from './exchanges';
 import { applyVideoOp, VIDEO_OPS } from './posts';
 import { applyListOp, LIST_OPS } from './lists';
+import { applyFeedbackOp, FEEDBACK_OPS } from './feedback';
 
 interface IncomingOp {
   opId?: unknown;
@@ -141,6 +142,12 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
     if (LIST_OPS.has(type)) {
       // Lists of saved videos: names and which videos stay in the lists, never in the permanent log.
       const r = await applyListOp(ctx, tx as never, userId, { type, subject, payload, opId });
+      if ('refused' in r) return r.refused;
+      payload = r.payload;
+    }
+    if (FEEDBACK_OPS.has(type)) {
+      // YuhFeedback (B26): the words and stars stay with the feedback, seen only by staff, never in the permanent log.
+      const r = await applyFeedbackOp(ctx, tx as never, userId, { type, subject, payload, opId });
       if ('refused' in r) return r.refused;
       payload = r.payload;
     }
