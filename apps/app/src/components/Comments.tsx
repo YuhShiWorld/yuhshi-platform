@@ -449,7 +449,7 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null }: { c:
       ) : null}
       {c.editing?.id === item.id ? (
         <View style={{ gap: space.sm }}>
-          <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(x) => c.setEditing({ id: item.id, words: x })} multiline numberOfLines={2} testID={`comment-edit-${item.id}`} />
+          <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(x) => c.setEditing({ id: item.id, words: x })} multiline numberOfLines={2} testID={`comment-edit-words-${item.id}`} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             <Button size="sm" label={w.t('edits.save')} disabled={!c.editing.words.trim()} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
             <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />
@@ -554,7 +554,7 @@ export function quickRow(recent: readonly string[], country: string | null, size
 }
 
 /** The docked bar: your picture, "Comment as @username", the quick row while typing, the tools and Send. */
-export function CommentBar({ c, country = null }: { c: CommentsState; country?: string | null }) {
+export function CommentBar({ c, country = null, onPanel, onTyping }: { c: CommentsState; country?: string | null; onPanel?: (open: boolean) => void; onTyping?: (typing: boolean) => void }) {
   const { w, snap, prefs } = useApp();
   const { colors } = useTheme();
   const me = snap.me?.username ? handleText(snap.me.username) : (snap.me?.displayName ?? null);
@@ -562,6 +562,14 @@ export function CommentBar({ c, country = null }: { c: CommentsState; country?: 
   // The camera, Add (photo, video, voice note, sound) and emoji sit in the bar. Their panels open under the tools and
   // Send, in the keyboard's place; on touch screens the tool whose panel is open turns into a keyboard.
   const [panel, setPanel] = useState<'add' | 'picker' | null>(null);
+  useEffect(() => {
+    onPanel?.(panel !== null);
+  }, [panel, onPanel]);
+  // Read inside the sheet, where the keyboard's room is known (the sheet's KeyboardRoom).
+  const typingHere = useKeyboardOpen();
+  useEffect(() => {
+    onTyping?.(typingHere);
+  }, [typingHere, onTyping]);
   const touch = !useInputKind().buttons;
   const photoStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
@@ -591,7 +599,7 @@ export function CommentBar({ c, country = null }: { c: CommentsState; country?: 
     for (const x of c.list ?? []) if (x.person?.username && !x.mine) seen.set(x.person.username, x.person);
     return [...seen.values()];
   }, [c.list]);
-  const suggestions = typedAt === null ? [] : findMatches(people, typedAt, { name: (p) => p.username ?? '', also: (p) => [p.displayName] }).filter((p) => p.username!.toLowerCase() !== typedAt.toLowerCase()).slice(0, 4);
+  const suggestions = typedAt === null ? [] : findMatches(people, typedAt, { name: (p) => p.username ?? '', also: (p) => [p.displayName] }).filter((p) => p.username!.toLowerCase() !== typedAt.toLowerCase()).slice(0, 3);
   const insert = (p: Person) => c.setWords((x) => x.replace(/@([a-z0-9._]*)$/i, `@${p.username} `));
   const quick = quickRow(prefs.emojiRecent ?? [], country);
   const above = (
@@ -646,7 +654,8 @@ export function CommentBar({ c, country = null }: { c: CommentsState; country?: 
       active={!!c.attachment}
       avatar={<Avatar name={snap.me?.displayName ?? snap.me?.username ?? ''} size={C.me as never} hue={threadHue(snap.me?.userId)} />}
       above={above}
-      quick={
+      // While @ suggestions show, they take the quick row's place, so Send stays above the keyboard.
+      quick={suggestions.length || c.kindAsk ? undefined : (
         <>
           {quick.map((e) => (
             <Pressable key={e} accessibilityRole="button" accessibilityLabel={w.t('comments.addEmoji', { emoji: e })} onPress={() => c.setWords((x) => x + e)} style={({ pressed }) => ({ width: C.quick, height: C.quick, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 1.2 : 1 }] })} testID={`comment-quick-${e}`}>
@@ -657,7 +666,7 @@ export function CommentBar({ c, country = null }: { c: CommentsState; country?: 
             <StickerArt id={QUICK_STICKER} size={C.quickGlyph} color={colors.brand.text} still />
           </Pressable>
         </>
-      }
+      )}
       tools={
         <>
           <IconButton icon="camera" accessibilityLabel={w.t('comments.camera')} disabled={offline} onPress={() => begin(cameraStart)} testID={`comment-camera-${id}`} />
@@ -817,12 +826,13 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
   const c = useComments(videoId, owner);
   const [ordering, setOrdering] = useState(false);
   const n = mine && c.list ? shownCount(c.list) : 0;
-  const typing = useKeyboardOpen();
+  const [typing, setTyping] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   // Rule 24: the docked comment bar takes the bottom bar's place, keyboard up or down.
   useWritingBar();
   useEffect(() => {
-    onWriting?.(typing ? 'typing' : 'reading');
-  }, [typing, onWriting]);
+    onWriting?.(panelOpen ? 'panel' : typing ? 'typing' : 'reading');
+  }, [typing, panelOpen, onWriting]);
   return (
     <AppSheet
       open
@@ -838,12 +848,12 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
       onClose={onClose}
       {...(overlay ? { layer: 'overlay' as const, side: overlay.side, sideWidth: overlay.sideWidth } : {})}
       {...(topLine !== undefined && !overlay?.side ? { topLine } : {})}
-      footer={<CommentBar c={c} country={country} />}
+      footer={<CommentBar c={c} country={country} onPanel={setPanelOpen} onTyping={setTyping} />}
       testID={testID}
     >
       {ordering ? <OrderMenu c={c} onDone={() => setOrdering(false)} /> : null}
       {/* While you write, the list steps back (YouTube's dim), so the bar and keyboard lead. */}
-      <View style={{ opacity: typing ? parts.thread.dimWhileTyping : 1 }}>
+      <View style={{ opacity: typing || panelOpen ? parts.thread.dimWhileTyping : 1 }}>
         <CommentList c={c} at={at} />
       </View>
     </AppSheet>

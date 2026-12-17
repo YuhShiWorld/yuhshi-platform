@@ -3,7 +3,7 @@
  * person; anyone who no longer exists or has blocked you stays plain words. An old handle from a recent rename opens
  * the right person. Words are isolated so a mention in another direction never jumps across them.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { commentTimes, mentionsIn } from '@yuhshi/registers/video';
 import { space } from '@yuhshi/tokens';
@@ -90,7 +90,8 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
             // Times in the words ("0:42") jump the video there (owner, 2026-12-17, improvement 4).
             withTimes(p.text, times.seconds).map((q, k) =>
               q.at === null ? (
-                <Text key={`${i}-${k}`} variant={variant}>{q.text}</Text>
+                // Plain words stay plain text inside the one isolated paragraph, so their direction follows the words.
+                <Fragment key={`${i}-${k}`}>{q.text}</Fragment>
               ) : (
                 <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" accessibilityLabel={times.spoken(q.text)} onPress={() => times.onSeek(q.at!)} style={{ fontWeight: '600' }} testID={`time-link-${q.at}`}>
                   {q.text}
@@ -98,7 +99,7 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
               ),
             )
           ) : (
-            <Text key={i} variant={variant}>{p.text}</Text>
+            <Fragment key={i}>{p.text}</Fragment>
           ),
         )}
         {'⁩'}

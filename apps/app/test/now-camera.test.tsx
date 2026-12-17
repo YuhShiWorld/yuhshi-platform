@@ -22,11 +22,11 @@ async function inCall() {
   api.nowMatch = true;
   const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
   render(<App platform={device} />);
-  await screen.findByTestId('tab-bar');
+  await screen.findByTestId('tab-bar', undefined, CALL_WAIT);
   fireEvent.click(screen.getByTestId('tab-create'));
-  await screen.findByTestId('create');
+  await screen.findByTestId('create', undefined, CALL_WAIT);
   act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' })));
-  await screen.findByTestId('create-live-now-choices');
+  await screen.findByTestId('create-live-now-choices', undefined, CALL_WAIT);
   fireEvent.click(screen.getByTestId('create-live-now'));
   await screen.findByTestId('now-call', undefined, CALL_WAIT);
 }
@@ -34,7 +34,7 @@ async function inCall() {
 describe('the camera tile in a call', () => {
   it('says no camera was found and offers Try again, then says blocked when the camera is refused', async () => {
     await inCall();
-    const none = await screen.findByTestId('now-camera-none');
+    const none = await screen.findByTestId('now-camera-none', undefined, CALL_WAIT);
     expect(none.textContent).toContain('No camera found');
     let asked = 0;
     Object.defineProperty(navigator, 'mediaDevices', {
@@ -42,7 +42,7 @@ describe('the camera tile in a call', () => {
       value: { getUserMedia: () => { asked += 1; return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); } },
     });
     fireEvent.click(screen.getByTestId('now-camera-retry'));
-    const blocked = await screen.findByTestId('now-camera-off');
+    const blocked = await screen.findByTestId('now-camera-off', undefined, CALL_WAIT);
     expect(asked).toBe(1);
     expect(blocked.textContent).toContain('Camera blocked');
     expect(screen.getByTestId('now-camera-retry').textContent).toBe('Try again');

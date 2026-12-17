@@ -334,9 +334,13 @@ function ComposerPanel({ children, onClose, closeLabel, testID }: { children: Re
       onPanResponderTerminate: () => back(),
     });
   }, [drag]);
+  // On computers the panel is a pop-up above the bar (owner, 2026-12-17, Facebook's), closed by its button or Esc.
+  const pop = !touch
+    ? { position: 'absolute' as const, bottom: '100%' as const, end: 0, width: '100%' as const, maxWidth: parts.picker.deskWidth, height: parts.picker.deskHeight, marginBottom: space.sm, padding: space.sm, borderRadius: parts.card.radius, borderWidth: 1, borderColor: colors.border.subtle, backgroundColor: colors.background.card, zIndex: 10, ...({ boxShadow: parts.picker.popShadow } as object) }
+    : null;
   return (
     <Animated.View
-      style={{ height, maxHeight: height === undefined ? screen * C.panelMaxShare : undefined, transform: [{ translateY: drag }], overflow: 'hidden' }}
+      style={[{ height, maxHeight: height === undefined ? screen * C.panelMaxShare : undefined, transform: [{ translateY: drag }], overflow: 'hidden' }, pop]}
       {...pan.panHandlers}
       {...({ dataSet: { part: 'composer-panel' } } as object)}
       testID={testID}

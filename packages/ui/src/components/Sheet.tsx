@@ -248,7 +248,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
           onAccessibilityEscape={close}
           onLayout={onLayout}
           style={[{ backgroundColor: colors.background.card, paddingBottom: insets.bottom + space.sm, overflow: 'hidden' }, panel]}
-          {...({ dataSet: { part: side ? 'side-panel' : 'sheet' } } as object)}
+          {...({ dataSet: { part: side ? 'side-panel' : 'sheet', ...(topLine !== undefined && !side ? { topLine: String(Math.round(topLine)) } : {}) } } as object)}
         >
           <View style={swipes ? webDragBar : undefined} {...(swipes ? pan.bar.panHandlers : {})}>
             {swipes ? (

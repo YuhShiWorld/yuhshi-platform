@@ -73,9 +73,9 @@ describe('the picker', () => {
   it('opens on the first sticker group with Search, Recent, Emoji, GIFs and a tab per group, and sends a sticker on a tap', async () => {
     const { stickers, device } = await show();
     for (const t of ['search', 'recent', 'emoji', 'gifs', ...STICKER_GROUP_IDS]) expect(screen.getByTestId(`pk-tab-${t}`)).toBeTruthy();
-    fireEvent.click(screen.getByTestId('pk-hello'));
-    expect(stickers).toEqual(['hello']);
-    await waitFor(() => expect(device.prefsMap.get('yuh_prefs') ?? '').toContain('"stickerRecent":["hello"]'));
+    fireEvent.click(screen.getByTestId('pk-passport-stamp'));
+    expect(stickers).toEqual(['passport-stamp']);
+    await waitFor(() => expect(device.prefsMap.get('yuh_prefs') ?? '').toContain('"stickerRecent":["passport-stamp"]'));
     expect(screen.queryByTestId('pk-add-yours')).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe('the picker', () => {
     const { gifs, api } = await show({ gifs: true });
     api.gifs = [{ key: 'test:0', title: 'Happy dance', preview: { url: 'https://gifs.test.yuhshi.com/0-sm.webp', width: 200, height: 150 }, full: { url: 'https://gifs.test.yuhshi.com/0.webp', width: 480, height: 360 } }];
     fireEvent.click(screen.getByTestId('pk-tab-gifs'));
-    expect(await screen.findByTestId('pk-gif-own-smile')).toBeTruthy();
+    expect(await screen.findByTestId('pk-gif-own-passport-stamp')).toBeTruthy();
     fireEvent.click(await screen.findByTestId('pk-gif-test:0'));
     expect(gifs.map((g) => g.key)).toEqual(['test:0']);
     expect(screen.getByTestId('pk-gif-credit').textContent).toBe('Powered by TEST');

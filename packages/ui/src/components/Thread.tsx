@@ -186,7 +186,7 @@ export function ReadMore({ render, moreLabel, lessLabel, testID }: { render: (li
       <View aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ position: 'absolute', opacity: 0, start: 0, end: 0 }} onLayout={(e) => setFull(e.nativeEvent.layout.height)}>
         {render(undefined)}
       </View>
-      <View onLayout={(e) => setClamped(e.nativeEvent.layout.height)}>{render(open ? undefined : T.clampLines)}</View>
+      <View onLayout={(e) => setClamped(e.nativeEvent.layout.height)} {...({ dataSet: { part: open ? 'read-more-open' : 'read-more' } } as object)}>{render(open ? undefined : T.clampLines)}</View>
       {longer || open ? (
         <Pressable accessibilityRole="button" onPress={() => setOpen((o) => !o)} hitSlop={space.xs} style={{ alignSelf: 'flex-start' }} testID={testID}>
           <Text variant="body.secondary" style={{ color: colors.text.secondary, fontWeight: '600' }}>{open ? lessLabel : moreLabel}</Text>

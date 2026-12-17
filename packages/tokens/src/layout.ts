@@ -346,7 +346,7 @@ export const parts = {
    * under the art, and a pop-up `deskWidth` × `deskHeight` above the bar on computers. Holding a sticker shows it
    * `peek` large after `peekMs`.
    */
-  picker: { columns: 4, gap: 10, tileRadius: 20, artShare: 0.58, tab: 48, tabHeight: 40, tabRadius: 14, chip: 40, chipPaddingInline: 18, deskWidth: 388, deskHeight: 420, tallShare: 0.78, peekMs: 380, peek: 260, peekRadius: 40, recentMax: 24, emojiShare: 0.55, nameSize: 10, nameLine: 13, tabArt: 30, tabArtRadius: 9, tabIcon: 22, chipIcon: 18 },
+  picker: { columns: 4, gap: 10, tileRadius: 20, artShare: 0.58, tab: 48, tabHeight: 40, tabRadius: 14, chip: 40, chipPaddingInline: 18, deskWidth: 388, deskHeight: 420, tallShare: 0.78, peekMs: 380, peek: 260, popShadow: '0 12px 40px rgba(11, 12, 26, 0.35)', peekRadius: 40, recentMax: 24, emojiShare: 0.55, nameSize: 10, nameLine: 13, tabArt: 30, tabArtRadius: 9, tabIcon: 22, chipIcon: 18 },
   /**
    * YuhShi's own animated stickers (owner, 2026-12-17: "no GIF partner"): each sticker moves in a short loop by its
    * group (a wave, a beat, a bounce …), half a `cycleMs` out and back, then rests `restMs`. With reduced motion it plays

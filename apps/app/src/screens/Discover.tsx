@@ -11,7 +11,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll, move } from '@yuhshi/ui';
+import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll, keyboardHeight, move } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -868,10 +868,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const [talkState, setTalkState] = useState<'reading' | 'typing' | 'panel'>('reading');
   const pushShare = talkState === 'panel' ? parts.commentsStage.panel : talkState === 'typing' ? parts.commentsStage.typing : parts.commentsStage.share;
   const screenH = useWindowDimensions().height;
-  const pushTo = pushUp ? Math.round(screenH * pushShare) : size.height;
   const [stageH] = useState(() => new Animated.Value(0));
   const watchRef = useRef<ComponentRef<typeof View>>(null);
   const [watchTop, setWatchTop] = useState(0);
+  // The share is of the room under the app's own top bar, so a small video still shows under it.
+  // While typing, the room is what the keyboard leaves, so the video, the list and the bar all fit above it.
+  const roomH = talkState === 'typing' ? Math.max(watchTop + 1, screenH - keyboardHeight()) : screenH;
+  const pushTo = pushUp ? Math.round(watchTop + (roomH - watchTop) * pushShare) : size.height;
   useEffect(() => {
     if (!size.height) return;
     if (pushUp) (watchRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.round(y)));

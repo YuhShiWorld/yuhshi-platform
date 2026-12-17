@@ -101,7 +101,8 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, testID }: Picker
   const [local, setLocal] = useState<Readonly<Record<string, string>> | null>(null);
   const [measured, setWidth] = useState(0);
   // Until the grid is measured, the sheet's width (the screen less its edges) sizes the tiles, so nothing waits.
-  const width = measured || Math.max(0, Math.min(useWindowDimensions().width, parts.sheet.maxWidth) - space.lg * 2);
+  const screenW = useWindowDimensions().width;
+  const width = measured || Math.max(0, Math.min(screenW, parts.sheet.maxWidth) - space.lg * 2);
   const [peek, setPeek] = useState<string | null>(null);
   const tone = (prefs.emojiTone ?? 0) as Tone;
   const [family, setFamily] = useState<string>(GIF_FAMILIES[0][1]);
