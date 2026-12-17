@@ -9,7 +9,7 @@ import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEd
 import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
-import { bitsFor, captionWords, cleanCaptions, lengthProblem, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -46,6 +46,7 @@ type Copy = { key: string; bytes: number; width: number; height: number; type: V
 type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
 export type Post = {
   id: string;
+  pinned_comment_id?: string | null;
   code?: string | null;
   except_ids?: string[];
   topic?: string | null;
@@ -122,7 +123,7 @@ function captionsFrom(input: unknown, seconds: number): { captions: Captions | n
   if (offPlatform(captionWords(r.captions))) return { problem: 'Captions can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.' };
   return { captions: r.captions };
 }
-const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
+export const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 
 /** Tells the person replied to and the people mentioned (each once, the person replied to as a reply). */
 async function tellAboutComment(db: Db, c: { id: string; videoId: string; userId: string; words: string; replyTo: string | null; now: Date }) {
@@ -1136,18 +1137,39 @@ export function postsModule(ctx: AppContext) {
     // Comments: shown ones for anyone who may watch; waiting ones for the creator and the person who wrote them.
     // Newest first (owner, 2026-12-11: "Comments show the most recent at the top"); the app reads replies in the order
     // they were written under their top comment.
-    app.get<{ Params: { id: string } }>('/v1/videos/:id/comments', async (req, reply) => {
+    // The order button (owner, 2026-12-17): newest (default), the creator's first, or replies to you; the pinned one leads.
+    app.get<{ Params: { id: string }; Querystring: { order?: string; lang?: string } }>('/v1/videos/:id/comments', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
       const owner = v.owner_id === userId;
-      const rows = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null; attachment_kind: string | null; attachment_id: string | null }>(
+      const order = isCommentOrder(req.query.order) ? req.query.order : 'newest';
+      const readerLang = typeof req.query.lang === 'string' && /^[a-z]{2,3}$/.test(req.query.lang) ? req.query.lang : null;
+      const fetched = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null; attachment_kind: string | null; attachment_id: string | null; lang: string | null }>(
         `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status IN ('shown', 'removed') OR $3 OR c.user_id = $2)
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $2))
          ORDER BY c.at DESC LIMIT 500`,
         [v.id, userId, owner],
       );
+      // The pinned comment counts only while it is shown and its writer and the creator are not blocked either way.
+      const pinnedRow = v.pinned_comment_id ? fetched.find((c) => c.id === v.pinned_comment_id && c.status === 'shown' && !c.parent_id) : undefined;
+      const pinnedId = pinnedRow && !(await blockedEitherWay(ctx.db, v.owner_id, pinnedRow.user_id)) ? pinnedRow.id : null;
+      // The language of each comment (B23), found once and kept, so "See in English" shows only where it helps.
+      const T = ctx.providers.translate;
+      if (T && readerLang) {
+        for (const c of fetched.filter((r) => r.lang === null && r.words && r.status === 'shown').slice(0, 50)) {
+          c.lang = (await T.detect(c.words).catch(() => null)) ?? 'und';
+          await ctx.db.query('UPDATE video_comments SET lang = $2 WHERE id = $1', [c.id, c.lang]);
+        }
+      }
+      const myHandle = order === 'toYou' ? ((await ctx.db.query<{ username: string | null }>("SELECT name AS username FROM usernames WHERE owner_id = $1 AND status = 'current'", [userId]))[0]?.username ?? null) : null;
+      const threads = orderThreads(
+        fetched.map((c) => ({ ...c, at: iso(c.at)!, parentId: c.parent_id, authorId: c.user_id, replyToId: c.reply_to, mentionsMe: myHandle ? mentionsIn(c.words).includes(myHandle.toLowerCase()) : false })),
+        { order, me: userId, creatorId: v.owner_id, pinnedId },
+      );
+      const placed = new Set(threads.flatMap((t) => [t.top.id, ...t.replies.map((r) => r.id)]));
+      const rows = [...threads.flatMap((t) => [t.top, ...t.replies]), ...fetched.filter((c) => !placed.has(c.id)).map((c) => ({ ...c, at: iso(c.at)! }))];
       const now = ctx.now();
       // Seen by someone other than its writer: from now on, an edit shows Edited (owner, 2026-12-09, improvement 2).
       const unseen = rows.filter((c) => c.user_id !== userId && !c.first_seen_at).map((c) => c.id);
@@ -1171,6 +1193,12 @@ export function postsModule(ctx: AppContext) {
         ok: true,
         setting: v.comments,
         held: v.hold_comments,
+        order,
+        pinnedId,
+        creatorId: v.owner_id,
+        canPin: owner,
+        // "See in English" (B23): offered only with a translation engine, for comments in another language.
+        translates: Boolean(ctx.providers.translate) && readerLang !== null,
         links,
         comments: rows.map((c) => {
           const mine = c.user_id === userId;
@@ -1184,6 +1212,8 @@ export function postsModule(ctx: AppContext) {
             at: iso(c.at),
             person: who.get(c.user_id) ?? null,
             mine,
+            creator: c.user_id === v.owner_id,
+            ...(readerLang && ctx.providers.translate && c.lang && c.lang !== 'und' && c.lang !== readerLang ? { lang: c.lang } : {}),
             parentId: c.parent_id,
             // "Replying to @name": the person answered, unless they have since become blocked either way (then plain).
             replyTo: c.reply_to ? (who.get(c.reply_to) ?? null) : null,
@@ -1195,6 +1225,52 @@ export function postsModule(ctx: AppContext) {
         }),
       });
     });
+    // Pin one YuhComment to the top (owner, 2026-12-17; registers/video.v1.json comments.pin): the creator only, one shown
+    // top comment, never across a block; null unpins. Every pin and unpin is kept for safety review.
+    app.post<{ Params: { id: string }; Body: { commentId?: unknown } }>('/v1/videos/:id/pin', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.owner_id !== userId || v.status === 'deleted') return fail(reply, 'notFound', 'This video isn’t available.');
+      const id = req.body?.commentId;
+      if (id === null) {
+        if (v.pinned_comment_id) await unpin(ctx, v.id, v.pinned_comment_id, userId);
+        return reply.send({ ok: true, pinnedId: null });
+      }
+      const c = typeof id === 'string' && isId(id, 'comment') ? (await ctx.db.query<{ id: string; user_id: string; status: string; parent_id: string | null }>('SELECT id, user_id, status, parent_id FROM video_comments WHERE id = $1 AND video_id = $2', [id, v.id]))[0] : undefined;
+      if (!c || c.status !== 'shown' || (c.user_id !== userId && (await blockedEitherWay(ctx.db, userId, c.user_id)))) return fail(reply, 'notFound', 'This YuhComment isn’t available.');
+      if (c.parent_id) return fail(reply, 'invalid', 'Pin a YuhComment, not a YuhReply.', { field: 'commentId' });
+      await ctx.db.transaction(async (tx) => {
+        await tx.query('UPDATE video_posts SET pinned_comment_id = $2 WHERE id = $1', [v.id, c.id]);
+        await tx.query("INSERT INTO comment_pins (video_id, comment_id, by_id, action, at) VALUES ($1, $2, $3, 'pin', $4)", [v.id, c.id, userId, ctx.now().toISOString()]);
+      });
+      return reply.send({ ok: true, pinnedId: c.id });
+    });
+
+    // "See in English" (B23 typed-text translation, owner 2026-12-17): a comment in the reader's language, kept per
+    // language until its words change. Only for people who may see the comment; nothing without an engine.
+    app.post<{ Params: { id: string; commentId: string }; Body: { to?: unknown } }>('/v1/videos/:id/comments/:commentId/translate', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const T = ctx.providers.translate;
+      if (!T) return fail(reply, 'unavailable', 'Translation isn’t available yet.');
+      const to = typeof req.body?.to === 'string' && /^[a-z]{2,3}$/.test(req.body.to) ? req.body.to : null;
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      const v = await postFor(ctx.db, req.params.id);
+      const c = v && isId(req.params.commentId, 'comment') ? (await ctx.db.query<{ id: string; user_id: string; words: string; status: string; lang: string | null }>('SELECT id, user_id, words, status, lang FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
+      if (!v || !c || !(await maySee(ctx.db, userId, v)) || (c.status !== 'shown' && c.user_id !== userId) || (await blockedEitherWay(ctx.db, userId, c.user_id))) return fail(reply, 'notFound', 'This YuhComment isn’t available.');
+      const kept = (await ctx.db.query<{ words: string; source: string }>('SELECT words, source FROM comment_translations WHERE comment_id = $1 AND lang = $2', [c.id, to]))[0];
+      if (kept && kept.source === c.words) return reply.send({ ok: true, words: kept.words, lang: to });
+      let words: string;
+      try {
+        words = await T.translate(c.words, c.lang && c.lang !== 'und' ? c.lang : null, to);
+      } catch {
+        return fail(reply, 'unavailable', 'Translation isn’t available right now. Try again soon.');
+      }
+      await ctx.db.query('INSERT INTO comment_translations (comment_id, lang, words, source, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (comment_id, lang) DO UPDATE SET words = $3, source = $4, at = $5', [c.id, to, words, c.words, ctx.now().toISOString()]);
+      return reply.send({ ok: true, words, lang: to });
+    });
+
     // Which @handles typed in the comment box will reach someone, so the box shows them as a person while they are typed
     // (owner, 2026-12-11: "you can as well manually type the mention @username and it still highlights the person").
     // The same rule as sending: a keep-up either way, or the person being replied to; blocked people never, and a
@@ -1263,6 +1339,9 @@ export function postsModule(ctx: AppContext) {
         await ctx.db.query('DELETE FROM comment_reactions WHERE comment_id = $1', [req.params.commentId]);
         // Its photo, voice note or video goes with it (kept as long as the comment, never longer).
         await dropCommentMedia(ctx, { commentId: req.params.commentId });
+        // A pinned comment stops being pinned when it goes (registers/video.v1.json comments.pin).
+        if (v.pinned_comment_id === req.params.commentId) await unpin(ctx, v.id, req.params.commentId, userId);
+        await ctx.db.query('DELETE FROM comment_translations WHERE comment_id = $1', [req.params.commentId]);
         if ((kept[0]?.n ?? 0) > 0) await ctx.db.query("UPDATE video_comments SET status = 'removed', words = '', attachment_kind = NULL, attachment_id = NULL WHERE id = $1", [req.params.commentId]);
         else await ctx.db.query('DELETE FROM video_comments WHERE id = $1', [req.params.commentId]);
       }
@@ -1337,4 +1416,10 @@ export function postsModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
   };
+}
+
+/** Ends a pin (the comment went, or the creator unpinned it), keeping the history. */
+async function unpin(ctx: { db: Db; now: () => Date }, videoId: string, commentId: string, byId: string): Promise<void> {
+  await ctx.db.query('UPDATE video_posts SET pinned_comment_id = NULL WHERE id = $1 AND pinned_comment_id = $2', [videoId, commentId]);
+  await ctx.db.query("INSERT INTO comment_pins (video_id, comment_id, by_id, action, at) VALUES ($1, $2, $3, 'unpin', $4)", [videoId, commentId, byId, ctx.now().toISOString()]);
 }

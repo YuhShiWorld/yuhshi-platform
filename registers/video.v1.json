@@ -502,7 +502,13 @@
   "order": {
    "top": "newest-first",
    "replies": "oldest-first",
-   "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11)."
+   "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11). The order button (owner, 2026-12-17) also offers The creator's first and Replies to you (threads where someone answered you or mentioned you, newest first); there is no Top, because YuhShi never ranks people. A pinned comment always leads.",
+   "choices": [
+    "newest",
+    "creator",
+    "toYou"
+   ],
+   "default": "newest"
   },
   "publicCount": {
    "comments": false,
@@ -555,7 +561,8 @@
     "photo",
     "voice",
     "video",
-    "sticker"
+    "sticker",
+    "gif"
    ],
    "perComment": 1,
    "wordsOptional": true,
@@ -564,6 +571,18 @@
    "video": "the video rules of a YuhShi turn (exchanges.v1.json video): a clean copy, checked frame by frame before anyone else sees it",
    "documents": false,
    "stickers": [
+    "passport-stamp",
+    "keep-up",
+    "yuhhop",
+    "new-friend",
+    "world-hello",
+    "fusion-spark",
+    "yuhshi-day",
+    "language-swap",
+    "postcard",
+    "boarding-pass",
+    "culture-share",
+    "orbit",
     "hello",
     "good-morning",
     "good-afternoon",
@@ -651,7 +670,6 @@
     "diya",
     "kinara",
     "easter-egg",
-    "drum",
     "music",
     "guitar",
     "football",
@@ -664,7 +682,6 @@
     "swim",
     "plane",
     "globe",
-    "postcard",
     "passport",
     "suitcase",
     "map",
@@ -672,10 +689,8 @@
     "bus",
     "boat",
     "compass",
-    "rainbow",
     "palm-tree",
     "mountain",
-    "rain",
     "sun",
     "cloud",
     "storm",
@@ -686,8 +701,6 @@
     "butterfly",
     "cat",
     "dog",
-    "book",
-    "idea",
     "pencil",
     "laptop",
     "backpack",
@@ -697,9 +710,82 @@
     "headphones",
     "briefcase",
     "mail",
-    "rocket"
+    "rocket",
+    "lion",
+    "elephant",
+    "giraffe",
+    "turtle",
+    "rabbit",
+    "bee",
+    "owl",
+    "monkey",
+    "parrot",
+    "penguin",
+    "frog",
+    "rainbow",
+    "rain",
+    "windy",
+    "hot",
+    "cold",
+    "sun-cloud",
+    "foggy",
+    "moon-stars",
+    "tennis",
+    "volleyball",
+    "boxing",
+    "yoga",
+    "whistle",
+    "skateboard",
+    "weights",
+    "table-tennis",
+    "microphone",
+    "drum",
+    "piano",
+    "speaker",
+    "vinyl",
+    "radio",
+    "notes",
+    "trumpet",
+    "book",
+    "idea",
+    "calculator",
+    "desk-globe",
+    "exam",
+    "microscope",
+    "notebook",
+    "ruler",
+    "sky-lights",
+    "snowman",
+    "pumpkin",
+    "sunflower",
+    "autumn-leaf",
+    "blossom",
+    "beach",
+    "bunting",
+    "yes",
+    "no",
+    "maybe",
+    "wait",
+    "done",
+    "later",
+    "back-soon",
+    "shh"
    ],
    "stickerGroups": {
+    "yuhshi": [
+     "passport-stamp",
+     "keep-up",
+     "yuhhop",
+     "new-friend",
+     "world-hello",
+     "fusion-spark",
+     "yuhshi-day",
+     "language-swap",
+     "postcard",
+     "boarding-pass",
+     "culture-share",
+     "orbit"
+    ],
     "greetings": [
      "hello",
      "good-morning",
@@ -802,7 +888,6 @@
      "easter-egg"
     ],
     "play": [
-     "drum",
      "music",
      "guitar",
      "football",
@@ -817,7 +902,6 @@
     "travel": [
      "plane",
      "globe",
-     "postcard",
      "passport",
      "suitcase",
      "map",
@@ -827,10 +911,8 @@
      "compass"
     ],
     "nature": [
-     "rainbow",
      "palm-tree",
      "mountain",
-     "rain",
      "sun",
      "cloud",
      "storm",
@@ -843,8 +925,6 @@
      "dog"
     ],
     "work": [
-     "book",
-     "idea",
      "pencil",
      "laptop",
      "backpack",
@@ -855,15 +935,151 @@
      "briefcase",
      "mail",
      "rocket"
+    ],
+    "animals": [
+     "lion",
+     "elephant",
+     "giraffe",
+     "turtle",
+     "rabbit",
+     "bee",
+     "owl",
+     "monkey",
+     "parrot",
+     "penguin",
+     "frog"
+    ],
+    "weather": [
+     "rainbow",
+     "rain",
+     "windy",
+     "hot",
+     "cold",
+     "sun-cloud",
+     "foggy",
+     "moon-stars"
+    ],
+    "sport": [
+     "tennis",
+     "volleyball",
+     "boxing",
+     "yoga",
+     "whistle",
+     "skateboard",
+     "weights",
+     "table-tennis"
+    ],
+    "music": [
+     "microphone",
+     "drum",
+     "piano",
+     "speaker",
+     "vinyl",
+     "radio",
+     "notes",
+     "trumpet"
+    ],
+    "study": [
+     "book",
+     "idea",
+     "calculator",
+     "desk-globe",
+     "exam",
+     "microscope",
+     "notebook",
+     "ruler"
+    ],
+    "seasons": [
+     "sky-lights",
+     "snowman",
+     "pumpkin",
+     "sunflower",
+     "autumn-leaf",
+     "blossom",
+     "beach",
+     "bunting"
+    ],
+    "answers": [
+     "yes",
+     "no",
+     "maybe",
+     "wait",
+     "done",
+     "later",
+     "back-soon",
+     "shh"
     ]
    },
-   "stickerIcons": "sticker-{id} in @yuhshi/icons, drawn in the YuhShi icon style (yuhshi-icons); no outside sticker service",
+   "stickerIcons": "sticker-{id} in @yuhshi/icons, drawn in the YuhShi icon style (yuhshi-icons), each moving in its own short loop (YuhShi's own animated GIFs, owner 2026-12-17)",
    "emojiRule": "The emoji button opens the full emoji picker (registers/emoji.v1.json: every emoji in the eight usual groups, Recent first, search, skin tone; owner, 2026-12-11), drawn by the phone's own emoji font; each one is added at the end of the words. The phone's own emoji keyboard works too.",
    "kept": "as long as the comment; deleted with the comment or the video, never under the 90-day exchange rule",
    "unsentClearedHours": 24,
    "seenBy": "everyone who can read the comment, once YuhShi has shown it; its writer also while it is checked",
-   "rule": "A comment can carry one photo (gallery or camera), voice note or short video, or one YuhShi sticker (134, grouped by mood or moment), with or without words. Media is checked exactly like YuhShi turn media and appears for others only once shown; no documents (owner's picks, 2026-12-11).",
-   "stickerGroupsRule": "The sticker picker opens on Greetings with a tab for each group, in this order; every sticker is in exactly one group (owner, 2026-12-11: \"YuhShi stickers made many to be used for any mood or moments\")."
+   "rule": "A comment can carry one photo (gallery or camera), voice note or short video, or one YuhShi sticker (grouped by mood or moment, each moving in its own loop) or one GIF from a free partner, with or without words. Media is checked exactly like YuhShi turn media and appears for others only once shown; no documents (owner's picks, 2026-12-11).",
+   "stickerGroupsRule": "The picker opens on YuhShi moments with a tab for each family, in this order; every sticker is in exactly one family (owner, 2026-12-11: \"YuhShi stickers made many to be used for any mood or moments\"; 2026-12-17: \"all ... sticker families ... in full anything personalized for YuhShi and general goes in too\").",
+   "gifs": {
+    "tab": "GIFs: YuhShi's own animated families first, then GIFs from free partners",
+    "partners": "free and without ads only (owner, 2026-12-17: \"Add all free partners. No paid\", then \"Only free and no ads\"): KLIPY (registers/connectors.v1.json klipy), its Ads API never used. Not used: GIPHY (its API is paid and its free SDK shows sponsored GIFs) and Tenor (its API closed on 2026-06-30)",
+    "privacy": "YuhShi's server asks the partner with an opaque per-person id, never the YuhShi id; the partner never learns who searches",
+    "safety": "the partner's PG filter always on; YuhShi's Kind Words and off-platform checks run before a search leaves YuhShi; only GIFs YuhShi handed out can be sent; every GIF can be reported like the comment",
+    "credit": "Powered by {partner} under the partner's GIFs",
+    "rule": "A YuhComment can carry one GIF instead of a sticker or media."
+   }
+  },
+  "pin": {
+   "max": 1,
+   "who": "the video's creator",
+   "what": "one shown top comment (never a reply, a waiting or a removed one)",
+   "shown": "at the top with Pinned by @creator",
+   "history": "every pin and unpin is kept (comment_pins) for safety review",
+   "ends": "when the comment is removed, deleted or its writer blocks or is blocked by the creator",
+   "rule": "The creator can pin one YuhComment to the top of their video (owner, 2026-12-17). Pinning never tells anyone and is not a ranking."
+  },
+  "translate": {
+   "engine": "B23 typed-text translation (providers.translate)",
+   "offered": "See in {language} under a comment written in another language than the reader's; See the original switches back",
+   "kept": "per comment and language, until the words change",
+   "notAvailable": "without an engine the link is not shown",
+   "rule": "Comments can be read in the reader's own language on request (owner, 2026-12-17). Words go only to YuhShi's chosen translation engine and the result is kept on YuhShi's servers with the comment; @usernames, links and emoji stay as written."
+  },
+  "kindWords": {
+   "where": "on the device, before posting (comments, replies, YuhShi turns, chat)",
+   "nudge": "Want to say it another way? with Edit and Post anyway",
+   "blocks": false,
+   "lists": "the safety team's word lists per language (W4); until they arrive, the English seed list below",
+   "seed": {
+    "en": [
+     "idiot",
+     "stupid",
+     "dumb",
+     "loser",
+     "ugly",
+     "shut up",
+     "trash",
+     "pathetic",
+     "worthless",
+     "moron",
+     "hate you",
+     "nobody likes you"
+    ]
+   },
+   "rule": "Kind Words never blocks: it asks once before posting words that may land hard, and the server's own checks still apply (owner, 2026-12-17)."
+  },
+  "draft": {
+   "kept": "on the device only, per video, until sent or cleared",
+   "note": "Your draft is still here",
+   "rule": "Unsent words are kept when the keyboard or the sheet closes (owner, 2026-12-17)."
+  },
+  "recent": {
+   "kept": "on the device only",
+   "max": 24,
+   "rule": "Recent stickers and emoji are remembered on the device, never sent to YuhShi."
+  },
+  "design": {
+   "layout": "YouTube's comments (video pushed up about 30% of the screen on phones, 22% while typing, 14% with the panel open; a side panel about 420 wide on tablets and computers), the picker Facebook's (tabs, mood chips, a grid of 4, search folds the panel and brings the keyboard)",
+   "parts": "Thread, Composer and Picker in @yuhshi/ui; parts.thread, parts.composer, parts.picker",
+   "everywhere": "YuhComments, YuhReplies, YuhShi turns, Kin and Spaces chat, YuhChat, live chat in YuhPub and calls, YuhLesson questions, YuhMarket reviews",
+   "rule": "One thread and composer design wherever people write (owner, 2026-12-17: \"This should be applicable throughout the entire YuhShi ecosystem. Remember you are changing design not names of things\")."
   }
  },
  "keepUp": {

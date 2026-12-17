@@ -70,7 +70,11 @@ describe('Composer: the docked writing bar (owner, 2026-12-11)', () => {
     expect(sheet).not.toHaveBeenCalled();
     document.removeEventListener('keyup', sheet);
     // A tap in the box to type.
+    // A tap in the box a moment later (not the focus a browser hands back as the panel opens) goes back to typing.
+    const later = Date.now() + 2000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
     fireEvent.focus(screen.getByTestId('box'));
+    clock.mockRestore();
     expect(onClose).toHaveBeenCalledTimes(3);
     rerender(bar(false));
     expect(screen.queryByTestId('box-panel')).toBeNull();

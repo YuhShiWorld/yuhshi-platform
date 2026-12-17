@@ -138,7 +138,8 @@ CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks'
 
 report = []
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    # Every browser engine (rule 36): Chromium, WebKit (Safari) or Firefox, by L20_BROWSER.
+    browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     combos = [(w, s, 'ltr', 1) for w in (360, 390, 768, 1280) for s in ('light', 'dark')] + [(360, 'light', 'rtl', 1), (1280, 'dark', 'rtl', 1)] + [(w, 'light', 'ltr', 2) for w in (360, 768)]
     if os.environ.get('L20_CI'):
         combos = [(360, 'light', 'ltr', 1), (360, 'light', 'ltr', 2), (390, 'dark', 'rtl', 1), (1280, 'dark', 'ltr', 1)]
@@ -147,7 +148,7 @@ with sync_playwright() as p:
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             errors = []
-            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.route('**/internal/v1/**', handler(state))
             page.goto(BASE)

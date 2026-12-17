@@ -41,24 +41,33 @@ export const iconSize = { xs: 16, sm: 20, md: 24, lg: 28, xl: 32 } as const;
 export const borderWidth = { hairline: 1, control: 1.5, focus: 2 } as const;
 
 /**
- * Motion durations in ms. With reduced motion on, use `motion.reduced` (0)
- * for decorative movement; essential state changes cross-fade instead of moving.
+ * Motion durations in ms, at YouTube's pace (owner, 2026-12-17: "Should be fast like YouTube and speed in this regard
+ * should be that of YouTube as a standard across the entire YuhShi ecosystem"). Taps answer at once; small changes take
+ * about a tenth of a second; sheets, panels, the pushed-up video and screen changes about a fifth, opening on the
+ * `enter` curve and closing a step quicker on `exit`. Nothing that moves or changes size takes longer than `maxShift`
+ * (rule "speed"); only the brief expressive moments (a reaction stamp, a Fusion Moment) and prompts (`promptTiming`,
+ * which hold to be read) last longer. With reduced motion on, use `motion.reduced` (0) for decorative movement;
+ * essential state changes cross-fade instead of moving.
  */
 export const motion = {
   instant: 0,
-  fast: 120,
-  standard: 200,
-  emphasized: 320,
-  /** Panels and sheets (Premium Fusion: 200–300 ms). */
-  panel: 260,
-  /** Screen changes (Premium Fusion: 220–350 ms). */
-  screen: 280,
-  /** Brief, optional expressive moments such as a stamp reaction (Premium Fusion: 300–500 ms). */
+  fast: 100,
+  standard: 150,
+  emphasized: 200,
+  /** Panels and sheets opening, the pushed-up video, the emoji and sticker panel (YouTube's ~200 ms). */
+  panel: 200,
+  /** Panels and sheets closing: a step quicker than opening, as YouTube's do. */
+  panelOut: 160,
+  /** Screen changes and the move between clean and immersive mode. */
+  screen: 200,
+  /** Brief, optional expressive moments such as a stamp reaction (not a shift). */
   expressive: 400,
   /** Fusion Moment and passport milestones only (E3). */
   celebration: 900,
-  /** The press-in of a tap (Hybrid Premium Layout V1). */
-  press: 150,
+  /** The press-in of a tap. */
+  press: 100,
+  /** The longest anything may take to move, open, close or change size (rule "speed"). */
+  maxShift: 250,
   reduced: 0,
 } as const;
 
@@ -70,7 +79,11 @@ export const motion = {
 export const easing = {
   micro: 'cubic-bezier(0.2, 0, 0, 1)',
   mode: 'cubic-bezier(0.22, 1, 0.36, 1)',
-  bezier: { micro: [0.2, 0, 0, 1], mode: [0.22, 1, 0.36, 1] },
+  /** Something arriving (a sheet or panel opening, the video moving up): fast at first, settling gently. */
+  enter: 'cubic-bezier(0, 0, 0.2, 1)',
+  /** Something leaving (a sheet closing): gathers speed and is gone. */
+  exit: 'cubic-bezier(0.4, 0, 1, 1)',
+  bezier: { micro: [0.2, 0, 0, 1], mode: [0.22, 1, 0.36, 1], enter: [0, 0, 0.2, 1], exit: [0.4, 0, 1, 1] },
 } as const;
 
 /**
@@ -314,7 +327,33 @@ export const parts = {
    * keyboard's place: the keyboard's height, never under `panelMin` or over `panelMaxShare` of the screen, on touch
    * screens, `panelDesk` on computers; `panelGrip` is the swipe-down grip's height.
    */
-  composer: { radius: radius.xl, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, reactionTile: 72, reactionIcon: iconSize.sm, sticker: 96, stickerPick: 56, emojiPick: 44, mediaMax: 320, panelMin: 260, panelMaxShare: 0.5, panelDesk: 340, panelGrip: 32, threadIndent: 40 + space.sm, itemGap: space.lg },
+  /**
+   * One thread design wherever people write to people (owner, 2026-12-17: "The overall look should be that of
+   * YouTube ... the comments connected lines"): YuhComments, lesson questions, reviews. The avatar column carries a
+   * thin line down to curved elbows into "N replies" and each opened reply, in the writer's hue at `lineOpacity`.
+   * Words clamp at `clampLines` with Read more; the list dims to `dimWhileTyping` while the bar is in use.
+   */
+  thread: { sparkSize: 10, sparkMs: 700, avatar: 36, replyAvatar: 26, gap: 12, rowPaddingTop: 12, rowPaddingBottom: 4, line: 2, lineOpacity: 0.55, elbowRadius: 14, replyIndent: 38, toggleIndent: 48, toggleHeight: 40, action: 40, actionGap: 22, clampLines: 4, dimWhileTyping: 0.35, chipPaddingInline: 8, chipHeight: 20, peek: 260 },
+  /**
+   * The pushed-up video while YuhComments are open (owner, 2026-12-17, YouTube): on upright phones the video keeps the
+   * top `share` of the screen, `typing` while the keyboard is up, `panel` with the emoji and sticker panel open; on
+   * wide screens the comments sit beside the video in a panel `sideWidth` wide and the video keeps its full height.
+   */
+  commentsStage: { share: 0.3, typing: 0.22, panel: 0.14, sideWidth: 420, wideFrom: 900 },
+  /**
+   * The emoji and sticker picker (owner, 2026-12-17, Facebook's): tabs across the top (Search, Recent, Emoji, a tab per
+   * sticker group), mood chips that scroll sideways, a grid of `columns` rounded tiles on soft tints with the name
+   * under the art, and a pop-up `deskWidth` × `deskHeight` above the bar on computers. Holding a sticker shows it
+   * `peek` large after `peekMs`.
+   */
+  picker: { columns: 4, gap: 10, tileRadius: 20, artShare: 0.58, tab: 48, tabHeight: 40, tabRadius: 14, chip: 40, chipPaddingInline: 18, deskWidth: 388, deskHeight: 420, tallShare: 0.78, peekMs: 380, peek: 260, popShadow: '0 12px 40px rgba(11, 12, 26, 0.35)', peekRadius: 40, recentMax: 24, emojiShare: 0.55, nameSize: 10, nameLine: 13, tabArt: 30, tabArtRadius: 9, tabIcon: 22, chipIcon: 18 },
+  /**
+   * YuhShi's own animated stickers (owner, 2026-12-17: "no GIF partner"): each sticker moves in a short loop by its
+   * group (a wave, a beat, a bounce …), half a `cycleMs` out and back, then rests `restMs`. With reduced motion it plays
+   * once and stops; on Lite and Data Saver it stays still. An ambient loop, not a move (rule "speed").
+   */
+  stickerLoop: { cycleMs: 900, restMs: 1300, turn: 12, lift: 6, swell: 0.12 },
+  composer: { radius: radius.xl, me: 34, quick: 44, quickGlyph: 28, toolsLingerMs: 1500, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, reactionTile: 72, reactionIcon: iconSize.sm, sticker: 96, stickerPick: 56, emojiPick: 44, mediaMax: 320, panelMin: 260, panelMaxShare: 0.5, panelDesk: 340, panelGrip: 32, threadIndent: 40 + space.sm, itemGap: space.lg },
   /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its

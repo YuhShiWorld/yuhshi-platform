@@ -14,7 +14,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Composer, IconButton, Row, Skeleton, Text, TextField, useInputKind } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
-import { EmojiPicker } from '../components/EmojiPicker';
+import { Picker } from '../components/Picker';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useWritingBar } from '../typing';
 import { requestWatch } from '../viewer-bus';
@@ -205,7 +205,7 @@ function KinBar({ group }: { group: KinGroup }) {
       maxLength={K.posts.max}
       note={note}
       tools={<IconButton icon={emoji && touch ? 'keyboard' : 'emoji'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="kin-post-emoji" />}
-      panel={emoji ? <EmojiPicker fill onPick={(e) => setWords((x) => x + e)} testID="kin-post-emojis" /> : null}
+      panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="kin-post-emojis" /> : null}
       onPanelClose={() => setEmoji(false)}
       panelCloseLabel={w.t('composer.backToTyping')}
       testID="kin-post"

@@ -97,10 +97,17 @@ jobs:
           path: /tmp/l20-app
           retention-days: 7
 
-  web-screens:
-    name: Console and site screens
+  # The same checks in Safari's engine (WebKit: iPhone, iPad, Mac) and Firefox (owner, 2026-12-17: "This should work
+  # perfectly on all devices and browsers if applicable across the entire YuhShi ecosystem"), for the screens people
+  # use most and everywhere people write. Chromium above covers Chrome, Edge, Android and Samsung Internet.
+  other-browsers:
+    name: App screens in ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -109,26 +116,60 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Chromium for the screen checks
+      - name: ${{ matrix.browser }} for the screen checks
+        run: |
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
+          pip install --quiet playwright==1.66.0
+          python3 -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Build the app for the web
+        run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
+      - name: Screen checks
+        run: L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }}
+      - name: Pictures of what failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: l20-${{ matrix.browser }}
+          path: /tmp/l20-${{ matrix.browser }}
+          retention-days: 7
+
+  web-screens:
+    name: Console and site screens${{ matrix.browser != 'chromium' && format(' in {0}', matrix.browser) || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every browser engine (rule 36): Chrome, Edge, Android (Chromium), Safari (WebKit) and Firefox.
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The browser for the screen checks
         run: |
           # GitHub's machine image carries outside package sources (Microsoft's) that sometimes refuse with 403, which
           # stops the whole install; Chromium needs nothing from them, so they go first (2026-12-16, rule 32).
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
           pip install --quiet playwright==1.66.0
-          python3 -m playwright install --with-deps chromium
+          python3 -m playwright install --with-deps ${{ matrix.browser }}
       - name: Build the console and the site, with the packages they use (tokens.css is generated)
         run: pnpm --filter "@yuhshi/console..." --filter "@yuhshi/site..." build
       - name: Screen checks
         run: |
           (cd apps/console && npx next start -p 3199 &) && (cd apps/site && npx next start -p 3240 &)
           sleep 8
-          L20_CI=1 CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/l20.py /tmp/l20-console
-          L20_CI=1 SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/l20.py /tmp/l20-console
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: l20-web
+          name: l20-web-${{ matrix.browser }}
           path: |
             /tmp/l20-console
             /tmp/l20-site
@@ -139,12 +180,13 @@ jobs:
   check:
     name: Typecheck, test, build
     runs-on: ubuntu-latest
-    needs: [build, app-screens, web-screens]
+    needs: [build, app-screens, other-browsers, web-screens]
     if: always()
     steps:
       - name: Every job passed
         run: |
-          echo "build=${{ needs.build.result }} app-screens=${{ needs.app-screens.result }} web-screens=${{ needs.web-screens.result }}"
+          echo "build=${{ needs.build.result }} app-screens=${{ needs.app-screens.result }} other-browsers=${{ needs.other-browsers.result }} web-screens=${{ needs.web-screens.result }}"
           test "${{ needs.build.result }}" = success
           test "${{ needs.app-screens.result }}" = success
+          test "${{ needs.other-browsers.result }}" = success
           test "${{ needs.web-screens.result }}" = success

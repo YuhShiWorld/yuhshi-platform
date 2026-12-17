@@ -258,6 +258,71 @@ export type IconName =
   | 'sticker-briefcase'
   | 'sticker-mail'
   | 'sticker-rocket'
+  | 'sticker-passport-stamp'
+  | 'sticker-keep-up'
+  | 'sticker-yuhhop'
+  | 'sticker-new-friend'
+  | 'sticker-world-hello'
+  | 'sticker-fusion-spark'
+  | 'sticker-yuhshi-day'
+  | 'sticker-language-swap'
+  | 'sticker-boarding-pass'
+  | 'sticker-culture-share'
+  | 'sticker-orbit'
+  | 'sticker-lion'
+  | 'sticker-elephant'
+  | 'sticker-giraffe'
+  | 'sticker-turtle'
+  | 'sticker-rabbit'
+  | 'sticker-bee'
+  | 'sticker-owl'
+  | 'sticker-monkey'
+  | 'sticker-parrot'
+  | 'sticker-penguin'
+  | 'sticker-frog'
+  | 'sticker-windy'
+  | 'sticker-hot'
+  | 'sticker-cold'
+  | 'sticker-sun-cloud'
+  | 'sticker-foggy'
+  | 'sticker-moon-stars'
+  | 'sticker-tennis'
+  | 'sticker-volleyball'
+  | 'sticker-boxing'
+  | 'sticker-yoga'
+  | 'sticker-whistle'
+  | 'sticker-skateboard'
+  | 'sticker-weights'
+  | 'sticker-table-tennis'
+  | 'sticker-microphone'
+  | 'sticker-piano'
+  | 'sticker-speaker'
+  | 'sticker-vinyl'
+  | 'sticker-radio'
+  | 'sticker-notes'
+  | 'sticker-trumpet'
+  | 'sticker-calculator'
+  | 'sticker-desk-globe'
+  | 'sticker-exam'
+  | 'sticker-microscope'
+  | 'sticker-notebook'
+  | 'sticker-ruler'
+  | 'sticker-sky-lights'
+  | 'sticker-snowman'
+  | 'sticker-pumpkin'
+  | 'sticker-sunflower'
+  | 'sticker-autumn-leaf'
+  | 'sticker-blossom'
+  | 'sticker-beach'
+  | 'sticker-bunting'
+  | 'sticker-yes'
+  | 'sticker-no'
+  | 'sticker-maybe'
+  | 'sticker-wait'
+  | 'sticker-done'
+  | 'sticker-later'
+  | 'sticker-back-soon'
+  | 'sticker-shh'
   ;
 
 export interface IconEntry { group: string; svg: string; active?: string; mirrorInRtl: boolean }
@@ -1550,6 +1615,331 @@ export const icons: Record<IconName, IconEntry> = {
   "sticker-rocket": {
     "group": "stickers",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker rocket\"><title>Sticker rocket</title><path d=\"M12 2.5c3 2.5 4.5 6 4.5 10v4h-9v-4c0-4 1.5-7.5 4.5-10z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12 2.5c3 2.5 4.5 6 4.5 10v4h-9v-4c0-4 1.5-7.5 4.5-10z\"/><circle cx=\"12\" cy=\"10\" r=\"1.75\"/><path d=\"M7.5 12.5l-3 3v3l3-1.5M16.5 12.5l3 3v3l-3-1.5\"/><path d=\"M10 18h4c0 2-1 3.5-2 4-1-.5-2-2-2-4z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-passport-stamp": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker passport stamp\"><title>Sticker passport stamp</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><path d=\"M12.00 9.00L12.88 10.79L14.85 11.07L13.43 12.46L13.76 14.43L12.00 13.50L10.24 14.43L10.57 12.46L9.15 11.07L11.12 10.79z\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"4.75\" r=\"0.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"19.25\" r=\"0.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"4.75\" cy=\"12\" r=\"0.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"19.25\" cy=\"12\" r=\"0.6\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-keep-up": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker keep up\"><title>Sticker keep up</title><path d=\"M5.75 7a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"8\" cy=\"7\" r=\"2.25\"/><path d=\"M4.25 20.5V14.25a3.75 3.75 0 0 1 7.5 0V20.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4.25 20.5V14.25a3.75 3.75 0 0 1 7.5 0V20.5\"/><path d=\"M14 8.5h6M17 5.5l3 3-3 3\"/><path d=\"M14 15.5h4.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-yuhhop": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker yuhhop\"><title>Sticker yuhhop</title><path d=\"M3.0 12a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"6.5\" cy=\"12\" r=\"3.5\"/><path d=\"M14.0 12a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"12\" r=\"3.5\"/><path d=\"M10.5 9.5c1-1.25 2-1.25 3 0M10.5 14.5c1 1.25 2 1.25 3 0\"/><path d=\"M5 4.5c1-1 2-1 3 0M16 19.5c1 1 2 1 3 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-new-friend": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker new friend\"><title>Sticker new friend</title><path d=\"M3.5 5h10v7h-6l-3 2.5V12h-1z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3.5 5h10v7h-6l-3 2.5V12h-1z\"/><path d=\"M20.5 10h-6v7h5l2.5 2.5V17h-1.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M20.5 10h-6v7h5l2.5 2.5V17h-1.5z\"/><circle cx=\"7\" cy=\"8.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"10\" cy=\"8.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.5\" cy=\"13.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-world-hello": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker world hello\"><title>Sticker world hello</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17\"/><path d=\"M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z\"/><path d=\"M19.5 3a4 4 0 0 1 1.5 2.5M17.5 1.75a6.5 6.5 0 0 1 1 .5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-fusion-spark": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker fusion spark\"><title>Sticker fusion spark</title><path d=\"M12 2.5c.75 4.75 2.75 6.75 7.5 7.5-4.75.75-6.75 2.75-7.5 7.5-.75-4.75-2.75-6.75-7.5-7.5 4.75-.75 6.75-2.75 7.5-7.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12 2.5c.75 4.75 2.75 6.75 7.5 7.5-4.75.75-6.75 2.75-7.5 7.5-.75-4.75-2.75-6.75-7.5-7.5 4.75-.75 6.75-2.75 7.5-7.5z\"/><path d=\"M18.50 16.50L19.21 17.79L20.50 18.50L19.21 19.21L18.50 20.50L17.79 19.21L16.50 18.50L17.79 17.79z\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"5\" cy=\"18.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-yuhshi-day": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker yuhshi day\"><title>Sticker yuhshi day</title><path d=\"M4.5 6h15v14h-15z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4.5 6h15v14h-15z\"/><path d=\"M4.5 10h15M8 4v4M16 4v4\"/><circle cx=\"12\" cy=\"15\" r=\"2.25\"/><path d=\"M15.25 15.00L16.25 15.00M14.30 17.30L15.01 18.01M12.00 18.25L12.00 19.25M9.70 17.30L8.99 18.01M8.75 15.00L7.75 15.00M9.70 12.70L8.99 11.99M12.00 11.75L12.00 10.75M14.30 12.70L15.01 11.99\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-language-swap": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker language swap\"><title>Sticker language swap</title><path d=\"M3 5h9v7H3z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3 5h9v7H3z\"/><path d=\"M12 12h9v7h-9z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12 12h9v7h-9z\"/><path d=\"M5.5 10l2-3.5 2 3.5M6.25 9h2.5\"/><path d=\"M14.5 14h4M16.5 14v3.5\"/><path d=\"M15 5h3a2 2 0 0 1 2 2v2M18.5 7.75L20 9.5l1.5-1.75\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-boarding-pass": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker boarding pass\"><title>Sticker boarding pass</title><path d=\"M3 7h18v10H3z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3 7h18v10H3z\"/><path d=\"M15.5 7v10\"/><path d=\"M5.5 13l3.5-3 2.5 1-4.5 3.25z\"/><path d=\"M17.5 10h2M17.5 13h2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-culture-share": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker culture share\"><title>Sticker culture share</title><path d=\"M8.5 6.5h7v6h-7z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M8.5 6.5h7v6h-7z\"/><path d=\"M8.5 9h7M12 6.5v6\"/><path d=\"M2.5 16l4.5-1.5h3.5l3 1.5M21.5 16L17 14.5h-3.5\"/><path d=\"M2.5 19.5l5 .5 4.5-1.5 4.5 1.5 5-.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-orbit": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker orbit\"><title>Sticker orbit</title><path d=\"M7.5 12a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M3 15c-1.5-3 4-6.5 9-7.5s10.5-1 9 2.5-6.5 5.5-11 6.5-5.5.5-7-1.5z\"/><circle cx=\"19.5\" cy=\"7\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-lion": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker lion\"><title>Sticker lion</title><path d=\"M9.69 3.37Q12.00 2.75 14.31 3.37Q16.62 3.99 18.32 5.68Q20.01 7.38 20.63 9.69Q21.25 12.00 20.63 14.31Q20.01 16.62 18.32 18.32Q16.62 20.01 14.31 20.63Q12.00 21.25 9.69 20.63Q7.38 20.01 5.68 18.32Q3.99 16.63 3.37 14.31Q2.75 12.00 3.37 9.69Q3.99 7.37 5.68 5.68Q7.37 3.99 9.69 3.37z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M9.69 3.37Q12.00 2.75 14.31 3.37Q16.62 3.99 18.32 5.68Q20.01 7.38 20.63 9.69Q21.25 12.00 20.63 14.31Q20.01 16.62 18.32 18.32Q16.62 20.01 14.31 20.63Q12.00 21.25 9.69 20.63Q7.38 20.01 5.68 18.32Q3.99 16.63 3.37 14.31Q2.75 12.00 3.37 9.69Q3.99 7.37 5.68 5.68Q7.37 3.99 9.69 3.37z\"/><path d=\"M6.5 12.5a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12.5\" r=\"5.5\"/><circle cx=\"10\" cy=\"11.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14\" cy=\"11.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M11 14.5h2l-1 1.25zM12 15.75v1\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-elephant": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker elephant\"><title>Sticker elephant</title><path d=\"M3.5 14.5c0-4 3-7 7.5-7h3.5a5.5 5.5 0 0 1 5.5 5.5v3c0 1.5-.75 2.5-1.5 3V20.5h-2.5v-2h-6v2H7.5v-2.25c-2.25-.75-4-2-4-3.75z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3.5 14.5c0-4 3-7 7.5-7h3.5a5.5 5.5 0 0 1 5.5 5.5v3c0 1.5-.75 2.5-1.5 3V20.5h-2.5v-2h-6v2H7.5v-2.25c-2.25-.75-4-2-4-3.75z\"/><path d=\"M12.5 8.5a3.5 4 0 0 1 0 7\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12.5 8.5a3.5 4 0 0 1 0 7\"/><path d=\"M19.5 12.5c1.5 1 1.5 4 .5 5.5-.5.75-1.5.75-1.5 0\"/><circle cx=\"17\" cy=\"11\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-giraffe": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker giraffe\"><title>Sticker giraffe</title><path d=\"M7 21v-6.5a3 3 0 0 1 3-3h1.5V6l1.5-2.5h3l1.5 2-2.5 1.5-1 .5v8.5a3 3 0 0 1-1 2.25V21\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M7 21v-6.5a3 3 0 0 1 3-3h1.5V6l1.5-2.5h3l1.5 2-2.5 1.5-1 .5v8.5a3 3 0 0 1-1 2.25V21\"/><path d=\"M13.5 3.5V2M15.5 3.5V2\"/><circle cx=\"15\" cy=\"5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.25\" cy=\"10\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"10.5\" cy=\"14.5\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.5\" cy=\"16\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M7 21h2.5M12 21h2.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-turtle": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker turtle\"><title>Sticker turtle</title><path d=\"M4.5 15a7.5 6 0 0 1 15 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4.5 15a7.5 6 0 0 1 15 0z\"/><path d=\"M8 15v-3.5l4-2.5 4 2.5V15\"/><path d=\"M19.5 13.5h1.5a1.5 1.5 0 0 1 0 3h-1.5\"/><path d=\"M6 15v3M10 15v3M14 15v3M18 15v3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-rabbit": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker rabbit\"><title>Sticker rabbit</title><path d=\"M9.5 10.5C8.5 6 8.5 3 10 3s1.75 3.5 1.75 7M14.5 10.5C15.5 6 15.5 3 14 3s-1.75 3.5-1.75 7\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M9.5 10.5C8.5 6 8.5 3 10 3s1.75 3.5 1.75 7M14.5 10.5C15.5 6 15.5 3 14 3s-1.75 3.5-1.75 7\"/><path d=\"M6.5 15a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"15\" r=\"5.5\"/><circle cx=\"10\" cy=\"14.25\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14\" cy=\"14.25\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M11 16.75h2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-bee": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker bee\"><title>Sticker bee</title><path d=\"M6.5 14a5.5 4 0 1 0 11 0a5.5 4 0 1 0-11 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M6.5 14a5.5 4 0 1 0 11 0a5.5 4 0 1 0-11 0z\"/><path d=\"M10 10.25v7.5M13.5 10.25v7.5\"/><path d=\"M9 10.5c-2-4 1-6.5 3-4.5M15 10.5c2-4-1-6.5-3-4.5\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M9 10.5c-2-4 1-6.5 3-4.5M15 10.5c2-4-1-6.5-3-4.5\"/><path d=\"M17.5 14h2.5\"/><circle cx=\"7.75\" cy=\"13.25\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-owl": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker owl\"><title>Sticker owl</title><path d=\"M5.5 9l1.5-4.5L10 7h4l3-2.5L18.5 9v6a6.5 6.5 0 0 1-13 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M5.5 9l1.5-4.5L10 7h4l3-2.5L18.5 9v6a6.5 6.5 0 0 1-13 0z\"/><circle cx=\"9.5\" cy=\"11\" r=\"2\"/><circle cx=\"14.5\" cy=\"11\" r=\"2\"/><circle cx=\"9.5\" cy=\"11\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14.5\" cy=\"11\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M11.25 14l.75 1 .75-1\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-monkey": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker monkey\"><title>Sticker monkey</title><path d=\"M2.25 11a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"4.5\" cy=\"11\" r=\"2.25\"/><path d=\"M17.25 11a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"19.5\" cy=\"11\" r=\"2.25\"/><path d=\"M6.00 10.00Q6.50 5.00 12.00 5.00Q17.50 5.00 18.00 10.00Q18.50 15.00 15.25 17.75Q12.00 20.50 8.75 17.75Q5.50 15.00 6.00 10.00z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M6.00 10.00Q6.50 5.00 12.00 5.00Q17.50 5.00 18.00 10.00Q18.50 15.00 15.25 17.75Q12.00 20.50 8.75 17.75Q5.50 15.00 6.00 10.00z\"/><circle cx=\"9.75\" cy=\"10.5\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14.25\" cy=\"10.5\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9 15a3.5 3.5 0 0 0 6 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-parrot": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker parrot\"><title>Sticker parrot</title><path d=\"M9 20.5c-2-3-2-8 1-11.5 1.5-1.75 1.5-4.5 4.5-5.5 2.5-.5 4 1 4 3l-2.5 1.5c-.5 4-2 7-2 12.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M9 20.5c-2-3-2-8 1-11.5 1.5-1.75 1.5-4.5 4.5-5.5 2.5-.5 4 1 4 3l-2.5 1.5c-.5 4-2 7-2 12.5z\"/><path d=\"M18.5 6.5c.5 1.5-.5 2.5-2 2\"/><circle cx=\"15.5\" cy=\"5.75\" r=\"0.85\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9.5 21.5L7 22M13.5 20.5V22\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-penguin": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker penguin\"><title>Sticker penguin</title><path d=\"M12 3c3.5 0 5 3 5 7v6c0 3-2 5-5 5s-5-2-5-5v-6c0-4 1.5-7 5-7z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12 3c3.5 0 5 3 5 7v6c0 3-2 5-5 5s-5-2-5-5v-6c0-4 1.5-7 5-7z\"/><path d=\"M9.5 10.5c-.5 3-.5 6 .5 8.5M14.5 10.5c.5 3 .5 6-.5 8.5\"/><circle cx=\"10.5\" cy=\"7.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.5\" cy=\"7.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M11.25 9.25h1.5l-.75 1z\"/><path d=\"M9 21h2M13 21h2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-frog": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker frog\"><title>Sticker frog</title><path d=\"M5.5 7.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"8\" cy=\"7.5\" r=\"2.5\"/><path d=\"M13.5 7.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"16\" cy=\"7.5\" r=\"2.5\"/><circle cx=\"8\" cy=\"7.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"16\" cy=\"7.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M4 15c0-4 3.5-6 8-6s8 2 8 6-3.5 5.5-8 5.5S4 19 4 15z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4 15c0-4 3.5-6 8-6s8 2 8 6-3.5 5.5-8 5.5S4 19 4 15z\"/><path d=\"M8 15.5a4.5 3 0 0 0 8 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-windy": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker windy\"><title>Sticker windy</title><path d=\"M11.5 6.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M13.0 15.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3 9h11a2.5 2.5 0 1 0-2.5-2.5\"/><path d=\"M3 13h15a2.5 2.5 0 1 1-2.5 2.5\"/><path d=\"M3 17h7\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-hot": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker hot\"><title>Sticker hot</title><path d=\"M10 4.5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M10 4.5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z\"/><path d=\"M9.75 17a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 15V7\"/><path d=\"M17.5 5h3M17.5 8.5h2.5M17.5 12h3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-cold": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker cold\"><title>Sticker cold</title><path d=\"M10 4.5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M10 4.5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z\"/><path d=\"M9.75 17a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 15v-1.5\"/><path d=\"M18.5 4v6M15.75 5.5l5.5 3M15.75 8.5l5.5-3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-sun-cloud": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker sun cloud\"><title>Sticker sun cloud</title><path d=\"M5.5 8.5a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"9\" cy=\"8.5\" r=\"3.5\"/><path d=\"M9.00 3.50L9.00 2.00M13.33 6.00L14.63 5.25M13.33 11.00L14.63 11.75M9.00 13.50L9.00 15.00M4.67 11.00L3.37 11.75M4.67 6.00L3.37 5.25\"/><path d=\"M8.5 20a4.5 4.5 0 0 1-.6-8.95 5.5 5.5 0 0 1 10.4 1.5A3.75 3.75 0 0 1 17 20z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M8.5 20a4.5 4.5 0 0 1-.6-8.95 5.5 5.5 0 0 1 10.4 1.5A3.75 3.75 0 0 1 17 20z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-foggy": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker foggy\"><title>Sticker foggy</title><path d=\"M7.5 13a4.5 4.5 0 0 1-.6-8.95 5.5 5.5 0 0 1 10.4 1.5A3.75 3.75 0 0 1 17 13z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M7.5 13a4.5 4.5 0 0 1-.6-8.95 5.5 5.5 0 0 1 10.4 1.5A3.75 3.75 0 0 1 17 13z\"/><path d=\"M4 16h16M6 19h12M8 22h8\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-moon-stars": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker moon stars\"><title>Sticker moon stars</title><path d=\"M14 3.5A8.5 8.5 0 1 0 20.5 15 7 7 0 0 1 14 3.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M14 3.5A8.5 8.5 0 1 0 20.5 15 7 7 0 0 1 14 3.5z\"/><path d=\"M19.00 3.00L19.71 4.29L21.00 5.00L19.71 5.71L19.00 7.00L18.29 5.71L17.00 5.00L18.29 4.29z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M21.00 9.25L21.44 10.06L22.25 10.50L21.44 10.94L21.00 11.75L20.56 10.94L19.75 10.50L20.56 10.06z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-tennis": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker tennis\"><title>Sticker tennis</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M5.5 6.5c3 3 3 8 0 11M18.5 6.5c-3 3-3 8 0 11\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-volleyball": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker volleyball\"><title>Sticker volleyball</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v8.5l7.5 4M12 12l-7.5 4M8 4.5c2 3 6 5 12 4.5M4 9.5c3 1 5 5 5 10\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-boxing": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker boxing\"><title>Sticker boxing</title><path d=\"M7 9a5 5 0 0 1 5-5h1.5a5 5 0 0 1 5 5v3.5a4 4 0 0 1-2.5 3.75V17H9v-.75A4 4 0 0 1 6.5 12.5V11z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M7 9a5 5 0 0 1 5-5h1.5a5 5 0 0 1 5 5v3.5a4 4 0 0 1-2.5 3.75V17H9v-.75A4 4 0 0 1 6.5 12.5V11z\"/><path d=\"M9 17h7v3.5H9z\"/><path d=\"M10 10.5h5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-yoga": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker yoga\"><title>Sticker yoga</title><path d=\"M10 4.75a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"4.75\" r=\"2\"/><path d=\"M12 7.5v6.5\"/><path d=\"M5 8.5l7 2.5 7-2.5\"/><path d=\"M5 19.5l7-5.5 7 5.5\"/><path d=\"M3.5 20.5h17\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-whistle": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker whistle\"><title>Sticker whistle</title><path d=\"M4 11h10.5l3.5-2.5h2.5v4l-4 1.5v1A5 5 0 1 1 4 11z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4 11h10.5l3.5-2.5h2.5v4l-4 1.5v1A5 5 0 1 1 4 11z\"/><circle cx=\"9\" cy=\"15\" r=\"1.5\"/><path d=\"M7 7.5V5M10.5 7.5l1-2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-skateboard": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker skateboard\"><title>Sticker skateboard</title><path d=\"M3 12h18a1.5 1.5 0 0 1 0 1.5l-1 .5H4l-1-.5a1.5 1.5 0 0 1 0-1.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3 12h18a1.5 1.5 0 0 1 0 1.5l-1 .5H4l-1-.5a1.5 1.5 0 0 1 0-1.5z\"/><circle cx=\"7\" cy=\"17\" r=\"1.75\"/><circle cx=\"17\" cy=\"17\" r=\"1.75\"/><path d=\"M7 14v1.25M17 14v1.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-weights": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker weights\"><title>Sticker weights</title><path d=\"M7 12h10\"/><path d=\"M4 7.5h3v9H4z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4 7.5h3v9H4z\"/><path d=\"M17 7.5h3v9h-3z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M17 7.5h3v9h-3z\"/><path d=\"M2 10v4M22 10v4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-table-tennis": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker table tennis\"><title>Sticker table tennis</title><path d=\"M4 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z\"/><path d=\"M14.25 14.25l4.25 4.25\"/><path d=\"M17 17l-1.5 1.5 3 3 1.5-1.5z\"/><path d=\"M17.25 6a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"19\" cy=\"6\" r=\"1.75\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-microphone": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker microphone\"><title>Sticker microphone</title><path d=\"M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z\"/><path d=\"M6 11a6 6 0 0 0 12 0M12 17v3.5M8.5 20.5h7\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-piano": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker piano\"><title>Sticker piano</title><path d=\"M3 6h18v12H3z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3 6h18v12H3z\"/><path d=\"M7.5 12v6M12 12v6M16.5 12v6\"/><path d=\"M6.5 6h2v6h-2zM11 6h2v6h-2zM15.5 6h2v6h-2z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-speaker": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker speaker\"><title>Sticker speaker</title><path d=\"M6 3h12v18H6z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M6 3h12v18H6z\"/><circle cx=\"12\" cy=\"15\" r=\"3\"/><circle cx=\"12\" cy=\"15\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"7.5\" r=\"1.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-vinyl": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker vinyl\"><title>Sticker vinyl</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><circle cx=\"12\" cy=\"12\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M6.5 9a6 6 0 0 1 2.5-2.75M17.5 15a6 6 0 0 1-2.5 2.75\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-radio": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker radio\"><title>Sticker radio</title><path d=\"M3.5 9h17v11h-17z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3.5 9h17v11h-17z\"/><path d=\"M6.5 9l11-5\"/><circle cx=\"8.5\" cy=\"14.5\" r=\"2.75\"/><path d=\"M14 12.5h4M14 15h4M14 17.5h2.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-notes": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker notes\"><title>Sticker notes</title><path d=\"M9 17V6l10-2v11\"/><path d=\"M4.5 17a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"6.75\" cy=\"17\" r=\"2.25\"/><path d=\"M14.5 15a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"16.75\" cy=\"15\" r=\"2.25\"/><path d=\"M9 9l10-2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-trumpet": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker trumpet\"><title>Sticker trumpet</title><path d=\"M3 12h11\"/><path d=\"M14 12l5-4.5v9z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M14 12l5-4.5v9z\"/><path d=\"M6 12V9M8.5 12V9M11 12V9\"/><path d=\"M4.5 12v3.5h8V12\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-calculator": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker calculator\"><title>Sticker calculator</title><path d=\"M6 3h12v18H6z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M6 3h12v18H6z\"/><path d=\"M8.5 5.5h7v3.5h-7z\"/><circle cx=\"9\" cy=\"12.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"12.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"9\" cy=\"15.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"15.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"9\" cy=\"18.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"18.5\" r=\"0.9\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M15 15v4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-desk-globe": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker desk globe\"><title>Sticker desk globe</title><path d=\"M5 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"11\" cy=\"10\" r=\"6\"/><path d=\"M5 10h12M11 4c1.75 1.75 2.5 3.75 2.5 6s-.75 4.25-2.5 6\"/><path d=\"M17.5 4.5a8 8 0 0 1-2 12.5\"/><path d=\"M11 17v3M7.5 20.5h7\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-exam": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker exam\"><title>Sticker exam</title><path d=\"M5.5 3h10l3 3v15h-13z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M5.5 3h10l3 3v15h-13z\"/><path d=\"M15.5 3v3h3\"/><path d=\"M8 11l1.25 1.25L11.5 10M8 16l1.25 1.25L11.5 15\"/><path d=\"M13 11.5h3M13 16.5h3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-microscope": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker microscope\"><title>Sticker microscope</title><path d=\"M9 3.5l3-1.5 3.5 6.5-3 1.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M9 3.5l3-1.5 3.5 6.5-3 1.5z\"/><path d=\"M12 9.5l1.25 2.5\"/><path d=\"M14 7.5a5.5 5.5 0 0 1 1 9.5\"/><path d=\"M5 21h14M8 18h8\"/><path d=\"M9 21v-3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-notebook": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker notebook\"><title>Sticker notebook</title><path d=\"M6 3h12v18H6z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M6 3h12v18H6z\"/><path d=\"M4 7h3M4 12h3M4 17h3\"/><path d=\"M10 8h5M10 11.5h5M10 15h3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-ruler": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker ruler\"><title>Sticker ruler</title><path d=\"M3.51 16.24L16.24 3.51L20.49 7.76L7.76 20.49z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M3.51 16.24L16.24 3.51L20.49 7.76L7.76 20.49z\"/><path d=\"M5.64 14.12L7.24 15.72M7.76 12.00L9.36 13.60M9.88 9.88L11.48 11.48M12.00 7.76L13.60 9.36M14.12 5.64L15.72 7.24\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-sky-lights": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker sky lights\"><title>Sticker sky lights</title><path d=\"M3.5 9a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M13.5 15.5a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M11.00 9.00L14.50 9.00M10.41 10.41L12.89 12.89M9.00 11.00L9.00 14.50M7.59 10.41L5.11 12.89M7.00 9.00L3.50 9.00M7.59 7.59L5.11 5.11M9.00 7.00L9.00 3.50M10.41 7.59L12.89 5.11\"/><circle cx=\"9\" cy=\"9\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M18.88 16.08L21.18 17.06M18.06 16.89L19.00 19.21M16.92 16.88L15.94 19.18M16.11 16.06L13.79 17.00M16.12 14.92L13.82 13.94M16.94 14.11L16.00 11.79M18.08 14.12L19.06 11.82M18.89 14.94L21.21 14.00\"/><circle cx=\"17.5\" cy=\"15.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M6 21l2.5-6\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-snowman": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker snowman\"><title>Sticker snowman</title><path d=\"M8.5 7a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"7\" r=\"3.5\"/><path d=\"M7 16a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"16\" r=\"5\"/><circle cx=\"10.75\" cy=\"6.25\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.25\" cy=\"6.25\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 7.75l2 .75-2 .25\"/><circle cx=\"12\" cy=\"14.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"17.5\" r=\"0.8\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M7 12.5l-3.5-2M17 12.5l3.5-2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-pumpkin": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker pumpkin\"><title>Sticker pumpkin</title><path d=\"M12 7.5c-5 0-8.5 2.5-8.5 6.5s3.5 6.5 8.5 6.5 8.5-2.5 8.5-6.5-3.5-6.5-8.5-6.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12 7.5c-5 0-8.5 2.5-8.5 6.5s3.5 6.5 8.5 6.5 8.5-2.5 8.5-6.5-3.5-6.5-8.5-6.5z\"/><path d=\"M12 7.5c-2.5 2-2.5 11 0 13M12 7.5c2.5 2 2.5 11 0 13\"/><path d=\"M12 7.5c0-2 .75-3.5 2.5-4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-sunflower": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker sunflower\"><title>Sticker sunflower</title><path d=\"M10.09 3.12Q12.00 2.50 13.91 3.12Q15.82 3.74 17.00 5.37Q18.18 6.99 18.18 9.00Q18.18 11.01 17.00 12.63Q15.82 14.26 13.91 14.88Q12.00 15.50 10.09 14.88Q8.18 14.26 7.00 12.63Q5.82 11.01 5.82 9.00Q5.82 6.99 7.00 5.37Q8.18 3.74 10.09 3.12z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M10.09 3.12Q12.00 2.50 13.91 3.12Q15.82 3.74 17.00 5.37Q18.18 6.99 18.18 9.00Q18.18 11.01 17.00 12.63Q15.82 14.26 13.91 14.88Q12.00 15.50 10.09 14.88Q8.18 14.26 7.00 12.63Q5.82 11.01 5.82 9.00Q5.82 6.99 7.00 5.37Q8.18 3.74 10.09 3.12z\"/><path d=\"M9 9a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 15.5v6\"/><path d=\"M12 19c-2-2-4-2-5.5-1.5 1.5 1.5 3.5 2 5.5 1.5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-autumn-leaf": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker autumn leaf\"><title>Sticker autumn leaf</title><path d=\"M12 2.5l1.75 3.5 3.25-1-.5 3.75 3.5 1-2.5 3 2 2.75-4.25.5.75 3.5L12 17.5 8 19.5l.75-3.5-4.25-.5 2-2.75-2.5-3 3.5-1L7 5l3.25 1z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12 2.5l1.75 3.5 3.25-1-.5 3.75 3.5 1-2.5 3 2 2.75-4.25.5.75 3.5L12 17.5 8 19.5l.75-3.5-4.25-.5 2-2.75-2.5-3 3.5-1L7 5l3.25 1z\"/><path d=\"M12 6.5v15.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-blossom": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker blossom\"><title>Sticker blossom</title><path d=\"M8.75 8.0a3.25 3.25 0 1 0 6.5 0a3.25 3.25 0 1 0 -6.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M12.554226065180615 10.76393202250021a3.25 3.25 0 1 0 6.5 0a3.25 3.25 0 1 0 -6.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M11.101141009169893 15.23606797749979a3.25 3.25 0 1 0 6.5 0a3.25 3.25 0 1 0 -6.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M6.398858990830108 15.23606797749979a3.25 3.25 0 1 0 6.5 0a3.25 3.25 0 1 0 -6.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4.945773934819385 10.76393202250021a3.25 3.25 0 1 0 6.5 0a3.25 3.25 0 1 0 -6.5 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12.0\" cy=\"8.0\" r=\"3.25\"/><circle cx=\"15.8\" cy=\"10.76\" r=\"3.25\"/><circle cx=\"14.35\" cy=\"15.24\" r=\"3.25\"/><circle cx=\"9.65\" cy=\"15.24\" r=\"3.25\"/><circle cx=\"8.2\" cy=\"10.76\" r=\"3.25\"/><path d=\"M10.25 12a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 1 0 -3.5 0z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-beach": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker beach\"><title>Sticker beach</title><path d=\"M4 11a8 6 0 0 1 16 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4 11a8 6 0 0 1 16 0z\"/><path d=\"M12 5v15M8 11a4 6 0 0 1 4-6 4 6 0 0 1 4 6\"/><path d=\"M2.5 20c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-bunting": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker bunting\"><title>Sticker bunting</title><path d=\"M2 5c6.5 3.5 13.5 3.5 20 0\"/><path d=\"M4.5 6.25l2 5.5 2-4.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M4.5 6.25l2 5.5 2-4.5z\"/><path d=\"M10 7.5l2 5.5 2-5.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M10 7.5l2 5.5 2-5.5z\"/><path d=\"M15.5 7.25l2 4.5 2-5.5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M15.5 7.25l2 4.5 2-5.5z\"/><path d=\"M3 15.5c6 3 12 3 18 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-yes": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker yes\"><title>Sticker yes</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M7.5 12.25l3 3 6-6.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-no": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker no\"><title>Sticker no</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M8.75 8.75l6.5 6.5M15.25 8.75l-6.5 6.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-maybe": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker maybe\"><title>Sticker maybe</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M9.5 9.5a2.5 2.5 0 1 1 3.5 2.25c-.75.4-1 1-1 1.75v.5\"/><circle cx=\"12\" cy=\"16.75\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-wait": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker wait\"><title>Sticker wait</title><path d=\"M7 12V6.75a1.25 1.25 0 0 1 2.5 0V11V4.75a1.25 1.25 0 0 1 2.5 0V11V5.75a1.25 1.25 0 0 1 2.5 0V12V8.25a1.25 1.25 0 0 1 2.5 0V15a6 6 0 0 1-6 6h-.5A5 5 0 0 1 7 16z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M7 12V6.75a1.25 1.25 0 0 1 2.5 0V11M9.5 11V4.75a1.25 1.25 0 0 1 2.5 0V11M12 11V5.75a1.25 1.25 0 0 1 2.5 0V12\"/><path d=\"M14.5 12V8.25a1.25 1.25 0 0 1 2.5 0V15a6 6 0 0 1-6 6h-.5A5 5 0 0 1 7 16v-4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-done": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker done\"><title>Sticker done</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M6 12.5l2.5 2.5 5-5.5M11 14.5l.5.5 5-5.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-later": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker later\"><title>Sticker later</title><path d=\"M3.5 13a7.5 7.5 0 1 0 15.0 0a7.5 7.5 0 1 0 -15.0 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"11\" cy=\"13\" r=\"7.5\"/><path d=\"M11 9v4l2.5 1.5\"/><path d=\"M17 3.5h4v4M21 3.5l-3.5 3.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-back-soon": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker back soon\"><title>Sticker back soon</title><path d=\"M5 6h14v12H5z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><path d=\"M5 6h14v12H5z\"/><path d=\"M15.5 10H9.5l2-2M9.5 10l2 2\"/><path d=\"M8.5 14.5h7\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "sticker-shh": {
+    "group": "stickers",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker shh\"><title>Sticker shh</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9 15.25h6\"/><path d=\"M12 11.5v6.75\"/><circle cx=\"12\" cy=\"19.5\" r=\"1.25\"/></svg>",
     "mirrorInRtl": false
   }
 };

@@ -13,19 +13,24 @@
  *   keyboard, ↑ in an empty box edits your last comment.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
-import { video } from '@yuhshi/registers/video';
+import { mayLandHard, mentionsIn, orderThreads, video, type CommentOrder } from '@yuhshi/registers/video';
+import { findMatches } from '@yuhshi/registers/find';
 import { edits } from '@yuhshi/registers/edits';
 import { wordStrength } from '@yuhshi/registers/engagement';
 import { control, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Composer, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, Skeleton, Text, TextField, useInputKind, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
+import { Avatar, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
 import { useWritingBar } from '../typing';
-import { EmojiPicker } from './EmojiPicker';
+import { Picker, groupOfSticker, stickerTint } from './Picker';
+import { StickerArt } from './StickerArt';
+import { buzz } from '../haptics';
+import { languageLabel } from '../lists';
+import { isolate } from '../text-breaks';
 import { UndoBar, useUndo } from './Undo';
 import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
 
@@ -40,12 +45,17 @@ export type Comment = {
   reactions?: { total: number; kinds: Record<string, number> } | null;
   /** One photo, voice note, short video or YuhShi sticker (owner, 2026-12-11). */
   attachment?: Attachment;
+  /** Written by the video's creator (the Creator chip). */
+  creator?: boolean;
+  /** The comment's language, when it differs from yours and can be shown in yours ("See in English"). */
+  lang?: string;
 };
 export type Attachment =
   | { kind: 'sticker'; id: string }
+  | { kind: 'gif'; id: string; title: string; preview: { url: string; width: number; height: number }; full: { url: string; width: number; height: number } }
   | { kind: 'photo' | 'voice' | 'audio' | 'video'; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
 /** What waits in the bar to go with the next comment. */
-export type Pending = { kind: 'photo' | 'voice' | 'audio' | 'video' | 'sticker'; id: string; seconds?: number };
+export type Pending = { kind: 'photo' | 'voice' | 'audio' | 'video' | 'sticker' | 'gif'; id: string; seconds?: number; title?: string };
 
 const A = video.comments.attachments;
 /** Where a video's comment media is sent and read. */
@@ -61,11 +71,13 @@ export function topKinds(totals: { kinds: Record<string, number> } | null | unde
   return Object.entries(totals?.kinds ?? {}).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
 }
 
-/** Top comments newest first; each thread's replies in the order they were written (owner, 2026-12-11). */
-export function arrange(list: Comment[]): { top: Comment; replies: Comment[] }[] {
-  const time = (c: Comment) => Date.parse(c.at) || 0;
-  const tops = list.filter((c) => !c.parentId).sort((a, b) => time(b) - time(a));
-  return tops.map((top) => ({ top, replies: list.filter((c) => c.parentId === top.id).sort((a, b) => time(a) - time(b)) }));
+/** Top comments newest first (or the chosen order, the pinned one leading); each thread's replies in the order written. */
+export function arrange(list: Comment[], o: { order?: CommentOrder; me?: string | null; creatorId?: string | null; pinnedId?: string | null; myHandle?: string | null } = {}): { top: Comment; replies: Comment[] }[] {
+  const mine = o.myHandle?.toLowerCase() ?? null;
+  return orderThreads(
+    list.map((c) => ({ ...c, parentId: c.parentId ?? null, authorId: c.person?.userId ?? (c.mine ? o.me : null), replyToId: c.replyTo?.userId ?? null, mentionsMe: mine ? mentionsIn(c.words).includes(mine) : false })),
+    o,
+  ) as unknown as { top: Comment; replies: Comment[] }[];
 }
 
 /** The comments people can read: shown ones, top and replies (the creator's count only: no public numbers, owner 2026-12-11). */
@@ -74,14 +86,20 @@ export function shownCount(list: Comment[]): number {
 }
 
 const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+/** How often an open comments sheet looks for new YuhComments; they wait behind the "N new" pill, never jumping in. */
+const NEW_EVERY_MS = 15_000;
+type Loaded = { comments: Comment[]; links?: Record<string, string>; pinnedId?: string | null; creatorId?: string | null; canPin?: boolean; translates?: boolean; order?: CommentOrder };
 
 /** Everything one video's comments need: the list, the bar's words, replying, editing, Undo. */
 export function useComments(videoId: string, owner: boolean) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, prefs, setPrefs } = useApp();
   const [list, setList] = useState<Comment[] | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [error, setError] = useState(false);
-  const [words, setWords] = useState('');
+  // Unsent words are kept on this device per video (owner, 2026-12-17, improvement 8).
+  const draft = prefs.commentDrafts?.[videoId] ?? '';
+  const [words, setWordsState] = useState(draft);
+  const [draftKept, setDraftKept] = useState(draft.length > 0);
   const [note, setNote] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; words: string } | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
@@ -89,6 +107,11 @@ export function useComments(videoId: string, owner: boolean) {
   const [replying, setReplying] = useState<{ id: string; top: string; person: Person | null } | null>(null);
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => new Date());
+  const [order, setOrderState] = useState<CommentOrder>(prefs.commentOrder ?? 'newest');
+  const [meta, setMeta] = useState<{ pinnedId: string | null; creatorId: string | null; canPin: boolean; translates: boolean }>({ pinnedId: null, creatorId: null, canPin: false, translates: false });
+  const [incoming, setIncoming] = useState<Loaded | null>(null);
+  const [translated, setTranslated] = useState<Record<string, { words: string; shown: boolean } | 'busy'>>({});
+  const [kindAsk, setKindAsk] = useState(false);
   // @handles that will reach someone from this box (asked of the server as they are typed), per person replied to.
   const [reach, setReach] = useState<Record<string, boolean>>({});
   const bar = useRef<ComposerHandle>(null);
@@ -97,18 +120,58 @@ export function useComments(videoId: string, owner: boolean) {
   const [reacting, setReacting] = useState<string | null>(null);
   const [attachment, setAttachment] = useState<Pending | null>(null);
   const undo = useUndo(edits.words.undoSendSeconds);
+  const listRef = useRef<Comment[] | null>(null);
+  listRef.current = list;
+  const setWords = useCallback((x: string | ((y: string) => string)) => {
+    setWordsState(x);
+    setKindAsk(false);
+  }, []);
+  // The draft follows the words (a short pause, so typing never waits on storage).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const kept = { ...(prefs.commentDrafts ?? {}) };
+      if (words.trim()) kept[videoId] = words;
+      else delete kept[videoId];
+      if ((prefs.commentDrafts?.[videoId] ?? '') !== (kept[videoId] ?? '')) setPrefs({ commentDrafts: kept });
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [words, videoId]);
+  const apply = useCallback((d: Loaded) => {
+    setList(d.comments);
+    setLinks(d.links ?? {});
+    setMeta({ pinnedId: d.pinnedId ?? null, creatorId: d.creatorId ?? null, canPin: !!d.canPin, translates: !!d.translates });
+    setLoadedAt(Date.now());
+    setNow(new Date());
+    setIncoming(null);
+  }, []);
+  const url = `/v1/videos/${videoId}/comments?order=${order}&lang=${encodeURIComponent(w.lang)}`;
   const load = useCallback(async () => {
-    const r = await session.api.get<{ comments: Comment[]; links?: Record<string, string> }>(`/v1/videos/${videoId}/comments`);
-    if (r.ok) {
-      setList(r.data.comments);
-      setLinks(r.data.links ?? {});
-      setLoadedAt(Date.now());
-      setNow(new Date());
-    } else setError(true);
-  }, [session, videoId]);
+    const r = await session.api.get<Loaded>(url);
+    if (r.ok) apply(r.data);
+    else setError(true);
+  }, [session, url, apply]);
   useEffect(() => {
     void load();
   }, [load, snap.outbox.waiting]);
+  // New YuhComments from others wait behind a pill while you read (improvement 12): the list never jumps.
+  useEffect(() => {
+    const t = setInterval(() => {
+      void session.api.get<Loaded>(url).then((r) => {
+        if (!r.ok || !listRef.current) return;
+        const have = new Set(listRef.current.map((c) => c.id));
+        const fresh = r.data.comments.filter((c) => !have.has(c.id) && !c.mine);
+        if (fresh.length) setIncoming(r.data);
+      });
+    }, NEW_EVERY_MS);
+    return () => clearInterval(t);
+  }, [session, url]);
+  const incomingCount = incoming && list ? incoming.comments.filter((c) => !c.mine && !list.some((x) => x.id === c.id)).length : 0;
+  const showIncoming = () => incoming && apply(incoming);
+  const setOrder = (o: CommentOrder) => {
+    setOrderState(o);
+    setPrefs({ commentOrder: o });
+  };
   // The edit countdown moves every second while any of your comments can still be edited; "7h" moves every minute.
   const live = (list ?? []).some((c) => c.mine && (c.editSeconds ?? 0) > 0);
   useEffect(() => {
@@ -143,6 +206,23 @@ export function useComments(videoId: string, owner: boolean) {
       setHidden(null);
     });
   };
+  const pin = async (id: string | null) => {
+    const r = await session.api.post<{ pinnedId: string | null }>(`/v1/videos/${videoId}/pin`, { commentId: id });
+    if (r.ok) setMeta((m) => ({ ...m, pinnedId: r.data.pinnedId }));
+    else setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+  };
+  // "See in English" (B23): asked once per comment, then switched back and forth here.
+  const translate = async (c: Comment) => {
+    const t = translated[c.id];
+    if (t && t !== 'busy') return setTranslated((m) => ({ ...m, [c.id]: { ...t, shown: !t.shown } }));
+    setTranslated((m) => ({ ...m, [c.id]: 'busy' }));
+    const r = await session.api.post<{ words: string }>(`/v1/videos/${videoId}/comments/${c.id}/translate`, { to: w.lang });
+    if (r.ok) setTranslated((m) => ({ ...m, [c.id]: { words: r.data.words, shown: true } }));
+    else {
+      setTranslated((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== c.id)));
+      setNote(w.t('comments.translateFailed'));
+    }
+  };
   const saveEdit = async () => {
     if (!editing) return;
     const r = await session.api.post<{ edited: boolean }>(`/v1/videos/${videoId}/comments/${editing.id}`, { action: 'edit', words: editing.words, editedAt: new Date().toISOString() });
@@ -173,14 +253,19 @@ export function useComments(videoId: string, owner: boolean) {
     setWords((x) => (handle && x.startsWith(handle) ? x.slice(handle.length) : x));
     setReplying(null);
   };
-  const send = () => {
+  const send = (anyway = false) => {
     const text = words.trim();
     const att = attachment;
     // A photo, voice note, video or sticker can go with no words (owner, 2026-12-11).
     if (!text && !att) return setNote(w.t('video.writeFirst'));
-    setWords('');
+    // Kind Words (improvement 7): asks once before words that may land hard; never blocks.
+    if (!anyway && text && mayLandHard(text, w.lang)) return setKindAsk(true);
+    setKindAsk(false);
+    setWordsState('');
+    setDraftKept(false);
     setAttachment(null);
     setNote(null);
+    buzz(12);
     const parent = replying?.id ?? null;
     const parentWas = replying;
     setReplying(null);
@@ -190,148 +275,223 @@ export function useComments(videoId: string, owner: boolean) {
       setNote(ok ? w.t('video.commentSent') : w.t('yuhshi.full'));
     }, () => {
       // Undo puts the words back in the box, ready to fix.
-      setWords(text);
+      setWordsState(text);
       setAttachment(att);
       if (parentWas) setReplying(parentWas);
     });
   };
+  /** Sends a sticker or a GIF straight away (a tap in the picker), with any words already typed. */
+  const sendSticker = (id: string, kind: 'sticker' | 'gif' = 'sticker', title?: string) => {
+    setAttachment({ kind, id, ...(title ? { title } : {}) });
+    setTimeout(() => sendRef.current(true), 0);
+  };
+  const sendRef = useRef(send);
+  sendRef.current = send;
   const shown = useMemo(() => (list ?? []).filter((c) => c.id !== hidden), [list, hidden]);
   const lastMine = [...(list ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).reverse().find((c) => c.mine && secondsLeft(c) > 0 && (c.editsLeft ?? 0) > 0);
   return {
     videoId, owner, list, shown, links, error, words, setWords, note, editing, setEditing, openThreads, setOpenThreads, replying,
-    now, undo, bar, mentions, secondsLeft, act, remove, saveEdit, startReply, cancelReply, send, lastMine, reactionOf, react, reacting, setReacting,
-    attachment, setAttachment,
+    now, undo, bar, mentions, secondsLeft, act, remove, saveEdit, startReply, cancelReply, send, sendSticker, lastMine, reactionOf, react, reacting, setReacting,
+    attachment, setAttachment, order, setOrder, meta, pin, translate, translated, incomingCount, showIncoming, kindAsk, setKindAsk, draftKept, setDraftKept,
   };
 }
 export type CommentsState = ReturnType<typeof useComments>;
 
-/** The list: newest first, each thread folded under "View N replies". */
-export function CommentList({ c }: { c: CommentsState }) {
-  const { w } = useApp();
-  // In the compact layout (small phones, browser zoom, very large text) replies step in only a little, so their
-  // buttons (YuhReply and the rest) keep room for a whole word.
-  const compact = useWindowDimensions().width < parts.compact.below;
+/** What the comments need from the video they sit under: its length and a way to jump in it (time links). */
+export type CommentsVideo = { seconds: number; onSeek: (at: number) => void } | null;
+
+/** The list in the YouTube style: the pinned one first, threads joined by lines, each thread folded under "N replies". */
+export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsVideo }) {
+  const { w, snap } = useApp();
+  const { colors } = useTheme();
+  const myHandle = snap.me?.username ?? null;
+  // The comments there when the list first showed: only replies that arrive after that get the join spark.
+  const seen = useRef<Set<string> | null>(null);
+  if (seen.current === null && c.list !== null) seen.current = new Set(c.list.map((x) => x.id));
   return (
-    <View style={{ gap: C.itemGap }} testID={`comments-${c.videoId}`}>
+    <View testID={`comments-${c.videoId}`}>
+      {c.incomingCount ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={c.showIncoming}
+          style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: control.heightSmall, paddingHorizontal: space.md, borderRadius: control.heightSmall / 2, backgroundColor: colors.brand.fill, transform: [{ scale: pressed ? parts.press.scale : 1 }], marginBottom: space.xs })}
+          testID={`comments-new-${c.videoId}`}
+        >
+          <Icon name="collapse" size={16} color={colors.brand.onFill} />
+          <Text variant="body.secondary" style={{ color: colors.brand.onFill, fontWeight: '700' }}>{w.tn('comments.new', c.incomingCount)}</Text>
+        </Pressable>
+      ) : null}
       {c.list === null ? (
         c.error ? <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text> : <Skeleton shape="list" />
       ) : c.shown.length === 0 ? (
         <Text variant="body.secondary" tone="secondary">{w.t('video.noComments')}</Text>
       ) : (
-        <>
-          <Text variant="meta.footnote" tone="secondary" testID={`comments-order-${c.videoId}`}>{w.t('comments.newest')}</Text>
-          {arrange(c.shown).map(({ top, replies }) => {
-            const open = c.openThreads.includes(top.id);
-            return (
-              <View key={top.id} style={{ gap: space.sm }}>
-                <One c={c} item={top} top={top.id} isReply={false} />
-                {replies.length ? (
-                  <View style={{ gap: space.md, paddingStart: compact ? parts.compact.rowInline : C.threadIndent }} testID={`thread-${top.id}`}>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon={open ? 'collapse' : 'expand'}
-                      label={open ? w.t('replies.hide') : w.tn('replies.view', replies.length)}
-                      selected={open}
-                      onPress={() => c.setOpenThreads((o) => (open ? o.filter((x) => x !== top.id) : [...o, top.id]))}
-                      testID={`thread-toggle-${top.id}`}
-                    />
-                    {open ? replies.map((r) => <One key={r.id} c={c} item={r} top={top.id} isReply />) : null}
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </>
+        arrange(c.shown, { order: c.order, me: snap.me?.userId ?? null, creatorId: c.meta.creatorId, pinnedId: c.meta.pinnedId, myHandle }).map(({ top, replies }) => {
+          const open = c.openThreads.includes(top.id);
+          const hue = threadHue(top.person?.userId);
+          return (
+            <View key={top.id} testID={`thread-${top.id}`}>
+              <One c={c} item={top} top={top.id} isReply={false} at={at} lineBelow={replies.length ? hue : null} />
+              {replies.length ? (
+                <ThreadToggle
+                  label={open ? w.t('replies.hide') : w.tn('replies.count', replies.length)}
+                  accessibilityLabel={open ? w.t('replies.hide') : w.tn('replies.view', replies.length)}
+                  open={open}
+                  color={hue}
+                  continues={open}
+                  onPress={() => c.setOpenThreads((o) => (open ? o.filter((x) => x !== top.id) : [...o, top.id]))}
+                  testID={`thread-toggle-${top.id}`}
+                />
+              ) : null}
+              {/* Person to person (owner, 2026-12-17, option C): the line keeps the writer's colour, each elbow turns into the
+                  replier's (their picture's), and a reply that arrives while you read lands with a spark in that colour. */}
+              {open ? replies.map((r, i) => <One key={r.id} c={c} item={r} top={top.id} isReply at={at} elbow={threadHue(r.person?.userId)} spark={!!seen.current && !seen.current.has(r.id)} lineBelow={i < replies.length - 1 ? hue : null} />) : null}
+            </View>
+          );
+        })
       )}
       <UndoBar state={c.undo} testID={`comment-undo-${c.videoId}`} />
     </View>
   );
 }
 
-/** One comment: avatar, name · time, words, and its small actions. */
-function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: string; isReply: boolean }) {
+/** One comment in YouTube's order: picture, "@username · 2d" (Creator chip), words, then YuhLike, YuhReply and "…". */
+function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark = false }: { c: CommentsState; item: Comment; top: string; isReply: boolean; at: CommentsVideo; lineBelow?: string | null; elbow?: string | null; spark?: boolean }) {
   const { w } = useApp();
+  const { colors } = useTheme();
   const [exact, setExact] = useState(false);
+  const [menu, setMenu] = useState(false);
   if (item.status === 'removed') {
-    return <Text variant="body.secondary" tone="secondary" testID={`comment-${item.id}`}>{w.t('replies.removed')}</Text>;
+    return (
+      <ThreadItem reply={isReply} elbow={elbow} lineBelow={lineBelow} avatar={<RemovedAvatar reply={isReply} />} meta={<Text variant="body.secondary" tone="secondary" testID={`comment-${item.id}`}>{w.t('replies.removed')}</Text>} />
+    );
   }
   const name = item.person?.displayName ?? item.person?.username ?? w.t('video.someone');
+  // The @username, as YouTube shows it; the display name where someone has no username yet. Never the real name (L19).
+  const shownName = item.person?.username ? handleText(item.person.username) : name;
   const left = item.mine ? c.secondsLeft(item) : 0;
   const canEdit = left > 0 && (item.editsLeft ?? 0) > 0;
   const ago = w.ago(item.at, c.now);
   const when = w.when(item.at);
   const mineKind = c.reactionOf(item);
+  const creator = !!item.creator;
+  const pinned = !isReply && c.meta.pinnedId === item.id;
+  const t = c.translated[item.id];
+  const showing = t && t !== 'busy' && t.shown ? t.words : item.words;
+  const canReact = item.status === 'shown' && !item.mine && c.editing?.id !== item.id;
+  const canPin = c.meta.canPin && !isReply && item.status === 'shown';
+  const menuItems = [
+    canEdit && c.editing?.id !== item.id ? { id: 'edit', label: w.t('edits.editFor', { time: clockOf(left) }), spoken: w.t('edits.editSpoken', { time: clockOf(left), n: item.editsLeft ?? 0 }), run: () => c.setEditing({ id: item.id, words: item.words }) } : null,
+    canPin ? { id: 'pin', label: pinned ? w.t('comments.unpin') : w.t('comments.pin'), run: () => void c.pin(pinned ? null : item.id) } : null,
+    c.owner || item.mine ? { id: 'remove', label: w.t('video.removeComment'), run: () => c.remove(item.id) } : null,
+  ].filter((x): x is { id: string; label: string; spoken?: string; run: () => void } => !!x);
   return (
-    // The React drop-down sits under the whole comment, not in the column beside the picture, so it has room on narrow screens and at large text.
-    <View style={{ gap: space.xs }} testID={`comment-${item.id}`}>
-    <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-      <Avatar name={name} size={isReply ? C.replyAvatar : C.avatar} />
-      <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.xs }}>
-          <Text variant={control.label} style={{ flexShrink: 1 }}>
-            {`⁨${name}⁩`}
-            {item.person?.nameScript ? <Text variant={control.label} tone="secondary">{` · ⁨${item.person.nameScript}⁩`}</Text> : null}
-          </Text>
-          {/* How long ago on this device's own clock and time zone; tap for the exact date and time. */}
-          <Pressable accessibilityRole="button" accessibilityLabel={w.t('comments.timeSpoken', { time: ago.spoken, exact: when })} onPress={() => setExact((x) => !x)} hitSlop={space.sm} testID={`comment-time-${item.id}`}>
-            <Text variant="meta.footnote" tone="secondary">{`· ${exact ? when : ago.short}`}</Text>
-          </Pressable>
-        </View>
-        {item.person?.previousUsername || item.person?.changedName ? (
-          <Text variant="meta.footnote" tone="secondary" testID={item.person?.changedName ? 'changed-name' : undefined}>
-            {[item.person?.username ? handleText(item.person.username) : null, item.person?.previousUsername ? w.t('edits.wasUsername', { name: handleText(item.person.previousUsername) }) : null, item.person?.changedName ? w.t('edits.changedName') : null].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
-        {isReply && item.replyTo?.username ? (
-          <Text variant="meta.footnote" tone="secondary" testID={`replying-to-${item.id}`}>{w.t('replies.replyingTo', { name: handleText(item.replyTo.username) })}</Text>
-        ) : null}
-        {c.editing?.id === item.id ? (
-          <View style={{ gap: space.sm }}>
-            <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(t) => c.setEditing({ id: item.id, words: t })} multiline numberOfLines={2} maxLength={video.posting.commentMaxChars} autoFocus testID={`comment-edit-words-${item.id}`} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" label={w.t('edits.save')} disabled={!c.editing.words.trim()} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
-              <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />
-            </View>
+    <ThreadItem
+      reply={isReply}
+      elbow={elbow}
+      spark={spark}
+      lineBelow={lineBelow}
+      onSwipeReply={canReact ? () => {
+        buzz(8);
+        c.startReply(item, top);
+      } : undefined}
+      testID={`comment-${item.id}`}
+      avatar={<Avatar name={name} size={isReply ? parts.thread.replyAvatar : parts.thread.avatar} hue={threadHue(item.person?.userId)} />}
+      meta={
+        <View style={{ gap: space.xxs }}>
+          {pinned ? <Text variant="meta.footnote" tone="secondary" testID={`comment-pinned-${item.id}`}>{w.t('comments.pinnedBy', { name: c.meta.creatorId && item.person?.username ? handleText(item.person.username) : w.t('comments.creator') })}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, rowGap: space.xxs }}>
+            <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1, fontWeight: '500' }} accessibilityLabel={name}>{isolate(shownName)}</Text>
+            {creator ? <CreatorChip label={w.t('comments.creator')} /> : null}
+            {/* How long ago on this device's own clock and time zone; tap for the exact date and time. */}
+            <Pressable accessibilityRole="button" accessibilityLabel={w.t('comments.timeSpoken', { time: ago.spoken, exact: when })} onPress={() => setExact((x) => !x)} hitSlop={space.sm} testID={`comment-time-${item.id}`}>
+              <Text variant="meta.footnote" tone="secondary">{`· ${exact ? when : ago.short}`}</Text>
+            </Pressable>
           </View>
-        ) : !item.words && item.attachment ? null : (
-          // Isolated, so words in another direction never pull the Edited label across them; @mentions open people.
-          <MentionText
-            text={item.words}
-            links={c.links}
-            after={item.edited ? <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('edits.editedSpoken')}>{` · ${w.t('edits.edited')}`}</Text> : null}
-            testID={`comment-words-text-${item.id}`}
-          />
-        )}
-        {item.attachment ? <AttachmentView videoId={c.videoId} a={item.attachment} /> : null}
-        {item.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{c.owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
-        {item.mine && item.reactions ? <Totals totals={item.reactions} testID={`comment-reactions-${item.id}`} /> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, marginStart: -space.sm }}>
+        </View>
+      }
+      actions={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: parts.thread.actionGap - space.md, marginStart: -space.sm }}>
           {c.owner && item.status === 'waiting' ? <Button size="sm" label={w.t('video.approve')} onPress={() => void c.act(item.id, 'approve')} testID={`approve-${item.id}`} /> : null}
-          {item.status === 'shown' && !item.mine && c.editing?.id !== item.id ? (
-            // React opens the drop-down; once chosen, the button shows your reaction (never a count).
-            <Button
-              size="sm"
-              variant="ghost"
-              label={mineKind ? w.t(`video.reaction.${mineKind}` as WordKey) : w.t('comments.react')}
+          {canReact ? (
+            // YuhLike opens the private reactions (L23); once chosen it shows yours, never a count.
+            <IconButton
+              icon={mineKind ? (REACTION_ICONS[mineKind] ?? 'rail-react') : 'rail-react'}
               accessibilityLabel={mineKind ? w.t('comments.reacted', { name, kind: w.t(`video.reaction.${mineKind}` as WordKey) }) : w.t('comments.reactTo', { name })}
               selected={!!mineKind || c.reacting === item.id}
+              color={mineKind ? colors.brand.text : colors.text.secondary}
               onPress={() => c.setReacting(c.reacting === item.id ? null : item.id)}
               testID={`react-${item.id}`}
             />
           ) : null}
-          {item.status === 'shown' && !item.mine && c.editing?.id !== item.id ? (
-            <Button size="sm" variant="ghost" label={w.t('replies.reply')} accessibilityLabel={w.t('replies.replyTo', { name })} onPress={() => c.startReply(item, top)} testID={`reply-${item.id}`} />
-          ) : null}
-          {canEdit && c.editing?.id !== item.id ? (
-            <Button size="sm" variant="ghost" label={w.t('edits.editFor', { time: clockOf(left) })} accessibilityLabel={w.t('edits.editSpoken', { time: clockOf(left), n: item.editsLeft ?? 0 })} onPress={() => c.setEditing({ id: item.id, words: item.words })} testID={`comment-edit-${item.id}`} />
-          ) : null}
-          {c.owner || item.mine ? <Button size="sm" variant="ghost" label={w.t('video.removeComment')} onPress={() => c.remove(item.id)} testID={`remove-${item.id}`} /> : null}
+          {canReact ? <IconButton icon="reply" accessibilityLabel={w.t('replies.replyTo', { name })} color={colors.text.secondary} onPress={() => c.startReply(item, top)} testID={`reply-${item.id}`} /> : null}
+          <View style={{ flex: 1 }} />
+          {menuItems.length ? <IconButton icon="more" accessibilityLabel={w.t('comments.moreFor', { name })} selected={menu} color={colors.text.secondary} onPress={() => setMenu((m) => !m)} testID={`comment-more-${item.id}`} /> : null}
         </View>
-      </View>
-    </View>
-    {c.reacting === item.id && item.status === 'shown' && !item.mine ? <ReactPanel name={name} chosen={mineKind} onPick={(k) => c.react(item, k)} testID={`react-panel-${item.id}`} /> : null}
-    </View>
+      }
+      below={
+        <>
+          {menu && menuItems.length ? (
+            <View accessibilityRole="menu" style={{ marginStart: isReply ? parts.thread.replyIndent : parts.thread.avatar + parts.thread.gap, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingBottom: space.xs }} testID={`comment-menu-${item.id}`}>
+              {menuItems.map((m) => (
+                <Button key={m.id} size="sm" variant="secondary" label={m.label} {...(m.spoken ? { accessibilityLabel: m.spoken } : {})} onPress={() => {
+                  setMenu(false);
+                  m.run();
+                }} testID={`${m.id === 'edit' ? 'comment-edit' : m.id === 'pin' ? 'comment-pin' : 'remove'}-${item.id}`} />
+              ))}
+            </View>
+          ) : null}
+          {c.reacting === item.id && canReact ? <View style={{ marginStart: isReply ? parts.thread.replyIndent : 0 }}><ReactPanel name={name} chosen={mineKind} onPick={(k) => c.react(item, k)} testID={`react-panel-${item.id}`} /></View> : null}
+        </>
+      }
+    >
+      {item.person?.previousUsername || item.person?.changedName ? (
+        <Text variant="meta.footnote" tone="secondary" testID={item.person?.changedName ? 'changed-name' : undefined}>
+          {[item.person?.previousUsername ? w.t('edits.wasUsername', { name: handleText(item.person.previousUsername) }) : null, item.person?.changedName ? w.t('edits.changedName') : null].filter(Boolean).join(' · ')}
+        </Text>
+      ) : null}
+      {isReply && item.replyTo?.username ? (
+        <Text variant="meta.footnote" tone="secondary" testID={`replying-to-${item.id}`}>{w.t('replies.replyingTo', { name: handleText(item.replyTo.username) })}</Text>
+      ) : null}
+      {c.editing?.id === item.id ? (
+        <View style={{ gap: space.sm }}>
+          <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(x) => c.setEditing({ id: item.id, words: x })} multiline numberOfLines={2} testID={`comment-edit-words-${item.id}`} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Button size="sm" label={w.t('edits.save')} disabled={!c.editing.words.trim()} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
+            <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />
+          </View>
+        </View>
+      ) : !item.words && item.attachment ? null : (
+        // Four lines, then Read more; @mentions open people; times jump the video.
+        <ReadMore
+          moreLabel={w.t('comments.readMore')}
+          lessLabel={w.t('comments.showLess')}
+          testID={`comment-read-more-${item.id}`}
+          render={(lines, measuring) => (
+            <MentionText
+              plain={measuring}
+              text={showing}
+              links={c.links}
+              lines={lines}
+              times={at ? { seconds: at.seconds, onSeek: at.onSeek, spoken: (time) => w.t('comments.timeLink', { time }) } : null}
+              after={item.edited ? <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('edits.editedSpoken')}>{` · ${w.t('edits.edited')}`}</Text> : null}
+              testID={lines === undefined ? undefined : `comment-words-text-${item.id}`}
+            />
+          )}
+        />
+      )}
+      {item.lang && item.words && c.editing?.id !== item.id ? (
+        <Pressable accessibilityRole="button" onPress={() => void c.translate(item)} hitSlop={space.xs} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space.xxs }} testID={`comment-translate-${item.id}`}>
+          <Icon name="translate" size={16} color={colors.brand.text} />
+          <Text variant="meta.footnote" style={{ color: colors.brand.text, fontWeight: '600' }}>
+            {t && t !== 'busy' && t.shown ? w.t('comments.seeOriginal') : w.t('comments.seeIn', { language: languageLabel(w.lang, w.lang) })}
+          </Text>
+        </Pressable>
+      ) : null}
+      {item.attachment ? <AttachmentView videoId={c.videoId} a={item.attachment} /> : null}
+      {item.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{c.owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
+      {item.mine && item.reactions ? <Totals totals={item.reactions} testID={`comment-reactions-${item.id}`} /> : null}
+    </ThreadItem>
   );
 }
 
@@ -365,7 +525,7 @@ function ReactPanel({ name, chosen, onPick, testID }: { name: string; chosen: st
           ))
         : null}
       <Button size="sm" variant="ghost" label={w.t(more ? 'video.fewerReactions' : 'video.moreReactions')} selected={more} onPress={() => setMore((m) => !m)} testID={`${testID}-more`} />
-      <Text variant="meta.footnote" tone="secondary">{w.t('comments.reactPrivate', { name })}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t('comments.reactPrivate', { name: isolate(name) })}</Text>
     </View>
   );
 }
@@ -382,15 +542,41 @@ function Totals({ totals, testID }: { totals: { total: number; kinds: Record<str
   );
 }
 
-/** The docked bar: "Comment as Ama", Replying to Name · Cancel, and Send. */
-export function CommentBar({ c }: { c: CommentsState }) {
-  const { w, snap } = useApp();
-  const me = snap.me?.displayName ?? snap.me?.username ?? null;
-  const replyName = c.replying ? (c.replying.person?.displayName ?? c.replying.person?.username ?? w.t('video.someone')) : null;
-  // The camera, Add (photo, video, voice note, sticker) and emoji sit in the bar. Their panels open under the tools and
-  // Send, in the keyboard's place (owner, 2026-12-11: a way "to revert back to text", "well organised"): on touch
-  // screens the tool whose panel is open turns into a keyboard that brings typing back; a swipe down closes it too.
-  const [panel, setPanel] = useState<'add' | 'stickers' | 'emoji' | null>(null);
+
+/** The flag emoji of a country ("GH" → 🇬🇭). */
+function flagEmoji(country: string | null | undefined): string | null {
+  if (!country || !/^[A-Za-z]{2}$/.test(country)) return null;
+  return [...country.toUpperCase()].map((ch) => String.fromCodePoint(0x1f1a5 + ch.charCodeAt(0))).join('');
+}
+/** The quick emoji every bar starts from (owner, 2026-12-17, YouTube's row): recent first, then these. */
+export const QUICK_EMOJI = ['❤️', '😂', '🎉', '😢', '😮', '🙏'];
+/** The YuhShi sticker at the end of the quick row: the passport stamp. */
+export const QUICK_STICKER = 'passport-stamp';
+
+/** The quick row (improvement 1): your recent emoji first, the classics, the video's country flag, a YuhShi sticker. */
+export function quickRow(recent: readonly string[], country: string | null, size = 6): string[] {
+  const flag = flagEmoji(country);
+  const base = [...recent, ...QUICK_EMOJI].filter((e, i, a) => a.indexOf(e) === i && e !== flag).slice(0, size);
+  return flag ? [...base, flag] : base;
+}
+
+/** The docked bar: your picture, "Comment as @username", the quick row while typing, the tools and Send. */
+export function CommentBar({ c, country = null, onPanel, onTyping }: { c: CommentsState; country?: string | null; onPanel?: (open: boolean) => void; onTyping?: (typing: boolean) => void }) {
+  const { w, snap, prefs } = useApp();
+  const { colors } = useTheme();
+  const me = snap.me?.username ? handleText(snap.me.username) : (snap.me?.displayName ?? null);
+  const replyName = c.replying ? (c.replying.person?.username ? handleText(c.replying.person.username) : (c.replying.person?.displayName ?? w.t('video.someone'))) : null;
+  // The camera, Add (photo, video, voice note, sound) and emoji sit in the bar. Their panels open under the tools and
+  // Send, in the keyboard's place; on touch screens the tool whose panel is open turns into a keyboard.
+  const [panel, setPanel] = useState<'add' | 'picker' | null>(null);
+  useEffect(() => {
+    onPanel?.(panel !== null);
+  }, [panel, onPanel]);
+  // Read inside the sheet, where the keyboard's room is known (the sheet's KeyboardRoom).
+  const typingHere = useKeyboardOpen();
+  useEffect(() => {
+    onTyping?.(typingHere);
+  }, [typingHere, onTyping]);
   const touch = !useInputKind().buttons;
   const photoStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
@@ -400,7 +586,6 @@ export function CommentBar({ c }: { c: CommentsState }) {
   const offline = snap.connection === 'offline';
   const base = mediaBase(c.videoId);
   const id = c.videoId;
-  // Close the panel first, then start: the photo and video editors open over the whole app.
   const begin = (r: StartRef) => {
     setPanel(null);
     setTimeout(() => r.current?.(), 0);
@@ -410,10 +595,51 @@ export function CommentBar({ c }: { c: CommentsState }) {
     setPanel(null);
     c.bar.current?.focus();
   };
-  const toggle = (p: 'add' | 'stickers' | 'emoji', open: boolean) => (open ? (touch ? typeAgain() : setPanel(null)) : setPanel(p));
-  const addOpen = panel === 'add' || panel === 'stickers';
-  const emojiOpen = panel === 'emoji';
+  const toggle = (p: 'add' | 'picker', open: boolean) => (open ? (touch ? typeAgain() : setPanel(null)) : setPanel(p));
+  const addOpen = panel === 'add';
+  const pickerOpen = panel === 'picker';
   const chip = c.attachment ? pendingLabel(w, c.attachment) : null;
+  // @ suggestions (improvement 14): people in this thread whose @username starts with what follows the @.
+  const typedAt = /(?:^|\s)@([a-z0-9._]*)$/i.exec(c.words)?.[1] ?? null;
+  const people = useMemo(() => {
+    const seen = new Map<string, Person>();
+    for (const x of c.list ?? []) if (x.person?.username && !x.mine) seen.set(x.person.username, x.person);
+    return [...seen.values()];
+  }, [c.list]);
+  const suggestions = typedAt === null ? [] : findMatches(people, typedAt, { name: (p) => p.username ?? '', also: (p) => [p.displayName] }).filter((p) => p.username!.toLowerCase() !== typedAt.toLowerCase()).slice(0, 3);
+  const insert = (p: Person) => c.setWords((x) => x.replace(/@([a-z0-9._]*)$/i, `@${p.username} `));
+  const quick = quickRow(prefs.emojiRecent ?? [], country);
+  const above = (
+    <>
+      {c.draftKept && c.words ? (
+        <Text variant="meta.footnote" style={{ color: colors.pulse.text, fontWeight: '700' }} accessibilityLiveRegion="polite" testID={`comment-draft-${id}`}>{w.t('comments.draftKept')}</Text>
+      ) : null}
+      {suggestions.length ? (
+        <View accessibilityRole="menu" style={{ borderRadius: parts.card.radius, backgroundColor: colors.background.secondary, overflow: 'hidden' }} testID={`comment-suggest-${id}`}>
+          {suggestions.map((p) => (
+            <Pressable key={p.userId} accessibilityRole="menuitem" onPress={() => insert(p)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: control.heightSmall + space.xs, paddingHorizontal: space.md }} testID={`comment-suggest-${p.username}`}>
+              <Avatar name={p.displayName ?? p.username ?? ''} size={24 as never} hue={threadHue(p.userId)} />
+              <Text variant="body.secondary" style={{ flexShrink: 1 }}>{isolate(handleText(p.username!))}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {c.kindAsk ? (
+        // Kind Words (improvement 7): one gentle question; Post anyway always works.
+        <View style={{ gap: space.xs, padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary }} accessibilityLiveRegion="polite" testID={`comment-kind-${id}`}>
+          <Text variant="body.secondary" style={{ fontWeight: '700' }}>{w.t('kind.title')}</Text>
+          <Text variant="meta.footnote" tone="secondary">{w.t('kind.body')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Button size="sm" variant="secondary" label={w.t('kind.edit')} onPress={() => {
+              c.setKindAsk(false);
+              c.bar.current?.focus();
+            }} testID={`comment-kind-edit-${id}`} />
+            <Button size="sm" variant="ghost" label={w.t('kind.post')} onPress={() => c.send(true)} testID={`comment-kind-post-${id}`} />
+          </View>
+        </View>
+      ) : null}
+    </>
+  );
   return (
     <Composer
       ref={c.bar}
@@ -431,6 +657,23 @@ export function CommentBar({ c }: { c: CommentsState }) {
       mentions={c.mentions}
       maxLength={video.posting.commentMaxChars}
       note={c.note}
+      collapsible
+      active={!!c.attachment}
+      avatar={<Avatar name={snap.me?.displayName ?? snap.me?.username ?? ''} size={C.me as never} hue={threadHue(snap.me?.userId)} />}
+      above={above}
+      // While @ suggestions show, they take the quick row's place, so Send stays above the keyboard.
+      quick={suggestions.length || c.kindAsk ? undefined : (
+        <>
+          {quick.map((e) => (
+            <Pressable key={e} accessibilityRole="button" accessibilityLabel={w.t('comments.addEmoji', { emoji: e })} onPress={() => c.setWords((x) => x + e)} style={({ pressed }) => ({ width: C.quick, height: C.quick, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 1.2 : 1 }] })} testID={`comment-quick-${e}`}>
+              <Text variant="body.primary" style={{ fontSize: C.quickGlyph, lineHeight: Math.round(C.quickGlyph * 1.3) }}>{e}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" accessibilityLabel={w.t('picker.sendSticker', { name: w.t(`comments.stickerName.${QUICK_STICKER}` as WordKey) })} onPress={() => c.sendSticker(QUICK_STICKER)} style={{ width: C.quick, height: C.quick, alignItems: 'center', justifyContent: 'center' }} testID="comment-quick-sticker">
+            <StickerArt id={QUICK_STICKER} size={C.quickGlyph} color={colors.brand.text} still />
+          </Pressable>
+        </>
+      )}
       tools={
         <>
           <IconButton icon="camera" accessibilityLabel={w.t('comments.camera')} disabled={offline} onPress={() => begin(cameraStart)} testID={`comment-camera-${id}`} />
@@ -442,10 +685,10 @@ export function CommentBar({ c }: { c: CommentsState }) {
             testID={`comment-attach-${id}`}
           />
           <IconButton
-            icon={emojiOpen && touch ? 'keyboard' : 'emoji'}
-            accessibilityLabel={emojiOpen && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')}
-            selected={emojiOpen && !touch}
-            onPress={() => toggle('emoji', emojiOpen)}
+            icon={pickerOpen && touch ? 'keyboard' : 'emoji'}
+            accessibilityLabel={pickerOpen && touch ? w.t('composer.backToTyping') : w.t('picker.title')}
+            selected={pickerOpen && !touch}
+            onPress={() => toggle('picker', pickerOpen)}
             testID={`comment-emoji-${id}`}
           />
         </>
@@ -459,7 +702,7 @@ export function CommentBar({ c }: { c: CommentsState }) {
           <VideoButton exchangeId={id} base={base} quiet start={videoStart} onAdded={(v) => c.setAttachment({ kind: 'video', id: v.id, seconds: v.seconds })} />
           {chip ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" variant="secondary" icon="close" label={chip} accessibilityLabel={w.t('turn.chip.remove', { item: chip })} onPress={() => c.setAttachment(null)} testID={`comment-chip-${id}`} />
+              <Button size="sm" variant="secondary" icon="close" label={chip} accessibilityLabel={w.t('turn.chip.remove', { item: chip })} onPress={() => c.setAttachment(null)} testID={`comment-attached-${id}`} />
             </View>
           ) : null}
         </>
@@ -473,20 +716,23 @@ export function CommentBar({ c }: { c: CommentsState }) {
               <Button size="sm" variant="secondary" icon="video" label={w.t('comments.video')} disabled={offline} onPress={() => begin(videoStart)} testID={`comment-add-video-${id}`} />
               <Button size="sm" variant="secondary" icon="audio" label={w.t('comments.voice')} disabled={offline} onPress={() => begin(voiceStart)} testID={`comment-add-voice-${id}`} />
               <Button size="sm" variant="secondary" icon="audio-postcard" label={w.t('comments.sound')} disabled={offline} onPress={() => begin(soundStart)} testID={`comment-add-sound-${id}`} />
-              <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('stickers')} testID={`comment-add-sticker-${id}`} />
+              <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('picker')} testID={`comment-add-sticker-${id}`} />
             </View>
           </View>
-        ) : panel === 'stickers' ? (
-          <StickerPicker
-            chosen={c.attachment?.kind === 'sticker' ? c.attachment.id : null}
-            onPick={(k) => {
-              c.setAttachment({ kind: 'sticker', id: k });
+        ) : panel === 'picker' ? (
+          <Picker
+            onEmoji={(e) => c.setWords((x) => x + e)}
+            onSticker={(k) => {
               setPanel(null);
+              c.sendSticker(k);
             }}
-            testID={`comment-stickers-${id}`}
+            onGif={(g) => {
+              setPanel(null);
+              c.sendSticker(g.key, 'gif', g.title);
+            }}
+            onAddYours={offline ? undefined : () => begin(photoStart)}
+            testID={`comment-picker-${id}`}
           />
-        ) : panel === 'emoji' ? (
-          <EmojiPicker fill onPick={(e) => c.setWords((x) => x + e)} testID={`comment-emojis-${id}`} />
         ) : null
       }
       onPanelClose={closePanel}
@@ -507,68 +753,11 @@ export function CommentBar({ c }: { c: CommentsState }) {
 /** The words on the chip of what waits to go with the comment. */
 function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
   if (a.kind === 'sticker') return w.t('comments.stickerChip', { name: w.t(`comments.stickerName.${a.id}` as WordKey) });
+  if (a.kind === 'gif') return a.title || w.t('picker.gifs');
   const time = a.seconds ? ` · ${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '';
   return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : a.kind === 'audio' ? 'comments.sound' : 'comments.voice')}${time}`;
 }
 
-type StickerGroup = keyof typeof A.stickerGroups;
-const STICKER_GROUPS = Object.keys(A.stickerGroups) as StickerGroup[];
-/** Rows of stickers in the strip, which scrolls sideways, so the box and Send stay in view above the keyboard. */
-const STICKER_ROWS = 2;
-
-/**
- * YuhShi's own stickers (registers/video.v1.json comments.attachments), drawn in the icon style and grouped by mood or
- * moment (owner, 2026-12-11): a tab per group, opening on Greetings, or on the group of the sticker already chosen.
- */
-function StickerPicker({ chosen, onPick, testID }: { chosen: string | null; onPick: (id: string) => void; testID?: string }) {
-  const { w } = useApp();
-  const { colors } = useTheme();
-  const [group, setGroup] = useState<StickerGroup>(
-    () => STICKER_GROUPS.find((g) => chosen !== null && (A.stickerGroups[g] as readonly string[]).includes(chosen)) ?? STICKER_GROUPS[0]!,
-  );
-  const cell = C.stickerPick + space.sm;
-  return (
-    <View style={{ gap: space.xs }} testID={testID}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        // Marked for the screen checks: a row that scrolls sideways inside itself may run past the edge.
-        {...({ dataSet: { part: 'scroll-row' } } as object)}
-        contentContainerStyle={{ gap: space.xs }}
-        accessibilityLabel={w.t('comments.stickerGroups')}
-      >
-        {STICKER_GROUPS.map((g) => (
-          <Button
-            key={g}
-            size="sm"
-            variant={g === group ? 'primary' : 'secondary'}
-            label={w.t(`comments.stickerGroup.${g}` as WordKey)}
-            selected={g === group}
-            onPress={() => setGroup(g)}
-            testID={`${testID}-group-${g}`}
-          />
-        ))}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} {...({ dataSet: { part: 'scroll-row' } } as object)} accessibilityLabel={w.t('comments.stickers')}>
-        <View style={{ flexDirection: 'column', flexWrap: 'wrap', alignContent: 'flex-start', height: cell * STICKER_ROWS + space.xs * (STICKER_ROWS - 1), gap: space.xs }}>
-          {(A.stickerGroups[group] as readonly string[]).map((k) => (
-            <Pressable
-              key={k}
-              accessibilityRole="button"
-              accessibilityLabel={w.t(`comments.stickerName.${k}` as WordKey)}
-              accessibilityState={{ selected: chosen === k }}
-              onPress={() => onPick(k)}
-              style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', borderRadius: parts.card.radius, backgroundColor: chosen === k ? colors.background.secondary : 'transparent' }}
-              testID={`${testID}-${k}`}
-            >
-              <Icon name={stickerIcon(k)} size={C.stickerPick} color={colors.brand.text} />
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
 
 /** A comment's photo, voice note, video or sticker; others see media only once YuhShi has shown it. */
 function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
@@ -577,8 +766,17 @@ function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
   const base = mediaBase(videoId);
   if (a.kind === 'sticker') {
     return (
-      <View style={{ alignSelf: 'flex-start' }} testID={`comment-sticker-${a.id}`}>
-        <Icon name={stickerIcon(a.id)} size={C.sticker} color={colors.brand.text} label={w.t(`comments.stickerName.${a.id}` as WordKey)} />
+      <View style={{ alignSelf: 'flex-start', width: C.sticker, height: C.sticker, borderRadius: parts.picker.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: stickerTint(groupOfSticker(a.id)) }} testID={`comment-sticker-${a.id}`}>
+        <StickerArt id={a.id} size={Math.round(C.sticker * 0.66)} color={colors.brand.text} label={w.t(`comments.stickerName.${a.id}` as WordKey)} />
+      </View>
+    );
+  }
+  if (a.kind === 'gif') {
+    // A GIF from a free partner, shown at its own shape and never wider than comment media.
+    const ratio = a.full.width && a.full.height ? a.full.height / a.full.width : 0.75;
+    return (
+      <View style={{ width: '100%', maxWidth: C.mediaMax, aspectRatio: 1 / ratio, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={`comment-gif-${a.id}`}>
+        <Image source={{ uri: a.full.url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={a.title || w.t('picker.gifs')} />
       </View>
     );
   }
@@ -596,6 +794,7 @@ function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
   );
 }
 
+
 /** Comments in a page (your own videos): the list with the bar under it. */
 export function Comments({ videoId, owner }: { videoId: string; owner: boolean }) {
   const c = useComments(videoId, owner);
@@ -607,35 +806,63 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
   );
 }
 
+/** The order button's menu (improvement 13): Newest first, The creator's first, Replies to you. No Top. */
+function OrderMenu({ c, onDone }: { c: CommentsState; onDone: () => void }) {
+  const { w } = useApp();
+  return (
+    <View accessibilityRole="menu" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID={`comments-order-menu-${c.videoId}`}>
+      {(video.comments.order.choices as readonly CommentOrder[]).map((o) => (
+        <Button key={o} size="sm" variant={c.order === o ? 'primary' : 'secondary'} selected={c.order === o} label={w.t(`comments.order.${o}` as WordKey)} onPress={() => {
+          c.setOrder(o);
+          onDone();
+        }} testID={`comments-order-${o}`} />
+      ))}
+    </View>
+  );
+}
+
 /**
- * YuhComments in a sheet: the list scrolling, the bar docked at the bottom on the keyboard. Everyone sees the title and
- * the video's YuhComment word beside it, never a number (owner, 2026-12-11: "No public numerical comment counts");
- * the creator alone sees the count as the title, with how many people wrote (from 5, never who). This is where the
- * YuhComment level lives, as on YouTube, not in the video's details (owner, 2026-12-11).
+ * YuhComments in a sheet, the YouTube way (owner, 2026-12-17): on upright phones the video moves up and keeps playing
+ * above the sheet (`topLine`, set by the player), the list dims while you write, and the bar is docked at the bottom.
+ * Everyone sees the title and the YuhComment word beside it, never a number (owner, 2026-12-11); the creator alone sees
+ * the count, with how many people wrote (from 5, never who).
  */
-export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, testID }: { videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; testID?: string }) {
+export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, topLine, at = null, country = null, onWriting, testID }: { videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; topLine?: number; at?: CommentsVideo; country?: string | null; onWriting?: (state: 'reading' | 'typing' | 'panel') => void; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const c = useComments(videoId, owner);
+  const [ordering, setOrdering] = useState(false);
   const n = mine && c.list ? shownCount(c.list) : 0;
+  const [typing, setTyping] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   // Rule 24: the docked comment bar takes the bottom bar's place, keyboard up or down.
   useWritingBar();
+  useEffect(() => {
+    onWriting?.(panelOpen ? 'panel' : typing ? 'typing' : 'reading');
+  }, [typing, panelOpen, onWriting]);
   return (
     <AppSheet
       open
       title={n ? w.tn('comments.count', n) : w.t('video.commentsTitle')}
-      titleAside={level || (n && people) ? (
+      titleAside={
         <>
           {level ? <EngagementWord word={w.t(`engagement.YuhComment.${level}` as never)} level={wordStrength('YuhComment', level)} tint={engagementTint(colors, 'human')} testID="comments-level" /> : null}
           {n && people ? <Text variant="meta.footnote" tone="secondary" testID="comments-people">{w.tn('details.commentPeople', people)}</Text> : null}
+          <View style={{ flexGrow: 1 }} />
+          <IconButton icon="filter" accessibilityLabel={`${w.t('comments.order')}: ${w.t(`comments.order.${c.order}` as WordKey)}`} selected={ordering} onPress={() => setOrdering((o) => !o)} testID={`comments-order-${videoId}`} />
         </>
-      ) : undefined}
+      }
       onClose={onClose}
       {...(overlay ? { layer: 'overlay' as const, side: overlay.side, sideWidth: overlay.sideWidth } : {})}
-      footer={<CommentBar c={c} />}
+      {...(topLine !== undefined && !overlay?.side ? { topLine } : {})}
+      footer={<CommentBar c={c} country={country} onPanel={setPanelOpen} onTyping={setTyping} />}
       testID={testID}
     >
-      <CommentList c={c} />
+      {ordering ? <OrderMenu c={c} onDone={() => setOrdering(false)} /> : null}
+      {/* While you write, the list steps back (YouTube's dim), so the bar and keyboard lead. */}
+      <View style={{ opacity: typing || panelOpen ? parts.thread.dimWhileTyping : 1 }}>
+        <CommentList c={c} at={at} />
+      </View>
     </AppSheet>
   );
 }

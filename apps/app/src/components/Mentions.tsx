@@ -3,9 +3,9 @@
  * person; anyone who no longer exists or has blocked you stays plain words. An old handle from a recent rename opens
  * the right person. Words are isolated so a mention in another direction never jumps across them.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { mentionsIn } from '@yuhshi/registers/video';
+import { commentTimes, mentionsIn } from '@yuhshi/registers/video';
 import { space } from '@yuhshi/tokens';
 import { Avatar, Button, handleText, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
@@ -63,14 +63,15 @@ export function mentionParts(text: string, links: Record<string, string>): Array
   return out;
 }
 
-export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string }) {
+export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID, lines, times, plain }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string; lines?: number; plain?: boolean; times?: { seconds: number; onSeek: (at: number) => void; spoken: (time: string) => string } | null }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
-  const parts = mentionParts(text, links ?? {});
+  // `plain`: a hidden copy that only measures the words (Read more): no links, no test ids.
+  const parts = plain ? [{ text }] : mentionParts(text, links ?? {});
   return (
     <>
-      <Text variant={variant} {...(color ? { color } : {})} {...(tone ? { tone } : {})} testID={testID}>
+      <Text variant={variant} {...(color ? { color } : {})} {...(tone ? { tone } : {})} {...(lines ? { numberOfLines: lines } : {})} testID={testID}>
         {'⁨'}
         {parts.map((p, i) =>
           p.username ? (
@@ -86,8 +87,20 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
             >
               {p.text}
             </Text>
+          ) : times && !plain ? (
+            // Times in the words ("0:42") jump the video there (owner, 2026-12-17, improvement 4).
+            withTimes(p.text, times.seconds).map((q, k) =>
+              q.at === null ? (
+                // Plain words stay plain text inside the one isolated paragraph, so their direction follows the words.
+                <Fragment key={`${i}-${k}`}>{q.text}</Fragment>
+              ) : (
+                <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" accessibilityLabel={times.spoken(q.text)} onPress={() => times.onSeek(q.at!)} style={{ fontWeight: '600' }} testID={`time-link-${q.at}`}>
+                  {q.text}
+                </Text>
+              ),
+            )
           ) : (
-            <Text key={i} variant={variant}>{p.text}</Text>
+            <Fragment key={i}>{p.text}</Fragment>
           ),
         )}
         {'⁩'}
@@ -161,4 +174,17 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
       )}
     </AppSheet>
   );
+}
+
+/** Splits words into plain pieces and times inside the video (`commentTimes`). */
+function withTimes(text: string, seconds: number): { text: string; at: number | null }[] {
+  const out: { text: string; at: number | null }[] = [];
+  let last = 0;
+  for (const t of commentTimes(text, seconds)) {
+    if (t.start > last) out.push({ text: text.slice(last, t.start), at: null });
+    out.push({ text: text.slice(t.start, t.end), at: t.at });
+    last = t.end;
+  }
+  if (last < text.length || !out.length) out.push({ text: text.slice(last), at: null });
+  return out;
 }

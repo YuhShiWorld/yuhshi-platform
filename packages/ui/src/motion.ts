@@ -3,8 +3,8 @@
  * and none of it when the person asked their device for less motion.
  */
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
-import { easing, parts } from '@yuhshi/tokens';
+import { AccessibilityInfo, Easing, Platform } from 'react-native';
+import { easing, motion, parts } from '@yuhshi/tokens';
 
 /** Whether the person asked their device for less motion (system setting); decorative movement then stops. */
 export function useReducedMotion(): boolean {
@@ -34,4 +34,20 @@ export function pressStyle(pressed: boolean, reduced: boolean, enabled = true): 
 export function moodStyle(reduced: boolean): object {
   if (reduced || Platform.OS !== 'web') return {};
   return { transitionProperty: 'background-color, color', transitionDuration: `${parts.mood.duration}ms`, transitionTimingFunction: easing.mode };
+}
+
+/**
+ * YouTube's pace for every move (rule "speed", owner 2026-12-17): `move('in')` for something arriving (a sheet, a panel,
+ * the pushed-up video), `move('out')` for something leaving, `move('small')` for small changes. Use it in every
+ * `Animated.timing`; no screen sets its own duration.
+ */
+export function move(kind: 'in' | 'out' | 'small'): { duration: number; easing: (t: number) => number } {
+  const [a, b, c, d] = kind === 'out' ? easing.bezier.exit : kind === 'in' ? easing.bezier.enter : easing.bezier.micro;
+  return { duration: kind === 'out' ? motion.panelOut : kind === 'in' ? motion.panel : motion.fast, easing: Easing.bezier(a, b, c, d) };
+}
+
+/** The same pace for web styles: `transition` values for a property that moves in or changes. */
+export function moveCss(kind: 'in' | 'out' | 'small'): string {
+  const ms = kind === 'out' ? motion.panelOut : kind === 'in' ? motion.panel : motion.fast;
+  return `${ms}ms ${kind === 'out' ? easing.exit : kind === 'in' ? easing.enter : easing.micro}`;
 }

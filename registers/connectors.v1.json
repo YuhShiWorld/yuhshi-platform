@@ -1824,6 +1824,32 @@
    "docs": "https://developer.apple.com/documentation/sign_in_with_apple",
    "test": "manual",
    "note": "Needs the Apple Developer account in CruxOmni Group's name (G1). Return address: https://app.yuhshi.com/v1/auth/outside/apple/callback. Apple's token is kept sealed only to revoke it when someone disconnects or deletes their account."
+  },
+  {
+   "id": "klipy",
+   "name": "KLIPY",
+   "roles": [
+    "gifs"
+   ],
+   "status": "chosen",
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true,
+     "hint": "From partner.klipy.com (free; Testing keys allow 100 calls an hour until production access)"
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": true,
+   "apply": "https://partner.klipy.com",
+   "docs": "https://klipy.com/docs",
+   "test": "manual",
+   "coverage": "worldwide",
+   "note": "Free GIF partner, no ads (owner, 2026-12-17: \"Add all free partners. No paid\", then \"Only free and no ads\"); KLIPY's Ads API is never called. YuhShi's server asks KLIPY on people's behalf with an opaque id, so KLIPY never learns who searches; the content filter is set to PG and YuhShi's own blocked words apply; KLIPY ads stay off; \"Powered by KLIPY\" shows in the GIF tab.",
+   "countries": "global"
   }
  ],
  "webhookBase": "https://api.yuhshi.com/webhooks"

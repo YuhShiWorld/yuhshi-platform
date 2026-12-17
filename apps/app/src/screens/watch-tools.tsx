@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VideoPlayer, VideoView } from 'expo-video';
 import { isPictureInPictureSupported } from 'expo-video';
 import { borderWidth, brand, cinemaDark, fusion, gradients, iconSize, neutral, parts, promptMs, radius, space, stage, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { Icon, OrbitRing, Text, useReducedMotion, type IconName } from '@yuhshi/ui';
+import { Icon, OrbitRing, Text, useReducedMotion, move, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { personalVolume, setPersonalVolume } from '../even-volume';
 import { buzz } from '../haptics';
@@ -136,7 +136,7 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   useEffect(() => {
     poke();
     if (reduced) out.setValue(1);
-    else Animated.spring(out, { toValue: 1, friction: 7, tension: 90, useNativeDriver: Platform.OS !== 'web' }).start();
+    else Animated.timing(out, { toValue: 1, ...move('in'), useNativeDriver: Platform.OS !== 'web' }).start();
     return () => {
       if (timer.current) clearTimeout(timer.current);
       if (firstTime) onHintSeen?.();

@@ -13,6 +13,10 @@ cp "$SRC/flags/source/LICENSE" packages/icons/src/flags/LICENSE
 rm -rf packages/icons/src/minerals
 mkdir -p packages/icons/src/minerals
 cp "$SRC/minerals/src/index.ts" packages/icons/src/minerals/index.ts
+# Glossy, colourful stickers (owner, 2026-12-17): every sticker's art in one file, loaded once when stickers first show.
+rm -rf packages/icons/src/stickers
+mkdir -p packages/icons/src/stickers
+cp "$SRC"/stickers/src/*.ts packages/icons/src/stickers/
 SHA=$(git -C "$SRC" rev-parse HEAD)
 node -e "const f='packages/icons/package.json';const p=require('./'+f);p.yuhshiIconsCommit='$SHA';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 echo "Synced icons from $SHA"

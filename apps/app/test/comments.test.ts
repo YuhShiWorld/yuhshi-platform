@@ -33,21 +33,21 @@ describe('private reactions on comments (owner, 2026-12-11; L23)', () => {
 describe('what a comment can carry (owner, 2026-12-11)', () => {
   const A = video.comments.attachments;
   it('one photo, voice note, short video or YuhShi sticker; no documents', () => {
-    expect(A.kinds).toEqual(['photo', 'voice', 'video', 'sticker']);
+    expect(A.kinds).toEqual(['photo', 'voice', 'video', 'sticker', 'gif']);
     expect(A.perComment).toBe(1);
     expect(A.documents).toBe(false);
     expect(mediaBase('vid_1')).toBe('/v1/videos/vid_1/comment-media');
   });
   it('every sticker is drawn in the YuhShi icon set and has a name read aloud', () => {
-    expect(A.stickers.length).toBe(134);
+    expect(A.stickers.length).toBe(199);
     for (const k of A.stickers) {
       expect(iconNames, k).toContain(stickerIcon(k));
       expect((en as Record<string, string>)[`comments.stickerName.${k}`], k).toBeTruthy();
     }
   });
-  it('the stickers are grouped by mood or moment, each in exactly one group, opening on Greetings', () => {
+  it('the stickers are grouped by mood or moment, each in exactly one group, opening on YuhShi moments (2026-12-17)', () => {
     const groups = Object.entries(A.stickerGroups) as [string, readonly string[]][];
-    expect(groups[0]![0]).toBe('greetings');
+    expect(groups[0]![0]).toBe('yuhshi');
     expect(groups.flatMap(([, ids]) => ids)).toEqual(A.stickers);
     expect(new Set(A.stickers).size).toBe(A.stickers.length);
     for (const [g] of groups) expect((en as Record<string, string>)[`comments.stickerGroup.${g}`], g).toBeTruthy();

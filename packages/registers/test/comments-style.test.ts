@@ -1,0 +1,51 @@
+/** YuhComments in the YouTube style (owner, 2026-12-17): thread order, time links and the Kind Words nudge. */
+import { describe, expect, it } from 'vitest';
+import { commentTimes, isCommentOrder, mayLandHard, orderThreads, video } from '../src/video';
+
+const c = (id: string, min: number, extra: Partial<{ parentId: string | null; authorId: string; replyToId: string | null; mentionsMe: boolean }> = {}) => ({ id, at: new Date(Date.UTC(2026, 11, 17, 10, min)).toISOString(), parentId: null, ...extra });
+
+describe('orderThreads', () => {
+  const list = [
+    c('a', 1, { authorId: 'kofi' }),
+    c('b', 2, { authorId: 'ama' }),
+    c('c', 3, { authorId: 'lin' }),
+    c('r2', 6, { parentId: 'a', authorId: 'lin' }),
+    c('r1', 5, { parentId: 'a', authorId: 'ama', replyToId: 'kofi' }),
+  ];
+  const tops = (o: Parameters<typeof orderThreads>[1]) => orderThreads(list, o).map((t) => t.top.id);
+  it('reads newest first, replies in the order written', () => {
+    expect(tops({})).toEqual(['c', 'b', 'a']);
+    expect(orderThreads(list)[2]!.replies.map((r) => r.id)).toEqual(['r1', 'r2']);
+  });
+  it("puts the creator's first, or the threads that answer you", () => {
+    expect(tops({ order: 'creator', creatorId: 'ama' })).toEqual(['b', 'c', 'a']);
+    expect(tops({ order: 'toYou', me: 'kofi' })).toEqual(['a', 'c', 'b']);
+    expect(tops({ order: 'toYou', me: 'lin' })).toEqual(['c', 'b', 'a']);
+  });
+  it('always leads with the pinned one', () => {
+    expect(tops({ order: 'creator', creatorId: 'ama', pinnedId: 'a' })).toEqual(['a', 'b', 'c']);
+  });
+  it('has no Top order: YuhShi never ranks people', () => {
+    expect(video.comments.order.choices).toEqual(['newest', 'creator', 'toYou']);
+    expect(isCommentOrder('top')).toBe(false);
+  });
+});
+
+describe('commentTimes', () => {
+  it('finds times inside the video only', () => {
+    expect(commentTimes('Look at 0:42 and 1:05, not 9:99 or 12:00', 80).map((t) => t.at)).toEqual([42, 65]);
+    expect(commentTimes('1:02:03 in', 4000)).toEqual([{ start: 0, end: 7, at: 3723 }]);
+    expect(commentTimes('version 2:30pm', 600)).toEqual([]);
+    expect(commentTimes('score 3-1', 600)).toEqual([]);
+  });
+});
+
+describe('Kind Words nudge', () => {
+  it('asks once before words that may land hard, by whole words only', () => {
+    expect(mayLandHard('You are so STUPID')).toBe(true);
+    expect(mayLandHard('shut up, honestly')).toBe(true);
+    expect(mayLandHard('Stupendous jollof')).toBe(false);
+    expect(mayLandHard('Lovely video')).toBe(false);
+    expect(video.comments.kindWords.blocks).toBe(false);
+  });
+});

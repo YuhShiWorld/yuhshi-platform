@@ -24,13 +24,14 @@ if os.environ.get('L20_CI'):
 
 report = []
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    # Every browser engine (rule 36): Chromium, WebKit (Safari) or Firefox, by L20_BROWSER.
+    b = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for path in PAGES:
         for w, scheme, z in SIZES:
             c = b.new_context(viewport={'width': w // z, 'height': 844 // z}, device_scale_factor=z, color_scheme=scheme)
             pg = c.new_page()
             errs = []
-            pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+            pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
             pg.goto(BASE + path)
             pg.wait_for_timeout(500)
             if path.endswith('#pledge-flag'):

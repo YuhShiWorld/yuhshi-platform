@@ -302,7 +302,8 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     const send = await within(sheet).findByText(/350 YuhPoints/);
     expect(send.textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Send Wingmedal · 350 YuhPoints');
     fireEvent.click(within(sheet).getByTestId('gift-send'));
-    expect((await within(sheet).findByTestId('gift-send-note')).textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.');
+    // The note says "Getting the price…" while the server answers, then what was sent; under load the first can show first.
+    await waitFor(() => expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.'), { timeout: 8000 });
     expect(api.gifts.sent).toEqual([{ gift: 'wingmedal', place: 'group-call', placeId: 'rom_1', to: 'usr_x1' }]);
     // Everyone in the call sees the moment, never a value.
     api.room = { ...api.room!, gifts: [{ sendId: 'gsd_1', gift: 'wingmedal', from: 'usr_me', to: ['usr_x1'], room: false, at: new Date().toISOString() }] };

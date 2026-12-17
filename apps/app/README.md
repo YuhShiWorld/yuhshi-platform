@@ -694,3 +694,43 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | --- | --- | --- |
 | Words or minerals read as a person's worth | Creators | They describe one video's reach; never on the person, the rail, over the video, in search or Keep ups |
 | A word hard to read | People with low vision | Every word is written out, never colour alone; the strongest level uses the text-safe shade (white at 4.5:1 in both themes); words wrap at 200% text and never cut |
+
+### Safety risk assessment: YuhComments in the YouTube style, the picker, GIFs (2026-12-17)
+
+**Pinned comments**
+- Only the video's creator can pin, and only one shown top comment.
+- Every pin and unpin is kept for safety review in `comment_pins`.
+- A pin ends when the comment is removed or when the creator and the writer block each other. A blocked person's words are never pinned for anyone.
+
+**"＋ Add yours" stickers**
+- These are your own photo, sent through the same photo checks as every comment photo, and seen by others only once shown.
+- They can be reported like the comment.
+
+**Partner GIFs (KLIPY, free, no ads)**
+- YuhShi's server asks KLIPY with an opaque id per person, never the YuhShi id. No account data, location or device id goes to KLIPY.
+- KLIPY's PG filter is always on.
+- Kind Words and the off-platform checks run on every search before it leaves YuhShi. A blocked search gets no results.
+- A comment can carry only a GIF that YuhShi handed out (`gifs_seen`), and only from KLIPY's own file hosts.
+- GIFs can be reported with the comment.
+- Without a key the tab shows YuhShi's own GIFs only.
+
+**Kind Words nudge**
+- It runs on the phone and only asks "Want to say it another way?". It never blocks and never reports anyone.
+- The server's own checks still apply.
+- The word lists grow with the safety team's lists (W4).
+
+**"See in English"**
+- Shown only to people who may see the comment.
+- Never across a block.
+- Translations are kept with the comment until its words change, and deleted with it.
+
+**Drafts and Recent**
+- These stay on the device only.
+
+**Accessibility**
+- Every control has a spoken name. The lines and the Creator chip are decorative, and the chip's meaning is also said in words.
+- Swipe to reply also exists as YuhReply.
+- Holding a sticker also exists as an accessibility action.
+- The picker is reachable by keyboard, with Esc to close it.
+- Reduced motion stops the slides and loops.
+- Checked at 200% text and right to left in the L20 states.

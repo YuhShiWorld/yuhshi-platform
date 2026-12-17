@@ -255,8 +255,14 @@ class FakeApi:
             # @names that will reach someone light up in the docked bar (owner, 2026-12-11).
             asked = json.loads(route.request.post_data or '{}').get('names', [])
             return body(200, {'ok': True, 'names': [n for n in asked if n in ('kofi.b', 'ana.souza')]})
+        if path.startswith('/v1/videos/') and path.endswith('/translate'):
+            return body(200, {'ok': True, 'words': 'Hello! I love this jollof, it is wonderful.', 'lang': 'en'})
+        if path == '/v1/gifs':
+            return body(200, {'ok': True, 'available': False, 'credit': None, 'gifs': []})
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
-            return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'links': {'kofi.b': 'kofi.b'}, 'comments': [
+            # A reply that arrives while you read (the next poll), for the person-to-person spark check.
+            self.comment_gets = getattr(self, 'comment_gets', 0) + 1
+            return body(200, {'ok': True, 'setting': 'everyone', 'held': False, 'pinnedId': 'cmt_10', 'creatorId': 'usr_creator', 'canPin': False, 'translates': True, 'links': {'kofi.b': 'kofi.b'}, 'comments': [
                 {'id': 'cmt_1', 'words': 'I learned that the bottom of the pot has a name! In Accra we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:00:00.000Z', 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'mine': False, 'edited': True},
                 {'id': 'cmt_2', 'words': 'Ẹ ṣé o! Which rice do you use?', 'status': 'waiting', 'at': '2026-12-02T09:10:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG', 'nameScript': 'أما منصة'}, 'mine': True, 'editSeconds': 600, 'editsLeft': 4},
                 # A thread (owner, 2026-12-09): Ana, who doesn't keep up with Kofi, replies to him; a removed top comment keeps its reply.
@@ -268,7 +274,12 @@ class FakeApi:
                 # A sticker and a video still being checked (owner, 2026-12-11): others see "on its way", never the video.
                 {'id': 'cmt_7', 'words': '', 'status': 'shown', 'at': '2026-12-02T10:00:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'sticker', 'id': 'thank-you'}},
                 {'id': 'cmt_8', 'words': 'This is how we do it at home', 'status': 'shown', 'at': '2026-12-02T10:05:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'video', 'id': 'med_c1', 'status': 'checking', 'mine': False, 'seconds': 12}},
-            ]})
+                # The YouTube style (owner, 2026-12-17): the creator's own comment with the Creator chip, pinned at the top; words
+                # past four lines with Read more and a time that jumps the video; a comment in another language with See in English.
+                {'id': 'cmt_10', 'words': 'Thank you all! The trick is at 0:12, low fire and patience. Bring your own pot to the next YuhShi Day.', 'status': 'shown', 'at': '2026-12-02T08:00:00.000Z', 'person': {'userId': 'usr_creator', 'displayName': 'Chioma Mercy', 'username': 'chioma.mercy', 'country': 'NG'}, 'mine': False, 'creator': True, 'parentId': None, 'replyTo': None, 'reaction': None},
+                {'id': 'cmt_11', 'words': 'My grandmother cooked it every Sunday. First the onions, slowly, until they are sweet. Then the peppers, blended with tomatoes and a little ginger. Then the stock, and only then the rice, washed three times. Nobody was allowed to lift the lid, and the whole street knew when it was ready.', 'status': 'shown', 'at': '2026-12-02T08:30:00.000Z', 'person': {'userId': 'usr_x5', 'displayName': 'Lin Wei', 'username': 'lin.wei', 'country': 'SG'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None},
+                {'id': 'cmt_12', 'words': "Bonjour ! J'adore ce jollof, c'est magnifique.", 'status': 'shown', 'at': '2026-12-02T08:45:00.000Z', 'person': {'userId': 'usr_x6', 'displayName': 'Awa Diop', 'username': 'awa.diop', 'country': 'SN'}, 'mine': False, 'lang': 'fr', 'parentId': None, 'replyTo': None, 'reaction': None},
+            ] + ([{'id': 'cmt_new', 'words': 'Palm oil at the end, yes. My aunt swears by it.', 'status': 'shown', 'at': '2026-12-17T16:00:00.000Z', 'person': {'userId': 'usr_newreply', 'displayName': 'Efua Owusu', 'username': 'efua.o', 'country': 'GH'}, 'mine': False, 'parentId': 'cmt_1', 'replyTo': None}] if self.picture == 'thread-new-reply' and self.comment_gets > 1 else [])})
         if path.startswith('/v1/videos/') and path.endswith('/taking-part'):
             # Report from a video (owner, 2026-12-11): its creator and the people with comments showing take part.
             who = (parse_qs(urlparse(route.request.url).query).get('username') or [''])[0].lstrip('@').lower()
@@ -746,8 +757,12 @@ STATES = [
     ('keepups', '/keepups', True, None),
     ('keepups-new', '/keepups', True, 'home-new'),
     ('discover-comments', '/discover', True, 'video-comments'),
+    # A removed comment with replies keeps a grey picture, so its line runs from it (owner, 2026-12-17: "Why is this cut half way?").
+    ('discover-comments-removed-thread', '/discover', True, 'removed-thread'),
     ('discover-comment-edit', '/discover', True, 'comment-edit'),
     ('discover-thread', '/discover', True, 'thread-open'),
+    # A reply joining a thread: its elbow in the replier's colour and the spark, caught mid-flash.
+    ('discover-thread-new-reply', '/discover', True, 'thread-new-reply'),
     ('discover-mention', '/discover', True, 'mention-person'),
     ('discover-reply', '/discover', True, 'thread-reply'),
     ('discover-comment-undo', '/discover', True, 'comment-undo'),
@@ -759,6 +774,9 @@ STATES = [
     ('discover-comment-stickers', '/discover', True, 'comment-stickers'),
     ('discover-comment-emoji', '/discover', True, 'comment-emoji'),
     ('discover-comment-sticker-shown', '/discover', True, 'comment-sticker-shown'),
+    ('discover-comments-search', '/discover', True, 'comments-search'),
+    ('discover-comments-gifs', '/discover', True, 'comments-gifs'),
+    ('discover-comments-order', '/discover', True, 'comments-order'),
     ('discover-end', '/discover', True, 'video-end'),
     ('discover-react', '/discover', True, 'video-react'),
     # The reaction seal (owner, 2026-12-10, option A): caught while it shows, in the lower third.
@@ -890,6 +908,7 @@ STATES = [
     ('yuhshi', '/yuhshi', True, None),
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
+    ('turns-typing', '/yuhshi', True, 'turns-typing'),
     ('yuhshi-turn-fix', '/yuhshi', True, 'turn-fix'),
     ('yuhshi-turn-remove', '/yuhshi', True, 'turn-remove'),
     ('now', '/now', True, 'now'),
@@ -948,6 +967,7 @@ STATES = [
     ('space-thread', '/world/spaces', True, 'space-thread'),
     ('space-chat', '/world/spaces', True, 'space-chat'),
     ('space-chat-manage', '/world/spaces', True, 'space-chat-manage'),
+    ('chat-panel', '/world/spaces', True, 'chat-panel'),
     ('space-rooms', '/world/spaces', True, 'space-rooms'),
     ('space-room-host', '/world/spaces', True, 'space-room-host'),
     ('space-room-listener', '/world/spaces', True, 'space-room-listener'),
@@ -1052,7 +1072,8 @@ CHECK = r"""
     const srOnly = r.width <= 1 || r.height <= 1 || cs.clip.startsWith('rect') || cs.clipPath === 'inset(50%)';
     if (!srOnly && el.children.length === 0 && el.textContent.trim() && (cs.overflow === 'hidden' || cs.textOverflow === 'ellipsis')) {
       // Real clipping hides at least part of a letter: more than 4 px, not a line-height rounding.
-      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 4) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
+      // Words stopped at four lines with Read more under them (YuhComments, owner 2026-12-17) are clamped on purpose.
+      if (!el.closest('[data-part="read-more"]') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 4)) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
     }
   }
   // Words broken mid-word: a word longer than three letters drawn on two lines.
@@ -1061,7 +1082,9 @@ CHECK = r"""
   while ((node = walker.nextNode())) {
     const el = node.parentElement;
     if (!el || el.closest('[aria-hidden="true"]') || el.getClientRects().length === 0 || el.closest('details:not([open]) > :not(summary)') || getComputedStyle(el).visibility === 'hidden') continue;
-    const re = /[^\s·/@.,()\-_\u200B]{4,}/g;
+    // Punctuation is not part of a word, the Arabic comma and the direction marks round a name included (Firefox may put
+    // a comma after a Latin name in Arabic on the next line, as it does after any word).
+    const re = /[^\s·/@.,،()\-_\u200B\u2060\u2066-\u2069]{4,}/g;
     let m;
     while ((m = re.exec(node.textContent))) {
       const range = document.createRange();
@@ -1086,6 +1109,14 @@ CHECK = r"""
     const line = W < H ? W * 9 / 16 : H / 3;
     for (const el of document.querySelectorAll('[data-part="sheet"]')) {
       const q = el.getBoundingClientRect();
+      // YuhComments under the pushed-up video (owner, 2026-12-17, YouTube) start where the video ends, never higher than
+      // its smallest share (14%, with the emoji and sticker panel open).
+      const at = Number(el.getAttribute('data-top-line'));
+      if (at) {
+        // As everywhere, a sheet squeezed by the keyboard may keep its smallest height (parts.sheet.minHeight) to show the field.
+        if (q.height && (at < H * 0.14 - 2 || q.top < at - 2) && q.height > 240 + 2) problems.push('sheet above the pushed-up video: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30) + ` (top ${Math.round(q.top)}, line ${at}, height ${Math.round(q.height)}, screen ${H})`);
+        continue;
+      }
       if (q.height && q.top < line - 2 && q.height > 240 + 2) problems.push('sheet above the standard height: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30));
       // It opens over the whole app and covers the bottom bar, like Facebook's (owner, 2026-12-11), down to the
       // keyboard while one is up or expected (rule "keyboard": the room it is in ends where the keyboard starts).
@@ -1152,6 +1183,12 @@ SHEET_STATE = """(v) => {
 }"""
 
 
+PICKER_STATE = """() => {
+  const r = (id) => { const e = document.querySelector(`[data-testid="${id}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.top), Math.round(q.height), Math.round(q.width), getComputedStyle(e).display]; };
+  return JSON.stringify({ panel: r('comment-panel-vid_V1'), picker: r('comment-picker-vid_V1'), grid: r('comment-picker-vid_V1-grid'), tools: r('comment-emoji-vid_V1'), box: r('comment-words-vid_V1'), view: [innerWidth, innerHeight], active: document.activeElement && document.activeElement.getAttribute('data-testid') });
+}"""
+
+
 def run():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
@@ -1160,7 +1197,15 @@ def run():
         # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
         # Videos start with sound (owner, 2026-12-10): the states show a browser that allows it, as most do after the
         # first tap; the refusal before that tap ("Tap for sound") is its own state, 'video-sound-blocked'.
-        browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
+        # Every browser engine (owner, 2026-12-17: "work perfectly on all devices and browsers"): Chromium (Chrome, Edge,
+        # Android, Samsung Internet), WebKit (Safari on iPhone, iPad and Mac) and Firefox, by L20_BROWSER.
+        engine = os.environ.get('L20_BROWSER', 'chromium')
+        if engine == 'webkit':
+            browser = p.webkit.launch()
+        elif engine == 'firefox':
+            browser = p.firefox.launch(firefox_user_prefs={'media.navigator.streams.fake': True, 'media.navigator.permission.disabled': True, 'media.autoplay.default': 0})
+        else:
+            browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
         combos = []
         for width in (360, 390, 768, 1280):
             for scheme in ('light', 'dark'):
@@ -1192,9 +1237,11 @@ def run():
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
                 page = ctx.new_page()
                 errors = []
-                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+                # Safari's notice that it doesn't know interactive-widget (kept for Chrome on Android, rule 23) is the
+                # browser's own note, not an error in the page.
+                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight'}.get(setup or '', 'avatar'))
+                api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight', 'thread-new-reply': 'thread-new-reply'}.get(setup or '', 'avatar'))
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
@@ -1871,7 +1918,7 @@ def run():
                         page.get_by_test_id('interest-music').click()
                         page.get_by_test_id('kin-no-posts' if setup == 'kin-group' else 'kin-post-kpo_2').wait_for()
                     page.wait_for_timeout(600)
-                if (setup or '').startswith('space'):
+                if (setup or '').startswith('space') or setup == 'chat-panel':
                     if setup == 'spaces-empty':
                         page.get_by_test_id('spaces-none').wait_for()
                     elif setup == 'spaces-list':
@@ -1882,7 +1929,7 @@ def run():
                     else:
                         page.get_by_test_id('space-spc_1').click()
                         page.get_by_test_id('space-name').wait_for()
-                        marks = {'space-feed': ('feed', 'space-post-spp_2'), 'space-discussions': ('discussions', 'space-discussion-dsc_2'), 'space-thread': ('discussions', 'space-discussion-dsc_1'), 'space-members': ('members', 'space-member-usr_go2'), 'space-about': ('about', 'space-about-since'), 'space-membership': ('membership', 'space-request-usr_go2'), 'space-moderation': ('moderation', 'space-message-spm_1'), 'space-settings': ('settings', 'space-delete'), 'space-chat': ('chat', 'space-message-msg_3'), 'space-chat-manage': ('chat', 'space-message-msg_3'), 'space-rooms': ('rooms', 'space-room-srm_2'), 'space-room-host': ('rooms', 'space-room-new'), 'space-room-listener': ('rooms', 'space-room-srm_1')}
+                        marks = {'space-feed': ('feed', 'space-post-spp_2'), 'space-discussions': ('discussions', 'space-discussion-dsc_2'), 'space-thread': ('discussions', 'space-discussion-dsc_1'), 'space-members': ('members', 'space-member-usr_go2'), 'space-about': ('about', 'space-about-since'), 'space-membership': ('membership', 'space-request-usr_go2'), 'space-moderation': ('moderation', 'space-message-spm_1'), 'space-settings': ('settings', 'space-delete'), 'space-chat': ('chat', 'space-message-msg_3'), 'space-chat-manage': ('chat', 'space-message-msg_3'), 'chat-panel': ('chat', 'space-message-msg_3'), 'space-rooms': ('rooms', 'space-room-srm_2'), 'space-room-host': ('rooms', 'space-room-new'), 'space-room-listener': ('rooms', 'space-room-srm_1')}
                         if setup == 'space-join-rules':
                             page.get_by_test_id('space-join').click()
                             page.get_by_test_id('space-agree').wait_for()
@@ -1894,6 +1941,11 @@ def run():
                             page.get_by_test_id('space-section-menu').click()
                             page.get_by_test_id(f'space-section-{sec}').click()
                             page.get_by_test_id(mark).wait_for()
+                            if setup == 'chat-panel':
+                                # The same picker wherever people write (owner, 2026-12-17): Spaces chat opens it too.
+                                page.get_by_test_id('space-chat-emoji').click()
+                                page.get_by_test_id('space-chat-emojis-grid').wait_for()
+                                page.wait_for_timeout(400)
                             if setup == 'space-chat-manage':
                                 page.get_by_test_id('space-channels-manage').click()
                                 page.get_by_test_id('space-channel-name').wait_for()
@@ -1950,6 +2002,21 @@ def run():
                     page.get_by_test_id('mention-kofi.b').first.click()
                     page.get_by_test_id('person-keep-up').wait_for()
                     page.wait_for_timeout(400)
+                if setup == 'removed-thread':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('thread-toggle-cmt_4').click()
+                    page.get_by_test_id('thread-removed-avatar').scroll_into_view_if_needed()
+                    page.wait_for_timeout(400)
+                if setup == 'thread-new-reply':
+                    # Someone replies while you read: "1 new YuhComment" comes with the next poll; showing it lands the reply
+                    # in the replier's colour with the spark, caught mid-flash.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('thread-toggle-cmt_1').click()
+                    page.get_by_test_id('comments-new-vid_V1').click(timeout=25000)
+                    spark = page.get_by_test_id('thread-join-spark')
+                    spark.wait_for(state='attached', timeout=5000)
+                    spark.scroll_into_view_if_needed()
+                    page.wait_for_timeout(150)
                 if setup in ('thread-open', 'thread-reply'):
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('thread-toggle-cmt_1').click()
@@ -1963,8 +2030,10 @@ def run():
                     page.wait_for_timeout(400)
                 if setup in ('comment-edit', 'comment-undo'):
                     page.get_by_test_id('video-comments').click()
-                    page.get_by_test_id('comment-edit-cmt_2').wait_for()
+                    page.get_by_test_id('comment-more-cmt_2').wait_for()
                 if setup == 'comment-edit':
+                    # Edit sits in the comment's "…" menu (YouTube's layout, owner 2026-12-17).
+                    page.get_by_test_id('comment-more-cmt_2').click()
                     page.get_by_test_id('comment-edit-cmt_2').click()
                     page.get_by_test_id('comment-edit-words-cmt_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
@@ -2009,15 +2078,21 @@ def run():
                     # The bar's tools: Add (photo, video, voice note, sticker), YuhShi's stickers and the full emoji picker, each a panel in the keyboard's place under the bar.
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-cmt_1').wait_for()
-                    page.get_by_test_id('comment-emoji-vid_V1' if setup == 'comment-emoji' else 'comment-attach-vid_V1').click()
-                    if setup == 'comment-stickers':
-                        page.get_by_test_id('comment-add-sticker-vid_V1').click()
-                        page.get_by_test_id('comment-stickers-vid_V1-thank-you').click()
-                        page.get_by_test_id('comment-attach-vid_V1').click()
-                        page.get_by_test_id('comment-add-sticker-vid_V1').click()
+                    # The tools come in once the bar is in use (YouTube's quiet bar).
+                    page.get_by_test_id('comment-words-vid_V1').click()
+                    page.get_by_test_id('comment-emoji-vid_V1').wait_for()
+                    page.get_by_test_id('comment-emoji-vid_V1' if setup in ('comment-emoji', 'comment-stickers') else 'comment-attach-vid_V1').click()
+                    if setup in ('comment-stickers', 'comment-emoji'):
+                        # The one picker (Facebook's): tabs, mood chips and a grid of 4; the emoji list loads the first time.
+                        try:
+                            page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
+                        except Exception:
+                            # Say what the screen held, so the log alone shows why (another browser engine, a small size).
+                            print(f'{name} {width} {scheme} {lang} x{zoom}: ' + page.evaluate(PICKER_STATE), flush=True)
+                            raise
                     if setup == 'comment-emoji':
-                        # The emoji list loads the first time the picker opens.
-                        page.get_by_test_id('comment-emojis-vid_V1-grid').wait_for()
+                        page.get_by_test_id('comment-picker-vid_V1-tab-emoji').click()
+                        page.get_by_test_id('comment-picker-vid_V1-e-😀').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'comment-sticker-shown':
                     page.get_by_test_id('video-comments').click()
@@ -2029,8 +2104,26 @@ def run():
                     page.wait_for_timeout(300)
                 if setup == 'video-comments':
                     page.get_by_test_id('video-comments').click()
-                    page.get_by_test_id('comment-send-vid_V1').scroll_into_view_if_needed()
+                    page.get_by_test_id('comment-words-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
+                if setup in ('comments-search', 'comments-gifs'):
+                    # Search folds the picker and brings the keyboard; the GIF tab plays YuhShi's own GIFs (owner, 2026-12-17).
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-words-vid_V1').click()
+                    page.get_by_test_id('comment-emoji-vid_V1').wait_for()
+                    page.get_by_test_id('comment-emoji-vid_V1').click()
+                    page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
+                    if setup == 'comments-search':
+                        page.get_by_test_id('comment-picker-vid_V1-tab-search').click()
+                        page.get_by_test_id('comment-picker-vid_V1-search').fill('hel')
+                    else:
+                        page.get_by_test_id('comment-picker-vid_V1-tab-gifs').click()
+                    page.wait_for_timeout(500)
+                if setup == 'comments-order':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comments-order-vid_V1').click()
+                    page.get_by_test_id('comments-order-menu-vid_V1').wait_for()
+                    page.wait_for_timeout(300)
                 if setup == 'video-reacted':
                     page.get_by_test_id('video-react').click()
                     page.get_by_test_id('sheet-react').wait_for()
@@ -2354,6 +2447,10 @@ def run():
                     page.get_by_test_id('card-what-does-that-mean').click()
                     page.get_by_test_id('chip-card-xch_2').wait_for()
                     page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
+                    page.wait_for_timeout(500)
+                if setup == 'turns-typing':
+                    # The same writing bar as YuhComments (owner, 2026-12-17): typing in a YuhShi turn.
+                    page.get_by_test_id('turn-words-xch_2').fill('Here is how we say it at home')
                     page.wait_for_timeout(500)
                 if setup == 'turn-empty':
                     # The docked bar (rule 24): with nothing written or added, Send stays dimmed, so no empty turn can go.
