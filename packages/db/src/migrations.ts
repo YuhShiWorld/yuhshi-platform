@@ -1497,6 +1497,32 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX saved_lists_code ON saved_lists (code) WHERE code IS NOT NULL;
     `,
   },
+  {
+    id: '056_comment_pin_translate',
+    sql: `
+      -- YuhComments in the YouTube style (owner, 2026-12-17): the creator pins one comment per video (with its history),
+      -- and comments can be read in the reader's language (B23 typed-text translation, kept per language).
+      ALTER TABLE video_posts ADD COLUMN pinned_comment_id text;
+      CREATE TABLE comment_pins (
+        id bigserial PRIMARY KEY,
+        video_id text NOT NULL,
+        comment_id text,
+        by_id text NOT NULL,
+        action text NOT NULL CHECK (action IN ('pin', 'unpin')),
+        at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX comment_pins_video ON comment_pins (video_id, at);
+      ALTER TABLE video_comments ADD COLUMN lang text;
+      CREATE TABLE comment_translations (
+        comment_id text NOT NULL,
+        lang text NOT NULL,
+        words text NOT NULL,
+        source text NOT NULL,
+        at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (comment_id, lang)
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

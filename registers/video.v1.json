@@ -502,7 +502,13 @@
   "order": {
    "top": "newest-first",
    "replies": "oldest-first",
-   "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11)."
+   "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11). The order button (owner, 2026-12-17) also offers The creator's first and Replies to you (threads where someone answered you or mentioned you, newest first); there is no Top, because YuhShi never ranks people. A pinned comment always leads.",
+   "choices": [
+    "newest",
+    "creator",
+    "toYou"
+   ],
+   "default": "newest"
   },
   "publicCount": {
    "comments": false,
@@ -864,6 +870,61 @@
    "seenBy": "everyone who can read the comment, once YuhShi has shown it; its writer also while it is checked",
    "rule": "A comment can carry one photo (gallery or camera), voice note or short video, or one YuhShi sticker (134, grouped by mood or moment), with or without words. Media is checked exactly like YuhShi turn media and appears for others only once shown; no documents (owner's picks, 2026-12-11).",
    "stickerGroupsRule": "The sticker picker opens on Greetings with a tab for each group, in this order; every sticker is in exactly one group (owner, 2026-12-11: \"YuhShi stickers made many to be used for any mood or moments\")."
+  },
+  "pin": {
+   "max": 1,
+   "who": "the video's creator",
+   "what": "one shown top comment (never a reply, a waiting or a removed one)",
+   "shown": "at the top with Pinned by @creator",
+   "history": "every pin and unpin is kept (comment_pins) for safety review",
+   "ends": "when the comment is removed, deleted or its writer blocks or is blocked by the creator",
+   "rule": "The creator can pin one YuhComment to the top of their video (owner, 2026-12-17). Pinning never tells anyone and is not a ranking."
+  },
+  "translate": {
+   "engine": "B23 typed-text translation (providers.translate)",
+   "offered": "See in {language} under a comment written in another language than the reader's; See the original switches back",
+   "kept": "per comment and language, until the words change",
+   "notAvailable": "without an engine the link is not shown",
+   "rule": "Comments can be read in the reader's own language on request (owner, 2026-12-17). Words go only to YuhShi's chosen translation engine and the result is kept on YuhShi's servers with the comment; @usernames, links and emoji stay as written."
+  },
+  "kindWords": {
+   "where": "on the device, before posting (comments, replies, YuhShi turns, chat)",
+   "nudge": "Want to say it another way? with Edit and Post anyway",
+   "blocks": false,
+   "lists": "the safety team's word lists per language (W4); until they arrive, the English seed list below",
+   "seed": {
+    "en": [
+     "idiot",
+     "stupid",
+     "dumb",
+     "loser",
+     "ugly",
+     "shut up",
+     "trash",
+     "pathetic",
+     "worthless",
+     "moron",
+     "hate you",
+     "nobody likes you"
+    ]
+   },
+   "rule": "Kind Words never blocks: it asks once before posting words that may land hard, and the server's own checks still apply (owner, 2026-12-17)."
+  },
+  "draft": {
+   "kept": "on the device only, per video, until sent or cleared",
+   "note": "Your draft is still here",
+   "rule": "Unsent words are kept when the keyboard or the sheet closes (owner, 2026-12-17)."
+  },
+  "recent": {
+   "kept": "on the device only",
+   "max": 24,
+   "rule": "Recent stickers and emoji are remembered on the device, never sent to YuhShi."
+  },
+  "design": {
+   "layout": "YouTube's comments (video pushed up about 30% of the screen on phones, 22% while typing, 14% with the panel open; a side panel about 420 wide on tablets and computers), the picker Facebook's (tabs, mood chips, a grid of 4, search folds the panel and brings the keyboard)",
+   "parts": "Thread, Composer and Picker in @yuhshi/ui; parts.thread, parts.composer, parts.picker",
+   "everywhere": "YuhComments, YuhReplies, YuhShi turns, Kin and Spaces chat, YuhChat, live chat in YuhPub and calls, YuhLesson questions, YuhMarket reviews",
+   "rule": "One thread and composer design wherever people write (owner, 2026-12-17: \"This should be applicable throughout the entire YuhShi ecosystem. Remember you are changing design not names of things\")."
   }
  },
  "keepUp": {

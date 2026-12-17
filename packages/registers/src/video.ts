@@ -308,3 +308,60 @@ export function bitsFor(format: string, seconds: number): { start: number; end: 
   }
   return null;
 }
+
+/** The orders a reader can choose for YuhComments (no Top: YuhShi never ranks people). */
+export type CommentOrder = 'newest' | 'creator' | 'toYou';
+
+export function isCommentOrder(v: unknown): v is CommentOrder {
+  return typeof v === 'string' && (videoRegister.comments.order.choices as readonly string[]).includes(v);
+}
+
+type Orderable = { id: string; at: string; parentId: string | null; authorId?: string | null; replyToId?: string | null; mentionsMe?: boolean };
+
+/**
+ * YuhComments in threads, in the chosen order (registers/video.v1.json comments.order and comments.pin, owner
+ * 2026-12-11 and 2026-12-17): the pinned comment first, then top comments newest first (the creator's first, or the
+ * threads that answer or mention you first); each thread's replies in the order they were written. The same on the
+ * server and in the app.
+ */
+export function orderThreads<T extends Orderable>(list: readonly T[], o: { order?: CommentOrder; me?: string | null; creatorId?: string | null; pinnedId?: string | null } = {}): { top: T; replies: T[] }[] {
+  const time = (c: T) => Date.parse(c.at) || 0;
+  const repliesOf = (id: string) => list.filter((c) => c.parentId === id).sort((a, b) => time(a) - time(b));
+  const lead = (top: T): number => {
+    if (top.id === o.pinnedId) return 2;
+    if (o.order === 'creator') return top.authorId && top.authorId === o.creatorId ? 1 : 0;
+    if (o.order === 'toYou' && o.me) {
+      const thread = [top, ...repliesOf(top.id)];
+      return thread.some((c) => c.authorId !== o.me && (c.replyToId === o.me || c.mentionsMe)) ? 1 : 0;
+    }
+    return 0;
+  };
+  const tops = list.filter((c) => !c.parentId).sort((a, b) => lead(b) - lead(a) || time(b) - time(a));
+  return tops.map((top) => ({ top, replies: repliesOf(top.id) }));
+}
+
+/** Times written in a comment ("0:42", "1:02:03") that fit inside the video, so they can jump the video there. */
+export function commentTimes(words: string, seconds: number): { start: number; end: number; at: number }[] {
+  const out: { start: number; end: number; at: number }[] = [];
+  for (const m of words.matchAll(/(^|[^\d:])((?:(\d{1,2}):)?(\d{1,2}):(\d{2}))(?![\d:\p{L}]|\s?[ap]\.?m\b)/giu)) {
+    const [h, mm, ss] = [Number(m[3] ?? 0), Number(m[4]), Number(m[5])];
+    if (ss > 59 || (m[3] !== undefined && mm > 59)) continue;
+    const at = h * 3600 + mm * 60 + ss;
+    if (at > seconds) continue;
+    const start = m.index! + m[1]!.length;
+    out.push({ start, end: start + m[2]!.length, at });
+  }
+  return out;
+}
+
+/**
+ * Kind Words (registers/video.v1.json comments.kindWords, owner 2026-12-17): whether words may land hard, so the bar
+ * can ask "Want to say it another way?" once before posting. It never blocks; the server's own checks still apply.
+ * Whole words or phrases only, any case, in the writer's language and English.
+ */
+export function mayLandHard(words: string, lang = 'en'): boolean {
+  const seed = videoRegister.comments.kindWords.seed as Record<string, string[]>;
+  const list = [...(seed[lang] ?? []), ...(lang === 'en' ? [] : (seed.en ?? []))];
+  const text = ` ${words.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
+  return list.some((w) => text.includes(` ${w.toLowerCase()} `));
+}
