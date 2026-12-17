@@ -90,7 +90,16 @@ def handler(state):
                 return send(200, {'ok': True, 'signedIn': True, 'staff': False, 'passkey': False, 'roles': []})
             if state == 'needs-passkey':
                 return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': False, 'roles': ['connections']})
-            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content']})
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content', 'blog']})
+        if url.endswith('/internal/v1/blog/topics'):
+            return send(200, {'ok': True, 'topics': [{'id': 'product-news', 'name': 'Product News', 'about': ''}, {'id': 'safety', 'name': 'Safety', 'about': ''}]})
+        if url.endswith('/internal/v1/blog/posts') and route.request.method == 'GET':
+            return send(200, {'ok': True, 'me': 'usr_me', 'posts': [] if state == 'blog-empty' else [
+                {'id': 'bpo_1', 'title': 'Videos Now Fill the Whole Screen, Edge to Edge, on Every Phone', 'status': 'review', 'author': 'Ama from YuhShi', 'authorId': 'usr_ama', 'submittedBy': 'usr_ama', 'updatedAt': '2026-12-17T08:00:00.000Z', 'publishAt': None, 'live': False},
+                {'id': 'bpo_2', 'title': 'How YuhShi Keeps Calls Safe', 'status': 'published', 'author': 'Kofi', 'authorId': 'usr_me', 'submittedBy': 'usr_me', 'updatedAt': '2026-12-16T08:00:00.000Z', 'publishAt': '2026-12-16T08:00:00.000Z', 'live': True},
+            ]})
+        if '/internal/v1/blog/posts/' in url and route.request.method == 'GET':
+            return send(200, {'ok': True, 'steps': [], 'versions': 3, 'post': {'id': 'bpo_1', 'slug': 'videos-now-fill-the-whole-screen', 'status': 'review', 'title': 'Videos Now Fill the Whole Screen, Edge to Edge, on Every Phone', 'summary': 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', 'words': '## What Changes\n\nVideos now fill the screen.\n\n- A swipe works from anywhere', 'inShort': [], 'cover': {'id': 'pic_01ABC', 'alt': 'A phone playing a video edge to edge'}, 'topics': ['product-news'], 'author': {'id': 'usr_ama', 'name': 'Ama from YuhShi'}, 'submittedBy': 'usr_ama', 'publishAt': None, 'embargoUntil': None, 'correction': None, 'live': False, 'letter': True, 'checks': []}})
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_me', 'connectors': connections()})
         if '/internal/v1/coverage/' in url:
@@ -133,7 +142,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -143,8 +152,11 @@ with sync_playwright() as p:
     combos = [(w, s, 'ltr', 1) for w in (360, 390, 768, 1280) for s in ('light', 'dark')] + [(360, 'light', 'rtl', 1), (1280, 'dark', 'rtl', 1)] + [(w, 'light', 'ltr', 2) for w in (360, 768)]
     if os.environ.get('L20_CI'):
         combos = [(360, 'light', 'ltr', 1), (360, 'light', 'ltr', 2), (390, 'dark', 'rtl', 1), (1280, 'dark', 'ltr', 1)]
+    # L20_STATES takes name prefixes, so one area can be checked on its own (as in the app's checks).
+    wanted = [x for x in os.environ.get('L20_STATES', '').split(',') if x]
+    states = [st for st in STATES if not wanted or any(st[0].startswith(x) for x in wanted)]
     for width, scheme, d, zoom in combos:
-        for name, state in STATES:
+        for name, state in states:
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             errors = []
@@ -179,6 +191,12 @@ with sync_playwright() as p:
             if state and state.startswith('kin'):
                 page.get_by_role('tab', name='YuhKin').click()
                 page.wait_for_timeout(400)
+            if state and state.startswith('blog'):
+                page.get_by_role('tab', name='YuhBlog').click()
+                page.wait_for_timeout(400)
+                if state == 'blog-editor':
+                    page.get_by_role('button', name='Open').first.click()
+                    page.wait_for_timeout(500)
             if state == 'spotlight-problem':
                 page.get_by_role('button', name='Ask the creator').click()
                 page.wait_for_timeout(200)

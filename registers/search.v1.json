@@ -15,6 +15,19 @@
     }
    }
   },
+  "blog": {
+   "index": true,
+   "structuredData": [
+    "Blog",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhBlog: news, safety and culture",
+     "description": "News, safety notes and culture from YuhShi, in your language. Written by YuhShi staff and checked by a second person before it goes out."
+    }
+   }
+  },
   "facts": {
    "index": true,
    "structuredData": [

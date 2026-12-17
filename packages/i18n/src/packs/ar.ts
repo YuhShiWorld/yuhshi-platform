@@ -1210,6 +1210,7 @@ export const ar: Pack = {
   "video.manage": "إدارة",
   "video.manageTitle": "إدارة هذا الفيديو",
   "safety.chooseReason": "اختر سببًا",
+  "settings.blogDetail": "أخبار وأمان وثقافة من YuhShi",
   "settings.appearance": "المظهر",
   "jump.also.display": "داكن، فاتح، سمة، ليلي، المظهر، Lite، حجم النص, dark, light, theme",
   "tabs.keepups": "المتابَعون",

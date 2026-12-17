@@ -72,6 +72,10 @@ export const idPrefixes = {
   twoStep: 'tsk',
   /** A device trusted after the two-step check, for 30 days. */
   trustedDevice: 'tdv',
+  /** A YuhBlog post (B25). */
+  blogPost: 'bpo',
+  /** A secret preview link to a YuhBlog draft (ends by itself, never in search). */
+  blogPreview: 'bpv',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;
@@ -87,17 +91,34 @@ function randomBytes(n: number): Uint8Array {
   return bytes;
 }
 
-/** A ULID: 48-bit millisecond time + 80 random bits, Crockford base32. */
-export function ulid(now: number = Date.now(), random: Uint8Array = randomBytes(10)): string {
+let lastTime = -1;
+let lastRandom = 0n;
+
+/**
+ * A ULID: 48-bit millisecond time + 80 random bits, Crockford base32. Monotonic: ids made in the same millisecond
+ * by this process count up from the first one, so records written together keep their order (rule 32: the points
+ * ledger listed three lines of one visit in a random order).
+ */
+export function ulid(now: number = Date.now(), random?: Uint8Array): string {
   if (!Number.isInteger(now) || now < 0 || now > 2 ** 48 - 1) throw new RangeError('time out of range');
+  let bits = 0n;
+  if (random === undefined && now === lastTime && lastRandom < 2n ** 80n - 1n) bits = lastRandom + 1n;
+  else for (const b of (random ?? randomBytes(10)).subarray(0, 10)) bits = (bits << 8n) | BigInt(b);
+  if (random === undefined) {
+    lastTime = now;
+    lastRandom = bits;
+  }
+  return encode(now, bits);
+}
+
+function encode(now: number, random: bigint): string {
   let time = '';
   let t = now;
   for (let i = 0; i < 10; i++) {
     time = CROCKFORD.charAt(t % 32) + time;
     t = Math.floor(t / 32);
   }
-  let bits = 0n;
-  for (const b of random.subarray(0, 10)) bits = (bits << 8n) | BigInt(b);
+  let bits = random;
   let rand = '';
   for (let i = 0; i < 16; i++) {
     rand = CROCKFORD.charAt(Number(bits % 32n)) + rand;

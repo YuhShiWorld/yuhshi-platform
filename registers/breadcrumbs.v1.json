@@ -4,6 +4,7 @@
  "parents": {
   "home": null,
   "facts": "home",
+  "blog": "home",
   "contact": "home",
   "cookies": "home",
   "privacy-choices": "home"
@@ -14,6 +15,9 @@
   },
   "facts": {
    "en": "Facts"
+  },
+  "blog": {
+   "en": "YuhBlog"
   },
   "contact": {
    "en": "Contact"

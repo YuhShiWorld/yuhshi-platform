@@ -13,6 +13,12 @@ describe('ids', () => {
     expect(idTime(a)).toBe(1_700_000_000_000);
     expect(ulid(1, new Uint8Array(10)) < ulid(2, new Uint8Array(10))).toBe(true);
   });
+  it('counts up within one millisecond, so records written together keep their order', () => {
+    const t = 1_700_000_000_123;
+    const ids = Array.from({ length: 50 }, () => newId('points', t));
+    expect([...ids].sort()).toEqual(ids);
+    expect(new Set(ids).size).toBe(50);
+  });
   it('rejects malformed IDs', () => {
     expect(isId('usr_lowercase', 'user')).toBe(false);
     expect(isId('usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W_x', 'user')).toBe(false);
