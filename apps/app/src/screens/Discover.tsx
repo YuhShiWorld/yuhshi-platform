@@ -2797,6 +2797,12 @@ function Downloaded() {
   const [watching, setWatching] = useState<string | null>(null);
   const me = snap.me?.userId ?? '';
   const online = snap.connection !== 'offline';
+  // The list is read and tidied in the background; a screen that has closed meanwhile is never updated (found on CI:
+  // a state update after the screen left, rule 32).
+  const alive = useRef(true);
+  useEffect(() => () => {
+    alive.current = false;
+  }, []);
   const load = useCallback(async () => {
     if (!downloadsSupported() || !me) return;
     const now = new Date();
@@ -2806,8 +2812,10 @@ function Downloaded() {
       const r = await session.api.post<{ available: string[] }>('/v1/videos/available', { ids });
       if (r.ok) available = r.data.available;
     }
+    if (!alive.current) return;
     await tidyDownloads(me, now, available);
-    setList(await listDownloads(me));
+    const next = await listDownloads(me);
+    if (alive.current) setList(next);
   }, [me, online, session]);
   useEffect(() => {
     void load();
