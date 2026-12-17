@@ -74,7 +74,7 @@ export function YuhExchanges({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.xs }}>
           <Text variant="body.secondary" tone="secondary">{w.t('exchanges.intro')}</Text>
           <View style={{ alignSelf: 'flex-start' }}>
-            <Button icon="exchange" label={w.t('exchanges.start')} onPress={() => nav.open('discover.exchange')} testID="exchanges-start" />
+            <Button size="sm" icon="exchange" label={w.t('exchanges.start')} onPress={() => nav.open('discover.exchange')} testID="exchanges-start" />
           </View>
         </View>
       </Padded>

@@ -2,6 +2,13 @@
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { MemoryStore } from '@yuhshi/sync';
 import type { Platform, PrefName } from '../src/platform';
+import { now } from '@yuhshi/registers/now';
+
+/**
+ * Reaching a call waits for the matching poll, which runs once every `signalPollMs` (1 s), the same as Testing
+ * Library's default wait; under a busy test run the poll can land just after it. Wait for up to three polls instead.
+ */
+export const CALL_WAIT = { timeout: now.calls.signalPollMs * 3 };
 
 export interface FakeDevice extends Platform {
   prefsMap: Map<string, string>;
@@ -96,6 +103,8 @@ export interface FakeApi {
   user: { userId: string; username: string | null; displayName: string | null };
   ageChecked: boolean;
   ops: Array<{ opId: string; type: string }>;
+  /** Your own lists beyond Watch later and Favourites (Save to a list). */
+  lists: Array<{ id: string; kind: 'own' | 'later' | 'favourites'; name: string | null; visibility: 'private' | 'public'; count: number; cover: string | null }>;
   outsideProviders: string[];
   newAccount: boolean;
   security: Record<string, unknown>;
@@ -168,6 +177,7 @@ export function fakeApi(): FakeApi {
     user: { userId: 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W', username: 'ama', displayName: 'Ama' },
     ageChecked: false,
     ops: [],
+    lists: [],
     outsideProviders: [],
     newAccount: false,
     confirmed: false,
@@ -332,6 +342,13 @@ export function fakeApi(): FakeApi {
       if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping, withYou: api.withYou });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (/^\/v1\/videos\/[^/]+\/taking-part$/.test(p)) return json(200, { ok: true, taking: api.takingPart.includes(String(u.searchParams.get('username') ?? '').replace(/^@/, '').toLowerCase()) });
+      if (p === '/v1/me/lists' || /^\/v1\/people\/[^/]+\/lists$/.test(p)) {
+        const built = [
+          { id: 'later', kind: 'later', name: null, visibility: 'private', count: 0, cover: null },
+          { id: 'favourites', kind: 'favourites', name: null, visibility: 'private', count: 2, cover: null },
+        ];
+        return json(200, { ok: true, lists: [...built, ...api.lists], holding: [] });
+      }
       if (p === '/v1/ops') {
         const ops = body.ops as Array<{ opId: string; type: string }>;
         api.ops.push(...ops);

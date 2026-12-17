@@ -10,6 +10,8 @@ import { space } from '@yuhshi/tokens';
 import { Avatar, Button, handleText, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
+import { ListsSection } from './Lists';
+import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
 import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 
@@ -101,6 +103,7 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
   const { w, session, snap } = useApp();
   const [data, setData] = useState<{ person: Person; keepingUp: boolean; self: boolean } | null | false>(null);
   const [keeping, setKeeping] = useState(false);
+  const keeper = useKeepUpToggle();
   useEffect(() => {
     void session.api.get<{ person: Person; keepingUp: boolean; self: boolean }>(`/v1/people/by-username/${encodeURIComponent(username)}`).then((r) => {
       if (r.ok) {
@@ -129,15 +132,12 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button
                 size="sm"
-                variant={keeping ? 'secondary' : 'primary'}
-                icon={keeping ? 'check' : undefined}
+                variant="primary"
+                icon={keeping ? 'check' : 'add'}
+                selected={keeping}
                 label={keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
                 accessibilityLabel={keeping ? w.t('video.keepingUpName', { name }) : w.t('video.keepUpWith', { name })}
-                onPress={() => {
-                  const on = !keeping;
-                  setKeeping(on);
-                  void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', snap.me?.userId ?? '', { creator: p.userId }, 'essential');
-                }}
+                onPress={() => keeper.toggle(p.userId, name, !keeping, setKeeping)}
                 testID="person-keep-up"
               />
               <Button
@@ -153,6 +153,9 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
               />
             </View>
           ) : null}
+          <KeepUpUndo state={keeper.undo} testID="person-keep-up-undo" />
+          {/* Their public lists (owner, 2026-12-17); never across a block, only videos you may see. */}
+          {data && !data.self ? <ListsSection userId={p.userId} mine={false} onPlay={onClose} testID="person-lists" /> : null}
           <Text variant="meta.footnote" tone="secondary">{w.t('mentions.address', { address: `yuhshi.com/@${p.username ?? username}` })}</Text>
         </View>
       )}

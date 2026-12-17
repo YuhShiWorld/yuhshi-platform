@@ -7,6 +7,7 @@ import { activeLimit, applySafetyOp, blockedEitherWay, isSafetyOp } from './safe
 import { applyCoverOp, applyPictureOp } from './pictures';
 import { applyExchangeOp, EXCHANGE_OPS } from './exchanges';
 import { applyVideoOp, VIDEO_OPS } from './posts';
+import { applyListOp, LIST_OPS } from './lists';
 
 interface IncomingOp {
   opId?: unknown;
@@ -134,6 +135,12 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
     if (EXCHANGE_OPS.has(type)) {
       // A YuhShi: the words of a turn stay in the exchange and never enter the permanent log (G9).
       const r = await applyExchangeOp(ctx, tx, userId, { type, subject, payload, opId });
+      if ('refused' in r) return r.refused;
+      payload = r.payload;
+    }
+    if (LIST_OPS.has(type)) {
+      // Lists of saved videos: names and which videos stay in the lists, never in the permanent log.
+      const r = await applyListOp(ctx, tx as never, userId, { type, subject, payload, opId });
       if ('refused' in r) return r.refused;
       payload = r.payload;
     }

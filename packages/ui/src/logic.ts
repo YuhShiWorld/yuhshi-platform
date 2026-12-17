@@ -32,11 +32,23 @@ export function buttonColors(c: ColorTheme, variant: ButtonVariant): ButtonColor
   }
 }
 
-/** Height per size; both meet the minimum touch target. */
-export const buttonHeight: Record<ButtonSize, number> = { md: control.height, sm: touchTarget.min };
+/** Height per size: md the comfortable 48, sm YouTube's 36 (its touch area reaches 4 further each way, to 44). */
+export const buttonHeight: Record<ButtonSize, number> = { md: control.height, sm: control.heightSmall };
+/** How far each size's touch area reaches past its edges, so every button is at least the minimum touch target. */
+export const buttonReach: Record<ButtonSize, number> = { md: 0, sm: control.touchReachSmall };
+
+/**
+ * A main button that is switched on (Keep up became Keeping up, like YouTube's Subscribe becoming Subscribed) turns
+ * quiet: the soft grey of the page with plain words, so the change is plain to see (owner, 2026-12-17: "when you click
+ * to keep up, it should change").
+ */
+export function selectedColors(c: ColorTheme): ButtonColors {
+  return { background: c.background.secondary, text: c.text.primary, border: c.background.secondary };
+}
 
 /** Contrast of a button's text against what is actually behind it. */
-export function buttonContrast(c: ColorTheme, variant: ButtonVariant): number {
+export function buttonContrast(c: ColorTheme, variant: ButtonVariant | 'selected'): number {
+  if (variant === 'selected') return contrastRatio(selectedColors(c).text, selectedColors(c).background);
   const col = buttonColors(c, variant);
   const behind = col.background === 'transparent' ? c.background.main : col.background;
   return contrastRatio(col.text, behind);

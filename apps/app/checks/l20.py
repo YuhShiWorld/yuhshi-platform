@@ -11,6 +11,7 @@ import http.server
 import json
 import os
 import math
+import re
 import socketserver
 import sys
 from urllib.parse import parse_qs, urlparse
@@ -202,6 +203,21 @@ class FakeApi:
                 {**base, 'id': 'xch_5', 'status': 'matching', 'role': 'asker', 'partner': None},
                 {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US'),
                  'turns': [{'by': 'them', 'step': 'share', 'words': None, 'card': None, 'at': '2026-12-01T08:00:00.000Z', 'removed': True}]},
+            ]})
+        if re.match(r'^/v1/people/[^/]+/lists/[^/]+$', path):
+            # One list as its owner sees it: the videos, the ones no longer available, its order and its link.
+            return body(200, {'ok': True, 'unavailable': ['vid_gone1', 'vid_gone2'],
+                              'list': {'id': path.rsplit('/', 1)[1], 'kind': 'own', 'name': 'Sunday cooking from every corner', 'visibility': 'public', 'sort': 'newest', 'mine': True, 'link': 'https://yuhshi.com/@ama.mensah/lists/k7m2p9qa'},
+                              'items': [
+                                  {'id': 'vid_L1', 'format': 'glints', 'title': 'Sunday jollof at my grandmother’s house in Ibadan', 'seconds': 48, 'creator': {'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username'}},
+                                  {'id': 'vid_L2', 'format': 'yarns', 'title': None, 'seconds': 140, 'creator': {'displayName': 'Kofi Boateng', 'username': 'kofi.b'}},
+                              ]})
+        if path == '/v1/me/lists' or re.match(r'^/v1/people/[^/]+/lists$', path):
+            return body(200, {'ok': True, 'holding': ['favourites'], 'lists': [
+                {'id': 'later', 'kind': 'later', 'name': None, 'visibility': 'private', 'count': 3, 'cover': None},
+                {'id': 'favourites', 'kind': 'favourites', 'name': None, 'visibility': 'public', 'count': 12, 'cover': None},
+                {'id': 'svl_01', 'kind': 'own', 'name': 'Sunday cooking from every corner', 'visibility': 'public', 'count': 140, 'cover': None},
+                {'id': 'svl_02', 'kind': 'own', 'name': 'Harmattan mornings', 'visibility': 'private', 'count': 1, 'cover': None},
             ]})
         if path == '/v1/me/yarns/archive':
             if self.setup == 'yarn-archive-empty':
@@ -750,6 +766,11 @@ STATES = [
     ('discover-react-more', '/discover', True, 'video-react-more'),
     ('discover-more', '/discover', True, 'video-more'),
     ('discover-share', '/discover', True, 'video-share'),
+    # Save to a list (owner, 2026-12-17): YuhSave opens Save to; New list with Public or Private.
+    ('discover-save-to', '/discover', True, 'save-to'),
+    ('discover-saved-later', '/discover', True, 'saved-later'),
+    ('discover-save-new', '/discover', True, 'save-to-new'),
+    ('profile-list-settings', '/profile', True, 'list-settings'),
     ('discover-gift', '/discover', True, 'video-gift'),
     ('discover-gift-treasures', '/discover', True, 'video-gift-treasures'),
     # Send, pinned under the gifts (owner, 2026-12-10), and its honest note while Giving is closed.
@@ -848,6 +869,8 @@ STATES = [
     # mineral for everyone, the strongest levels on V1 so the longest words and the glow are checked), the full description.
     ('discover-title', '/discover', True, 'video-title'),
     ('discover-details', '/discover', True, 'video-details'),
+    # Keep up tapped (owner, 2026-12-17): the button changes to a quiet Keeping up, like YouTube's Subscribed.
+    ('discover-details-keeping', '/discover', True, 'video-details-keeping'),
     ('discover-details-end', '/discover', True, 'video-details-end'),
     ('discover-caption-language', '/discover', True, 'video-caption-language'),
     ('discover-caption-language-open', '/discover', True, 'video-caption-language-open'),
@@ -862,6 +885,8 @@ STATES = [
     ('discover-mine-end', '/discover/mine', True, 'scroll-end'),
     ('settings-video', '/settings/video', True, None),
     ('settings-video-end', '/settings/video', True, 'scroll-end'),
+    # Stopping Keep up waits for Undo (owner, 2026-12-17).
+    ('settings-video-keep-undo', '/settings/video', True, 'keep-undo'),
     ('yuhshi', '/yuhshi', True, None),
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
@@ -1693,11 +1718,13 @@ def run():
                 if setup == 'video-title':
                     page.get_by_test_id('video-title').wait_for()
                     page.wait_for_timeout(400)
-                if setup in ('video-details', 'video-details-end'):
+                if setup in ('video-details', 'video-details-end', 'video-details-keeping'):
                     page.get_by_test_id('video-title').click()
                     page.get_by_test_id('sheet-details').wait_for()
                     if setup == 'video-details-end':
                         page.get_by_test_id('details-about').scroll_into_view_if_needed()
+                    if setup == 'video-details-keeping':
+                        page.get_by_test_id('details-keep-up').click()
                     page.wait_for_timeout(500)
                 if setup in ('mine-captions', 'mine-caption-keys', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations'):
                     page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
@@ -2176,6 +2203,28 @@ def run():
                     page.get_by_test_id('gifts-sheet').wait_for()
                     page.get_by_test_id('gift-wingspark').click()
                     page.wait_for_timeout(400)
+                if setup in ('save-to', 'save-to-new'):
+                    # Holding YuhSave opens Save Video on every device (a tap saves to Watch later on touch screens).
+                    page.get_by_test_id('video-save').click(delay=800)
+                    page.get_by_test_id('save-to-list-later').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'save-to-new':
+                    page.get_by_test_id('save-to-new-open').click()
+                    page.get_by_test_id('save-to-new-name').fill('Sunday cooking')
+                    page.wait_for_timeout(300)
+                if setup == 'saved-later':
+                    page.get_by_test_id('video-save').click()
+                    page.wait_for_timeout(500)
+                if setup == 'keep-undo':
+                    stop = page.locator('[data-testid^="stop-usr_"]').first
+                    stop.scroll_into_view_if_needed()
+                    stop.click()
+                    page.get_by_test_id('keeping-undo').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'list-settings':
+                    page.get_by_test_id('profile-lists-settings-2').click()
+                    page.get_by_test_id('list-settings-who').wait_for()
+                    page.wait_for_timeout(300)
                 if setup == 'video-share':
                     page.get_by_test_id('video-share').click()
                     page.get_by_test_id('share-sheet-vid_V1').wait_for()

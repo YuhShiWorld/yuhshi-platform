@@ -11,6 +11,9 @@ export interface RailButtonProps {
   /** Read out by screen readers and shown as a tooltip on the web; no word is drawn (owner, 2026-12-03). */
   accessibilityLabel: string;
   onPress: () => void;
+  /** A second action on hold (and for screen readers, as a named action): YuhSave's Save to a list. */
+  onLongPress?: () => void;
+  longPressLabel?: string;
   selected?: boolean;
   disabled?: boolean;
   size?: number;
@@ -25,7 +28,7 @@ export interface RailButtonProps {
  * An icon-only action over a playing video: solid white (the ink of `OnVideo`), no circle behind it, a soft shadow
  * for clarity over any picture, and a full touch target around it.
  */
-export function RailButton({ icon, accessibilityLabel, onPress, selected = false, disabled = false, size = parts.rail.icon, count = null, ring, testID }: RailButtonProps) {
+export function RailButton({ icon, accessibilityLabel, onPress, onLongPress, longPressLabel, selected = false, disabled = false, size = parts.rail.icon, count = null, ring, testID }: RailButtonProps) {
   const cinema = useCinema();
   const reduced = useReducedMotion();
   const shadow = Platform.OS === 'web' ? ({ filter: parts.rail.iconShadow } as object) : { shadowColor: '#17192A', shadowOpacity: 0.65, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };
@@ -38,6 +41,13 @@ export function RailButton({ icon, accessibilityLabel, onPress, selected = false
       aria-selected={selected}
       disabled={disabled}
       onPress={onPress}
+      {...(onLongPress
+        ? {
+            onLongPress,
+            accessibilityActions: [{ name: 'activate' }, { name: 'longpress', label: longPressLabel ?? accessibilityLabel }],
+            onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => (e.nativeEvent.actionName === 'longpress' ? onLongPress() : onPress()),
+          }
+        : {})}
       testID={testID}
       {...(Platform.OS === 'web' ? ({ title: accessibilityLabel } as object) : {})}
       style={({ pressed }) => ({ minWidth: touchTarget.min, minHeight: touchTarget.min, alignItems: 'center', justifyContent: 'center', opacity: disabled && ring?.phase !== 'saving' ? 0.5 : pressed ? 0.7 : 1, ...pressStyle(pressed, reduced, !disabled) })}

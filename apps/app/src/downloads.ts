@@ -22,6 +22,8 @@ export type Download = {
   openedAt: string;
   /** Even volume, kept so a download plays at the same level offline. */
   loudness?: Level | null;
+  /** Kept because it is in Watch later (taken away when it leaves Watch later); absent for downloads you chose. */
+  from?: 'later';
 };
 
 const DB = 'yuh_video_downloads';

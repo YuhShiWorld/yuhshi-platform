@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../src/App';
-import { fakeApi, fakeDevice } from './fakes';
+import { fakeApi, fakeDevice, CALL_WAIT } from './fakes';
 
 afterEach(cleanup);
 
@@ -57,7 +57,7 @@ describe('YuhHop from ＋', () => {
     await screen.findByTestId('create-live-now-choices');
     const before = device.pathNow;
     fireEvent.click(screen.getByTestId('create-live-now'));
-    expect(await screen.findByTestId('now-call')).toBeTruthy();
+    expect(await screen.findByTestId('now-call', undefined, CALL_WAIT)).toBeTruthy();
     expect(device.pathNow).toBe(before);
     expect(device.pathNow).not.toBe('/now');
     expect(screen.getByTestId('create')).toBeTruthy();
@@ -67,7 +67,7 @@ describe('YuhHop from ＋', () => {
     const { api, device } = await openLive({ match: true });
     await screen.findByTestId('create-live-now-choices');
     fireEvent.click(screen.getByTestId('create-live-now'));
-    await screen.findByTestId('now-call');
+    await screen.findByTestId('now-call', undefined, CALL_WAIT);
     fireEvent.click(screen.getByTestId('now-next'));
     await waitFor(() => expect(screen.queryByTestId('now-call')).toBeNull());
     // Back in the ＋ box with the choices asked again; nothing connects until Meet someone now.
@@ -86,7 +86,7 @@ describe('YuhHop from ＋', () => {
     const { api } = await openLive({ match: true });
     await screen.findByTestId('create-live-now-choices');
     fireEvent.click(screen.getByTestId('create-live-now'));
-    await screen.findByTestId('now-call');
+    await screen.findByTestId('now-call', undefined, CALL_WAIT);
     expect(screen.queryByTestId('now-keep-up')).toBeNull();
     fireEvent.click(screen.getByTestId('now-ready'));
     fireEvent.click(await screen.findByTestId('now-keep-up', {}, { timeout: 3000 }));
@@ -98,7 +98,7 @@ describe('YuhHop from ＋', () => {
     const { device } = await openLive({ match: true });
     await screen.findByTestId('create-live-now-choices');
     fireEvent.click(screen.getByTestId('create-live-now'));
-    await screen.findByTestId('now-call');
+    await screen.findByTestId('now-call', undefined, CALL_WAIT);
     fireEvent.click(screen.getByTestId('now-end'));
     await waitFor(() => expect(device.pathNow).toBe('/now'));
     expect(screen.queryByTestId('now-call')).toBeNull();

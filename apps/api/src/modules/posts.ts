@@ -44,7 +44,7 @@ type Visibility = 'everyone' | 'connected' | 'only-me';
 type CommentSetting = 'everyone' | 'connected' | 'off';
 type Copy = { key: string; bytes: number; width: number; height: number; type: VideoType };
 type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
-type Post = {
+export type Post = {
   id: string;
   code?: string | null;
   except_ids?: string[];
@@ -158,7 +158,7 @@ export async function freeCode(db: Db): Promise<string> {
 }
 
 /** Videos posted before addresses existed get their code the first time they are shown. */
-async function withCodes(db: Db, rows: Post[]): Promise<Post[]> {
+export async function withCodes(db: Db, rows: Post[]): Promise<Post[]> {
   for (const r of rows) {
     if (r.code) continue;
     r.code = await freeCode(db);
@@ -594,7 +594,7 @@ async function translationsFor(db: Db, ids: string[]): Promise<Map<string, Recor
   return out;
 }
 
-function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean }) {
+export function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean; listed?: boolean }) {
   return {
     id: v.id,
     // Its public address on yuhshi.com (never app.yuhshi.com); hidden from search unless the creator turns it on.
@@ -891,6 +891,8 @@ export function postsModule(ctx: AppContext) {
       const who = await people(ctx.db, [...new Set(picked.map((v) => v.owner_id))], ctx.now());
       const reactions = new Map((await ctx.db.query<{ video_id: string; kind: string }>('SELECT video_id, kind FROM video_reactions WHERE user_id = $1 AND video_id = ANY($2)', [userId, picked.map((v) => v.id)])).map((r) => [r.video_id, r.kind]));
       const keeping = new Set((await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [userId])).map((r) => r.creator_id));
+      // Which of these videos are already in one of your lists (YuhSave lights; one tap opens the lists instead).
+      const listed = new Set((await ctx.db.query<{ video_id: string }>('SELECT DISTINCT i.video_id FROM saved_list_items i JOIN saved_lists l ON l.id = i.list_id WHERE l.owner_id = $1 AND l.deleted_at IS NULL AND i.video_id = ANY($2)', [userId, picked.map((v) => v.id)])).map((r) => r.video_id));
       const countries = new Set(picked.map((v) => v.country)).size;
       // The public sees words and a mineral, never a number (owner, 2026-12-11: "No public numerical comment counts").
       const levels = await levelsFor(ctx.db, picked.map((v) => v.id));
@@ -903,7 +905,7 @@ export function postsModule(ctx: AppContext) {
           kind,
           size,
           links: await linkable(ctx.db, userId, picked.flatMap((v) => [v.title, v.description, v.card?.words ?? null])),
-          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {}, engagement: shownLevels(levels.get(v.id), v.comments === 'off') })),
+          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id), listed: listed.has(v.id) }), translations: translations.get(v.id) ?? {}, engagement: shownLevels(levels.get(v.id), v.comments === 'off') })),
           countries,
           // Honest when there isn't a full set: never padded with videos already seen.
           complete: picked.length >= size,

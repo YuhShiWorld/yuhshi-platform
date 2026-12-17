@@ -105,12 +105,12 @@ export function KinGroupPage({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="success" icon="check" message={note} testID="kin-note" /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {g.joined ? (
-              <Button variant="secondary" icon="check" label={w.t('kin.member')} accessibilityLabel={w.t('kin.leaveLabel', { name: kinName(w, g) })} loading={busy} onPress={() => void join(false)} testID="kin-leave" />
+              <Button size="sm" variant="secondary" icon="check" label={w.t('kin.member')} accessibilityLabel={w.t('kin.leaveLabel', { name: kinName(w, g) })} loading={busy} onPress={() => void join(false)} testID="kin-leave" />
             ) : (
-              <Button icon="friends" label={w.t('kin.join')} loading={busy} onPress={() => void join(true)} testID="kin-join" />
+              <Button size="sm" icon="friends" label={w.t('kin.join')} loading={busy} onPress={() => void join(true)} testID="kin-join" />
             )}
             {topics.length ? (
-              <Button
+              <Button size="sm"
                 variant="secondary"
                 icon="play"
                 label={w.t('kin.watch')}

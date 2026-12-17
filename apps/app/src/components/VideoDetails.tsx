@@ -20,6 +20,7 @@ import { Button, EngagementWord, Flag, handleText, Icon, Mineral, Text, engageme
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { MentionText } from './Mentions';
+import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
 
 type Variant = 'body.primary' | 'body.secondary';
 
@@ -174,11 +175,10 @@ export function VideoDetails(p: VideoDetailsProps) {
   const spoken = (t: string) => w.t('hashtags.spoken', { name: p.topic && hashtagOf(p.topic) === t ? topicName(p.topic) : t });
   const date = p.postedAt ? { day: w.date(p.postedAt, { day: 'numeric', month: 'short' }), year: w.date(p.postedAt, { year: 'numeric' }), full: w.date(p.postedAt, { dateStyle: 'long' }) } : null;
   const caps = (p.captions?.tracks ?? []).map((t) => languageLabel(t.lang, w.lang));
+  const keeper = useKeepUpToggle();
   const keep = () => {
     if (!p.creator) return;
-    const on = !p.keeping;
-    p.onKeeping(on);
-    void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', snap.me?.userId ?? '', { creator: p.creator.userId }, 'essential');
+    keeper.toggle(p.creator.userId, p.creator.name, !p.keeping, p.onKeeping);
   };
   const e = p.engagement ?? null;
   // What everyone sees: the word, written out and styled by its strength, or "Just starting" before there is one.
@@ -240,7 +240,7 @@ export function VideoDetails(p: VideoDetailsProps) {
           {!own ? (
             <Button
               size="sm"
-              variant="secondary"
+              variant="primary"
               icon={p.keeping ? 'check' : 'add'}
               label={p.keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
               accessibilityLabel={p.keeping ? w.t('video.keepingUpName', { name: p.creator.name }) : w.t('video.keepUpWith', { name: p.creator.name })}
@@ -251,6 +251,7 @@ export function VideoDetails(p: VideoDetailsProps) {
           ) : null}
         </View>
       ) : null}
+      <KeepUpUndo state={keeper.undo} testID="details-keep-up-undo" />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }} testID="details-stats">
         <Stat top={like.top} caption={<IconCaption icon="rail-react" color={colors.pulse.text} testID="details-yuhlike-caption"><Caption>YuhLike</Caption></IconCaption>} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
@@ -289,7 +290,7 @@ export function VideoDetails(p: VideoDetailsProps) {
         {p.source ? <Fact label={w.t('details.source')} value={[p.source.label, ...p.source.countries.map((c) => w.country(c))].join(', ')} testID="details-source" /> : null}
       </View>
 
-      {own && p.onEdit ? <Button variant="secondary" icon="edit" label={w.t('details.edit')} onPress={p.onEdit} testID="details-edit" /> : null}
+      {own && p.onEdit ? <Button size="sm" variant="secondary" icon="edit" label={w.t('details.edit')} onPress={p.onEdit} testID="details-edit" /> : null}
     </View>
   );
 }

@@ -1,11 +1,11 @@
 import { siteLanguages } from '@yuhshi/registers';
-import { readAddress } from '@yuhshi/registers/links';
+import { isCode, readAddress } from '@yuhshi/registers/links';
 
 /**
  * The web address system on yuhshi.com (owner, 2026-12-09; registers/addresses.v1.json items): one lower-case form
  * without a trailing slash, no tracking tags, a language in front of every page, and people at /@username.
  */
-export type Step = { redirect: string; status: 301 | 302 } | { item: { kind: string; code: string; name: string; lang: string } } | { person: { username: string; lang: string } } | null;
+export type Step = { redirect: string; status: 301 | 302 } | { item: { kind: string; code: string; name: string; lang: string } } | { person: { username: string; lang: string } } | { list: { username: string; code: string; lang: string } } | null;
 
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_[a-z]+|igshid|ref_src)$/i;
 
@@ -28,6 +28,11 @@ export function stepFor(pathname: string, search: string, preferred = 'en'): Ste
     if (!hasLang) return { redirect: `/${lang}/${rest[0]}${query}`, status: 302 };
     return { person: { username: rest[0]!.slice(1), lang } };
   }
+  // A public list of saved videos: yuhshi.com/@username/lists/{code} (owner, 2026-12-17).
+  if (rest.length === 3 && /^@[a-z0-9._]{2,30}$/.test(rest[0]!) && rest[1] === 'lists' && isCode(rest[2]!)) {
+    if (!hasLang) return { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
+    return { list: { username: rest[0]!.slice(1), code: rest[2]!, lang } };
+  }
   const item = readAddress(`/${rest.join('/')}`);
   if (!item) return null;
   // Rule 1: a link without a language opens in the reader's language.
@@ -47,6 +52,12 @@ export function preferredLanguage(accept: string | null): string {
 export const API_ORIGIN = process.env.YUHSHI_API_ORIGIN ?? null;
 
 export type PublicItem = { ok: true; kind: string; code: string; private: boolean; title?: string | null; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
+export type PublicList = {
+  ok: true;
+  moved?: string;
+  list?: { name: string | null; kind: string; owner: { displayName: string | null; username: string | null } | null; canonical: string };
+  items?: Array<{ title: string | null; format: string; seconds: number; link: string | null; creator: string | null }>;
+};
 export type PublicPerson = { ok: true; moved?: string; displayName?: string | null; username?: string; index?: boolean };
 
 /** Public facts from YuhShi's server (never anything private); null when the server can't be reached. */

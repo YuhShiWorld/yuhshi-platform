@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { darkTheme, lightTheme, contrastRatio, touchTarget } from '@yuhshi/tokens';
 import { iconNames } from '@yuhshi/icons';
 import {
-  buttonColors, buttonContrast, buttonHeight, hueFill, initials, onHue, resolveScheme, syncSpecs, toneTextColor,
+  buttonColors, buttonContrast, buttonHeight, buttonReach, hueFill, initials, onHue, resolveScheme, syncSpecs, toneTextColor,
   type ButtonVariant, type SyncState,
 } from '../src';
 
-const variants: ButtonVariant[] = ['primary', 'secondary', 'connection', 'ghost', 'destructive'];
+const variants: (ButtonVariant | 'selected')[] = ['primary', 'secondary', 'connection', 'ghost', 'destructive', 'selected'];
+
 
 describe.each([lightTheme, darkTheme])('buttons in $name theme', (t) => {
   it.each(variants)('%s label passes WCAG AA (4.5:1)', (v) => {
@@ -19,7 +20,10 @@ describe.each([lightTheme, darkTheme])('buttons in $name theme', (t) => {
 
 describe('touch targets', () => {
   it('every button size is at least 44', () => {
-    for (const h of Object.values(buttonHeight)) expect(h).toBeGreaterThanOrEqual(touchTarget.min);
+    // Every size's touch area (its height and the reach past each edge) is at least the minimum touch target.
+    for (const [k, h] of Object.entries(buttonHeight)) expect(h + 2 * buttonReach[k as keyof typeof buttonReach]).toBeGreaterThanOrEqual(touchTarget.min);
+    // Small buttons are YouTube's 36 (owner, 2026-12-17).
+    expect(buttonHeight.sm).toBe(36);
   });
 });
 

@@ -22,6 +22,8 @@ export interface Prefs {
   postAudience?: 'connected' | 'everyone';
   /** Download for later on mobile data too (off: downloads wait for Wi-Fi). */
   downloadsOnMobileData: boolean;
+  /** Keep the newest Watch later videos downloaded for offline, on Wi-Fi (owner, 2026-12-17; on unless switched off). */
+  laterOffline?: boolean;
   /** Even volume: also bring sudden loud moments down while a video plays (on by default; the overall turn-down is always on). */
   evenVolume: boolean;
   /** Which side the player's actions sit on: auto (the end side, mirrored in right-to-left), left or right. */

@@ -1504,5 +1504,44 @@
   },
   "lessons": "lessons and courses keep their star ratings; the words and minerals sit beside them",
   "spoken": "the name and the word or mineral, for example \"YuhViews: Gold\" or \"YuhLike: Much loved\""
+ },
+ "lists": {
+  "rule": "Save to a list (owner, 2026-12-17: \"option to save to lists for later like Favourite, etc option to create your List, also make it public or private\"). YuhSave on the rail opens Save to: Save to phone first, then the person's lists with a tick each. Everyone has Watch later (always private) and Favourites (private until they make it public); they can make their own lists, public or private, rename and delete them. Saving to a list never tells the creator and adds to no public number. A public list shows on the person's profile; others see only the videos in it they may see (never across a block, never someone's private or left-out video). Works offline (queued); a public list needs the age check, and its name is checked like a title.",
+  "builtIn": [
+   {
+    "kind": "later",
+    "visibility": "private",
+    "canBePublic": false
+   },
+   {
+    "kind": "favourites",
+    "visibility": "private",
+    "canBePublic": true
+   }
+  ],
+  "visibility": [
+   "private",
+   "public"
+  ],
+  "nameMaxChars": 40,
+  "maxLists": 100,
+  "maxItems": 2000,
+  "formats": [
+   "glints",
+   "yarns",
+   "lessons"
+  ],
+  "shownOnProfile": "public lists, newest change first; the person sees all their lists there",
+  "laterOffline": {
+   "rule": "Watch later works offline (owner, 2026-12-17): the newest videos in Watch later are kept as Downloads for later, sealed inside the app like any download, on Wi-Fi only (or mobile data when the person allows downloads on it), within the downloads space; taken away when they leave Watch later, after the download rules otherwise. On unless switched off in Settings › Videos.",
+   "newest": 5
+  },
+  "comingTo": {
+   "rule": "Save to lists reaches every kind of thing worth keeping as it opens (owner, 2026-12-17: \"Apply this Everywhere applicable\"): YuhLessons now (as videos), YuhMarket items and YuhCourses when they open, using the same lists, Save Video panel and rules.",
+   "when": [
+    "market",
+    "courses"
+   ]
+  }
  }
 }

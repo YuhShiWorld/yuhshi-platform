@@ -27,7 +27,7 @@ import { useMentionProblem } from '../components/Mentions';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
-import { KeepUpPill } from '../components/KeepUp';
+import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
 import { ReportForm } from '../components/Report';
@@ -46,6 +46,8 @@ import { TopicPicker } from '../components/Topics';
 import { UndoBar, useUndo } from '../components/Undo';
 import { BulkEdit, MineWords } from './MineEdit';
 import { ExceptButton } from '../components/Except';
+import { SaveToSheet } from '../components/Lists';
+import { nudgeLaterOffline } from '../later-offline';
 import { Comments, CommentsSheet } from '../components/Comments';
 import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
@@ -84,7 +86,7 @@ export type Item = {
   comments: 'everyone' | 'connected' | 'off';
   /** What everyone sees in place of numbers: the YuhLike, YuhComment and YuhDate words and the YuhViews mineral (owner, 2026-12-11). */
   engagement?: Levels | null;
-  mine?: { reaction: string | null; keepingUp: boolean };
+  mine?: { reaction: string | null; keepingUp: boolean; listed?: boolean };
   /** Even volume: how loud it is and the turn-down every player applies. */
   loudness?: Level | null;
   /** Captions in up to two languages (registers/video.v1.json captions). */
@@ -130,7 +132,7 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 
 // Reactions (owner, 2026-12-09): 18 from the register, each with its own icon; quick picks first, More reactions grouped.
 const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
-type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'more' | 'report' | 'details' | null;
+type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'save' | 'more' | 'report' | 'details' | null;
 
 type Side = 'drops' | 'glints';
 const SIDES: Side[] = ['drops', 'glints'];
@@ -213,6 +215,21 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
     [session, update, w],
   );
 
+  // A saved list played as a set (owner, 2026-12-17): the videos in it you may see, in the order they were saved.
+  const loadList = useCallback(
+    async (userId: string, list: string) => {
+      const mine = ++latest.current;
+      update({ busy: true, problem: null });
+      const r = await session.api.get<{ items: Item[] }>(`/v1/people/${userId}/lists/${list}`);
+      if (latest.current !== mine) return;
+      if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
+      const items = r.data.items;
+      const set: SetView = { format: 'glints', kind: 'fresh', size: items.length, items, countries: new Set(items.map((x) => x.country)).size || 1, complete: true };
+      update({ busy: false, set, at: 0 });
+    },
+    [session, update, w],
+  );
+
   const item = side === 'glints' ? (place.set?.items[place.at] ?? null) : null;
   const ended = side === 'glints' && place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
 
@@ -233,6 +250,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
       (r: WatchRequest) => {
         chooseSide('glints');
         if (r.kind === 'mine') void loadMine(r.id);
+        else if (r.kind === 'list') void loadList(r.userId, r.list);
         else if (r.kind === 'keep-up') void load('keep-up');
         else if (r.kind === 'yarns') void load('keep-up', { creator: r.userId, format: 'yarns' });
         else if (r.kind === 'topic') void load('topic', { topics: r.topics, where: r.country });
@@ -244,7 +262,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
           void load('country', { where: r.country });
         }
       },
-      [chooseSide, load, loadMine],
+      [chooseSide, load, loadMine, loadList],
     ),
   );
 
@@ -469,7 +487,7 @@ function ViewerEmpty({ side, place, offline, onRetry, onPost, onGlints }: { side
         <Text variant="heading.card" color={cinema.ink} align="center">{w.t('discover.dropsEmptyTitle')}</Text>
         <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('discover.dropsEmptyBody')}</Text>
         <View style={{ alignSelf: 'center' }}>
-          <Button label={w.t('discover.watchGlints')} onPress={onGlints} testID="drops-watch-glints" />
+          <Button size="sm" label={w.t('discover.watchGlints')} onPress={onGlints} testID="drops-watch-glints" />
         </View>
       </View>
     );
@@ -486,7 +504,7 @@ function ViewerEmpty({ side, place, offline, onRetry, onPost, onGlints }: { side
     return (
       <View style={box} testID="video-problem">
         <Text variant="body.primary" color={cinema.ink} align="center">{place.problem}</Text>
-        <Button label={w.t('common.tryAgain')} onPress={onRetry} testID="video-retry" />
+        <Button size="sm" label={w.t('common.tryAgain')} onPress={onRetry} testID="video-retry" />
       </View>
     );
   }
@@ -494,7 +512,7 @@ function ViewerEmpty({ side, place, offline, onRetry, onPost, onGlints }: { side
     return (
       <View style={box} testID="video-empty">
         <Text variant="body.primary" color={cinema.ink} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t('video.empty')}</Text>
-        <Button variant="secondary" label={w.t('video.post')} onPress={onPost} testID="video-empty-post" />
+        <Button size="sm" variant="secondary" label={w.t('video.post')} onPress={onPost} testID="video-empty-post" />
       </View>
     );
   }
@@ -850,6 +868,19 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // 2026-12-10, LOCKED); screen readers hear it. A refusal or a failure still says why in a short message.
   // Tap to save, tap again while the ring fills to stop it; nothing is kept (owner, 2026-12-11, `useSaveRing`).
   const saver = useSaveRing(w.t('save.stopped'));
+  // Lit when this video is in one of your lists (learnt when Save to opens; never shown to anyone else).
+  const [inList, setInList] = useState(item.mine?.listed === true);
+  useEffect(() => setInList(item.mine?.listed === true), [item.id, item.mine?.listed]);
+  // One tap saves to Watch later, like YouTube; holding opens Save Video for every list (owner, 2026-12-17). With a
+  // mouse, keyboard or TV there is no hold, so a click opens Save Video (rule 19); so does a video already in a list.
+  const quickSave = () => {
+    if (saver.saving) return void save();
+    if (input.buttons || inList) return setSheet('save');
+    setInList(true);
+    void session.queue('list.saved', me, { list: 'later', video: item.id }, 'essential');
+    nudgeLaterOffline();
+    say(w.t('lists.savedLater'), { said: w.t('lists.savedLaterSaid'), icon: 'timer' });
+  };
   const saveRing = saver.ring;
   const save = async () => {
     if (saver.saving) return saver.stop();
@@ -899,7 +930,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       <RailButton size={railIcon} icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
       {item.comments === 'off' ? null : <RailButton size={railIcon} icon="rail-comments" count={count(totals?.comments)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
       <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.card ? void shareTextLink() : item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))} testID="video-share" />
-      <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={saver.saving ? w.t('save.stop') : w.t('video.rail.save')} disabled={saveRing.phase === 'saved' || saveRing.phase === 'failed'} onPress={() => void save()} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: saver.settle, testID: 'video-save-ring' }} testID="video-save" />
+      <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={saver.saving ? w.t('save.stop') : w.t('video.rail.save')} disabled={saveRing.phase === 'saved' || saveRing.phase === 'failed'} selected={inList} onPress={quickSave} onLongPress={() => setSheet('save')} longPressLabel={w.t('lists.saveToList')} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: saver.settle, testID: 'video-save-ring' }} testID="video-save" />
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. Last before More
           (owner, 2026-12-17): YuhLike, YuhComments, YuhShare, YuhSave, YuhGifts, More (registers/video.v1.json playback.rail). */}
       {item.creator && !mineVideo ? <RailButton size={railIcon} icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
@@ -1152,6 +1183,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         </BottomSheet>
       ) : null}
       <ShareOutSheet id={item.id} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} />
+      {/* YuhSave opens Save to (owner, 2026-12-17): Save to phone, then Watch later, Favourites and your own lists. */}
+      <SaveToSheet videoId={item.id} open={sheet === 'save'} onClose={() => setSheet(null)} onPhone={() => void save()} phoneOff={!item.saveable && !mineVideo} onHolding={setInList} testID="save-to" />
       {sheet === 'more' ? (
         // More (owner, 2026-12-10): the shared swipe sheet, minimal: four round shortcuts, then two calm groups; every
         // answer shows in its own row, never a pop-up.
@@ -2439,6 +2472,7 @@ export function VideoSettings() {
   const [paused, setPaused] = useState<boolean | null>(null);
   const [seen, setSeen] = useState<Item[] | null>(null);
   const [keeping, setKeeping] = useState<Creator[] | null>(null);
+  const stopper = useKeepUpToggle();
   const [note, setNote] = useState<string | null>(null);
   const load = useCallback(async () => {
     const [h, k] = await Promise.all([session.api.get<{ paused: boolean; items: Item[] }>('/v1/me/video-history'), session.api.get<{ keepingUpWith: Creator[] }>('/v1/me/keep-up')]);
@@ -2519,6 +2553,22 @@ export function VideoSettings() {
                   testID="downloads-mobile"
                 />
               </View>
+              {/* Watch later works offline (owner, 2026-12-17): on unless switched off here. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <View style={{ flex: 1, gap: space.xxs }}>
+                  <Text variant="body.primary">{w.t('video.laterOffline')}</Text>
+                  <Text variant="meta.footnote" tone="secondary">{w.t('video.laterOfflineHint', { n: String(video.lists.laterOffline.newest) })}</Text>
+                </View>
+                <Switch
+                  value={prefs.laterOffline !== false}
+                  onValueChange={(laterOffline) => setPrefs({ laterOffline })}
+                  accessibilityLabel={w.t('video.laterOffline')}
+                  accessibilityRole="switch"
+                  trackColor={{ false: colors.border.control, true: colors.brand.fill }}
+                  thumbColor={colors.background.card}
+                  testID="downloads-later"
+                />
+              </View>
               <Text variant="body.secondary" tone="secondary" testID="downloads-used">{w.t('video.downloadsUsed', { used: w.size(used), limit: w.size((lite ? video.downloads.spaceMb.lite : video.downloads.spaceMb.free) * 1024 * 1024) })}</Text>
             </View>
           </Padded>
@@ -2572,6 +2622,7 @@ export function VideoSettings() {
       <Section title={w.t('video.keepingUpWith')} hint={w.t('video.keepingUpWithHint')}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <KeepUpUndo state={stopper.undo} testID="keeping-undo" />
             {keeping === null ? (
               <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text>
             ) : keeping.length === 0 ? (
@@ -2584,10 +2635,10 @@ export function VideoSettings() {
                     size="sm"
                     variant="secondary"
                     label={w.t('video.stopKeepingUp')}
-                    onPress={async () => {
-                      await session.queue('keep_up.stopped', me, { creator: c.userId }, 'essential');
-                      setKeeping((l) => (l ?? []).filter((x) => x.userId !== c.userId));
-                    }}
+                    onPress={() =>
+                      // Stopping waits for Undo; the person comes back to the list if Undo is pressed.
+                      stopper.toggle(c.userId, c.displayName ?? w.t('video.someone'), false, (on) => setKeeping((l) => (on ? [...(l ?? []).filter((x) => x.userId !== c.userId), c] : (l ?? []).filter((x) => x.userId !== c.userId))))
+                    }
                     testID={`stop-${c.userId}`}
                   />
                 </View>
