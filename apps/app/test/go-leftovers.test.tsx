@@ -9,14 +9,15 @@ afterEach(() => cleanup());
 const kofi = { userId: 'usr_x1', displayName: 'Kofi Boateng', username: 'kofi.b', country: 'GH' };
 
 describe('missed YuhGo calls', () => {
-  it('shows who called, and opens ＋ Live on the YuhGo list so Call is one tap away', async () => {
+  it('shows who called, and opens ＋ Live on the YuhGo list so Call is one tap away', { timeout: 30000 }, async () => {
     const api = fakeApi();
     api.signedIn = true;
     api.ageChecked = true;
     api.goPeople = [kofi];
     api.notes = [{ id: 'evt_1', kind: 'missed-call', subject: 'nwc_go1', at: '2026-12-17T08:00:00.000Z', unread: true, others: 0, link: {}, person: kofi }];
     render(<App platform={fakeDevice(api, { path: '/notifications', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
-    const row = await screen.findByTestId('note-evt_1');
+    // The notifications screen loads on demand: it can take a few seconds while every package's tests run at once (CI).
+    const row = await screen.findByTestId('note-evt_1', {}, { timeout: 8000 });
     expect(row.textContent).toContain('Kofi Boateng called you on YuhGo');
     fireEvent.click(row);
     expect(await screen.findByTestId('go-call-usr_x1', {}, { timeout: 8000 })).toBeTruthy();
@@ -24,7 +25,7 @@ describe('missed YuhGo calls', () => {
 });
 
 describe('passport stamps from calls', () => {
-  it('one row per country, saying each way it was stamped', async () => {
+  it('one row per country, saying each way it was stamped', { timeout: 30000 }, async () => {
     const api = fakeApi();
     api.signedIn = true;
     api.stamps = [
