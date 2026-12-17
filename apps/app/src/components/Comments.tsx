@@ -20,7 +20,7 @@ import { findMatches } from '@yuhshi/registers/find';
 import { edits } from '@yuhshi/registers/edits';
 import { wordStrength } from '@yuhshi/registers/engagement';
 import { control, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
+import { Avatar, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -358,7 +358,7 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null }: { c:
   const [menu, setMenu] = useState(false);
   if (item.status === 'removed') {
     return (
-      <ThreadItem reply={isReply} elbow={elbow} lineBelow={lineBelow} avatar={<View />} meta={<Text variant="body.secondary" tone="secondary" testID={`comment-${item.id}`}>{w.t('replies.removed')}</Text>} />
+      <ThreadItem reply={isReply} elbow={elbow} lineBelow={lineBelow} avatar={<RemovedAvatar reply={isReply} />} meta={<Text variant="body.secondary" tone="secondary" testID={`comment-${item.id}`}>{w.t('replies.removed')}</Text>} />
     );
   }
   const name = item.person?.displayName ?? item.person?.username ?? w.t('video.someone');

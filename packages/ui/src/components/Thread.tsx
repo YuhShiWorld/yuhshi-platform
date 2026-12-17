@@ -76,6 +76,21 @@ export interface ThreadItemProps {
   testID?: string;
 }
 
+/**
+ * The picture of a comment that was removed (owner, 2026-12-17: "Why is this cut half way?"): a plain grey circle with
+ * an outline of a person, like YouTube's, so a removed comment that has replies still anchors the line that runs down
+ * to them, instead of the line hanging from empty space.
+ */
+export function RemovedAvatar({ reply = false }: { reply?: boolean }) {
+  const { colors } = useTheme();
+  const size = reply ? T.replyAvatar : T.avatar;
+  return (
+    <View aria-hidden importantForAccessibility="no-hide-descendants" testID="thread-removed-avatar" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.background.secondary, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="profile" size={Math.round(size * 0.5)} color={colors.text.secondary} />
+    </View>
+  );
+}
+
 /** One comment, reply, question or review in a thread. */
 export function ThreadItem({ avatar, meta, children, actions, below, reply = false, lineBelow, elbow, onSwipeReply, testID }: ThreadItemProps) {
   const size = reply ? T.replyAvatar : T.avatar;

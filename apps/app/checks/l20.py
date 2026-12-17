@@ -755,6 +755,8 @@ STATES = [
     ('keepups', '/keepups', True, None),
     ('keepups-new', '/keepups', True, 'home-new'),
     ('discover-comments', '/discover', True, 'video-comments'),
+    # A removed comment with replies keeps a grey picture, so its line runs from it (owner, 2026-12-17: "Why is this cut half way?").
+    ('discover-comments-removed-thread', '/discover', True, 'removed-thread'),
     ('discover-comment-edit', '/discover', True, 'comment-edit'),
     ('discover-thread', '/discover', True, 'thread-open'),
     ('discover-mention', '/discover', True, 'mention-person'),
@@ -1995,6 +1997,11 @@ def run():
                     page.get_by_test_id('thread-toggle-cmt_1').click()
                     page.get_by_test_id('mention-kofi.b').first.click()
                     page.get_by_test_id('person-keep-up').wait_for()
+                    page.wait_for_timeout(400)
+                if setup == 'removed-thread':
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('thread-toggle-cmt_4').click()
+                    page.get_by_test_id('thread-removed-avatar').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
                 if setup in ('thread-open', 'thread-reply'):
                     page.get_by_test_id('video-comments').click()
