@@ -1000,7 +1000,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // The share is of the room under the app's own top bar, so a small video still shows under it.
   // While typing, the room is what the keyboard leaves, so the video, the list and the bar all fit above it.
   const roomH = talkState === 'typing' ? Math.max(watchTop + 1, screenH - keyboardHeight()) : screenH;
-  const pushTo = pushUp ? Math.round(watchTop + (roomH - watchTop) * pushShare) : size.height;
+  // Never smaller than the smallest share of the whole screen (14%): with the video full screen there is no top bar
+  // above it, and a 22% share of the room above the keyboard alone left the video too small to follow.
+  const pushTo = pushUp ? Math.max(Math.round(screenH * parts.commentsStage.panel), Math.round(watchTop + (roomH - watchTop) * pushShare)) : size.height;
   useEffect(() => {
     if (!size.height) return;
     // The video fits the top room: scaled so its full height sits in it, moved up to the top of the screen.
