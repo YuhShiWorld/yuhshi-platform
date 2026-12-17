@@ -886,8 +886,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   // Where the stage starts on the screen, measured only while it is not pushed up (moved and scaled, it would read wrong).
   useEffect(() => {
     if (pushUp || !size.height) return;
-    (watchRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.round(y)));
-  }, [pushUp, size.height, size.width]);
+    (watchRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.max(0, Math.min(Math.round(y), Math.round(screenH / 3)))));
+  }, [pushUp, size.height, size.width, screenH]);
   useEffect(() => {
     if (size.height) stageH.setValue(size.height);
     // eslint-disable-next-line react-hooks/exhaustive-deps
