@@ -39,7 +39,7 @@ import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload
 import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
-import { requestCreate, requestWatch, setViewer, takePreparedPost, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
+import { requestCreate, requestWatch, peekPreparedPost, releasePreparedPost, setViewer, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
 import { addTags, HashtagNotice, HashtagsField, withTopic, type Tag } from '../components/Hashtags';
 import { TopicPicker } from '../components/Topics';
 import { UndoBar, useUndo } from '../components/Undo';
@@ -1664,7 +1664,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [format, setFormat] = useState<Format | null>(null);
   // From ＋ Create: the recorded clips or chosen videos, with the caption, YuhTopic and hashtags already written.
-  const [prepared] = useState(() => takePreparedPost());
+  const [prepared] = useState(() => peekPreparedPost());
+  // Let go of the handed-over post only once this screen is really on screen (never in a render that was thrown away).
+  useEffect(() => releasePreparedPost(prepared), [prepared]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState(prepared?.caption ?? '');
   const [topic, setTopic] = useState<string | null>(prepared?.topic ?? null);

@@ -104,10 +104,16 @@ let prepared: PreparedPost | null = null;
 export function preparePost(p: PreparedPost): void {
   prepared = p;
 }
-export function takePreparedPost(): PreparedPost | null {
-  const p = prepared;
-  prepared = null;
-  return p;
+/**
+ * The post being handed over, read without taking it: a first render can be thrown away (a screen still loading
+ * suspends it), and taking it there would lose the post. The post screen lets go of it once it is on screen.
+ */
+export function peekPreparedPost(): PreparedPost | null {
+  return prepared;
+}
+/** The post screen is on screen with it: the next post screen starts empty. */
+export function releasePreparedPost(p: PreparedPost | null): void {
+  if (p && prepared === p) prepared = null;
 }
 
 /** The Data Saver tip shows once each time YuhShi opens, someone signs in or signs up (owner, 2026-12-03). */
