@@ -91,7 +91,8 @@ describe('YuhPoints', () => {
     clock = new Date('2026-12-14T09:00:00.000Z'); // a Monday
     await me(ama.sessionToken);
     await me(ama.sessionToken);
-    expect((await lines(ama.userId)).map((l) => `${l.rule}:${l.amount}`)).toEqual(['age-check:200', 'profile-complete:100', 'daily-visit:10']);
+    // Earned in the same moment, so their order in the ledger is not meaningful (ids are random): compare as a set (rule 32).
+    expect((await lines(ama.userId)).map((l) => `${l.rule}:${l.amount}`).sort()).toEqual(['age-check:200', 'daily-visit:10', 'profile-complete:100']);
     clock = new Date('2026-12-15T09:00:00.000Z');
     await me(ama.sessionToken);
     expect((await wallet(ama.sessionToken)).week).toEqual({ days: 2, needed: 3, earned: false });
