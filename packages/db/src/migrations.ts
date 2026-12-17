@@ -1626,6 +1626,58 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '058_yuhfeedback',
+    sql: `
+      -- YuhFeedback (B26, LOCKED 2026-12-17): feedback for every part of YuhShi, seen only by YuhShi staff. Ratings are
+      -- kept apart from suggestions; every staff look is logged; a person can send anonymously, edit and delete.
+      CREATE TABLE feedback_items (
+        id text PRIMARY KEY,
+        user_id text REFERENCES users (id),
+        anonymous boolean NOT NULL DEFAULT false,
+        service text NOT NULL,
+        screen text,
+        kind text NOT NULL,
+        words text NOT NULL,
+        lang text NOT NULL,
+        context jsonb NOT NULL DEFAULT '{}',
+        tags text[] NOT NULL DEFAULT '{}',
+        route text,
+        status text NOT NULL DEFAULT 'received',
+        reason text,
+        group_id text,
+        linked text,
+        thanked_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        closed_at timestamptz
+      );
+      CREATE INDEX feedback_items_desk ON feedback_items (service, status, created_at);
+      CREATE INDEX feedback_items_person ON feedback_items (user_id, created_at);
+      CREATE TABLE feedback_ratings (
+        user_id text NOT NULL REFERENCES users (id),
+        service text NOT NULL,
+        stars int NOT NULL CHECK (stars BETWEEN 1 AND 5),
+        better text,
+        context jsonb NOT NULL DEFAULT '{}',
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, service)
+      );
+      CREATE TABLE feedback_views (
+        id bigserial PRIMARY KEY,
+        staff_id text NOT NULL,
+        what text NOT NULL,
+        at timestamptz NOT NULL
+      );
+      CREATE TABLE feedback_prompts (
+        user_id text NOT NULL REFERENCES users (id),
+        feature text NOT NULL,
+        asked_at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, feature)
+      );
+      ALTER TABLE users ADD COLUMN feedback_never_ask boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

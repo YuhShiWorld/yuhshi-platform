@@ -351,6 +351,12 @@
    "page": "facts"
   },
   {
+   "id": "feedback",
+   "label": "YuhFeedback",
+   "kind": "page",
+   "page": "feedback"
+  },
+  {
    "id": "blog",
    "label": "YuhBlog",
    "kind": "page",

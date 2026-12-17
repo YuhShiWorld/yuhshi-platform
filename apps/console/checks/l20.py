@@ -90,7 +90,7 @@ def handler(state):
                 return send(200, {'ok': True, 'signedIn': True, 'staff': False, 'passkey': False, 'roles': []})
             if state == 'needs-passkey':
                 return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': False, 'roles': ['connections']})
-            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content', 'blog']})
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content', 'blog', 'feedback']})
         if url.endswith('/internal/v1/blog/topics'):
             return send(200, {'ok': True, 'topics': [{'id': 'product-news', 'name': 'Product News', 'about': ''}, {'id': 'safety', 'name': 'Safety', 'about': ''}]})
         if url.endswith('/internal/v1/blog/posts') and route.request.method == 'GET':
@@ -100,6 +100,16 @@ def handler(state):
             ]})
         if '/internal/v1/blog/posts/' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'steps': [], 'versions': 3, 'post': {'id': 'bpo_1', 'slug': 'videos-now-fill-the-whole-screen', 'status': 'review', 'title': 'Videos Now Fill the Whole Screen, Edge to Edge, on Every Phone', 'summary': 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', 'words': '## What Changes\n\nVideos now fill the screen.\n\n- A swipe works from anywhere', 'inShort': [], 'cover': {'id': 'pic_01ABC', 'alt': 'A phone playing a video edge to edge'}, 'topics': ['product-news'], 'author': {'id': 'usr_ama', 'name': 'Ama from YuhShi'}, 'submittedBy': 'usr_ama', 'publishAt': None, 'embargoUntil': None, 'correction': None, 'live': False, 'letter': True, 'checks': []}})
+        if '/internal/v1/feedback/ratings' in url:
+            return send(200, {'ok': True, 'ratings': [] if state == 'feedback-empty' else [
+                {'service': 'discover', 'n': 214, 'average': 4.2, 'splits': {'country': {'NG': {'n': 88, 'average': 4.4}, 'GH': {'n': 41, 'average': 3.9}}, 'language': {'en': {'n': 150, 'average': 4.1}}, 'device': {}, 'plan': {}}},
+                {'service': 'yuhkin', 'n': None, 'average': None, 'splits': {}},
+            ]})
+        if '/internal/v1/feedback' in url and route.request.method == 'GET':
+            return send(200, {'ok': True, 'items': [] if state == 'feedback-empty' else [
+                {'id': 'fbk_1', 'service': 'discover', 'screen': 'tab.discover', 'kind': 'idea', 'words': 'Let me pin a favourite YuhGlint to the top of my profile so people see it first, like a featured video.', 'lang': 'en', 'context': {'device': 'android', 'language': 'en', 'country': 'NG'}, 'route': None, 'status': 'received', 'reason': None, 'group': 'fbk_1', 'asked': 37, 'sentAt': '2026-12-10T08:00:00.000Z', 'overdue': True, 'from': 'member'},
+                {'id': 'fbk_2', 'service': 'yuhkin', 'screen': None, 'kind': 'wording', 'words': '"Kin" reads oddly in Twi; "Abusua" would feel warmer.', 'lang': 'tw', 'context': {}, 'route': 'translation-board', 'status': 'received', 'reason': None, 'group': None, 'asked': 1, 'sentAt': '2026-12-11T08:00:00.000Z', 'overdue': False, 'from': None},
+            ]})
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_me', 'connectors': connections()})
         if '/internal/v1/coverage/' in url:
@@ -142,7 +152,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -197,6 +207,12 @@ with sync_playwright() as p:
                 if state == 'blog-editor':
                     page.get_by_role('button', name='Open').first.click()
                     page.wait_for_timeout(500)
+            if state and state.startswith('feedback'):
+                page.get_by_role('tab', name='YuhFeedback').click()
+                page.wait_for_timeout(400)
+                if state == 'feedback-ratings':
+                    page.get_by_role('tab', name='Ratings').click()
+                    page.wait_for_timeout(300)
             if state == 'spotlight-problem':
                 page.get_by_role('button', name='Ask the creator').click()
                 page.wait_for_timeout(200)

@@ -12,6 +12,8 @@ body {
 img { max-width: 100%; height: auto; display: block; }
 h1, h2, h3 { margin: 0; color: var(--yh-text-primary); }
 h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; line-height: 1.15; max-width: 18ch; }
+/* One long product name as the whole title (YuhFeedback) steps down on the narrowest screens instead of running off. */
+#feedback-title { font-size: clamp(1.5rem, 8vw, 3rem); }
 h2 { font-size: var(--yh-type-heading-section-size); font-weight: 600; line-height: 1.25; }
 h3 { font-size: var(--yh-type-heading-card-size); font-weight: 600; line-height: 1.3; }
 p { margin: 0; }
@@ -49,7 +51,7 @@ a.secondary { color: var(--yh-brand-text); border: var(--yh-control-border) soli
 .pledge { display: grid; gap: var(--yh-space-lg); max-width: 32rem; min-width: 0; }
 /* Long country names never widen the form past the screen. */
 .pledge > *, .pledge label { min-width: 0; }
-.pledge select, .pledge input:not([type='checkbox']) { width: 100%; max-width: 100%; min-width: 0; }
+.pledge select, .pledge textarea, .pledge input:not([type='checkbox']) { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 /* The one control shape (@yuhshi/tokens `control`), the same as the app and the staff console: label, box, hint. */
 .field { display: grid; gap: var(--yh-field-gap); }
 .field > label { font-size: var(--yh-type-label-control-size); font-weight: var(--yh-type-label-control-weight); line-height: var(--yh-type-label-control-line-height); color: var(--yh-text-primary); }

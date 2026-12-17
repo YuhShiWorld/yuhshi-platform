@@ -43,6 +43,7 @@
     "./spaces": "./src/spaces.ts",
     "./kin": "./src/kin.ts",
     "./points": "./src/points.ts",
-    "./blog": "./src/blog.ts"
+    "./blog": "./src/blog.ts",
+    "./feedback": "./src/feedback.ts"
   }
 }
