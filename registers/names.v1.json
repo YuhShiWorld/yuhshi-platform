@@ -351,6 +351,28 @@
    "mark": null
   },
   {
+   "name": "YuhBlog",
+   "kind": "service",
+   "plainWord": "Blog",
+   "description": "News, stories and updates from YuhShi, in every language.",
+   "spoken": {
+    "respelling": "You-Blog",
+    "ipa": "/ˈjuː.blɒɡ/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhFeedback",
+   "kind": "service",
+   "plainWord": "Feedback",
+   "description": "Suggest, tell us or rate any part of YuhShi; seen only by YuhShi staff.",
+   "spoken": {
+    "respelling": "You-Feedback",
+    "ipa": "/ˈjuː.fiːd.bæk/"
+   },
+   "mark": null
+  },
+  {
    "name": "YuhGlints",
    "kind": "service",
    "plainWord": "Short Videos",
