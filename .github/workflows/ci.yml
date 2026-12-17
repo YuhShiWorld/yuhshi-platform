@@ -61,15 +61,15 @@ jobs:
   # Screen checks (L20, CLAUDE.md rules 11 to 13): every app state, every console view and every site page at the
   # most fragile sizes: 360 px, 200% text, Arabic right to left, tablet and desktop, light and dark. Fails on sideways
   # scrolling, cut-off, squeezed or mid-word-broken text, anything covering the tab bar, or a console error.
-  # They run beside the build, the app's states shared across four machines, so CI stays well inside its time limit.
+  # They run beside the build, the app's states shared across eight machines, so a full check takes about ten minutes (owner, 2026-12-17: "achieve the results without having to spend for ever").
   app-screens:
-    name: App screens (part ${{ matrix.part }} of 4)
+    name: App screens (part ${{ matrix.part }} of 8)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -84,11 +84,20 @@ jobs:
           # stops the whole install; Chromium needs nothing from them, so they go first (2026-12-16, rule 32).
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
           pip install --quiet playwright==1.66.0
-          python3 -m playwright install --with-deps chromium
+          # A package mirror can hang on GitHub's machines (2026-12-17: WebKit sat for 25 minutes, rule 32): the package
+          # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
+          # three; a stopped try's package tool is ended first so the next one can start.
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99yuhshi-timeouts > /dev/null
+          for try in 1 2 3; do
+            timeout 420 python3 -m playwright install --with-deps chromium && break
+            [ $try = 3 ] && exit 1
+            echo "Try $try stopped; trying again"
+            sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sleep 2; sudo dpkg --configure -a || true
+          done
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
-        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/4 python3 apps/app/checks/l20.py /tmp/l20-app
+        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/8 python3 apps/app/checks/l20.py /tmp/l20-app
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7
@@ -120,7 +129,16 @@ jobs:
         run: |
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
           pip install --quiet playwright==1.66.0
-          python3 -m playwright install --with-deps ${{ matrix.browser }}
+          # A package mirror can hang on GitHub's machines (2026-12-17: WebKit sat for 25 minutes, rule 32): the package
+          # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
+          # three; a stopped try's package tool is ended first so the next one can start.
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99yuhshi-timeouts > /dev/null
+          for try in 1 2 3; do
+            timeout 420 python3 -m playwright install --with-deps ${{ matrix.browser }} && break
+            [ $try = 3 ] && exit 1
+            echo "Try $try stopped; trying again"
+            sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sleep 2; sudo dpkg --configure -a || true
+          done
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
@@ -156,7 +174,16 @@ jobs:
           # stops the whole install; Chromium needs nothing from them, so they go first (2026-12-16, rule 32).
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
           pip install --quiet playwright==1.66.0
-          python3 -m playwright install --with-deps ${{ matrix.browser }}
+          # A package mirror can hang on GitHub's machines (2026-12-17: WebKit sat for 25 minutes, rule 32): the package
+          # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
+          # three; a stopped try's package tool is ended first so the next one can start.
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99yuhshi-timeouts > /dev/null
+          for try in 1 2 3; do
+            timeout 420 python3 -m playwright install --with-deps ${{ matrix.browser }} && break
+            [ $try = 3 ] && exit 1
+            echo "Try $try stopped; trying again"
+            sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sleep 2; sudo dpkg --configure -a || true
+          done
       - name: Build the console and the site, with the packages they use (tokens.css is generated)
         run: pnpm --filter "@yuhshi/console..." --filter "@yuhshi/site..." build
       - name: Screen checks

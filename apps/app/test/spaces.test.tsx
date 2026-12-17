@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../src/App';
-import { fakeApi, fakeDevice } from './fakes';
+import { fakeApi, fakeDevice, CALL_WAIT } from './fakes';
 
 afterEach(() => {
   cleanup();
@@ -134,11 +134,12 @@ describe('YuhSpace chat and rooms', () => {
     fireEvent.click(screen.getByTestId('space-room-new'));
     fireEvent.change(await screen.findByTestId('space-room-title'), { target: { value: 'Evening weaving chat' } });
     fireEvent.click(screen.getByTestId('space-room-open'));
-    await screen.findByTestId('event-room');
-    await waitFor(() => expect(screen.getByTestId('call-mic')).toBeTruthy());
+    // The room screen loads on demand, like every call screen: wait as the call tests do (rule 32, flaky on CI).
+    await screen.findByTestId('event-room', undefined, CALL_WAIT);
+    await waitFor(() => expect(screen.getByTestId('call-mic')).toBeTruthy(), CALL_WAIT);
     expect(screen.getByTestId('event-end').getAttribute('aria-label')).toBe('Close the room for everyone');
     fireEvent.click(screen.getByTestId('event-end'));
-    await waitFor(() => expect(screen.queryByTestId('event-room')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('event-room')).toBeNull(), CALL_WAIT);
     expect(api.spaceActions.at(-1)).toMatchObject({ path: '/v1/spaces/spc_1/rooms/srm_1/end' });
   });
 });
