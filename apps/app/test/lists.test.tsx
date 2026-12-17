@@ -3,6 +3,7 @@
  * New list with Public or Private, list settings; YuhSave opens Save to; small buttons are 36 high and Keep up changes
  * once tapped.
  */
+import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -71,5 +72,41 @@ describe('YuhSave and buttons', () => {
       // Keep up is the main button and is marked on once tapped, so it turns quiet like YouTube's Subscribed.
       expect(s).toMatch(/variant="primary"[\s\S]{0,400}selected=\{(p\.keeping|keeping)\}/);
     }
+  });
+});
+
+describe('the improvements (owner, 2026-12-17: "Apply and build all")', () => {
+  it('stops Keep up only after the Undo time, and Undo brings the person back with nothing sent', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.ageChecked = true;
+    api.keeping = [{ userId: 'usr_01KOFI0000000000000000000A', displayName: 'Kofi Boateng', username: 'kofi.b' }];
+    render(<App platform={fakeDevice(api, { path: '/settings/video', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
+    fireEvent.click(await screen.findByTestId('stop-usr_01KOFI0000000000000000000A'));
+    expect((await screen.findByTestId('keeping-undo')).textContent).toContain('Stopped keeping up with Kofi Boateng');
+    expect(screen.queryByTestId('stop-usr_01KOFI0000000000000000000A')).toBeNull();
+    expect(api.ops.some((o) => o.type === 'keep_up.stopped')).toBe(false);
+    fireEvent.click(screen.getByTestId('keeping-undo-undo'));
+    expect(await screen.findByTestId('stop-usr_01KOFI0000000000000000000A')).toBeTruthy();
+    expect(api.ops.some((o) => o.type === 'keep_up.stopped')).toBe(false);
+  });
+
+  it('offers Watch later for offline in video settings, on by default', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    api.ageChecked = true;
+    render(<App platform={fakeDevice(api, { path: '/settings/video', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
+    const toggle = await screen.findByTestId('downloads-later');
+    const input = toggle.querySelector('input') as HTMLInputElement | null;
+    expect(input ? input.checked : toggle.getAttribute('aria-checked') === 'true').toBe(true);
+  });
+
+  it('saves to Watch later in one tap, holds for every list, and opens Save Video for mouse and keyboard', () => {
+    const d = src('screens/Discover.tsx');
+    expect(d).toMatch(/onPress=\{quickSave\} onLongPress=\{\(\) => setSheet\('save'\)\}/);
+    expect(d).toMatch(/if \(input\.buttons \|\| inList\) return setSheet\('save'\)/);
+    expect(d).toMatch(/'list\.saved', me, \{ list: 'later', video: item\.id \}/);
+    const l = src('components/Lists.tsx');
+    for (const id of ['list-settings-sort', 'list-settings-gone', 'list-settings-share', 'list-settings-up', 'list-settings-remove-']) expect(l).toContain(id);
   });
 });

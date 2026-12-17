@@ -14,6 +14,7 @@ import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
 import { Create } from '../create/camera/Create';
 import { appOpened, onCreateRequest, requestWatch } from '../viewer-bus';
+import { useLaterOffline } from '../later-offline';
 import { chosenPlace } from '../world-bus';
 import { VideoEditorHost } from '../create/video/host';
 import { ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
@@ -293,6 +294,8 @@ function body(id: string, nav: Navigate): ReactNode {
 }
 
 export function Shell() {
+  // Watch later works offline: its newest videos are kept as downloads on Wi-Fi (owner, 2026-12-17).
+  useLaterOffline();
   const { w, platform, setHidden, hidden, prefs, setPrefs } = useApp();
   const { colors } = useTheme();
   const cinema = useCinema();

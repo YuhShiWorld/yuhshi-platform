@@ -15,6 +15,10 @@ describe('addresses on yuhshi.com', () => {
   it('reads items by their code and people by their username; other pages pass', () => {
     expect(stepFor('/en/market/lagos-cookbook-x3ad6pqe', '')).toEqual({ item: { kind: 'market', code: 'x3ad6pqe', name: 'lagos-cookbook', lang: 'en' } });
     expect(stepFor('/en/@ama.mensah', '')).toEqual({ person: { username: 'ama.mensah', lang: 'en' } });
+    // A public list of saved videos (owner, 2026-12-17): its own address under the person, in the reader's language.
+    expect(stepFor('/en/@ama.mensah/lists/k7m2p9qa', '')).toEqual({ list: { username: 'ama.mensah', code: 'k7m2p9qa', lang: 'en' } });
+    expect(stepFor('/@ama.mensah/lists/k7m2p9qa', '', 'fr')).toEqual({ redirect: '/fr/@ama.mensah/lists/k7m2p9qa', status: 302 });
+    expect(stepFor('/en/@ama.mensah/lists/not-a-code!', '')).toBeNull();
     expect(stepFor('/en/facts', '')).toBeNull();
     expect(stepFor('/_next/static/x.js', '')).toBeNull();
   });

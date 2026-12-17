@@ -197,4 +197,43 @@ describe('Save to a list (owner, 2026-12-17)', () => {
     expect(await op(kofi.sessionToken, 'list.changed', kofi.userId, { list: hers, name: 'Taken' })).toMatchObject({ state: 'failed' });
     expect(await op(kofi.sessionToken, 'list.saved', ama.userId, { list: hers, video: newId('video') })).toMatchObject({ state: 'failed' });
   });
+
+  it('keeps your order and sort, reports videos you can no longer watch, and gives a public list its address', async () => {
+    const ama = await member('ama-lists4@example.com', 'ama.lists4');
+    const kofi = await member('kofi-lists4@example.com', 'kofi.lists4');
+    const one = (await postVideo(ama.sessionToken)).id;
+    clock = new Date(clock.getTime() + 60_000);
+    const two = (await postVideo(ama.sessionToken)).id;
+    const [a, b, c] = [newId('savedList'), newId('savedList'), newId('savedList')];
+    for (const [id, name] of [[a, 'First'], [b, 'Second'], [c, 'Third']] as const) await op(kofi.sessionToken, 'list.created', kofi.userId, { list: id, name, visibility: 'public' });
+    // Move Third to the top of your own lists.
+    expect(await op(kofi.sessionToken, 'list.changed', kofi.userId, { list: c, position: 0 })).toMatchObject({ state: 'delivered' });
+    expect((await myLists(kofi.sessionToken)).lists.filter((l: any) => l.kind === 'own').map((l: any) => l.name)).toEqual(['Third', 'First', 'Second']);
+    expect(await op(kofi.sessionToken, 'list.changed', kofi.userId, { list: 'later', position: 0 })).toMatchObject({ state: 'failed' });
+    // Newest saved first, or oldest.
+    await op(kofi.sessionToken, 'list.saved', kofi.userId, { list: a, video: one });
+    clock = new Date(clock.getTime() + 60_000);
+    await op(kofi.sessionToken, 'list.saved', kofi.userId, { list: a, video: two });
+    expect((await openList(kofi.sessionToken, kofi.userId, a)).items.map((i: any) => i.id)).toEqual([two, one]);
+    await op(kofi.sessionToken, 'list.changed', kofi.userId, { list: a, sort: 'oldest' });
+    expect((await openList(kofi.sessionToken, kofi.userId, a)).items.map((i: any) => i.id)).toEqual([one, two]);
+    // A saved video made private: gone from the list, and named to its owner to clear.
+    await op(ama.sessionToken, 'video.visibility_changed', two, { visibility: 'only-me' });
+    const after = await openList(kofi.sessionToken, kofi.userId, a);
+    expect(after.items.map((i: any) => i.id)).toEqual([one]);
+    expect(after.unavailable).toEqual([two]);
+    // Its public address; anyone (signed out) sees only Everyone videos, never indexed.
+    expect(after.list.link).toMatch(/^https:\/\/yuhshi\.com\/@kofi\.lists4\/lists\/[a-z0-9]{8}$/);
+    const code = after.list.link.split('/').pop();
+    const pub = (await app.inject({ url: `/v1/public/people/kofi.lists4/lists/${code}` })).json();
+    expect(pub).toMatchObject({ ok: true, index: false, list: { name: 'First', owner: { username: 'kofi.lists4' } } });
+    expect(pub.items).toHaveLength(1);
+    // Made private again: the address answers Not found.
+    await op(kofi.sessionToken, 'list.changed', kofi.userId, { list: a, visibility: 'private' });
+    expect((await app.inject({ url: `/v1/public/people/kofi.lists4/lists/${code}` })).json()).toMatchObject({ ok: false });
+    // Sets say which videos are already in one of your lists.
+    const set = (await app.inject({ url: '/v1/videos/sets?format=glints', headers: auth(kofi.sessionToken) })).json().set;
+    const listed = set.items.find((x: any) => x.id === one);
+    if (listed) expect(listed.mine.listed).toBe(true);
+  });
 });

@@ -3081,6 +3081,23 @@ export const en = {
   "lists.laterPrivate": "Watch later is only ever for you.",
   "lists.deleteSure": "Delete {name}? The videos stay on YuhShi.",
   "lists.delete": "Delete list",
+  "video.stoppedKeepingUp": "Stopped keeping up with {name}",
+  "lists.savedLater": "Saved to Watch later",
+  "lists.savedLaterSaid": "Saved to Watch later. Hold YuhSave to save to another list.",
+  "lists.saveToList": "Save to a list",
+  "lists.moveUp": "Move up",
+  "lists.moveDown": "Move down",
+  "lists.shareLink": "Share link",
+  "lists.order": "Order",
+  "lists.newestFirst": "Newest saved first",
+  "lists.oldestFirst": "Oldest saved first",
+  "lists.unavailable.one": "{n} video is no longer available",
+  "lists.unavailable.other": "{n} videos are no longer available",
+  "lists.removeUnavailable": "Remove them",
+  "lists.removeVideo": "Take out of {name}",
+  "lists.empty": "Nothing saved here yet.",
+  "video.laterOffline": "Keep Watch later for offline",
+  "video.laterOfflineHint": "The newest {n} videos in Watch later download on Wi-Fi, inside YuhShi only.",
 } as const;
 
 export type WordKey = keyof typeof en;

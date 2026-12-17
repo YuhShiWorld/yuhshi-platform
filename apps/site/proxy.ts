@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { preferredLanguage, publicFetch, stepFor, type PublicItem, type PublicPerson } from './lib/addresses';
+import { preferredLanguage, publicFetch, stepFor, type PublicItem, type PublicList, type PublicPerson } from './lib/addresses';
 
 /**
  * Addresses on yuhshi.com (owner, 2026-12-09): one tidy form (301), a language in front (302 to the reader's
@@ -15,6 +15,12 @@ export async function proxy(request: NextRequest) {
     const r = await publicFetch<PublicPerson>(`/v1/public/people/${encodeURIComponent(step.person.username)}`);
     if (r?.data?.moved) return NextResponse.redirect(new URL(`/${step.person.lang}/@${r.data.moved}`, url), 301);
     return NextResponse.rewrite(new URL(`/${step.person.lang}/people/${step.person.username}`, url));
+  }
+  if ('list' in step) {
+    // A public list: an old username goes on to the current one for good; a private or missing list is Not found.
+    const r = await publicFetch<PublicList>(`/v1/public/people/${encodeURIComponent(step.list.username)}/lists/${step.list.code}`);
+    if (r?.data?.moved) return NextResponse.redirect(new URL(`/${step.list.lang}${new URL(r.data.moved).pathname}`, url), 301);
+    return NextResponse.rewrite(new URL(`/${step.list.lang}/people/${step.list.username}/lists/${step.list.code}`, url));
   }
   const r = await publicFetch<PublicItem>(`/v1/public/items/${step.item.kind}/${step.item.code}`);
   if (r?.status === 410) {

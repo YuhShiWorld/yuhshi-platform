@@ -204,6 +204,14 @@ class FakeApi:
                 {**base, 'id': 'xch_6', 'status': 'expired', 'role': 'asker', 'partner': p('A6', ('Sam', 'sam.us'), 'US'),
                  'turns': [{'by': 'them', 'step': 'share', 'words': None, 'card': None, 'at': '2026-12-01T08:00:00.000Z', 'removed': True}]},
             ]})
+        if re.match(r'^/v1/people/[^/]+/lists/[^/]+$', path):
+            # One list as its owner sees it: the videos, the ones no longer available, its order and its link.
+            return body(200, {'ok': True, 'unavailable': ['vid_gone1', 'vid_gone2'],
+                              'list': {'id': path.rsplit('/', 1)[1], 'kind': 'own', 'name': 'Sunday cooking from every corner', 'visibility': 'public', 'sort': 'newest', 'mine': True, 'link': 'https://yuhshi.com/@ama.mensah/lists/k7m2p9qa'},
+                              'items': [
+                                  {'id': 'vid_L1', 'format': 'glints', 'title': 'Sunday jollof at my grandmother’s house in Ibadan', 'seconds': 48, 'creator': {'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username'}},
+                                  {'id': 'vid_L2', 'format': 'yarns', 'title': None, 'seconds': 140, 'creator': {'displayName': 'Kofi Boateng', 'username': 'kofi.b'}},
+                              ]})
         if path == '/v1/me/lists' or re.match(r'^/v1/people/[^/]+/lists$', path):
             return body(200, {'ok': True, 'holding': ['favourites'], 'lists': [
                 {'id': 'later', 'kind': 'later', 'name': None, 'visibility': 'private', 'count': 3, 'cover': None},
@@ -755,6 +763,7 @@ STATES = [
     ('discover-share', '/discover', True, 'video-share'),
     # Save to a list (owner, 2026-12-17): YuhSave opens Save to; New list with Public or Private.
     ('discover-save-to', '/discover', True, 'save-to'),
+    ('discover-saved-later', '/discover', True, 'saved-later'),
     ('discover-save-new', '/discover', True, 'save-to-new'),
     ('profile-list-settings', '/profile', True, 'list-settings'),
     ('discover-gift', '/discover', True, 'video-gift'),
@@ -869,6 +878,8 @@ STATES = [
     ('discover-mine-end', '/discover/mine', True, 'scroll-end'),
     ('settings-video', '/settings/video', True, None),
     ('settings-video-end', '/settings/video', True, 'scroll-end'),
+    # Stopping Keep up waits for Undo (owner, 2026-12-17).
+    ('settings-video-keep-undo', '/settings/video', True, 'keep-undo'),
     ('yuhshi', '/yuhshi', True, None),
     ('yuhshi-end', '/yuhshi', True, 'scroll-end'),
     ('yuhshi-turn', '/yuhshi', True, 'turn-empty'),
@@ -2184,12 +2195,22 @@ def run():
                     page.get_by_test_id('gift-wingspark').click()
                     page.wait_for_timeout(400)
                 if setup in ('save-to', 'save-to-new'):
-                    page.get_by_test_id('video-save').click()
+                    # Holding YuhSave opens Save Video on every device (a tap saves to Watch later on touch screens).
+                    page.get_by_test_id('video-save').click(delay=800)
                     page.get_by_test_id('save-to-list-later').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'save-to-new':
                     page.get_by_test_id('save-to-new-open').click()
                     page.get_by_test_id('save-to-new-name').fill('Sunday cooking')
+                    page.wait_for_timeout(300)
+                if setup == 'saved-later':
+                    page.get_by_test_id('video-save').click()
+                    page.wait_for_timeout(500)
+                if setup == 'keep-undo':
+                    stop = page.locator('[data-testid^="stop-usr_"]').first
+                    stop.scroll_into_view_if_needed()
+                    stop.click()
+                    page.get_by_test_id('keeping-undo').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'list-settings':
                     page.get_by_test_id('profile-lists-settings-2').click()

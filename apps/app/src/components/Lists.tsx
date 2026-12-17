@@ -7,7 +7,7 @@
  * their person card; others see only the videos in them they may see (the server decides).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, Share, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { video } from '@yuhshi/registers/video';
@@ -15,6 +15,7 @@ import { space } from '@yuhshi/tokens';
 import { Button, IconButton, Row, Segmented, Text, TextField, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
+import { nudgeLaterOffline } from '../later-offline';
 import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
 
@@ -27,7 +28,9 @@ export type ListView = {
   visibility: 'private' | 'public';
   count: number;
   cover: string | null;
+  sort?: 'newest' | 'oldest';
 };
+type ListVideo = { id: string; title: string | null; seconds: number; format: string; creator: { displayName?: string | null; username?: string | null } | null };
 type Load = { lists: ListView[]; holding: string[]; offline: boolean };
 
 const BUILT_IN: ListView[] = [
@@ -85,7 +88,12 @@ export function useMyLists(videoId: string | null, open = true) {
 function useListChange() {
   const { session, snap } = useApp();
   const me = snap.me?.userId ?? '';
-  return (type: 'list.created' | 'list.changed' | 'list.deleted' | 'list.saved' | 'list.unsaved', payload: Record<string, unknown>) => session.queue(type, me, payload, 'essential');
+  return async (type: 'list.created' | 'list.changed' | 'list.deleted' | 'list.saved' | 'list.unsaved', payload: Record<string, unknown>) => {
+    const kept = await session.queue(type, me, payload, 'essential');
+    // Watch later works offline: a change to it brings the offline copies in line.
+    if (payload.list === 'later') nudgeLaterOffline();
+    return kept;
+  };
 }
 
 /** The New list form: a name and Public or Private. */
@@ -249,8 +257,18 @@ export function SaveToSheet({
 }
 
 /** One list's settings for its owner: name, Public or Private, Delete. Watch later has none but its name. */
-function ListSettings({ list, onClose, onChanged }: { list: ListView; onClose: () => void; onChanged: (l: ListView | null) => void }) {
-  const { w } = useApp();
+function ListSettings({ list, userId, place, onMove, onClose, onChanged }: { list: ListView; userId: string; place: { at: number; of: number } | null; onMove: (by: -1 | 1) => void; onClose: () => void; onChanged: (l: ListView | null) => void }) {
+  const { w, session } = useApp();
+  // The videos in it (remove one), newest or oldest saved first, the ones you can no longer watch, and its link.
+  const [inside, setInside] = useState<{ items: ListVideo[]; unavailable: string[]; link: string | null; sort: 'newest' | 'oldest' } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await session.api.get<{ items: ListVideo[]; unavailable: string[]; list: { link: string | null; sort: 'newest' | 'oldest' } }>(`/v1/people/${userId}/lists/${list.id}`);
+    if (r.ok) setInside({ items: r.data.items, unavailable: r.data.unavailable ?? [], link: r.data.list.link, sort: r.data.list.sort });
+  }, [session, userId, list.id]);
+  useEffect(() => {
+    void load();
+  }, [load, list.visibility]);
   const change = useListChange();
   const [name, setName] = useState(list.name ?? '');
   const [confirm, setConfirm] = useState(false);
@@ -312,6 +330,92 @@ function ListSettings({ list, onClose, onChanged }: { list: ListView; onClose: (
             {w.t('lists.laterPrivate')}
           </Text>
         )}
+        {place && place.of > 1 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="list-settings-order">
+            <Button size="sm" variant="secondary" icon="collapse" label={w.t('lists.moveUp')} disabled={place.at === 0} onPress={() => onMove(-1)} testID="list-settings-up" />
+            <Button size="sm" variant="secondary" icon="expand" label={w.t('lists.moveDown')} disabled={place.at >= place.of - 1} onPress={() => onMove(1)} testID="list-settings-down" />
+          </View>
+        ) : null}
+        {list.visibility === 'public' && inside?.link ? (
+          <View style={{ gap: space.xs }}>
+            <Text variant="meta.footnote" tone="secondary" selectable testID="list-settings-link">{/* Breaks only after a slash, never inside a word (rule 13). */ inside.link.replace(/^https:\/\//, '').replace(/\//g, '/\u200b')}</Text>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="share"
+              label={copied ?? w.t('lists.shareLink')}
+              onPress={async () => {
+                try {
+                  if (Platform.OS === 'web') {
+                    await navigator.clipboard.writeText(inside.link!);
+                    setCopied(w.t('video.more.copied'));
+                  } else await Share.share({ message: inside.link! });
+                } catch {
+                  setCopied(w.t('links.cantCopy'));
+                }
+              }}
+              testID="list-settings-share"
+            />
+          </View>
+        ) : null}
+        {inside && inside.items.length > 1 ? (
+          <Segmented
+            label={w.t('lists.order')}
+            value={inside.sort}
+            onChange={(sort) => {
+              setInside((x) => (x ? { ...x, sort, items: [...x.items].reverse() } : x));
+              void change('list.changed', { list: list.id, sort });
+            }}
+            options={[
+              { value: 'newest', label: w.t('lists.newestFirst') },
+              { value: 'oldest', label: w.t('lists.oldestFirst') },
+            ]}
+            testID="list-settings-sort"
+          />
+        ) : null}
+        {inside?.unavailable.length ? (
+          <View style={{ gap: space.xs }} testID="list-settings-gone">
+            <Text variant="body.secondary" tone="secondary">{w.tn('lists.unavailable', inside.unavailable.length, { n: String(inside.unavailable.length) })}</Text>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="delete"
+              label={w.t('lists.removeUnavailable')}
+              onPress={() => {
+                for (const id of inside.unavailable) void change('list.unsaved', { list: list.id, video: id });
+                setInside((x) => (x ? { ...x, unavailable: [] } : x));
+              }}
+              testID="list-settings-gone-remove"
+            />
+          </View>
+        ) : null}
+        {inside?.items.length ? (
+          <View testID="list-settings-videos">
+            {inside.items.map((v, k) => (
+              <Row
+                key={v.id}
+                icon="video"
+                title={v.title ?? w.t('video.untitled', { name: v.creator?.displayName ?? w.t('video.someone') })}
+                detail={`${v.creator?.displayName ?? (v.creator?.username ? `@${v.creator.username}` : '')} · ${w.t('video.length', { seconds: v.seconds })}`}
+                trailing={
+                  <IconButton
+                    icon="delete"
+                    accessibilityLabel={w.t('lists.removeVideo', { name: listName(w, list) })}
+                    onPress={() => {
+                      void change('list.unsaved', { list: list.id, video: v.id });
+                      setInside((x) => (x ? { ...x, items: x.items.filter((y) => y.id !== v.id) } : x));
+                      onChanged({ ...list, count: Math.max(0, list.count - 1) });
+                    }}
+                    testID={`list-settings-remove-${k}`}
+                  />
+                }
+                testID={`list-settings-video-${k}`}
+              />
+            ))}
+          </View>
+        ) : inside ? (
+          <Text variant="body.secondary" tone="secondary" testID="list-settings-empty">{w.t('lists.empty')}</Text>
+        ) : null}
         {list.kind === 'own' ? (
           confirm ? (
             <View style={{ gap: space.sm }}>
@@ -354,6 +458,7 @@ export function ListsSection({ userId, mine, onPlay, testID = 'lists' }: { userI
   const [offline, setOffline] = useState(false);
   const [settings, setSettings] = useState<ListView | null>(null);
   const [making, setMaking] = useState(false);
+  const change = useListChange();
   useEffect(() => {
     let live = true;
     void session.api.get<{ lists: ListView[] }>(`/v1/people/${userId}/lists`).then((r) => {
@@ -421,6 +526,18 @@ export function ListsSection({ userId, mine, onPlay, testID = 'lists' }: { userI
         {settings ? (
           <ListSettings
             list={settings}
+            userId={userId}
+            place={settings.kind === 'own' ? { at: (lists ?? []).filter((x) => x.kind === 'own').findIndex((x) => x.id === settings.id), of: (lists ?? []).filter((x) => x.kind === 'own').length } : null}
+            onMove={(by) => {
+              const own = (lists ?? []).filter((x) => x.kind === 'own');
+              const at = own.findIndex((x) => x.id === settings.id);
+              const to = Math.max(0, Math.min(own.length - 1, at + by));
+              if (to === at) return;
+              own.splice(at, 1);
+              own.splice(to, 0, settings);
+              setLists((s2) => [...(s2 ?? []).filter((x) => x.kind !== 'own'), ...own]);
+              void change('list.changed', { list: settings.id, position: to });
+            }}
             onClose={() => setSettings(null)}
             onChanged={(l) => {
               setLists((s) => (s ?? []).flatMap((x) => (x.id !== settings.id ? [x] : l ? [l] : [])));

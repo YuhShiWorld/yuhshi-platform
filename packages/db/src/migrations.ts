@@ -1486,6 +1486,17 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX saved_list_items_video ON saved_list_items (video_id);
     `,
   },
+  {
+    id: '055_saved_lists_more',
+    sql: `
+      -- Lists you manage (owner, 2026-12-17, "Apply and build all"): your own order, newest or oldest saved first, and a
+      -- short code for a public list's address (yuhshi.com/@username/lists/{code}).
+      ALTER TABLE saved_lists ADD COLUMN position integer NOT NULL DEFAULT 0;
+      ALTER TABLE saved_lists ADD COLUMN sort text NOT NULL DEFAULT 'newest' CHECK (sort IN ('newest', 'oldest'));
+      ALTER TABLE saved_lists ADD COLUMN code text;
+      CREATE UNIQUE INDEX saved_lists_code ON saved_lists (code) WHERE code IS NOT NULL;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

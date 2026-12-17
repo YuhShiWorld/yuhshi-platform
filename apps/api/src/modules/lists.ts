@@ -5,6 +5,8 @@ import { labelsForText } from '@yuhshi/scan';
 import { video } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { randomBytes } from 'node:crypto';
+import { isCode, links as ADDR, newCode, PUBLIC_ORIGIN, shareLink } from '@yuhshi/registers/links';
 import { item, maySee, people, postFor, withCodes, type Post } from './posts';
 import { blockedEitherWay } from './safety';
 import type { OpResult } from './sync';
@@ -18,7 +20,7 @@ import type { OpResult } from './sync';
 const L = video.lists;
 const BUILT_IN = L.builtIn.map((b) => b.kind) as readonly string[];
 export type ListKind = 'later' | 'favourites' | 'own';
-type ListRow = { id: string; owner_id: string; kind: ListKind; name: string | null; visibility: 'private' | 'public'; updated_at: string | Date };
+type ListRow = { id: string; owner_id: string; kind: ListKind; name: string | null; visibility: 'private' | 'public'; updated_at: string | Date; position: number; sort: 'newest' | 'oldest'; code: string | null };
 
 export const LIST_OPS = new Set(['list.created', 'list.changed', 'list.deleted', 'list.saved', 'list.unsaved']);
 
@@ -48,6 +50,18 @@ async function listFor(tx: Db, userId: string, ref: string, now: Date, make: boo
   return (await tx.query<ListRow>('SELECT * FROM saved_lists WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL', [ref, userId]))[0] ?? null;
 }
 
+/** A public list's short code for its address, made once (8 letters and numbers, like other YuhShi addresses). */
+async function codeFor(tx: Db, list: ListRow): Promise<string> {
+  if (list.code) return list.code;
+  for (;;) {
+    const code = newCode((n) => new Uint8Array(randomBytes(n)));
+    if (!(await tx.query('SELECT 1 FROM saved_lists WHERE code = $1', [code])).length) {
+      await tx.query('UPDATE saved_lists SET code = $2 WHERE id = $1 AND code IS NULL', [list.id, code]);
+      return code;
+    }
+  }
+}
+
 async function ageChecked(tx: Db, userId: string): Promise<boolean> {
   return Boolean((await tx.query<{ age_checked_at: string | null }>('SELECT age_checked_at FROM users WHERE id = $1', [userId]))[0]?.age_checked_at);
 }
@@ -69,7 +83,8 @@ export async function applyListOp(ctx: AppContext, tx: Db, userId: string, op: {
     if (n >= L.maxLists) return no('invalid', `You can have up to ${L.maxLists} lists. Delete one to make another.`);
     const name = listNameProblem(payload.name);
     if ('problem' in name) return no('invalid', name.problem);
-    await tx.query('INSERT INTO saved_lists (id, owner_id, kind, name, visibility, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)', [ref, userId, 'own', name.name, visibility ?? 'private', now.toISOString()]);
+    await tx.query('INSERT INTO saved_lists (id, owner_id, kind, name, visibility, position, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $7)', [ref, userId, 'own', name.name, visibility ?? 'private', n, now.toISOString()]);
+    if (visibility === 'public') await codeFor(tx, (await listFor(tx, userId, ref, now, false))!);
     return { payload: { visibility: visibility ?? 'private' } };
   }
 
@@ -91,9 +106,25 @@ export async function applyListOp(ctx: AppContext, tx: Db, userId: string, op: {
       values.push(visibility);
       sets.push(`visibility = $${values.length}`);
     }
+    if (payload.sort !== undefined) {
+      if (payload.sort !== 'newest' && payload.sort !== 'oldest') return no('invalid', 'Choose newest or oldest first.');
+      values.push(payload.sort);
+      sets.push(`sort = $${values.length}`);
+    }
+    if (payload.position !== undefined) {
+      // Your own lists in your order: this one moves to the place asked, the rest close up around it.
+      if (list.kind !== 'own') return no('invalid', 'Watch later and Favourites stay at the top.');
+      const own = (await tx.query<{ id: string }>("SELECT id FROM saved_lists WHERE owner_id = $1 AND kind = 'own' AND deleted_at IS NULL ORDER BY position, created_at", [userId])).map((r) => r.id).filter((id) => id !== list.id);
+      const to = Math.max(0, Math.min(own.length, Math.floor(Number(payload.position))));
+      if (!Number.isFinite(Number(payload.position))) return no('invalid', 'Choose a place for the list.');
+      own.splice(to, 0, list.id);
+      for (const [k, id] of own.entries()) await tx.query('UPDATE saved_lists SET position = $2 WHERE id = $1', [id, k]);
+      if (!sets.length && payload.name === undefined && !visibility && payload.sort === undefined) return { payload: {} };
+    }
     if (!sets.length) return no('invalid', 'Nothing to change.');
     values.push(now.toISOString());
     await tx.query(`UPDATE saved_lists SET ${sets.join(', ')}, updated_at = $${values.length} WHERE id = $1`, values);
+    if (visibility === 'public') await codeFor(tx, list);
     return { payload: visibility ? { visibility } : {} };
   }
   if (type === 'list.deleted') {
@@ -119,32 +150,59 @@ export async function applyListOp(ctx: AppContext, tx: Db, userId: string, op: {
   return { payload: {} };
 }
 
-type ListOut = { id: string; kind: ListKind; name: string | null; visibility: 'private' | 'public'; count: number; cover: string | null; updatedAt: string };
+type ListOut = { id: string; kind: ListKind; name: string | null; visibility: 'private' | 'public'; count: number; cover: string | null; updatedAt: string; sort: 'newest' | 'oldest'; code: string | null };
 
 /** Lists as one person may see them: the owner all of theirs (built-ins first), others only public ones. */
 async function listsOf(db: Db, ownerId: string, viewerId: string): Promise<ListOut[]> {
   const mine = ownerId === viewerId;
-  const rows = await db.query<ListRow>(`SELECT * FROM saved_lists WHERE owner_id = $1 AND deleted_at IS NULL ${mine ? '' : "AND visibility = 'public'"} ORDER BY CASE kind WHEN 'later' THEN 0 WHEN 'favourites' THEN 1 ELSE 2 END, updated_at DESC LIMIT $2`, [ownerId, L.maxLists]);
+  const rows = await db.query<ListRow>(`SELECT * FROM saved_lists WHERE owner_id = $1 AND deleted_at IS NULL ${mine ? '' : "AND visibility = 'public'"} ORDER BY CASE kind WHEN 'later' THEN 0 WHEN 'favourites' THEN 1 ELSE 2 END, position, created_at LIMIT $2`, [ownerId, L.maxLists]);
   const out: ListOut[] = [];
   for (const r of rows) {
-    const videos = await visibleItems(db, r.id, viewerId, 100);
-    out.push({ id: r.kind === 'own' ? r.id : r.kind, kind: r.kind, name: r.name, visibility: r.visibility, count: videos.length, cover: videos[0]?.id ?? null, updatedAt: new Date(r.updated_at).toISOString() });
+    const videos = await visibleItems(db, r.id, viewerId, 100, r.sort);
+    out.push({ id: r.kind === 'own' ? r.id : r.kind, kind: r.kind, name: r.name, visibility: r.visibility, count: videos.length, cover: videos[0]?.id ?? null, updatedAt: new Date(r.updated_at).toISOString(), sort: r.sort, code: r.visibility === 'public' ? r.code : null });
   }
   // Watch later and Favourites always show for their owner, even before the first save.
-  if (mine) for (const kind of BUILT_IN as ListKind[]) if (!out.some((l) => l.kind === kind)) out.splice(kind === 'later' ? 0 : 1, 0, { id: kind, kind, name: null, visibility: 'private', count: 0, cover: null, updatedAt: new Date(0).toISOString() });
+  if (mine) for (const kind of BUILT_IN as ListKind[]) if (!out.some((l) => l.kind === kind)) out.splice(kind === 'later' ? 0 : 1, 0, { id: kind, kind, name: null, visibility: 'private', count: 0, cover: null, updatedAt: new Date(0).toISOString(), sort: 'newest', code: null });
   return out;
 }
 
 /** The videos in a list that this viewer may see, newest saved first. */
-async function visibleItems(db: Db, listId: string, viewerId: string, limit: number): Promise<Post[]> {
-  const rows = await db.query<Post>("SELECT v.* FROM saved_list_items i JOIN video_posts v ON v.id = i.video_id WHERE i.list_id = $1 AND v.status = 'posted' ORDER BY i.at DESC LIMIT $2", [listId, Math.min(limit, L.maxItems)]);
+async function visibleItems(db: Db, listId: string, viewerId: string, limit: number, sort: 'newest' | 'oldest' = 'newest'): Promise<Post[]> {
+  const rows = await db.query<Post>(`SELECT v.* FROM saved_list_items i JOIN video_posts v ON v.id = i.video_id WHERE i.list_id = $1 AND v.status = 'posted' ORDER BY i.at ${sort === 'oldest' ? 'ASC' : 'DESC'} LIMIT $2`, [listId, Math.min(limit, L.maxItems)]);
   const out: Post[] = [];
   for (const v of rows) if (await maySee(db, viewerId, v)) out.push(v);
   return out;
 }
 
+/** A public list's address on yuhshi.com (registers/addresses.v1.json, kind "list"). */
+export function listLink(username: string, code: string): string {
+  return PUBLIC_ORIGIN + ADDR.people.savedLists.path.replace('{username}', username).replace('{code}', code);
+}
+
 export function listsModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
+    // Public: what a shared list link may show (the site builds the page and its preview from this only). Only lists
+    // their owner made public, and in them only videos posted to Everyone; nothing about who saved them else.
+    app.get<{ Params: { name: string; code: string } }>('/v1/public/people/:name/lists/:code', async (req, reply) => {
+      const name = req.params.name.replace(/^@/, '').toLowerCase();
+      const code = req.params.code.toLowerCase();
+      const owner = (await ctx.db.query<{ owner_id: string }>('SELECT owner_id FROM usernames WHERE lower(name) = $1', [name]))[0]?.owner_id;
+      const current = owner ? (await ctx.db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [owner]))[0]?.name : undefined;
+      const list = owner && isCode(code) ? (await ctx.db.query<ListRow>("SELECT * FROM saved_lists WHERE owner_id = $1 AND code = $2 AND visibility = 'public' AND deleted_at IS NULL", [owner, code]))[0] : undefined;
+      if (!owner || !current || !list) return fail(reply, 'notFound', 'There is nothing here.');
+      if (current.toLowerCase() !== name) return reply.send({ ok: true, moved: listLink(current, code) });
+      const rows = await ctx.db.query<Post>(`SELECT v.* FROM saved_list_items i JOIN video_posts v ON v.id = i.video_id WHERE i.list_id = $1 AND v.status = 'posted' AND v.visibility = 'everyone' AND cardinality(v.except_ids) = 0 ORDER BY i.at ${list.sort === 'oldest' ? 'ASC' : 'DESC'} LIMIT 60`, [list.id]);
+      const who = await people(ctx.db, [owner, ...rows.map((v) => v.owner_id)], ctx.now());
+      const me = who.get(owner);
+      return reply.send({
+        ok: true,
+        list: { name: list.kind === 'favourites' ? null : list.name, kind: list.kind, owner: me ? { displayName: me.displayName, username: me.username } : null, canonical: listLink(current, code) },
+        // Titles and creators only, like a public video page; never indexed by search engines (rule 15).
+        items: (await withCodes(ctx.db, rows)).map((v) => ({ title: v.title, format: v.format, seconds: Math.round(v.seconds), link: v.code ? shareLink(v.format === 'yarns' ? 'yarn' : 'glint', { code: v.code }) : null, creator: who.get(v.owner_id)?.displayName ?? null })),
+        index: false,
+      });
+    });
+
     // Your lists, and for one video, which of them hold it (the ticks in Save to).
     app.get<{ Querystring: { video?: string } }>('/v1/me/lists', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
@@ -173,12 +231,19 @@ export function listsModule(ctx: AppContext) {
       const list = await listFor(ctx.db, owner, req.params.list, ctx.now(), false);
       const empty = BUILT_IN.includes(req.params.list) && owner === userId && !list;
       if (!empty && (!list || (owner !== userId && list.visibility !== 'public'))) return fail(reply, 'notFound', 'There is nothing here.');
-      const videos = list ? await visibleItems(ctx.db, list.id, userId, L.maxItems) : [];
+      const videos = list ? await visibleItems(ctx.db, list.id, userId, L.maxItems, list.sort) : [];
       const who = await people(ctx.db, [...new Set(videos.map((v) => v.owner_id))], ctx.now());
+      // For the owner: saved videos they can no longer watch (deleted, removed or made private), to clear in one tap.
+      const unavailable =
+        list && owner === userId
+          ? (await ctx.db.query<{ video_id: string }>('SELECT video_id FROM saved_list_items WHERE list_id = $1', [list.id])).map((r) => r.video_id).filter((id) => !videos.some((v) => v.id === id))
+          : [];
+      const username = (await ctx.db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [owner]))[0]?.name ?? null;
       return reply.send({
         ok: true,
-        list: { id: req.params.list, kind: list?.kind ?? req.params.list, name: list?.name ?? null, visibility: list?.visibility ?? 'private', mine: owner === userId },
+        list: { id: req.params.list, kind: list?.kind ?? req.params.list, name: list?.name ?? null, visibility: list?.visibility ?? 'private', sort: list?.sort ?? 'newest', mine: owner === userId, link: list?.visibility === 'public' && list.code && username ? listLink(username, list.code) : null },
         items: (await withCodes(ctx.db, videos)).map((v) => item(v, who.get(v.owner_id))),
+        unavailable,
       });
     });
   };

@@ -647,7 +647,12 @@
   "people": {
    "path": "/@{username}",
    "oldHandles": "a recent username opens the right person",
-   "index": false
+   "index": false,
+   "savedLists": {
+    "path": "/@{username}/lists/{code}",
+    "index": false,
+    "rule": "A public list of saved videos (owner, 2026-12-17): only lists their owner made public, and in them only videos posted to Everyone; an old username moves to the current one; never indexed by search engines; private lists, Watch later and a list made private again answer Not found."
+   }
   },
   "lists": [
    "/market",
