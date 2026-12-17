@@ -39,7 +39,7 @@ describe('YuhExchanges parts', () => {
     expect(invitesOf([exchange('b', { status: 'asked', role: 'invited' }), exchange('e', { status: 'asked' })]).map((x) => x.id)).toEqual(['b']);
   });
 
-  it('shows the parts in order, only those with something in them, with Start an Exchange first', async () => {
+  it('shows the parts in order, only those with something in them, with Start an exchange first', async () => {
     await at('/discover/exchanges', (api) => {
       api.exchanges = [exchange('done', { status: 'completed', partner: person('Ada', 'GH') }), exchange('turn', { next: 'share', partner: person('Tunde', 'NG') })];
     });
