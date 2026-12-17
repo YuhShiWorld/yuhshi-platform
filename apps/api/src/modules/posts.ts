@@ -43,7 +43,7 @@ type Visibility = 'everyone' | 'connected' | 'only-me';
 type CommentSetting = 'everyone' | 'connected' | 'off';
 type Copy = { key: string; bytes: number; width: number; height: number; type: VideoType };
 type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
-type Post = {
+export type Post = {
   id: string;
   code?: string | null;
   except_ids?: string[];
@@ -157,7 +157,7 @@ export async function freeCode(db: Db): Promise<string> {
 }
 
 /** Videos posted before addresses existed get their code the first time they are shown. */
-async function withCodes(db: Db, rows: Post[]): Promise<Post[]> {
+export async function withCodes(db: Db, rows: Post[]): Promise<Post[]> {
   for (const r of rows) {
     if (r.code) continue;
     r.code = await freeCode(db);
@@ -595,7 +595,7 @@ async function translationsFor(db: Db, ids: string[]): Promise<Map<string, Recor
   return out;
 }
 
-function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean }) {
+export function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean }) {
   return {
     id: v.id,
     // Its public address on yuhshi.com (never app.yuhshi.com); hidden from search unless the creator turns it on.

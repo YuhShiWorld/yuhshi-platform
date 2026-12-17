@@ -348,8 +348,8 @@ export function SpacePage({ nav }: { nav: Navigate }) {
                   gap: space.sm,
                 }}
               >
-                <Button icon="check" label={w.t('spaces.acceptInvite')} loading={busy === 'join'} onPress={() => (sp.rules.length ? setJoining(true) : void join())} testID="space-accept" />
-                <Button variant="secondary" icon="close" label={w.t('spaces.declineInvite')} onPress={() => void decline()} testID="space-decline" />
+                <Button size="sm" icon="check" label={w.t('spaces.acceptInvite')} loading={busy === 'join'} onPress={() => (sp.rules.length ? setJoining(true) : void join())} testID="space-accept" />
+                <Button size="sm" variant="secondary" icon="close" label={w.t('spaces.declineInvite')} onPress={() => void decline()} testID="space-decline" />
               </View>
             </View>
           ) : S.access[sp.access].join === 'invite' ? null : (
@@ -1425,7 +1425,7 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
             flush
             testID="space-channel"
           />
-          {channels.canManage ? <Button variant="secondary" icon="settings" label={w.t('spaces.chat.manage')} onPress={() => setManaging(true)} testID="space-channels-manage" /> : null}
+          {channels.canManage ? <Button size="sm" variant="secondary" icon="settings" label={w.t('spaces.chat.manage')} onPress={() => setManaging(true)} testID="space-channels-manage" /> : null}
           {channels.canWrite ? null : (
             <Text variant="meta.footnote" tone="secondary" testID="space-chat-readonly">
               {w.t('spaces.chat.readOnly')}

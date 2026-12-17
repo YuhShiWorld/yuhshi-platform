@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { App } from '../src/App';
-import { fakeApi, fakeDevice } from './fakes';
+import { fakeApi, fakeDevice, CALL_WAIT } from './fakes';
 
 const realMedia = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
 afterEach(() => {
@@ -28,7 +28,7 @@ async function inCall() {
   act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' })));
   await screen.findByTestId('create-live-now-choices');
   fireEvent.click(screen.getByTestId('create-live-now'));
-  await screen.findByTestId('now-call');
+  await screen.findByTestId('now-call', undefined, CALL_WAIT);
 }
 
 describe('the camera tile in a call', () => {

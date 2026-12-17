@@ -233,8 +233,8 @@ export function EventPage({ nav }: { nav: Navigate }) {
               {ev.live || ev.canOpen ? <Button fullWidth icon="live" label={w.t(ev.live ? 'events.backIn' : 'events.open')} loading={busy === 'enter'} onPress={() => void enter()} testID="event-open" /> : <Text variant="body.secondary" tone="secondary" testID="event-opens">{w.t('events.opensAt', { minutes: E.hostOpensMinutesBefore })}</Text>}
               {ev.live ? null : (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                  <Button variant="secondary" icon="edit" label={w.t('events.change')} onPress={() => { editing = ev; inSpace = ev.spaceId; nav.open('world.event-new'); }} testID="event-change" />
-                  <Button variant="secondary" icon="close" label={w.t('events.cancel')} onPress={() => setSheet('cancel')} testID="event-cancel" />
+                  <Button size="sm" variant="secondary" icon="edit" label={w.t('events.change')} onPress={() => { editing = ev; inSpace = ev.spaceId; nav.open('world.event-new'); }} testID="event-change" />
+                  <Button size="sm" variant="secondary" icon="close" label={w.t('events.cancel')} onPress={() => setSheet('cancel')} testID="event-cancel" />
                 </View>
               )}
             </View>

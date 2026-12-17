@@ -5,6 +5,7 @@ import { useMyPicture } from '../picture-state';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { SafeReminder } from '../components/SafeReminder';
 import { Page, Padded, Section } from '../components/Chrome';
+import { ListsSection } from '../components/Lists';
 import type { Navigate } from './Shell';
 
 export function Profile({ nav }: { nav: Navigate }) {
@@ -32,6 +33,8 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="hue" title={w.t('settings.appearance')} detail={w.t(({ system: 'display.themeSystem', light: 'display.themeLight', dark: 'display.themeDark' } as const)[prefs.theme])} onPress={() => nav.open('settings.display')} testID="open-appearance" />
         <Row icon="settings" title={w.t('profile.settings')} detail={w.t('profile.settingsHint')} onPress={() => nav.open('settings')} testID="open-settings" />
       </Section>
+      {/* Your lists (owner, 2026-12-17): Watch later, Favourites and your own, each public or private. */}
+      {me ? <ListsSection userId={me.userId} mine onPlay={() => nav.open('tab.discover')} testID="profile-lists" /> : null}
     </Page>
   );
 }

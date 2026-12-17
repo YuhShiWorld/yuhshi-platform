@@ -10,6 +10,7 @@ import { space } from '@yuhshi/tokens';
 import { Avatar, Button, handleText, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
+import { ListsSection } from './Lists';
 import { AppSheet } from './AppSheet';
 
 type Person = { userId: string; displayName: string | null; username: string | null; nameScript?: string | null; previousUsername?: string | null; changedName?: boolean };
@@ -102,8 +103,9 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button
                 size="sm"
-                variant={keeping ? 'secondary' : 'primary'}
-                icon={keeping ? 'check' : undefined}
+                variant="primary"
+                icon={keeping ? 'check' : 'add'}
+                selected={keeping}
                 label={keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
                 accessibilityLabel={keeping ? w.t('video.keepingUpName', { name }) : w.t('video.keepUpWith', { name })}
                 onPress={() => {
@@ -126,6 +128,8 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
               />
             </View>
           ) : null}
+          {/* Their public lists (owner, 2026-12-17); never across a block, only videos you may see. */}
+          {data && !data.self ? <ListsSection userId={p.userId} mine={false} onPlay={onClose} testID="person-lists" /> : null}
           <Text variant="meta.footnote" tone="secondary">{w.t('mentions.address', { address: `yuhshi.com/@${p.username ?? username}` })}</Text>
         </View>
       )}

@@ -35,6 +35,8 @@ export const idPrefixes = {
   case: 'cas',
   video: 'vid',
   comment: 'cmt',
+  /** A list of saved videos (Watch later, Favourites or one a person made). */
+  savedList: 'svl',
   /** A YuhHop call between two strangers. */
   call: 'cal',
   /** A G-YuhGo group call room. */

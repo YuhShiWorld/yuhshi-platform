@@ -2,7 +2,7 @@ import type { ComponentRef, ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { control, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
-import { buttonColors, buttonHeight, type ButtonSize, type ButtonVariant } from '../logic';
+import { buttonColors, buttonHeight, buttonReach, selectedColors, type ButtonSize, type ButtonVariant } from '../logic';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
 import { pressStyle, useReducedMotion } from '../motion';
@@ -36,7 +36,8 @@ export function Button({
   fullWidth = false, accessibilityHint, accessibilityLabel, selected, testID,
 }: ButtonProps) {
   const { colors } = useTheme();
-  const c = buttonColors(colors, variant);
+  // A main button switched on (Keep up → Keeping up) goes quiet grey, like YouTube's Subscribed.
+  const c = selected && variant === 'primary' ? selectedColors(colors) : buttonColors(colors, variant);
   const inactive = disabled || loading;
   const reduced = useReducedMotion();
   // The button right after a field comes up above the keyboard with it (rule "keyboard").
@@ -55,10 +56,10 @@ export function Button({
       disabled={inactive}
       onPress={onPress}
       testID={testID}
-      hitSlop={size === 'sm' ? 4 : 0}
+      hitSlop={buttonReach[size]}
       style={({ pressed }) => ({
         minHeight: buttonHeight[size],
-        paddingHorizontal: size === 'md' ? control.buttonPaddingInline : space.lg,
+        paddingHorizontal: size === 'md' ? control.buttonPaddingInline : control.buttonPaddingInlineSmall,
         // The one control shape: same corners and edge as every text box beside it.
         borderRadius: control.radius,
         borderWidth: variant === 'secondary' ? control.borderWidth : 0,
@@ -66,11 +67,11 @@ export function Button({
         backgroundColor: c.background,
         alignSelf: fullWidth ? 'stretch' : 'flex-start',
         maxWidth: '100%',
-        paddingVertical: space.sm,
+        paddingVertical: size === 'md' ? space.sm : space.xs,
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'row',
-        gap: space.sm,
+        gap: size === 'md' ? space.sm : space.xs,
         opacity: disabled ? 0.45 : pressed ? 0.9 : 1,
         ...pressStyle(pressed, reduced, !inactive),
       })}
@@ -80,7 +81,7 @@ export function Button({
       ) : leading ? (
         leading(c.text)
       ) : icon ? (
-        <Icon name={icon} size={20} color={c.text} />
+        <Icon name={icon} size={size === 'md' ? 20 : control.buttonIconSmall} color={c.text} />
       ) : null}
       <View style={{ flexShrink: 1 }}>
         <Text variant={size === 'md' ? 'label.button' : 'label.buttonSmall'} color={c.text} align="center">

@@ -1503,5 +1503,33 @@
   },
   "lessons": "lessons and courses keep their star ratings; the words and minerals sit beside them",
   "spoken": "the name and the word or mineral, for example \"YuhViews: Gold\" or \"YuhLike: Much loved\""
+ },
+ "lists": {
+  "rule": "Save to a list (owner, 2026-12-17: \"option to save to lists for later like Favourite, etc option to create your List, also make it public or private\"). YuhSave on the rail opens Save to: Save to phone first, then the person's lists with a tick each. Everyone has Watch later (always private) and Favourites (private until they make it public); they can make their own lists, public or private, rename and delete them. Saving to a list never tells the creator and adds to no public number. A public list shows on the person's profile; others see only the videos in it they may see (never across a block, never someone's private or left-out video). Works offline (queued); a public list needs the age check, and its name is checked like a title.",
+  "builtIn": [
+   {
+    "kind": "later",
+    "visibility": "private",
+    "canBePublic": false
+   },
+   {
+    "kind": "favourites",
+    "visibility": "private",
+    "canBePublic": true
+   }
+  ],
+  "visibility": [
+   "private",
+   "public"
+  ],
+  "nameMaxChars": 40,
+  "maxLists": 100,
+  "maxItems": 2000,
+  "formats": [
+   "glints",
+   "yarns",
+   "lessons"
+  ],
+  "shownOnProfile": "public lists, newest change first; the person sees all their lists there"
  }
 }

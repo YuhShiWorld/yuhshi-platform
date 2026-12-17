@@ -371,7 +371,7 @@ export function YuhSpotlight({ nav }: { nav: Navigate }) {
             <Loading error={error} onRetry={load} />
           ) : available ? (
             <View style={{ alignSelf: 'flex-start' }}>
-              <Button
+              <Button size="sm"
                 icon="play"
                 label={w.t('spotlight.play')}
                 onPress={() => {

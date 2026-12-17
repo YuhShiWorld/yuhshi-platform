@@ -240,7 +240,7 @@ export function VideoDetails(p: VideoDetailsProps) {
           {!own ? (
             <Button
               size="sm"
-              variant="secondary"
+              variant="primary"
               icon={p.keeping ? 'check' : 'add'}
               label={p.keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
               accessibilityLabel={p.keeping ? w.t('video.keepingUpName', { name: p.creator.name }) : w.t('video.keepUpWith', { name: p.creator.name })}
@@ -289,7 +289,7 @@ export function VideoDetails(p: VideoDetailsProps) {
         {p.source ? <Fact label={w.t('details.source')} value={[p.source.label, ...p.source.countries.map((c) => w.country(c))].join(', ')} testID="details-source" /> : null}
       </View>
 
-      {own && p.onEdit ? <Button variant="secondary" icon="edit" label={w.t('details.edit')} onPress={p.onEdit} testID="details-edit" /> : null}
+      {own && p.onEdit ? <Button size="sm" variant="secondary" icon="edit" label={w.t('details.edit')} onPress={p.onEdit} testID="details-edit" /> : null}
     </View>
   );
 }

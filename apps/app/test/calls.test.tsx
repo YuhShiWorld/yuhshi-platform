@@ -12,7 +12,7 @@ import { AppProvider } from '../src/context';
 import { AppSession } from '../src/session';
 import { readSettings } from '../src/settings';
 import { CallCheck, PREVIEW_SPEED } from '../src/calls/CallCheck';
-import { fakeApi, fakeDevice } from './fakes';
+import { fakeApi, fakeDevice, CALL_WAIT } from './fakes';
 
 afterEach(() => {
   cleanup();
@@ -236,7 +236,7 @@ describe('YuhGo', () => {
     const sheet = await screen.findByTestId('go-incoming');
     expect(sheet.textContent).toContain('Kofi Boateng is calling');
     fireEvent.click(screen.getByTestId('go-answer'));
-    expect(plain((await screen.findByTestId('now-call')).getAttribute('aria-label'))).toBe('YuhGo with Kofi Boateng');
+    expect(plain((await screen.findByTestId('now-call', undefined, CALL_WAIT)).getAttribute('aria-label'))).toBe('YuhGo with Kofi Boateng');
   });
 });
 

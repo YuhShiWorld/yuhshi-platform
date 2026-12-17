@@ -89,6 +89,15 @@ export const control = {
   paddingInlineWithIcon: space.lg * 2 + iconSize.md,
   /** Side padding of a button's label. */
   buttonPaddingInline: space.xl,
+  /**
+   * Small buttons are YouTube's size (owner, 2026-12-17: "They should be YouTube size"): 36 high like Subscribe,
+   * Like, Share and Save, 16 at the sides, 14-point words, an 18 icon. The finger still gets 44: the touch area
+   * reaches 4 past each edge (WCAG 2.2 target size is met by the 36 itself).
+   */
+  heightSmall: 36,
+  buttonPaddingInlineSmall: space.lg,
+  buttonIconSmall: 18,
+  touchReachSmall: 4,
   fieldGap: space.sm,
   /** Lines a box for longer words shows before it scrolls, starting at the top. */
   multilineLines: 3,
