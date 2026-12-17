@@ -149,6 +149,19 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (linger.current) clearTimeout(linger.current);
   }, []);
   const touchInput = !useInputKind().buttons;
+  // A tap on a tool or Send keeps the box focused (every browser, rule 36): the keyboard doesn't drop and lift the
+  // layout between the press and the release, so the tap always lands where it was aimed (Safari moved it away).
+  const toolsRow = useRef<ComponentRef<typeof View>>(null);
+  const quickRow = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const els = [toolsRow.current, quickRow.current] as unknown as Array<HTMLElement | null>;
+    const keep = (e: Event) => e.preventDefault();
+    for (const el of els) el?.addEventListener?.('mousedown', keep);
+    return () => {
+      for (const el of els) el?.removeEventListener?.('mousedown', keep);
+    };
+  });
   const [scrollY, setScrollY] = useState(0);
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
   const open = !!panel;
@@ -283,9 +296,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       </Pressable>
       </View>
       {attached}
-      {showQuick ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} {...({ dataSet: { part: 'composer-quick' } } as object)}>{quick}</View> : null}
+      {showQuick ? <View ref={quickRow} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} {...({ dataSet: { part: 'composer-quick' } } as object)}>{quick}</View> : null}
       {started ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
+        <View ref={toolsRow} style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
           <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
         </View>
