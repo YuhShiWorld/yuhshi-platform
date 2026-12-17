@@ -1,6 +1,6 @@
 /** Starts the API. DATABASE_URL selects PostgreSQL; without it a temporary in-memory database is used (laptop only). */
 import { migrate, pgliteDb, postgresDb } from '@yuhshi/db';
-import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { googleTranslator, MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { partnerIdentityCheck, partnerTextMessages } from './partners';
 import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
 import { dbFingerprintStore } from './fingerprint-store';
@@ -41,6 +41,9 @@ const app = await buildServer({
     textMessages: partners ? partnerTextMessages(partners) : new TestTextMessageProvider(),
     identityCheck: partners ? partnerIdentityCheck(partners) : new TestIdentityCheckProvider(),
     imageScan,
+    // "See in English" on YuhComments: Google Cloud Translation on Cloud Run (GOOGLE_CLOUD_PROJECT is set there);
+    // without it the button is not offered.
+    ...(process.env.GOOGLE_CLOUD_PROJECT ? { translate: googleTranslator({ projectId: process.env.GOOGLE_CLOUD_PROJECT, fetch: (u, i) => fetch(u, i) }) } : {}),
   },
   siteOrigin,
   environment,

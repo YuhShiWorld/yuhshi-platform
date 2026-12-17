@@ -25,3 +25,51 @@ export function testTranslator(): TextTranslator {
     },
   };
 }
+
+type Fetch = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const unescapeHtml = (s: string) => s.replace(/<\/?span[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+/** Words as HTML for the engine, with @usernames and links marked "do not translate", so they stay as written. */
+export function protectForTranslation(words: string): string {
+  return escapeHtml(words).replace(/(@[a-z0-9._]{2,30}|https?:\/\/\S+)/gi, '<span translate="no">$1</span>');
+}
+export function unprotectTranslation(html: string): string {
+  return unescapeHtml(html);
+}
+
+/**
+ * Google Cloud Translation (v3), the engine chosen with YuhShi's Google Cloud set-up (connector `google-cloud`, role
+ * translation). It signs in as the service's own identity on Google Cloud (Cloud Run's metadata server): no key file.
+ * Needs the Cloud Translation API switched on in the project and the role "Cloud Translation API User" for the service.
+ */
+export function googleTranslator(o: { projectId: string; fetch: Fetch; token?: () => Promise<string> }): TextTranslator {
+  let cached: { token: string; until: number } | null = null;
+  const token = o.token ?? (async () => {
+    if (cached && cached.until > Date.now()) return cached.token;
+    const r = await o.fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', { headers: { 'Metadata-Flavor': 'Google' } });
+    if (!r.ok) throw new Error(`Google sign-in answered ${r.status}`);
+    const t = (await r.json()) as { access_token: string; expires_in: number };
+    cached = { token: t.access_token, until: Date.now() + Math.max(0, t.expires_in - 60) * 1000 };
+    return t.access_token;
+  });
+  const base = `https://translation.googleapis.com/v3/projects/${encodeURIComponent(o.projectId)}/locations/global`;
+  const call = async (path: string, body: unknown) => {
+    const r = await o.fetch(`${base}:${path}`, { method: 'POST', headers: { authorization: `Bearer ${await token()}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(`Cloud Translation answered ${r.status}`);
+    return r.json();
+  };
+  return {
+    async detect(words) {
+      const j = (await call('detectLanguage', { content: words, mimeType: 'text/plain' })) as { languages?: { languageCode: string; confidence?: number }[] };
+      const best = j.languages?.[0];
+      return best && (best.confidence ?? 1) >= 0.5 ? best.languageCode.split('-')[0]! : null;
+    },
+    async translate(words, from, to) {
+      const j = (await call('translateText', { contents: [protectForTranslation(words)], targetLanguageCode: to, ...(from ? { sourceLanguageCode: from } : {}), mimeType: 'text/html' })) as { translations?: { translatedText: string }[] };
+      const out = j.translations?.[0]?.translatedText;
+      if (typeof out !== 'string') throw new Error('Cloud Translation gave no words');
+      return unprotectTranslation(out);
+    },
+  };
+}
