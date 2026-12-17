@@ -156,19 +156,28 @@ export function liveHoursFor(tier: keyof typeof planAllowances, band: keyof type
 }
 
 /**
- * What creators keep from a sale on YuhMarket (Revenue and Pricing Plan, locked; MVP2's "YuhMarket creator 85% /
- * platform 15%" adopted on 2026-12-16 "where it isn't already the rule"). 85% is the floor: where today's rule already
- * leaves the creator more, it stays (the MVP2 review: "where today's version is better, it stays").
- * - Digital Market files: YuhShi's fee 8% / 6% / 5% (Free / Pro / Max), so the creator keeps 92% to 95%.
- * - YuhLessons and YuhCourses sold through YuhShi: 85% (was 80% in the fee table); through the teacher's own link 95%.
- * - YuhStudio licences: 85% (a 15% fee).
+ * What people keep from what they sell or host on YuhShi (owner, 2026-12-17: "90% for all", then "no body keeps more
+ * than 90% ... can be less based on service offered", then "Prices accepted"). 90% is the ceiling everywhere; where
+ * YuhShi does more for the sale, the person keeps less. Payment fees are shown separately and never come out of these.
+ * - YuhMarket: digital files 90%; YuhLearn lessons and courses through the teacher's own link 90%; monthly packs 88%;
+ *   YuhLessons and YuhCourses found through YuhShi 85%; YuhStudio licences 85%.
+ * - YuhWork: by the seller's YuhPass tier, Free 87%, Plus 88%, Pro 89%, Max 90% (Fam and Life as Max).
+ * - YuhExplore 85%; YuhEvents paid tickets 90%; YuhStore app developers 90% from the first sale.
+ * Gifts follow their own shares (registers/points.v1.json gifts.receiverShare), all within the same ceiling.
  */
 export const creatorShares = {
-  floor: 0.85,
-  digitalMarket: { free: 0.92, pro: 0.94, max: 0.95 },
-  learnThroughYuhshi: 0.85,
-  learnOwnLink: 0.95,
-  studioLicence: 0.85,
+  ceiling: 0.9,
+  market: {
+    digitalFiles: 0.9,
+    learnOwnLink: 0.9,
+    monthlyPacks: 0.88,
+    learnThroughYuhshi: 0.85,
+    studioLicence: 0.85,
+  },
+  work: { free: 0.87, plus: 0.88, pro: 0.89, max: 0.9, fam: 0.9, life: 0.9 },
+  explore: 0.85,
+  eventTickets: 0.9,
+  storeApps: 0.9,
 } as const;
 
 /** Where YuhPoints came from decides whether they can ever be cashed out. */
@@ -194,8 +203,8 @@ export const ecosystemPrices = {
     perMillionTranslationChars: 2200,
     pro: { monthly: 14900, apiCalls: 2_000_000 },
     enterprise: 'custom',
-    /** Apps sold to YuhShi members: nothing on the first US$1M a year, then 12%. */
-    appSales: { freeUpToCents: 100_000_000, sharePercent: 12 },
+    /** Apps sold to YuhShi members: YuhShi keeps 10% from the first sale, so the developer keeps 90% (owner, 2026-12-17). */
+    appSales: { freeUpToCents: 0, sharePercent: 10 },
   },
   /** YuhPartners: paid only from real payments (Master Blueprint 25). */
   partners: {

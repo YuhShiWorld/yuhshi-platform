@@ -268,7 +268,7 @@
     "gift",
     "more"
    ],
-   "rule": "The video rail, top to bottom, on every player: YuhLike, YuhComments, YuhShare, YuhSave, Gift (only on another person's video), More (owner, 2026-12-17: gift moved to where Save was, Share and Save moved up)."
+   "rule": "The video rail, top to bottom, on every player: YuhLike, YuhComments, YuhShare, YuhSave, YuhGifts (only on another person's video), More (owner, 2026-12-17: YuhGifts moved to where YuhSave was, YuhShare and YuhSave moved up; the buttons are called by their official names)."
   }
  },
  "quality": {

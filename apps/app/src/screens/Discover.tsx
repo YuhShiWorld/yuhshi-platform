@@ -868,7 +868,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))} testID="video-share" />
       <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={saver.saving ? w.t('save.stop') : w.t('video.rail.save')} disabled={saveRing.phase === 'saved' || saveRing.phase === 'failed'} onPress={() => void save()} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: saver.settle, testID: 'video-save-ring' }} testID="video-save" />
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. Last before More
-          (owner, 2026-12-17): YuhLike, YuhComments, YuhShare, YuhSave, Gift, More (registers/video.v1.json playback.rail). */}
+          (owner, 2026-12-17): YuhLike, YuhComments, YuhShare, YuhSave, YuhGifts, More (registers/video.v1.json playback.rail). */}
       {item.creator && !mineVideo ? <RailButton size={railIcon} icon="rail-gift" accessibilityLabel={w.t('video.rail.gift')} onPress={() => setSheet('gift')} testID="video-gift" /> : null}
       <RailButton size={railIcon} icon="rail-more" accessibilityLabel={w.t('video.more')} onPress={() => setSheet('more')} testID="video-more" />
     </View>

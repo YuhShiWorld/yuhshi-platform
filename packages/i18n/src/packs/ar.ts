@@ -2993,7 +2993,7 @@ export const ar: Pack = {
   "gifts.sentHeld": "أُرسلت. تصل {gift} إلى {name} بعد فحص سريع.",
   "gifts.confirmPoints": "أرسل {gift} مقابل {points} من YuhPoints",
   "gifts.confirmUnder": "انقر مرة أخرى للإرسال. لا يمكن استرجاع الهدية بعد إرسالها.",
-  "group.gift": "YuhGift",
+  "group.gift": "YuhGifts",
   "group.giftLabel": "أرسل YuhGift في هذه المكالمة",
   "group.giftTo": "من يستلمها",
   "group.giftRoom": "الغرفة",
