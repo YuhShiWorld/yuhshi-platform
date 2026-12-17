@@ -22,7 +22,11 @@ SRC = os.path.join(PKG, 'en', 'data.json')
 OUT = os.path.join(ROOT, 'registers', 'emoji.v1.json')
 
 # Emoji 15.1 (2023): drawn by iOS 17.4+, Android 15+, and by Noto Color Emoji on most Android phones updated since 2024.
-MAX_VERSION = 15.1
+# Every emoji the data has (owner, 2026-12-17: "Build all emojies families ... in full"). Emoji newer than DRAWN_BY_ALL
+# are listed in `newer` with their version, and each phone shows them only once its own emoji font can draw them, so
+# nobody sees empty boxes.
+MAX_VERSION = 99
+DRAWN_BY_ALL = 15.1
 
 # WhatsApp's groups, in its order. emojibase group numbers: 0 smileys & emotion, 1 people & body, 2 components (skin
 # tones and hair alone, never shown), 3 animals & nature, 4 food & drink, 5 travel & places, 6 activities, 7 objects,
@@ -72,6 +76,11 @@ def main():
     for gid, nums, tab in GROUPS:
         rows = sorted((e for e in data if e.get('group') in nums and e.get('version', 99) <= MAX_VERSION), key=lambda e: (nums.index(e['group']), e['order']))
         groups.append({'id': gid, 'tab': tab, 'emoji': [[e['emoji'], words(e), *([t] if (t := tones(e)) else [])] for e in rows]})
+    newer = {e['emoji']: e['version'] for e in data if e.get('group') in [n for _, ns, _ in GROUPS for n in ns] and e.get('version', 0) > DRAWN_BY_ALL}
+    for e in data:
+        for s in e.get('skins') or []:
+            if s.get('version', 0) > DRAWN_BY_ALL and e.get('group') in [n for _, ns, _ in GROUPS for n in ns]:
+                newer[s['emoji']] = s['version']
     out = {
         'version': 1,
         'source': {
@@ -82,9 +91,11 @@ def main():
             'sha256': hashlib.sha256(raw).hexdigest(),
             'chosen': 'owner, 2026-12-11: "Install it"',
         },
-        'maxVersion': MAX_VERSION,
+        'maxVersion': max(e.get('version', 0) for e in data),
+        'drawnByAll': DRAWN_BY_ALL,
+        'newer': newer,
         'rule': (
-            "Every emoji up to maxVersion, in the eight usual groups (Recent first, then smileys and people, animals and nature, "
+            "Every emoji up to maxVersion (owner, 2026-12-17: all families in full); those in newer show only on phones whose emoji font draws them. In the eight usual groups (Recent first, then smileys and people, animals and nature, "
             'food and drink, activity, travel and places, objects, symbols, flags), drawn by the phone\'s own emoji font. '
             'Search matches the start of any search word. One skin tone for the person, remembered on the device, with the '
             'last 30 used kept as Recent. Each entry: [emoji, search words, optional five one-tone versions light to dark]. '

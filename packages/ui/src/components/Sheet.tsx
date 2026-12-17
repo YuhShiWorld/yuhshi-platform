@@ -35,6 +35,12 @@ export interface SheetProps {
   side?: boolean;
   /** The side panel's width, when `side` is on. */
   sideWidth?: number;
+  /**
+   * YuhComments' pushed-up video (owner, 2026-12-17, YouTube): the sheet starts at this line (from the top of the screen)
+   * and fills down to the bottom, whatever its content; what is above (the video) stays clear, undimmed, and a tap there
+   * closes the sheet.
+   */
+  topLine?: number;
   testID?: string;
 }
 
@@ -121,7 +127,7 @@ const screenReaderOnly = { position: 'absolute', width: 1, height: 1, overflow: 
  * and a tap outside always close it. Reduced motion moves it at once. It never reaches above the standard line
  * (`sheetTopLine`, YouTube's panel height), at any text size and with the keyboard open.
  */
-export function Sheet({ open, title, titleAside, closeLabel, words, onClose, children, footer, insets = { top: 0, bottom: 0 }, layer = 'modal', side = false, sideWidth = 420, testID }: SheetProps) {
+export function Sheet({ open, title, titleAside, closeLabel, words, onClose, children, footer, insets = { top: 0, bottom: 0 }, layer = 'modal', side = false, sideWidth = 420, topLine, testID }: SheetProps) {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const { edge } = useSpacing();
@@ -210,6 +216,13 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
 
   const panel = side
     ? { flex: 1, borderTopStartRadius: parts.sheet.radius, borderBottomStartRadius: parts.sheet.radius, paddingTop: insets.top + space.sm }
+    : topLine !== undefined
+    ? {
+        height: Math.max(parts.sheet.minHeight, roomTop + (area ?? height) - topLine),
+        maxHeight: roomTop + (area ?? height),
+        borderTopLeftRadius: parts.sheet.radius,
+        borderTopRightRadius: parts.sheet.radius,
+      }
     : {
         maxHeight,
         borderTopLeftRadius: parts.sheet.radius,
@@ -224,7 +237,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
         });
       }} testID={testID}>
       <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, opacity: veil }} testID={testID ? `${testID}-veil` : 'sheet-veil'}>
-        <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={{ flex: 1, backgroundColor: cinema.veil }} />
+        <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={{ flex: 1, backgroundColor: topLine !== undefined ? 'transparent' : cinema.veil }} />
       </Animated.View>
       <Animated.View style={[side ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: sideWidth } : { width: '100%', maxWidth: parts.sheet.maxWidth, alignSelf: 'center' }, { transform: [{ translateY: drop }] }]}>
         <Animated.View
@@ -268,9 +281,9 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
               ) : null}
             </View>
           </View>
-          <View style={{ flexShrink: 1 }} {...(swipes ? pan.content.panHandlers : {})}>
+          <View style={topLine !== undefined ? { flex: 1, minHeight: 0 } : { flexShrink: 1 }} {...(swipes ? pan.content.panHandlers : {})}>
             <KeyboardScroll
-              style={[{ flexShrink: 1 }, webScroll]}
+              style={[topLine !== undefined ? { flex: 1 } : { flexShrink: 1 }, webScroll]}
               scrollEventThrottle={16}
               onScroll={(e) => {
                 scrollTop.current = e.nativeEvent.contentOffset.y;

@@ -114,6 +114,19 @@ export interface ComposerProps {
   sendTestID?: string;
   replyingTestID?: string;
   cancelTestID?: string;
+  /** Your picture at the start of the bar (YouTube's; owner 2026-12-17). */
+  avatar?: ReactNode;
+  /** Over the bar: @ suggestions while an @name is typed, a Kind Words question. */
+  above?: ReactNode;
+  /** The quick emoji row, shown between the box and the keyboard while typing on a touch screen. */
+  quick?: ReactNode;
+  /**
+   * YouTube's quiet bar: only your picture and the box until you start (the box is focused, has words, a panel is
+   * open, or `active`); then the tools and Send come in under it.
+   */
+  collapsible?: boolean;
+  /** Keeps the tools in view (something is attached, a reply is being written). */
+  active?: boolean;
 }
 
 export interface ComposerHandle {
@@ -121,7 +134,7 @@ export interface ComposerHandle {
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
-  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID },
+  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID, avatar, above, quick, collapsible = false, active = false },
   ref,
 ) {
   const { colors } = useTheme();
@@ -129,6 +142,13 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
+  // The tools stay a moment after the box is left, so a tap on one of them (which takes the focus) still lands.
+  const [lingering, setLingering] = useState(false);
+  const linger = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (linger.current) clearTimeout(linger.current);
+  }, []);
+  const touchInput = !useInputKind().buttons;
   const [scrollY, setScrollY] = useState(0);
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
   const open = !!panel;
@@ -168,11 +188,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const where = composerLabel(value);
   const spans = mentions ? mentionSpans(value, mentions) : [{ text: value }];
   const sendable = canSend ?? value.trim().length > 0;
+  const started = !collapsible || focused || lingering || value.length > 0 || open || active || !!replying;
+  const showQuick = !!quick && focused && touchInput && !open;
   // The words are drawn by a mirror under a see-through box, so @mentions can be coloured while the caret, selection,
   // typing, pasting and the screen reader all stay the platform's own. A last empty line still counts for height.
   const mirrorText = value.endsWith('\n') ? `${value}​` : value;
   return (
     <View style={{ gap: C.gap }} testID={`${testID}-bar`} {...({ dataSet: { part: 'composer' } } as object)}>
+      {above}
       {replying ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }} testID={replyingTestID}>
           <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>
@@ -185,10 +208,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           </Pressable>
         </View>
       ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: C.toolGap }}>
+      {avatar ? <View style={{ width: C.me, height: C.me, marginBottom: (lineHeight + C.paddingBlock * 2 - C.me) / 2 }}>{avatar}</View> : null}
       <Pressable
         accessible={false}
         onPress={() => box.current?.focus()}
         style={{
+          flex: 1,
+          minWidth: 0,
           borderRadius: C.radius,
           paddingHorizontal: C.paddingInline,
           paddingVertical: C.paddingBlock,
@@ -231,12 +258,16 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onScroll={(e) => setScrollY(scrollTopOf(e.nativeEvent))}
             onFocus={() => {
               setFocused(true);
+              setLingering(false);
+              if (linger.current) clearTimeout(linger.current);
               // Typing in the box is the way back from a panel.
               if (open) onPanelClose?.();
               reveal.focus(box, group);
             }}
             onBlur={() => {
               setFocused(false);
+              setLingering(true);
+              linger.current = setTimeout(() => setLingering(false), 400);
               reveal.blur(box);
             }}
             selectionColor={colors.brand.text}
@@ -247,11 +278,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           />
         </View>
       </Pressable>
-      {attached}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
-        <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
       </View>
+      {attached}
+      {showQuick ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} {...({ dataSet: { part: 'composer-quick' } } as object)}>{quick}</View> : null}
+      {started ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
+          <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
+        </View>
+      ) : null}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
       {panel ? (
         <ComposerPanel onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>

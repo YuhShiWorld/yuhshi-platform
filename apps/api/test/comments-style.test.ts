@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
-import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider, testTranslator } from '@yuhshi/providers';
+import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider, testGifs, testTranslator } from '@yuhshi/providers';
 import { MemoryFileStore } from '@yuhshi/providers';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,7 +47,7 @@ beforeEach(async () => {
   files = new MemoryFileStore();
   app = await buildServer({
     db,
-    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images, translate: testTranslator() },
+    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images, translate: testTranslator(), gifs: testGifs() },
     siteOrigin: 'https://yuhshi.com',
     now: () => clock,
     webauthn: fakeWebAuthn,
@@ -182,5 +182,24 @@ describe('YuhComments in the YouTube style', () => {
     const kept = await db.query('SELECT 1 FROM comment_translations WHERE comment_id = $1', [fr]);
     expect(kept).toHaveLength(1);
     expect((await app.inject({ method: 'POST', url: `/v1/videos/${v}/comments/${fr}/translate`, headers: auth(ama.sessionToken), payload: { to: 'english' } })).statusCode).toBe(422);
+  });
+
+  it('GIFs from a free partner: asked by YuhShi, safe words only, and only GIFs YuhShi handed out can be sent', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const v = await text(ama.sessionToken, 'Jollof night');
+    const get = async (q = '') => (await app.inject({ url: `/v1/gifs${q}`, headers: auth(kofi.sessionToken) })).json();
+    const trending = await get();
+    expect(trending).toMatchObject({ ok: true, available: true, credit: 'Powered by TEST' });
+    expect(trending.gifs).toHaveLength(6);
+    expect((await get('?q=party')).gifs.map((g: { title: string }) => g.title)).toEqual(['Party time']);
+    expect((await get('?q=stupid')).gifs).toEqual([]);
+    const key = trending.gifs[0].key;
+    const id = newId('comment');
+    expect(await op(kofi.sessionToken, 'video.commented', id, { video: v, words: '', attachment: { kind: 'gif', id: key } })).toMatchObject({ state: 'delivered' });
+    const shown = (await read(ama.sessionToken, v)).comments.find((x: { id: string }) => x.id === id);
+    expect(shown.attachment).toMatchObject({ kind: 'gif', id: key, title: 'Happy dance', full: { url: 'https://gifs.test.yuhshi.com/0.webp' } });
+    const r = await op(kofi.sessionToken, 'video.commented', newId('comment'), { video: v, words: '', attachment: { kind: 'gif', id: 'test:made-up' } });
+    expect(r).toMatchObject({ state: 'failed', message: 'Choose a GIF from the list.' });
   });
 });

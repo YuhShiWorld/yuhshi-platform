@@ -561,7 +561,8 @@
     "photo",
     "voice",
     "video",
-    "sticker"
+    "sticker",
+    "gif"
    ],
    "perComment": 1,
    "wordsOptional": true,
@@ -863,13 +864,21 @@
      "rocket"
     ]
    },
-   "stickerIcons": "sticker-{id} in @yuhshi/icons, drawn in the YuhShi icon style (yuhshi-icons); no outside sticker service",
+   "stickerIcons": "sticker-{id} in @yuhshi/icons, drawn in the YuhShi icon style (yuhshi-icons), each moving in its own short loop (YuhShi's own animated GIFs, owner 2026-12-17)",
    "emojiRule": "The emoji button opens the full emoji picker (registers/emoji.v1.json: every emoji in the eight usual groups, Recent first, search, skin tone; owner, 2026-12-11), drawn by the phone's own emoji font; each one is added at the end of the words. The phone's own emoji keyboard works too.",
    "kept": "as long as the comment; deleted with the comment or the video, never under the 90-day exchange rule",
    "unsentClearedHours": 24,
    "seenBy": "everyone who can read the comment, once YuhShi has shown it; its writer also while it is checked",
-   "rule": "A comment can carry one photo (gallery or camera), voice note or short video, or one YuhShi sticker (134, grouped by mood or moment), with or without words. Media is checked exactly like YuhShi turn media and appears for others only once shown; no documents (owner's picks, 2026-12-11).",
-   "stickerGroupsRule": "The sticker picker opens on Greetings with a tab for each group, in this order; every sticker is in exactly one group (owner, 2026-12-11: \"YuhShi stickers made many to be used for any mood or moments\")."
+   "rule": "A comment can carry one photo (gallery or camera), voice note or short video, or one YuhShi sticker (grouped by mood or moment, each moving in its own loop) or one GIF from a free partner, with or without words. Media is checked exactly like YuhShi turn media and appears for others only once shown; no documents (owner's picks, 2026-12-11).",
+   "stickerGroupsRule": "The sticker picker opens on Greetings with a tab for each group, in this order; every sticker is in exactly one group (owner, 2026-12-11: \"YuhShi stickers made many to be used for any mood or moments\").",
+   "gifs": {
+    "tab": "GIFs: YuhShi's own animated families first, then GIFs from free partners",
+    "partners": "free and without ads only (owner, 2026-12-17: \"Add all free partners. No paid\", then \"Only free and no ads\"): KLIPY (registers/connectors.v1.json klipy), its Ads API never used. Not used: GIPHY (its API is paid and its free SDK shows sponsored GIFs) and Tenor (its API closed on 2026-06-30)",
+    "privacy": "YuhShi's server asks the partner with an opaque per-person id, never the YuhShi id; the partner never learns who searches",
+    "safety": "the partner's PG filter always on; YuhShi's Kind Words and off-platform checks run before a search leaves YuhShi; only GIFs YuhShi handed out can be sent; every GIF can be reported like the comment",
+    "credit": "Powered by {partner} under the partner's GIFs",
+    "rule": "A YuhComment can carry one GIF instead of a sticker or media."
+   }
   },
   "pin": {
    "max": 1,

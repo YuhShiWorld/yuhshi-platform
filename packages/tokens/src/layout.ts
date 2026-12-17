@@ -327,7 +327,33 @@ export const parts = {
    * keyboard's place: the keyboard's height, never under `panelMin` or over `panelMaxShare` of the screen, on touch
    * screens, `panelDesk` on computers; `panelGrip` is the swipe-down grip's height.
    */
-  composer: { radius: radius.xl, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, reactionTile: 72, reactionIcon: iconSize.sm, sticker: 96, stickerPick: 56, emojiPick: 44, mediaMax: 320, panelMin: 260, panelMaxShare: 0.5, panelDesk: 340, panelGrip: 32, threadIndent: 40 + space.sm, itemGap: space.lg },
+  /**
+   * One thread design wherever people write to people (owner, 2026-12-17: "The overall look should be that of
+   * YouTube ... the comments connected lines"): YuhComments, lesson questions, reviews. The avatar column carries a
+   * thin line down to curved elbows into "N replies" and each opened reply, in the writer's hue at `lineOpacity`.
+   * Words clamp at `clampLines` with Read more; the list dims to `dimWhileTyping` while the bar is in use.
+   */
+  thread: { avatar: 36, replyAvatar: 26, gap: 12, rowPaddingTop: 12, rowPaddingBottom: 4, line: 2, lineOpacity: 0.55, elbowRadius: 14, replyIndent: 38, toggleIndent: 48, toggleHeight: 40, action: 40, actionGap: 22, clampLines: 4, dimWhileTyping: 0.35, chipPaddingInline: 8, chipHeight: 20, peek: 260 },
+  /**
+   * The pushed-up video while YuhComments are open (owner, 2026-12-17, YouTube): on upright phones the video keeps the
+   * top `share` of the screen, `typing` while the keyboard is up, `panel` with the emoji and sticker panel open; on
+   * wide screens the comments sit beside the video in a panel `sideWidth` wide and the video keeps its full height.
+   */
+  commentsStage: { share: 0.3, typing: 0.22, panel: 0.14, sideWidth: 420, wideFrom: 900 },
+  /**
+   * The emoji and sticker picker (owner, 2026-12-17, Facebook's): tabs across the top (Search, Recent, Emoji, a tab per
+   * sticker group), mood chips that scroll sideways, a grid of `columns` rounded tiles on soft tints with the name
+   * under the art, and a pop-up `deskWidth` × `deskHeight` above the bar on computers. Holding a sticker shows it
+   * `peek` large after `peekMs`.
+   */
+  picker: { columns: 4, gap: 10, tileRadius: 20, artShare: 0.58, tab: 48, tabHeight: 40, tabRadius: 14, chip: 40, chipPaddingInline: 18, deskWidth: 388, deskHeight: 420, tallShare: 0.78, peekMs: 380, peek: 260, peekRadius: 40, recentMax: 24, emojiShare: 0.55, nameSize: 10, nameLine: 13, tabArt: 30, tabArtRadius: 9, tabIcon: 22, chipIcon: 18 },
+  /**
+   * YuhShi's own animated stickers (owner, 2026-12-17: "no GIF partner"): each sticker moves in a short loop by its
+   * group (a wave, a beat, a bounce …), half a `cycleMs` out and back, then rests `restMs`. With reduced motion it plays
+   * once and stops; on Lite and Data Saver it stays still. An ambient loop, not a move (rule "speed").
+   */
+  stickerLoop: { cycleMs: 900, restMs: 1300, turn: 12, lift: 6, swell: 0.12 },
+  composer: { radius: radius.xl, me: 34, quick: 44, quickGlyph: 28, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, reactionTile: 72, reactionIcon: iconSize.sm, sticker: 96, stickerPick: 56, emojiPick: 44, mediaMax: 320, panelMin: 260, panelMaxShare: 0.5, panelDesk: 340, panelGrip: 32, threadIndent: 40 + space.sm, itemGap: space.lg },
   /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.
    * Geometry in a 52-unit box; Fusion gradient arc from the top (anticlockwise in right-to-left), the Orbit spark on its

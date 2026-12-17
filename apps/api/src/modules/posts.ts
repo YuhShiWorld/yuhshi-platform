@@ -123,7 +123,7 @@ function captionsFrom(input: unknown, seconds: number): { captions: Captions | n
   if (offPlatform(captionWords(r.captions))) return { problem: 'Captions can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.' };
   return { captions: r.captions };
 }
-const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
+export const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 
 /** Tells the person replied to and the people mentioned (each once, the person replied to as a reply). */
 async function tellAboutComment(db: Db, c: { id: string; videoId: string; userId: string; words: string; replyTo: string | null; now: Date }) {

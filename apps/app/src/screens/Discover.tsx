@@ -48,7 +48,7 @@ import { BulkEdit, MineWords } from './MineEdit';
 import { ExceptButton } from '../components/Except';
 import { SaveToSheet } from '../components/Lists';
 import { nudgeLaterOffline } from '../later-offline';
-import { Comments, CommentsSheet } from '../components/Comments';
+import { Comments, CommentsSheet, type CommentsVideo } from '../components/Comments';
 import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
 import { hashtagsIn } from '@yuhshi/registers/topics';
@@ -861,6 +861,33 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const bit = Math.max(0, bits.findIndex((b, k) => playing.time < b.end || k === bits.length - 1));
   // A sheet or the controls cover the viewer: the details and buttons under them step aside so nothing shows through.
   const covered = sheet !== null || tools !== null;
+  // YuhComments push the video up and it keeps playing (owner, 2026-12-17, YouTube): on upright phones and tablets the
+  // video shrinks into the top of the screen (30%, 22% while typing, 14% with the emoji and sticker panel), the sheet
+  // fills the rest, and a tap on the video closes the comments. Wide screens keep the side panel and the full video.
+  const pushUp = sheet === 'talk' && size.width > 0 && size.width < parts.commentsStage.wideFrom && size.height > size.width;
+  const [talkState, setTalkState] = useState<'reading' | 'typing' | 'panel'>('reading');
+  const pushShare = talkState === 'panel' ? parts.commentsStage.panel : talkState === 'typing' ? parts.commentsStage.typing : parts.commentsStage.share;
+  const screenH = useWindowDimensions().height;
+  const pushTo = pushUp ? Math.round(screenH * pushShare) : size.height;
+  const [stageH] = useState(() => new Animated.Value(0));
+  const watchRef = useRef<ComponentRef<typeof View>>(null);
+  const [watchTop, setWatchTop] = useState(0);
+  useEffect(() => {
+    if (!size.height) return;
+    if (pushUp) (watchRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.round(y)));
+    // The video fits the top room: scaled so its full height sits in it, moved up to the top of the screen.
+    const target = pushUp ? Math.max(1, Math.min(size.height, pushTo - watchTop)) : size.height;
+    if (reduced) stageH.setValue(target);
+    else Animated.timing(stageH, { toValue: target, ...move(pushUp ? 'in' : 'out'), useNativeDriver: Platform.OS !== 'web' }).start();
+    if (!pushUp) setTalkState('reading');
+  }, [pushUp, pushTo, size.height, watchTop, reduced, stageH]);
+  useEffect(() => {
+    if (size.height) stageH.setValue(size.height);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.height > 0]);
+  const H = Math.max(1, size.height);
+  const pushScale = stageH.interpolate({ inputRange: [0, H], outputRange: [0, 1], extrapolate: 'clamp' });
+  const pushY = stageH.interpolate({ inputRange: [0, H], outputRange: [-H / 2, 0], extrapolate: 'clamp' });
   const input = useInputKind();
   const mineVideo = item.creator !== null && item.creator.userId === me;
   // Save to phone, straight from the rail: the copy is made on the phone with the YuhShi mark, its progress said over the video.
@@ -945,7 +972,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     <KeyboardScroll style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</KeyboardScroll>
   ) : rail;
   return (
-    <Animated.View style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden', transform: [{ translateX: shift }] }} testID={`watch-${item.id}`} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+    <Animated.View
+      ref={watchRef}
+      style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden', transform: [{ translateX: shift }, { translateY: pushY }, { scale: pushScale }] }}
+      testID={`watch-${item.id}`}
+      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+      {...({ dataSet: { pushed: pushUp ? talkState : 'no' } } as object)}
+    >
       <AmbientGlow id={item.id} on={!lite} />
       {item.card ? (
         // A text YuhYarn: its colour card here, under the scrims; its words go above them (after the surface).
@@ -1175,7 +1208,19 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
         </BottomSheet>
       ) : null}
       {sheet === 'talk' ? (
-        <TalkSheet videoId={item.id} mine={mineVideo} level={item.engagement?.comment ?? null} people={mineVideo ? (item.totals?.commentPeople ?? null) : null} onClose={() => setSheet(null)} />
+        <TalkSheet
+          videoId={item.id}
+          mine={mineVideo}
+          level={item.engagement?.comment ?? null}
+          people={mineVideo ? (item.totals?.commentPeople ?? null) : null}
+          topLine={pushUp ? pushTo : undefined}
+          onWriting={setTalkState}
+          country={item.country}
+          at={handle && !item.card ? { seconds: item.seconds, onSeek: (s) => {
+            handle.player.currentTime = s;
+          } } : null}
+          onClose={() => setSheet(null)}
+        />
       ) : null}
       {sheet === 'gift' ? (
         <BottomSheet title={w.t('gifts.title')} onClose={() => { setSheet(null); setGift(null); }} footer={<GiftSendBar picked={gift} target={item.creator ? { place: 'post', placeId: item.id, name: who } : null} />} testID="sheet-gift">
@@ -1566,9 +1611,9 @@ function RowGroup({ children, testID }: { children: ReactNode; testID?: string }
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
-function TalkSheet({ videoId, mine, level, people, onClose }: { videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void }) {
+function TalkSheet({ videoId, mine, level, people, onClose, topLine, onWriting, country, at }: { videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
   const { width } = useWindowDimensions();
-  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= 1024, sideWidth: SIDE_PANEL }} testID="sheet-talk" />;
+  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} onWriting={onWriting} country={country} at={at} testID="sheet-talk" />;
 }
 
 function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {

@@ -12,7 +12,20 @@ export interface EmojiGroup {
   emoji: EmojiEntry[];
 }
 
-export const emoji = emojiRegister as unknown as { version: number; maxVersion: number; recentMax: number; rule: string; groups: EmojiGroup[] };
+export const emoji = emojiRegister as unknown as { version: number; maxVersion: number; drawnByAll: number; newer: Record<string, number>; recentMax: number; rule: string; groups: EmojiGroup[] };
+
+/** The Unicode emoji version an emoji came in, when it is newer than every phone draws; null otherwise. */
+export function newerThanAll(e: string): number | null {
+  return emoji.newer[e] ?? null;
+}
+
+/** The emoji of a list this phone can draw (`draws(version)` says whether its emoji font has that version). */
+export function drawable<T extends EmojiEntry | string>(list: readonly T[], draws: (version: number) => boolean): T[] {
+  return list.filter((x) => {
+    const v = emoji.newer[typeof x === 'string' ? x : x[0]];
+    return v === undefined || draws(v);
+  });
+}
 
 /** 0 is the plain yellow; 1 to 5 are light to dark. */
 export type SkinTone = 0 | 1 | 2 | 3 | 4 | 5;

@@ -1521,6 +1521,16 @@ export const migrations: Array<{ id: string; sql: string }> = [
         at timestamptz NOT NULL DEFAULT now(),
         PRIMARY KEY (comment_id, lang)
       );
+      -- GIFs YuhShi handed out from a free partner (owner, 2026-12-17): a YuhComment carries only one of these.
+      CREATE TABLE gifs_seen (
+        key text PRIMARY KEY,
+        partner text NOT NULL,
+        partner_id text NOT NULL,
+        title text NOT NULL DEFAULT '',
+        preview jsonb NOT NULL,
+        full_file jsonb NOT NULL,
+        at timestamptz NOT NULL
+      );
     `,
   },
 ];

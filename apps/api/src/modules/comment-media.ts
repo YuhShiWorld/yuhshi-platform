@@ -2,6 +2,7 @@ import type { Db } from '@yuhshi/db';
 import { video } from '@yuhshi/registers/video';
 import type { AppContext } from '../server';
 import { removePhoto } from './photos';
+import { gifAttachable, gifView } from './gifs';
 
 /**
  * What a comment can carry (owner's picks, 2026-12-11; registers/video.v1.json comments.attachments): one photo
@@ -12,9 +13,10 @@ import { removePhoto } from './photos';
 const A = video.comments.attachments;
 export const STICKERS: readonly string[] = A.stickers;
 export type MediaKind = 'photo' | 'voice' | 'audio' | 'video';
-export type AttachmentKind = MediaKind | 'sticker';
+export type AttachmentKind = MediaKind | 'sticker' | 'gif';
 export type Attachment =
   | { kind: 'sticker'; id: string }
+  | { kind: 'gif'; id: string; title: string; partner: string; preview: { url: string; width: number; height: number }; full: { url: string; width: number; height: number } }
   | { kind: MediaKind; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
 
 type Raw = { kind?: unknown; id?: unknown };
@@ -28,6 +30,8 @@ export async function attachable(db: Db, userId: string, videoId: string, raw: u
   const { kind, id } = (typeof raw === 'object' ? raw : {}) as Raw;
   if (typeof id !== 'string' || !id) return { problem: 'Choose what to add again.' };
   if (kind === 'sticker') return STICKERS.includes(id) ? { kind, id } : { problem: 'Choose a sticker from the list.' };
+  // A GIF from a free partner, only one YuhShi handed out (gifs.ts).
+  if (kind === 'gif') return (await gifAttachable(db, id)) ? { kind, id } : { problem: 'Choose a GIF from the list.' };
   const gone = { problem: 'This photo, sound or video isn’t available any more. Add it again.' };
   if (kind === 'photo') {
     const ok = await db.query("SELECT 1 FROM profile_photos WHERE id = $1 AND user_id = $2 AND video_id = $3 AND comment_id IS NULL AND kind = 'comment' AND status IN ('checking', 'held', 'shown')", [id, userId, videoId]);
@@ -37,13 +41,13 @@ export async function attachable(db: Db, userId: string, videoId: string, raw: u
     const ok = await db.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND video_id = $3 AND comment_id IS NULL AND kind = $4 AND status IN ('checking', 'held', 'shown') AND deleted_at IS NULL", [id, userId, videoId, kind]);
     return ok.length ? { kind, id } : gone;
   }
-  return { problem: 'YuhComments can carry a photo, a voice note, a sound file, a short video or a sticker.' };
+  return { problem: 'YuhComments can carry a photo, a voice note, a sound file, a short video, a sticker or a GIF.' };
 }
 
 /** Ties checked media to its comment, so it is kept with it and deleted with it. */
 export async function attach(db: Db, a: { kind: AttachmentKind; id: string }, commentId: string): Promise<void> {
   if (a.kind === 'photo') await db.query('UPDATE profile_photos SET comment_id = $2 WHERE id = $1', [a.id, commentId]);
-  else if (a.kind !== 'sticker') await db.query('UPDATE media_items SET comment_id = $2 WHERE id = $1', [a.id, commentId]);
+  else if (a.kind !== 'sticker' && a.kind !== 'gif') await db.query('UPDATE media_items SET comment_id = $2 WHERE id = $1', [a.id, commentId]);
 }
 
 type Which = { videoId: string } | { commentId: string } | { unsentBefore: string };
@@ -95,6 +99,11 @@ export async function attachmentsFor(db: Db, viewerId: string, rows: { id: strin
     if (!r.attachment_kind || !r.attachment_id) continue;
     if (r.attachment_kind === 'sticker') {
       if (STICKERS.includes(r.attachment_id)) out.set(r.id, { kind: 'sticker', id: r.attachment_id });
+      continue;
+    }
+    if (r.attachment_kind === 'gif') {
+      const g = await gifView(db, r.attachment_id);
+      if (g) out.set(r.id, { kind: 'gif', id: g.key, title: g.title, preview: g.preview, full: g.full, partner: g.partner });
       continue;
     }
     if (r.attachment_kind === 'photo') {

@@ -5,7 +5,7 @@ import { hueFill, initials, onHue } from '../logic';
 import { avatarSvg, type AvatarSpec } from '../avatar-art';
 import { Text } from './Text';
 
-export type AvatarSize = 32 | 40 | 56 | 72 | 96 | 128;
+export type AvatarSize = 32 | 40 | 56 | 72 | 96 | 128 | 24 | 26 | 34 | 36;
 
 export interface AvatarProps {
   /** The display name: what screen readers hear, and where the initials come from. */
@@ -44,7 +44,7 @@ export function Avatar({ name, hue = brand.spirit, size = 40, picture, lite = fa
       accessibilityLabel={name}
       style={{ ...frame, backgroundColor: hueFill(hue), alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text variant={variantFor[size]} color={onHue(hue)} accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1}>
+      <Text variant={variantFor[size as keyof typeof variantFor] ?? (size < 36 ? 'meta.timestamp' : size < 56 ? 'label.control' : 'heading.card')} color={onHue(hue)} accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1}>
         {initials(name)}
       </Text>
     </View>

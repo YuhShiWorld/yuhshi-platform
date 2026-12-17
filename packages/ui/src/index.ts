@@ -15,6 +15,7 @@ export * from './components/IconButton';
 export * from './components/Card';
 export * from './components/TextField';
 export * from './components/Composer';
+export * from './components/Thread';
 export * from './components/SyncStatus';
 export * from './components/Avatar';
 export * from './avatar-art';

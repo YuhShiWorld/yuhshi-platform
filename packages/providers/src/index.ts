@@ -10,6 +10,7 @@ export * from './identity';
 export * from './text-partners';
 export * from './identity-partners';
 export * from './translate';
+export * from './gifs';
 
 import type { EmailProvider } from './email';
 import type { AgeCheckProvider } from './age';
@@ -18,6 +19,7 @@ import type { TextMessageProvider } from './messaging';
 import type { ImageScanner } from './image-scan';
 import type { IdentityCheckProvider } from './identity';
 import type { TextTranslator } from './translate';
+import type { GifPartner } from './gifs';
 
 /** Every outside service YuhShi uses sits behind one of these interfaces, swappable per country (Master Blueprint L4). */
 export interface Providers {
@@ -31,4 +33,6 @@ export interface Providers {
   identityCheck?: IdentityCheckProvider;
   /** Typed-text translation (B23) for "See in English" under comments; without it, that link is not offered. */
   translate?: TextTranslator;
+  /** Free GIF partners for the GIF tab (KLIPY); without one, the tab shows only YuhShi's own GIFs. Tests pass `testGifs`. */
+  gifs?: GifPartner;
 }
