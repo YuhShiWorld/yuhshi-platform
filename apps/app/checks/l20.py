@@ -1183,7 +1183,15 @@ def run():
         # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
         # Videos start with sound (owner, 2026-12-10): the states show a browser that allows it, as most do after the
         # first tap; the refusal before that tap ("Tap for sound") is its own state, 'video-sound-blocked'.
-        browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
+        # Every browser engine (owner, 2026-12-17: "work perfectly on all devices and browsers"): Chromium (Chrome, Edge,
+        # Android, Samsung Internet), WebKit (Safari on iPhone, iPad and Mac) and Firefox, by L20_BROWSER.
+        engine = os.environ.get('L20_BROWSER', 'chromium')
+        if engine == 'webkit':
+            browser = p.webkit.launch()
+        elif engine == 'firefox':
+            browser = p.firefox.launch(firefox_user_prefs={'media.navigator.streams.fake': True, 'media.navigator.permission.disabled': True, 'media.autoplay.default': 0})
+        else:
+            browser = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
         combos = []
         for width in (360, 390, 768, 1280):
             for scheme in ('light', 'dark'):
