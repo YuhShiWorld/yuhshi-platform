@@ -1676,6 +1676,9 @@ export const migrations: Array<{ id: string; sql: string }> = [
         PRIMARY KEY (user_id, feature)
       );
       ALTER TABLE users ADD COLUMN feedback_never_ask boolean NOT NULL DEFAULT false;
+    `,
+  },
+  {
     id: '059_rating_keep_up_settings',
     sql: `
       -- RATING (owner, 2026-12-17, LOCKED): translation ratings, seen only by staff; one per person per text, changeable.

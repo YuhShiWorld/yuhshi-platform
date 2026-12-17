@@ -13,7 +13,7 @@ describe('notifications', () => {
     // feedback-moved is your own YuhFeedback moving on (B26), never anyone else's.
     // missed-call is one YuhGo call to you that you didn't answer (2026-12-17), from someone you keep up with both ways.
     // translation-improved is a text you rated low, fixed and retested (RATING), never a count.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'feedback-moved', 'translation-improved']);
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'translation-improved', 'feedback-moved']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

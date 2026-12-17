@@ -160,6 +160,11 @@ export function useKeepUpToggle() {
       setLine(null);
       openKeepUpSettings({ target: 'person', targetId: creator, name, hide, restore, stop });
     },
+    /** An explicit "Stop keeping up" (a list of the people you keep up with): stops at once in place, with Undo. */
+    stop: (creator: string, name: string, set: (on: boolean) => void) => {
+      set(false);
+      undo.offer(w.t('video.stoppedKeepingUp', { name }), () => void session.queue('keep_up.stopped', me, { creator }, 'essential'), () => set(true));
+    },
     undo,
     line,
     change: () => {

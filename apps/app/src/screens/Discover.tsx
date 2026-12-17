@@ -3124,7 +3124,7 @@ export function VideoSettings() {
                     label={w.t('video.stopKeepingUp')}
                     onPress={() =>
                       // Stopping waits for Undo; the person comes back to the list if Undo is pressed.
-                      stopper.toggle(c.userId, c.displayName ?? w.t('video.someone'), false, (on) => setKeeping((l) => (on ? [...(l ?? []).filter((x) => x.userId !== c.userId), c] : (l ?? []).filter((x) => x.userId !== c.userId))))
+                      stopper.stop(c.userId, c.displayName ?? w.t('video.someone'), (on) => setKeeping((l) => (on ? [...(l ?? []).filter((x) => x.userId !== c.userId), c] : (l ?? []).filter((x) => x.userId !== c.userId))))
                     }
                     testID={`stop-${c.userId}`}
                   />
