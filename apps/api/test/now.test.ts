@@ -299,3 +299,151 @@ describe('YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json)', () => {
     expect((await call(kofi.sessionToken)).call).toMatchObject({ id, ended: null });
   });
 });
+
+describe('YuhGo and YuhHop leftovers (open build list B6, 2026-12-17)', () => {
+  const keepUp = (a: string, b: string) => db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [a, b, clock.toISOString()]);
+  const ring = (t: string, to: string) => app.inject({ method: 'POST', url: '/v1/go/calls', headers: auth(t), payload: { to } });
+  const notes = (t: string) => app.inject({ method: 'GET', url: '/v1/notifications', headers: auth(t) }).then((r) => r.json().items as Array<{ kind: string; person: { userId: string } | null; link: { country?: string } }>);
+  const stamps = (t: string) => app.inject({ method: 'GET', url: '/v1/passport', headers: auth(t) }).then((r) => r.json().stamps as Array<{ country: string; kind: string }>);
+  async function pair(aCountry = 'GH', bCountry = 'BR') {
+    const ama = await person('ama@example.com', 'ama.mensah', aCountry);
+    const ana = await person('ana@example.com', 'ana.souza', bCountry);
+    await keepUp(ama.userId, ana.userId);
+    await keepUp(ana.userId, ama.userId);
+    return { ama, ana };
+  }
+
+  it('a YuhGo nobody answered, or the caller stopped ringing, is a missed call with the caller; a decline is not', async () => {
+    const { ama, ana } = await pair();
+    await ring(ama.sessionToken, ana.userId);
+    clock = new Date(clock.getTime() + 31_000);
+    await call(ama.sessionToken);
+    let got = await notes(ana.sessionToken);
+    expect(got.map((n) => n.kind)).toEqual(['missed-call']);
+    expect(got[0]!.person!.userId).toBe(ama.userId);
+    expect(await notes(ama.sessionToken)).toEqual([]);
+
+    const second = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ama.sessionToken, second, 'end');
+    got = await notes(ana.sessionToken);
+    expect(got.filter((n) => n.kind === 'missed-call')).toHaveLength(2);
+
+    const third = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ana.sessionToken, third, 'decline');
+    expect((await notes(ana.sessionToken)).filter((n) => n.kind === 'missed-call')).toHaveLength(2);
+  });
+
+  it('a missed call follows the notification choice', async () => {
+    const { ama, ana } = await pair();
+    await db.query(`UPDATE users SET notify = '{"missed-call": false}'::jsonb WHERE id = $1`, [ana.userId]);
+    await ring(ama.sessionToken, ana.userId);
+    clock = new Date(clock.getTime() + 31_000);
+    await call(ama.sessionToken);
+    expect(await notes(ana.sessionToken)).toEqual([]);
+  });
+
+  it('a YuhGo of 3 minutes from the answer stamps each passport with the other country, once; shorter calls do not', async () => {
+    const { ama, ana } = await pair();
+    let id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ana.sessionToken, id, 'answer');
+    clock = new Date(clock.getTime() + 2 * 60_000);
+    await act(ama.sessionToken, id, 'end');
+    expect(await stamps(ama.sessionToken)).toEqual([]);
+
+    id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    clock = new Date(clock.getTime() + 20_000);
+    await act(ana.sessionToken, id, 'answer');
+    clock = new Date(clock.getTime() + 3 * 60_000);
+    await act(ana.sessionToken, id, 'end');
+    expect(await stamps(ama.sessionToken)).toMatchObject([{ country: 'BR', kind: 'yuhgo' }]);
+    expect(await stamps(ana.sessionToken)).toMatchObject([{ country: 'GH', kind: 'yuhgo' }]);
+    expect((await notes(ama.sessionToken)).find((n) => n.kind === 'stamp')?.link.country).toBe('BR');
+    // Once per country and kind.
+    id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ana.sessionToken, id, 'answer');
+    clock = new Date(clock.getTime() + 4 * 60_000);
+    await act(ana.sessionToken, id, 'end');
+    expect(await stamps(ama.sessionToken)).toHaveLength(1);
+  });
+
+  it('no stamp between people of the same country', async () => {
+    const { ama, ana } = await pair('GH', 'GH');
+    const id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ana.sessionToken, id, 'answer');
+    clock = new Date(clock.getTime() + 5 * 60_000);
+    await act(ana.sessionToken, id, 'end');
+    expect(await stamps(ama.sessionToken)).toEqual([]);
+  });
+
+  it('a YuhHop counts from both pictures clear, and a Report or Block gives no stamp', async () => {
+    const a = await person('a@example.com', 'ama.mensah', 'GH');
+    const b = await person('b@example.com', 'ana.souza', 'BR');
+    await ask(a.sessionToken);
+    let id = (await ask(b.sessionToken)).call.id;
+    clock = new Date(clock.getTime() + 2 * 60_000);
+    await act(a.sessionToken, id, 'ready');
+    await act(b.sessionToken, id, 'ready');
+    clock = new Date(clock.getTime() + 2 * 60_000);
+    await act(a.sessionToken, id, 'end');
+    expect(await stamps(a.sessionToken)).toEqual([]);
+
+    const c = await person('c@example.com', 'carlos.lima', 'BR');
+    await ask(a.sessionToken);
+    id = (await ask(c.sessionToken)).call.id;
+    await act(a.sessionToken, id, 'ready');
+    await act(c.sessionToken, id, 'ready');
+    clock = new Date(clock.getTime() + 4 * 60_000);
+    await act(c.sessionToken, id, 'block');
+    expect(await stamps(c.sessionToken)).toEqual([]);
+
+    const d = await person('d@example.com', 'diego.ruiz', 'MX');
+    await ask(a.sessionToken);
+    id = (await ask(d.sessionToken)).call.id;
+    await act(a.sessionToken, id, 'ready');
+    await act(d.sessionToken, id, 'ready');
+    clock = new Date(clock.getTime() + 3 * 60_000);
+    await act(d.sessionToken, id, 'end');
+    expect(await stamps(a.sessionToken)).toMatchObject([{ country: 'MX', kind: 'yuhhop' }]);
+  });
+
+  it('a weak connection gives both phones the same countdown to sound only, and Video again clears it', async () => {
+    const { ama, ana } = await pair();
+    const id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    expect((await act(ama.sessionToken, id, 'connection', { weak: true })).statusCode).toBe(409);
+    await act(ana.sessionToken, id, 'answer');
+    expect((await act(ama.sessionToken, id, 'connection', { weak: 'yes' })).statusCode).toBe(422);
+    const from = new Date(clock.getTime() + 5_000).toISOString();
+    expect((await act(ama.sessionToken, id, 'connection', { weak: true })).json().call).toMatchObject({ youWeakFrom: from, theyWeakFrom: null });
+    expect((await call(ana.sessionToken)).call).toMatchObject({ theyWeakFrom: from, youWeakFrom: null });
+    // Saying it again keeps the first countdown.
+    clock = new Date(clock.getTime() + 3_000);
+    expect((await act(ama.sessionToken, id, 'connection', { weak: true })).json().call.youWeakFrom).toBe(from);
+    expect((await act(ama.sessionToken, id, 'connection', { weak: false })).json().call.youWeakFrom).toBeNull();
+    expect((await call(ana.sessionToken)).call.theyWeakFrom).toBeNull();
+  });
+
+  it('either person can Keep video during the countdown; the call is then not switched again', async () => {
+    const { ama, ana } = await pair();
+    const id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ana.sessionToken, id, 'answer');
+    expect((await act(ana.sessionToken, id, 'connection', { keep: true })).statusCode).toBe(409);
+    await act(ama.sessionToken, id, 'connection', { weak: true });
+    const kept = (await act(ana.sessionToken, id, 'connection', { keep: true })).json().call;
+    expect(kept).toMatchObject({ youWeakFrom: null, theyWeakFrom: null, videoKept: true });
+    expect((await act(ama.sessionToken, id, 'connection', { weak: true })).json().call).toMatchObject({ youWeakFrom: null, videoKept: true });
+    // Too late once it has switched.
+    const other = await pair2();
+    const id2 = (await ring(other.a.sessionToken, other.b.userId)).json().call.id;
+    await act(other.b.sessionToken, id2, 'answer');
+    await act(other.a.sessionToken, id2, 'connection', { weak: true });
+    clock = new Date(clock.getTime() + 6_000);
+    expect((await act(other.b.sessionToken, id2, 'connection', { keep: true })).statusCode).toBe(409);
+  });
+  async function pair2() {
+    const a = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const b = await person('lin@example.com', 'lin.wei', 'CN');
+    await keepUp(a.userId, b.userId);
+    await keepUp(b.userId, a.userId);
+    return { a, b };
+  }
+});

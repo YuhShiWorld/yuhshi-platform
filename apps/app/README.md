@@ -260,6 +260,16 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Exposing what someone earns | Receivers | The giver never sees the receiver's share; staff see held gifts only with the safety role, and never decide on a gift they are part of. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | Shared sheet, Choice and Button (`checks/l20.py`: four gift states on a video, three in G-YuhGo, three wallet states; the console's held gifts). |
 
+## Safety risk assessment (S1): missed YuhGo calls, passport stamps from calls, weak connections (open build list B6, 2026-12-17)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Repeated ringing used to pressure someone | People being called | YuhGo rings only between people who keep up with each other both ways; a missed call is one quiet row, never a sound of its own; never from someone blocked either way, and a block removes the ones already there; it can be turned off in Settings › Notifications and follows quiet hours. A declined call is not shown as missed. |
+| Calls made only to collect stamps | Everyone | A stamp needs 3 minutes from the moment the call was really on (both clear in YuhHop, answered in YuhGo); once per country and kind; never after a Report or Block; never between people of the same country; never ranked or shown to others; worth nothing but the stamp. |
+| Being moved to sound only without knowing why or against their wish | Both people in a call | Both phones show the same countdown and the reason (whose connection is weak) before anything changes, and screen readers say it; either person can choose Keep video during the countdown, and the call is then not switched again; the call never ends because of it; the person whose connection was weak brings video back with one tap. |
+| The connection numbers saying something about where someone is | Both people | Measured only on the phone from the call's own numbers (loss, round trip, what can be sent); only "weak" or "not weak" is sent, and only for this call; nothing is kept. Calls still go through YuhShi's relay only. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | `checks/l20.py`: the countdown, sound only (yours and theirs) with Video again, the missed call in Notifications and the passport page; names and dates keep their own direction in Arabic. |
+
 ## Safety risk assessment (S1): text YuhYarns (MVP2 decision 5, owner 2026-12-16)
 
 | Risk | Who could be hurt | What stops it |

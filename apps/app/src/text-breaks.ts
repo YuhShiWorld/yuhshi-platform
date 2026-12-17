@@ -12,3 +12,6 @@ export const directionOf = (words: string): 'ltr' | 'rtl' => {
   const m = /[\p{L}]/u.exec(words);
   return m && /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u.test(m[0]) ? 'rtl' : 'ltr';
 };
+
+/** Keeps a Latin name, a date or a price in its own direction inside right-to-left words (Unicode isolates). */
+export const isolate = (t: string): string => `\u2068${t}\u2069`;

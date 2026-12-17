@@ -69,16 +69,22 @@ let createListener: ((m: CreateMode) => void) | null = null;
 export function onCreateRequest(l: ((m: CreateMode) => void) | null): void {
   createListener = l;
 }
-/** A YuhTopic to start the post with (YuhMissions' Take Part, MVP2): taken once by the camera when it opens. */
-let createTopic: string | null = null;
-export function requestCreate(m: CreateMode, topic: string | null = null): void {
-  createTopic = topic;
+/**
+ * What ＋ Create starts with when opened from elsewhere: a YuhTopic (YuhMissions' Take Part, MVP2), or the YuhGo list
+ * (Call back from a missed call). Read without taking it, so a first render that is thrown away never loses it; the
+ * camera lets go of it once it is on screen.
+ */
+type CreateStart = { topic: string | null; people: 'go' | null };
+let createStart: CreateStart = { topic: null, people: null };
+export function requestCreate(m: CreateMode, topic: string | null = null, people: 'go' | null = null): void {
+  createStart = { topic, people };
   createListener?.(m);
 }
-export function takeCreateTopic(): string | null {
-  const t = createTopic;
-  createTopic = null;
-  return t;
+export function peekCreateStart(): CreateStart {
+  return createStart;
+}
+export function releaseCreateStart(s: CreateStart): void {
+  if (createStart === s) createStart = { topic: null, people: null };
 }
 
 /**

@@ -8,7 +8,7 @@
  * women), off in every country until counsel clears it there.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -24,6 +24,8 @@ import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck } from '../calls/CallCheck';
+import { useWeakConnection } from '../calls/connection';
+import { isolate } from '../text-breaks';
 import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
 
@@ -349,7 +351,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   done.current = onDone;
   const both = view.youReady && view.theyReady;
   const other = view.other;
-  const name = other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone'));
+  // Kept in its own direction inside right-to-left words ("اتصال Kofi Boateng ضعيف").
+  const name = isolate(other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone')));
   // YuhGo (registers/calls.v1.json): rings until answered, no softened start, no Next; the same call otherwise.
   const go = (call.kind ?? 'hop') === 'go';
   const ringing = Boolean(view.ringing);
@@ -358,13 +361,52 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [onBreak, setOnBreak] = useState(false);
+  // A weak connection (registers/calls.v1.json weakConnection): both phones count down to sound only, then both
+  // cameras pause and the sound goes on. Only the side whose connection was weak brings video back (Video again).
+  const [clock, setClock] = useState(() => Date.now());
+  const weakFrom = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : null);
+  const mineWeak = weakFrom(view.youWeakFrom);
+  const theirsWeak = weakFrom(view.theyWeakFrom);
+  const weakSide: 'you' | 'them' | null = mineWeak !== null ? 'you' : theirsWeak !== null ? 'them' : null;
+  const weakAt = mineWeak ?? theirsWeak;
+  // Read against the time now (the clock only redraws the countdown), so a fresh countdown never starts on a stale second.
+  const nowMs = Math.max(clock, Date.now());
+  const weakSoon = weakAt !== null && nowMs < weakAt ? Math.max(1, Math.ceil((weakAt - nowMs) / 1000)) : null;
+  const soundOnly = weakAt !== null && nowMs >= weakAt;
+  useEffect(() => {
+    if (weakSoon === null) return;
+    const t = setTimeout(() => setClock(Date.now()), 250);
+    return () => clearTimeout(t);
+  }, [weakSoon, clock]);
+  // Said once to screen readers when the countdown starts, and when video comes back.
+  const said = useRef<number | null>(null);
+  useEffect(() => {
+    if (weakAt === null || said.current === weakAt) return;
+    said.current = weakAt;
+    setClock(Date.now());
+    const seconds = Math.max(1, Math.ceil((weakAt - Date.now()) / 1000));
+    AccessibilityInfo.announceForAccessibility(weakSide === 'you' ? w.t('call.weakSaid', { seconds }) : w.t('call.weakSaidThem', { name: isolate(view.other?.displayName ?? w.t('video.someone')), seconds }));
+  }, [weakAt, weakSide, w, view.other]);
+  // Keep video (either person, during the countdown): the call stays on video and is not switched again.
+  const keepVideo = async () => {
+    const r = await session.api.post<{ call: CallView }>(`/v1/now/calls/${call.id}/connection`, { keep: true });
+    if (r.ok && r.data.call) setView(r.data.call);
+    AccessibilityInfo.announceForAccessibility(w.t('call.videoKept'));
+  };
+  const tellWeak = async (weak: boolean) => {
+    const r = await session.api.post<{ call: CallView }>(`/v1/now/calls/${call.id}/connection`, { weak });
+    if (r.ok && r.data.call) setView(r.data.call);
+    if (!weak) AccessibilityInfo.announceForAccessibility(w.t('call.videoBack'));
+  };
   // Free's daily YuhGo video is used up: the call goes on with sound only (it never ends on a timer).
-  const videoOut = go && view.videoSecondsLeft === 0;
+  const videoOut = (go && view.videoSecondsLeft === 0) || soundOnly;
   // YuhCheck counts from the moment the call is really on: both clear (YuhHop) or answered (YuhGo).
   const [since, setSince] = useState<number | null>(null);
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
   }, [both, ringing, since]);
+  // Watching for a weak connection only while the call is on and nothing is already counting down.
+  useWeakConnection(pc, !PREVIEW && both && !ringing && weakAt === null && !view.videoKept, () => void tellWeak(true));
   useEffect(() => {
     local?.getAudioTracks().forEach((t) => (t.enabled = micOn && !onBreak));
     local?.getVideoTracks().forEach((t) => (t.enabled = camOn && !onBreak && !videoOut));
@@ -531,7 +573,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // On small screens your picture shares the middle; it steps aside while something there needs the room.
   const [checkShown, setCheckShown] = useState(false);
   // Never while the camera needs attention: "Camera blocked" and Try again always stay in view.
-  const middleBusy = camera === 'on' && (!both || ringing || onBreak || Boolean(view.theyBreak) || videoOut || Boolean(view.wrapUntil) || checkShown);
+  const middleBusy = camera === 'on' && (!both || ringing || onBreak || Boolean(view.theyBreak) || videoOut || weakSoon !== null || Boolean(view.wrapUntil) || checkShown);
   // Your picture, small, mirrored like a mirror.
   const selfPicture = (
     <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
@@ -601,7 +643,19 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                   // The middle of the screen: notes about the call, then YuhCheck, never over the tools above or below.
                   <View style={{ gap: space.sm, alignItems: 'center' }} pointerEvents="box-none">
                     {view.theyBreak ? <PassThroughPill icon="pause" label={w.t('call.theyBreak', { name })} testID="call-they-break" /> : null}
-                    {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                    {weakSoon !== null ? (
+                      <PassThroughPill icon="weak-connection" label={weakSide === 'you' ? w.t('call.weakSoon', { seconds: weakSoon }) : w.t('call.weakSoonThem', { name, seconds: weakSoon })} testID="call-weak-soon" />
+                    ) : null}
+                    {weakSoon !== null ? (
+                      <PassThroughPill icon="video" label={w.t('call.keepVideo')} accessibilityLabel={w.t('call.keepVideoLabel')} onPress={() => void keepVideo()} testID="call-keep-video" />
+                    ) : null}
+                    {soundOnly ? (
+                      <PassThroughPill icon="weak-connection" label={weakSide === 'you' ? w.t('call.weakOn') : w.t('call.weakOnThem', { name })} testID="call-weak-on" />
+                    ) : null}
+                    {weakSide === 'you' && weakAt !== null ? (
+                      <PassThroughPill icon="video" label={w.t('call.videoAgain')} accessibilityLabel={w.t('call.videoAgainLabel')} onPress={() => void tellWeak(false)} testID="call-video-again" />
+                    ) : null}
+                    {videoOut && !soundOnly ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
                 {view.wrapUntil ? <WrapNote until={view.wrapUntil} /> : null}
                     <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
                   </View>
