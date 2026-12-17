@@ -76,12 +76,24 @@ export function TranslationView({ announce }: { announce: (words: string) => voi
                         · {u.kind === 'comments' ? 'a YuhComment' : u.kind} · since {new Date(u.since).toLocaleDateString()}
                       </span>
                     </p>
-                    <p className="muted" dir="ltr">
-                      {u.id.replace(/_/g, '_\u200B')}
+                    <p className="muted" title={u.id}>
+                      Reference <bdi dir="ltr">…{u.id.slice(-8)}</bdi>
                     </p>
-                    <div>
+                    <div className="row">
                       <button type="button" className="button secondary" onClick={() => void fixed(u)}>
                         Mark fixed
+                      </button>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(u.id).then(
+                            () => announce('Reference copied.'),
+                            () => announce(u.id),
+                          );
+                        }}
+                      >
+                        Copy reference
                       </button>
                     </div>
                   </li>
@@ -108,7 +120,8 @@ export function TranslationView({ announce }: { announce: (words: string) => voi
                       <span className="muted"> · {p.kind === 'comments' ? 'YuhComments' : p.kind}</span>
                     </p>
                     <p>
-                      <span className={p.average < 3 ? 'message attention' : 'muted'}>{p.average.toFixed(1)} of 5</span>
+                      {/* Below 3 is said in words and bold, not by colour alone. */}
+                      <bdi>{p.average < 3 ? <strong>{p.average.toFixed(1)} of 5, needs work</strong> : <span className="muted">{p.average.toFixed(1)} of 5</span>}</bdi>
                       <span className="muted">
                         {' '}
                         · {p.n} ratings{p.offensive ? ` · ${p.offensive} called offensive` : ''}
