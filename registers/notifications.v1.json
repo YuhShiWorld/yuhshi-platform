@@ -81,6 +81,11 @@
    "id": "missed-call",
    "default": true,
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
+  },
+  {
+   "id": "feedback-moved",
+   "default": true,
+   "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"
   }
  ],
  "never": [

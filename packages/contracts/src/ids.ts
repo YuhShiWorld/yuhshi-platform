@@ -76,6 +76,8 @@ export const idPrefixes = {
   blogPost: 'bpo',
   /** A secret preview link to a YuhBlog draft (ends by itself, never in search). */
   blogPreview: 'bpv',
+  /** One YuhFeedback item (an idea, something missing, a wrong word…), seen only by staff (B26). */
+  feedback: 'fbk',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

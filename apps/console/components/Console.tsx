@@ -13,11 +13,12 @@ import { SpotlightView } from './SpotlightView';
 import { KinView } from './KinView';
 import { GiftsView } from './GiftsView';
 import { BlogView } from './BlogView';
+import { FeedbackView } from './FeedbackView';
 import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog';
-type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback';
+type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
@@ -31,6 +32,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'spotlight', label: 'YuhSpotlight', role: 'content', area: 'Content' },
   { id: 'kin', label: 'YuhKin', role: 'content', area: 'Content' },
   { id: 'blog', label: 'YuhBlog', role: 'blog', area: 'Content' },
+  { id: 'feedback', label: 'YuhFeedback', role: 'feedback', area: 'Feedback' },
 ];
 
 /**
@@ -63,7 +65,7 @@ export function Console() {
     setRoles(mine as Role[]);
     // Safety-only reviewers never load partner data they may not see.
     if (!mine.includes('connections')) {
-      setTab((t) => (t === 'partners' || t === 'country' ? (mine.includes('safety') ? 'reports' : mine.includes('blog') && !mine.includes('legal') ? 'blog' : 'legal') : t));
+      setTab((t) => (t === 'partners' || t === 'country' ? (mine.includes('safety') ? 'reports' : mine.includes('legal') ? 'legal' : mine.includes('blog') ? 'blog' : mine.includes('feedback') ? 'feedback' : 'legal') : t));
       setPhase('ready');
       return true;
     }
@@ -179,6 +181,8 @@ export function Console() {
           <KinView announce={setAnnouncement} />
         ) : tab === 'blog' ? (
           <BlogView announce={setAnnouncement} />
+        ) : tab === 'feedback' ? (
+          <FeedbackView announce={setAnnouncement} />
         ) : tab === 'gifts' ? (
           <GiftsView announce={setAnnouncement} />
         ) : tab === 'videos' ? (

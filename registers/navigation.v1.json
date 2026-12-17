@@ -767,6 +767,22 @@
    "status": "live"
   },
   {
+   "id": "feedback",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "YuhFeedback"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
    "id": "blog",
    "kind": "public-page",
    "tab": null,
@@ -979,6 +995,25 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/settings/notifications"
+  },
+  {
+   "id": "settings.feedback",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "YuhFeedback"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "queue",
+   "status": "live",
+   "path": "/settings/feedback"
   },
   {
    "id": "settings.storage",

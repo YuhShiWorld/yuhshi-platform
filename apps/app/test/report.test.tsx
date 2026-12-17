@@ -26,7 +26,7 @@ async function show(about: ReportAbout) {
   const session = new AppSession(device, { lite: () => false, mediaOnWeak: () => false });
   await session.start();
   const opened: string[] = [];
-  const nav = { open: (id: string) => void opened.push(id), back: () => undefined, switchTo: () => undefined, search: () => undefined };
+  const nav = { open: (id: string) => void opened.push(id), back: () => undefined, switchTo: () => undefined, search: () => undefined, feedback: () => undefined };
   let closed = 0;
   render(
     <SafeAreaProvider>
