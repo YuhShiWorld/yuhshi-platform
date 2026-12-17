@@ -2078,11 +2078,12 @@ def run():
                     page.wait_for_timeout(400)
                 if setup == 'thread-new-reply':
                     # Someone replies while you read: "1 new YuhComment" comes with the next poll; showing it lands the reply
-                    # in the replier's colour with the spark, caught mid-flash.
+                    # in the replier's colour with the spark, caught while it twinkles.
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('thread-toggle-cmt_1').click()
                     page.get_by_test_id('comments-new-vid_V1').click(timeout=25000)
-                    spark = page.get_by_test_id('thread-join-spark')
+                    # Every reply rests with its spark; the new one twinkles for about two seconds first (owner, 2026-12-17).
+                    spark = page.locator('[data-testid="thread-join-spark"][data-spark="twinkling"]').first
                     spark.wait_for(state='attached', timeout=5000)
                     spark.scroll_into_view_if_needed()
                     page.wait_for_timeout(150)

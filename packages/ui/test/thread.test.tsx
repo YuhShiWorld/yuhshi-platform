@@ -1,12 +1,13 @@
 /**
  * Threads person to person (owner, 2026-12-17: option C with B's spark, "the spark maintains the color of the line
- * that carries"): the elbow takes the replier's colour, a new reply's spark is that same colour, it flashes once and
- * goes, and with reduced motion it shows still for the prompt time. A removed comment keeps a picture for its line.
+ * that carries"; "flashes for some seconds ... and then stays"): the elbow takes the replier's colour and so does its
+ * spark; every reply's spark rests at its elbow, a new reply's twinkles for about two seconds first, and with reduced
+ * motion it simply rests. A removed comment keeps a picture for its line.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { Text as RNText } from 'react-native';
-import { parts, promptMs } from '@yuhshi/tokens';
+import { parts } from '@yuhshi/tokens';
 import { RemovedAvatar, ThemeProvider, ThreadItem, threadHue } from '../src';
 import * as motion from '../src/motion';
 
@@ -28,23 +29,27 @@ describe('threads, person to person', () => {
     vi.useFakeTimers();
     const { container } = reply({ spark: true, elbow: '#378ADD' });
     const spark = screen.getByTestId('thread-join-spark');
-    expect(spark.querySelector('path')?.getAttribute('fill')).toBe('#378ADD');
+    expect([...spark.querySelectorAll('path')].at(-1)?.getAttribute('fill')).toBe('#378ADD');
     expect(container.innerHTML).toContain('rgb(55, 138, 221)');
   });
 
-  it('has no spark for a reply that was already there', () => {
+  it('rests at the elbow of a reply that was already there', () => {
     reply({ spark: false });
-    expect(screen.queryByTestId('thread-join-spark')).toBeNull();
+    expect(screen.getByTestId('thread-join-spark').getAttribute('data-spark')).toBe('resting');
   });
 
-  it('flashes once and goes; with reduced motion it stays still for the prompt time', () => {
+  it('twinkles for about two seconds when a reply arrives, then stays; with reduced motion it simply rests', () => {
     vi.useFakeTimers();
+    reply({ spark: true });
+    expect(screen.getByTestId('thread-join-spark').getAttribute('data-spark')).toBe('twinkling');
+    act(() => void vi.advanceTimersByTime(parts.thread.sparkMs + 10));
+    expect(screen.getByTestId('thread-join-spark').getAttribute('data-spark')).toBe('resting');
+    expect(parts.thread.sparkMs).toBeGreaterThanOrEqual(1500);
+    expect(parts.thread.sparkMs).toBeLessThanOrEqual(2500);
+    cleanup();
     vi.spyOn(motion, 'useReducedMotion').mockReturnValue(true);
     reply({ spark: true });
-    expect(screen.getByTestId('thread-join-spark')).toBeTruthy();
-    act(() => void vi.advanceTimersByTime(promptMs + 10));
-    expect(screen.queryByTestId('thread-join-spark')).toBeNull();
-    expect(parts.thread.sparkMs).toBeLessThanOrEqual(promptMs);
+    expect(screen.getByTestId('thread-join-spark').getAttribute('data-spark')).toBe('resting');
   });
 
   it('gives each person one colour, and a removed comment a picture to hang its line from', () => {
