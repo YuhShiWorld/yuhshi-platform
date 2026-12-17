@@ -107,7 +107,10 @@ describe('holding the sides of a video', () => {
     const surface = discover.slice(discover.indexOf('const responder = useMemo('), discover.indexOf('// Keyboards (web)'));
     expect(surface).toMatch(/onPanResponderTerminationRequest: \(\) => false/);
     expect(surface).toMatch(/addEventListener\('contextmenu', off\)/);
-    expect(discover).toMatch(/<View ref=\{surfaceRef\} style=\{\[fill, Platform\.OS === 'web' \? \(holdSurface as object\) : null\]\} \{\.\.\.responder\.panHandlers\}/);
+    // The gesture layer holds the surface and everything on the video, so a swipe from the name or the rail counts too
+    // (owner, 2026-12-17); the surface itself keeps the browser's own long press and panning off.
+    expect(discover).toMatch(/<View pointerEvents="box-none" style=\{fill\} \{\.\.\.responder\.panHandlers\} testID="video-gestures">\s*<View ref=\{surfaceRef\} style=\{\[fill, Platform\.OS === 'web' \? \(holdSurface as object\) : null\]\}/);
+    expect(surface).toMatch(/onMoveShouldSetPanResponderCapture/);
     expect(discover).toMatch(/const holdSurface = \{ touchAction: 'none', userSelect: 'none'/);
     // Right fast-forwards at twice the speed, left rewinds, the middle opens the circle.
     expect(surface).toMatch(/share > 0\.7[\s\S]*playbackRate = 2[\s\S]*share < 0\.3[\s\S]*seekBy\(-0\.5\)/);

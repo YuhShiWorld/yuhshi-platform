@@ -701,7 +701,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   };
 
   // The gesture surface: one responder under the controls, which keep their own taps.
-  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null });
+  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null, viaMove: false, tapPaused: false, tapUnmuted: false });
   const endHold = () => {
     const s = g.current;
     if (s.timer) clearTimeout(s.timer);
@@ -713,11 +713,28 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     if (s.hold === 'rw' && s.wasPlaying) handle.player.play();
     if (s.hold === 'ff' || s.hold === 'rw') setPill(null);
   };
+  const sheetRef = useRef(sheet);
+  sheetRef.current = sheet;
+  const toolsRef = useRef(tools);
+  toolsRef.current = tools;
   const responder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
+        // A swipe that starts anywhere on the video moves the feed, as on YouTube (owner, 2026-12-17: "swipe to move to
+        // next YuhBit instead pausing"): on the name, the title, the rail or the line under it, a finger that moves takes
+        // the touch from the button it started on. Taps stay with the buttons; the progress line keeps its own drag, and
+        // words that really scroll keep their scroll.
+        onMoveShouldSetPanResponderCapture: (e, gs) => {
+          if (sheetRef.current || toolsRef.current) return false;
+          const vertical = Math.abs(gs.dy) > parts.gesture.start && Math.abs(gs.dy) >= Math.abs(gs.dx);
+          const sideways = Math.abs(gs.dx) > parts.gesture.start && Math.abs(gs.dx) > Math.abs(gs.dy);
+          if (!vertical && !sideways) return false;
+          if (keepsOwnDrag(e.target as unknown, vertical)) return false;
+          g.current.viaMove = true;
+          return true;
+        },
         // A hold keeps the surface (owner, 2026-12-11: "left and right press hold ... is not working"): a phone's own
         // long press (its menu, text selection) must not take the touch away halfway through fast-forward or rewind.
         onPanResponderTerminationRequest: () => false,
@@ -727,8 +744,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           s.y0 = e.nativeEvent.pageY;
           s.ly0 = e.nativeEvent.locationY;
           s.t0 = Date.now();
-          s.moved = false;
+          s.moved = s.viaMove;
           s.hold = null;
+          if (s.viaMove) {
+            // Taken over mid-swipe from a button: already moving, so no hold and no tap.
+            s.viaMove = false;
+            s.timer = null;
+            return;
+          }
           s.timer = setTimeout(() => {
             if (!handle || s.moved) return;
             // A hold answers at once: the Data Saver tip makes way for the symbol it shows.
@@ -789,19 +812,27 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
             } else if (gestureEnd({ delta: Math.abs(gs.dx), velocity: Math.sign(gs.dx) * gs.vx, size: size.width }) === 'complete') moveBit(rtl ? gs.dx > 0 : gs.dx < 0);
             return;
           }
-          // A tap: once pauses or plays, twice hides or shows everything.
+          // A tap: once pauses or plays at once, as on YouTube (owner, 2026-12-17: "slow"; it used to wait 260 ms to see
+          // whether a second tap came); twice puts playback back as it was and hides or shows everything.
           const now = Date.now();
           if (s.tapTimer && now - s.lastTap < DOUBLE_MS) {
             clearTimeout(s.tapTimer);
             s.tapTimer = null;
+            if (!s.tapUnmuted && handle) {
+              if (s.tapPaused) handle.player.play();
+              else handle.player.pause();
+              setCue(null);
+            }
             setChrome((c) => !c);
             return;
           }
           s.lastTap = now;
+          s.tapUnmuted = blocked;
+          s.tapPaused = !blocked && playing.playing;
+          if (blocked) unmute();
+          else togglePlay();
           s.tapTimer = setTimeout(() => {
             s.tapTimer = null;
-            if (blocked) unmute();
-            else togglePlay();
           }, DOUBLE_MS);
         },
         onPanResponderTerminate: () => {
@@ -997,7 +1028,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       )}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} /> : null}
-      <View ref={surfaceRef} style={[fill, Platform.OS === 'web' ? (holdSurface as object) : null]} {...responder.panHandlers} accessible={false} testID="video-surface" />
+      <View pointerEvents="box-none" style={fill} {...responder.panHandlers} testID="video-gestures">
+      <View ref={surfaceRef} style={[fill, Platform.OS === 'web' ? (holdSurface as object) : null]} accessible={false} testID="video-surface" />
       {item.card ? (
         // The words, clear of the top bar and of the name, rail and line at the foot. They only take touches when they
         // must scroll (the longest text at 200% text on a small phone); swipes and taps around them still work.
@@ -1041,7 +1073,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
               <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0 }}>
               <ReactionSeal cue={seal} above compact={cramped} shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
               <PlayPrompt cue={prompt} above shift={railOnRight ? (railWidth + (cramped ? space.xs : space.md)) / 2 : -(railWidth + (cramped ? space.xs : space.md)) / 2} />
-              <KeyboardScroll style={[{ minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm, flexGrow: 1, justifyContent: 'flex-end' }} testID="video-info">
+              {/* Only as tall as its words (owner, 2026-12-17: "swipe ... instead pausing"): a scroll area grows to fill its
+                  room on the web, and an empty one over the lower half of the video took the swipe from the surface. It
+                  scrolls only when the words don't fit (200% text on a small phone). */}
+              <KeyboardScroll style={[{ flexGrow: 0, minHeight: 0, maxHeight: size.height * (cramped ? 0.3 : 0.45) }]} contentContainerStyle={{ gap: space.sm }} testID="video-info">
               {prefs.captions ? <CaptionLines captions={item.captions} time={playing.time} /> : null}
               <View style={{ gap: space.xs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -1132,6 +1167,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       {/* With the details hidden or covered, a notice sits low on the video on its own, never over faces in the middle. */}
       {chrome && !covered ? null : <PlayPrompt cue={prompt} />}
       </OnVideo>
+      </View>
 
       {/* Playback feedback, symbols only (owner, 2026-12-10): never words over the video. */}
       <PlayWaiting on={active && playing.waiting && !tools && !blocked} />
@@ -1437,6 +1473,21 @@ function GestureGuide({ onDone }: { onDone: () => void }) {
 /** The side panel's width on wide screens. */
 const SIDE_PANEL = 420;
 const fill = { position: 'absolute' as const, top: 0, bottom: 0, start: 0, end: 0 };
+
+/** Whether a drag that starts on this element belongs to it, not to the feed: the progress line (it seeks), and on the
+ *  web words that really scroll in the direction of the drag. Elsewhere (phones) only the progress line, by its id. */
+function keepsOwnDrag(target: unknown, vertical: boolean): boolean {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
+  let el = target as HTMLElement | null;
+  while (el && el instanceof HTMLElement) {
+    const id = el.dataset?.testid;
+    if (id === 'video-progress' || id === 'video-gestures') return id === 'video-progress';
+    const cs = getComputedStyle(el);
+    if (vertical ? /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1 : /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
 /** Scrims keep words and controls readable over any picture (contrast guard). */
 function scrim(cinema: CinemaColors, where: 'top' | 'bottom'): object {
   if (Platform.OS === 'web') return { backgroundImage: where === 'top' ? cinema.scrimTopImage : cinema.scrimBottomImage };
