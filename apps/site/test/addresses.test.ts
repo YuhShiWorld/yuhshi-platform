@@ -19,6 +19,10 @@ describe('addresses on yuhshi.com', () => {
     expect(stepFor('/en/@ama.mensah/lists/k7m2p9qa', '')).toEqual({ list: { username: 'ama.mensah', code: 'k7m2p9qa', lang: 'en' } });
     expect(stepFor('/@ama.mensah/lists/k7m2p9qa', '', 'fr')).toEqual({ redirect: '/fr/@ama.mensah/lists/k7m2p9qa', status: 302 });
     expect(stepFor('/en/@ama.mensah/lists/not-a-code!', '')).toBeNull();
+    // YuhBlog (B25): its own pages in every language; without one, the reader's.
+    expect(stepFor('/en/blog', '')).toBeNull();
+    expect(stepFor('/en/blog/videos-now-fill-the-whole-screen', '')).toBeNull();
+    expect(stepFor('/blog/topics/safety', '', 'fr')).toEqual({ redirect: '/fr/blog/topics/safety', status: 302 });
     expect(stepFor('/en/facts', '')).toBeNull();
     expect(stepFor('/_next/static/x.js', '')).toBeNull();
   });

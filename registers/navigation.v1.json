@@ -767,6 +767,22 @@
    "status": "live"
   },
   {
+   "id": "blog",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "YuhBlog"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
    "id": "contact",
    "kind": "public-page",
    "tab": null,
