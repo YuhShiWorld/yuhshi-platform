@@ -341,6 +341,25 @@ export const parts = {
    */
   commentsStage: { share: 0.3, typing: 0.22, panel: 0.14, sideWidth: 420, wideFrom: 900 },
   /**
+   * How a video fills the screen (owner, 2026-12-17: "video ... should fill screen like this"): an upright video covers
+   * the whole stage edge to edge when that crops at most `coverLoss` of it (a 9:16 video on almost every phone, like
+   * Shorts and Reels); otherwise it shows whole, on a soft glow of its own picture (`glowBlur`, `glowOpacity`).
+   */
+  videoFill: { coverLoss: 0.22, glowBlur: 40, glowOpacity: 0.6 },
+  /**
+   * Scrubbing the progress line (owner, 2026-12-17: "Scrub preview"): the line grows from `line` to `lineDragging` under
+   * the finger and a small picture of that moment, `preview` wide, rides above it with the time; the video moves there
+   * when the finger lets go.
+   */
+  scrub: { line: 3, lineDragging: 6, preview: 104, previewEveryMs: 120 },
+  /**
+   * A wide video on an upright screen opens as a page (owner, 2026-12-17: "Vertical videos show up just like in YouTube
+   * with all the rest details and other videos ... with option for full screen that automatically turns around"): from
+   * `wideFrom` (width over height) the video sits across the top, at most `maxAspect` wide for its height, with the
+   * details and `listSize` more videos under it; cards' pictures are `thumbWidth` beside their words on phones.
+   */
+  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150 },
+  /**
    * The emoji and sticker picker (owner, 2026-12-17, Facebook's): tabs across the top (Search, Recent, Emoji, a tab per
    * sticker group), mood chips that scroll sideways, a grid of `columns` rounded tiles on soft tints with the name
    * under the art, and a pop-up `deskWidth` × `deskHeight` above the bar on computers. Holding a sticker shows it

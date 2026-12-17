@@ -241,6 +241,13 @@ class FakeApi:
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
                     y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
                 ]}})
+            if self.setup == 'video-wide':
+                # A wide video on an upright screen opens as a page (owner, 2026-12-17): video across the top, details and
+                # more videos under it. The set and the similar list answer with the same three videos.
+                wide = [{**item('V1', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754},
+                        {**item('V2', 'Day of the Dead, explained to Wanjiru in Nairobi', ('Sofía Ramírez', 'sofia.r'), 'MX'), 'aspect': 1.778, 'seconds': 312},
+                        item('V3', None, ('Priya', 'priya.k'), 'IN')]
+                return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'items': wide}})
             return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': False, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 # A longer glint in 2 YuhBits, cut from a YuhGo (approved YuhGlint layout).
@@ -249,6 +256,8 @@ class FakeApi:
             ]}})
         if path.startswith('/v1/videos/') and path.endswith('/still'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
+        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup == 'video-wide':
+            return route.fulfill(status=200, content_type='video/webm', body=open(os.path.join(HERE, 'fixtures', 'wide.webm'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
         if path.startswith('/v1/videos/') and path.endswith('/mentions'):
@@ -704,6 +713,7 @@ STATES = [
     ('discover-guide', '/discover', True, 'video-guide'),
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
+    ('discover-wide-page', '/discover', True, 'video-wide'),
     ('yarn-archive', '/profile/yarns', True, None),
     ('yarn-archive-empty', '/profile/yarns', True, 'yarn-archive-empty'),
     ('discover-hidden', '/discover', True, 'video-hidden'),
