@@ -260,6 +260,17 @@ Rule "search" (CLAUDE.md rule 27): every search field (drop-down searches of lan
 | Exposing what someone earns | Receivers | The giver never sees the receiver's share; staff see held gifts only with the safety role, and never decide on a gift they are part of. |
 | Small screens and large text | Members using 200% text, small phones, Arabic | Shared sheet, Choice and Button (`checks/l20.py`: four gift states on a video, three in G-YuhGo, three wallet states; the console's held gifts). |
 
+## Safety risk assessment (S1): Save to lists (2026-12-17, PR #223)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| A public list used to target someone | People whose videos are collected | It only shows what each viewer may already see; the public page shows only videos posted to Everyone; never across a block; it can be reported from the person card, and staff can make it private. |
+| A list name used for contact details | Everyone | The same off-platform check as titles (no phone numbers, addresses, other apps or payment details). |
+| Private viewing exposed | People who save videos | Watch later can never be public; lists are private by default; nothing reaches the creator and no public number grows; a list made private again stops answering at once. |
+| Minors | Young people | A public list needs the age check. |
+| Offline copies leaving the app | Creators | Watch later's offline copies are sealed with the account's key like every download, never a file on the phone, and removed at sign-out. |
+| Small screens and large text | Members using 200% text, small phones, Arabic | `checks/l20.py`: discover-saved-later, settings-video-keep-undo and profile-list-settings; the list's address breaks only after a slash. |
+
 ## Safety risk assessment (S1): @mentions in a video's own words (2026-12-17)
 
 | Risk | Who could be hurt | What stops it |
