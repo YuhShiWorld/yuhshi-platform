@@ -113,3 +113,16 @@ describe('the YuhShi Orbit save ring (owner, 2026-12-10, LOCKED)', () => {
   });
 });
 
+
+describe('video rail order (owner, 2026-12-17)', () => {
+  it('reads YuhLike, YuhComments, YuhShare, YuhSave, Gift, More on every player', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const reg = JSON.parse(readFileSync(resolve(__dirname, '../../../registers/video.v1.json'), 'utf8'));
+    expect(reg.playback.rail.order).toEqual(['react', 'comments', 'share', 'save', 'gift', 'more']);
+    const src = readFileSync(resolve(__dirname, '../src/screens/Discover.tsx'), 'utf8');
+    const rail = src.slice(src.indexOf('testID="video-rail"'), src.indexOf('testID="video-more"'));
+    const seen = [...rail.matchAll(/testID="video-(react|comments|share|save|gift)"/g)].map((m) => m[1]);
+    expect([...seen, 'more']).toEqual(reg.playback.rail.order);
+  });
+});
