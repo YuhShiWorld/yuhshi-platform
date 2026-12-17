@@ -1624,6 +1624,9 @@ export const migrations: Array<{ id: string; sql: string }> = [
         at timestamptz NOT NULL,
         PRIMARY KEY (user_id, topic_id)
       );
+    `,
+  },
+  {
     id: '058_yuhfeedback',
     sql: `
       -- YuhFeedback (B26, LOCKED 2026-12-17): feedback for every part of YuhShi, seen only by YuhShi staff. Ratings are
