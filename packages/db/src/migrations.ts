@@ -1440,6 +1440,14 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '052_text_yarns',
+    sql: `
+      -- Text YuhYarns (MVP2 decision 5, owner 2026-12-16): words on a colour card, posted like a video YuhYarn with no
+      -- file. { words, card } for a text YuhYarn; null for every video.
+      ALTER TABLE video_posts ADD COLUMN card jsonb;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

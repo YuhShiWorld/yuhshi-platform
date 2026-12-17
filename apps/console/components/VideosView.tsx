@@ -16,7 +16,11 @@ export interface VideoItem {
   why: 'first-public' | 'held' | 'look-again';
   rule: string | null;
   submittedAt: string;
+  /** A text YuhYarn: its words on a colour card, no video. */
+  card?: { words: string; card: string } | null;
 }
+
+const CARD = { spirit: 'Indigo', fusion: 'Indigo to violet', universe: 'Night', human: 'Teal', pulse: 'Coral', horizon: 'Amber', orbit: 'Blue' } as Record<string, string>;
 
 const FORMAT = { glints: 'YuhGlints', yarns: 'YuhYarns' } as const;
 const WHY = {
@@ -98,7 +102,9 @@ function VideoCard({ item, onDone }: { item: VideoItem; onDone: (words: string) 
   const [rule, setRule] = useState(item.why === 'held' && item.rule ? item.rule : '');
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
-  const [watching, setWatching] = useState(false);
+  const [watched, setWatching] = useState(false);
+  // A text YuhYarn is read right here, so it can be decided at once.
+  const watching = watched || Boolean(item.card);
   const why = WHY[item.why];
 
   const decide = async (outcome: 'post' | 'remove') => {
@@ -116,10 +122,10 @@ function VideoCard({ item, onDone }: { item: VideoItem; onDone: (words: string) 
       <div className="stack-sm">
         <div className="title">
           <span className={`state ${item.why === 'held' ? 'attention' : ''}`}>{why.label}</span>
-          <span className="name">{item.title ?? `Untitled ${FORMAT[item.format]}`}</span>
+          <span className="name">{item.title ?? (item.card ? 'Text YuhYarn' : `Untitled ${FORMAT[item.format]}`)}</span>
         </div>
         <p className="muted small">
-          {FORMAT[item.format]} · {item.seconds} s · for {VISIBILITY[item.visibility]} · sent {when(item.submittedAt)}
+          {item.card ? 'Text YuhYarn' : FORMAT[item.format]} · {item.seconds} s · for {VISIBILITY[item.visibility]} · sent {when(item.submittedAt)}
           {item.country ? ` · ${item.country}` : ''}
         </p>
         <p className="small">{why.words}</p>
@@ -130,7 +136,13 @@ function VideoCard({ item, onDone }: { item: VideoItem; onDone: (words: string) 
             <p>{item.description}</p>
           </blockquote>
         ) : null}
-        {watching ? (
+        {item.card ? (
+          // A text YuhYarn has no video: the reviewer reads its words, exactly as they show on the card.
+          <blockquote className="quote" data-testid="review-card">
+            <p className="muted small">Words on the card · {CARD[item.card.card] ?? item.card.card}</p>
+            <p className="card-words">{item.card.words.replace(/([._])(?=[^\s._])/gu, '$1\u200B')}</p>
+          </blockquote>
+        ) : watching ? (
           // Muted until the reviewer turns the sound on; never downloaded or kept on this device.
           <video className="review-video" src={`/internal/v1/videos/${item.id}/file`} controls muted preload="metadata" style={{ aspectRatio: String(item.aspect) }} aria-label={`Video: ${item.title ?? 'untitled'}`} />
         ) : (

@@ -44,6 +44,8 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
         ref={box}
         onFocus={(e) => { setFocused(true); reveal.focus(box, group); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); reveal.blur(box); onBlur?.(e); }}
+        // A box for longer words shows a few lines at once, starting at the top, so what is typed is never a sliver.
+        {...(rest.multiline ? { numberOfLines: rest.numberOfLines ?? control.multilineLines, textAlignVertical: 'top' as const } : null)}
         style={{
           minHeight: control.height,
           paddingHorizontal: control.paddingInline,
@@ -56,6 +58,7 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
           fontFamily: fontFamilyFor(t.fontWeight),
           fontSize: t.fontSize,
           writingDirection: 'auto',
+          ...(rest.multiline ? { minHeight: Math.max(control.height, Math.ceil(t.fontSize * t.lineHeight * (rest.numberOfLines ?? control.multilineLines) + 2 * space.sm)) } : null),
         }}
         {...rest}
       />

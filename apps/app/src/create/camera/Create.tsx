@@ -33,6 +33,7 @@ import { findCountries } from '../../screens/Countries';
 import type { KeptPerson } from '../../screens/KeepUps';
 import { canMeet } from '../../screens/Yuhshi';
 import { preparePost, takeCreateTopic } from '../../viewer-bus';
+import { TextYarnFields, TEXT_YARN } from './TextYarn';
 import { secondsOf } from '../../video-length';
 import { buzz } from '../../haptics';
 import { useReducedMotion } from '../../reduced-motion';
@@ -44,7 +45,7 @@ import { clipFile, forgetClips, keepClip, type Clip } from './clips';
 import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode as modeOf, MODES, postsNow, promptAt, records, ringFraction, secondsOfSpace, SPEEDS, startMode, stepMode, TIMERS, type Makes, type ModeId, type RecordMode } from './logic';
 
 const C = create.camera;
-type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'people' | 'drafts' | null;
+type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'people' | 'drafts' | 'text' | null;
 type Picked = { blob: Blob; type: string; seconds: number; uri: string | null };
 type Way = 'live' | 'go' | 'group' | 'now';
 type Audience = 'public' | 'keepups' | 'private';
@@ -55,7 +56,7 @@ type CameraDraft = { mode: RecordMode; clips: Clip[]; caption: string; topic: st
 const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 const MODE_COLOUR: Record<ModeId, 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'> = { glints: 'horizon', yarns: 'connection', yuhshi: 'brand', live: 'pulse', lessons: 'orbit' };
-const RAIL_ICON: Record<string, IconName> = { flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
+const RAIL_ICON: Record<string, IconName> = { text: 'text-card', flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
 
 export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'settings.age-check' | 'settings.storage') => void }) {
   if (!open) return null;
@@ -95,6 +96,9 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const editFor = useRef('');
   const clipsKey = (list: Clip[]) => list.map((c) => c.id).join(',');
   const [drafts, setDrafts] = useState<Array<{ id: string; body: CameraDraft; updatedAt: string }>>([]);
+  // Text YuhYarn (MVP2 decision 5): words on a colour card, written here and posted from the post screen.
+  const [textWords, setTextWords] = useState('');
+  const [textCard, setTextCard] = useState<string>(TEXT_YARN.defaultCard);
   // The ready sheet: caption, YuhTopic and hashtags.
   const [caption, setCaption] = useState('');
   // A mission's Take Part opens the camera on its YuhTopic (MVP2); otherwise none until chosen.
@@ -478,6 +482,12 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }} onLayout={(e) => setMiddle(e.nativeEvent.layout.height)}>
               <View style={{ flex: 1, minHeight: 0, justifyContent: 'flex-end', overflow: 'hidden' }}>
                 {record && !locked && (camera.state === 'off' || camera.state === 'none') ? <CameraOff state={camera.state} onRetry={camera.retry} /> : null}
+                {/* A text YuhYarn needs no camera: without one, Text stays one tap away in Yarn mode. */}
+                {record === 'yarns' && (camera.state === 'off' || camera.state === 'none') ? (
+                  <View style={{ alignItems: 'center', paddingBottom: space.sm }}>
+                    <PassThroughPill icon="text-card" label={w.t('textYarn.title')} onPress={() => setSheet('text')} testID="create-text-nocamera" />
+                  </View>
+                ) : null}
                 {mode === 'yuhshi' ? <YuhShiPanel onCountry={() => setSheet('country')} onOpenScreen={(id) => { onClose(); onOpenScreen(id); }} country={country} /> : null}
                 {mode === 'live' ? <LivePanel
                     onPeople={(way) => {
@@ -519,6 +529,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                   onEnhance={() => setEnhance((e) => !e)}
                   onMore={() => setSheet('more')}
                   onLongPress={() => setLabels(true)}
+                  onText={() => setSheet('text')}
                 />
               ) : null}
             </View>
@@ -571,6 +582,28 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           </View>
         </CameraFrame>
       </OnVideo>
+
+      <AppSheet
+        open={sheet === 'text'}
+        title={w.t('textYarn.title')}
+        onClose={() => setSheet(null)}
+        testID="create-text"
+        footer={
+          <Button
+            fullWidth
+            label={w.t('create.next')}
+            disabled={!textWords.trim()}
+            onPress={() => {
+              preparePost({ format: 'yarns', parts: [], type: '', seconds: 0, caption: '', topic, hashtags: tags, clipIds: [], draftId: null, card: { words: textWords.trim(), card: textCard } });
+              onClose();
+              onOpenScreen('discover.post');
+            }}
+            testID="create-text-next"
+          />
+        }
+      >
+        <TextYarnFields words={textWords} onWords={setTextWords} card={textCard} onCard={setTextCard} />
+      </AppSheet>
 
       <AppSheet open={sheet === 'close'} title={w.t('create.keepDraft')} onClose={() => setSheet(null)} testID="create-close-sheet">
         <View style={{ gap: space.md }}>
@@ -642,6 +675,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
 
       <AppSheet open={sheet === 'more'} title={w.t('create.more')} onClose={() => setSheet(null)} testID="create-more">
         <View style={{ gap: space.md }}>
+          {record === 'yarns' ? <Row icon="text-card" title={w.t('textYarn.title')} detail={w.t('textYarn.hint')} onPress={() => { setSheet(null); setTimeout(() => setSheet('text'), 0); }} testID="create-more-text" /> : null}
           {record ? (
             <>
               <Text variant="label.control" tone="primary">{w.t('create.timer')}</Text>
@@ -853,10 +887,13 @@ function Rail(props: {
   onEnhance: () => void;
   onMore: () => void;
   onLongPress: () => void;
+  /** Yarn mode: words on a colour card instead of a video (text YuhYarns, MVP2 decision 5). */
+  onText?: () => void;
 }) {
   const { w } = useApp();
   const cinema = useCinema();
   const items: Array<{ id: string; label: string; value?: string; selected?: boolean; onPress: () => void }> = [
+    ...(props.mode === 'yarns' && props.onText ? [{ id: 'text', label: w.t('textYarn.tool'), onPress: props.onText }] : []),
     { id: 'flip', label: w.t('create.flip'), onPress: props.onFlip },
     { id: 'timer', label: w.t('create.timer'), value: props.timer ? w.t('create.seconds', { n: props.timer }) : w.t('create.off'), selected: props.timer > 0, onPress: props.onTimer },
     { id: 'length', label: w.t('create.length'), value: props.lengthWords(props.length), onPress: props.onLength },
@@ -866,7 +903,7 @@ function Rail(props: {
   ];
   return (
     <KeyboardScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.xs, paddingVertical: space.sm, gap: space.xxs, alignItems: 'flex-end' }} testID="create-rail">
-      {items.filter((it) => !props.collapsed || it.id === 'flip' || it.id === 'more').map((it) => (
+      {items.filter((it) => !props.collapsed || it.id === 'flip' || it.id === 'text' || it.id === 'more').map((it) => (
         <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           {/* Words beside the icons for 2.5 s (and on a long press); afterwards only a choice that is on stays shown. */}
           {props.labels || it.selected ? (

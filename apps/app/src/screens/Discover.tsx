@@ -21,6 +21,8 @@ import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import type { Gift } from '@yuhshi/registers/gifts';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import { useSaveRing } from '../save/use-save-ring';
+import { savePhoto } from '../save/save';
+import { CardFill, TextCard, TextCardWords, type TextCardValue } from '../components/TextCard';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
@@ -37,7 +39,7 @@ import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload
 import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
-import { requestCreate, requestWatch, setViewer, takePreparedPost, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
+import { requestCreate, requestWatch, peekPreparedPost, releasePreparedPost, setViewer, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
 import { addTags, HashtagNotice, HashtagsField, withTopic, type Tag } from '../components/Hashtags';
 import { TopicPicker } from '../components/Topics';
 import { UndoBar, useUndo } from '../components/Undo';
@@ -76,6 +78,8 @@ export type Item = {
   country: string | null;
   creator: Creator | null;
   copies: Copies;
+  /** A text YuhYarn (MVP2 decision 5): its words and colour card, drawn here; there is no file to play. */
+  card?: TextCardValue | null;
   comments: 'everyone' | 'connected' | 'off';
   /** What everyone sees in place of numbers: the YuhLike, YuhComment and YuhDate words and the YuhViews mineral (owner, 2026-12-11). */
   engagement?: Levels | null;
@@ -847,12 +851,38 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const save = async () => {
     if (saver.saving) return saver.stop();
     if (!item.saveable && !mineVideo) return say(w.t('video.saveOffShort'), { said: w.t('video.saveOff', { name: who }), icon: 'rail-save' });
+    if (item.card) {
+      // A text YuhYarn is saved as a picture of its card with the still YuhShi mark (registers/video.v1.json yarns.text).
+      const card = item.card;
+      const r = await saver.run(async (_signal, onProgress) => {
+        const ok = await session.api.get(`/v1/videos/${item.id}/save`);
+        if (!ok.ok) return 'failed';
+        onProgress(0.5);
+        const done = await savePhoto({ uri: '', card, username: item.creator?.username ?? null, mark: true, rtl: w.dir === 'rtl' });
+        return done === 'saved' ? 'saved' : 'failed';
+      });
+      if (r === null || r === 'saved') return;
+      return say(w.t('save.cardFailedShort'), { said: w.t('save.cardFailed'), icon: 'rail-save' });
+    }
     if (!canSaveVideo()) return say(w.t('save.videoCantShort'), { said: w.t('save.videoCant'), icon: 'rail-save' });
     const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], rtl: w.dir === 'rtl', lite, onProgress, signal }));
     if (r === null || r === 'saved') return;
     say(w.t(r === 'unsupported' ? 'save.videoCantShort' : 'save.videoFailedShort'), { said: w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), icon: 'rail-save' });
   };
-  const ringWords = useMemo(() => ({ progress: (percent: number) => w.t('save.making', { percent }), saved: w.t('save.videoSaved') }), [w]);
+  // YuhShare on a text YuhYarn shares its yuhshi.com address (there is no video to make): copied on the web, the
+  // phone's share sheet on phones.
+  const shareTextLink = async () => {
+    if (!item.link) return say(w.t('links.cantCopy'));
+    try {
+      if (Platform.OS === 'web') {
+        await navigator.clipboard.writeText(item.link);
+        say(w.t('video.more.copied'), { icon: 'rail-share' });
+      } else await Share.share({ message: item.link });
+    } catch {
+      say(w.t('links.cantCopy'));
+    }
+  };
+  const ringWords = useMemo(() => ({ progress: (percent: number) => w.t(item.card ? 'save.cardMaking' : 'save.making', { percent }), saved: w.t(item.card ? 'save.cardSaved' : 'save.videoSaved') }), [w, item.card]);
   // Your own video: your private totals under the icons, each from 5 (owner, 2026-12-08); nobody else gets them.
   const totals = mineVideo ? item.totals : undefined;
   const count = (n: number | null | undefined) => (n ? w.number(n, { notation: 'compact', maximumFractionDigits: 1 }) : null);
@@ -865,7 +895,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
     <View style={{ alignItems: 'center', gap: cramped ? 0 : space.xs }} testID="video-rail">
       <RailButton size={railIcon} icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
       {item.comments === 'off' ? null : <RailButton size={railIcon} icon="rail-comments" count={count(totals?.comments)} accessibilityLabel={w.t('video.comments')} onPress={() => setSheet('talk')} testID="video-comments" />}
-      <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))} testID="video-share" />
+      <RailButton size={railIcon} icon="rail-share" count={count(totals?.shares)} accessibilityLabel={w.t('video.rail.share')} onPress={() => (item.card ? void shareTextLink() : item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))} testID="video-share" />
       <RailButton size={railIcon} icon="rail-save" count={count(totals?.saves)} accessibilityLabel={saver.saving ? w.t('save.stop') : w.t('video.rail.save')} disabled={saveRing.phase === 'saved' || saveRing.phase === 'failed'} onPress={() => void save()} ring={{ phase: saveRing.phase, progress: saveRing.progress, rtl: w.dir === 'rtl', lite, words: ringWords, onSettled: saver.settle, testID: 'video-save-ring' }} testID="video-save" />
       {/* YuhGifts (L25): only on other people's videos; never in exchanges, chats, messages or games. Last before More
           (owner, 2026-12-17): YuhLike, YuhComments, YuhShare, YuhSave, YuhGifts, More (registers/video.v1.json playback.rail). */}
@@ -883,10 +913,29 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   return (
     <Animated.View style={{ flex: 1, backgroundColor: themed.background, overflow: 'hidden', transform: [{ translateX: shift }] }} testID={`watch-${item.id}`} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       <AmbientGlow id={item.id} on={!lite} />
-      <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} onBlocked={() => setBlocked(true)} onSound={() => setBlocked(false)} onHandle={setHandle} />
+      {item.card ? (
+        // A text YuhYarn: its colour card here, under the scrims; its words go above them (after the surface).
+        <View pointerEvents="none" style={fill}>
+          <CardFill card={item.card.card} />
+        </View>
+      ) : (
+        <StagePlayer item={item} plan={plan} label={item.title ?? w.t('video.untitled', { name: who })} onBlocked={() => setBlocked(true)} onSound={() => setBlocked(false)} onHandle={setHandle} />
+      )}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'bottom')]} /> : null}
       <View ref={surfaceRef} style={[fill, Platform.OS === 'web' ? (holdSurface as object) : null]} {...responder.panHandlers} accessible={false} testID="video-surface" />
+      {item.card ? (
+        // The words, clear of the top bar and of the name, rail and line at the foot. They only take touches when they
+        // must scroll (the longest text at 200% text on a small phone); swipes and taps around them still work.
+        <TextCardWords
+          value={item.card}
+          room={{ top: cramped ? 0.22 : 0.16, bottom: cramped ? 0.45 : 0.34 }}
+          // Without touch, Previous and Next sit at the start edge: the words keep clear of them on both sides.
+          side={input.buttons && chrome && !covered ? 0.2 : 0.08}
+          scroll
+          testID="text-yarn-card"
+        />
+      ) : null}
 
       <OnVideo>
       {covered ? null : chrome ? (
@@ -1107,13 +1156,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: parts.group.gap, columnGap: parts.group.shortcutGap }} testID="video-more-shortcuts">
             <Shortcut icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); onPrevious(); }} testID="video-previous" />
             <Shortcut icon="forward" label={w.t('video.next')} disabled={at >= total - 1} onPress={() => { setSheet(null); onNext(); }} testID="video-next" />
-            <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
+            <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} disabled={Boolean(item.card)} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
             <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
           </View>
           {/* Caption language while watching (owner, 2026-12-11): any of the 122, the ones this video has first. */}
           {captionMode !== 'none' && prefs.captions ? <CaptionLanguageChoice captions={item.captions} testID="video-caption-language" /> : null}
           <RowGroup testID="video-more-keep">
-            <DownloadButton item={item} who={who} />
+            {item.card ? null : <DownloadButton item={item} who={who} />}
             {item.link ? (
               // Its yuhshi.com address (never app.yuhshi.com): copied on the web, the phone's share sheet on phones.
               <Row
@@ -1615,7 +1664,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [format, setFormat] = useState<Format | null>(null);
   // From ＋ Create: the recorded clips or chosen videos, with the caption, YuhTopic and hashtags already written.
-  const [prepared] = useState(() => takePreparedPost());
+  const [prepared] = useState(() => peekPreparedPost());
+  // Let go of the handed-over post only once this screen is really on screen (never in a render that was thrown away).
+  useEffect(() => releasePreparedPost(prepared), [prepared]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState(prepared?.caption ?? '');
   const [topic, setTopic] = useState<string | null>(prepared?.topic ?? null);
@@ -1637,8 +1688,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [makingLight, setMakingLight] = useState(false);
   const [posted, setPosted] = useState(false);
   const offline = snap.connection === 'offline';
+  // A text YuhYarn from ＋'s Text tool: words on a colour card, always a YuhYarn, with no file, captions or music.
+  const card = prepared?.card ?? null;
   useEffect(() => {
-    if (!prepared) return;
+    if (!prepared || card) return;
     const one = prepared.parts.length === 1 ? prepared.parts[0]! : null;
     setChosen({ blob: one ?? prepared.parts[0]!, type: prepared.type, seconds: prepared.seconds, uri: null, ...(one ? {} : { parts: prepared.parts }) });
     const can = formatsFor(prepared.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
@@ -1672,7 +1725,26 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('glints').maxSeconds }));
   }
 
+  async function postText() {
+    if (!card) return;
+    if (!visibility) return setMissing(true);
+    if (hashtagsIn(description).tags.length) return setProblem(w.t('hashtags.moveNotice'));
+    setBusy(true);
+    setProblem(null);
+    // Nothing to send first: it goes out with the next sync, or as soon as the phone is back online.
+    const ok = await session.queue(
+      'video.submitted',
+      newId('video'),
+      { format: 'yarns', card, visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(saveable ? { saveable: true } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
+      'essential',
+    );
+    setBusy(false);
+    if (!ok) return setProblem(w.t('yuhshi.full'));
+    setPosted(true);
+  }
+
   async function post() {
+    if (card) return postText();
     if (!chosen || !format) return setProblem(w.t('video.chooseFirst'));
     if (!visibility) return setMissing(true);
     const f = videoFormat(format as VideoFormatId);
@@ -1749,7 +1821,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="post-problem" /> : null}
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
           {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
-          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={offline || !chosen || !fits.length} onPress={() => void post()} testID="post-send" />
+          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={card ? false : offline || !chosen || !fits.length} onPress={() => void post()} testID="post-send" />
         </>
       }
     >
@@ -1758,6 +1830,19 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           <Banner tone="info" icon="safety" message={w.t('video.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="post-age" />
         </Padded>
       ) : null}
+      {card ? (
+        <Section title={w.t('textYarn.yours')}>
+          <Padded>
+            <View style={{ paddingVertical: space.md, alignItems: 'center' }}>
+              {/* The card as people will see it, at a third of a phone's height. */}
+              <View style={{ width: '50%', maxWidth: 220, aspectRatio: 9 / 16 }}>
+                <TextCard value={card} radius={parts.card.radius} preview testID="post-text-card" />
+              </View>
+            </View>
+          </Padded>
+        </Section>
+      ) : null}
+      {card ? null : (
       <Section title={w.t('video.chooseTitle')} hint={w.t('video.chooseHint')}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
@@ -1766,8 +1851,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           </View>
         </Padded>
       </Section>
-      {chosen && fits.length ? (
+      )}
+      {card || (chosen && fits.length) ? (
         <>
+          {card ? null : (
           <Section title={w.t('video.format')}>
             <Padded>
               <View style={{ gap: space.xs, paddingVertical: space.md }}>
@@ -1786,10 +1873,12 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
-          <Section title={w.t('video.words')}>
+          )}
+          <Section title={card ? w.t('textYarn.topicTitle') : w.t('video.words')}>
             <Padded>
               <View style={{ gap: space.lg, paddingVertical: space.md }}>
-                <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID="post-title" />
+                {card ? null : <TextField label={w.t('video.titleField')} hint={w.t('video.titleHint')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID="post-title" />}
+                {card ? null : (
                 <View style={{ gap: space.sm }}>
                   <TextField label={w.t('video.description')} hint={w.t('video.descriptionHint')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID="post-description" />
                   <HashtagNotice
@@ -1802,6 +1891,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                     testID="post-hashtag-notice"
                   />
                 </View>
+                )}
                 <TopicPicker
                   value={topic}
                   onChange={(t) => {
@@ -1857,13 +1947,14 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          {card ? null : (
           <Section title={w.t('captions.title')} hint={w.t('captions.hint')}>
             <Padded>
               <View style={{ gap: space.md, paddingVertical: space.md }}>
                 {writing && fileSource ? (
                   <CaptionEditor
                     source={fileSource}
-                    seconds={chosen.seconds}
+                    seconds={chosen?.seconds ?? 0}
                     lang={w.lang}
                     value={captions}
                     onSave={(c) => {
@@ -1881,6 +1972,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          )}
           <Section title={w.t('video.saveTitle')}>
             <Padded>
               <View style={{ paddingVertical: space.md }}>
@@ -1888,6 +1980,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          {card ? null : (
           <Section title={w.t('video.soundTitle')}>
             <Padded>
               <View style={{ paddingVertical: space.md }}>
@@ -1895,6 +1988,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          )}
         </>
       ) : null}
       <Padded>
@@ -2054,11 +2148,18 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
   return (
     <Card testID={`mine-${v.id}`}>
       <View style={{ gap: parts.card.gap }}>
-        <Text variant="heading.card">{v.title ?? w.t('video.untitledMine', { format: formatName(w, v.format, false) })}</Text>
+        <Text variant="heading.card">{v.card ? w.t('textYarn.title') : (v.title ?? w.t('video.untitledMine', { format: formatName(w, v.format, false) }))}</Text>
         <Text variant="body.secondary" tone="secondary">{[formatName(w, v.format, false), w.t('video.length', { seconds: v.seconds }), statusWord, w.t(`video.visibility.${visibility}` as WordKey)].join(' · ')}</Text>
         {v.stage ? <Text variant="body.secondary" tone="secondary" testID={`stage-${v.id}`}>{w.t(`video.note.${v.stage}` as WordKey)}</Text> : null}
         {v.status === 'posted' ? <Button size="sm" variant="secondary" icon="video" label={w.t('video.watchMine')} onPress={onWatch} testID={`mine-watch-${v.id}`} /> : null}
-        {live ? <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} loudness={v.loudness ?? null} /> : null}
+        {live && v.card ? (
+          // A text YuhYarn: its card, small, as people see it.
+          <View style={{ width: '40%', maxWidth: 180, aspectRatio: 9 / 16 }}>
+            <TextCard value={v.card} radius={parts.card.radius} preview testID={`mine-card-${v.id}`} />
+          </View>
+        ) : live ? (
+          <Player compact id={v.id} copy="main" bytes={v.copies.main.bytes} tapFirst aspect={v.aspect} seconds={v.seconds} label={v.title ?? statusWord} loudness={v.loudness ?? null} />
+        ) : null}
         {v.mayAskAgain ? (
           <Button
             size="sm"
@@ -2136,10 +2237,10 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
           />
         ) : null}
-        {live ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
-        {live ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
-        {v.status === 'posted' && canShareOut() ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
-        {live ? <MineSave v={v} /> : null}
+        {live && !v.card ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
+        {live && !v.card ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
+        {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
+        {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>
             <Text variant="body.primary">{w.t('video.deleteSure')}</Text>

@@ -76,7 +76,18 @@ type Post = {
   music: boolean;
   captions: Captions | null;
   saveable: boolean;
+  /** A text YuhYarn: the words and the colour card; null for a video (it has no file, so `copies` is empty). */
+  card?: TextCard | null;
 };
+type TextCard = { words: string; card: string };
+const TEXT = (video.formats.find((f) => f.id === 'yarns') as unknown as { text: { minChars: number; maxChars: number; maxLines: number; cards: string[]; defaultCard: string; seconds: { min: number; max: number; wordsPerSecond: number } } }).text;
+/** How long a text YuhYarn counts as: about 3 words a second, within 5 to 30 seconds (registers/video.v1.json). */
+export function textYarnSeconds(words: string): number {
+  const n = words.trim().split(/\s+/u).filter(Boolean).length;
+  return Math.min(TEXT.seconds.max, Math.max(TEXT.seconds.min, Math.ceil(n / TEXT.seconds.wordsPerSecond)));
+}
+/** Is this post a text YuhYarn (no file)? */
+const isText = (v: Pick<Post, 'card'>) => Boolean(v.card);
 
 export const VIDEO_OPS = new Set(['video.shared_out', 'video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'comment.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
 
@@ -270,6 +281,32 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (rawTags.length > 200 || hashtags.join(' ').length > P.descriptionMaxChars || offPlatform(hashtags.join(' '))) return no('invalid', 'These hashtags can’t be used. Keep them short and about the video.');
     const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
     if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
+    // A text YuhYarn (MVP2 decision 5): words on a colour card, no file. Checked like titles, then posted at once (or
+    // looked at by a person first, like a new account's first public videos).
+    if (payload.card !== undefined && payload.card !== null) {
+      if (format !== 'yarns') return no('invalid', 'Words on a colour card are YuhYarns.');
+      const c = payload.card as { words?: unknown; card?: unknown };
+      const words = typeof c.words === 'string' ? c.words.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : '';
+      if ([...words].length < TEXT.minChars) return no('invalid', 'Write something for your YuhYarn.');
+      if ([...words].length > TEXT.maxChars) return no('invalid', `Keep it under ${TEXT.maxChars} characters.`);
+      if (words.split('\n').length > TEXT.maxLines) return no('invalid', `Use at most ${TEXT.maxLines} lines.`);
+      const card = TEXT.cards.includes(String(c.card)) ? String(c.card) : null;
+      if (!card) return no('invalid', 'Choose a colour from the list.');
+      if (offPlatform(words)) return no('invalid', 'A YuhYarn can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.');
+      const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+      const except = exceptFrom(payload.except, userId);
+      if (except === null) return no('invalid', 'Choose people to leave out from the list.');
+      const seconds = textYarnSeconds(words);
+      await tx.query(
+        `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags, code, except_ids, card)
+         VALUES ($1, $2, 'yarns', 'checking', $3, $4, $5, false, NULL, NULL, $6, $7, $8, 1080, 1920, '{}', $9, NULL, false, NULL, $10, $11, $12, $13, $14, $15)`,
+        [subject, userId, visibility, comments, payload.holdComments === true, language, country, seconds, now.toISOString(), payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify({ words, card })],
+      );
+      const v = (await postFor(tx, subject))!;
+      if (visibility === 'everyone' && (await reviewedPublic(tx, userId)) < video.publishing.firstPublicReviewedByPerson) await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [subject]);
+      else await post(tx, v, now);
+      return { payload: { format, visibility, kind: 'text' } };
+    }
     type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number; loudness: Loudness | null };
     const upload = async (id: unknown, copy: 'main' | 'small') =>
       typeof id === 'string'
@@ -574,7 +611,9 @@ function item(v: Post, creator: Person | undefined, mine?: { reaction: string | 
     country: v.country,
     creator: creator ?? null,
     // Sizes let the app say how much data a video uses before it plays (Data Saver).
-    copies: { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null },
+    copies: v.copies.main ? { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null } : { main: { bytes: 0, height: 0 }, small: null },
+    // A text YuhYarn: the words and the colour card, drawn by the app (nothing to download).
+    card: v.card ?? null,
     // Data Saver shows this still (a few KB) before the video plays.
     still: v.copies.still ? { bytes: v.copies.still.bytes } : null,
     comments: v.comments,
@@ -698,7 +737,8 @@ export function postsModule(ctx: AppContext) {
       if (!userId) return reply;
       const missing = () => fail(reply, 'notFound', 'There is nothing here.');
       const v = await postFor(ctx.db, req.params.id);
-      if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return missing();
+      // A text YuhYarn has no file: the app draws its words and card.
+      if (!v || v.status === 'removed' || isText(v) || !(await maySee(ctx.db, userId, v))) return missing();
       const c = req.query.copy === 'small' && v.copies.small ? v.copies.small : v.copies.main;
       const file = await ctx.files.get(c.key);
       if (!file) return missing();
@@ -725,6 +765,11 @@ export function postsModule(ctx: AppContext) {
       const v = await postFor(ctx.db, req.params.id);
       if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
       if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside YuhShi.');
+      // A text YuhYarn is saved as a picture the phone draws from its words and card, with the still YuhShi mark.
+      if (isText(v)) {
+        if (v.owner_id !== userId) await ctx.db.query('INSERT INTO video_saves (video_id, user_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [v.id, userId, ctx.now().toISOString()]);
+        return reply.send({ ok: true, card: v.card });
+      }
       const file = await ctx.files.get(v.copies.main.key);
       if (!file) return fail(reply, 'notFound', 'There is nothing here.');
       // Counted once per person for the creator's private total; the creator's own saves are not counted.
@@ -852,7 +897,7 @@ export function postsModule(ctx: AppContext) {
           format,
           kind,
           size,
-          links: await linkable(ctx.db, userId, picked.flatMap((v) => [v.title, v.description])),
+          links: await linkable(ctx.db, userId, picked.flatMap((v) => [v.title, v.description, v.card?.words ?? null])),
           items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id) }), translations: translations.get(v.id) ?? {}, engagement: shownLevels(levels.get(v.id), v.comments === 'off') })),
           countries,
           // Honest when there isn't a full set: never padded with videos already seen.
@@ -1251,6 +1296,8 @@ export function postsModule(ctx: AppContext) {
           why: v.appealed ? 'look-again' : v.status === 'held' ? 'held' : 'first-public',
           rule: v.rule,
           submittedAt: iso(v.created_at),
+          // A text YuhYarn: its words and card instead of a file.
+          card: v.card ?? null,
         })),
       });
     });

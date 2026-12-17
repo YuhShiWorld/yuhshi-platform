@@ -135,3 +135,17 @@ describe('Hybrid Premium Layout V1 (owner, 2026-12-08)', () => {
     expect(parts.card.radius).toBe(20);
   });
 });
+
+describe('text YuhYarn cards (owner, 2026-12-16)', () => {
+  it('use only the brand palette, and every word on every part of a card passes AA', async () => {
+    const { textCards, brand, fusion, contrastRatio } = await import('../src');
+    const palette = new Set<string>([...Object.values(brand), ...Object.values(fusion)]);
+    for (const [id, c] of Object.entries(textCards)) {
+      const fills = [c.fill, ...('fillTo' in c ? [c.fillTo] : [])];
+      for (const f of fills) {
+        expect(palette.has(f), `${id} fill`).toBe(true);
+        expect(contrastRatio(c.ink, f), `${id} ink on ${f}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+});

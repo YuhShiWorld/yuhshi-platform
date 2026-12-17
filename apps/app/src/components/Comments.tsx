@@ -288,7 +288,7 @@ function One({ c, item, top, isReply }: { c: CommentsState; item: Comment; top: 
         ) : null}
         {c.editing?.id === item.id ? (
           <View style={{ gap: space.sm }}>
-            <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(t) => c.setEditing({ id: item.id, words: t })} multiline maxLength={video.posting.commentMaxChars} autoFocus testID={`comment-edit-words-${item.id}`} />
+            <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(t) => c.setEditing({ id: item.id, words: t })} multiline numberOfLines={2} maxLength={video.posting.commentMaxChars} autoFocus testID={`comment-edit-words-${item.id}`} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button size="sm" label={w.t('edits.save')} disabled={!c.editing.words.trim()} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
               <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />

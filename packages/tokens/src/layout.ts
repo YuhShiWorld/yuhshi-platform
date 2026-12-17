@@ -90,6 +90,8 @@ export const control = {
   /** Side padding of a button's label. */
   buttonPaddingInline: space.xl,
   fieldGap: space.sm,
+  /** Lines a box for longer words shows before it scrolls, starting at the top. */
+  multilineLines: 3,
   groupGap: space.lg,
   label: 'label.control',
   hint: 'meta.footnote',

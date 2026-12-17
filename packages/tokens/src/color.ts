@@ -169,6 +169,22 @@ export const state = {
   info: '#4389F5',
 } as const;
 
+/**
+ * Text YuhYarn cards (MVP2 decision 5, owner 2026-12-16: words on a colour card): the brand palette only, each card
+ * with the ink that passes AA for normal-size words on every part of it (tokens.test.ts checks). Fusion runs from
+ * Spirit to violet (never to teal, where white words would fail).
+ */
+export const textCards = {
+  spirit: { fill: brand.spirit, ink: '#FFFFFF' },
+  fusion: { fill: fusion.indigo, fillTo: fusion.violet, ink: '#FFFFFF' },
+  universe: { fill: brand.universe, ink: '#FFFFFF' },
+  human: { fill: brand.human, ink: '#17192A' },
+  pulse: { fill: brand.pulse, ink: '#17192A' },
+  horizon: { fill: brand.horizon, ink: '#17192A' },
+  orbit: { fill: brand.orbit, ink: '#17192A' },
+} as const;
+export type TextCardId = keyof typeof textCards;
+
 /** Official text colors (§15.8, owner decision 2026-11-27). */
 export const text = {
   light: {
