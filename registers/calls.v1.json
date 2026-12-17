@@ -181,7 +181,11 @@
     "incomingCheckMs": 4000,
     "mutualKeepUpOnly": true,
     "freeVideoMinutesPerDay": 60,
-    "gifts": false
+    "gifts": false,
+    "missedCall": {
+      "rule": "A YuhGo that rang without an answer (nobody answered within ringSeconds, or the caller stopped ringing) tells the person who was rung, with Call back. A declined call is not a missed call. Never from someone blocked either way; follows quiet hours and the person's notification choices (owner, 2026-12-17: open build list B6).",
+      "notification": "missed-call"
+    }
   },
   "gyuhgo": {
     "rule": "A private group live call of up to maxPeople, the host included. The host chooses people they Keep up with both ways (age-checked; never two people with a block between them, in either direction). Each is rung for ringSeconds and answers or declines on their own. Every picture and sound goes through YuhShi's own group server (LiveKit, open source, on YuhShi's servers): nobody sees anyone's internet address and each phone sends its picture once, so it works on mobile data and YuhShi Lite. Every tile is the same size (equal presence) and the one speaking gets a ring; each person chooses Grid or Overlay for their own screen only. Leave, Mic, Camera, Sound, Report and Block stay one tap away; Block or Report takes you out of the room at once, so you are never in it together again. The host can end the room for everyone or pass the host role; when the host leaves, the person who joined first becomes host; the room ends when fewer than 2 people are left and nobody is still being rung. Nothing is recorded, except the last seconds of a picture when someone Reports it. Video counts toward Free's daily video minutes; sound is unlimited, so a room never ends on a timer.",
@@ -199,5 +203,34 @@
     ],
     "gifts": false,
     "giftsNote": "No gifts in a live G-YuhGo until the economy step (MVP2 step 6) decides them."
+  },
+  "stamps": {
+    "rule": "A passport stamp for the other person's country after a YuhHop or YuhGo of at least minMinutes from the moment it was really on (both pictures clear in YuhHop, answered in YuhGo), once per country and kind. Never for a call that ended in a Report or a Block, never between people of the same country, never bought, never ranked, never shown to others (open build list B6, B9).",
+    "minMinutes": 3,
+    "kinds": {
+      "hop": "yuhhop",
+      "go": "yuhgo"
+    },
+    "noStampWhen": [
+      "report",
+      "block"
+    ],
+    "origin": "server"
+  },
+  "weakConnection": {
+    "rule": "When a two-person call's connection stays weak, it switches to sound only, and both people are told first and why: a note counts down noticeSeconds on both phones, then both cameras pause and the sound goes on. During the countdown either person can choose Keep video: the call stays on video and is not switched again (Master Blueprint, calls: \"both people are told first with the reason and can keep video\"). After the switch, the person whose connection was weak can bring video back at any time with Video again; if it is still weak, the same notice comes again. It never ends the call. Measured on the phone from the call's own connection numbers; nothing about it is kept (open build list B6).",
+    "checkEveryMs": 2000,
+    "weakChecks": 3,
+    "noticeSeconds": 5,
+    "weakWhen": {
+      "lossOver": 0.08,
+      "roundTripOverMs": 700,
+      "sendKbpsUnder": 120
+    },
+    "appliesTo": [
+      "hop",
+      "go"
+    ],
+    "groupCalls": "G-YuhGo and event rooms adapt on their own server (LiveKit lowers quality per person), so they never need this switch."
   }
 }

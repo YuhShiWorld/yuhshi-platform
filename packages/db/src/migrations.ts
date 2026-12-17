@@ -1448,6 +1448,18 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE video_posts ADD COLUMN card jsonb;
     `,
   },
+  {
+    id: '053_call_on_weak',
+    sql: `
+      -- When a two-person call was really on (both clear in YuhHop, answered in YuhGo), for passport stamps; and when a
+      -- side's weak connection switches the call to sound only (registers/calls.v1.json weakConnection).
+      ALTER TABLE now_calls ADD COLUMN on_at timestamptz;
+      ALTER TABLE now_calls ADD COLUMN a_weak_from timestamptz;
+      ALTER TABLE now_calls ADD COLUMN b_weak_from timestamptz;
+      -- Someone chose Keep video during the countdown: the call stays on video and is not switched again.
+      ALTER TABLE now_calls ADD COLUMN weak_kept boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

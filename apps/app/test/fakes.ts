@@ -105,6 +105,8 @@ export interface FakeApi {
   twoStepOn: boolean;
   /** World's and Keep Ups' data: passport stamps, YuhShis, the people kept up with and how many keep up with you. */
   stamps: Array<{ country: string; kind: string; awardedAt: string }>;
+  /** The notifications list (GET /v1/notifications). */
+  notes: Record<string, unknown>[];
   exchanges: unknown[];
   friends: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>;
   meetPeople: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null; languages: string[]; interests: string[]; intro: string | null }>;
@@ -169,6 +171,7 @@ export function fakeApi(): FakeApi {
     confirmed: false,
     twoStepOn: false,
     stamps: [],
+    notes: [],
     exchanges: [],
     friends: [],
     meetPeople: [],
@@ -308,6 +311,8 @@ export function fakeApi(): FakeApi {
         return json(200, { ok: true });
       }
       if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
+      if (p === '/v1/notifications' && method === 'GET') return json(200, { ok: true, items: api.notes, unread: api.notes.filter((n) => n.unread).length });
+      if (p === '/v1/notifications/read' && method === 'POST') return json(200, { ok: true });
       if (p === '/v1/exchanges' && method === 'GET') return json(200, { ok: true, exchanges: api.exchanges });
       if (p === '/v1/friends' && method === 'GET') return json(200, { ok: true, friends: api.friends });
       if (p === '/v1/meet' && method === 'GET') return json(200, { ok: true, people: api.meetPeople, youAreShown: api.meetSettings.visible });
@@ -586,6 +591,13 @@ export function fakeApi(): FakeApi {
         const answered = api.callNow ? { ...api.callNow, ringing: false, answeredAt: new Date().toISOString() } : null;
         api.callNow = answered;
         return json(200, { ok: true, call: answered });
+      }
+      // A weak connection (registers/calls.v1.json weakConnection): weak counts down 5 s; false brings video back.
+      if (p.startsWith('/v1/now/calls/') && p.endsWith('/connection') && method === 'POST' && api.callNow) {
+        const b = (body as { weak?: boolean; keep?: boolean } | null) ?? {};
+        if (b.keep) api.callNow = { ...api.callNow, youWeakFrom: null, theyWeakFrom: null, videoKept: true };
+        else api.callNow = { ...api.callNow, youWeakFrom: b.weak ? (api.callNow.youWeakFrom ?? new Date(Date.now() + 5000).toISOString()) : null };
+        return json(200, { ok: true, call: api.callNow });
       }
       if (p.startsWith('/v1/now/calls/') && p.endsWith('/ready') && method === 'POST')
         return json(200, { ok: true, call: { id: 'nwc_1', startedAt: '2026-12-10T10:00:00.000Z', other: { userId: 'usr_x1', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH', languages: ['en'] }, youReady: true, theyReady: true, ended: null, makesOffer: true } });

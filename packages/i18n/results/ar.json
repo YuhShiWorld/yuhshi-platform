@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 4907,
+ "words": 4926,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3009
+   "failures": 3028
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3009
+   "failures": 3028
   },
   {
    "id": 8,
@@ -6042,6 +6042,44 @@
   "7 save.cardFailed: no record of two passes for this text",
   "6 save.cardFailedShort: no back-translation record for this text",
   "7 save.cardFailedShort: no record of two passes for this text",
+  "6 notifications.missed-call: no back-translation record for this text",
+  "7 notifications.missed-call: no record of two passes for this text",
+  "6 notifications.open.missed-call: no back-translation record for this text",
+  "7 notifications.open.missed-call: no record of two passes for this text",
+  "6 notifications.setting.missed-call: no back-translation record for this text",
+  "7 notifications.setting.missed-call: no record of two passes for this text",
+  "6 notifications.settingHint.missed-call: no back-translation record for this text",
+  "7 notifications.settingHint.missed-call: no record of two passes for this text",
+  "6 passport.kind.cultural-exchange: no back-translation record for this text",
+  "7 passport.kind.cultural-exchange: no record of two passes for this text",
+  "6 passport.kind.yuhhop: no back-translation record for this text",
+  "7 passport.kind.yuhhop: no record of two passes for this text",
+  "6 passport.kind.yuhgo: no back-translation record for this text",
+  "7 passport.kind.yuhgo: no record of two passes for this text",
+  "6 call.weakSoon: no back-translation record for this text",
+  "7 call.weakSoon: no record of two passes for this text",
+  "6 call.weakSoonThem: no back-translation record for this text",
+  "7 call.weakSoonThem: no record of two passes for this text",
+  "6 call.weakOn: no back-translation record for this text",
+  "7 call.weakOn: no record of two passes for this text",
+  "6 call.weakOnThem: no back-translation record for this text",
+  "7 call.weakOnThem: no record of two passes for this text",
+  "6 call.weakSaid: no back-translation record for this text",
+  "7 call.weakSaid: no record of two passes for this text",
+  "6 call.weakSaidThem: no back-translation record for this text",
+  "7 call.weakSaidThem: no record of two passes for this text",
+  "6 call.videoAgain: no back-translation record for this text",
+  "7 call.videoAgain: no record of two passes for this text",
+  "6 call.videoAgainLabel: no back-translation record for this text",
+  "7 call.videoAgainLabel: no record of two passes for this text",
+  "6 call.videoBack: no back-translation record for this text",
+  "7 call.videoBack: no record of two passes for this text",
+  "6 call.keepVideo: no back-translation record for this text",
+  "7 call.keepVideo: no record of two passes for this text",
+  "6 call.keepVideoLabel: no back-translation record for this text",
+  "7 call.keepVideoLabel: no record of two passes for this text",
+  "6 call.videoKept: no back-translation record for this text",
+  "7 call.videoKept: no record of two passes for this text",
   "6 world.section.events: no back-translation record for this text",
   "7 world.section.events: no record of two passes for this text",
   "6 world.section.event: no back-translation record for this text",

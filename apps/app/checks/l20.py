@@ -415,6 +415,13 @@ class FakeApi:
             other = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'languages': ['en']}
             ringing = st in ('go-ringing', 'go-incoming')
             go = {'id': 'cal_go1', 'kind': 'go', 'ringing': ringing, 'youCalled': st != 'go-incoming', 'answeredAt': None if ringing else '2026-12-16T10:00:00.000Z', 'startedAt': '2026-12-16T10:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'youBreak': False, 'theyBreak': st == 'go-they-break', 'videoSecondsLeft': 0 if st == 'go-video-used' else 3600, 'wrapUntil': '2099-01-01T00:04:30.000Z' if st == 'go-wrap' else None, 'ended': None, 'makesOffer': True}
+            if st in ('go-weak-soon', 'go-weak-on', 'go-weak-them'):
+                # A weak connection (registers/calls.v1.json weakConnection): counting down, or already sound only.
+                import datetime
+                t = datetime.datetime.now(datetime.timezone.utc) + (datetime.timedelta(seconds=40) if st == 'go-weak-soon' else datetime.timedelta(seconds=-5))
+                at = t.strftime('%Y-%m-%dT%H:%M:%S.000Z')
+                go['theyWeakFrom'] = at if st in ('go-weak-soon', 'go-weak-them') else None
+                go['youWeakFrom'] = at if st == 'go-weak-on' else None
             if st == 'go-wrap':
                 # Wrap Up in 5 Minutes, chosen a moment ago (registers/calls.v1.json wrapUp).
                 import datetime
@@ -450,7 +457,8 @@ class FakeApi:
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})
             who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
-            return body(200, {'ok': True, 'unread': 3, 'items': [
+            return body(200, {'ok': True, 'unread': 4, 'items': [
+                {'id': 'ntf_6', 'kind': 'missed-call', 'subject': 'cal_go9', 'at': '2026-12-09T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': who('4', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username')},
                 {'id': 'ntf_1', 'kind': 'reply', 'subject': 'cmt_3', 'at': '2026-12-09T09:20:00.000Z', 'unread': True, 'others': 2, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_3'}, 'person': who('1', 'Ana Souza', 'ana.souza')},
                 {'id': 'ntf_2', 'kind': 'turn', 'subject': 'xch_2', 'at': '2026-12-09T08:00:00.000Z', 'unread': True, 'others': 0, 'link': {'exchangeId': 'xch_2'}, 'person': who('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username')},
                 {'id': 'ntf_3', 'kind': 'comments-waiting', 'subject': 'vid_M2', 'at': '2026-12-08T18:00:00.000Z', 'unread': True, 'others': 0, 'link': {'videoId': 'vid_M2'}, 'person': None},
@@ -492,7 +500,7 @@ class FakeApi:
         if path == '/v1/friends':
             return body(200, {'ok': True, 'friends': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}]})
         if path == '/v1/passport':
-            return body(200, {'ok': True, 'stamps': [] if self.picture in ('no-stamps', 'home-new') else [{'country': 'BR', 'kind': 'cultural-exchange', 'awardedAt': '2026-11-20T10:00:00.000Z'}, {'country': 'ZA', 'kind': 'cultural-exchange', 'awardedAt': '2026-12-01T10:00:00.000Z'}]})
+            return body(200, {'ok': True, 'stamps': [] if self.picture in ('no-stamps', 'home-new') else [{'country': 'BR', 'kind': 'cultural-exchange', 'awardedAt': '2026-11-20T10:00:00.000Z'}, {'country': 'ZA', 'kind': 'cultural-exchange', 'awardedAt': '2026-12-01T10:00:00.000Z'}, {'country': 'BR', 'kind': 'yuhhop', 'awardedAt': '2026-12-16T10:00:00.000Z'}, {'country': 'GH', 'kind': 'yuhgo', 'awardedAt': '2026-12-17T10:00:00.000Z'}]})
         if path == '/v1/me/lock-key':
             return body(200, {'ok': True, 'key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA'})
         if path == '/v1/ops':
@@ -873,6 +881,10 @@ STATES = [
     ('go-video-used', '/discover', True, 'go-video-used'),
     ('go-wrap', '/discover', True, 'go-wrap'),
     ('go-incoming', '/discover', True, 'go-incoming'),
+    # A weak connection: both told first (a countdown), then sound only; Video again for the side that was weak.
+    ('go-weak-soon', '/discover', True, 'go-weak-soon'),
+    ('go-weak-on', '/discover', True, 'go-weak-on'),
+    ('go-weak-them', '/discover', True, 'go-weak-them'),
     # G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)"): choosing people, ringing, the call in Grid and
     # Overlay, a full room of 10, one person's sheet, Report, and a group call coming in.
     ('group-people', '/discover', True, 'group-people'),
@@ -959,6 +971,8 @@ STATES = [
     # All 122 to add from, in one drop-down with search (owner, 2026-12-10).
     ('yuhshi-languages-add', '/yuhshi', True, 'languages-add'),
     ('passport', '/world', True, None),
+    # The passport itself: one row per country, each way it was stamped (a YuhShi, a YuhHop or a YuhGo call).
+    ('passport-stamps', '/world/passport', True, None),
     ('jump-none', '/settings', True, 'jump-none'),
     ('age-choose', '/settings/age-check', True, None),
     ('age-choose-first', '/settings/age-check', True, 'age-start'),
@@ -1762,6 +1776,10 @@ def run():
                             page.get_by_test_id('go-video-used').wait_for(timeout=8000)
                         if setup == 'go-wrap':
                             page.get_by_test_id('call-wrap').wait_for(timeout=8000)
+                        if setup == 'go-weak-soon':
+                            page.get_by_test_id('call-weak-soon').wait_for(timeout=8000)
+                        if setup in ('go-weak-on', 'go-weak-them'):
+                            page.get_by_test_id('call-weak-on').wait_for(timeout=8000)
                     page.wait_for_timeout(600)
                 if setup == 'go-incoming':
                     page.get_by_test_id('go-incoming').wait_for(timeout=10000)
@@ -2383,12 +2401,12 @@ def run():
                       if (mid && area && hit(mid, area)) out.push('group: the middle covers the pictures');
                       return [...new Set(out)];
                     }""", setup != 'group-overlay')
-                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'go-wrap', 'now-call', 'now-call-ready', 'create-live-now-call'):
+                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'go-wrap', 'go-weak-soon', 'go-weak-on', 'go-weak-them', 'now-call', 'now-call-ready', 'create-live-now-call'):
                     # YuhCheck is never a safety tool (MVP2 6.6): nothing in the middle of a call covers Leave, Report,
                     # Block, Mic, Camera, Sound or Next, and they are all there.
                     problems += page.evaluate("""() => {
                       const out = [];
-                      const mid = ['yuhcheck', 'yuhcheck-card', 'call-break', 'call-they-break', 'go-video-used', 'call-wrap'].map((id) => document.querySelector('[data-testid="' + id + '"]')).filter(Boolean);
+                      const mid = ['yuhcheck', 'yuhcheck-card', 'call-break', 'call-they-break', 'go-video-used', 'call-wrap', 'call-weak-soon', 'call-keep-video', 'call-weak-on', 'call-video-again'].map((id) => document.querySelector('[data-testid="' + id + '"]')).filter(Boolean);
                       const tools = ['now-end', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound', 'now-next'];
                       for (const id of tools.slice(0, 6)) if (!document.querySelector('[data-testid="' + id + '"]')) out.push('call: ' + id + ' missing');
                       // One tap away means on the screen, never pushed past its edge by what is in the middle.

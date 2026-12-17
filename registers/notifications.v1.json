@@ -76,6 +76,11 @@
    "id": "gift-received",
    "default": true,
    "what": "Someone sent you a YuhGift (never its value to anyone but you)"
+  },
+  {
+   "id": "missed-call",
+   "default": true,
+   "what": "A YuhGo call rang and you didn't answer (with Call back)"
   }
  ],
  "never": [

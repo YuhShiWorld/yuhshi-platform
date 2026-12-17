@@ -32,7 +32,7 @@ import { TopicPicker } from '../../components/Topics';
 import { findCountries } from '../../screens/Countries';
 import type { KeptPerson } from '../../screens/KeepUps';
 import { canMeet } from '../../screens/Yuhshi';
-import { preparePost, takeCreateTopic } from '../../viewer-bus';
+import { peekCreateStart, preparePost, releaseCreateStart } from '../../viewer-bus';
 import { TextYarnFields, TEXT_YARN } from './TextYarn';
 import { secondsOf } from '../../video-length';
 import { buzz } from '../../haptics';
@@ -76,7 +76,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [speed, setSpeed] = useState<number>(1);
   const [enhance, setEnhance] = useState(false);
   const [grid, setGrid] = useState(false);
-  const [sheet, setSheet] = useState<Sheet>(null);
+  // Opened from elsewhere: a mission's YuhTopic, or the YuhGo list to call someone back (a missed call).
+  const [start] = useState(() => peekCreateStart());
+  useEffect(() => releaseCreateStart(start), [start]);
+  const [sheet, setSheet] = useState<Sheet>(start.people ? 'people' : null);
   // Add sound: a library track plays while recording and comes into the editor added (owner, 2026-12-09).
   const [track, setTrack] = useState<TrackId | null>(null);
   const trackPlayer = useRef<HTMLAudioElement | null>(null);
@@ -102,7 +105,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   // The ready sheet: caption, YuhTopic and hashtags.
   const [caption, setCaption] = useState('');
   // A mission's Take Part opens the camera on its YuhTopic (MVP2); otherwise none until chosen.
-  const [topic, setTopic] = useState<string | null>(() => takeCreateTopic());
+  const [topic, setTopic] = useState<string | null>(start.topic);
   const [tags, setTags] = useState<Tag[]>([]);
   const [busy, setBusy] = useState(false);
   // Upload.

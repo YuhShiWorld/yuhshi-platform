@@ -7,6 +7,7 @@ import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Text, useTheme } from '@yuhshi/ui';
 import { useEffect, useState } from 'react';
 import { useApp } from '../context';
+import { isolate } from '../text-breaks';
 import { giftStills } from '../gift-art';
 
 const STILL = 64;
@@ -76,8 +77,6 @@ export type GiftOffer = { eachCents: number; pack: number; totalCents: number; o
 /** Where a gift goes: a video (its creator) or a G-YuhGo call (one person, or the room: host and speaker). */
 export type GiftTarget = { place: 'post' | 'group-call'; placeId: string; to?: string; speakerId?: string | null; name: string };
 
-/** Keeps a Latin name or a price in its own direction inside right-to-left words (Unicode isolates). */
-const isolate = (t: string) => `\u2068${t}\u2069`;
 
 /** Whether Send pays with YuhPoints: open in the giver's country and enough points (free Thanks always). */
 export function paysWithPoints(offer: GiftOffer | null): boolean {

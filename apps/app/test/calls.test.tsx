@@ -19,6 +19,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// Names are kept in their own direction with invisible Unicode isolates; the words compared here leave them out.
+const plain = (t: string | null | undefined) => (t ?? '').replace(/[\u2068\u2069]/g, '');
+
 const kofi = { userId: 'usr_x1', displayName: 'Kofi Boateng', username: 'kofi.b', country: 'GH' };
 
 async function withApp(ui: React.ReactNode) {
@@ -128,11 +131,11 @@ describe('YuhGo', () => {
       a.goPeople = [kofi];
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
-    expect((await screen.findByTestId('go-ringing')).textContent).toContain('Calling Kofi Boateng');
+    expect(plain((await screen.findByTestId('go-ringing')).textContent)).toContain('Calling Kofi Boateng');
     // Kofi answers.
     api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
     await waitFor(() => expect(screen.queryByTestId('go-ringing')).toBeNull(), { timeout: 4000 });
-    expect(screen.getByTestId('now-call').getAttribute('aria-label')).toBe('YuhGo with Kofi Boateng');
+    expect(plain(screen.getByTestId('now-call').getAttribute('aria-label'))).toBe('YuhGo with Kofi Boateng');
     expect(screen.queryByTestId('now-next')).toBeNull();
     expect(screen.queryByTestId('now-ready')).toBeNull();
     for (const id of ['now-end', 'now-report', 'now-block', 'call-mic', 'call-camera', 'call-sound']) expect(screen.getByTestId(id)).toBeTruthy();
@@ -175,6 +178,56 @@ describe('YuhGo', () => {
     expect((await screen.findByTestId('create-live-call-note', {}, { timeout: 4000 })).textContent).toContain("Kofi Boateng can't talk right now.");
   });
 
+  // A weak connection (registers/calls.v1.json weakConnection; open build list B6, 2026-12-17).
+  const answered = (extra: Record<string, unknown>) => ({ id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true, ...extra });
+
+  it("tells both people first when the other connection is weak, then the call goes on with sound only", async () => {
+    const api = await openGo((a) => {
+      a.goPeople = [kofi];
+    });
+    fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    await screen.findByTestId('go-ringing');
+    api.callNow = answered({ theyWeakFrom: new Date(Date.now() + 2000).toISOString(), youWeakFrom: null });
+    expect(plain((await screen.findByTestId('call-weak-soon', {}, { timeout: 4000 })).textContent)).toMatch(/^Kofi Boateng's connection is weak\. Sound only in [12] s$/);
+    // Only the person whose connection was weak brings video back.
+    expect(screen.queryByTestId('call-video-again')).toBeNull();
+    expect(plain((await screen.findByTestId('call-weak-on', {}, { timeout: 4000 })).textContent)).toBe("Sound only: Kofi Boateng's connection is weak");
+    expect(screen.queryByTestId('call-weak-soon')).toBeNull();
+    expect(screen.getByTestId('now-call')).toBeTruthy();
+  });
+
+  it('during the countdown either person can Keep video, and the call stays on video', async () => {
+    const api = await openGo((a) => {
+      a.goPeople = [kofi];
+    });
+    fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    await screen.findByTestId('go-ringing');
+    api.callNow = answered({ theyWeakFrom: new Date(Date.now() + 4000).toISOString(), youWeakFrom: null });
+    const keep = await screen.findByTestId('call-keep-video', {}, { timeout: 4000 });
+    expect(keep.getAttribute('aria-label')).toBe('Keep video on for both of you, even with the weak connection');
+    fireEvent.click(keep);
+    await waitFor(() => expect(screen.queryByTestId('call-weak-soon')).toBeNull());
+    expect(screen.queryByTestId('call-keep-video')).toBeNull();
+    expect(api.calls.find((c) => c.path === '/v1/now/calls/nwc_go1/connection')?.body).toEqual({ keep: true });
+    await new Promise((r) => setTimeout(r, 4500));
+    expect(screen.queryByTestId('call-weak-on')).toBeNull();
+  });
+
+  it('your weak connection: sound only for both, and Video again brings video back', async () => {
+    const api = await openGo((a) => {
+      a.goPeople = [kofi];
+    });
+    fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    await screen.findByTestId('go-ringing');
+    api.callNow = answered({ youWeakFrom: new Date(Date.now() - 1000).toISOString(), theyWeakFrom: null });
+    expect((await screen.findByTestId('call-weak-on', {}, { timeout: 4000 })).textContent).toBe('Sound only: your connection is weak');
+    const again = screen.getByTestId('call-video-again');
+    expect(again.getAttribute('aria-label')).toBe('Turn video back on for both of you');
+    fireEvent.click(again);
+    await waitFor(() => expect(screen.queryByTestId('call-weak-on')).toBeNull());
+    expect(api.calls.find((c) => c.path === '/v1/now/calls/nwc_go1/connection')?.body).toEqual({ weak: false });
+  });
+
   it('a call coming in can be answered or declined in one sheet', async () => {
     const api = fakeApi();
     api.signedIn = true;
@@ -183,7 +236,7 @@ describe('YuhGo', () => {
     const sheet = await screen.findByTestId('go-incoming');
     expect(sheet.textContent).toContain('Kofi Boateng is calling');
     fireEvent.click(screen.getByTestId('go-answer'));
-    expect((await screen.findByTestId('now-call')).getAttribute('aria-label')).toBe('YuhGo with Kofi Boateng');
+    expect(plain((await screen.findByTestId('now-call')).getAttribute('aria-label'))).toBe('YuhGo with Kofi Boateng');
   });
 });
 

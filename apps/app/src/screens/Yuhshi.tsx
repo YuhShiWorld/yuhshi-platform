@@ -17,6 +17,7 @@ import type { Level } from '../even-volume';
 import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
 import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from '../components/TurnMedia';
+import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
 /**
@@ -634,6 +635,13 @@ function TurnComposer(p: {
   );
 }
 
+/** Stamps grouped by country, in the order each country was first stamped. */
+function byCountry<T extends { country: string }>(stamps: T[]): Array<[string, T[]]> {
+  const m = new Map<string, T[]>();
+  for (const s of stamps) m.set(s.country, [...(m.get(s.country) ?? []), s]);
+  return [...m];
+}
+
 /** The World tab: your passport. One stamp per country, never ranked, never shown to others as a count. */
 export function WorldHome({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
@@ -652,11 +660,16 @@ export function WorldHome({ nav }: { nav: Navigate }) {
             <Skeleton shape="list" />
           </View>
         ) : (
-          stamps.map((s) => (
-            <Padded key={`${s.country}-${s.kind}`}>
-              <View style={{ paddingVertical: space.md, gap: space.xxs }} testID={`stamp-${s.country}`}>
-                <Text variant="body.primary">{w.country(s.country)}</Text>
-                <Text variant="body.secondary" tone="secondary">{w.t('passport.stamp', { date: w.date(s.awardedAt) })}</Text>
+          // One row per country: how each stamp was earned (a YuhShi, a YuhHop or a YuhGo call), each with its date.
+          byCountry(stamps).map(([country, list]) => (
+            <Padded key={country}>
+              <View style={{ paddingVertical: space.md, gap: space.xxs }} testID={`stamp-${country}`}>
+                <Text variant="body.primary">{w.country(country)}</Text>
+                {list.map((s) => (
+                  <Text key={s.kind} variant="body.secondary" tone="secondary" testID={`stamp-${country}-${s.kind}`}>
+                    {w.t('passport.stamp', { how: isolate(w.t(`passport.kind.${s.kind}` as WordKey)), date: isolate(w.date(s.awardedAt)) })}
+                  </Text>
+                ))}
               </View>
             </Padded>
           ))

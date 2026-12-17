@@ -32,6 +32,11 @@ export type HopCallView = {
   youCalled?: boolean;
   youBreak?: boolean;
   theyBreak?: boolean;
+  /** A weak connection: from when the call goes to sound only, for each side (registers/calls.v1.json weakConnection). */
+  youWeakFrom?: string | null;
+  theyWeakFrom?: string | null;
+  /** Someone chose Keep video during a countdown: the call is not switched again. */
+  videoKept?: boolean;
   /** YuhGo on Free: video seconds left today (sound never runs out); null when unlimited. */
   videoSecondsLeft?: number | null;
   /** Wrap Up in 5 Minutes (YuhCheck): when the countdown ends; nothing ends with it. */
