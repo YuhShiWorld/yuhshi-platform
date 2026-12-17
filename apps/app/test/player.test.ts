@@ -115,7 +115,7 @@ describe('the YuhShi Orbit save ring (owner, 2026-12-10, LOCKED)', () => {
 
 
 describe('video rail order (owner, 2026-12-17)', () => {
-  it('reads YuhLike, YuhComments, YuhShare, YuhSave, Gift, More on every player', async () => {
+  it('reads YuhLike, YuhComments, YuhShare, YuhSave, YuhGifts, More on every player', async () => {
     const { readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
     const reg = JSON.parse(readFileSync(resolve(__dirname, '../../../registers/video.v1.json'), 'utf8'));

@@ -2845,7 +2845,7 @@ export const en = {
   "gifts.sentHeld": "Sent. {gift} reaches {name} after a quick check.",
   "gifts.confirmPoints": "Send {gift} for {points} YuhPoints",
   "gifts.confirmUnder": "Tap again to send. A sent gift can’t be taken back.",
-  "group.gift": "YuhGift",
+  "group.gift": "YuhGifts",
   "group.giftLabel": "Send a YuhGift in this call",
   "group.giftTo": "Who Receives It",
   "group.giftRoom": "The room",
