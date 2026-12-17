@@ -9,7 +9,7 @@ import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEd
 import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
-import { bitsFor, captionWords, cleanCaptions, lengthProblem, mayMention, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { bitsFor, captionWords, cleanCaptions, lengthProblem, mentionsIn, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -20,6 +20,7 @@ import { decidePhoto } from './photos';
 import { notify } from './notifications';
 import { award, awardViewMilestones } from './points';
 import { linkable } from './links';
+import { askedNames, checkMentions, mentionHints } from './mentions';
 import { activeLimit, blockedEitherWay, resolvePerson, takingPart } from './safety';
 import type { OpResult } from './sync';
 import { scanVideo } from './videos';
@@ -171,26 +172,19 @@ async function blockedBetween(db: Db, a: string, b: string): Promise<boolean> {
 }
 
 /**
- * @mentions in a comment (registers/video.v1.json comments.mentions): never someone blocked either way; the person
- * replied to always; anyone else only with a keep-up either way. Unknown names are left as plain words.
+ * Tells the people mentioned in a video's words (title, description, a text YuhYarn's card) that they were, once per
+ * video, and only those who can watch it (never someone left out with Except…, never across a block).
  */
+export async function tellMentioned(db: Db, v: Post, texts: readonly (string | null | undefined)[], now: Date, already: readonly (string | null | undefined)[] = []) {
+  const before = new Set(already.flatMap((t) => (t ? mentionsIn(t) : [])));
+  const fresh = texts.map((t) => (t ? mentionsIn(t).filter((n) => !before.has(n)).map((n) => `@${n}`).join(' ') : null));
+  const { reach } = await checkMentions(db, v.owner_id, fresh);
+  for (const id of reach) if (await maySee(db, id, v)) await notify(db, { userId: id, kind: 'mention', subject: v.id, actorId: v.owner_id, link: { videoId: v.id }, now });
+}
+
+/** @mentions in a comment: the shared rule (modules/mentions.ts), with the person replied to always allowed. */
 async function mentionProblem(db: Db, userId: string, words: string, replyTo: string | null): Promise<string | null> {
-  const names = mentionsIn(words);
-  if (!names.length) return null;
-  const rows = await db.query<{ id: string; username: string; blocked: boolean; keep: boolean }>(
-    `SELECT n.owner_id AS id, n.name AS username,
-            EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = n.owner_id) OR (b.blocker_id = n.owner_id AND b.blocked_id = $1)) AS blocked,
-            EXISTS (SELECT 1 FROM keep_up k WHERE (k.user_id = $1 AND k.creator_id = n.owner_id) OR (k.user_id = n.owner_id AND k.creator_id = $1)) AS keep
-       FROM usernames n WHERE n.status = 'current' AND lower(n.name) = ANY($2)`,
-    [userId, names],
-  );
-  for (const r of rows) {
-    if (!mayMention({ self: r.id === userId, blocked: r.blocked, repliedTo: r.id === replyTo, keepUpEitherWay: r.keep })) {
-      // A blocked person is refused with the same words as someone you don't keep up with, so a block is never revealed.
-      return `You can mention @${r.username} only if one of you keeps up with the other.`;
-    }
-  }
-  return null;
+  return (await checkMentions(db, userId, [words], replyTo)).problem;
 }
 
 export async function postFor(db: Db, id: string): Promise<Post | null> {
@@ -233,6 +227,8 @@ async function reviewedPublic(db: Db, ownerId: string): Promise<number> {
 
 async function post(tx: Tx, v: Post, now: Date) {
   await tx.query("UPDATE video_posts SET status = 'posted', posted_at = COALESCE(posted_at, $2) WHERE id = $1", [v.id, now.toISOString()]);
+  // The people mentioned in its words are told once, when it is first posted, and only if they can watch it.
+  if (!v.posted_at) await tellMentioned(tx as unknown as Db, { ...v, status: 'posted' }, [v.title, v.description, v.card?.words ?? null], now);
   await appendToStream(tx, v.id, { id: newId('event', now.getTime()), type: 'video.posted', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'video' }, subject: v.id, payload: { format: v.format } });
   if (v.format === 'yarns') await award(tx as unknown as Db, v.owner_id, 'post-yarn', v.id, now);
 }
@@ -281,6 +277,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (rawTags.length > 200 || hashtags.join(' ').length > P.descriptionMaxChars || offPlatform(hashtags.join(' '))) return no('invalid', 'These hashtags can’t be used. Keep them short and about the video.');
     const language = typeof payload.language === 'string' && /^[a-z]{2,3}$/.test(payload.language) ? payload.language : null;
     if (await pausedForReview(tx, userId)) return no('forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
+    // @mentions in the video's own words follow the YuhComments rule (a keep-up either way, never across a block).
+    const named = await checkMentions(tx, userId, [title, description, typeof (payload.card as { words?: unknown } | null)?.words === 'string' ? ((payload.card as { words: string }).words) : null]);
+    if (named.problem) return no('forbidden', named.problem);
     // A text YuhYarn (MVP2 decision 5): words on a colour card, no file. Checked like titles, then posted at once (or
     // looked at by a person first, like a new account's first public videos).
     if (payload.card !== undefined && payload.card !== null) {
@@ -808,12 +807,18 @@ export function postsModule(ctx: AppContext) {
 
     // Sets that end (Video Framework sections 1, 21, 22): several countries and creators, at least one creator new to
     // the viewer, at most 2 from one creator, nothing seen before, nothing hidden, nobody blocked either way.
-    app.get<{ Querystring: { format?: string; kind?: string; country?: string; creator?: string; topics?: string } }>('/v1/videos/sets', async (req, reply) => {
+    app.get<{ Querystring: { format?: string; kind?: string; country?: string; creator?: string; topics?: string; video?: string } }>('/v1/videos/sets', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const format = String(req.query.format ?? 'glints');
+      // One video, opened from a notification (a mention in its words): only if the viewer may watch it.
+      const one = req.query.kind === 'one' ? await postFor(ctx.db, String(req.query.video ?? '')) : null;
+      if (req.query.kind === 'one') {
+        const yarnGone = one?.format === 'yarns' && one.posted_at && new Date(one.posted_at).getTime() <= ctx.now().getTime() - YARN_HOURS * 3_600_000;
+        if (!one || one.status !== 'posted' || one.owner_id === userId || yarnGone || !(await maySee(ctx.db, userId, one))) return fail(reply, 'notFound', 'This video isn’t available.');
+      }
+      const format = one ? one.format : String(req.query.format ?? 'glints');
       if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
-      const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
+      const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight', 'one'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
       const topics = kind === 'topic' ? String(req.query.topics ?? '').split(',').map((t) => t.trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 10) : null;
       if (kind === 'topic' && !topics!.length) return fail(reply, 'invalid', 'Choose a YuhTopic.', { field: 'topics' });
@@ -827,8 +832,8 @@ export function postsModule(ctx: AppContext) {
       if (kind === 'from' && creator === null) return fail(reply, 'invalid', 'Choose whose videos to watch.', { field: 'creator' });
       if (creator !== null && !isId(creator, 'user')) return fail(reply, 'invalid', 'Choose someone you keep up with.', { field: 'creator' });
       const S = video.sets;
-      const size = (S.size as Record<string, number>)[format]!;
-      const rows = await ctx.db.query<Post>(
+      const size = one ? 1 : (S.size as Record<string, number>)[format]!;
+      const rows = one ? [] : await ctx.db.query<Post>(
         `SELECT v.* FROM video_posts v
           WHERE v.status = 'posted' AND v.format = $1 AND v.owner_id <> $2 AND v.visibility <> 'only-me'
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $2))
@@ -858,7 +863,7 @@ export function postsModule(ctx: AppContext) {
       const watched = new Set((await ctx.db.query<{ owner_id: string; country: string | null }>('SELECT DISTINCT v.owner_id, v.country FROM video_views w JOIN video_posts v ON v.id = w.video_id WHERE w.user_id = $1', [userId])).flatMap((r) => [r.owner_id, `country:${r.country}`]));
       // Something completely different: countries the viewer hasn't watched come first.
       const pool = kind === 'different' ? [...visible.filter((v) => !watched.has(`country:${v.country}`)), ...visible.filter((v) => watched.has(`country:${v.country}`))] : visible;
-      const picked: Post[] = creator !== null ? visible.slice(0, size).reverse() : [];
+      const picked: Post[] = one ? [one] : creator !== null ? visible.slice(0, size).reverse() : [];
       const perCreator = new Map<string, number>();
       const take = (v: Post) => {
         picked.push(v);
@@ -866,12 +871,12 @@ export function postsModule(ctx: AppContext) {
       };
       const fits = (v: Post) => !picked.includes(v) && (perCreator.get(v.owner_id) ?? 0) < S.maxFromOneCreator;
       // At least one creator the viewer has never watched (not for one person's own videos).
-      const fresh = creator === null ? pool.find((v) => !watched.has(v.owner_id)) : undefined;
+      const fresh = creator === null && !one ? pool.find((v) => !watched.has(v.owner_id)) : undefined;
       if (fresh) take(fresh);
       // Then one country at a time, in turn, so every country is equal and no account takes most of a set.
       const byCountry = new Map<string, Post[]>();
       for (const v of pool) byCountry.set(v.country ?? '', [...(byCountry.get(v.country ?? '') ?? []), v]);
-      let added = creator === null;
+      let added = creator === null && !one;
       while (picked.length < size && added) {
         added = false;
         for (const list of byCountry.values()) {
@@ -1197,21 +1202,21 @@ export function postsModule(ctx: AppContext) {
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
-      const asked = Array.isArray(req.body?.names) ? req.body.names.filter((n): n is string => typeof n === 'string').slice(0, 20) : [];
-      const names = [...new Set(asked.map((n) => n.toLowerCase().replace(/^@/, '')).filter((n) => /^[a-z0-9._]{2,30}$/.test(n)))];
+      const names = askedNames(req.body?.names);
       const replyTo = typeof req.body?.replyTo === 'string' && isId(req.body.replyTo, 'comment')
         ? ((await ctx.db.query<{ user_id: string }>('SELECT user_id FROM video_comments WHERE id = $1 AND video_id = $2', [req.body.replyTo, v.id]))[0]?.user_id ?? null)
         : null;
-      if (!names.length) return reply.send({ ok: true, names: [] });
-      const rows = await ctx.db.query<{ id: string; username: string; blocked: boolean; keep: boolean }>(
-        `SELECT n.owner_id AS id, n.name AS username,
-                EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = n.owner_id) OR (b.blocker_id = n.owner_id AND b.blocked_id = $1)) AS blocked,
-                EXISTS (SELECT 1 FROM keep_up k WHERE (k.user_id = $1 AND k.creator_id = n.owner_id) OR (k.user_id = n.owner_id AND k.creator_id = $1)) AS keep
-           FROM usernames n WHERE n.status = 'current' AND lower(n.name) = ANY($2)`,
-        [userId, names],
-      );
-      const reach = rows.filter((r) => mayMention({ self: r.id === userId, blocked: r.blocked, repliedTo: r.id === replyTo, keepUpEitherWay: r.keep }));
-      return reply.send({ ok: true, names: reach.map((r) => r.username.toLowerCase()) });
+      if (!names.length) return reply.send({ ok: true, names: [], cannot: [] });
+      return reply.send({ ok: true, ...(await mentionHints(ctx.db, userId, names, replyTo)) });
+    });
+
+    // The same hints for a video's own words while they are written (post screen, editing): no video yet, no replies.
+    app.post<{ Body: { names?: unknown } }>('/v1/me/mentions', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const names = askedNames(req.body?.names);
+      if (!names.length) return reply.send({ ok: true, names: [], cannot: [] });
+      return reply.send({ ok: true, ...(await mentionHints(ctx.db, userId, names)) });
     });
     app.post<{ Params: { id: string; commentId: string }; Body: { action?: unknown; words?: unknown; editedAt?: unknown } }>('/v1/videos/:id/comments/:commentId', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);

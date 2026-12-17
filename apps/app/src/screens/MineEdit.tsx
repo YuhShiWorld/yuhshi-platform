@@ -13,6 +13,7 @@ import { Banner, Button, OptionRow, Row, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { addTags, HashtagNotice, HashtagsField, topicTag, withTopic, type Tag } from '../components/Hashtags';
+import { useMentionProblem } from '../components/Mentions';
 import { TopicPicker } from '../components/Topics';
 
 type Words = { title: string | null; description: string | null; topic: string | null; hashtags: string[] };
@@ -43,6 +44,11 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
   const [lang, setLang] = useState<string>(langs[0] ?? (w.lang === 'en' ? 'fr' : 'en'));
   const [tTitle, setTTitle] = useState('');
   const [tDescription, setTDescription] = useState('');
+  // @mentions follow the YuhComments rule in every language; one that can't be used is said under its box.
+  const titleMention = useMentionProblem(title);
+  const descriptionMention = useMentionProblem(description);
+  const tTitleMention = useMentionProblem(tTitle);
+  const tDescriptionMention = useMentionProblem(tDescription);
   useEffect(() => {
     const t = v.translations?.[lang];
     setTTitle(t?.title ?? '');
@@ -84,7 +90,7 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
       title={w.t('edits.editVideoWords')}
       onClose={onClose}
       testID={`mine-words-${v.id}`}
-      footer={tab === 'words' ? <Button fullWidth label={w.t('edits.save')} loading={busy} onPress={() => void save()} testID={`mine-words-save-${v.id}`} /> : tab === 'translations' ? <Button fullWidth label={w.t('edits.saveTranslation')} onPress={() => void saveTranslation()} testID={`mine-translation-save-${v.id}`} /> : undefined}
+      footer={tab === 'words' ? <Button fullWidth label={w.t('edits.save')} loading={busy} disabled={Boolean(titleMention || descriptionMention)} onPress={() => void save()} testID={`mine-words-save-${v.id}`} /> : tab === 'translations' ? <Button fullWidth label={w.t('edits.saveTranslation')} disabled={Boolean(tTitleMention || tDescriptionMention)} onPress={() => void saveTranslation()} testID={`mine-translation-save-${v.id}`} /> : undefined}
     >
       <View style={{ gap: space.lg }}>
         <OptionRow
@@ -102,9 +108,9 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
         {tab === 'words' ? (
           <>
             <Text variant="meta.footnote" tone="secondary">{w.t('edits.videoWordsHint')}</Text>
-            <TextField label={w.t('video.titleField')} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID={`mine-title-${v.id}`} />
+            <TextField label={w.t('video.titleField')} error={titleMention ?? undefined} value={title} onChangeText={setTitle} maxLength={video.posting.titleMaxChars} counter testID={`mine-title-${v.id}`} />
             <View style={{ gap: space.sm }}>
-              <TextField label={w.t('video.description')} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID={`mine-description-${v.id}`} />
+              <TextField label={w.t('video.description')} error={descriptionMention ?? undefined} value={description} onChangeText={setDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID={`mine-description-${v.id}`} />
               <HashtagNotice text={description} have={tags} onMove={(rest, moved) => { setDescription(rest); setTags((t) => addTags(t, moved)); }} />
             </View>
             <TopicPicker value={topic} onChange={(t) => { setTopic(t); setTags((old) => withTopic(old, t)); }} testID={`mine-topic-${v.id}`} />
@@ -134,8 +140,8 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
               options={[...new Set([...langs, 'en', 'fr', 'ar', 'pt', 'yo', 'hi'])].filter((l) => l !== w.lang).map((l) => ({ value: l, label: nameOf(w.lang, l), marked: Boolean(v.translations?.[l]) }))}
               testID={`mine-translation-lang-${v.id}`}
             />
-            <TextField label={w.t('edits.translatedTitle')} value={tTitle} onChangeText={setTTitle} maxLength={video.posting.titleMaxChars} counter testID={`mine-translation-title-${v.id}`} />
-            <TextField label={w.t('edits.translatedDescription')} value={tDescription} onChangeText={setTDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID={`mine-translation-description-${v.id}`} />
+            <TextField label={w.t('edits.translatedTitle')} error={tTitleMention ?? undefined} value={tTitle} onChangeText={setTTitle} maxLength={video.posting.titleMaxChars} counter testID={`mine-translation-title-${v.id}`} />
+            <TextField label={w.t('edits.translatedDescription')} error={tDescriptionMention ?? undefined} value={tDescription} onChangeText={setTDescription} multiline maxLength={video.posting.descriptionMaxChars} counter testID={`mine-translation-description-${v.id}`} />
           </>
         )}
       </View>
