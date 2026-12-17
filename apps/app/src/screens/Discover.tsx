@@ -927,7 +927,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
       {item.card ? (
         // The words, clear of the top bar and of the name, rail and line at the foot. They only take touches when they
         // must scroll (the longest text at 200% text on a small phone); swipes and taps around them still work.
-        <TextCardWords value={item.card} room={{ top: cramped ? 0.22 : 0.16, bottom: cramped ? 0.45 : 0.34 }} scroll testID="text-yarn-card" />
+        <TextCardWords
+          value={item.card}
+          room={{ top: cramped ? 0.22 : 0.16, bottom: cramped ? 0.45 : 0.34 }}
+          // Without touch, Previous and Next sit at the start edge: the words keep clear of them on both sides.
+          side={input.buttons && chrome && !covered ? 0.2 : 0.08}
+          scroll
+          testID="text-yarn-card"
+        />
       ) : null}
 
       <OnVideo>
