@@ -138,7 +138,8 @@ CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks'
 
 report = []
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    # Every browser engine (rule 36): Chromium, WebKit (Safari) or Firefox, by L20_BROWSER.
+    browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     combos = [(w, s, 'ltr', 1) for w in (360, 390, 768, 1280) for s in ('light', 'dark')] + [(360, 'light', 'rtl', 1), (1280, 'dark', 'rtl', 1)] + [(w, 'light', 'ltr', 2) for w in (360, 768)]
     if os.environ.get('L20_CI'):
         combos = [(360, 'light', 'ltr', 1), (360, 'light', 'ltr', 2), (390, 'dark', 'rtl', 1), (1280, 'dark', 'ltr', 1)]

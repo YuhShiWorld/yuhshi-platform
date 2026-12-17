@@ -24,7 +24,8 @@ if os.environ.get('L20_CI'):
 
 report = []
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    # Every browser engine (rule 36): Chromium, WebKit (Safari) or Firefox, by L20_BROWSER.
+    b = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for path in PAGES:
         for w, scheme, z in SIZES:
             c = b.new_context(viewport={'width': w // z, 'height': 844 // z}, device_scale_factor=z, color_scheme=scheme)
