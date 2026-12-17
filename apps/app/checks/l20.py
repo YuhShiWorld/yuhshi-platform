@@ -1106,7 +1106,7 @@ CHECK = r"""
       const at = Number(el.getAttribute('data-top-line'));
       if (at) {
         // As everywhere, a sheet squeezed by the keyboard may keep its smallest height (parts.sheet.minHeight) to show the field.
-        if (q.height && (at < H * 0.14 - 2 || q.top < at - 2) && q.height > 240 + 2) problems.push('sheet above the pushed-up video: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30));
+        if (q.height && (at < H * 0.14 - 2 || q.top < at - 2) && q.height > 240 + 2) problems.push('sheet above the pushed-up video: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30) + ` (top ${Math.round(q.top)}, line ${at}, height ${Math.round(q.height)}, screen ${H})`);
         continue;
       }
       if (q.height && q.top < line - 2 && q.height > 240 + 2) problems.push('sheet above the standard height: ' + (el.getAttribute('aria-label') || 'sheet').slice(0, 30));

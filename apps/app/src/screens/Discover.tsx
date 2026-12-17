@@ -877,13 +877,17 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, t
   const pushTo = pushUp ? Math.round(watchTop + (roomH - watchTop) * pushShare) : size.height;
   useEffect(() => {
     if (!size.height) return;
-    if (pushUp) (watchRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.round(y)));
     // The video fits the top room: scaled so its full height sits in it, moved up to the top of the screen.
     const target = pushUp ? Math.max(1, Math.min(size.height, pushTo - watchTop)) : size.height;
     if (reduced) stageH.setValue(target);
     else Animated.timing(stageH, { toValue: target, ...move(pushUp ? 'in' : 'out'), useNativeDriver: Platform.OS !== 'web' }).start();
     if (!pushUp) setTalkState('reading');
   }, [pushUp, pushTo, size.height, watchTop, reduced, stageH]);
+  // Where the stage starts on the screen, measured only while it is not pushed up (moved and scaled, it would read wrong).
+  useEffect(() => {
+    if (pushUp || !size.height) return;
+    (watchRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.round(y)));
+  }, [pushUp, size.height, size.width]);
   useEffect(() => {
     if (size.height) stageH.setValue(size.height);
     // eslint-disable-next-line react-hooks/exhaustive-deps
