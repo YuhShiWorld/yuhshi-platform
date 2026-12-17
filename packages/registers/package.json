@@ -44,6 +44,8 @@
     "./kin": "./src/kin.ts",
     "./points": "./src/points.ts",
     "./blog": "./src/blog.ts",
-    "./feedback": "./src/feedback.ts"
+    "./feedback": "./src/feedback.ts",
+    "./keepup": "./src/keepup.ts",
+    "./translation": "./src/translation.ts"
   }
 }

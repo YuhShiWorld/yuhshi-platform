@@ -1676,6 +1676,41 @@ export const migrations: Array<{ id: string; sql: string }> = [
         PRIMARY KEY (user_id, feature)
       );
       ALTER TABLE users ADD COLUMN feedback_never_ask boolean NOT NULL DEFAULT false;
+    id: '059_rating_keep_up_settings',
+    sql: `
+      -- RATING (owner, 2026-12-17, LOCKED): translation ratings, seen only by staff; one per person per text, changeable.
+      CREATE TABLE translation_ratings (
+        user_id text NOT NULL REFERENCES users (id),
+        text_kind text NOT NULL,
+        text_id text NOT NULL,
+        from_lang text NOT NULL,
+        to_lang text NOT NULL,
+        stars int NOT NULL CHECK (stars BETWEEN 1 AND 5),
+        reason text,
+        better text,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, text_kind, text_id, to_lang)
+      );
+      CREATE INDEX translation_ratings_pair ON translation_ratings (from_lang, to_lang);
+      -- "Offensive": the urgent fix queue; from 5 different people the translation is hidden for everyone until fixed.
+      CREATE TABLE translation_urgent (
+        text_kind text NOT NULL,
+        text_id text NOT NULL,
+        to_lang text NOT NULL,
+        first_at timestamptz NOT NULL,
+        fixed_at timestamptz,
+        PRIMARY KEY (text_kind, text_id, to_lang)
+      );
+      ALTER TABLE users ADD COLUMN translation_prefs jsonb NOT NULL DEFAULT '{}';
+      -- Keep up settings (LOCKED under RATING): private to the person; creators never read them.
+      CREATE TABLE keep_up_settings (
+        user_id text NOT NULL REFERENCES users (id),
+        target_kind text NOT NULL,
+        target_id text NOT NULL,
+        setting jsonb NOT NULL,
+        updated_at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, target_kind, target_id)
+      );
     `,
   },
 ];

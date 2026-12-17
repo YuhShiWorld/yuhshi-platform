@@ -538,6 +538,12 @@ class FakeApi:
             return body(200, {'ok': True, 'available': self.setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long')})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
+        if path == '/v1/me/translation-prefs':
+            return body(200, {'ok': True, 'understood': [], 'choices': {}})
+        if path == '/v1/me/keep-up-settings':
+            # A paused Keep up (RATING, keepup-paused): it comes back by itself.
+            paused = {'level': 'choice', 'kinds': {'live': 'now', 'rooms': 'now', 'glints': 'now', 'yarns': 'daily', 'bits': 'daily'}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'liveThroughQuiet': False, 'pausedUntil': '2026-12-24T18:00:00.000Z'}
+            return body(200, {'ok': True, 'settings': [{'target': 'person', 'targetId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'setting': paused}] if getattr(self, 'setup', None) == 'keepup-paused' else []})
         if path == '/v1/me/keep-up':
             return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}]})
         if path == '/v1/me/video-history':
@@ -929,6 +935,16 @@ STATES = [
     # Keep up tapped (owner, 2026-12-17): the button changes to a quiet Keeping up, like YouTube's Subscribed.
     ('discover-details-keeping', '/discover', True, 'video-details-keeping'),
     ('discover-details-end', '/discover', True, 'video-details-end'),
+    # Keep up settings (RATING, rule 40): the line after a new Keep up, the shared sheet behind "Keeping up", My choice.
+    ('discover-keepup-first-line', '/discover', True, 'keepup-first-line'),
+    ('discover-keepup-sheet', '/discover', True, 'keepup-sheet'),
+    ('discover-keepup-choice', '/discover', True, 'keepup-choice'),
+    ('keepups-settings', '/keepups', True, 'keepup-paused'),
+    # RATING (rule 39): the shared "Translated from French · See original · Rate" line and its rating sheet.
+    ('discover-translated', '/discover', True, 'translated-line'),
+    ('discover-translation-sheet', '/discover', True, 'translation-sheet'),
+    ('discover-translation-low', '/discover', True, 'translation-low'),
+    ('discover-translation-both', '/discover', True, 'translation-both'),
     ('discover-caption-language', '/discover', True, 'video-caption-language'),
     ('discover-caption-language-open', '/discover', True, 'video-caption-language-open'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
@@ -2094,6 +2110,37 @@ def run():
                     page.get_by_test_id('mention-kofi.b').first.click()
                     page.get_by_test_id('person-keep-up').wait_for()
                     page.wait_for_timeout(400)
+                if setup in ('translated-line', 'translation-sheet', 'translation-low', 'translation-both'):
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-translate-cmt_12').scroll_into_view_if_needed()
+                    page.get_by_test_id('comment-translate-cmt_12').click()
+                    page.get_by_test_id('comment-translated-cmt_12').wait_for()
+                    page.get_by_test_id('comment-translated-cmt_12').scroll_into_view_if_needed()
+                    if setup != 'translated-line':
+                        page.get_by_test_id('comment-translated-cmt_12-rate').click()
+                        page.get_by_test_id('translation-sheet').wait_for()
+                    if setup == 'translation-low':
+                        page.get_by_test_id('translation-stars-2').click()
+                        page.get_by_test_id('translation-reason-unnatural').click()
+                    if setup == 'translation-both':
+                        page.get_by_test_id('translation-both').click()
+                    page.wait_for_timeout(500)
+                if setup in ('keepup-first-line', 'keepup-sheet', 'keepup-choice'):
+                    page.get_by_test_id('video-title').click()
+                    page.get_by_test_id('sheet-details').wait_for()
+                    page.get_by_test_id('details-keep-up').click()
+                    page.get_by_test_id('keepup-first-line').wait_for()
+                    if setup != 'keepup-first-line':
+                        page.get_by_test_id('details-keep-up').click()
+                        page.get_by_test_id('keepup-sheet').wait_for()
+                    if setup == 'keepup-choice':
+                        # My choice is the starting level: each kind with its own timing, scrolled to.
+                        page.get_by_test_id('keepup-kinds').scroll_into_view_if_needed()
+                    page.wait_for_timeout(500)
+                if setup == 'keepup-paused':
+                    page.get_by_test_id('keepup-settings-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').click()
+                    page.get_by_test_id('keepup-sheet').wait_for()
+                    page.wait_for_timeout(500)
                 if setup == 'removed-thread':
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('thread-toggle-cmt_4').click()

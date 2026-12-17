@@ -10,6 +10,7 @@ import { SafetyView } from './SafetyView';
 import { CasesView } from './CasesView';
 import { VideosView } from './VideosView';
 import { SpotlightView } from './SpotlightView';
+import { TranslationView } from './TranslationView';
 import { KinView } from './KinView';
 import { GiftsView } from './GiftsView';
 import { BlogView } from './BlogView';
@@ -17,8 +18,8 @@ import { FeedbackView } from './FeedbackView';
 import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback';
-type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation';
+type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'translation';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
@@ -33,6 +34,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'kin', label: 'YuhKin', role: 'content', area: 'Content' },
   { id: 'blog', label: 'YuhBlog', role: 'blog', area: 'Content' },
   { id: 'feedback', label: 'YuhFeedback', role: 'feedback', area: 'Feedback' },
+  { id: 'translation', label: 'Translation ratings', role: 'translation', area: 'Languages' },
 ];
 
 /**
@@ -65,7 +67,7 @@ export function Console() {
     setRoles(mine as Role[]);
     // Safety-only reviewers never load partner data they may not see.
     if (!mine.includes('connections')) {
-      setTab((t) => (t === 'partners' || t === 'country' ? (mine.includes('safety') ? 'reports' : mine.includes('legal') ? 'legal' : mine.includes('blog') ? 'blog' : mine.includes('feedback') ? 'feedback' : 'legal') : t));
+      setTab((t) => (t === 'partners' || t === 'country' ? (mine.includes('safety') ? 'reports' : mine.includes('legal') ? 'legal' : mine.includes('blog') ? 'blog' : mine.includes('feedback') ? 'feedback' : mine.includes('translation') ? 'translation' : 'legal') : t));
       setPhase('ready');
       return true;
     }
@@ -177,6 +179,8 @@ export function Console() {
           <CountryView onOpenPartner={openPartner} />
         ) : tab === 'spotlight' ? (
           <SpotlightView announce={setAnnouncement} />
+        ) : tab === 'translation' ? (
+          <TranslationView announce={setAnnouncement} />
         ) : tab === 'kin' ? (
           <KinView announce={setAnnouncement} />
         ) : tab === 'blog' ? (
