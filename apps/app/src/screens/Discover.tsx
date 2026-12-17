@@ -11,7 +11,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, KeyboardScroll, keyboardHeight, move } from '@yuhshi/ui';
+import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, KeyboardScroll, keyboardHeight, move } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -52,7 +52,7 @@ import { nudgeLaterOffline } from '../later-offline';
 import { Comments, CommentsSheet, type CommentsVideo } from '../components/Comments';
 import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
-import { hashtagsIn } from '@yuhshi/registers/topics';
+import { hashtagsIn, topicName } from '@yuhshi/registers/topics';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../resume';
 import { ScrubPreview, timeOf, useVideoSource, Warm } from '../video-ahead';
 import { buzz } from '../haptics';
@@ -316,7 +316,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
 
   if (item && !ended && place.set) {
     const player = (
-      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId) => void load('from', { creator: userId, format: item.format as Format })} onSimilar={(topics) => void load('topic', { topics })} upNext={place.set.items.slice(place.at + 1, place.at + 11)} onPlay={(it) => {
+      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onSimilar={(topics) => void load('topic', { topics })} upNext={place.set.items.slice(place.at + 1, place.at + 11)} onPlay={(it) => {
           // A video chosen from a wide video's list plays next in this set, and the set carries on after it.
           const set = place.set!;
           const rest = set.items.filter((x, k) => k > place.at && x.id !== it.id);
@@ -576,7 +576,7 @@ const DOUBLE_MS = 260;
  * or rewind, hold the middle for the controls circle, tap to pause or play, double tap to hide or show everything.
  * Every gesture is also a button; when everything is hidden, More (with Report) and Show stay one tap away.
  */
-function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onSimilar, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string) => void; onSimilar: (topics: string[]) => void; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
+function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onSimilar, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string, format?: Format, topics?: string[]) => void; onSimilar: (topics: string[]) => void; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
   const { edge } = useSpacing();
   // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
   const themed = useCinema();
@@ -783,6 +783,29 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const fullButton = wide ? (
     <GlassButton icon={full ? 'full-screen-leave' : 'full-screen'} size={touchTarget.min} solid={solid} accessibilityLabel={w.t(full ? 'video.fullScreenLeave' : 'video.fullScreen')} onPress={() => (full ? leaveFull() : void enterFull())} testID="video-full-screen" />
   ) : null;
+
+  // The creator's own videos as search chips (owner, 2026-12-17: Facebook's row at the top of a Reel's comments, "That is
+  // for the creator"): this topic from them first, then their YuhGlints and their YuhYarns. Not on your own videos.
+  const searches = useMemo<SearchChip[]>(() => {
+    const c = item.creator;
+    if (!c || c.userId === me) return [];
+    const go = (format: Format, topics?: string[]) => () => {
+      setSheet(null);
+      onMoreFrom(c.userId, format, topics);
+    };
+    // A chip is a search, so it carries the name people would type: the display name, or the @username when that is long.
+    const name = c.displayName && c.displayName.length <= parts.searchChips.nameMax ? c.displayName : c.username ? handleText(c.username) : who;
+    const out: SearchChip[] = [];
+    if (item.topic) {
+      const words = w.t('video.creatorSearch.topic', { name, topic: topicName(item.topic) });
+      out.push({ id: 'topic', label: words, spoken: w.t('video.creatorSearchSpoken', { words }), onPress: go(item.format as Format, [item.topic]) });
+    }
+    for (const f of ['glints', 'yarns'] as const) {
+      const words = w.t(`video.creatorSearch.${f}`, { name });
+      out.push({ id: f, label: words, spoken: w.t('video.creatorSearchSpoken', { words }), onPress: go(f) });
+    }
+    return out;
+  }, [item.creator, item.topic, item.format, me, who, w, onMoreFrom]);
 
   const similar = useMemo(() => {
     const tags = (item.hashtags ?? []).map((t) => t.replace(/^#/, '')).filter(Boolean);
@@ -1012,11 +1035,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     else Animated.timing(stageH, { toValue: target, ...move(pushUp ? 'in' : 'out'), useNativeDriver: Platform.OS !== 'web' }).start();
     if (!pushUp) setTalkState('reading');
   }, [pushUp, pushTo, size.height, watchTop, reduced, stageH]);
-  // Where the stage starts on the screen, measured only while it is not pushed up (moved and scaled, it would read wrong).
+  // Where the stage starts on the screen, read from the frame round it, which is never moved or scaled, and read again
+  // each time YuhComments open: read once at the start, a screen still settling (sliding in, a notice above) gave a top
+  // a third of the way down, and the video shrank to a strip with a gap under it.
+  const frameRef = useRef<ComponentRef<typeof View>>(null);
+  const measureTop = useCallback(() => {
+    (frameRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.max(0, Math.min(Math.round(y), Math.round(screenH / 3)))));
+  }, [screenH]);
   useEffect(() => {
-    if (pushUp || !size.height) return;
-    (watchRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.max(0, Math.min(Math.round(y), Math.round(screenH / 3)))));
-  }, [pushUp, size.height, size.width, screenH]);
+    if (size.height) measureTop();
+  }, [pushUp, size.height, size.width, measureTop]);
   useEffect(() => {
     if (size.height) stageH.setValue(size.height);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1108,7 +1136,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     <KeyboardScroll style={{ flexGrow: 0, maxHeight: size.height * 0.4 }} showsVerticalScrollIndicator={false} testID="video-rail-scroll">{rail}</KeyboardScroll>
   ) : rail;
   return (
-    <View style={{ flex: 1, backgroundColor: page ? themed.background : cinemaDark.background }} onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)} testID={page ? `watch-page-${item.id}` : undefined}>
+    <View ref={frameRef} style={{ flex: 1, backgroundColor: page ? themed.background : cinemaDark.background }} onLayout={(e) => {
+      setPageWidth(e.nativeEvent.layout.width);
+      measureTop();
+    }} testID={page ? `watch-page-${item.id}` : undefined}>
     <Animated.View
       ref={watchRef}
       style={[{ flex: 1, backgroundColor: page ? cinemaDark.background : themed.background, overflow: 'hidden', transform: [{ translateX: shift }, { translateY: pushY }, { scale: pushScale }] }, page ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', height: Math.round((pageWidth || win.width) / Math.min(item.aspect, parts.watchPage.maxAspect)) } : null]}
@@ -1358,12 +1389,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             onReact={() => setSheet('react')}
             totals={mineVideo ? (item.totals ?? null) : null}
             engagement={item.engagement ?? null}
+            searches={searches}
           />
         </BottomSheet>
       ) : null}
       {sheet === 'talk' ? (
         <TalkSheet
           videoId={item.id}
+          searches={searches}
           mine={mineVideo}
           level={item.engagement?.comment ?? null}
           people={mineVideo ? (item.totals?.commentPeople ?? null) : null}
@@ -2025,9 +2058,9 @@ function RowGroup({ children, testID }: { children: ReactNode; testID?: string }
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
-function TalkSheet({ videoId, mine, level, people, onClose, topLine, onWriting, country, at }: { videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
+function TalkSheet({ videoId, mine, level, people, onClose, topLine, onWriting, country, at, searches }: { searches: readonly SearchChip[]; videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
   const { width } = useWindowDimensions();
-  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} onWriting={onWriting} country={country} at={at} testID="sheet-talk" />;
+  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} onWriting={onWriting} country={country} at={at} searches={searches} testID="sheet-talk" />;
 }
 
 function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {

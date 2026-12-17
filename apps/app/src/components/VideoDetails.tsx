@@ -16,7 +16,7 @@ import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 're
 import { hashtagOf, topicName } from '@yuhshi/registers/topics';
 import { video, type Captions } from '@yuhshi/registers/video';
 import { iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
-import { Button, EngagementWord, Flag, handleText, Icon, Mineral, Text, engagementTint, useTheme, withAlpha, type IconName } from '@yuhshi/ui';
+import { Button, EngagementWord, Flag, handleText, Icon, Mineral, Text, engagementTint, useTheme, withAlpha, type IconName, SearchChips, type SearchChip } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { MentionText } from './Mentions';
@@ -107,6 +107,8 @@ export type VideoDetailsProps = {
   totals?: { reactions: number | null; views?: number | null; comments?: number | null; commentPeople?: number | null } | null;
   /** What everyone sees: the words and the mineral (ids from the server, never numbers). */
   engagement?: Levels | null;
+  /** The creator's own videos as search chips, under the creator (owner, 2026-12-17). */
+  searches?: readonly SearchChip[];
   onEdit?: () => void;
 };
 
@@ -252,6 +254,7 @@ export function VideoDetails(p: VideoDetailsProps) {
         </View>
       ) : null}
       <KeepUpUndo state={keeper.undo} testID="details-keep-up-undo" />
+      {p.searches && p.searches.length > 0 ? <SearchChips chips={p.searches} label={w.t('video.creatorSearches')} testID="details-searches" /> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }} testID="details-stats">
         <Stat top={like.top} caption={<IconCaption icon="rail-react" color={colors.pulse.text} testID="details-yuhlike-caption"><Caption>YuhLike</Caption></IconCaption>} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />

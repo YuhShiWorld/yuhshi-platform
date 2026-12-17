@@ -344,6 +344,8 @@ export const parts = {
    * top `share` of the screen, `typing` while the keyboard is up, `panel` with the emoji and sticker panel open; on
    * wide screens the comments sit beside the video in a panel `sideWidth` wide and the video keeps its full height.
    */
+  /** The creator's search chips (owner, 2026-12-17): the display name up to `nameMax` letters, else the @username. */
+  searchChips: { nameMax: 24 },
   commentsStage: { share: 0.3, typing: 0.22, panel: 0.14, sideWidth: 420, wideFrom: 900 },
   /**
    * How a video fills the screen (owner, 2026-12-17: "video ... should fill screen like this"): an upright video covers
