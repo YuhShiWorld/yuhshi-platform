@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5205,
+ "words": 5210,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3282
+   "failures": 3287
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3282
+   "failures": 3287
   },
   {
    "id": 8,
@@ -4845,6 +4845,16 @@
   "7 watchPage.next: no record of two passes for this text",
   "6 video.resumedAt: no back-translation record for this text",
   "7 video.resumedAt: no record of two passes for this text",
+  "6 video.creatorSearches: no back-translation record for this text",
+  "7 video.creatorSearches: no record of two passes for this text",
+  "6 video.creatorSearch.topic: no back-translation record for this text",
+  "7 video.creatorSearch.topic: no record of two passes for this text",
+  "6 video.creatorSearch.glints: no back-translation record for this text",
+  "7 video.creatorSearch.glints: no record of two passes for this text",
+  "6 video.creatorSearch.yarns: no back-translation record for this text",
+  "7 video.creatorSearch.yarns: no record of two passes for this text",
+  "6 video.creatorSearchSpoken: no back-translation record for this text",
+  "7 video.creatorSearchSpoken: no record of two passes for this text",
   "6 video.similar: no back-translation record for this text",
   "7 video.similar: no record of two passes for this text",
   "6 video.watchDrop: no back-translation record for this text",
