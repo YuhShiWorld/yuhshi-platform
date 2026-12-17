@@ -1223,7 +1223,9 @@ def run():
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
                 page = ctx.new_page()
                 errors = []
-                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+                # Safari's notice that it doesn't know interactive-widget (kept for Chrome on Android, rule 23) is the
+                # browser's own note, not an error in the page.
+                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight'}.get(setup or '', 'avatar'))
                 api.setup = setup

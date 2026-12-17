@@ -267,7 +267,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onBlur={() => {
               setFocused(false);
               setLingering(true);
-              linger.current = setTimeout(() => setLingering(false), 400);
+              linger.current = setTimeout(() => setLingering(false), C.toolsLingerMs);
               reveal.blur(box);
             }}
             selectionColor={colors.brand.text}
