@@ -13,7 +13,7 @@
  *   keyboard, ↑ in an empty box edits your last comment.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { mayLandHard, mentionsIn, orderThreads, video, type CommentOrder } from '@yuhshi/registers/video';
 import { findMatches } from '@yuhshi/registers/find';
@@ -52,9 +52,10 @@ export type Comment = {
 };
 export type Attachment =
   | { kind: 'sticker'; id: string }
+  | { kind: 'gif'; id: string; title: string; preview: { url: string; width: number; height: number }; full: { url: string; width: number; height: number } }
   | { kind: 'photo' | 'voice' | 'audio' | 'video'; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
 /** What waits in the bar to go with the next comment. */
-export type Pending = { kind: 'photo' | 'voice' | 'audio' | 'video' | 'sticker'; id: string; seconds?: number };
+export type Pending = { kind: 'photo' | 'voice' | 'audio' | 'video' | 'sticker' | 'gif'; id: string; seconds?: number; title?: string };
 
 const A = video.comments.attachments;
 /** Where a video's comment media is sent and read. */
@@ -279,9 +280,9 @@ export function useComments(videoId: string, owner: boolean) {
       if (parentWas) setReplying(parentWas);
     });
   };
-  /** Sends a sticker straight away (tap in the picker), with any words already typed. */
-  const sendSticker = (id: string) => {
-    setAttachment({ kind: 'sticker', id });
+  /** Sends a sticker or a GIF straight away (a tap in the picker), with any words already typed. */
+  const sendSticker = (id: string, kind: 'sticker' | 'gif' = 'sticker', title?: string) => {
+    setAttachment({ kind, id, ...(title ? { title } : {}) });
     setTimeout(() => sendRef.current(true), 0);
   };
   const sendRef = useRef(send);
@@ -709,6 +710,10 @@ export function CommentBar({ c, country = null }: { c: CommentsState; country?: 
               setPanel(null);
               c.sendSticker(k);
             }}
+            onGif={(g) => {
+              setPanel(null);
+              c.sendSticker(g.key, 'gif', g.title);
+            }}
             onAddYours={offline ? undefined : () => begin(photoStart)}
             testID={`comment-picker-${id}`}
           />
@@ -732,6 +737,7 @@ export function CommentBar({ c, country = null }: { c: CommentsState; country?: 
 /** The words on the chip of what waits to go with the comment. */
 function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
   if (a.kind === 'sticker') return w.t('comments.stickerChip', { name: w.t(`comments.stickerName.${a.id}` as WordKey) });
+  if (a.kind === 'gif') return a.title || w.t('picker.gifs');
   const time = a.seconds ? ` · ${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '';
   return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : a.kind === 'audio' ? 'comments.sound' : 'comments.voice')}${time}`;
 }
@@ -746,6 +752,15 @@ function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
     return (
       <View style={{ alignSelf: 'flex-start', width: C.sticker, height: C.sticker, borderRadius: parts.picker.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: stickerTint(groupOfSticker(a.id)) }} testID={`comment-sticker-${a.id}`}>
         <StickerArt id={a.id} size={Math.round(C.sticker * 0.66)} color={colors.brand.text} label={w.t(`comments.stickerName.${a.id}` as WordKey)} />
+      </View>
+    );
+  }
+  if (a.kind === 'gif') {
+    // A GIF from a free partner, shown at its own shape and never wider than comment media.
+    const ratio = a.full.width && a.full.height ? a.full.height / a.full.width : 0.75;
+    return (
+      <View style={{ width: '100%', maxWidth: C.mediaMax, aspectRatio: 1 / ratio, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={`comment-gif-${a.id}`}>
+        <Image source={{ uri: a.full.url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={a.title || w.t('picker.gifs')} />
       </View>
     );
   }

@@ -118,6 +118,8 @@ export interface FakeApi {
   notes: Record<string, unknown>[];
   /** @names that find someone you can't mention (POST /v1/me/mentions answers them as cannot). */
   cannotMention: string[];
+  /** GIFs from the free partner (GET /v1/gifs); null when no partner key is in. */
+  gifs: Array<Record<string, unknown>> | null;
   exchanges: unknown[];
   friends: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>;
   meetPeople: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null; languages: string[]; interests: string[]; intro: string | null }>;
@@ -185,6 +187,7 @@ export function fakeApi(): FakeApi {
     stamps: [],
     notes: [],
     cannotMention: ['lin.wei'],
+    gifs: null,
     exchanges: [],
     friends: [],
     meetPeople: [],
@@ -324,6 +327,10 @@ export function fakeApi(): FakeApi {
         return json(200, { ok: true });
       }
       if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
+      if (p === '/v1/gifs' && method === 'GET') {
+        const g = api.gifs;
+        return json(200, g ? { ok: true, available: true, credit: 'Powered by TEST', gifs: g } : { ok: true, available: false, credit: null, gifs: [] });
+      }
       if (p === '/v1/me/mentions' && method === 'POST') {
         const names = ((body as { names?: string[] } | null)?.names ?? []).map((n) => n.toLowerCase());
         return json(200, { ok: true, names: names.filter((n) => !api.cannotMention.includes(n) && n !== 'nobody.here'), cannot: names.filter((n) => api.cannotMention.includes(n)) });

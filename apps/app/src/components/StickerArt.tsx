@@ -5,7 +5,10 @@
  * work wobble. Plays once and stops with reduced motion; still on Lite, Data Saver, or where `still` is asked (the
  * picker's grid, so a panel of 134 stickers stays calm).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { loadStickerArt, stickerArtSvg } from '@yuhshi/icons/src/stickers/index';
 import { Animated, Easing, Platform } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import { video } from '@yuhshi/registers/video';
@@ -15,7 +18,7 @@ import { useApp } from '../context';
 const L = parts.stickerLoop;
 const GROUPS = video.comments.attachments.stickerGroups as Record<string, readonly string[]>;
 type Kind = 'wave' | 'beat' | 'pop' | 'bounce' | 'float' | 'sway' | 'glow' | 'wobble';
-const KIND: Record<string, Kind> = { greetings: 'wave', feelings: 'bounce', love: 'beat', celebrations: 'pop', support: 'sway', food: 'wobble', faith: 'glow', play: 'bounce', travel: 'float', nature: 'sway', work: 'wobble' };
+const KIND: Record<string, Kind> = { yuhshi: 'float', animals: 'bounce', weather: 'sway', sport: 'bounce', music: 'beat', study: 'wobble', seasons: 'pop', answers: 'pop', greetings: 'wave', feelings: 'bounce', love: 'beat', celebrations: 'pop', support: 'sway', food: 'wobble', faith: 'glow', play: 'bounce', travel: 'float', nature: 'sway', work: 'wobble' };
 
 /** How a sticker moves (its group's loop). */
 export function stickerMove(id: string): Kind {
@@ -23,8 +26,19 @@ export function stickerMove(id: string): Kind {
   return (g && KIND[g]) || 'bounce';
 }
 
-export function StickerArt({ id, size, color, still = false, label }: { id: string; size: number; color: string; still?: boolean; label?: string }) {
+export function StickerArt({ id, size, color, still = false, label, plain = false }: { id: string; size: number; color: string; still?: boolean; label?: string; plain?: boolean }) {
   const { lite, prefs } = useApp();
+  // The glossy, colourful art (owner, 2026-12-17), loaded once; the plain line drawing shows until then and where a
+  // plain icon is wanted (`plain`: the picker's tabs).
+  const [art, setArt] = useState<string | null>(() => (plain ? null : stickerArtSvg(id)));
+  useEffect(() => {
+    if (plain || art) return;
+    let live = true;
+    void loadStickerArt().then((all) => live && setArt(all[id] ?? null)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [id, plain, art]);
   const reduced = useReducedMotion();
   const t = useRef(new Animated.Value(0)).current;
   const quiet = still || lite || prefs.videoQuality === 'data-saver';
@@ -53,7 +67,13 @@ export function StickerArt({ id, size, color, still = false, label }: { id: stri
     : { transform: [{ scaleY: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1 - L.swell / 2] }) }] };
   return (
     <Animated.View style={style} {...({ dataSet: { part: 'sticker-art', move: quiet ? 'still' : kind } } as object)}>
-      <Icon name={`sticker-${id}` as IconName} size={size} color={color} label={label} />
+      {art ? (
+        <View accessible={!!label} accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size }}>
+          <SvgXml xml={art} width={size} height={size} />
+        </View>
+      ) : (
+        <Icon name={`sticker-${id}` as IconName} size={size} color={color} label={label} />
+      )}
     </Animated.View>
   );
 }

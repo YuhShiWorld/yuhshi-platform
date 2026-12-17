@@ -6,7 +6,7 @@ import { countryPack, exchanges, languages, type ExchangeLength } from '@yuhshi/
 import { languageLabel, languageOptions } from '../lists';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField, useInputKind } from '@yuhshi/ui';
-import { EmojiPicker } from '../components/EmojiPicker';
+import { Picker } from '../components/Picker';
 import { ReportSheet } from '../components/Report';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -602,7 +602,7 @@ function TurnComposer(p: {
               <Row icon="video" title={w.t('turn.addVideo')} onPress={() => begin(videoStart)} testID={`video-${x.id}`} />
             </View>
           ) : sheet === 'emoji' ? (
-            <EmojiPicker fill onPick={(e) => p.setWords(p.words + e)} testID={`turn-emojis-${x.id}`} />
+            <Picker onEmoji={(e) => p.setWords(p.words + e)} testID={`turn-emojis-${x.id}`} />
           ) : sheet === 'cards' ? (
             <View style={{ gap: space.sm }} testID={`cards-panel-${x.id}`}>
               <Text variant="meta.footnote" tone="secondary">{w.t('turn.cardsHint')}</Text>

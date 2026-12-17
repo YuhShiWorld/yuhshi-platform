@@ -15,7 +15,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Composer, Flag, IconButton, Row, Skeleton, Text, TextField, useInputKind } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
-import { EmojiPicker } from '../components/EmojiPicker';
+import { Picker } from '../components/Picker';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions, placeOptions } from '../lists';
 import { languageName } from '../components/HopChoices';
@@ -431,7 +431,7 @@ function PostBar({ sp, onPosted }: { sp: SpaceView; onPosted: () => void }) {
           testID="space-post-emoji"
         />
       }
-      panel={emoji ? <EmojiPicker fill onPick={(e) => setWords((x) => x + e)} testID="space-post-emojis" /> : null}
+      panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="space-post-emojis" /> : null}
       onPanelClose={() => setEmoji(false)}
       panelCloseLabel={w.t('composer.backToTyping')}
       testID="space-post"
@@ -1503,7 +1503,7 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
       maxLength={S.chat.messageMax}
       note={note}
       tools={<IconButton icon={emoji && touch ? 'keyboard' : 'emoji'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="space-chat-emoji" />}
-      panel={emoji ? <EmojiPicker fill onPick={(e) => setWords((x) => x + e)} testID="space-chat-emojis" /> : null}
+      panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="space-chat-emojis" /> : null}
       onPanelClose={() => setEmoji(false)}
       panelCloseLabel={w.t('composer.backToTyping')}
       testID="space-chat"
@@ -1755,7 +1755,7 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
           testID="thread-reply-emoji"
         />
       }
-      panel={emoji ? <EmojiPicker fill onPick={(e) => setWords((x) => x + e)} testID="thread-reply-emojis" /> : null}
+      panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="thread-reply-emojis" /> : null}
       onPanelClose={() => setEmoji(false)}
       panelCloseLabel={w.t('composer.backToTyping')}
       testID="thread-reply"
