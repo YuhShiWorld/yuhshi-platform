@@ -1330,7 +1330,7 @@ SHEET_STATE = """(v) => {
 
 PICKER_STATE = """() => {
   const r = (id) => { const e = document.querySelector(`[data-testid="${id}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.top), Math.round(q.height), Math.round(q.width), getComputedStyle(e).display]; };
-  return JSON.stringify({ panel: r('comment-panel-vid_V1'), picker: r('comment-picker-vid_V1'), grid: r('comment-picker-vid_V1-grid'), tools: r('comment-emoji-vid_V1'), box: r('comment-words-vid_V1'), view: [innerWidth, innerHeight], active: document.activeElement && document.activeElement.getAttribute('data-testid') });
+  return JSON.stringify({ panel: r('comment-panel-vid_V1'), picker: r('comment-picker-vid_V1'), grid: r('comment-picker-vid_V1-grid'), tools: r('comment-attach-vid_V1'), box: r('comment-words-vid_V1'), view: [innerWidth, innerHeight], active: document.activeElement && document.activeElement.getAttribute('data-testid') });
 }"""
 
 
@@ -2345,21 +2345,25 @@ def run():
                     page.get_by_test_id('react-panel-cmt_1').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup in ('comment-attach', 'comment-stickers', 'comment-emoji'):
-                    # The bar's tools: Add (photo, video, voice note, sticker), YuhShi's stickers and the full emoji picker, each a panel in the keyboard's place under the bar.
+                    # Facebook's two tools (owner, 2026-12-18): the camera opens the gallery; ＋ opens one panel with Add (take a
+                    # photo, video, voice note, sound), emoji, GIFs and stickers, in the keyboard's place under the bar.
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-cmt_1').wait_for()
                     # The tools come in once the bar is in use (YouTube's quiet bar).
                     page.get_by_test_id('comment-words-vid_V1').click()
-                    page.get_by_test_id('comment-emoji-vid_V1').wait_for()
-                    page.get_by_test_id('comment-emoji-vid_V1' if setup in ('comment-emoji', 'comment-stickers') else 'comment-attach-vid_V1').click()
-                    if setup in ('comment-stickers', 'comment-emoji'):
-                        # The one picker (Facebook's): tabs, mood chips and a grid of 4; the emoji list loads the first time.
-                        try:
-                            page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
-                        except Exception:
-                            # Say what the screen held, so the log alone shows why (another browser engine, a small size).
-                            print(f'{name} {width} {scheme} {lang} x{zoom}: ' + page.evaluate(PICKER_STATE), flush=True)
-                            raise
+                    page.get_by_test_id('comment-attach-vid_V1').wait_for()
+                    page.get_by_test_id('comment-attach-vid_V1').click()
+                    # The one picker (Facebook's): tabs, mood chips and a grid of 4; the emoji list loads the first time.
+                    try:
+                        page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
+                    except Exception:
+                        # Say what the screen held, so the log alone shows why (another browser engine, a small size).
+                        print(f'{name} {width} {scheme} {lang} x{zoom}: ' + page.evaluate(PICKER_STATE), flush=True)
+                        raise
+                    if setup == 'comment-attach':
+                        page.wait_for_timeout(300)
+                        page.get_by_test_id('comment-picker-vid_V1-tab-attach').click()
+                        page.get_by_test_id('comment-picker-vid_V1-attach-camera').wait_for()
                     if setup == 'comment-emoji':
                         page.get_by_test_id('comment-picker-vid_V1-tab-emoji').click()
                         page.get_by_test_id('comment-picker-vid_V1-e-😀').wait_for()
@@ -2383,8 +2387,8 @@ def run():
                     # Search folds the picker and brings the keyboard; the GIF tab plays YuhShi's own GIFs (owner, 2026-12-17).
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-words-vid_V1').click()
-                    page.get_by_test_id('comment-emoji-vid_V1').wait_for()
-                    page.get_by_test_id('comment-emoji-vid_V1').click()
+                    page.get_by_test_id('comment-attach-vid_V1').wait_for()
+                    page.get_by_test_id('comment-attach-vid_V1').click()
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
                     # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
                     # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.
@@ -2705,9 +2709,9 @@ def run():
                     page.wait_for_timeout(300)
                 if setup == 'video-cant':
                     page.get_by_test_id('attach-xch_2').click()
-                    page.get_by_test_id('video-xch_2').wait_for()
+                    page.get_by_test_id('turn-emojis-xch_2-attach-video').wait_for()
                     with page.expect_file_chooser() as fc:
-                        page.get_by_test_id('video-xch_2').click()
+                        page.get_by_test_id('turn-emojis-xch_2-attach-video').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
                     page.get_by_test_id('video-editor-as-is').wait_for()
                     page.wait_for_timeout(300)
@@ -2718,9 +2722,9 @@ def run():
                     page.wait_for_timeout(200)
                 if setup == 'video-added':
                     page.get_by_test_id('attach-xch_2').click()
-                    page.get_by_test_id('video-xch_2').wait_for()
+                    page.get_by_test_id('turn-emojis-xch_2-attach-video').wait_for()
                     with page.expect_file_chooser() as fc:
-                        page.get_by_test_id('video-xch_2').click()
+                        page.get_by_test_id('turn-emojis-xch_2-attach-video').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
                     # A WebM can't be edited in the browser: the editor says so and offers to send it as it is.
                     page.get_by_test_id('video-editor-as-is').click()
@@ -2730,7 +2734,7 @@ def run():
                 if setup in ('turn-attach', 'turn-cards', 'turn-card-chosen'):
                     page.get_by_test_id('composer-xch_2').scroll_into_view_if_needed()
                     page.get_by_test_id('cards-xch_2' if setup != 'turn-attach' else 'attach-xch_2').click()
-                    page.get_by_test_id('cards-panel-xch_2' if setup != 'turn-attach' else 'attach-panel-xch_2').wait_for()
+                    page.get_by_test_id('cards-panel-xch_2' if setup != 'turn-attach' else 'turn-emojis-xch_2-attach-camera').wait_for()
                     page.wait_for_timeout(500)
                 if setup == 'turn-card-chosen':
                     page.get_by_test_id('card-what-does-that-mean').click()
