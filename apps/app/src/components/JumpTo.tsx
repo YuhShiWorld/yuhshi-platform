@@ -7,6 +7,9 @@ import { useApp } from '../context';
 import { jumpTargets } from '../nav';
 import { countries } from '@yuhshi/registers';
 import { findMatches, foldForSearch, SEARCH_WORDS_FROM } from '@yuhshi/registers/find';
+import { plainWordsFor } from '@yuhshi/registers/name-words';
+import { Button } from '@yuhshi/ui';
+import { askHardToFind } from '../hard-to-find';
 import { CONTENT_MAX, Padded, TopBar } from './Chrome';
 
 /**
@@ -46,7 +49,21 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
   );
   // The one search rule (rule "search"): screens whose name starts with what was typed first, then other words of the
   // name, the English name (for Latin keyboards), other words for it and the screen it sits in. "securite" finds "Sécurité".
-  const found = useMemo(() => findMatches(all, query, { name: (s) => s.title, also: (s) => [s.english, s.also, s.where] }), [all, query]);
+  // Yuh names are found by their plain words too ("groups" finds YuhKin). A request in plain words ("Open privacy
+  // settings", "Where do I change my language?") opens the right place: the asking words are set aside and the rest
+  // is searched (menu-order, improvement 6; YuhAssist uses the same path when it opens menus).
+  const found = useMemo(() => {
+    const by = { name: (s: (typeof all)[number]) => s.title, also: (s: (typeof all)[number]) => [s.english, s.also, s.where, ...plainWordsFor(s.title)] };
+    const direct = findMatches(all, query, by);
+    if (direct.length || !query.trim()) return direct;
+    const rest = requestWords(query, w.t('jump.askingWords'));
+    if (!rest.length) return direct;
+    const whole = findMatches(all, rest.join(' '), by);
+    if (whole.length) return whole;
+    const seen = new Set<string>();
+    return rest.flatMap((word) => findMatches(all, word, by)).filter((s) => !seen.has(s.id) && !!seen.add(s.id));
+  }, [all, query, w]);
+  const shownQuery = useMemo(() => (found.length && !findMatches(all, query, { name: (s) => s.title }).length ? requestWords(query, w.t('jump.askingWords')).join(' ') : query), [found, all, query, w]);
   const places = useMemo(() => {
     if (foldForSearch(query.trim()).length < SEARCH_WORDS_FROM) return [] as { code: string; name: string }[];
     const list = Object.keys((countries as { countries: Record<string, unknown> }).countries).map((code) => ({ code, name: w.country(code) }));
@@ -118,12 +135,17 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
           {found.length ? (
             found.map((s, i) => (
               <View key={s.id} style={i === active ? { backgroundColor: colors.background.secondary } : undefined}>
-                <Row title={s.title} detail={s.where ?? undefined} onPress={() => onGo(s.id)} testID={`jump-${s.id}`} />
+                <Row title={s.title} match={shownQuery} detail={s.where ?? undefined} onPress={() => onGo(s.id)} testID={`jump-${s.id}`} />
               </View>
             ))
           ) : (
             <Padded>
               <Text variant="body.primary" tone="secondary">{places.length ? w.t('jump.none') : w.t('search.none')}</Text>
+              {query.trim() ? (
+                <View style={{ alignItems: 'flex-start', paddingTop: space.sm }}>
+                  <Button size="sm" variant="secondary" icon="mutual-yes" label={w.t('menu.hardToFind')} onPress={() => { onClose(); askHardToFind('search', query.trim()); }} testID="jump-hard" />
+                </View>
+              ) : null}
             </Padded>
           )}
         </View>
@@ -131,4 +153,19 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
       </KeyboardScroll>
     </View>
   );
+}
+
+/**
+ * The words of a request without the asking words ("open", "where do I change", "my"), in the reader's language: the
+ * pack's `jump.askingWords` lists them, longest first so "where do i change" goes before "change".
+ */
+export function requestWords(query: string, asking: string): string[] {
+  let q = ` ${foldForSearch(query).replace(/[?!.,;:¿¡؟،]/g, ' ')} `;
+  const phrases = asking
+    .split(',')
+    .map((x) => foldForSearch(x.trim()))
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  for (const p of phrases) q = q.split(` ${p} `).join(' ');
+  return q.split(/\s+/).filter((x) => x.length >= SEARCH_WORDS_FROM);
 }

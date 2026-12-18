@@ -16,7 +16,7 @@ import type { WordKey } from '@yuhshi/i18n';
  */
 export type FeedbackStart = 'suggest' | 'rate';
 
-export function FeedbackSheet({ open, onClose, service, serviceName, screen, start = 'suggest', onHelp, onReport }: { open: boolean; onClose: () => void; service: string; serviceName: string; screen: string | null; start?: FeedbackStart; onHelp: () => void; onReport: () => void }) {
+export function FeedbackSheet({ open, onClose, service, serviceName, screen, start = 'suggest', prefill = null, onHelp, onReport }: { open: boolean; onClose: () => void; service: string; serviceName: string; screen: string | null; start?: FeedbackStart; prefill?: { kind: string; words: string } | null; onHelp: () => void; onReport: () => void }) {
   const { w, session, snap, lang, country, lite } = useApp();
   const { colors } = useTheme();
   const [part, setPart] = useState<FeedbackStart>(start);
@@ -35,7 +35,12 @@ export function FeedbackSheet({ open, onClose, service, serviceName, screen, sta
     setSent(null);
     setProblem(null);
     setContext({ service, device, language: lang, ...(country ? { country } : {}), plan: lite ? 'lite' : 'standard' });
-  }, [open, start, service, device, lang, country, lite]);
+    // Opened from "Hard to find something?": the kind and what was searched are already filled in, and can be changed.
+    if (prefill) {
+      setKind(prefill.kind);
+      setWords(prefill.words);
+    }
+  }, [open, start, service, device, lang, country, lite, prefill]);
   const me = snap.me?.userId ?? '';
 
   const sendIdea = () => {

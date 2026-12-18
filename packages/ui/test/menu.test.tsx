@@ -71,4 +71,31 @@ describe('menu-order in the shared parts', () => {
     expect(labels(screen.getByTestId('p')).slice(0, 3)).toEqual(['Nland', 'Oland', 'Pland']);
     expect(screen.getByTestId('p-pinned')).toBeTruthy();
   });
+
+  it('search finds Yuh names by their plain words, shows the matching letters in bold, and offers Hard to find something?', () => {
+    const opts = ['YuhKin', 'YuhFeedback', 'Appearance', 'Language', 'Notifications', 'Privacy', 'Safety', 'Security', 'Storage', 'Wallet', 'YuhBlog'].map((l) => ({ value: l.toLowerCase(), label: l }));
+    const hard = vi.fn();
+    render(
+      <ThemeProvider menuWords={{ search: 'Search this list', empty: (q) => `Nothing matches “${q}”. Try other words.`, hardToFind: 'Hard to find something?', onHardToFind: hard }}>
+        <Choice label="Go to" options={opts} value={null} onChange={() => undefined} testID="m" />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByTestId('m-menu'));
+    fireEvent.change(screen.getByTestId('m-search'), { target: { value: 'groups' } });
+    expect(labels(screen.getByTestId('m'))).toEqual(['YuhKin']);
+    fireEvent.change(screen.getByTestId('m-search'), { target: { value: 'priv' } });
+    expect(screen.getByTestId('m-privacy').querySelector('[data-match="on"]')?.textContent).toBe('Priv');
+    fireEvent.change(screen.getByTestId('m-search'), { target: { value: 'zzz' } });
+    fireEvent.click(screen.getByTestId('m-hard'));
+    expect(hard).toHaveBeenCalledWith('m', 'zzz');
+  });
+  it('the left edge of a long list opens the letters and gives the first one the focus (TV remote, arrow keys)', async () => {
+    const opts = 'ABCDEFGHIJKLMNOPQ'.split('').map((l) => ({ value: l, label: `${l}land` }));
+    render(<ThemeProvider><Choice label="Place" options={opts} value={null} onChange={() => undefined} layout="full" testID="p" jumpLabel="Jump to letter" /></ThemeProvider>);
+    const row = screen.getByTestId('p-C');
+    row.focus();
+    fireEvent.keyDown(row, { key: 'ArrowLeft' });
+    await act(async () => new Promise((r) => setTimeout(r, 5)));
+    expect(document.activeElement?.getAttribute('data-testid')).toBe('p-jump-A');
+  });
 });

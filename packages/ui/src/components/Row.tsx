@@ -5,6 +5,7 @@ import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
+import { MatchText } from './MatchText';
 
 export interface RowProps {
   title: string;
@@ -27,11 +28,13 @@ export interface RowProps {
   leaving?: boolean;
   /** Does something here instead of opening a screen (Copy link, Not interested): no forward arrow, read as a button. */
   action?: boolean;
+  /** What was typed in a search: the matching letters of the title show in bold (menu-order). */
+  match?: string;
   testID?: string;
 }
 
 /** A list row for settings and lists: whole row is the touch target (≥ 48), with words never cut off. */
-export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, danger = false, action = false, testID }: RowProps) {
+export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, danger = false, action = false, match, testID }: RowProps) {
   const ticking = checked !== undefined;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
@@ -46,7 +49,7 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
           The small arrow stays beside the text, never on a line of its own. */}
       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, flexDirection: 'row', alignItems: 'center', gap: parts.row.gap }}>
         <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-          <Text variant="body.primary" color={danger ? colors.state.error.text : undefined}>{title}</Text>
+          <Text variant="body.primary" color={danger ? colors.state.error.text : undefined}>{match ? <MatchText text={title} query={match} /> : title}</Text>
           {detail ? <Text variant="body.secondary" tone="secondary">{detail}</Text> : null}
         </View>
         {ticking ? (
