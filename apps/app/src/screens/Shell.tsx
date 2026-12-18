@@ -9,6 +9,7 @@ import { moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
+import { useMini } from '../mini-player';
 import { MyPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
@@ -39,6 +40,7 @@ import { RegisterMusic } from './Rights';
 const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.YuhshiHome })));
 const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
+const MiniPlayer = lazy(() => import('./Discover').then((m) => ({ default: m.MiniPlayer })));
 const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
 const YarnArchive = lazy(() => import('./YarnArchive').then((m) => ({ default: m.YarnArchive })));
@@ -338,6 +340,7 @@ export function Shell() {
   const setPlainBar = useCallback((on: boolean) => setPlainPages((n) => Math.max(0, n + (on ? 1 : -1))), []);
   // YuhFeedback (B26): one sheet for every screen, about the service in view; Alt+Shift+F on computers.
   const [feedbackOpen, setFeedbackOpen] = useState<FeedbackStart | null>(null);
+  const mini = useMini();
   const dots = useTabDots();
   // Which tabs' top screens show a large greeting in place of the bar's title (decision 11, 2026-12-08).
   const [titleHidden, setTitleHidden] = useState<Partial<Record<Tab, boolean>>>({});
@@ -513,6 +516,18 @@ export function Shell() {
     );
   }
 
+  // The mini player (YouTube's): above the bottom bar on phones, floating at the bottom corner on wide screens.
+  const showMini = Boolean(mini) && !(state.tab === 'discover' && state.stacks.discover.length <= 1) && !editing && !starting && !typing && !writing;
+  const miniPlayer = (
+    <Suspense fallback={null}>
+      <MiniPlayer
+        floating={wide}
+        onOpen={() => {
+          setState((old) => ({ ...old, tab: 'discover', stacks: { ...old.stacks, discover: [old.stacks.discover[0] ?? 'tab.discover'] } }));
+        }}
+      />
+    </Suspense>
+  );
   // On Discover's videos the bottom bar lies over the picture and passes through (owner, 2026-12-18).
   const overVideo = !wide && !plainBar && state.tab === 'discover' && !notFound && (state.stacks.discover?.length ?? 1) <= 1;
   return (
@@ -520,6 +535,8 @@ export function Shell() {
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
       {editing || starting || ((typing || writing) && !wide) || overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      {/* The mini player sits right above the bottom bar on every other tab and screen (YouTube's). */}
+      {!wide && showMini ? miniPlayer : null}
       <BarPlain.Provider value={setPlainBar}>
       <BarOverVideo.Provider value={overVideo && !editing && !starting ? barHeight : 0}>
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
@@ -583,6 +600,7 @@ export function Shell() {
       />
       <EditorHost onOpen={setEditingPhoto} />
       <VideoEditorHost onOpen={setEditingVideo} />
+      {wide && showMini ? miniPlayer : null}
     </View>
   );
 }
