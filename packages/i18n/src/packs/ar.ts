@@ -2478,6 +2478,7 @@ export const ar: Pack = {
   "menu.hardToFindWords": "بحثت عن «{query}» ولم أجده.",
   "jump.askingWords": "افتح, اذهب إلى, خذني إلى, أرني, اعرض, أين أغير, أين يمكنني تغيير, أين أجد, أين, كيف أغير, كيف, أريد, غير, ابحث عن, شغل, أوقف, من فضلك, إعدادات, الإعدادات",
   "video.similarSaid": "المزيد مثل هذا: {words}. يشغّل مقاطع مشابهة.",
+  "video.similarShort": "المزيد مثل هذا",
   "video.similarNone": "لا توجد مقاطع مشابهة بعد",
   "video.similarOffline": "المقاطع المشابهة تحتاج إلى اتصال",
   "video.similar": "المزيد مثل هذا: {words}",

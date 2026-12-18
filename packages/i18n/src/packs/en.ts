@@ -2362,6 +2362,7 @@ export const en = {
   "menu.hardToFindWords": "I searched for “{query}” and couldn't find it.",
   "jump.askingWords": "open, go to, take me to, show me, show, where do i change, where can i change, where do i find, where can i find, where is, where are, how do i change, how do i, how can i, i want to, i want, change, find, turn on, turn off, my, the, a, please, settings, setting",
   "video.similarSaid": "More like this: {words}. Plays similar videos.",
+  "video.similarShort": "More like this",
   "video.similarNone": "No similar videos yet",
   "video.similarOffline": "Similar videos need a connection",
   "video.similar": "More like this: {words}",

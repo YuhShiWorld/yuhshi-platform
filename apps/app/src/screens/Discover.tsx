@@ -1904,7 +1904,9 @@ export type SimilarOutcome = 'played' | 'none' | 'offline' | 'problem';
 function SimilarLine({ words, spoken, onPress }: { words: string; spoken: string; onPress: () => Promise<SimilarOutcome> }) {
   const cinema = useCinema();
   const { w } = useApp();
-  const { edge } = useSpacing();
+  // Below the compact width (small phones, zoom, very large text) a long hashtag can't fit unbroken: the chip says only
+  // "More like this", and screen readers still hear which tag.
+  const { edge, compact } = useSpacing();
   const [state, setState] = useState<'idle' | 'busy' | 'none' | 'offline' | 'problem'>('idle');
   const alive = useRef(true);
   useEffect(() => () => void (alive.current = false), []);
@@ -1924,7 +1926,7 @@ function SimilarLine({ words, spoken, onPress }: { words: string; spoken: string
     });
   };
   const text =
-    state === 'none' ? w.t('video.similarNone') : state === 'offline' ? w.t('video.similarOffline') : state === 'problem' ? w.t('common.somethingWrong') : w.t('video.similar', { words });
+    state === 'none' ? w.t('video.similarNone') : state === 'offline' ? w.t('video.similarOffline') : state === 'problem' ? w.t('common.somethingWrong') : compact ? w.t('video.similarShort') : w.t('video.similar', { words });
   return (
     <View pointerEvents="box-none" style={{ flexDirection: 'row', paddingHorizontal: edge }}>
       <Pressable
@@ -1937,7 +1939,7 @@ function SimilarLine({ words, spoken, onPress }: { words: string; spoken: string
         style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, minHeight: control.heightSmall, borderRadius: radius.full, backgroundColor: pressed ? cinema.glassStrong : cinema.glass })}
       >
         {state === 'busy' ? <ActivityIndicator size="small" color={cinema.ink} testID="video-similar-busy" /> : <Icon name="similar" size={iconSize.sm} color={cinema.ink} />}
-        <Text variant="label.control" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1 }} testID="video-similar-words">{text}</Text>
+        <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }} testID="video-similar-words">{text}</Text>
       </Pressable>
     </View>
   );
@@ -1948,7 +1950,7 @@ function KindChip({ name }: { name: string }) {
   const cinema = useCinema();
   return (
     <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, minHeight: touchTarget.min - space.sm, borderRadius: radius.full, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="video-kind">
-      <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ fontWeight: '700', flexShrink: 1 }}>{name}</Text>
+      <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: "700", flexShrink: 1 }}>{name}</Text>
     </View>
   );
 }
