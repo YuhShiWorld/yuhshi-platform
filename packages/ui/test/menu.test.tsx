@@ -1,6 +1,6 @@
 // Menu order (owner, 2026-12-18, LOCKED "menu-order"): the shared parts sort themselves A–Z in the reader's language.
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Choice, MenuGroup, Row, ThemeProvider } from '../src';
 
 afterEach(cleanup);
@@ -45,5 +45,30 @@ describe('menu-order in the shared parts', () => {
     expect(order()).toEqual(['r-account', 'r-appearance', 'r-privacy', 'r-report', 'r-out']);
     rerender(group('Zone'));
     expect(order()).toEqual(['r-account', 'r-appearance', 'r-privacy', 'r-report', 'r-out']);
+  });
+
+  it('pins are the person own: held down to pin, at most 3, shown first under Pinned', () => {
+    const store: Record<string, string[]> = {};
+    const opts = 'ABCDEFGHIJKLMNOPQ'.split('').map((l) => ({ value: l, label: `${l}land` }));
+    const ui = () => (
+      <ThemeProvider menuPins={{ of: (m) => store[m] ?? [], set: (m, v) => { store[m] = v; } }} menuWords={{ search: 'Search', empty: () => '', pinned: 'Pinned' }}>
+        <Choice label="Place" options={opts} value={null} onChange={() => undefined} layout="full" testID="p" />
+      </ThemeProvider>
+    );
+    const { rerender } = render(ui());
+    vi.useFakeTimers();
+    for (const v of ['Q', 'P', 'O', 'N']) {
+      const el = screen.getByTestId(`p-${v}`);
+      fireEvent.pointerDown(el, { pointerType: 'touch', button: 0 });
+      fireEvent.touchStart(el, { touches: [{ pageX: 1, pageY: 1 }] });
+      act(() => vi.advanceTimersByTime(800));
+      fireEvent.touchEnd(el);
+      fireEvent.pointerUp(el, { pointerType: 'touch', button: 0 });
+      rerender(ui());
+    }
+    vi.useRealTimers();
+    expect(store.p).toEqual(['P', 'O', 'N']);
+    expect(labels(screen.getByTestId('p')).slice(0, 3)).toEqual(['Nland', 'Oland', 'Pland']);
+    expect(screen.getByTestId('p-pinned')).toBeTruthy();
   });
 });

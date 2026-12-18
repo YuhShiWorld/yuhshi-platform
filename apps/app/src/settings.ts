@@ -12,6 +12,8 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 export type LiteChoice = 'auto' | 'on' | 'off';
 
 export interface Prefs {
+  /** Menu pins (menu-order, owner 2026-12-18): up to 3 items a person pinned in a long menu, by menu; never YuhShi's own. */
+  menuPins?: Record<string, string[]>;
   theme: ThemeChoice;
   lite: LiteChoice;
   /** Send photos and video on slow connections (off saves data). */

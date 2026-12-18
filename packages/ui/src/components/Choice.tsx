@@ -10,7 +10,7 @@ import { Icon } from './Icon';
 import { Segmented } from './Segmented';
 import { TextField } from './TextField';
 import { KeyboardGroup } from '../keyboard';
-import { JumpBar, LetterHeader, lettersOf, MENU_JUMP_FROM, type MenuOrder } from './Menu';
+import { JumpBar, LetterHeader, lettersOf, MENU_JUMP_FROM, PIN_MAX, type MenuOrder } from './Menu';
 
 export interface ChoiceOption<T extends string> {
   value: T;
@@ -45,7 +45,7 @@ export interface ChoiceProps<T extends string> {
    */
   layout?: 'auto' | 'list' | 'menu' | 'full';
   /**
-   * The search box of a long drop-down (more than 20 options, `parts.choice.searchFrom`): its label, and the words when
+   * The search box of a long drop-down (more than 10 options, `parts.choice.searchFrom`; menu-order): its label, and the words when
    * nothing matches. Every list of places or languages passes it.
    */
   search?: { label: string; empty: (query: string) => string };
@@ -72,7 +72,7 @@ export function searchChoices<O extends { value: string; label: string; keywords
   return findMatches(options, query, { name: (o) => o.label, also: (o) => [o.keywords], code: (o) => o.value });
 }
 
-/** Whether a drop-down opens with a search box: more than 20 options. */
+/** Whether a drop-down opens with a search box: more than 10 options (menu-order, owner 2026-12-18). */
 export function choiceHasSearch(count: number): boolean {
   return count >= parts.choice.searchFrom;
 }
@@ -90,14 +90,24 @@ export function choiceIsSegmented(options: ReadonlyArray<{ label: string; lang?:
 }
 
 /** One choice from a short list (radio group): words and a tick, never colour alone. */
-export function Choice<T extends string>({ label, options: given, value, onChange, testID, flush = false, layout = 'auto', search, order = 'az', first, jumpLabel }: ChoiceProps<T>) {
-  const { colors, rtl, lang } = useTheme();
+export function Choice<T extends string>({ label, options: given, value, onChange, testID, flush = false, layout = 'auto', search: asked, order = 'az', first, jumpLabel }: ChoiceProps<T>) {
+  const { colors, rtl, lang, menuWords, menuPins } = useTheme();
+  // The person's own pins (up to 3) in long A–Z menus: held down to pin or unpin, shown in their own group first.
+  const pinnable = order === 'az' && !!menuPins && !!testID && given.length >= MENU_JUMP_FROM;
+  const pins = pinnable ? menuPins!.of(testID!).filter((v) => given.some((o) => o.value === v)) : [];
+  const togglePin = (v: T) => {
+    if (!pinnable) return;
+    const now = pins.includes(v) ? pins.filter((x) => x !== v) : [...pins, v].slice(-PIN_MAX);
+    menuPins!.set(testID!, now);
+  };
+  // Every long menu gets the search, in the reader's words, unless it brings its own.
+  const search = asked ?? (menuWords ? { label: menuWords.search, empty: menuWords.empty } : undefined);
   // A–Z for the reader unless fixed for a recorded reason; your own first where given. Sorted once per set of options.
   const firstKey = (first ?? []).join('|');
   const options = useMemo(
-    () => (order === 'az' ? menuSort(given, (o) => o.label, lang, first?.length ? { first: (o) => first.includes(o.value) } : {}) : given),
+    () => (order === 'az' ? menuSort(given, (o) => o.label, lang, first?.length || pins.length ? { first: (o) => (first ?? []).includes(o.value) || pins.includes(o.value) } : {}) : given),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [given, order === 'az', lang, firstKey],
+    [given, order === 'az', lang, firstKey, pins.join('|')],
   );
   const { rowInline } = useSpacing();
   const [open, setOpen] = useState(false);
@@ -109,6 +119,7 @@ export function Choice<T extends string>({ label, options: given, value, onChang
     setOpen(false);
     setQuery('');
   };
+  const isTop = (v: T) => !!first?.includes(v) || pins.includes(v);
   // Long A–Z lists (more than 15): letter headers and the jump row; typing a letter on a keyboard jumps to it.
   const listRef = useRef<ComponentRef<typeof View>>(null);
   const long = order === 'az' && shown.length >= MENU_JUMP_FROM && !query.trim();
@@ -116,7 +127,7 @@ export function Choice<T extends string>({ label, options: given, value, onChang
     if (!long) return [] as (string | null)[];
     let prev = '';
     return shown.map((o) => {
-      if (first?.includes(o.value)) return null;
+      if (isTop(o.value)) return null;
       const l = letterOf(o.label, lang);
       if (l === prev) return null;
       prev = l;
@@ -124,7 +135,7 @@ export function Choice<T extends string>({ label, options: given, value, onChang
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [long, shown, lang, firstKey]);
-  const letters = useMemo(() => (long ? lettersOf(shown.filter((o) => !first?.includes(o.value)).map((o) => o.label), lang) : []), [long, shown, lang, firstKey]);
+  const letters = useMemo(() => (long ? lettersOf(shown.filter((o) => !isTop(o.value)).map((o) => o.label), lang) : []), [long, shown, lang, firstKey, pins.join('|')]);
   const jump = (l: string) => {
     if (Platform.OS !== 'web' || typeof document === 'undefined' || !testID) return;
     const el = document.querySelector(`[data-testid="${testID}-letter-${l}"]`) as HTMLElement | null;
@@ -206,7 +217,8 @@ export function Choice<T extends string>({ label, options: given, value, onChang
     {long ? <JumpBar letters={letters} label={jumpLabel ?? label} onJump={jump} testID={testID ? `${testID}-jump` : 'jump-bar'} /> : null}
     <View ref={listRef} accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID}>
       {shown.map((o, i) => {
-        const header = long && order === 'az' && !first?.includes(o.value) && letterAt[i] ? <LetterHeader key={`h-${letterAt[i]}`} letter={letterAt[i]!} testID={testID ? `${testID}-letter-${letterAt[i]}` : undefined} /> : null;
+        const pinHead = pins.length > 0 && o.value === shown.find((x) => pins.includes(x.value))?.value ? <LetterHeader key="h-pinned" letter={menuWords?.pinned ?? '📌'} testID={testID ? `${testID}-pinned` : undefined} /> : null;
+        const header = pinHead ?? (long && order === 'az' && !isTop(o.value) && letterAt[i] ? <LetterHeader key={`h-${letterAt[i]}`} letter={letterAt[i]!} testID={testID ? `${testID}-letter-${letterAt[i]}` : undefined} /> : null);
         const on = o.value === value;
         const said = [o.label, o.hint, o.status].filter(Boolean).join('. ');
         return [
@@ -220,6 +232,13 @@ export function Choice<T extends string>({ label, options: given, value, onChang
             disabled={o.disabled}
             accessibilityLabel={said}
             onPress={() => pick(o.value)}
+            {...(pinnable
+              ? {
+                  onLongPress: () => togglePin(o.value),
+                  accessibilityActions: [{ name: 'pin', label: pins.includes(o.value) ? (menuWords?.unpin ?? 'Unpin') : (menuWords?.pin ?? 'Pin') }],
+                  onAccessibilityAction: () => togglePin(o.value),
+                }
+              : {})}
             testID={testID ? `${testID}-${o.value}` : undefined}
             style={({ pressed }) => ({
               minHeight: parts.row.minHeight,

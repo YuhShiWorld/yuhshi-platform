@@ -66,9 +66,13 @@ export function App({ platform = devicePlatform }: { platform?: Platform } = {})
 
 function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: boolean }) {
   const app = useApp();
+  // The search every long menu opens with (rule "menu-order"); "Hard to find something?" goes to YuhFeedback from there.
+  const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin') }), [app.w]);
+  // Pins are the person's own, at most 3 a menu, kept with their settings.
+  const menuPins = useMemo(() => ({ of: (menu: string) => app.prefs.menuPins?.[menu] ?? [], set: (menu: string, values: string[]) => app.setPrefs({ menuPins: { ...(app.prefs.menuPins ?? {}), [menu]: values.slice(-3) } }) }), [app]);
   prefsRef.current = app.prefs;
   return (
-    <ThemeProvider preference={app.prefs.theme} direction={app.w.dir} lang={app.w.lang}>
+    <ThemeProvider preference={app.prefs.theme} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} menuPins={menuPins}>
       <Root ready={ready} />
     </ThemeProvider>
   );

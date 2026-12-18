@@ -118,3 +118,5 @@ export function lettersOf(labels: readonly string[], lang: string): string[] {
 }
 
 export const MENU_JUMP_FROM = MENU.jumpBarFrom;
+/** At most this many pins a menu, the person's own (never YuhShi's). */
+export const PIN_MAX = MENU.pinMax;
