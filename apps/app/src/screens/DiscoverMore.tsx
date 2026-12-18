@@ -92,7 +92,7 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
       <Section title={w.t('meet.filters')}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
-            <Choice
+            <Choice first={[ANY]}
               label={w.t('meet.country')}
               value={country}
               onChange={setCountry}
@@ -102,7 +102,7 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
               flush
               testID="meet-country"
             />
-            <Choice
+            <Choice first={[ANY]}
               label={w.t('meet.language')}
               value={language}
               onChange={setLanguage}
@@ -112,7 +112,7 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
               flush
               testID="meet-language"
             />
-            <Choice
+            <Choice first={[ANY]}
               label={w.t('meet.interest')}
               value={interest}
               onChange={setInterest}

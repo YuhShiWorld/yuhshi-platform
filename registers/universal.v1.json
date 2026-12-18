@@ -285,6 +285,10 @@
   {
    "id": "yuhblog",
    "rule": "YuhBlog (B25, owner 2026-12-17; registers/blog.v1.json): YuhShi's own voice at yuhshi.com/{lang}/blog. Staff with the Blog role write in the YuhShi Console (BlogView); a second staff member approves every post, edit, correction and automatic draft, never the writer or the one who sent it; readers see only the last approved words; a post goes live at once, at a time in UTC or after an embargo; every change is a version and every step is logged; an unpublished post answers 410; preview links end by themselves and are never in search. The checks while writing (`postChecks` in @yuhshi/registers/blog) block Title Case, spelling, Yuh names, alt text, heading order, lengths and unsafe links. No comments, no cookies or outside scripts for readers, no public numbers; pictures pass YuhShi's own checks (photo kind 'blog'); the words are drawn only from safe blocks (`blocksOf`), never HTML. Pages: home, post, topic, corrections, feed (Atom), sitemap, structured data (Blog, BlogPosting, BreadcrumbList). Translation into 122 languages, the reading tools and the automations in registers/blog.v1.json follow as their services exist (automation.waitsFor)."
+  },
+  {
+   "id": "menu-order",
+   "rule": "Menu order (owner, 2026-12-18, LOCKED): every menu, sheet list, settings list, picker and chooser in the app, the site, YuhShi Lite, the Console and the developers and partners sites is A-Z by the words the reader sees, in the reader's language, sorted on the device (online and offline). Groups keep their designed order; items inside each are A-Z; Yuh names sort as shown; icons and emoji are ignored; numbers sort naturally; risky and leaving items sit last; your own language or country first. A fixed order needs a recorded reason (registers/menus.v1.json: locked, steps, amounts, scale, pairs, safety-last, own-first, dates). Shared parts: Choice and MenuGroup in @yuhshi/ui, menuSort in @yuhshi/registers/menu-order. Tests: packages/registers/test/menu-order.test.ts, packages/ui/test/menu.test.tsx, apps/app/test/menu-order.test.ts."
   }
  ]
 }

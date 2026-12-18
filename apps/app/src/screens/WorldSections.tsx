@@ -9,7 +9,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { places } from '@yuhshi/registers';
 import { discoveriesFor, world, type WorldArea } from '@yuhshi/registers/world';
 import { space } from '@yuhshi/tokens';
-import { Choice, Flag, Row, Skeleton, Text } from '@yuhshi/ui';
+import { Choice, Flag, Row, Skeleton, Text, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageLabel, placeOptions } from '../lists';
@@ -90,6 +90,7 @@ export function CountryPage({ nav }: { nav: Navigate }) {
         </Padded>
       </Section>
       <Section title={w.t('atlas.explore')}>
+        <MenuGroup>
         <Row icon="play" title={w.t('atlas.everyday')} detail={w.t('atlas.everydayHint')} onPress={() => play(null)} testID="country-everyday" />
         <Row icon="play" title={w.t('world.section.roots')} detail={w.t('atlas.cultureHint')} onPress={() => play(world.roots.areas.flatMap((a) => a.topics))} testID="country-culture" />
         <Row
@@ -103,6 +104,7 @@ export function CountryPage({ nav }: { nav: Navigate }) {
           testID="country-people"
         />
         <Row icon="exchange" title={w.t('exchanges.start')} onPress={() => nav.open('discover.exchange')} testID="country-exchange" />
+        </MenuGroup>
       </Section>
     </Page>
   );
@@ -118,7 +120,7 @@ function Areas({ nav, areas, testID, intro, kind }: { nav: Navigate; areas: read
       <Padded>
         <View style={{ gap: space.md, paddingTop: space.md }}>
           <Text variant="body.secondary" tone="secondary">{w.t(intro)}</Text>
-          <Choice
+          <Choice first={[EVERYWHERE]}
             label={w.t('world.from')}
             value={where}
             onChange={setWhere}

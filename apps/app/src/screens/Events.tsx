@@ -118,7 +118,7 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
             testID="events-view"
           />
           {view === 'upcoming' ? (
-            <Choice label={w.t('world.from')} value={where} onChange={setWhere} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="events-where" />
+            <Choice first={[EVERYWHERE]} label={w.t('world.from')} value={where} onChange={setWhere} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="events-where" />
           ) : null}
           {problem ? <Banner tone="info" icon="offline" message={problem} testID="events-problem" /> : null}
         </View>
@@ -271,7 +271,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
 
       <AppSheet open={sheet === 'report'} title={w.t('events.reportTitle')} onClose={() => setSheet(null)} testID="event-report-sheet">
         <View style={{ gap: space.md }}>
-          <Choice layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="event-report-reason" flush />
+          <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="event-report-reason" flush />
           <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="event-report-block" flush />
           <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy === 'report'} onPress={() => void report()} testID="event-report-send" />
         </View>
@@ -367,16 +367,16 @@ export function HostEvent({ nav }: { nav: Navigate }) {
           <TextField label={w.t('events.field.title')} value={title} onChangeText={setTitle} maxLength={E.titleMax} counter error={err('title')} testID="host-title" />
           <TextField label={w.t('events.field.about')} hint={w.t('events.field.aboutHint')} value={about} onChangeText={setAbout} maxLength={E.aboutMax} multiline counter error={err('about')} testID="host-about" />
           <Choice label={w.t('events.kind')} value={topic} onChange={setTopic} options={E.topics.map((t) => ({ value: t, label: w.t(`events.topic.${t}` as WordKey) }))} flush testID="host-topic" />
-          <Choice label={w.t('events.field.day')} value={day} onChange={setDay} options={days} layout="menu" flush testID="host-day" />
-          <Choice label={w.t('events.field.time')} value={time} onChange={setTime} options={times} layout="menu" flush testID="host-time" />
+          <Choice order={{ fixed: 'dates' }} label={w.t('events.field.day')} value={day} onChange={setDay} options={days} layout="menu" flush testID="host-day" />
+          <Choice order={{ fixed: 'dates' }} label={w.t('events.field.time')} value={time} onChange={setTime} options={times} layout="menu" flush testID="host-time" />
           <Text variant="meta.footnote" tone="secondary">{w.t('events.field.timeHint', { zone: zoneName() })}</Text>
-          <Choice label={w.t('events.field.length')} value={minutes} onChange={setMinutes} options={E.minutes.map((m) => ({ value: String(m), label: m < 60 ? w.t('events.minutes', { n: m }) : w.t('events.hours', { n: w.number(m / 60) }) }))} layout="menu" flush testID="host-length" />
-          <Choice label={w.t('events.about.place')} value={place} onChange={setPlace} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-place" />
-          <Choice label={w.t('events.about.language')} value={language} onChange={setLanguage} options={languages} layout="menu" search={{ label: w.t('events.languageSearch'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-language" />
+          <Choice order={{ fixed: 'amounts' }} label={w.t('events.field.length')} value={minutes} onChange={setMinutes} options={E.minutes.map((m) => ({ value: String(m), label: m < 60 ? w.t('events.minutes', { n: m }) : w.t('events.hours', { n: w.number(m / 60) }) }))} layout="menu" flush testID="host-length" />
+          <Choice first={[NONE]} label={w.t('events.about.place')} value={place} onChange={setPlace} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-place" />
+          <Choice first={[NONE]} label={w.t('events.about.language')} value={language} onChange={setLanguage} options={languages} layout="menu" search={{ label: w.t('events.languageSearch'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-language" />
           {spaceId ? (
             <Text variant="meta.footnote" tone="secondary" testID="host-space">{w.t('events.audience.spaceHint')}</Text>
           ) : (
-          <Choice
+          <Choice order={{ fixed: 'scale' }}
             label={w.t('events.whoSees')}
             value={audience}
             onChange={setAudience}

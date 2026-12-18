@@ -2339,6 +2339,8 @@ export const en = {
   "video.creatorSearch.glints": "{name} YuhGlints",
   "video.creatorSearch.yarns": "{name} YuhYarns",
   "video.creatorSearchSpoken": "Watch {words}",
+  "menu.jump": "Jump to letter",
+  "menu.az": "Menu, A to Z",
   "video.similar": "Similar videos: {words}",
   "video.watchDrop": "Watch the drop",
   "video.from.yuhgo": "From a YuhGo",

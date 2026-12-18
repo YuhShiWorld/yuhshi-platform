@@ -365,7 +365,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           <View style={{ gap: space.md }}>
             {others.length > 1 ? <Choice layout="list" label={w.t('group.reportWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="event-report-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.tn('group.evidenceNote', EVIDENCE)}</Text>
-            <Choice layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
+            <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || (!target && (others.length > 1 || Boolean(room?.youAreHost)))} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>

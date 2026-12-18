@@ -106,7 +106,7 @@ export function PictureScreen({ nav }: { nav: Navigate }) {
             ) : null}
             <Button fullWidth label={pic.photo ? w.t('picture.changePhoto') : w.t('picture.choosePhoto')} loading={busy} disabled={offline} onPress={() => void pickPhoto()} testID="picture-choose-photo" />
             {pic.photo && pic.photo !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('picture.removePhoto')} disabled={offline || busy} onPress={() => void removePhoto()} testID="picture-remove-photo" /> : null}
-            <Choice
+            <Choice order={{ fixed: 'scale' }}
               label={w.t('picture.whoSees')}
               value={pic.who}
               onChange={(v) => void setWho(v)}
@@ -351,7 +351,7 @@ export function CoverScreen() {
             {statusWords ? <Banner tone={status === 'shown' ? 'success' : typeof status === 'object' ? 'warning' : 'info'} icon={status === 'shown' ? 'check' : typeof status === 'object' ? 'failed' : 'pending'} message={statusWords} testID="cover-photo-status" /> : null}
             <Button fullWidth label={pic.coverPhoto ? w.t('cover.changePhoto') : w.t('cover.choosePhoto')} loading={busy} disabled={offline} onPress={() => void pickPhoto()} testID="cover-choose-photo" />
             {pic.coverPhoto && pic.coverPhoto !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('cover.removePhoto')} disabled={offline || busy} onPress={() => void removePhoto()} testID="cover-remove-photo" /> : null}
-            <Choice
+            <Choice order={{ fixed: 'scale' }}
               label={w.t('cover.whoSees')}
               value={pic.coverWho}
               onChange={(v) => void setWho(v)}

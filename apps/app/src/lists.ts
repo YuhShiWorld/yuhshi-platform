@@ -65,7 +65,7 @@ export function appLanguageOptions(w: Words, preview: boolean): ChoiceOption<str
       ...(ready ? (pack && !pack.tested ? { status: w.t('language.testing') } : {}) : { status: w.t('language.comingSoon'), disabled: true }),
     };
   });
-  // Ready languages first, then the rest in the reader's order.
-  const collator = new Intl.Collator(w.lang);
-  return rows.sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled) || collator.compare(a.keywords, b.keywords));
+  // All 122 A–Z by the names shown (rule "menu-order", owner 2026-12-18); the chooser puts your own first.
+  const collator = new Intl.Collator(w.lang, { numeric: true, sensitivity: 'base' });
+  return rows.sort((a, b) => collator.compare(a.label, b.label));
 }

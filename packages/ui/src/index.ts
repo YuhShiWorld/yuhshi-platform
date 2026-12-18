@@ -23,6 +23,7 @@ export * from './components/Cover';
 export * from './components/EmptyState';
 export * from './components/Waiting';
 export * from './components/Row';
+export * from './components/Menu';
 export * from './components/Rating';
 export * from './components/KeepUpSettings';
 export * from './components/Choice';

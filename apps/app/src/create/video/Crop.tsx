@@ -209,7 +209,7 @@ export function CropPanel({ crop, W, H, onChange, flip, onTurn, onFlip }: { crop
         <Button size="sm" variant="secondary" label={w.t('editor.turnRight')} onPress={() => onTurn(90)} testID="video-turn-right" />
         <Button size="sm" variant="secondary" selected={flip} label={w.t('editor.flip')} onPress={onFlip} testID="video-flip" />
       </View>
-      <Choice<CropShape>
+      <Choice<CropShape> order={{ fixed: 'amounts' }}
         label={w.t('videoEditor.shape')}
         value={c.shape}
         onChange={(shape) => onChange(shape === 'free' && !crop ? null : cropFor(shape, W, H))}

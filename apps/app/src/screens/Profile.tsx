@@ -1,4 +1,4 @@
-import { Row, handleText } from '@yuhshi/ui';
+import { Row, handleText, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useUnread } from '../dots';
 import { useMyPicture } from '../picture-state';
@@ -20,6 +20,7 @@ export function Profile({ nav }: { nav: Navigate }) {
       </Padded>
       <SafeReminder where="card" onOpen={() => nav.open('settings.security')} />
       <Section>
+        <MenuGroup>
         <Row icon="photo" title={w.t('picture.row')} detail={w.t('picture.hint')} onPress={() => nav.open('profile.picture')} testID="open-picture" />
         <Row icon="sunrise" title={w.t('cover.row')} detail={w.t('cover.hint')} onPress={() => nav.open('profile.cover')} testID="open-cover" />
         <Row icon="profile" title={w.t('profile.namesRow')} detail={w.t('profile.namesHint')} onPress={() => nav.open('profile.names')} testID="open-names" />
@@ -32,6 +33,7 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="time-capsule" title={w.t('yarns.archiveScreen')} detail={w.t('yarns.archiveRowHint')} onPress={() => nav.open('profile.yarns')} testID="open-yarn-archive" />
         <Row icon="hue" title={w.t('settings.appearance')} detail={w.t(({ system: 'display.themeSystem', light: 'display.themeLight', dark: 'display.themeDark' } as const)[prefs.theme])} onPress={() => nav.open('settings.display')} testID="open-appearance" />
         <Row icon="settings" title={w.t('profile.settings')} detail={w.t('profile.settingsHint')} onPress={() => nav.open('settings')} testID="open-settings" />
+        </MenuGroup>
       </Section>
       {/* Your lists (owner, 2026-12-17): Watch later, Favourites and your own, each public or private. */}
       {me ? <ListsSection userId={me.userId} mine onPlay={() => nav.open('tab.discover')} testID="profile-lists" /> : null}

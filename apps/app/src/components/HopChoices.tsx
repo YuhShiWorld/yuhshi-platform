@@ -189,7 +189,7 @@ export function HopChoices({
       ) : null}
       <View style={{ gap: space.sm }}>
         {heading('now.languageTitle', 'now.languageHint')}
-        <Choice
+        <Choice first={['none']}
           label={w.t('now.learning')}
           value={learning ?? 'none'}
           onChange={(v) => onLearning(v === 'none' ? null : v)}

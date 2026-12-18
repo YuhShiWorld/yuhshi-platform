@@ -11,9 +11,11 @@ export interface YuhshiTheme {
   scheme: 'light' | 'dark';
   /** Right-to-left reading direction (Arabic, Hebrew, Urdu…): mirrored icons and layout. */
   rtl: boolean;
+  /** The reader's language, so menus sort A–Z the way its readers expect (rule "menu-order"). */
+  lang: string;
 }
 
-const ThemeContext = createContext<YuhshiTheme>({ colors: lightTheme, scheme: 'light', rtl: false });
+const ThemeContext = createContext<YuhshiTheme>({ colors: lightTheme, scheme: 'light', rtl: false, lang: 'en' });
 
 export function resolveScheme(preference: ThemePreference, system: string | null | undefined): 'light' | 'dark' {
   if (preference !== 'system') return preference;
@@ -25,16 +27,18 @@ export interface ThemeProviderProps {
   preference?: ThemePreference;
   /** The reading direction of the chosen language. Defaults to the platform's (I18nManager on phones). */
   direction?: 'ltr' | 'rtl';
+  /** The reader's language (menus sort by its rules). */
+  lang?: string;
   children: ReactNode;
 }
 
-export function ThemeProvider({ preference = 'system', direction, children }: ThemeProviderProps) {
+export function ThemeProvider({ preference = 'system', direction, lang = 'en', children }: ThemeProviderProps) {
   const system = useColorScheme();
   const scheme = resolveScheme(preference, system);
   const rtl = direction ? direction === 'rtl' : I18nManager.isRTL;
   const value = useMemo<YuhshiTheme>(
-    () => ({ scheme, rtl, colors: scheme === 'dark' ? darkTheme : lightTheme }),
-    [scheme, rtl],
+    () => ({ scheme, rtl, lang, colors: scheme === 'dark' ? darkTheme : lightTheme }),
+    [scheme, rtl, lang],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -55,6 +59,6 @@ export function useCinema(): CinemaColors {
  */
 export function OnVideo({ children }: { children: ReactNode }) {
   const outer = useContext(ThemeContext);
-  const value = useMemo<YuhshiTheme>(() => ({ scheme: 'dark', rtl: outer.rtl, colors: darkTheme }), [outer.rtl]);
+  const value = useMemo<YuhshiTheme>(() => ({ scheme: 'dark', rtl: outer.rtl, lang: outer.lang, colors: darkTheme }), [outer.rtl, outer.lang]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

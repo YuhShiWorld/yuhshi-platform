@@ -688,7 +688,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
         <AppSheet open={sheet === 'report'} title={w.t('now.reportTitle', { name })} onClose={() => setSheet(null)} testID="now-report-sheet">
           <View style={{ gap: space.md }}>
             <Text variant="body.secondary" tone="secondary">{w.tn('now.evidenceNote', EVIDENCE)}</Text>
-            <Choice
+            <Choice order={{ fixed: 'scale' }}
               layout="list"
               label={w.t('safety.why')}
               value={reason}

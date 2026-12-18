@@ -686,9 +686,9 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           {record ? (
             <>
               <Text variant="label.control" tone="primary">{w.t('create.timer')}</Text>
-              <Choice<string> label={w.t('create.timer')} flush value={String(timer)} onChange={(v) => setTimer(Number(v))} options={TIMERS.map((t) => ({ value: String(t), label: t ? w.t('create.seconds', { n: t }) : w.t('create.off') }))} testID="create-more-timer" />
+              <Choice<string> order={{ fixed: 'amounts' }} label={w.t('create.timer')} flush value={String(timer)} onChange={(v) => setTimer(Number(v))} options={TIMERS.map((t) => ({ value: String(t), label: t ? w.t('create.seconds', { n: t }) : w.t('create.off') }))} testID="create-more-timer" />
               <Text variant="label.control" tone="primary">{w.t('create.length')}</Text>
-              <Choice<string>
+              <Choice<string> order={{ fixed: 'amounts' }}
                 label={w.t('create.length')}
                 flush
                 value={String(length)}
@@ -703,7 +703,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                 testID="create-more-length"
               />
               <Text variant="label.control" tone="primary">{w.t('create.speed')}</Text>
-              <Choice<string> label={w.t('create.speed')} flush value={String(speed)} onChange={(v) => setSpeed(Number(v))} options={SPEEDS.map((x) => ({ value: String(x), label: `${x}×` }))} testID="create-more-speed" />
+              <Choice<string> order={{ fixed: 'amounts' }} label={w.t('create.speed')} flush value={String(speed)} onChange={(v) => setSpeed(Number(v))} options={SPEEDS.map((x) => ({ value: String(x), label: `${x}×` }))} testID="create-more-speed" />
               <Check flush label={w.t('create.enhance')} hint={w.t('create.enhanceHint')} checked={enhance} onChange={setEnhance} testID="create-more-enhance" />
             </>
           ) : null}
@@ -1146,7 +1146,7 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
     >
       <View style={{ gap: space.sm }}>
         <Text variant="label.control" color={cinema.ink}>{w.t('create.yuhshi.where')}</Text>
-        <Choice<'any' | 'choose'>
+        <Choice<'any' | 'choose'> order={{ fixed: 'pairs' }}
           label={w.t('create.yuhshi.where')}
           flush
           value={chosen ? 'choose' : 'any'}
@@ -1308,7 +1308,7 @@ function LivePanel({ onPeople, onMatched, onAge, offline, note }: { onPeople: (w
       {way === 'live' ? (
         <>
           <Text variant="label.control" color={cinema.ink}>{w.t('create.live.audience')}</Text>
-          <Choice<Audience>
+          <Choice<Audience> order={{ fixed: 'scale' }}
             label={w.t('create.live.audience')}
             flush
             value={audience}
@@ -1445,7 +1445,7 @@ function UploadBody({ picked, postAs, onPostAs, teacher, onTrim }: { picked: Pic
         </Text>
       </View>
       <Text variant="label.control" tone="primary">{w.t('create.upload.postAs')}</Text>
-      <Choice<RecordMode>
+      <Choice<RecordMode> order={{ fixed: 'amounts' }}
         label={w.t('create.upload.postAs')}
         layout="list"
         flush

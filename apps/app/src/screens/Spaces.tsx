@@ -12,7 +12,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { canGive, spaces as S, type SpaceAccess, type SpaceAction, type SpaceRole, type SpaceType } from '@yuhshi/registers/spaces';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Composer, Flag, IconButton, Row, Skeleton, Text, TextField, useInputKind } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Composer, Flag, IconButton, Row, Skeleton, Text, TextField, useInputKind, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
@@ -190,7 +190,7 @@ export function YuhSpaces({ nav }: { nav: Navigate }) {
             }}
             testID="spaces-create"
           />
-          <Choice
+          <Choice order={{ fixed: 'pairs' }}
             label={w.t('events.show')}
             value={view}
             onChange={setView}
@@ -204,7 +204,7 @@ export function YuhSpaces({ nav }: { nav: Navigate }) {
           {view === 'discover' ? (
             <>
               <Choice label={w.t('spaces.kind')} value={kind} onChange={setKind} options={kinds} layout="menu" flush testID="spaces-kind" />
-              <Choice
+              <Choice first={[EVERYWHERE]}
                 label={w.t('world.from')}
                 value={where}
                 onChange={setWhere}
@@ -537,10 +537,12 @@ function HomeSection({ sp, go }: Body) {
       ) : null}
       {member ? (
         <Section>
+        <MenuGroup>
           <Row icon="text" title={w.t('spaces.section.feed')} detail={w.t('spaces.feedHint')} onPress={() => go('feed')} testID="space-go-feed" />
           <Row icon="exchange" title={w.t('spaces.section.discussions')} detail={w.t('spaces.discussionsHint')} onPress={() => go('discussions')} testID="space-go-discussions" />
           <Row icon="events" title={w.t('spaces.section.events')} detail={w.t('spaces.eventsHint')} onPress={() => go('events')} testID="space-go-events" />
           <Row icon="learn" title={w.t('spaces.section.library')} detail={w.t('spaces.libraryHint')} onPress={() => go('library')} testID="space-go-library" />
+        </MenuGroup>
         </Section>
       ) : (
         <>
@@ -623,7 +625,7 @@ function ItemActions({
         ) : null}
         {item.yours ? null : (
           <>
-            <Choice
+            <Choice order={{ fixed: 'scale' }}
               layout="list"
               label={w.t('safety.why')}
               value={reason}
@@ -928,7 +930,7 @@ function MembersSection({ sp, say }: Body) {
       <AppSheet open={who !== null} title={who ? nameOf(w, who) : ''} onClose={() => setWho(null)} testID="space-member-sheet">
         <View style={{ gap: space.md }}>
           {givable.length ? (
-            <Choice
+            <Choice order={{ fixed: 'scale' }}
               label={w.t('spaces.giveRole')}
               value={null}
               onChange={(r) => void give(r as SpaceRole)}
@@ -1097,7 +1099,7 @@ function ReportSection({ sp, say }: Body) {
         <Text variant="body.secondary" tone="secondary">
           {w.t('spaces.reportLead')}
         </Text>
-        <Choice
+        <Choice order={{ fixed: 'scale' }}
           layout="list"
           label={w.t('safety.why')}
           value={reason}
@@ -1131,6 +1133,7 @@ function SettingsSection({ sp, nav, say }: Body) {
   return (
     <>
       <Section>
+        <MenuGroup>
         {sp.can.manage ? (
           <Row
             icon="edit"
@@ -1142,8 +1145,9 @@ function SettingsSection({ sp, nav, say }: Body) {
             testID="space-change"
           />
         ) : null}
-        {owns ? null : <Row icon="leave" title={w.t('spaces.leave')} onPress={() => setSure('leave')} testID="space-leave" />}
+        {owns ? null : <Row icon="leave" leaving title={w.t('spaces.leave')} onPress={() => setSure('leave')} testID="space-leave" />}
         {sp.can.delete ? <Row icon="delete" danger title={w.t('spaces.delete')} onPress={() => setSure('delete')} testID="space-delete" /> : null}
+        </MenuGroup>
       </Section>
       {owns ? <Empty k="spaces.ownerLeave" testID="space-owner-leave" /> : null}
       <AppSheet open={sure !== null} title={w.t(sure === 'delete' ? 'spaces.deleteTitle' : 'spaces.leaveTitle')} onClose={() => setSure(null)} testID="space-sure-sheet">
@@ -1842,7 +1846,7 @@ export function NewSpace({ nav }: { nav: Navigate }) {
             testID="new-space-about"
           />
           <Choice label={w.t('spaces.kind')} value={type} onChange={setType} options={S.types.map((t) => ({ value: t, label: kindName(w, t) }))} layout="menu" flush testID="new-space-type" />
-          <Choice
+          <Choice order={{ fixed: 'scale' }}
             label={w.t('spaces.whoJoins')}
             value={access}
             onChange={setAccess}
@@ -1855,7 +1859,7 @@ export function NewSpace({ nav }: { nav: Navigate }) {
             testID="new-space-access"
           />
           {/* The YuhKin group it belongs to (optional): the group lists it, unless it is invitation-only. */}
-          <Choice
+          <Choice first={[NO_KIN]}
             label={w.t('spaces.kinGroup')}
             value={kinId}
             onChange={setKinId}

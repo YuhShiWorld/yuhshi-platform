@@ -11,7 +11,7 @@ export function Display() {
   return (
     <Page testID="display">
       <Section title={w.t('display.theme')}>
-        <Choice<ThemeChoice>
+        <Choice<ThemeChoice> first={['system']}
           label={w.t('display.theme')}
           value={prefs.theme}
           onChange={(theme) => setPrefs({ theme })}
@@ -24,7 +24,7 @@ export function Display() {
         />
       </Section>
       <Section title={w.t('display.lite')} hint={w.t('display.liteHint')}>
-        <Choice<LiteChoice>
+        <Choice<LiteChoice> order={{ fixed: 'pairs' }}
           label={w.t('display.lite')}
           value={prefs.lite}
           onChange={(v) => setPrefs({ lite: v })}

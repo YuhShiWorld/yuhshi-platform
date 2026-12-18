@@ -13,6 +13,7 @@ import { SpotlightView } from './SpotlightView';
 import { TranslationView } from './TranslationView';
 import { KinView } from './KinView';
 import { GiftsView } from './GiftsView';
+import { menuSort } from '@yuhshi/registers/menu-order';
 import { BlogView } from './BlogView';
 import { FeedbackView } from './FeedbackView';
 import { Brand } from './Brand';
@@ -49,7 +50,9 @@ export function Console() {
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [tab, setTab] = useState<Tab>('partners');
-  const TABS = ALL_TABS.filter((t) => roles.includes(t.role));
+  // Menu order (owner, 2026-12-18, LOCKED): the areas keep their order (Safety first); tabs inside each area are A–Z.
+  const areas = [...new Set(ALL_TABS.map((t) => t.area))];
+  const TABS = menuSort(ALL_TABS.filter((t) => roles.includes(t.role)), (t) => t.label, 'en').sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area));
   const [openId, setOpenId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);

@@ -196,7 +196,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
       <View style={{ gap: space.sm }}>
         <Text variant="label.control">{w.t('captions.secondTitle')}</Text>
         <Text variant="meta.footnote" tone="secondary">{w.t('captions.secondHint')}</Text>
-        <Choice<string>
+        <Choice<string> first={['none']}
           label={w.t('captions.secondTitle')}
           flush
           value={lang2 ?? 'none'}
@@ -413,7 +413,7 @@ export function CaptionLanguageChoice({ captions = null, testID }: { captions?: 
   const picked = value !== 'auto' && value !== 'original' ? value : null;
   return (
     <View style={{ gap: space.xs }}>
-      <Choice
+      <Choice first={['auto', 'original']}
         label={w.t('captions.language')}
         value={value}
         onChange={(v) => setPrefs(v === 'original' ? { originalCaptions: true } : { originalCaptions: false, captionLanguage: v === 'auto' ? null : v })}

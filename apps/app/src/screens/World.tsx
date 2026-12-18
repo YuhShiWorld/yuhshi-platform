@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
-import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
+import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section, useLargeTitle } from '../components/Chrome';
 import { useExchanges, type ExchangeView } from './Yuhshi';
@@ -79,6 +79,7 @@ export function World({ nav }: { nav: Navigate }) {
 
       {/* World's sections in the MVP2 order (5.1 to 5.8); YuhSpace joins when it is built. */}
       <Section title={w.t('world.explore')}>
+        <MenuGroup order={{ fixed: 'locked' }}>
         <Row icon="map" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
         <Row icon="play" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
         <Row icon="phrasebook" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
@@ -90,6 +91,7 @@ export function World({ nav }: { nav: Navigate }) {
           <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
         </View>
         <Row icon="passport" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
+        </MenuGroup>
       </Section>
 
       <Pressable

@@ -699,6 +699,8 @@ STATES = [
     ('language-list', '/settings/language', True, 'language-list'),
     ('country-list', '/settings/language', True, 'country-list'),
     ('country-search', '/settings/language', True, 'country-search'),
+    # Menu order (owner, 2026-12-18, LOCKED): long lists A–Z with letter headers and the jump row; a tap goes to the letter.
+    ('country-list-jump', '/settings/language', True, 'country-list-jump'),
     ('now-languages', '/now', True, 'now-languages'),
     ('security', '/settings/security', True, None),
     ('security-error', '/settings/security', 'fail', None),
@@ -1446,9 +1448,12 @@ def run():
                     page.get_by_test_id('language-menu').click()
                     page.get_by_test_id('language-search').wait_for()
                     page.wait_for_timeout(300)
-                if setup in ('country-list', 'country-search'):
+                if setup in ('country-list', 'country-search', 'country-list-jump'):
                     page.get_by_test_id('country-menu').click()
                     page.get_by_test_id('country-search').wait_for()
+                    page.wait_for_timeout(300)
+                if setup == 'country-list-jump':
+                    page.get_by_test_id('country-jump-K').click()
                     page.wait_for_timeout(300)
                 if setup == 'country-search':
                     page.get_by_test_id('country-search').fill('island')

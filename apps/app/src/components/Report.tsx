@@ -105,7 +105,7 @@ export function ReportForm({ nav, about, onDone, onCancel, testID = 'report' }: 
   }
 
   const reasons = (
-    <Choice
+    <Choice order={{ fixed: 'scale' }}
       layout="list"
       label={w.t('safety.why')}
       value={reason}
@@ -133,7 +133,7 @@ export function ReportForm({ nav, about, onDone, onCancel, testID = 'report' }: 
     const c = about.creator;
     return (
       <View style={{ gap: space.md }} testID={`${testID}-who`}>
-        <Choice
+        <Choice order={{ fixed: 'pairs' }}
           layout="list"
           label={w.t('safety.who')}
           value={null}

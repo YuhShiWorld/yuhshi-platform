@@ -68,7 +68,7 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
   const app = useApp();
   prefsRef.current = app.prefs;
   return (
-    <ThemeProvider preference={app.prefs.theme} direction={app.w.dir}>
+    <ThemeProvider preference={app.prefs.theme} direction={app.w.dir} lang={app.w.lang}>
       <Root ready={ready} />
     </ThemeProvider>
   );

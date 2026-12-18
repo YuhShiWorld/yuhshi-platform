@@ -2455,6 +2455,8 @@ export const ar: Pack = {
   "video.creatorSearch.glints": "YuhGlints {name}",
   "video.creatorSearch.yarns": "YuhYarns {name}",
   "video.creatorSearchSpoken": "شاهد {words}",
+  "menu.jump": "انتقل إلى حرف",
+  "menu.az": "قائمة، من الألف إلى الياء",
   "video.similar": "مقاطع مشابهة: {words}",
   "video.watchDrop": "شاهد البث",
   "video.from.yuhgo": "من YuhGo",

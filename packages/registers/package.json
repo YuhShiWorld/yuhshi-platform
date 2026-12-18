@@ -46,6 +46,7 @@
     "./blog": "./src/blog.ts",
     "./feedback": "./src/feedback.ts",
     "./keepup": "./src/keepup.ts",
-    "./translation": "./src/translation.ts"
+    "./translation": "./src/translation.ts",
+    "./menu-order": "./src/menu-order.ts"
   }
 }

@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { topicKey, topicName, topics } from '@yuhshi/registers/topics';
 import { parts, space, touchTarget } from '@yuhshi/tokens';
-import { Button, Icon, Text, TextField, useTheme } from '@yuhshi/ui';
+import { Button, Icon, Text, TextField, useTheme, useMenuSort } from '@yuhshi/ui';
 import { useApp } from '../context';
 
 /** Rising YuhTopics, fetched when a picker opens (none offline: the starters are always there). */
@@ -49,7 +49,9 @@ export function TopicPicker({ value, onChange, testID = 'topic' }: { value: stri
   const [own, setOwn] = useState<string[]>(value ? [value] : []);
   const [adding, setAdding] = useState(false);
   const [words, setWords] = useState('');
-  const choices = topicChoices(rising, own);
+  // A–Z for the reader (rule "menu-order").
+  const sortMenu = useMenuSort();
+  const choices = sortMenu(topicChoices(rising, own), (c) => c.name);
   const add = () => {
     const name = topicName(words);
     if (!name) return;

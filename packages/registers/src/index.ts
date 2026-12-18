@@ -88,6 +88,7 @@ export interface FooterColumn {
  * The footer model (Placeholder and Footer Framework, Part 2): exactly what the placements
  * register places there, limited to pages that are live. Empty columns are left out.
  */
+import { menuSort } from './menu-order';
 export function footerModel(lang: Language = 'en'): { columns: FooterColumn[]; legal: FooterLink[] } {
   const link = (id: string): FooterLink | null => {
     const item = itemById.get(id);
@@ -95,7 +96,8 @@ export function footerModel(lang: Language = 'en'): { columns: FooterColumn[]; l
     return isLive(item.page) ? { id, label: itemLabel(item), href: href(item.page, lang) } : null;
   };
   const columns = placements.footer.columns
-    .map((c) => ({ id: c.id, label: c.label, links: c.items.map(link).filter((l): l is FooterLink => l !== null) }))
+    // Menu order (owner, 2026-12-18, LOCKED): the columns keep their order; links inside each column are A–Z.
+    .map((c) => ({ id: c.id, label: c.label, links: menuSort(c.items.map(link).filter((l): l is FooterLink => l !== null), (l) => l.label, lang) }))
     .filter((c) => c.links.length > 0);
   const legal = placements.footer.legal.map(link).filter((l): l is FooterLink => l !== null);
   return { columns, legal };
