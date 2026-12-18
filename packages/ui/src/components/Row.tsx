@@ -23,6 +23,8 @@ export interface RowProps {
   checked?: boolean;
   /** A risky action (Report): title and icon in the error colour, always last in its group. */
   danger?: boolean;
+  /** Leaving (Sign out, Leave): sits last in its menu group with the risky rows (rule "menu-order"); looks like any row. */
+  leaving?: boolean;
   /** Does something here instead of opening a screen (Copy link, Not interested): no forward arrow, read as a button. */
   action?: boolean;
   testID?: string;

@@ -30,6 +30,16 @@ export function LanguageCountry() {
   };
   const languages = useMemo(() => appLanguageOptions(w, PREVIEW), [w]);
   const countries = useMemo(() => placeOptions(w, lang), [w, lang]);
+  // Your own first (rule "menu-order"): your language and your phone's, then all 122 A–Z; your country, then all A–Z.
+  const ownLanguages = useMemo(() => {
+    let phone = '';
+    try {
+      phone = new Intl.DateTimeFormat().resolvedOptions().locale.split('-')[0] ?? '';
+    } catch {
+      phone = '';
+    }
+    return [...new Set([lang, languages.some((l) => l.value === phone) ? phone : ''].filter(Boolean))];
+  }, [lang, languages]);
 
   return (
     <View style={{ gap: space.xxl }}>
@@ -40,6 +50,8 @@ export function LanguageCountry() {
           onChange={setLang}
           testID="language"
           options={languages}
+          first={ownLanguages}
+          jumpLabel={w.t('menu.jump')}
           search={{ label: w.t('language.search'), empty: (query) => w.t('language.noResults', { query }) }}
         />
         {restartNeeded ? (
@@ -72,6 +84,8 @@ export function LanguageCountry() {
           onChange={(c) => void chooseCountry(c)}
           testID="country"
           options={countries}
+          first={country ? [country] : []}
+          jumpLabel={w.t('menu.jump')}
           search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }}
         />
       </Section>

@@ -1,6 +1,6 @@
 import { languageInfo } from '@yuhshi/i18n';
 import { isLive, ORIGIN } from '@yuhshi/registers';
-import { Row } from '@yuhshi/ui';
+import { Row, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
 import { Footer } from '../components/Footer';
@@ -13,6 +13,7 @@ export function Settings({ nav }: { nav: Navigate }) {
   return (
     <Page testID="settings">
       <Section>
+        <MenuGroup>
         <Row icon="hue" title={w.t('settings.appearance')} detail={`${w.t(themeWord[prefs.theme])} · ${lite ? w.t('display.liteActive') : w.t('display.liteInactive')}`} onPress={() => nav.open('settings.display')} testID="open-display" />
         <Row icon="translate" title={w.t('settings.language')} detail={[languageInfo(lang).autonym, country ? w.country(country) : null].filter(Boolean).join(' · ')} onPress={() => nav.open('settings.language')} testID="open-language" />
         <Row icon="video" title={w.t('video.settings')} detail={w.t(`video.quality.${prefs.videoQuality}`)} onPress={() => nav.open('settings.video')} testID="open-video-settings" />
@@ -23,7 +24,8 @@ export function Settings({ nav }: { nav: Navigate }) {
         {/* YuhBlog (B25): YuhShi's own news, shown once its address is live; opens on yuhshi.com in the person's language. */}
         {isLive('blog') ? <Row icon="text" title="YuhBlog" detail={w.t('settings.blogDetail')} onPress={() => platform.location.open(`${ORIGIN}/${lang}/blog`)} testID="open-blog" /> : null}
         <Row icon="mutual-yes" title={w.t('yuhFeedback.title')} detail={w.t('yuhFeedback.settingsDetail')} onPress={() => nav.open('settings.feedback')} testID="open-feedback" />
-        <Row icon="leave" title={w.t('settings.signOut')} onPress={() => nav.open('settings.sign-out')} testID="open-sign-out" />
+        <Row icon="leave" leaving title={w.t('settings.signOut')} onPress={() => nav.open('settings.sign-out')} testID="open-sign-out" />
+        </MenuGroup>
       </Section>
       <Footer />
     </Page>

@@ -188,9 +188,9 @@ describe('shared screen parts (W3)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('a drop-down of 20 or fewer has no search box', async () => {
+  it('a drop-down of 10 or fewer has no search box (menu-order: search from 11)', async () => {
     const { Choice } = await import('../src');
-    const options = Array.from({ length: 20 }, (_, i) => ({ value: `p${i}`, label: `Place ${i}` }));
+    const options = Array.from({ length: 10 }, (_, i) => ({ value: `p${i}`, label: `Place ${i}` }));
     wrap(<Choice label="Country" value="p0" onChange={() => undefined} options={options} search={{ label: 'Search', empty: () => '' }} testID="c" />);
     fireEvent.click(screen.getByTestId('c-menu'));
     expect(screen.queryByTestId('c-search')).toBeNull();

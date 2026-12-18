@@ -244,7 +244,7 @@ export function ConfirmHost() {
               </View>
             ) : ways ? (
               <>
-                <Choice layout="list"
+                <Choice order={{ fixed: 'scale' }} layout="list"
                   label={w.t('confirm.chooseWay')}
                   options={options}
                   value={way}

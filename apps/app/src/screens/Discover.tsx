@@ -12,7 +12,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, KeyboardScroll, keyboardHeight, move } from '@yuhshi/ui';
+import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, KeyboardScroll, keyboardHeight, move, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -2067,7 +2067,8 @@ function Shortcut({ icon, label, name, selected = false, disabled = false, onPre
 /** A calm group of rows: rounded, hairline separators, a small gap between groups. */
 function RowGroup({ children, testID }: { children: ReactNode; testID?: string }) {
   const { colors } = useTheme();
-  return <View style={{ borderRadius: parts.group.radius, overflow: 'hidden', backgroundColor: colors.background.secondary, marginTop: parts.group.gap }} testID={testID}>{children}</View>;
+  // Its rows are A–Z for the reader, risky ones last (rule "menu-order").
+  return <View style={{ borderRadius: parts.group.radius, overflow: 'hidden', backgroundColor: colors.background.secondary, marginTop: parts.group.gap }} testID={testID}><MenuGroup>{children}</MenuGroup></View>;
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
@@ -2446,7 +2447,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           <Section title={w.t('video.whoSees')} hint={w.t('video.whoSeesHint')}>
             <Padded>
               <View style={{ gap: space.xs, paddingVertical: space.md }}>
-                <Choice<'everyone' | 'connected' | 'only-me'>
+                <Choice<'everyone' | 'connected' | 'only-me'> order={{ fixed: 'scale' }}
                   label={w.t('video.whoSees')}
                   flush
                   value={visibility}
@@ -2474,7 +2475,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           <Section title={w.t('video.commentsTitle')}>
             <Padded>
               <View style={{ gap: space.md, paddingVertical: space.md }}>
-                <Choice<'everyone' | 'connected' | 'off'>
+                <Choice<'everyone' | 'connected' | 'off'> order={{ fixed: 'scale' }}
                   label={w.t('video.commentsTitle')}
                   flush
                   value={comments}
@@ -2764,7 +2765,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
       >
         {v.status !== 'requires-attention' ? <Text variant={control.label}>{w.t('video.whoSees')}</Text> : null}
         {v.status !== 'requires-attention' ? (
-          <Choice<'everyone' | 'connected' | 'only-me'>
+          <Choice<'everyone' | 'connected' | 'only-me'> order={{ fixed: 'scale' }}
             label={w.t('video.whoSees')}
             flush
             value={visibility}
@@ -2989,7 +2990,7 @@ export function VideoSettings() {
   return (
     <Page testID="video-settings">
       <Section title={w.t('video.quality')} hint={w.t('video.qualityHint')}>
-        <Choice<Quality>
+        <Choice<Quality> order={{ fixed: 'amounts' }}
           label={w.t('video.quality')}
           value={prefs.videoQuality}
           onChange={(videoQuality) => setPrefs({ videoQuality })}
@@ -3023,7 +3024,7 @@ export function VideoSettings() {
       </Section>
       <Section title={w.t('video.hand')} hint={w.t('video.handHint')}>
         <Padded>
-          <Choice<'auto' | 'left' | 'right'>
+          <Choice<'auto' | 'left' | 'right'> first={['auto']}
             label={w.t('video.hand')}
             flush
             value={prefs.playerHand}

@@ -11,9 +11,15 @@ export interface YuhshiTheme {
   scheme: 'light' | 'dark';
   /** Right-to-left reading direction (Arabic, Hebrew, Urdu…): mirrored icons and layout. */
   rtl: boolean;
+  /** The reader's language, so menus sort A–Z the way its readers expect (rule "menu-order"). */
+  lang: string;
+  /** The words of the menu search every long chooser gets (rule "menu-order"), in the reader's language. */
+  menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string };
+  /** The person's own pins in long menus (up to 3 a menu), kept by the app. */
+  menuPins?: { of: (menu: string) => readonly string[]; set: (menu: string, values: string[]) => void };
 }
 
-const ThemeContext = createContext<YuhshiTheme>({ colors: lightTheme, scheme: 'light', rtl: false });
+const ThemeContext = createContext<YuhshiTheme>({ colors: lightTheme, scheme: 'light', rtl: false, lang: 'en' });
 
 export function resolveScheme(preference: ThemePreference, system: string | null | undefined): 'light' | 'dark' {
   if (preference !== 'system') return preference;
@@ -25,16 +31,20 @@ export interface ThemeProviderProps {
   preference?: ThemePreference;
   /** The reading direction of the chosen language. Defaults to the platform's (I18nManager on phones). */
   direction?: 'ltr' | 'rtl';
+  /** The reader's language (menus sort by its rules). */
+  lang?: string;
+  menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string };
+  menuPins?: YuhshiTheme['menuPins'];
   children: ReactNode;
 }
 
-export function ThemeProvider({ preference = 'system', direction, children }: ThemeProviderProps) {
+export function ThemeProvider({ preference = 'system', direction, lang = 'en', menuWords, menuPins, children }: ThemeProviderProps) {
   const system = useColorScheme();
   const scheme = resolveScheme(preference, system);
   const rtl = direction ? direction === 'rtl' : I18nManager.isRTL;
   const value = useMemo<YuhshiTheme>(
-    () => ({ scheme, rtl, colors: scheme === 'dark' ? darkTheme : lightTheme }),
-    [scheme, rtl],
+    () => ({ scheme, rtl, lang, menuWords, menuPins, colors: scheme === 'dark' ? darkTheme : lightTheme }),
+    [scheme, rtl, lang, menuWords, menuPins],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -55,6 +65,6 @@ export function useCinema(): CinemaColors {
  */
 export function OnVideo({ children }: { children: ReactNode }) {
   const outer = useContext(ThemeContext);
-  const value = useMemo<YuhshiTheme>(() => ({ scheme: 'dark', rtl: outer.rtl, colors: darkTheme }), [outer.rtl]);
+  const value = useMemo<YuhshiTheme>(() => ({ scheme: 'dark', rtl: outer.rtl, lang: outer.lang, menuWords: outer.menuWords, menuPins: outer.menuPins, colors: darkTheme }), [outer]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

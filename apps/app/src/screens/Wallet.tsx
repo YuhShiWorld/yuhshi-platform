@@ -112,7 +112,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
             {cash.minimumPoints === null ? (
               <Text variant="body.secondary" testID="wallet-choice-points-only">{w.t('wallet.choicePointsOnly')}</Text>
             ) : (
-              <Choice
+              <Choice order={{ fixed: 'pairs' }}
                 label={w.t('wallet.choiceLabel')}
                 value={data.giftChoice}
                 onChange={(v) => v && void choose(v as 'points' | 'cash')}

@@ -1,0 +1,440 @@
+{
+ "id": "menus",
+ "version": 1,
+ "rule": "menu-order (owner, 2026-12-18, LOCKED): every menu, sheet list, settings list, picker and chooser is A-Z by the words the reader sees, in the reader's language, sorted on the device (Intl.Collator, numeric), online and offline, in the app, the site, YuhShi Lite, the Console and the developers and partners sites. Groups keep their designed order; items inside each group are A-Z. Yuh names sort exactly as shown. Icons and emoji are ignored. A menu keeps a designed order only with one of the reasons below, recorded in 'fixed'. Lists of content (videos, comments, people, results) are not menus.",
+ "source": "claude/patches/build-brief-2026-12-18-menu-order.md",
+ "reasons": [
+  {
+   "id": "locked",
+   "what": "A locked order set by the owner (the rail, the tab bar)"
+  },
+  {
+   "id": "steps",
+   "what": "Steps in sequence (sign-up, onboarding, create, checkout, wizards)"
+  },
+  {
+   "id": "amounts",
+   "what": "Amounts, sizes and time (1, 7, 30 days; speeds; text size; reminders)"
+  },
+  {
+   "id": "scale",
+   "what": "Scales (stars, Everything to Nothing, Public to Private)"
+  },
+  {
+   "id": "pairs",
+   "what": "Pairs that belong together (Previous / Next, Yes / No, On / Off, Accept / Decline)"
+  },
+  {
+   "id": "safety-last",
+   "what": "Safety and leaving last (Report, Block, Delete, Stop, Leave, Sign out), A-Z inside that group"
+  },
+  {
+   "id": "own-first",
+   "what": "Your own first, then A-Z (your language and your phone's; your country)"
+  },
+  {
+   "id": "dates",
+   "what": "Dates and time order (notifications, history, versions)"
+  }
+ ],
+ "jumpBarFrom": 16,
+ "searchFrom": 11,
+ "pinMax": 3,
+ "checkLanguages": [
+  "en",
+  "fr",
+  "ar",
+  "ja",
+  "hi"
+ ],
+ "fixed": [
+  {
+   "id": "now-report-reason",
+   "where": "app: calls/EventStage.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "now-report-reason",
+   "where": "app: calls/GroupStage.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "confirm-way",
+   "where": "app: components/Confirm.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "${testID}-learning",
+   "where": "app: components/HopChoices.tsx",
+   "reason": "own-first",
+   "first": "['none']"
+  },
+  {
+   "id": "report-reason",
+   "where": "app: components/Report.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "report-who",
+   "where": "app: components/Report.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "create-more-timer",
+   "where": "app: create/camera/Create.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "create-more-length",
+   "where": "app: create/camera/Create.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "create-more-speed",
+   "where": "app: create/camera/Create.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "create-yuhshi-where",
+   "where": "app: create/camera/Create.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "create-live-audience",
+   "where": "app: create/camera/Create.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "create-upload-post-as",
+   "where": "app: create/camera/Create.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "video-crop-shape",
+   "where": "app: create/video/Crop.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "post-visibility",
+   "where": "app: screens/Discover.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "post-comments",
+   "where": "app: screens/Discover.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "mine-visibility-${v.id}",
+   "where": "app: screens/Discover.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "video-quality",
+   "where": "app: screens/Discover.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "player-hand",
+   "where": "app: screens/Discover.tsx",
+   "reason": "own-first",
+   "first": "['auto']"
+  },
+  {
+   "id": "meet-country",
+   "where": "app: screens/DiscoverMore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "meet-language",
+   "where": "app: screens/DiscoverMore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "meet-interest",
+   "where": "app: screens/DiscoverMore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "theme",
+   "where": "app: screens/Display.tsx",
+   "reason": "own-first",
+   "first": "['system']"
+  },
+  {
+   "id": "lite",
+   "where": "app: screens/Display.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "events-where",
+   "where": "app: screens/Events.tsx",
+   "reason": "own-first",
+   "first": "[EVERYWHERE]"
+  },
+  {
+   "id": "event-report-reason",
+   "where": "app: screens/Events.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "host-day",
+   "where": "app: screens/Events.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "host-time",
+   "where": "app: screens/Events.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "host-length",
+   "where": "app: screens/Events.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "host-place",
+   "where": "app: screens/Events.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "host-language",
+   "where": "app: screens/Events.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "host-audience",
+   "where": "app: screens/Events.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "kin-item-reason",
+   "where": "app: screens/Kin.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "now-report-reason",
+   "where": "app: screens/Now.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "picture-who",
+   "where": "app: screens/Picture.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "cover-who",
+   "where": "app: screens/Picture.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "recover-way",
+   "where": "app: screens/Recover.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "signin-phone",
+   "where": "app: screens/SignIn.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "waiting-choice",
+   "where": "app: screens/SignOut.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "drafts-choice",
+   "where": "app: screens/SignOut.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "spaces-view",
+   "where": "app: screens/Spaces.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "spaces-where",
+   "where": "app: screens/Spaces.tsx",
+   "reason": "own-first",
+   "first": "[EVERYWHERE]"
+  },
+  {
+   "id": "space-item-reason",
+   "where": "app: screens/Spaces.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "space-member-role",
+   "where": "app: screens/Spaces.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "space-report-reason",
+   "where": "app: screens/Spaces.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "new-space-access",
+   "where": "app: screens/Spaces.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "new-space-kin",
+   "where": "app: screens/Spaces.tsx",
+   "reason": "own-first",
+   "first": "[NO_KIN]"
+  },
+  {
+   "id": "wallet-choice",
+   "where": "app: screens/Wallet.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "${testID}-where",
+   "where": "app: screens/WorldSections.tsx",
+   "reason": "own-first",
+   "first": "[EVERYWHERE]"
+  },
+  {
+   "id": "yuhshi-length",
+   "where": "app: screens/Yuhshi.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "yuhshi-prompt",
+   "where": "app: screens/Yuhshi.tsx",
+   "reason": "own-first",
+   "first": "['none']"
+  },
+  {
+   "id": "caption-second",
+   "where": "app: screens/captions.tsx",
+   "reason": "own-first",
+   "first": "['none']"
+  },
+  {
+   "id": "captions.language",
+   "where": "app: screens/captions.tsx",
+   "reason": "own-first",
+   "first": "['auto', 'original']"
+  },
+  {
+   "id": "rail",
+   "where": "app: the player rail (YuhLike, YuhComments, YuhShare, YuhSave…)",
+   "reason": "locked",
+   "note": "owner, 2026-12-17 rail order"
+  },
+  {
+   "id": "tab-bar",
+   "where": "app: the bottom bar and the side rail on wide screens",
+   "reason": "locked"
+  },
+  {
+   "id": "video-more-shortcuts",
+   "where": "app: screens/Discover.tsx More sheet: Previous, Next, Controls, Captions",
+   "reason": "pairs"
+  },
+  {
+   "id": "controls-circle",
+   "where": "app: the controls circle (speed at the top, evenly round Play)",
+   "reason": "locked"
+  },
+  {
+   "id": "pass-through-tools",
+   "where": "app: the ＋ camera and calls' bottom tiles",
+   "reason": "locked"
+  },
+  {
+   "id": "sign-up",
+   "where": "app: sign-up, sign-in, age check, onboarding, ＋ create steps",
+   "reason": "steps"
+  },
+  {
+   "id": "keep-up-settings",
+   "where": "ui: KeepUpSettings levels Everything → Nothing, timing right away → weekly, pause 1/7/30 days",
+   "reason": "scale"
+  },
+  {
+   "id": "star-rating",
+   "where": "ui: StarRating 1 → 5, YuhFeedback and translation ratings",
+   "reason": "scale"
+  },
+  {
+   "id": "translation-reasons",
+   "where": "app: components/Translation.tsx reasons below 3 (most serious first)",
+   "reason": "scale"
+  },
+  {
+   "id": "notifications",
+   "where": "app: Notifications, history, versions, Watch later",
+   "reason": "dates"
+  },
+  {
+   "id": "segmented-sizes",
+   "where": "app: Appearance text size, video quality, speeds",
+   "reason": "amounts"
+  },
+  {
+   "id": "console-areas",
+   "where": "console: area order (Safety, Legal, Connections, Content, Feedback, Languages); tabs inside each are A–Z",
+   "reason": "locked"
+  },
+  {
+   "id": "spaces-roles",
+   "where": "app: screens/Spaces.tsx roles list (owner → member)",
+   "reason": "scale"
+  },
+  {
+   "id": "feedback-stars",
+   "where": "app: components/Feedback.tsx",
+   "reason": "scale",
+   "drawn": "by hand"
+  },
+  {
+   "id": "camera-modes",
+   "where": "app: create/camera/Create.tsx",
+   "reason": "locked",
+   "note": "the ＋ camera's mode row (owner's order)",
+   "drawn": "by hand"
+  },
+  {
+   "id": "reaction-grid",
+   "where": "app: screens/Discover.tsx",
+   "reason": "locked",
+   "note": "the video's reactions in their designed order",
+   "drawn": "by hand"
+  },
+  {
+   "id": "sign-in-start-with",
+   "where": "app: screens/SignIn.tsx",
+   "reason": "pairs",
+   "note": "Email / Phone number",
+   "drawn": "by hand"
+  },
+  {
+   "id": "controls-speeds",
+   "where": "app: screens/watch-tools.tsx",
+   "reason": "amounts",
+   "note": "speeds 0.75× to 2×",
+   "drawn": "by hand"
+  },
+  {
+   "id": "world-sections",
+   "where": "app: screens/World.tsx",
+   "reason": "locked",
+   "note": "World's sections in the owner's MVP2 order (2026-12-16)"
+  }
+ ],
+ "notMenus": [
+  "Lists of content (videos, comments, people in a call, search results, a space's events and library)",
+  "Facts rows (an event's host, topic, place; a space's kind, access, places)",
+  "SecurityCheckup status rows",
+  "Pictures and colours with no words to sort: app: create/camera/TextYarn.tsx (background colours), app: screens/Picture.tsx (avatar and cover parts)"
+ ],
+ "sortedOnce": "2026-12-18: every app Choice and menu group checked once (menu-order PR); A–Z by default through Choice and MenuGroup in @yuhshi/ui"
+}

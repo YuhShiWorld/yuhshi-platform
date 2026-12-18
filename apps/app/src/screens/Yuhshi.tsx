@@ -5,7 +5,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countryPack, exchanges, languages, type ExchangeLength } from '@yuhshi/registers';
 import { languageLabel, languageOptions } from '../lists';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField, useInputKind } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
 import { Picker } from '../components/Picker';
 import { ReportSheet } from '../components/Report';
 import { useApp } from '../context';
@@ -193,7 +193,7 @@ function StartForm({ nav }: { nav: Navigate }) {
           ) : null}
           {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'storage'} message={notice.text} testID="yuhshi-notice" /> : null}
           <View style={{ gap: space.xs }}>
-            <Choice
+            <Choice order={{ fixed: 'amounts' }}
               label={w.t('yuhshi.length')}
               flush
               value={length}
@@ -223,7 +223,7 @@ function StartForm({ nav }: { nav: Navigate }) {
               options={friends.map((f) => ({ value: f.userId, label: f.displayName ?? f.username ?? '', hint: f.country ? w.country(f.country) : undefined }))}
             />
           ) : null}
-          <Choice
+          <Choice first={['none']}
             label={w.t('yuhshi.prompt')}
             flush
             value={prompt}
@@ -500,6 +500,7 @@ function TurnComposer(p: {
   onSend: () => void;
 }) {
   const { w, snap } = useApp();
+  const sortMenu = useMenuSort();
   const { x } = p;
   // Attach, cards and emoji open as panels in the keyboard's place, the same as the comment bar (rule 24; owner,
   // 2026-12-11: a way back to typing, "well organised", on every kind of device).
@@ -596,10 +597,12 @@ function TurnComposer(p: {
           sheet === 'attach' ? (
             <View style={{ gap: space.xs }} testID={`attach-panel-${x.id}`}>
               <Text variant="meta.footnote" tone="secondary">{w.t('turn.attachHint')}</Text>
+              <MenuGroup>
               <Row icon="photo" title={w.t('turn.addPhoto')} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
               <Row icon="audio" title={w.t('turn.recordVoice')} onPress={() => begin(voiceStart)} testID={`voice-${x.id}`} />
               <Row icon="audio-postcard" title={w.t('turn.addSound')} onPress={() => begin(soundStart)} testID={`sound-${x.id}`} />
               <Row icon="video" title={w.t('turn.addVideo')} onPress={() => begin(videoStart)} testID={`video-${x.id}`} />
+              </MenuGroup>
             </View>
           ) : sheet === 'emoji' ? (
             <Picker onEmoji={(e) => p.setWords(p.words + e)} testID={`turn-emojis-${x.id}`} />
@@ -607,7 +610,7 @@ function TurnComposer(p: {
             <View style={{ gap: space.sm }} testID={`cards-panel-${x.id}`}>
               <Text variant="meta.footnote" tone="secondary">{w.t('turn.cardsHint')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} accessibilityRole="radiogroup">
-                {exchanges.cards.map((c) => (
+                {sortMenu(exchanges.cards, (c) => w.t(`yuhshi.card.${c}` as WordKey)).map((c) => (
                   <Button
                     key={c}
                     size="sm"

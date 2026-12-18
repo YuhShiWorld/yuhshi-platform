@@ -9,7 +9,7 @@ import { newId, type DecisionAboutMe, type MyReport } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, EmptyState, Row, Skeleton, Text, TextField, Waiting, handleText } from '@yuhshi/ui';
+import { Banner, Button, EmptyState, Row, Skeleton, Text, TextField, Waiting, handleText, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -25,6 +25,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Text variant="body.secondary" tone="secondary">{w.t('safety.intro')}</Text>
       </Padded>
       <Section>
+        <MenuGroup>
         <Row icon="safety" title={w.t('help.title')} detail={w.t('help.hint')} onPress={() => nav.open('settings.safety.help')} testID="open-help" />
         <Row icon="report" title={w.t('safety.report')} detail={w.t('safety.reportHint')} onPress={() => nav.open('settings.safety.report')} testID="open-report" />
         <Row icon="block" title={w.t('safety.blocked')} onPress={() => nav.open('settings.safety.blocked')} testID="open-blocked" />
@@ -32,6 +33,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
         <Row icon="report" title={w.t('legal.title')} detail={w.t('legal.hint')} onPress={() => nav.open('settings.safety.legal')} testID="open-legal" />
         <Row icon={snap.me?.ageChecked ? 'check' : 'lock'} title={w.t('age.title')} detail={w.t(snap.me?.ageChecked ? 'age.doneRow' : 'age.neededRow')} onPress={() => nav.open('settings.age-check')} testID="open-age-check" />
+        </MenuGroup>
       </Section>
     </Page>
   );

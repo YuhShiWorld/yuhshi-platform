@@ -556,7 +556,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           <View style={{ gap: space.md }}>
             {others.length > 1 ? <Choice layout="list" label={w.t('group.reportWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-report-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.tn('group.evidenceNote', EVIDENCE)}</Text>
-            <Choice
+            <Choice order={{ fixed: 'scale' }}
               layout="list"
               label={w.t('safety.why')}
               value={reason}

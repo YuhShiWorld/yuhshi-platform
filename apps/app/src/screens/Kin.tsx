@@ -166,7 +166,7 @@ export function KinGroupPage({ nav }: { nav: Navigate }) {
             <Button fullWidth variant="destructive" icon="delete" label={w.t('kin.delete')} onPress={() => void remove()} testID="kin-item-delete" />
           ) : (
             <>
-              <Choice layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="kin-item-reason" flush />
+              <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="kin-item-reason" flush />
               <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} onPress={() => void report()} testID="kin-item-report" />
             </>
           )}
