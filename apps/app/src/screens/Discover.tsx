@@ -2363,7 +2363,8 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
   const ink = onVideo ? cinema.ink : colors.text.primary;
   const flagSize = Math.round((compact ? typeScale.h3.fontSize * 0.8 : typeScale.h2.fontSize) * 0.9);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, maxWidth: '100%' }} testID="video-kind">
+    // The kind is one word and never breaks; in very little room the flags go under it.
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, maxWidth: '100%' }} testID="video-kind">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={names ? `${word}, ${names}` : word}
@@ -2371,7 +2372,7 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
         disabled={!onKind}
         onPress={onKind}
         hitSlop={space.xs}
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexShrink: 1 })}
+        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexShrink: 0 })}
         testID="video-kind-word"
       >
         <Text variant={variant} color={ink} style={[{ fontWeight: '800' }, onVideo ? shadow.text : null]}>{word}</Text>
