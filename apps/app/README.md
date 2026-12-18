@@ -763,3 +763,13 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Library music blocked | YuhShi's own tracks held | Library tracks are in the registry as cleared and never block |
 | Offline | A post can't be checked without a connection | The check runs when the video is sent; until then the post waits and says so; nothing is decided on the phone |
 | Limit | Songs nobody registered are not caught | Said in the register (`limit`); copyright notices still work, and an upheld notice adds the song to the registry |
+### Safety risk assessment: live captions in calls (Language Bridge W9; `registers/calls.v1.json` liveCaptions)
+
+| Risk | What could go wrong | How it is handled |
+| --- | --- | --- |
+| Privacy of speech | Sound sent to a company's servers to make captions | Only on-device speech recognition is used (`processLocally`); a phone that can't do it on the device shows no captions of its person and says so |
+| Words kept or seen by others | Captions stored, logged or read by YuhShi | Words go only between the two phones over the call's own channel; nothing passes through or is kept by YuhShi |
+| Harmful words in captions | Abuse shown as text | The same as spoken words: Report and Block stay one tap away; captions are never used as evidence on their own |
+| Wrong translation | A meaning changed by translation | The line says when it was translated on the phone, and the speaker's own words show where the phone can't translate |
+| Microphone off | Words captioned while muted | Nothing is captioned while your microphone is off |
+| Crashing or spinning | A browser that keeps failing | Restarts are spaced and capped, then the honest note shows |

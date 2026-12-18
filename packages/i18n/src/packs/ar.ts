@@ -3680,4 +3680,11 @@ export const ar: Pack = {
   "rights.status.refused": "لم تُقبل",
   "rights.remove": "إزالة",
   "rights.removeHint": "تتوقف عن الاحتساب فورًا",
+  "call.captions": "الترجمة النصية",
+  "call.captionsOn": "تشغيل الترجمة النصية",
+  "call.captionsOff": "إيقاف الترجمة النصية",
+  "call.captionsNoSpeech": "لا يستطيع هذا الهاتف تحويل كلامك إلى كلمات على الهاتف نفسه، لذا لا تظهر كلماتك. تظهر كلماتهم حين يستطيع هاتفهم ذلك.",
+  "call.captionsMicOff": "الميكروفون مغلق، لذا لا يظهر شيء من كلامك.",
+  "call.captionsTranslated": "{name}، مترجمة على هاتفك",
+  "call.captionsOwnWords": "{name}، بكلماته كما قالها",
 };
