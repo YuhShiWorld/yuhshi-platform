@@ -6,7 +6,7 @@
  * the bottom, Report and Block always one tap away. Built now (rule 47): it works the moment YuhShi's room server is on,
  * and says so honestly until then.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
@@ -15,12 +15,12 @@ import { calls as CALLS_REG } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
+import { Picker } from '../components/Picker';
 import { PREVIEW } from '../settings';
 import { CallCaptions } from './CallCaptions';
-import { tileLayout } from './GroupStage';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
 import { SelfCameraOff, VideoTile } from '../screens/Now';
@@ -51,8 +51,9 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [gone, setGone] = useState<'ended' | 'missing' | null>(null);
   const [lines, setLines] = useState<PubLine[]>([]);
   const [words, setWords] = useState('');
+  const [emoji, setEmoji] = useState(false);
+  const touch = !useInputKind().buttons;
   const [chatNote, setChatNote] = useState<string | null>(null);
-  const [chatOn, setChatOn] = useState(true);
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
@@ -72,6 +73,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [busy, setBusy] = useState(false);
   const [area, setArea] = useState({ w: 0, h: 0 });
   const frames = useRef<Record<string, string[]>>({});
+  const foot = useRef<ComponentRef<typeof KeyboardScroll>>(null);
   const done = useRef(onDone);
   done.current = onDone;
   const finished = useRef(false);
@@ -274,11 +276,15 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
 
   const tiles = pub ? [pub.host, ...pub.onScreen.filter((p) => p.userId !== pub.host.userId)] : [];
   const others = tiles.filter((p) => p.userId !== myId);
-  const grid = tileLayout(Math.max(1, tiles.length), area.w || width - 2 * edge, area.h || height * 0.5, space.xs);
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
   const targetPerson = tiles.find((p) => p.userId === target) ?? pub?.watchers?.find((p) => p.userId === target) ?? (line ? { userId: line.userId, username: null, displayName: line.name, country: null } : null);
 
-  const tile = (p: PubPerson) => {
+  // The main picture fills the stage: the host's (yours when you host); up to 3 people on screen sit as small pictures
+  // at the top end, like a live video's guests, so captions and chat at the foot never cover a name.
+  const main = pub?.host ?? null;
+  const guests = tiles.filter((p) => p.userId !== main?.userId);
+  const pipW = Math.round(Math.min(140, (area.w || width) * 0.26));
+  const picture = (p: PubPerson, small: boolean) => {
     const you = p.userId === myId;
     const talking = speaking.has(p.userId);
     const label = you ? w.t('now.yourPicture') : w.t('now.theirPicture', { name: nameOf(p) });
@@ -290,11 +296,11 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
         accessibilityLabel={you ? label : w.t('group.personLabel', { name: nameOf(p) })}
         disabled={you}
         onPress={() => openSheet('person', p.userId)}
-        style={{ width: grid.w, height: grid.h, borderRadius: tiles.length > 1 ? parts.card.radius : 0, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: tiles.length > 1 ? (talking ? 3 : 1) : 0, borderColor: talking ? brand.human : cinema.glassBorder }}
+        style={small ? { width: pipW, height: Math.round((pipW * 4) / 3), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: talking ? 3 : 1, borderColor: talking ? brand.human : cinema.glassBorder } : { flex: 1, backgroundColor: cinema.background }}
         testID={`pub-tile-${p.userId}`}
       >
         {you && camera !== 'on' ? (
-          <SelfCameraOff state={camera} roomy={grid.w >= 150} onRetry={() => setCameraTry((n) => n + 1)} />
+          <SelfCameraOff state={camera} roomy={!small} onRetry={() => setCameraTry((n) => n + 1)} />
         ) : showVideo ? (
           <VideoTile stream={you ? local : (streams[p.userId] ?? null)} src={you ? undefined : sampleSrc} muted={you || !soundOn} mirror={you} soft={false} label={label} testID={`pub-${p.userId}`} />
         ) : (
@@ -302,8 +308,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             <Icon name="camera-off" color={cinema.inkSoft} />
           </View>
         )}
-        {tiles.length > 1 ? (
-          <View style={{ position: 'absolute', top: space.xs, start: space.xs, end: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
+        {small ? (
+          <View style={{ position: 'absolute', bottom: space.xxs, start: space.xxs, end: space.xxs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
             {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}
             <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{you ? w.t('group.you') : nameOf(p)}</Text>
           </View>
@@ -313,97 +319,121 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   };
 
   const pill = pub?.youAreHost && pub.counts
-    ? `${w.tn('pub.watching', pub.counts.watching)} · ${pub.counts.minutesLeft !== null ? w.tn('pub.minutesLeft', pub.counts.minutesLeft) : ''}`
-    : (pub?.title ?? nameOf(pub?.host));
-  const shownLines = lines.slice(compact ? -3 : -5);
+    ? [w.tn('pub.watching', pub.counts.watching), pub.counts.minutesLeft !== null ? w.tn('pub.minutesLeft', pub.counts.minutesLeft) : null].filter(Boolean).join(' · ')
+    : pub ? `${nameOf(pub.host)}${pub.title ? ` · ${pub.title}` : ''}` : undefined;
+  const shownLines = lines.slice(compact ? -2 : -4);
+  const captionsTile = <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />;
 
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave()} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="pub-room" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={pub?.title ?? 'YuhPub'}>
         <OnVideo>
-          <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-            <PassThroughBar start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />}>
-              <PassThroughPill icon="live" label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
-            </PassThroughBar>
+          <View style={{ flex: 1 }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="pub-stage">
+            {/* The picture under everything, edge to edge (rule 37). */}
+            <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }}>
+              {gone || !main ? null : picture(main, false)}
+            </View>
+            <PassThroughScrims />
+            <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
+              <PassThroughBar start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />}>
+                <PassThroughPill icon="live" label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
+              </PassThroughBar>
 
-            {pub?.youInvited && !gone ? (
-              <View style={{ alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" testID="pub-invited">
-                <PassThroughPill icon="friends" label={w.t('pub.invited', { name: nameOf(pub.host) })} testID="pub-invited-title" />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' }}>
-                  <PassThroughPill icon="check" label={w.t('pub.comeOn')} onPress={() => void post('invite/answer', { yes: true }).then(apply)} testID="pub-invited-yes" />
-                  <PassThroughPill icon="close" label={w.t('events.notNow')} onPress={() => void post('invite/answer', { yes: false }).then(apply)} testID="pub-invited-no" />
-                </View>
+              <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', gap: space.sm }} pointerEvents="box-none">
+                {pub?.youInvited && !gone ? (
+                  <View style={{ alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" testID="pub-invited">
+                    <PassThroughPill icon="friends" label={w.t('pub.invited', { name: nameOf(pub.host) })} testID="pub-invited-title" />
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' }}>
+                      <PassThroughPill icon="check" label={w.t('pub.comeOn')} onPress={() => void post('invite/answer', { yes: true }).then(apply)} testID="pub-invited-yes" />
+                      <PassThroughPill icon="close" label={w.t('events.notNow')} onPress={() => void post('invite/answer', { yes: false }).then(apply)} testID="pub-invited-no" />
+                    </View>
+                  </View>
+                ) : null}
+                {pub?.counts?.warn && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.fewMinutes')} testID="pub-few-minutes" /></View> : null}
+                {serverOff && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.serverOff')} testID="pub-server-off" /></View> : null}
+                {guests.length && !gone ? (
+                  <View style={{ alignSelf: 'flex-end', gap: space.xs }} testID="pub-guests">{guests.map((p) => picture(p, true))}</View>
+                ) : null}
+                {gone ? (
+                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="pub-gone">
+                    <Icon name="live" color={cinema.inkSoft} size={iconSize.lg} />
+                    <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{w.t(gone === 'missing' ? 'pub.missing' : 'pub.endedLine')}</Text>
+                    <Button label={w.t('pub.close')} onPress={() => finish('ended')} testID="pub-gone-close" />
+                  </View>
+                ) : (
+                  // Captions, then the newest chat lines, at the foot of the picture, newest last.
+                  // Scrolls (kept at its newest) rather than cutting words when large text leaves little room.
+                  <KeyboardScroll ref={foot} style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', gap: space.xs }} showsVerticalScrollIndicator={false} onContentSizeChange={() => foot.current?.scrollToEnd({ animated: false })} testID="pub-foot">
+                    {captionsOn && pub ? (
+                      <View pointerEvents="none" style={{ alignItems: 'center' }} testID="pub-captions">
+                        <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(tiles.find((p) => p.userId === id))} compact />
+                      </View>
+                    ) : null}
+                    {shownLines.length ? (
+                      <View style={{ gap: space.xxs }} accessibilityLiveRegion="polite" accessibilityLabel={w.t('pub.chat')} testID="pub-chat">
+                        {shownLines.map((l) => (
+                          <Pressable
+                            key={l.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${l.name ?? w.t('video.someone')}: ${l.words}`}
+                            disabled={l.userId === 'me' || l.userId === myId}
+                            onPress={() => openSheet('person', l.userId, l)}
+                            style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinema.glass }}
+                            testID={`pub-line-${l.id}`}
+                          >
+                            <Text variant="meta.footnote" color={cinema.ink}>
+                              <Text variant="meta.footnote" color={l.isHost ? brand.human : cinema.ink} style={{ fontWeight: '700' }}>{`${l.name ?? w.t('video.someone')}  `}</Text>
+                              {l.words}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ) : null}
+                  </KeyboardScroll>
+                )}
               </View>
-            ) : null}
-            {pub?.counts?.warn && !gone ? <PassThroughPill icon="time-capsule" label={w.t('pub.fewMinutes')} testID="pub-few-minutes" /> : null}
-            {serverOff && !gone ? <PassThroughPill icon="time-capsule" label={w.t('pub.serverOff')} testID="pub-server-off" /> : null}
 
-            <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', marginHorizontal: tiles.length > 1 ? 0 : -edge }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="pub-stage">
-              {gone ? (
-                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: edge }} testID="pub-gone">
-                  <Icon name="live" color={cinema.inkSoft} size={iconSize.lg} />
-                  <Text variant="body.primary" color={cinema.ink} style={{ textAlign: 'center' }}>{w.t(gone === 'missing' ? 'pub.missing' : 'pub.endedLine')}</Text>
-                  <Button label={w.t('pub.close')} onPress={() => finish('ended')} testID="pub-gone-close" />
+              {!gone ? (
+                <View style={{ gap: compact ? space.sm : space.md }}>
+                  {sends ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="call-toggles">
+                      <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" />
+                      <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" />
+                      {compact ? null : captionsTile}
+                    </View>
+                  ) : null}
+                  <PassThroughTools testID="now-tools">
+                    {sends ? null : <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />}
+                    {sends && !compact ? null : captionsTile}
+                    {pub?.youAreHost ? <PassThroughTile icon="friends" label={w.t('pub.people')} accessibilityLabel={w.t('pub.peopleLabel')} onPress={() => openSheet('people', null)} compactIcon testID="pub-people" /> : null}
+                    {pub?.youOnScreen && !pub.youAreHost ? <PassThroughTile icon="hide" label={w.t('pub.offScreen')} accessibilityLabel={w.t('pub.offScreenLabel')} onPress={() => void post('off').then(() => setPub((v) => (v ? { ...v, youOnScreen: false } : v)))} compactIcon testID="pub-off" /> : null}
+                    <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('pub.reportLabel')} onPress={() => openSheet('report', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-report" />
+                    <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('pub.blockLabel')} onPress={() => openSheet('block', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-block" />
+                  </PassThroughTools>
                 </View>
-              ) : (
-                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignContent: 'center', justifyContent: 'center' }}>{tiles.map(tile)}</View>
-              )}
-              {/* Captions at the top of the picture; chat over its foot, newest last, like a live video's. */}
-              {captionsOn && pub && !gone ? (
-                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, top: space.xs, alignItems: 'center' }} testID="pub-captions">
-                  <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(tiles.find((p) => p.userId === id))} compact />
-                </View>
-              ) : null}
-              {chatOn && shownLines.length && !gone ? (
-                <KeyboardScroll style={{ position: 'absolute', start: edge, end: edge, bottom: space.xs, maxHeight: '40%' }} contentContainerStyle={{ gap: space.xxs }} showsVerticalScrollIndicator={false} accessibilityLiveRegion="polite" accessibilityLabel={w.t('pub.chat')} testID="pub-chat">
-                  {shownLines.map((l) => (
-                    <Pressable
-                      key={l.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${l.name ?? w.t('video.someone')}: ${l.words}`}
-                      disabled={l.userId === 'me' || l.userId === myId}
-                      onPress={() => openSheet('person', l.userId, l)}
-                      style={{ alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinema.glass }}
-                      testID={`pub-line-${l.id}`}
-                    >
-                      <Text variant="meta.footnote" color={l.isHost ? brand.human : cinema.ink} style={{ fontWeight: '700' }}>{l.name ?? w.t('video.someone')}</Text>
-                      <Text variant="meta.footnote" color={cinema.ink} style={{ flexShrink: 1 }}>{l.words}</Text>
-                    </Pressable>
-                  ))}
-                </KeyboardScroll>
               ) : null}
             </View>
-
-            {!gone ? (
-              <PassThroughTools testID="now-tools">
-                {sends ? <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" /> : null}
-                {sends ? <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" /> : null}
-                {sends ? null : <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />}
-                <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
-                <PassThroughTile icon="rail-comments" label={w.t('pub.chat')} accessibilityLabel={w.t(chatOn ? 'pub.chatHide' : 'pub.chatShow')} onPress={() => setChatOn((v) => !v)} compactIcon testID="pub-chat-toggle" />
-                {pub?.youAreHost ? <PassThroughTile icon="friends" label={w.t('pub.people')} accessibilityLabel={w.t('pub.peopleLabel')} onPress={() => openSheet('people', null)} compactIcon testID="pub-people" /> : null}
-                {pub?.youOnScreen && !pub.youAreHost ? <PassThroughTile icon="hide" label={w.t('pub.offScreen')} accessibilityLabel={w.t('pub.offScreenLabel')} onPress={() => void post('off').then(() => setPub((v) => (v ? { ...v, youOnScreen: false } : v)))} compactIcon testID="pub-off" /> : null}
-                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('pub.reportLabel')} onPress={() => openSheet('report', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-report" />
-                <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('pub.blockLabel')} onPress={() => openSheet('block', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-block" />
-              </PassThroughTools>
-            ) : null}
           </View>
+          {!gone && pub ? (
+            <View style={{ paddingHorizontal: edge, paddingBottom: insets.bottom + space.xs }}>
+              <Composer
+                label={w.t('pub.chatAs', { name: pub.youAreHost ? nameOf(pub.host) : (snap.me?.displayName ?? w.t('group.you')) })}
+                value={words}
+                onChangeText={setWords}
+                onSend={() => void send()}
+                sendLabel={w.t('pub.send')}
+                maxLength={P.chat.maxChars}
+                note={chatNote}
+                tools={<IconButton icon={emoji && touch ? 'keyboard' : 'emoji'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="pub-emoji" />}
+                panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="pub-emojis" /> : null}
+                onPanelClose={() => setEmoji(false)}
+                panelCloseLabel={w.t('composer.backToTyping')}
+                testID="pub-composer"
+                sendTestID="pub-send"
+              />
+            </View>
+          ) : null}
         </OnVideo>
-        {!gone && pub && chatOn ? (
-          <View style={{ paddingBottom: insets.bottom }}>
-            <Composer
-              label={w.t('pub.chatAs', { name: pub.youAreHost ? nameOf(pub.host) : w.t('group.you') })}
-              value={words}
-              onChangeText={setWords}
-              onSend={() => void send()}
-              sendLabel={w.t('pub.send')}
-              maxLength={P.chat.maxChars}
-              note={chatNote}
-              testID="pub-composer"
-              sendTestID="pub-send"
-            />
-          </View>
-        ) : null}
 
         {/* The host's people: who is on screen (take off) and who is watching (ask on screen, take out). */}
         <AppSheet open={sheet === 'people'} title={w.t('pub.people')} onClose={() => setSheet(null)} testID="pub-people-sheet">
@@ -419,7 +449,6 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                   title={nameOf(p)}
                   detail={p.invited ? w.t('pub.asked') : p.country ? w.country(p.country) : undefined}
                   trailing={p.invited ? undefined : <Button size="sm" label={w.t('pub.ask')} accessibilityLabel={w.t('pub.askLabel', { name: nameOf(p) })} disabled={(pub.onScreen.length - 1) >= P.guests.max} onPress={() => void post('invite', { userId: p.userId })} testID={`pub-ask-${p.userId}`} />}
-                  onPress={() => openSheet('person', p.userId)}
                   testID={`pub-watcher-${p.userId}`}
                 />
               ))

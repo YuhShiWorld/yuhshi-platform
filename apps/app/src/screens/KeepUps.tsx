@@ -61,7 +61,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
               key={p.id}
               icon="live"
               title={p.title ?? w.t('pub.liveFrom', { name: p.host.displayName ?? (p.host.username ? `@${p.host.username}` : w.t('video.someone')) })}
-              detail={`${w.t('pub.liveNow')} · ${p.host.displayName ?? (p.host.username ? `@${p.host.username}` : w.t('video.someone'))}`}
+              detail={p.title ? `${w.t('pub.liveNow')} · ${p.host.displayName ?? (p.host.username ? `@${p.host.username}` : w.t('video.someone'))}` : w.t('pub.liveNow')}
               onPress={() => watchPub(p.id)}
               testID={`keepups-pub-${p.id}`}
             />

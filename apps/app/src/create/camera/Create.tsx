@@ -1253,7 +1253,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
       pubMe && !pubMe.ageChecked && pubMe.plan === 'ok' ? (
         <Button fullWidth icon="safety" label={w.t('now.checkAge')} onPress={onAge} testID="create-live-age" />
       ) : (
-        <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline || !pubMe || (pubMe.plan === 'ok' && pubMe.minutesLeft <= 0 && !pubMe.live)} loading={starting} onPress={() => void goLive()} testID="create-live-go" />
+        <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline || !pubMe || (pubMe.plan === 'ok' && !pubMe.live && (pubMe.minutesLeft <= 0 || !pubMe.roomsOpen))} loading={starting} onPress={() => void goLive()} testID="create-live-go" />
       )
     ) : way === 'now' ? (
       // YuhHop (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.

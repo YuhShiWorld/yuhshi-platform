@@ -162,6 +162,8 @@ export function pubModule(ctx: AppContext) {
       const t = ctx.now();
       if ((await minutesLeft(db, m, t)) <= 0) return fail(reply, 'forbidden', 'Your YuhPub minutes for this month are used. YuhAddon YuhPub Hours add more.');
       if ((await db.query('SELECT 1 FROM pub_streams WHERE host_id = $1 AND ended_at IS NULL', [m.id])).length) return fail(reply, 'conflict', 'You are already live. End that YuhPub first.');
+      // Nobody is told and no minutes are used until YuhShi's room server is on (rule 47: built, honest until connected).
+      if (!(await roomServer(ctx))) return fail(reply, 'unavailable', "YuhPub opens when YuhShi's live server is switched on.");
       const audience = (P.audiences as readonly unknown[]).includes(req.body?.audience) ? (req.body!.audience as PubAudience) : (P.defaultAudience as PubAudience);
       const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x !== m.id))].slice(0, 500) : []);
       const invited = ids(req.body?.invited);

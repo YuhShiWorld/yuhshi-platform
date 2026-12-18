@@ -107,6 +107,10 @@ describe('YuhPub (registers/pub.v1.json)', () => {
     const efua = await person('efua@example.com', 'efua.a', 'GH');
     const yaw = await person('yaw@example.com', 'yaw.d', 'GH');
     expect((await post(ama.sessionToken, '/v1/pub', {})).json().message).toMatch(/YuhPass Plus/);
+    // With YuhShi's room server not set up, nobody is told and nothing starts.
+    await db.query("UPDATE users SET pass_plan = 'plus' WHERE id = $1", [ama.userId]);
+    const vaulted = await app.inject({ method: 'GET', url: '/v1/pub/me', headers: auth(ama.sessionToken) });
+    expect(vaulted.json().roomsOpen).toBe(true);
     await db.query("UPDATE users SET pass_plan = 'plus' WHERE id = $1", [ama.userId]);
     const me = (await get(ama.sessionToken, '/v1/pub/me')).json();
     // Ghana is price band C: 30% of Plus's 10 hours.
