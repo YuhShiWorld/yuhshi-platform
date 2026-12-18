@@ -10,6 +10,13 @@ import { mutualsOf } from './calls-shared';
 import { clearBetween, notify } from './notifications';
 import { people } from './posts';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
+import { intake } from '../video';
+import { sendVideo } from './exchanges';
+import { decidePhoto } from './photos';
+import { checkSound, soundSections } from './rights';
+import { scanVideo } from './videos';
 
 /**
  * YuhPub, Public Live (registers/pub.v1.json; built under rule 47 so it works the moment YuhShi's room server is on).
@@ -23,11 +30,12 @@ const SEEN_MS = 60_000;
 type Stream = {
   id: string; host_id: string; title: string | null; audience: PubAudience; except_ids: string[]; invited_ids: string[]; country: string | null; keep_replay: boolean;
   started_at: string | Date; ended_at: string | Date | null; end_reason: string | null; counted_at: string | Date; used_minutes: number; replay_status: string | null; replay_key: string | null;
+  replay_egress: string | null; replay_seconds: number | null; replay_rule: string | null; replay_until: string | Date | null; replay_attempts: number;
 };
 type Person = { user_id: string; joined_at: string | Date; seen_at: string | Date; left_at: string | Date | null; invited_at: string | Date | null; on_screen: boolean; removed_at: string | Date | null };
 type Member = { id: string; plan: string; country: string | null; age_checked_at: string | Date | null };
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
-const COLS = 'id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, ended_at, end_reason, counted_at, used_minutes, replay_status, replay_key';
+const COLS = 'id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, ended_at, end_reason, counted_at, used_minutes, replay_status, replay_key, replay_egress, replay_seconds, replay_rule, replay_until, replay_attempts';
 const roomOf = (id: string) => `pub-${id}`;
 
 async function getStream(db: Pick<Db, 'query'>, id: string): Promise<Stream | null> {
@@ -101,9 +109,10 @@ export function pubModule(ctx: AppContext) {
 
     async function end(s: Stream, reason: string) {
       const t = ctx.now().toISOString();
-      const done = await db.query<{ id: string }>('UPDATE pub_streams SET ended_at = $2, end_reason = $3, replay_status = CASE WHEN keep_replay THEN $4 ELSE NULL END WHERE id = $1 AND ended_at IS NULL RETURNING id', [s.id, t, reason, 'waiting-recording']);
+      const done = await db.query<{ id: string; replay_egress: string | null }>("UPDATE pub_streams SET ended_at = $2, end_reason = $3, replay_status = CASE WHEN keep_replay AND replay_egress IS NULL THEN 'failed' ELSE replay_status END WHERE id = $1 AND ended_at IS NULL RETURNING id, replay_egress", [s.id, t, reason]);
       if (!done.length) return;
       await db.query('UPDATE pub_people SET left_at = $2 WHERE stream_id = $1 AND left_at IS NULL', [s.id, t]);
+      if (done[0]!.replay_egress) await egressCall(ctx, 'StopEgress', { egress_id: done[0]!.replay_egress }, roomOf(s.id));
       await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(s.id) });
     }
 
@@ -228,6 +237,8 @@ export function pubModule(ctx: AppContext) {
       const sends = s.host_id === m.id || Boolean(me?.on_screen && !me.left_at);
       const name = (await people(db, [m.id], ctx.now())).get(m.id)?.displayName ?? undefined;
       const pass = roomPass({ key: server.key, secret: server.secret, identity: m.id, name, room: roomOf(s.id), grants: { roomJoin: true, canPublish: sends, canSubscribe: true, canPublishData: sends }, now: ctx.now(), minutes: NOW.calls.relayCredentialMinutes });
+      // Keep a replay: the room server's recorder starts once, when the host first joins (the room exists from then).
+      if (s.host_id === m.id && s.keep_replay && !s.replay_egress) await startReplay(ctx, s);
       return reply.send({ ok: true, url: server.url, sends, ...pass });
     });
 
@@ -395,22 +406,162 @@ export function pubModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
 
-    // The room server's recording of a YuhPub whose host chose Keep a replay, handed over when it is written to YuhShi's
-    // storage (signed with the room server's secret). Checked like any upload before the host can drop or cut from it.
-    app.post<{ Body: { stream?: unknown; key?: unknown; signature?: unknown } }>('/internal/v1/pub/recordings', async (req, reply) => {
+    // The room server's signed notices (LiveKit webhooks): a recorder that finished hands its file over for the checks.
+    // The notice is signed with the room server's secret over a hash of its exact words, so nobody else can send one.
+    app.addContentTypeParser('application/webhook+json', { parseAs: 'string' }, (_req, body, done) => done(null, body));
+    app.post<{ Body: string }>('/internal/v1/rooms/notices', async (req, reply) => {
       const server = await roomServer(ctx);
-      const stream = typeof req.body?.stream === 'string' ? req.body.stream : '';
-      const key = typeof req.body?.key === 'string' ? req.body.key : '';
-      const { createHmac, timingSafeEqual } = await import('node:crypto');
-      const want = server ? createHmac('sha256', server.secret).update(`${stream}:${key}`).digest('hex') : '';
-      const got = typeof req.body?.signature === 'string' ? req.body.signature : '';
-      if (!server || want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got))) return fail(reply, 'forbidden', 'Not allowed.');
-      const s = await getStream(db, stream);
-      if (!s || !s.keep_replay) return fail(reply, 'notFound', 'There is nothing here.');
-      await db.query("UPDATE pub_streams SET replay_status = 'checking', replay_key = $2 WHERE id = $1", [s.id, key]);
+      const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? null);
+      if (!server || !noticeSigned(raw, String(req.headers.authorization ?? ''), server, ctx.now())) return fail(reply, 'forbidden', 'Not allowed.');
+      let event: { event?: string; egressInfo?: { egressId?: string; roomName?: string; status?: string; error?: string; fileResults?: { filename?: string; duration?: string | number }[]; file?: { filename?: string } } };
+      try {
+        event = JSON.parse(raw);
+      } catch {
+        return fail(reply, 'invalid', 'Not a notice.');
+      }
+      const e = event.egressInfo;
+      if (event.event === 'egress_ended' && e?.egressId && e.roomName?.startsWith('pub-')) {
+        const s = (await db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE replay_egress = $1`, [e.egressId]))[0];
+        const file = e.fileResults?.[0]?.filename ?? e.file?.filename;
+        if (s && s.replay_status === 'recording') {
+          if (e.status === 'EGRESS_COMPLETE' && file) await db.query("UPDATE pub_streams SET replay_status = 'checking', replay_key = $2 WHERE id = $1", [s.id, file]);
+          else await db.query("UPDATE pub_streams SET replay_status = 'failed' WHERE id = $1", [s.id]);
+        }
+      }
+      return reply.send({ ok: true });
+    });
+
+    // The host's replays: checking, ready (kept 30 days unless kept), removed by the checks, or the recording failed.
+    app.get('/v1/pub/replays', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const rows = await db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE host_id = $1 AND keep_replay AND replay_status IS NOT NULL AND replay_status <> 'deleted' ORDER BY started_at DESC LIMIT 100`, [m.id]);
+      const out = [];
+      for (const r of rows) out.push({ id: r.id, title: r.title, startedAt: iso(r.started_at), status: r.replay_status, seconds: r.replay_seconds, until: iso(r.replay_until), rule: r.replay_status === 'removed' ? r.replay_rule : null, sound: r.replay_status === 'ready' ? await soundSections(db, r.id) : [] });
+      return reply.send({ ok: true, replays: out });
+    });
+    const ownReplay = async (id: string, m: Member) => (await db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE id = $1 AND host_id = $2 AND replay_status IS NOT NULL AND replay_status <> 'deleted'`, [id, m.id]))[0] ?? null;
+    app.get<{ Params: { id: string } }>('/v1/pub/replays/:id/file', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const r = await ownReplay(req.params.id, m);
+      const file = r?.replay_status === 'ready' && r.replay_key ? await ctx.files.get(r.replay_key) : null;
+      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      return sendVideo(req, reply, file);
+    });
+    // Keep: no longer deleted after 30 days (it stays until the host deletes it).
+    app.post<{ Params: { id: string } }>('/v1/pub/replays/:id/keep', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const r = await ownReplay(req.params.id, m);
+      if (!r || r.replay_status !== 'ready') return fail(reply, 'notFound', 'There is nothing here.');
+      await db.query('UPDATE pub_streams SET replay_until = NULL WHERE id = $1', [r.id]);
+      return reply.send({ ok: true });
+    });
+    app.delete<{ Params: { id: string } }>('/v1/pub/replays/:id', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const r = await ownReplay(req.params.id, m);
+      if (!r) return fail(reply, 'notFound', 'There is nothing here.');
+      await dropReplay(ctx, r, 'deleted');
       return reply.send({ ok: true });
     });
   };
+}
+
+/** One call to the room server's recorder (LiveKit Egress), signed like every other room server call. */
+async function egressCall(ctx: AppContext, method: 'StartRoomCompositeEgress' | 'StopEgress', body: Record<string, unknown>, room: string): Promise<{ egress_id?: string } | null> {
+  const s = await roomServer(ctx);
+  if (!s?.api) return null;
+  const { token } = roomPass({ key: s.key, secret: s.secret, identity: 'yuhshi-api', room, grants: { roomRecord: true }, now: ctx.now(), minutes: 1 });
+  try {
+    const r = await ctx.httpFetch(`${s.api}/twirp/livekit.Egress/${method}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return r.ok ? ((await r.json()) as { egress_id?: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Starts the recorder: the room as people see it (speaker layout), one MP4 written to YuhShi's media storage. */
+async function startReplay(ctx: AppContext, s: Stream) {
+  const r = await egressCall(ctx, 'StartRoomCompositeEgress', { room_name: roomOf(s.id), layout: P.replay.layout, file_outputs: [{ file_type: 'MP4', filepath: `pub-replays/raw/${s.id}.mp4` }] }, roomOf(s.id));
+  if (r?.egress_id) await ctx.db.query("UPDATE pub_streams SET replay_egress = $2, replay_status = 'recording' WHERE id = $1 AND replay_egress IS NULL", [s.id, r.egress_id]);
+}
+
+/** A room server notice is genuine when its token is signed with the room server's secret over the notice's own hash. */
+export function noticeSigned(raw: string, authorization: string, server: { key: string; secret: string }, now: Date): boolean {
+  const token = authorization.replace(/^Bearer\s+/i, '');
+  const [head, body, sig] = token.split('.');
+  if (!head || !body || !sig) return false;
+  const want = createHmac('sha256', server.secret).update(`${head}.${body}`).digest('base64url');
+  if (want.length !== sig.length || !timingSafeEqual(Buffer.from(want), Buffer.from(sig))) return false;
+  let claims: { iss?: string; exp?: number; nbf?: number; sha256?: string };
+  try {
+    claims = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+  } catch {
+    return false;
+  }
+  const t = Math.floor(now.getTime() / 1000);
+  if (claims.iss !== server.key || (claims.exp !== undefined && claims.exp < t) || (claims.nbf !== undefined && claims.nbf > t + 60)) return false;
+  return claims.sha256 === createHash('sha256').update(raw).digest('base64');
+}
+
+async function dropReplay(ctx: AppContext, s: Stream, status: 'deleted' | 'expired') {
+  if (s.replay_key) await ctx.files.remove(s.replay_key);
+  await ctx.files.remove(`pub-replays/raw/${s.id}.mp4`);
+  await ctx.db.query('UPDATE pub_streams SET replay_status = $2, replay_key = NULL, replay_until = NULL WHERE id = $1', [s.id, status]);
+}
+
+/**
+ * Checks each finished recording like any upload (registers/pub.v1.json replay): read and cleaned (FFmpeg), its
+ * pictures through YuhShi's image scan, its sound through the copyright check (rule 44). A refused or escalated
+ * replay never reaches the host; an escalated one is kept only as evidence, as for videos. Ready replays are deleted
+ * after 30 days unless the host keeps them. Runs every minute; safe to run twice.
+ */
+export async function checkPubReplays(ctx: AppContext): Promise<{ checked: number; expired: number }> {
+  const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
+  const now = ctx.now();
+  let checked = 0;
+  for (const s of await ctx.db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE replay_status = 'checking' ORDER BY ended_at LIMIT 3`)) {
+    const later = async () => {
+      const gaveUp = s.replay_attempts + 1 >= P.replay.attempts;
+      await ctx.db.query(`UPDATE pub_streams SET replay_attempts = replay_attempts + 1${gaveUp ? ", replay_status = 'failed'" : ''} WHERE id = $1`, [s.id]);
+    };
+    const raw = s.replay_key ? await ctx.files.get(s.replay_key) : null;
+    if (!raw) {
+      await later();
+      continue;
+    }
+    const seen = await intake(raw.bytes, 'video/mp4', { maxSeconds: P.maxMinutes * 60 + 120, minSidePx: 144, maxSidePx: 4096 });
+    if (!seen.ok) {
+      await later();
+      continue;
+    }
+    const labels = await scanVideo(scanner, seen.clean, 'video/mp4', seen.info);
+    if (!labels) {
+      await later();
+      continue;
+    }
+    const d = decidePhoto(labels);
+    if (d.status === 'escalated') {
+      await ctx.files.put(`evidence/${s.host_id}/${s.id}`, raw.bytes, 'application/octet-stream');
+      await ctx.files.remove(s.replay_key!);
+      await ctx.db.query("UPDATE pub_streams SET replay_status = 'escalated', replay_key = NULL, replay_rule = $2 WHERE id = $1", [s.id, d.rule]);
+    } else if (d.status === 'refused' || d.status === 'held') {
+      await ctx.files.remove(s.replay_key!);
+      await ctx.db.query("UPDATE pub_streams SET replay_status = 'removed', replay_key = NULL, replay_rule = $2 WHERE id = $1", [s.id, d.rule]);
+    } else {
+      const key = `pub-replays/${s.host_id}/${s.id}.mp4`;
+      await ctx.files.put(key, seen.clean, 'video/mp4');
+      if (s.replay_key !== key) await ctx.files.remove(s.replay_key!);
+      await checkSound(ctx.db, now, s.id, s.host_id, seen.print);
+      await ctx.db.query("UPDATE pub_streams SET replay_status = 'ready', replay_key = $2, replay_seconds = $3, replay_until = $4 WHERE id = $1", [s.id, key, Math.round(seen.info.seconds), new Date(now.getTime() + P.replay.keptDays * DAY).toISOString()]);
+    }
+    checked += 1;
+  }
+  const old = await ctx.db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE replay_status = 'ready' AND replay_until IS NOT NULL AND replay_until < $1 LIMIT 100`, [now.toISOString()]);
+  for (const s of old) await dropReplay(ctx, s, 'expired');
+  return { checked, expired: old.length };
 }
 
 /** Ends YuhPubs nobody has looked at for a while (the host's phone went away) and counts their last minutes. */

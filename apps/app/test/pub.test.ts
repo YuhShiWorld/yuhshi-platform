@@ -39,4 +39,12 @@ describe('rule "yuhpub"', () => {
     expect(src('screens/Notifications.tsx')).toMatch(/pub-live[\s\S]*watchPub\(n\.link\.pubId\)/);
     expect(src('screens/Shell.tsx')).toContain('<PubHost />');
   });
+  it("the host's replays: only theirs, every state said plainly, played with sound, matched sound named", () => {
+    const r = src('screens/PubReplays.tsx');
+    expect(r).toContain("'/v1/pub/replays'");
+    for (const k of ['replays.recording', 'replays.checking', 'replays.failed', 'replays.removed', 'replays.sound', 'replays.keep', 'replays.deleteSure']) expect(r).toContain(k);
+    expect(r).toContain('nativeControls');
+    expect(r).not.toMatch(/muted/);
+    expect(src('screens/Profile.tsx')).toContain("nav.open('profile.replays')");
+  });
 });

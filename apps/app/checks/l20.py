@@ -581,6 +581,17 @@ class FakeApi:
             # YuhPub (registers/pub.v1.json): Plus with minutes for create-live-pub; the room server not on yet.
             plus = getattr(self, 'setup', None) == 'create-live-pub'
             return body(200, {'ok': True, 'plan': 'ok' if plus else 'needs-plus', 'ageChecked': True, 'minutesLeft': 180 if plus else 0, 'live': None, 'roomsOpen': False})
+        if path.startswith('/v1/pub/replays'):
+            # YuhPub replays: one of each state the host can see.
+            mk = lambda i, title, status, extra={}: dict({'id': f'pub_r{i}', 'title': title, 'startedAt': '2026-12-17T18:00:00.000Z', 'status': status, 'seconds': None, 'until': None, 'rule': None, 'sound': []}, **extra)
+            items = [] if (getattr(self, 'setup', None) or '') == 'pub-replays-empty' else [
+                mk(1, 'Kente weaving live from Bonwire', 'ready', {'seconds': 2710, 'until': '2027-01-16T18:00:00.000Z', 'sound': [{'from': 80, 'to': 125}]}),
+                mk(2, 'A remarkably long YuhPub title about jollof rice and its many friendly arguments', 'checking'),
+                mk(3, None, 'failed'),
+                mk(4, 'Market day', 'removed'),
+                mk(5, 'Evening chat', 'ready', {'seconds': 640, 'until': None}),
+            ]
+            return body(200, {'ok': True, 'replays': items})
         if path == '/v1/pub/live':
             kofi_ = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
             longp_ = {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}
@@ -1122,6 +1133,9 @@ STATES = [
     ('event-room-invited', '/world/events', True, 'event-room-invited'),
     ('event-hands', '/world/events', True, 'event-hands'),
     # YuhPub (rule 48): watching from Keep ups, asked on screen, and hosting (numbers only for the host).
+    ('pub-replays', '/profile/replays', True, 'pub-replays'),
+    ('pub-replays-empty', '/profile/replays', True, 'pub-replays-empty'),
+    ('pub-replay-open', '/profile/replays', True, 'pub-replay-open'),
     ('pub-viewer', '/keepups', True, 'pub-viewer'),
     ('pub-invited', '/keepups', True, 'pub-invited'),
     ('pub-host', '/keepups', True, 'pub-host'),
@@ -1993,6 +2007,11 @@ def run():
                 if setup in ('now-call', 'now-call-ready', 'now-report', 'now-phrases'):
                     page.get_by_test_id('now-tools').wait_for()
                     page.wait_for_timeout(600)
+                if setup == 'pub-replay-open':
+                    page.get_by_test_id('pub-replay-pub_r1').click()
+                    page.get_by_test_id('pub-replay-sheet').wait_for()
+                    page.get_by_test_id('pub-replay-sound').wait_for()
+                    page.wait_for_timeout(500)
                 if setup in ('pub-viewer', 'pub-invited', 'pub-host', 'pub-people'):
                     page.get_by_test_id('keepups-pub-pub_1').click()
                     page.get_by_test_id('pub-room').wait_for()

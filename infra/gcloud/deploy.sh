@@ -66,6 +66,19 @@ fi
 printf '{"rule":[{"action":{"type":"SetStorageClass","storageClass":"ARCHIVE"},"condition":{"age":90}}]}' > /tmp/yuhshi-lifecycle.json
 gcloud storage buckets update "gs://$bucket" --project "$project" --lifecycle-file=/tmp/yuhshi-lifecycle.json >/dev/null
 gcloud storage buckets add-iam-policy-binding "gs://$bucket" --project "$project" --member="serviceAccount:$apiSa" --role=roles/storage.objectAdmin >/dev/null
+# The room server's recorder writes YuhPub replays into the same bucket through Cloud Storage's S3-compatible
+# endpoint: it may only add files (never read or delete), with its own storage key made once and kept in Secret Manager.
+roomsSa="rooms@$project.iam.gserviceaccount.com"
+gcloud storage buckets add-iam-policy-binding "gs://$bucket" --project "$project" --member="serviceAccount:$roomsSa" --role=roles/storage.objectCreator >/dev/null
+if ! gc secrets describe "$(sid "rooms/$vaultEnv/s3-key")" >/dev/null 2>&1; then
+  hmac=$(gcloud storage hmac create "$roomsSa" --project "$project" --format='value(metadata.accessId,secret)')
+  secret "rooms/$vaultEnv/s3-key" "$(echo "$hmac" | cut -f1)"
+  secret "rooms/$vaultEnv/s3-secret" "$(echo "$hmac" | cut -f2)"
+  unset hmac
+fi
+for n in s3-key s3-secret; do
+  gc secrets add-iam-policy-binding "$(sid "rooms/$vaultEnv/$n")" --member="serviceAccount:$roomsSa" --role=roles/secretmanager.secretAccessor >/dev/null
+done
 
 # PostgreSQL: one instance, one database, one user whose password only Secret Manager knows.
 sql="yuhshi-$env"
@@ -105,7 +118,7 @@ for kind in rooms relay; do
   machine=$(reg "[s for s in d['services'] if s['id']=='$kind'][0]['machine']")
   gc compute addresses describe "$name" --region "$region" >/dev/null 2>&1 || gc compute addresses create "$name" --region "$region"
   ip=$(gc compute addresses describe "$name" --region "$region" --format='value(address)')
-  meta="yuhshi-host=$host,yuhshi-secret-prefix=$(sid "$kind/$vaultEnv/"),yuhshi-project=$project,yuhshi-api=https://$(gc run services describe yuhshi-api --region "$region" --format='value(status.url)' | sed 's#https://##')"
+  meta="yuhshi-host=$host,yuhshi-secret-prefix=$(sid "$kind/$vaultEnv/"),yuhshi-project=$project,yuhshi-bucket=$bucket,yuhshi-api=https://$(gc run services describe yuhshi-api --region "$region" --format='value(status.url)' | sed 's#https://##')"
   if gc compute instances describe "$name" --zone "$region-b" >/dev/null 2>&1; then
     gc compute instances add-metadata "$name" --zone "$region-b" --metadata="$meta" --metadata-from-file=startup-script="$here/infra/servers/$kind-startup.sh"
   else
