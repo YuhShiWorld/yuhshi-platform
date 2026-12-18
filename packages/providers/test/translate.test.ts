@@ -23,3 +23,12 @@ describe('Google Cloud Translation (comment translation, owner 2026-12-17)', () 
     expect(calls[2]!.headers!.authorization).toBe('Bearer tok');
   });
 });
+
+describe('the writer\'s kept words (RATING creator choices)', () => {
+  it('marks kept words, whole words only, as not to be translated', async () => {
+    const { protectForTranslation, unprotectTranslation } = await import('../src/translate');
+    const html = protectForTranslation('Ndolé at Mama Ngono, ndolés', ['Ndolé', 'Mama Ngono']);
+    expect(html).toBe('<span translate="no">Ndolé</span> at <span translate="no">Mama Ngono</span>, ndolés');
+    expect(unprotectTranslation(html)).toBe('Ndolé at Mama Ngono, ndolés');
+  });
+});

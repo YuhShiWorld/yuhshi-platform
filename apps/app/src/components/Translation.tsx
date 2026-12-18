@@ -7,6 +7,7 @@ import { radius, space, touchTarget } from '@yuhshi/tokens';
 import { Button, Check, Row, StarRating, Text, TextField, TranslatedText, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
+import { TapAWord } from './Phrases';
 
 /** Language Settings, opened from the rating sheet anywhere; the shell gives the way there. */
 let toLanguage: (() => void) | null = null;
@@ -23,7 +24,7 @@ export function openLanguageSettings() {
  * stops translating a language (with Undo) and opens Language Settings. "Offensive" hides the translation for this
  * reader at once and goes to the urgent fix queue.
  */
-export function TranslatedLine({ from, showingOriginal, onToggle, onRate, testID }: { from: string; showingOriginal: boolean; onToggle: () => void; onRate: () => void; testID?: string }) {
+export function TranslatedLine({ from, showingOriginal, onToggle, onRate, improved = false, testID }: { from: string; showingOriginal: boolean; onToggle: () => void; onRate: () => void; improved?: boolean; testID?: string }) {
   const { w } = useApp();
   return (
     <TranslatedText
@@ -31,13 +32,14 @@ export function TranslatedLine({ from, showingOriginal, onToggle, onRate, testID
       showingOriginal={showingOriginal}
       onToggle={onToggle}
       onRate={onRate}
-      words={{ translatedFrom: w.t('translation.from', { language: '{language}' }), original: w.t('translation.original'), seeOriginal: w.t('translation.seeOriginal'), seeTranslation: w.t('translation.seeTranslation'), rate: w.t('translation.rate') }}
+      words={{ translatedFrom: w.t('translation.from', { language: '{language}' }), original: w.t('translation.original'), seeOriginal: w.t('translation.seeOriginal'), seeTranslation: w.t('translation.seeTranslation'), rate: w.t('translation.rate'), improved: w.t('translation.improved') }}
+      improved={improved}
       testID={testID}
     />
   );
 }
 
-export function TranslationSheet({ open, onClose, textKind, textId, from, to, showingOriginal, onToggle, both, onBoth, onNever, onSettings, onOffensive }: { open: boolean; onClose: () => void; textKind: string; textId: string; from: string; to: string; showingOriginal: boolean; onToggle: () => void; both: boolean; onBoth: (on: boolean) => void; onNever: (on: boolean) => void; onSettings: () => void; onOffensive: () => void }) {
+export function TranslationSheet({ open, onClose, textKind, textId, from, to, original, showingOriginal, onToggle, both, onBoth, onNever, onSettings, onOffensive }: { open: boolean; onClose: () => void; textKind: string; textId: string; from: string; to: string; original?: string; showingOriginal: boolean; onToggle: () => void; both: boolean; onBoth: (on: boolean) => void; onNever: (on: boolean) => void; onSettings: () => void; onOffensive: () => void }) {
   const { w, session, snap } = useApp();
   const { colors } = useTheme();
   const [stars, setStars] = useState<number | null>(null);
@@ -97,6 +99,8 @@ export function TranslationSheet({ open, onClose, textKind, textId, from, to, sh
             <Button label={w.t('translation.send')} disabled={!stars} onPress={send} testID="translation-send" />
           </View>
         )}
+        {/* Tap a word: its meaning, a culture note and Save to My phrases (RATING improvements 4, 10, 13). */}
+        {original ? <TapAWord original={original} from={from} to={to} /> : null}
         <View>
           <Row icon="translate" title={showingOriginal ? w.t('translation.seeTranslation') : w.t('translation.seeOriginal')} onPress={onToggle} testID="translation-toggle" />
           <View style={{ paddingVertical: space.xs }}>

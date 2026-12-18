@@ -7,6 +7,7 @@ import { space } from '@yuhshi/tokens';
 import { useApp } from '../context';
 import { withConfirm } from '../components/Confirm';
 import { Padded, Section } from '../components/Chrome';
+import { YourWords } from '../components/Phrases';
 import { PREVIEW } from '../settings';
 import { appLanguageOptions, placeOptions } from '../lists';
 
@@ -88,6 +89,12 @@ export function LanguageCountry() {
           jumpLabel={w.t('menu.jump')}
           search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }}
         />
+      </Section>
+      {/* RATING creator choices: whether your words are translated for others, words kept as written, where shown. */}
+      <Section title={w.t('mine.title')}>
+        <Padded>
+          <YourWords />
+        </Padded>
       </Section>
     </View>
   );

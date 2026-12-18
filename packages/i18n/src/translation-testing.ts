@@ -81,7 +81,9 @@ export const LANGUAGE_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
 const scriptsOf = (lang: string): readonly string[] => LANGUAGE_SCRIPTS[lang] ?? ['Latin'];
 
 /** Search words that keep their English forms on purpose, so people find things by either language. */
-const ENGLISH_ON_PURPOSE = /^jump\.also\./;
+// Words kept in their own language on purpose: other words for a screen, and the local phrase a culture note explains
+// ("In Cameroon, «the quarter» means…"; RATING improvement 10).
+const ENGLISH_ON_PURPOSE = /^(jump\.also\.|culture\.)/;
 
 /** Languages written with the ʻokina, never an apostrophe in its place. */
 const OKINA = new Set(['sm', 'to', 'ty', 'haw']);

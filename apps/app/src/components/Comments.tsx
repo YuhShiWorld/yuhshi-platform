@@ -32,6 +32,7 @@ import { buzz } from '../haptics';
 import { languageLabel } from '../lists';
 import { isolate } from '../text-breaks';
 import { UndoBar, useUndo } from './Undo';
+import { CultureNotes } from './Phrases';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from './Translation';
 import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
 
@@ -230,8 +231,13 @@ export function useComments(videoId: string, owner: boolean) {
     const t = translated[c.id];
     if (t && t !== 'busy') return setTranslated((m) => ({ ...m, [c.id]: { ...t, shown: !t.shown } }));
     setTranslated((m) => ({ ...m, [c.id]: 'busy' }));
-    const r = await session.api.post<{ words?: string; hidden?: boolean }>(`/v1/videos/${videoId}/comments/${c.id}/translate`, { to: w.lang });
-    if (r.ok) setTranslated((m) => ({ ...m, [c.id]: r.data.hidden || r.data.words === undefined ? { words: '', shown: false, both: false, hidden: true } : { words: r.data.words, shown: true, both: false, hidden: false } }));
+    const r = await session.api.post<{ words?: string; hidden?: boolean; improved?: boolean; keepsWords?: boolean }>(`/v1/videos/${videoId}/comments/${c.id}/translate`, { to: w.lang });
+    // The writer keeps their words as written (RATING creator choices): nothing to show but the original.
+    if (r.ok && r.data.keepsWords) {
+      setTranslated((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== c.id)));
+      return setNote(w.t('comments.keepsWords'));
+    }
+    if (r.ok) setTranslated((m) => ({ ...m, [c.id]: r.data.hidden || r.data.words === undefined ? { words: '', shown: false, both: false, hidden: true } : { words: r.data.words, shown: true, both: false, hidden: false, improved: !!r.data.improved } }));
     else {
       setTranslated((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== c.id)));
       setNote(w.t('comments.translateFailed'));
@@ -310,7 +316,7 @@ export function useComments(videoId: string, owner: boolean) {
   };
 }
 export type CommentsState = ReturnType<typeof useComments>;
-type Translated = { words: string; shown: boolean; both: boolean; hidden: boolean };
+type Translated = { words: string; shown: boolean; both: boolean; hidden: boolean; improved?: boolean };
 
 /** What the comments need from the video they sit under: its length and a way to jump in it (time links). */
 export type CommentsVideo = { seconds: number; onSeek: (at: number) => void } | null;
@@ -344,6 +350,7 @@ export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsV
           onClose={() => c.setRating(null)}
           textKind="comments"
           textId={rated.id}
+          original={rated.words}
           from={rated.lang ?? 'und'}
           to={w.lang}
           showingOriginal={!rt.shown}
@@ -532,7 +539,8 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
         <>
           {t.both && t.shown ? <Text variant="body.secondary" tone="secondary" testID={`comment-original-${item.id}`}>{item.words}</Text> : null}
           {/* RATING: the one shared line, "Translated from {language} · See original · Rate" (rule 39). */}
-          <TranslatedLine from={item.lang} showingOriginal={!t.shown} onToggle={() => void c.translate(item)} onRate={() => c.setRating(item.id)} testID={`comment-translated-${item.id}`} />
+          <TranslatedLine from={item.lang} showingOriginal={!t.shown} improved={t.improved} onToggle={() => void c.translate(item)} onRate={() => c.setRating(item.id)} testID={`comment-translated-${item.id}`} />
+          {t.shown ? <CultureNotes words={item.words} testID={`comment-culture-${item.id}`} /> : null}
         </>
       ) : item.lang && item.words && c.editing?.id !== item.id && t && t !== 'busy' && t.hidden ? (
         <Text variant="meta.footnote" tone="secondary" testID={`comment-translation-hidden-${item.id}`}>{w.t('translation.hidden')}</Text>
