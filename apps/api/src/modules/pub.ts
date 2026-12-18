@@ -1,0 +1,417 @@
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { liveHoursFor, liveRules, newId, planAllowances } from '@yuhshi/contracts';
+import type { Db } from '@yuhshi/db';
+import { placeByCode, reportReason, safety } from '@yuhshi/registers';
+import { now as NOW } from '@yuhshi/registers/now';
+import { minutesUsed, planCanGoLive, pub as P, type PubAudience } from '@yuhshi/registers/pub';
+import { requireSession } from '../auth';
+import { fail, type AppContext } from '../server';
+import { mutualsOf } from './calls-shared';
+import { clearBetween, notify } from './notifications';
+import { people } from './posts';
+import { roomPass, roomServer, tellRoomServer } from './rooms';
+
+/**
+ * YuhPub, Public Live (registers/pub.v1.json; built under rule 47 so it works the moment YuhShi's room server is on).
+ * A member on Plus or above goes live to Public, Keep ups only or Private, with Except…; everyone watching gets a short
+ * pass to the room server that lets them watch only. The host can bring up to 3 people on screen, who say yes first.
+ * Minutes count by people watching (one for every 20, at least one); only the host sees numbers. Live chat sits beside
+ * the picture; Report and Block are one tap away for everyone.
+ */
+const DAY = 86_400_000;
+const SEEN_MS = 60_000;
+type Stream = {
+  id: string; host_id: string; title: string | null; audience: PubAudience; except_ids: string[]; invited_ids: string[]; country: string | null; keep_replay: boolean;
+  started_at: string | Date; ended_at: string | Date | null; end_reason: string | null; counted_at: string | Date; used_minutes: number; replay_status: string | null; replay_key: string | null;
+};
+type Person = { user_id: string; joined_at: string | Date; seen_at: string | Date; left_at: string | Date | null; invited_at: string | Date | null; on_screen: boolean; removed_at: string | Date | null };
+type Member = { id: string; plan: string; country: string | null; age_checked_at: string | Date | null };
+const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
+const COLS = 'id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, ended_at, end_reason, counted_at, used_minutes, replay_status, replay_key';
+const roomOf = (id: string) => `pub-${id}`;
+
+async function getStream(db: Pick<Db, 'query'>, id: string): Promise<Stream | null> {
+  return (await db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE id = $1`, [id]))[0] ?? null;
+}
+async function personOf(db: Pick<Db, 'query'>, streamId: string, userId: string): Promise<Person | null> {
+  return (await db.query<Person>('SELECT user_id, joined_at, seen_at, left_at, invited_at, on_screen, removed_at FROM pub_people WHERE stream_id = $1 AND user_id = $2', [streamId, userId]))[0] ?? null;
+}
+async function blockedEither(db: Pick<Db, 'query'>, a: string, b: string): Promise<boolean> {
+  return (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [a, b])).length > 0;
+}
+
+/** Who may watch: the host's audience, never anyone left out with Except…, never across a block, adults who finished the age check. */
+export async function maySeePub(db: Db, s: Stream, viewer: Member): Promise<boolean> {
+  if (s.host_id === viewer.id) return true;
+  if (!viewer.age_checked_at) return false;
+  if (s.except_ids.includes(viewer.id)) return false;
+  if (await blockedEither(db, s.host_id, viewer.id)) return false;
+  if ((await personOf(db, s.id, viewer.id))?.removed_at) return false;
+  if (s.audience === 'public') return true;
+  if (s.audience === 'private') return s.invited_ids.includes(viewer.id);
+  return (await mutualsOf(db, viewer.id)).includes(s.host_id);
+}
+
+/** YuhPub minutes for this calendar month: included by plan and band, plus YuhAddon YuhPub Hours, less what was used. */
+export async function minutesLeft(db: Pick<Db, 'query'>, m: Member, now: Date): Promise<number> {
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const tier = (m.plan in planAllowances ? m.plan : ['team', 'business', 'enterprise'].includes(m.plan) ? 'org' : 'free') as keyof typeof planAllowances | 'org';
+  const band = ((m.country && placeByCode(m.country)?.priceBand) || 'A') as keyof typeof liveRules.hoursShareByBand;
+  const included = tier === 'org' ? liveRules.orgHoursPerSeat * 60 : liveHoursFor(tier, band) * 60;
+  const extra = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(minutes), 0) AS n FROM pub_hour_credits WHERE user_id = $1 AND at >= $2', [m.id, monthStart]))[0]?.n ?? 0);
+  const used = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(used_minutes), 0) AS n FROM pub_streams WHERE host_id = $1 AND started_at >= $2', [m.id, monthStart]))[0]?.n ?? 0);
+  return Math.max(0, Math.floor(included + extra - used));
+}
+
+async function watchingNow(db: Pick<Db, 'query'>, s: Stream, now: Date): Promise<number> {
+  return Number((await db.query<{ n: number | string }>('SELECT count(*) AS n FROM pub_people WHERE stream_id = $1 AND user_id <> $2 AND left_at IS NULL AND removed_at IS NULL AND seen_at >= $3', [s.id, s.host_id, new Date(now.getTime() - SEEN_MS).toISOString()]))[0]?.n ?? 0);
+}
+
+export function pubModule(ctx: AppContext) {
+  return async function (app: FastifyInstance) {
+    const db = ctx.db;
+    async function who(req: Parameters<typeof requireSession>[2], reply: FastifyReply): Promise<Member | null> {
+      const s = await requireSession(db, ctx.now(), req, reply);
+      if (!s) return null;
+      return (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [s.userId]))[0] ?? null;
+    }
+    async function seeable(id: string, m: Member, reply: FastifyReply): Promise<Stream | null> {
+      const s = await getStream(db, id);
+      if (!s || !(await maySeePub(db, s, m))) {
+        fail(reply, 'notFound', 'This YuhPub is not available.');
+        return null;
+      }
+      return s;
+    }
+
+    /** Counts the minutes since the last count and ends the YuhPub when they run out or it reaches its longest. */
+    async function tick(s: Stream): Promise<Stream> {
+      if (s.ended_at) return s;
+      const t = ctx.now();
+      const since = (t.getTime() - new Date(s.counted_at).getTime()) / 60_000;
+      if (since > 0) {
+        const used = since * minutesUsed(await watchingNow(db, s, t), liveRules.viewersPerHour);
+        await db.query('UPDATE pub_streams SET used_minutes = used_minutes + $2, counted_at = $3 WHERE id = $1', [s.id, used, t.toISOString()]);
+      }
+      const host = (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [s.host_id]))[0]!;
+      if ((await minutesLeft(db, host, t)) <= 0) await end(s, 'out-of-minutes');
+      else if (t.getTime() - new Date(s.started_at).getTime() >= P.maxMinutes * 60_000) await end(s, 'longest');
+      return (await getStream(db, s.id))!;
+    }
+
+    async function end(s: Stream, reason: string) {
+      const t = ctx.now().toISOString();
+      const done = await db.query<{ id: string }>('UPDATE pub_streams SET ended_at = $2, end_reason = $3, replay_status = CASE WHEN keep_replay THEN $4 ELSE NULL END WHERE id = $1 AND ended_at IS NULL RETURNING id', [s.id, t, reason, 'waiting-recording']);
+      if (!done.length) return;
+      await db.query('UPDATE pub_people SET left_at = $2 WHERE stream_id = $1 AND left_at IS NULL', [s.id, t]);
+      await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(s.id) });
+    }
+
+    async function view(s: Stream, m: Member) {
+      const t = ctx.now();
+      const youAreHost = s.host_id === m.id;
+      const all = await db.query<Person>('SELECT user_id, joined_at, seen_at, left_at, invited_at, on_screen, removed_at FROM pub_people WHERE stream_id = $1', [s.id]);
+      const onScreen = all.filter((p) => p.on_screen && !p.left_at && !p.removed_at).map((p) => p.user_id);
+      const found = await people(db, [s.host_id, ...onScreen], t);
+      const person = (id: string) => {
+        const p = found.get(id);
+        return { userId: id, username: p?.username ?? null, displayName: p?.displayName ?? null, country: p?.country ?? null };
+      };
+      const me = all.find((p) => p.user_id === m.id);
+      const host = youAreHost ? (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [m.id]))[0]! : null;
+      const left = host ? await minutesLeft(db, host, t) : null;
+      return {
+        id: s.id,
+        title: s.title,
+        audience: youAreHost ? s.audience : undefined,
+        host: person(s.host_id),
+        youAreHost,
+        startedAt: iso(s.started_at),
+        live: !s.ended_at,
+        ended: s.ended_at ? { at: iso(s.ended_at), reason: s.end_reason } : null,
+        onScreen: onScreen.map(person),
+        youOnScreen: Boolean(me?.on_screen && !me.left_at),
+        youInvited: Boolean(me?.invited_at && !me.on_screen && !me.left_at),
+        // Only the host sees numbers: how many are watching and how many minutes are left this month.
+        counts: youAreHost ? { watching: await watchingNow(db, s, t), minutesLeft: left, warn: left !== null && left <= P.warnMinutesLeft } : null,
+        replay: youAreHost ? s.replay_status : null,
+      };
+    }
+
+    // Whether this member can go live now, and with how many minutes (shown on the Go live panel).
+    app.get('/v1/pub/me', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const can = planCanGoLive(m.plan);
+      const live = (await db.query<{ id: string }>('SELECT id FROM pub_streams WHERE host_id = $1 AND ended_at IS NULL LIMIT 1', [m.id]))[0]?.id ?? null;
+      return reply.send({ ok: true, plan: can ? 'ok' : 'needs-plus', ageChecked: Boolean(m.age_checked_at), minutesLeft: can ? await minutesLeft(db, m, ctx.now()) : 0, live, roomsOpen: Boolean(await roomServer(ctx)) });
+    });
+
+    // Go live.
+    app.post<{ Body: { title?: unknown; audience?: unknown; except?: unknown; invited?: unknown; keepReplay?: unknown } }>('/v1/pub', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      if (!m.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before going live. It takes a minute.');
+      if (!planCanGoLive(m.plan)) return fail(reply, 'forbidden', 'YuhPub is on YuhPass Plus and above.');
+      const t = ctx.now();
+      if ((await minutesLeft(db, m, t)) <= 0) return fail(reply, 'forbidden', 'Your YuhPub minutes for this month are used. YuhAddon YuhPub Hours add more.');
+      if ((await db.query('SELECT 1 FROM pub_streams WHERE host_id = $1 AND ended_at IS NULL', [m.id])).length) return fail(reply, 'conflict', 'You are already live. End that YuhPub first.');
+      const audience = (P.audiences as readonly unknown[]).includes(req.body?.audience) ? (req.body!.audience as PubAudience) : (P.defaultAudience as PubAudience);
+      const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x !== m.id))].slice(0, 500) : []);
+      const invited = ids(req.body?.invited);
+      if (audience === 'private' && !invited.length) return fail(reply, 'invalid', 'Choose who you are inviting to your Private YuhPub.', { field: 'invited' });
+      const title = typeof req.body?.title === 'string' ? req.body.title.trim().replace(/\s+/g, ' ').slice(0, 100) || null : null;
+      const id = newId('pub', t.getTime());
+      await db.query(
+        `INSERT INTO pub_streams (id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, counted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+        [id, m.id, title, audience, audience === 'private' ? [] : ids(req.body?.except), audience === 'private' ? invited : [], m.country, req.body?.keepReplay === true, t.toISOString()],
+      );
+      await db.query('INSERT INTO pub_people (stream_id, user_id, joined_at, seen_at, on_screen) VALUES ($1, $2, $3, $3, true)', [id, m.id, t.toISOString()]);
+      // Tell the people who may watch: the invited for Private, otherwise everyone who keeps up with the host.
+      const s = (await getStream(db, id))!;
+      const audienceIds = audience === 'private' ? invited : (await db.query<{ user_id: string }>('SELECT user_id FROM keep_up WHERE creator_id = $1 LIMIT 5000', [m.id])).map((r) => r.user_id);
+      for (const uid of audienceIds) {
+        const viewer = (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [uid]))[0];
+        if (viewer && (await maySeePub(db, s, viewer))) await notify(db, { userId: uid, kind: 'pub-live', subject: id, actorId: m.id, link: { pubId: id }, now: t });
+      }
+      return reply.send({ ok: true, pub: await view(s, m) });
+    });
+
+    // YuhPubs live now that you may watch: from people you keep up with first, then public ones.
+    app.get('/v1/pub/live', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const rows = await db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 200`);
+      const keeping = new Set((await db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [m.id])).map((r) => r.creator_id));
+      const out = [];
+      for (const s of rows) {
+        if (s.host_id === m.id || !(await maySeePub(db, s, m))) continue;
+        const host = (await people(db, [s.host_id], ctx.now())).get(s.host_id);
+        out.push({ id: s.id, title: s.title, startedAt: iso(s.started_at), keepingUp: keeping.has(s.host_id), host: { userId: s.host_id, username: host?.username ?? null, displayName: host?.displayName ?? null, country: host?.country ?? null } });
+      }
+      out.sort((a, b) => Number(b.keepingUp) - Number(a.keepingUp));
+      return reply.send({ ok: true, live: out.slice(0, 50) });
+    });
+
+    // One YuhPub: watching it says you are here (every few seconds), and the host's look counts the minutes.
+    app.get<{ Params: { id: string } }>('/v1/pub/:id', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      let s = await seeable(req.params.id, m, reply);
+      if (!s) return reply;
+      const t = ctx.now().toISOString();
+      if (!s.ended_at) {
+        await db.query('INSERT INTO pub_people (stream_id, user_id, joined_at, seen_at) VALUES ($1, $2, $3, $3) ON CONFLICT (stream_id, user_id) DO UPDATE SET seen_at = $3, left_at = NULL WHERE pub_people.removed_at IS NULL', [s.id, m.id, t]);
+        s = await tick(s);
+      }
+      return reply.send({ ok: true, pub: await view(s, m) });
+    });
+
+    // A pass to the room server: the host and people on screen may send; everyone else only watches.
+    app.get<{ Params: { id: string } }>('/v1/pub/:id/pass', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await seeable(req.params.id, m, reply);
+      if (!s) return reply;
+      if (s.ended_at) return fail(reply, 'conflict', 'This YuhPub has ended.');
+      const server = await roomServer(ctx);
+      if (!server) return fail(reply, 'unavailable', 'YuhPub is not open yet. Try again soon.');
+      const me = await personOf(db, s.id, m.id);
+      const sends = s.host_id === m.id || Boolean(me?.on_screen && !me.left_at);
+      const name = (await people(db, [m.id], ctx.now())).get(m.id)?.displayName ?? undefined;
+      const pass = roomPass({ key: server.key, secret: server.secret, identity: m.id, name, room: roomOf(s.id), grants: { roomJoin: true, canPublish: sends, canSubscribe: true, canPublishData: sends }, now: ctx.now(), minutes: NOW.calls.relayCredentialMinutes });
+      return reply.send({ ok: true, url: server.url, sends, ...pass });
+    });
+
+    app.post<{ Params: { id: string } }>('/v1/pub/:id/leave', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await getStream(db, req.params.id);
+      if (!s) return fail(reply, 'notFound', 'This YuhPub is not available.');
+      if (s.host_id === m.id) await end(s, 'host');
+      else {
+        await db.query('UPDATE pub_people SET left_at = $3, on_screen = false WHERE stream_id = $1 AND user_id = $2', [s.id, m.id, ctx.now().toISOString()]);
+        await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(s.id), identity: m.id, permission: { canPublish: false, canSubscribe: true, canPublishData: false } });
+      }
+      return reply.send({ ok: true });
+    });
+
+    // The host brings someone watching on screen; they say yes first. At most `guests.max` at a time.
+    app.post<{ Params: { id: string }; Body: { userId?: unknown } }>('/v1/pub/:id/invite', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await getStream(db, req.params.id);
+      if (!s || s.host_id !== m.id || s.ended_at) return fail(reply, 'forbidden', 'Only the host can do this.');
+      const target = typeof req.body?.userId === 'string' ? req.body.userId : '';
+      const p = await personOf(db, s.id, target);
+      if (!p || p.left_at || p.removed_at || target === m.id) return fail(reply, 'invalid', 'Choose someone who is watching.', { field: 'userId' });
+      const on = Number((await db.query<{ n: number | string }>('SELECT count(*) AS n FROM pub_people WHERE stream_id = $1 AND on_screen AND user_id <> $2 AND left_at IS NULL', [s.id, m.id]))[0]?.n ?? 0);
+      if (on >= P.guests.max) return fail(reply, 'conflict', `Up to ${P.guests.max} people can be on screen with you.`);
+      await db.query('UPDATE pub_people SET invited_at = $3 WHERE stream_id = $1 AND user_id = $2', [s.id, target, ctx.now().toISOString()]);
+      await notify(db, { userId: target, kind: 'pub-guest', subject: s.id, actorId: m.id, link: { pubId: s.id }, now: ctx.now() });
+      return reply.send({ ok: true });
+    });
+
+    app.post<{ Params: { id: string }; Body: { yes?: unknown } }>('/v1/pub/:id/invite/answer', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await seeable(req.params.id, m, reply);
+      if (!s) return reply;
+      const me = await personOf(db, s.id, m.id);
+      if (!me?.invited_at || s.ended_at) return fail(reply, 'conflict', 'There is no invitation to answer.');
+      const yes = req.body?.yes === true;
+      await db.query('UPDATE pub_people SET on_screen = $3, invited_at = NULL WHERE stream_id = $1 AND user_id = $2', [s.id, m.id, yes]);
+      if (yes) await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(s.id), identity: m.id, permission: { canPublish: true, canSubscribe: true, canPublishData: true } });
+      return reply.send({ ok: true, pub: await view((await getStream(db, s.id))!, m) });
+    });
+
+    // Off the screen: a guest goes back to watching, or the host takes them off.
+    app.post<{ Params: { id: string }; Body: { userId?: unknown } }>('/v1/pub/:id/off', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await getStream(db, req.params.id);
+      if (!s) return fail(reply, 'notFound', 'This YuhPub is not available.');
+      const target = s.host_id === m.id && typeof req.body?.userId === 'string' ? req.body.userId : m.id;
+      if (target === s.host_id) return fail(reply, 'invalid', 'Choose who goes off the screen.', { field: 'userId' });
+      await db.query('UPDATE pub_people SET on_screen = false, invited_at = NULL WHERE stream_id = $1 AND user_id = $2', [s.id, target]);
+      await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(s.id), identity: target, permission: { canPublish: false, canSubscribe: true, canPublishData: false } });
+      return reply.send({ ok: true });
+    });
+
+    // The host takes someone out of the YuhPub; they can't come back to this one.
+    app.post<{ Params: { id: string }; Body: { userId?: unknown } }>('/v1/pub/:id/remove', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await getStream(db, req.params.id);
+      if (!s || s.host_id !== m.id) return fail(reply, 'forbidden', 'Only the host can do this.');
+      const target = typeof req.body?.userId === 'string' ? req.body.userId : '';
+      if (!target || target === m.id) return fail(reply, 'invalid', 'Choose who to take out.', { field: 'userId' });
+      await db.query('UPDATE pub_people SET removed_at = $3, left_at = $3, on_screen = false WHERE stream_id = $1 AND user_id = $2', [s.id, target, ctx.now().toISOString()]);
+      await tellRoomServer(ctx, 'RemoveParticipant', { room: roomOf(s.id), identity: target });
+      return reply.send({ ok: true });
+    });
+
+    // Live chat: newest lines (with names), and writing one, at most one every few seconds.
+    app.get<{ Params: { id: string }; Querystring: { after?: string } }>('/v1/pub/:id/chat', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await seeable(req.params.id, m, reply);
+      if (!s) return reply;
+      const after = typeof req.query.after === 'string' && !Number.isNaN(Date.parse(req.query.after)) ? req.query.after : '1970-01-01T00:00:00Z';
+      const rows = await db.query<{ id: string; user_id: string; words: string; at: string | Date }>(
+        `SELECT c.id, c.user_id, c.words, c.at FROM pub_chat c WHERE c.stream_id = $1 AND c.removed_at IS NULL AND c.at > $2
+         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $3 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $3))
+         ORDER BY c.at DESC LIMIT ${P.chat.keep}`,
+        [s.id, after, m.id],
+      );
+      const found = await people(db, [...new Set(rows.map((r) => r.user_id))], ctx.now());
+      return reply.send({ ok: true, lines: rows.reverse().map((r) => ({ id: r.id, userId: r.user_id, name: found.get(r.user_id)?.displayName ?? (found.get(r.user_id)?.username ? `@${found.get(r.user_id)!.username}` : null), isHost: r.user_id === s.host_id, words: r.words, at: iso(r.at) })) });
+    });
+
+    app.post<{ Params: { id: string }; Body: { words?: unknown } }>('/v1/pub/:id/chat', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await seeable(req.params.id, m, reply);
+      if (!s) return reply;
+      if (s.ended_at) return fail(reply, 'conflict', 'This YuhPub has ended.');
+      const words = typeof req.body?.words === 'string' ? req.body.words.trim() : '';
+      if (!words) return fail(reply, 'invalid', 'Write something first.', { field: 'words' });
+      if (words.length > P.chat.maxChars) return fail(reply, 'invalid', `Keep it under ${P.chat.maxChars} characters.`, { field: 'words' });
+      const t = ctx.now();
+      const recent = (await db.query('SELECT 1 FROM pub_chat WHERE stream_id = $1 AND user_id = $2 AND at > $3', [s.id, m.id, new Date(t.getTime() - P.chat.everySeconds * 1000).toISOString()])).length;
+      if (recent) return fail(reply, 'conflict', 'One moment before your next line.');
+      const id = newId('pubChat', t.getTime());
+      await db.query('INSERT INTO pub_chat (id, stream_id, user_id, words, at) VALUES ($1, $2, $3, $4, $5)', [id, s.id, m.id, words, t.toISOString()]);
+      return reply.send({ ok: true, id });
+    });
+
+    app.delete<{ Params: { id: string; line: string } }>('/v1/pub/:id/chat/:line', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await getStream(db, req.params.id);
+      if (!s) return fail(reply, 'notFound', 'This YuhPub is not available.');
+      const done = await db.query<{ id: string }>('UPDATE pub_chat SET removed_at = $4 WHERE id = $1 AND stream_id = $2 AND (user_id = $3 OR $5) AND removed_at IS NULL RETURNING id', [req.params.line, s.id, m.id, ctx.now().toISOString(), s.host_id === m.id]);
+      if (!done.length) return fail(reply, 'notFound', 'There is nothing here.');
+      return reply.send({ ok: true });
+    });
+
+    // Report the host, someone on screen or a chat line; the last 10 seconds of the picture go to the safety team.
+    app.post<{ Params: { id: string }; Body: { target?: unknown; reason?: unknown; note?: unknown; alsoBlock?: unknown; frames?: unknown; line?: unknown } }>('/v1/pub/:id/report', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await seeable(req.params.id, m, reply);
+      if (!s) return reply;
+      const target = typeof req.body?.target === 'string' && req.body.target ? req.body.target : s.host_id;
+      if (target === m.id) return fail(reply, 'invalid', 'Choose who you are reporting.', { field: 'target' });
+      const reason = reportReason(String(req.body?.reason ?? ''));
+      if (!reason) return fail(reply, 'invalid', 'Choose why you are reporting this.', { field: 'reason' });
+      const t = ctx.now();
+      const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, safety.noteMaxChars) : null;
+      const reportId = newId('report');
+      const keys: string[] = [];
+      for (const f of Array.isArray(req.body?.frames) ? req.body.frames.slice(0, NOW.safety.reportEvidenceSeconds) : []) {
+        if (typeof f !== 'string') continue;
+        const bytes = Uint8Array.from(Buffer.from(f.replace(/^data:image\/(jpeg|webp);base64,/, ''), 'base64'));
+        const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+        const webp = bytes.length > 12 && Buffer.from(bytes.subarray(8, 12)).toString('ascii') === 'WEBP';
+        if (!(jpeg || webp) || bytes.length > 60_000) continue;
+        const key = `safety/now/${reportId}/${keys.length}`;
+        await ctx.files.put(key, bytes, jpeg ? 'image/jpeg' : 'image/webp');
+        keys.push(key);
+      }
+      const line = typeof req.body?.line === 'string' ? req.body.line : null;
+      await db.transaction(async (tx) => {
+        await tx.query(`INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at) VALUES ($1, $2, $3, 'pub', $4, $5, $6, $7, $8)`, [reportId, m.id, target, line ?? s.id, reason.id, note || null, reason.queue, t.toISOString()]);
+        if (keys.length) await tx.query('INSERT INTO now_evidence (report_id, call_id, keys, created_at, delete_after) VALUES ($1, $2, $3, $4, $5)', [reportId, s.id, keys, t.toISOString(), new Date(t.getTime() + 90 * DAY).toISOString()]);
+        if (req.body?.alsoBlock === true) {
+          await tx.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [m.id, target, t.toISOString()]);
+          await clearBetween(tx, m.id, target);
+        }
+      });
+      return reply.send({ ok: true, reportId, evidence: keys.length });
+    });
+
+    // Block: you never see each other again; a viewer blocking the host leaves at once.
+    app.post<{ Params: { id: string }; Body: { target?: unknown } }>('/v1/pub/:id/block', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await getStream(db, req.params.id);
+      if (!s) return fail(reply, 'notFound', 'This YuhPub is not available.');
+      const target = typeof req.body?.target === 'string' && req.body.target ? req.body.target : s.host_id;
+      if (target === m.id) return fail(reply, 'invalid', 'Choose who you want to block.', { field: 'target' });
+      await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [m.id, target, ctx.now().toISOString()]);
+      await clearBetween(db, m.id, target);
+      const gone = target === s.host_id ? m.id : target;
+      await db.query('UPDATE pub_people SET left_at = $3, on_screen = false WHERE stream_id = $1 AND user_id = $2', [s.id, gone, ctx.now().toISOString()]);
+      await tellRoomServer(ctx, 'RemoveParticipant', { room: roomOf(s.id), identity: gone });
+      return reply.send({ ok: true });
+    });
+
+    // The room server's recording of a YuhPub whose host chose Keep a replay, handed over when it is written to YuhShi's
+    // storage (signed with the room server's secret). Checked like any upload before the host can drop or cut from it.
+    app.post<{ Body: { stream?: unknown; key?: unknown; signature?: unknown } }>('/internal/v1/pub/recordings', async (req, reply) => {
+      const server = await roomServer(ctx);
+      const stream = typeof req.body?.stream === 'string' ? req.body.stream : '';
+      const key = typeof req.body?.key === 'string' ? req.body.key : '';
+      const { createHmac, timingSafeEqual } = await import('node:crypto');
+      const want = server ? createHmac('sha256', server.secret).update(`${stream}:${key}`).digest('hex') : '';
+      const got = typeof req.body?.signature === 'string' ? req.body.signature : '';
+      if (!server || want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got))) return fail(reply, 'forbidden', 'Not allowed.');
+      const s = await getStream(db, stream);
+      if (!s || !s.keep_replay) return fail(reply, 'notFound', 'There is nothing here.');
+      await db.query("UPDATE pub_streams SET replay_status = 'checking', replay_key = $2 WHERE id = $1", [s.id, key]);
+      return reply.send({ ok: true });
+    });
+  };
+}
+
+/** Ends YuhPubs nobody has looked at for a while (the host's phone went away) and counts their last minutes. */
+export async function sweepPubs(ctx: AppContext): Promise<{ ended: number }> {
+  const stale = new Date(ctx.now().getTime() - 2 * SEEN_MS).toISOString();
+  const rows = await ctx.db.query<{ id: string }>(`SELECT s.id FROM pub_streams s JOIN pub_people p ON p.stream_id = s.id AND p.user_id = s.host_id WHERE s.ended_at IS NULL AND p.seen_at < $1`, [stale]);
+  for (const r of rows) {
+    await ctx.db.query("UPDATE pub_streams SET ended_at = $2, end_reason = 'host-away' WHERE id = $1 AND ended_at IS NULL", [r.id, ctx.now().toISOString()]);
+    await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(r.id) });
+  }
+  return { ended: rows.length };
+}

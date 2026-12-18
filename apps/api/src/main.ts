@@ -72,6 +72,8 @@ setInterval(() => void app.jobs.engagementSweep().catch((err) => app.log.error(e
 setInterval(() => void app.jobs.retranslateSweep().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // YuhEvents reminders a day and 10 minutes before: checked every 2 minutes.
 setInterval(() => void app.jobs.sweepEventReminders().catch((err) => app.log.error(err)), 2 * 60 * 1000).unref();
+// YuhPub: ends a YuhPub whose host's phone went away, every minute.
+setInterval(() => void app.jobs.sweepPubs().catch((err) => app.log.error(err)), 60 * 1000).unref();
 // YuhSpace rooms nobody has been in for a few minutes close (an app closed without Leave).
 setInterval(() => void app.jobs.sweepQuietRooms().catch((err) => app.log.error(err)), 60 * 1000).unref();
 // YuhPass monthly bonus points (and YuhPass Life's welcome) once each calendar month, checked every hour.
