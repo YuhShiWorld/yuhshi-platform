@@ -64,7 +64,7 @@ describe('World helpers', () => {
   });
 });
 
-async function signedIn(setup: (api: ReturnType<typeof fakeApi>) => void, tab?: 'World' | 'Keep Ups') {
+async function signedIn(setup: (api: ReturnType<typeof fakeApi>) => void, tab?: 'World' | 'Keep ups') {
   const api = fakeApi();
   api.signedIn = true;
   setup(api);
@@ -79,7 +79,7 @@ describe('the bottom bar (owner, 2026-12-08)', () => {
   it('reads Discover · World · ＋ · Keep Ups · Profile in that order, opening on Discover', async () => {
     const { device } = await signedIn(() => undefined);
     const names = screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label') ?? t.textContent);
-    expect(names.filter((n) => ['Discover', 'World', 'Keep Ups', 'Profile'].includes(n ?? ''))).toEqual(['Discover', 'World', 'Keep Ups', 'Profile']);
+    expect(names.filter((n) => ['Discover', 'World', 'Keep ups', 'Profile'].includes(n ?? ''))).toEqual(['Discover', 'World', 'Keep ups', 'Profile']);
     const order = screen.getByTestId('tab-bar').querySelectorAll('[data-testid^="tab-"]');
     expect([...order].map((e) => e.getAttribute('data-testid')).filter((id) => id !== 'tab-bar' && !id!.startsWith('tab-dot'))).toEqual(['tab-discover', 'tab-world', 'tab-create', 'tab-keepups', 'tab-profile']);
     expect(device.pathNow).toBe('/discover');
@@ -115,8 +115,8 @@ describe('World', () => {
     await screen.findByTestId('world');
     expect(screen.getByTestId('home-greeting').textContent).toMatch(/^Good (morning|afternoon|evening), Ama$/);
     // Exchanges moved to Discover (MVP2): World keeps a short link, marked when one waits for you.
-    expect(screen.getByText('Your Exchanges')).toBeTruthy();
-    expect((await screen.findByTestId('open-exchanges')).textContent).toContain('Waiting for You');
+    expect(screen.getByText('Your exchanges')).toBeTruthy();
+    expect((await screen.findByTestId('open-exchanges')).textContent).toContain('Waiting for you');
     expect((await screen.findByTestId('home-countries')).textContent).toBe('2 of 248 countries and territories');
     expect(screen.getByTestId('home-flag-PH')).toBeTruthy();
     expect(screen.getByTestId('world-passport-private').textContent).toContain('Only you see your YuhPassport');
@@ -130,8 +130,8 @@ describe('World', () => {
   it('says what comes next when nothing is there yet, without inventing anything', async () => {
     await signedIn(() => undefined, 'World');
     expect(await screen.findByTestId('home-passport-empty')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Waiting for You')).toBeNull());
-    expect(screen.getByTestId('open-exchanges').textContent).not.toContain('Waiting for You');
+    await waitFor(() => expect(screen.queryByText('Waiting for you')).toBeNull());
+    expect(screen.getByTestId('open-exchanges').textContent).not.toContain('Waiting for you');
   });
 
   it('lists all 248 countries and territories and finds one, whose YuhAtlas page plays its everyday life in Discover', async () => {
@@ -164,14 +164,14 @@ describe('World', () => {
   });
 });
 
-describe('Keep Ups', () => {
+describe('Keep ups', () => {
   it('shows calls, messages, the people you keep up with and how many keep up with you, only from 5', async () => {
     await signedIn((api) => {
       api.keeping = [{ userId: 'usr_m', displayName: 'Maria', username: 'maria.salvador' }];
       api.withYou = 12;
-    }, 'Keep Ups');
+    }, 'Keep ups');
     await screen.findByTestId('keepups');
-    expect(screen.getByText('Live Calls and Invites')).toBeTruthy();
+    expect(screen.getByText('Live calls and invites')).toBeTruthy();
     expect(screen.getByText('Messages')).toBeTruthy();
     expect(await screen.findByText('Maria')).toBeTruthy();
     expect(screen.getByTestId('yarns-usr_m').textContent).toContain('See Maria’s YuhYarns');
@@ -179,7 +179,7 @@ describe('Keep Ups', () => {
   });
 
   it('never shows a count under 5', async () => {
-    await signedIn(() => undefined, 'Keep Ups');
+    await signedIn(() => undefined, 'Keep ups');
     expect(await screen.findByTestId('keepups-none')).toBeTruthy();
     expect(screen.getByTestId('keepups-with-you').textContent).toContain('Once 5 or more people keep up with you');
   });
@@ -192,7 +192,7 @@ describe('Discover top (owner, 2026-12-08)', () => {
     });
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 2' }).getAttribute('aria-selected')).toBe('true'));
     expect(screen.queryByTestId('drops-empty')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Post Your YuhYarn' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Post your YuhYarn' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Maria’s YuhYarns' })).toBeTruthy();
     fireEvent.click(screen.getByTestId('side-drops'));
     await screen.findByTestId('drops-empty');

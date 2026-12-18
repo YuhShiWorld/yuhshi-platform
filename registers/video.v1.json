@@ -7,7 +7,7 @@
   {
    "id": "glints",
    "name": "YuhGlints",
-   "plainWord": "Short Videos",
+   "plainWord": "Short videos",
    "item": "a Glint",
    "lives": [
     "discover",
@@ -34,7 +34,7 @@
   {
    "id": "yarns",
    "name": "YuhYarns",
-   "plainWord": "Story Videos",
+   "plainWord": "Story videos",
    "item": "a Yarn",
    "lives": [
     "discover",
@@ -85,7 +85,7 @@
   {
    "id": "lessons",
    "name": "YuhLessons",
-   "plainWord": "Video Lessons",
+   "plainWord": "Video lessons",
    "item": "a Lesson",
    "lives": [
     "learn",

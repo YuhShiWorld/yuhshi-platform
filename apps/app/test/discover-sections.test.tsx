@@ -110,7 +110,7 @@ describe('YuhMeet, YuhInterests, YuhMissions and YuhSpotlight (MVP2)', () => {
   it('keeps you hidden until you switch it on, and saves your interests', async () => {
     const { api } = await at('/discover/meet/profile');
     const visible = await screen.findByTestId('meet-visible');
-    const box = screen.getByRole('checkbox', { name: /Show Me in YuhMeet/ });
+    const box = screen.getByRole('checkbox', { name: /Show me in YuhMeet/ });
     expect(box.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(box);
     expect(visible).toBeTruthy();
@@ -156,7 +156,7 @@ describe('YuhMeet, YuhInterests, YuhMissions and YuhSpotlight (MVP2)', () => {
     expect(screen.getAllByTestId(/^mission-take-/)).toHaveLength(10);
     fireEvent.click(screen.getByTestId('mission-see-what-we-eat'));
     await screen.findByTestId('discover');
-    expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('What%20We%20Eat'))).toBe(true);
+    expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('What%20we%20eat'))).toBe(true);
   });
 
   it('says YuhSpotlight is empty until creators say yes, and plays it when there is something', async () => {
