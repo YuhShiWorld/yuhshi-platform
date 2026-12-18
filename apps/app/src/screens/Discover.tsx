@@ -1613,6 +1613,34 @@ function Progress({ handle, time, length, share, bits, preview = null }: { handl
             );
           })}
         </View>
+        {/* The round knob where the video is now, like YouTube's (owner, 2026-12-18: "The circle nob is supposed to be
+            there"): always on the line, larger while the finger holds it. */}
+        {width > 0 ? (() => {
+          const now = drag !== null ? shown : time;
+          const gap = space.xs;
+          const room = Math.max(0, width - gap * (bits.length - 1));
+          let x = 0;
+          for (let k = 0; k < bits.length; k++) {
+            const b = bits[k]!;
+            const seg = (room * (b.end - b.start)) / total;
+            const last = k === bits.length - 1;
+            if (now < b.end || last) {
+              const part = bits.length > 1 ? Math.max(0, Math.min(1, (now - b.start) / Math.max(0.1, b.end - b.start))) : drag !== null ? drag : share;
+              x += part * seg;
+              break;
+            }
+            x += seg + gap;
+          }
+          const knob = drag !== null ? parts.scrub.knobDragging : parts.scrub.knob;
+          return (
+            <View
+              pointerEvents="none"
+              aria-hidden
+              testID="video-progress-knob"
+              style={[{ position: 'absolute', left: Math.max(0, Math.min(width, x)) - knob / 2, top: '50%', marginTop: -knob / 2, width: knob, height: knob, borderRadius: knob / 2, backgroundColor: cinema.ink, borderWidth: 1, borderColor: cinema.glassStrong }]}
+            />
+          );
+        })() : null}
       </View>
       {bits.length > 1 ? <Text variant="meta.footnote" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]} testID="video-bit-label">{w.t('video.bitOf', { n: at + 1, of: bits.length })}</Text> : null}
     </View>

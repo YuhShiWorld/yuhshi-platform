@@ -112,18 +112,7 @@ function NewList({ onMade, onCancel, testID }: { onMade: (l: ListView) => void; 
   };
   return (
     <View style={{ gap: space.md }} testID={testID}>
-      <TextField
-        label={w.t('lists.name')}
-        value={name}
-        onChangeText={setName}
-        counter
-        maxLength={L.nameMaxChars}
-        error={tooLong ? w.t('lists.nameTooLong', { n: L.nameMaxChars }) : undefined}
-        autoFocus
-        returnKeyType="done"
-        onSubmitEditing={() => void make()}
-        testID={`${testID}-name`}
-      />
+      {/* Who sees it first, so Make sits right under the name and comes up above the keyboard with it (rule 23). */}
       <Segmented
         label={w.t('lists.whoSees')}
         value={visibility}
@@ -143,6 +132,18 @@ function NewList({ onMade, onCancel, testID }: { onMade: (l: ListView) => void; 
           },
         ]}
         testID={`${testID}-who`}
+      />
+      <TextField
+        label={w.t('lists.name')}
+        value={name}
+        onChangeText={setName}
+        counter
+        maxLength={L.nameMaxChars}
+        error={tooLong ? w.t('lists.nameTooLong', { n: L.nameMaxChars }) : undefined}
+        autoFocus
+        returnKeyType="done"
+        onSubmitEditing={() => void make()}
+        testID={`${testID}-name`}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         <Button label={w.t('lists.make')} disabled={!clean || tooLong} onPress={() => void make()} testID={`${testID}-make`} />
