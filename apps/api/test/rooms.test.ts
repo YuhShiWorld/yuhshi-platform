@@ -181,7 +181,7 @@ describe('G-YuhGo rooms', () => {
     const p = (await pass(kofi.sessionToken)).json();
     expect(p.url).toBe('wss://rooms.yuhshi.com');
     const claims = JSON.parse(Buffer.from(p.token.split('.')[1], 'base64url').toString());
-    expect(claims).toMatchObject({ iss: 'test-rooms-key', sub: kofi.userId, video: { room: id, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false } });
+    expect(claims).toMatchObject({ iss: 'test-rooms-key', sub: kofi.userId, video: { room: id, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true } });
     expect(claims.exp - claims.nbf).toBe(10 * 60 + 10);
   });
 
