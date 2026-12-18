@@ -328,7 +328,7 @@ export function spacesLiveModule(ctx: AppContext) {
       if (!s) return fail(reply, 'unavailable', 'Rooms are not open yet. Try again soon.');
       const name = (await people(ctx.db, [m.id], ctx.now())).get(m.id)?.displayName ?? undefined;
       const speaks = r.me.on_stage;
-      const pass = roomPass({ key: s.key, secret: s.secret, identity: m.id, name, room: roomOf(r.room.id), grants: { roomJoin: true, canPublish: speaks, canSubscribe: true, canPublishData: false }, now: ctx.now(), minutes: NOW.calls.relayCredentialMinutes });
+      const pass = roomPass({ key: s.key, secret: s.secret, identity: m.id, name, room: roomOf(r.room.id), grants: { roomJoin: true, canPublish: speaks, canSubscribe: true, canPublishData: speaks }, now: ctx.now(), minutes: NOW.calls.relayCredentialMinutes });
       return reply.send({ ok: true, url: s.url, speaks, ...pass });
     });
 
@@ -374,7 +374,7 @@ export function spacesLiveModule(ctx: AppContext) {
       const yes = req.body?.yes === true;
       if (yes && (await onStageCount(r.room.id)) >= R.stageMax) return fail(reply, 'conflict', 'The stage is full right now.');
       await ctx.db.query('UPDATE yuh_space_room_people SET on_stage = $3, invited_at = NULL, hand_at = NULL WHERE room_id = $1 AND user_id = $2', [r.room.id, m.id, yes]);
-      if (yes) await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(r.room.id), identity: m.id, permission: { canPublish: true, canSubscribe: true, canPublishData: false } });
+      if (yes) await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(r.room.id), identity: m.id, permission: { canPublish: true, canSubscribe: true, canPublishData: true } });
       return reply.send({ ok: true, room: await roomView(r.room, r.sp, r.role, m.id) });
     });
 
