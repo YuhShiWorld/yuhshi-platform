@@ -29,6 +29,8 @@ export interface Platform {
   connection(): ConnectionMode;
   /** On mobile data (or the phone's data saver): videos follow the Data Saver rules (L28). Unknown counts as not. */
   meteredData(): boolean;
+  /** The device asked for less data or no autoplay (rule "autoplay-sound"): videos then wait on their still with Play. */
+  reducedData(): boolean;
   onConnectionChange(cb: () => void): () => void;
   deviceName(): string;
   /** Applies the language to the page (lang and dir) or, on phones, to the native layout direction. Returns true when a restart is needed. */
@@ -110,6 +112,11 @@ export const platform: Platform = {
     return (n.deviceMemory !== undefined && n.deviceMemory <= 1) || n.connection?.saveData === true;
   },
   connection: () => connectionMode(),
+  reducedData: () => {
+    if (typeof navigator === 'undefined') return false;
+    const reduce = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-data: reduce)').matches;
+    return reduce || (navigator as NavigatorWithMemory).connection?.saveData === true;
+  },
   meteredData: () => {
     if (typeof navigator === 'undefined') return false;
     const c = (navigator as NavigatorWithMemory).connection;

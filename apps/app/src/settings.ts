@@ -32,6 +32,11 @@ export interface Prefs {
   evenVolume: boolean;
   /** Which side the player's actions sit on: auto (the end side, mirrored in right-to-left), left or right. */
   playerHand: 'auto' | 'left' | 'right';
+  /**
+   * Videos start muted (rule "autoplay-sound"; off by default): set by Settings › Videos › Start videos muted and by the
+   * player's own mute, and remembered until the person turns sound back on. Otherwise every video plays with sound.
+   */
+  videoMuted?: boolean;
   /** Captions on videos (on by default; off from More while watching or in Settings › Videos). */
   captions: boolean;
   /** Captions in the video's own words instead of the person's language (owner, 2026-12-11: one language at a time). */

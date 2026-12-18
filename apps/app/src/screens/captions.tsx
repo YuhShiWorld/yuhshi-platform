@@ -108,9 +108,10 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
   const [problem, setProblem] = useState<string | null>(null);
   // The line whose key words are being marked, if any (one at a time keeps the list short).
   const [marking, setMarking] = useState<number | null>(null);
+  const { prefs: soundPrefs } = useApp();
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
-    p.muted = false;
+    p.muted = soundPrefs.videoMuted === true;
   });
   const handle = useMemo(() => ({ player, view: null }), [player]);
   const s = usePlayerState(handle);

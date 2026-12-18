@@ -265,6 +265,19 @@
   "startsWithSound": true,
   "what": "Owner, 2026-12-10: \"It should start with sound and this should be applicable through out the entire YuhShi ecosystem except otherwise.\" Every video a person watches starts with its sound: Watch and its sets, videos in exchanges, lists and profiles, saved videos, the caption editor and the other person in a Now call. The phone apps always can. A web browser may refuse sound until the person has tapped, clicked or pressed a key once on that visit: then the video plays muted with a 'Tap for sound' chip (or the player's own sound button), and the first tap or key anywhere gives it its sound back. Even volume still turns loud videos down.",
   "web": "apps/app/src/sound-first.ts: soundAllowed, allowSound, onSoundAllowed, onSoundRefused (the browser's own refusal, so a video still loading on a slow connection is never muted)",
+  "autoplay": {
+   "decided": "Owner, 2026-12-03: \"video plays automatically without mute… just like YouTube Shorts\"; 2026-12-18: \"all videos start with auto play not mute across the entire YuhShi ecosystem except otherwise where applicable\" (rule \"autoplay-sound\").",
+   "rule": "Every video opened to be watched starts playing at once with its sound: Discover, YuhYarns, YuhBits, the wide watch page, Similar and other sets, YuhLessons, YuhSpotlight, drops, Live and calls, YuhPub replays, saved videos, and videos opened from a link, notification, profile, list or search. Only the video on screen has sound; anything behind it is paused. Where a browser holds sound back before the first tap, the first tap anywhere turns it on for the rest of the visit and moving to the next video never turns it off again.",
+   "exceptions": [
+    { "id": "data-saver-lite", "what": "Data Saver on mobile data and YuhShi Lite: the still with Play and the real size; after Play, sound is on" },
+    { "id": "person-choice", "what": "Settings › Videos › Start videos muted (off by default) and the player's own mute, remembered until the person turns sound back on (prefs.videoMuted)" },
+    { "id": "device-setting", "what": "the device's reduced data or no-autoplay setting: the still with Play (platform.reducedData)" },
+    { "id": "small-pictures", "what": "thumbnails in grids, lists, cards, search, notifications and exchange turns don't play by themselves; they play with sound when opened" },
+    { "id": "mini-player", "what": "keeps its sound when shrunk and stops when closed" },
+    { "id": "calls", "what": "YuhGo, G-YuhGo and YuhHop keep their own sound rules" },
+    { "id": "quiet-hours", "what": "never mute videos the person opens themselves" }
+   ]
+  },
   "exceptions": [
    {
     "where": "staff console review queue (apps/console VideosView)",

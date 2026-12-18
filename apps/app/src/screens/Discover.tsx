@@ -685,7 +685,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       announcePlayback(w.t('video.bitOf', { n: to + 1, of: list.length }));
     } else bounce(forward ? -1 : 1);
   };
-  const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
+  const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite, reduced: platform.reducedData() });
   const who = nameOf(item.creator, w.t('video.someone'));
   const me = snap.me?.userId ?? '';
   // Solid glass (owner, 2026-12-08): on Lite and low-end phones, and with Data Saver on, controls are tinted solid
@@ -1057,6 +1057,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       else if ((e.key === 'm' || e.key === 'M') && handle) {
         allowSound();
         handle.player.muted = !handle.player.muted;
+        // Remembered until sound is turned back on (rule "autoplay-sound").
+        void setPrefs({ videoMuted: handle.player.muted });
         showPill({ icon: handle.player.muted ? 'sound-off' : 'sound' });
         announcePlayback(w.t(handle.player.muted ? 'video.controls.soundOff' : 'video.controls.soundOn'));
       }
@@ -1360,6 +1362,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                   allowSound();
                   const off = !handle.player.muted;
                   handle.player.muted = off;
+                  void setPrefs({ videoMuted: off });
                   showPill({ icon: off ? 'sound-off' : 'sound' });
                   announcePlayback(w.t(off ? 'video.controls.soundOff' : 'video.controls.soundOn'));
                 }}
@@ -1411,7 +1414,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             else if (what === 'speed') announcePlayback(w.t('video.announce.speed', { n: String(rate ?? 1) }));
             // The ring shows its own level in the middle while it turns; screen readers hear it once it settles.
             else if (what === 'volume') volumeSaid((rate ?? 0) / 100);
-            else announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
+            else {
+              if (what === 'mute' || what === 'sound') void setPrefs({ videoMuted: what === 'mute' });
+              announcePlayback(w.t(what === 'mute' ? 'video.controls.soundOff' : 'video.controls.soundOn'));
+            }
           }}
         />
       ) : null}
@@ -2277,9 +2283,12 @@ function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudnes
   const source = useVideoSource(id, copy);
   // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
   // Never loops and never moves on by itself.
+  const { prefs } = useApp();
+  const chosenMute = prefs.videoMuted === true;
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
-    p.muted = false;
+    // With sound, unless the person chose to start videos muted (rule "autoplay-sound").
+    p.muted = chosenMute;
     if (autoPlay) p.play();
   });
   useEvenVolume(player, loudness);
@@ -2288,7 +2297,7 @@ function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudnes
   // element exists (the setup above runs first), so videos never started there. Calling it twice is harmless.
   useEffect(() => {
     if (autoPlay) player.play();
-    if (!autoPlay || Platform.OS !== 'web' || soundAllowed()) return;
+    if (!autoPlay || chosenMute || Platform.OS !== 'web' || soundAllowed()) return;
     // A browser may refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound", and
     // gets its sound back at the first tap or key anywhere.
     let cancel = () => undefined as void;
@@ -3165,6 +3174,11 @@ export function VideoSettings() {
           </View>
         </Padded>
       </Section>
+      <Section title={w.t('video.sound')} hint={w.t('video.soundHint')}>
+        <Padded>
+          <Check flush label={w.t('video.startMuted')} hint={w.t('video.startMutedHint')} checked={prefs.videoMuted === true} onChange={(videoMuted) => setPrefs({ videoMuted })} testID="video-start-muted" />
+        </Padded>
+      </Section>
       <Section title={w.t('captions.title')} hint={w.t('captions.settingsHint')}>
         <Padded>
           <View style={{ paddingVertical: space.md }}>
@@ -3472,9 +3486,10 @@ function LocalPlayer({ d }: { d: Download }) {
 
 /** A saved video: starts with sound when the person presses play (owner, 2026-12-10). */
 function LocalVideo({ uri, label, style, loudness }: { uri: string; label: string; style: object; loudness: Level | null }) {
+  const { prefs } = useApp();
   const player = useVideoPlayer({ uri }, (p) => {
     p.loop = false;
-    p.muted = false;
+    p.muted = prefs.videoMuted === true;
   });
   useEvenVolume(player, loudness);
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;

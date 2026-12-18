@@ -3779,4 +3779,8 @@ export const ar: Pack = {
   "replays.minutes.few": "{count} دقائق",
   "replays.minutes.many": "{count} دقيقة",
   "replays.minutes.other": "{count} دقيقة",
+  "video.sound": "الصوت",
+  "video.soundHint": "تُشغَّل الفيديوهات بالصوت فور فتحها. حيث يؤخر المتصفح الصوت، تشغّله أول لمسة طوال الزيارة.",
+  "video.startMuted": "بدء الفيديوهات بلا صوت",
+  "video.startMutedHint": "مطفأ افتراضيًا. زر كتم الصوت على الفيديو يغيّره أيضًا، حتى تعيد تشغيل الصوت.",
 };

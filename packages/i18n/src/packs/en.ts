@@ -3583,6 +3583,10 @@ export const en = {
   "replays.part": "{from} to {to}",
   "replays.minutes.one": "{count} min",
   "replays.minutes.other": "{count} min",
+  "video.sound": "Sound",
+  "video.soundHint": "Videos play with sound as soon as they open. Where a browser holds sound back, the first tap turns it on for the visit.",
+  "video.startMuted": "Start videos muted",
+  "video.startMutedHint": "Off by default. The mute button on a video sets this too, until you turn sound back on.",
 } as const;
 
 export type WordKey = keyof typeof en;
