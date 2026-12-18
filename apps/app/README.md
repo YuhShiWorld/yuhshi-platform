@@ -734,3 +734,20 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 - The picker is reachable by keyboard, with Esc to close it.
 - Reduced motion stops the slides and loops.
 - Checked at 200% text and right to left in the L20 states.
+
+### Safety risk assessment: RATING and Keep up settings (owner, 2026-12-17, LOCKED; PR #239)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| An offensive mistranslation shown to a reader | Readers, the person whose words were translated | "Offensive" hides the translation for that reader at once and shows the original; the text goes to the urgent fix queue; many reports hide it for everyone until it is fixed |
+| A bad translation gets someone labelled, held or reported | Writers | Kind Words runs on the original words only; a translation is never evidence on its own in a safety decision |
+| Ratings used to pile on a person | Writers | Ratings are about the translation, seen only by staff, in groups of 5 or more; no public numbers, no rewards for rating |
+| Creators learn who keeps up with them and how closely | People keeping up | Keep up settings are private both ways; there is no creator-side route and no count |
+| A teen gets notices at night | Teens | Teens get round-ups only and can't let Live through quiet hours |
+
+### Safety risk assessment: menu order (owner, 2026-12-18, LOCKED; PR #240)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A risky choice moves where a safe one used to be | Everyone | Risky and leaving rows always sit last; report reasons keep their most-serious-first order; a menu never reshuffles while open |
+| Pins reveal what someone looks at | Everyone | Pins are kept with the person's settings, seen by no one else, and YuhShi never pins or reorders by itself |
