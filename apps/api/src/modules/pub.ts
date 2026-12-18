@@ -118,6 +118,11 @@ export function pubModule(ctx: AppContext) {
         return { userId: id, username: p?.username ?? null, displayName: p?.displayName ?? null, country: p?.country ?? null };
       };
       const me = all.find((p) => p.user_id === m.id);
+      // The host's list of people watching now (newest first), to bring someone on screen or take them out.
+      const fresh = t.getTime() - SEEN_MS;
+      const watchingIds = youAreHost ? all.filter((p) => p.user_id !== m.id && !p.left_at && !p.removed_at && !p.on_screen && new Date(p.seen_at).getTime() >= fresh).sort((a, b) => new Date(b.joined_at).getTime() - new Date(a.joined_at).getTime()).slice(0, 50).map((p) => p.user_id) : [];
+      const invitedIds = new Set(all.filter((p) => p.invited_at && !p.on_screen).map((p) => p.user_id));
+      if (watchingIds.length) for (const [k, v] of await people(db, watchingIds, t)) found.set(k, v);
       const host = youAreHost ? (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [m.id]))[0]! : null;
       const left = host ? await minutesLeft(db, host, t) : null;
       return {
@@ -130,6 +135,7 @@ export function pubModule(ctx: AppContext) {
         live: !s.ended_at,
         ended: s.ended_at ? { at: iso(s.ended_at), reason: s.end_reason } : null,
         onScreen: onScreen.map(person),
+        watchers: youAreHost ? watchingIds.map((id) => ({ ...person(id), invited: invitedIds.has(id) })) : null,
         youOnScreen: Boolean(me?.on_screen && !me.left_at),
         youInvited: Boolean(me?.invited_at && !me.on_screen && !me.left_at),
         // Only the host sees numbers: how many are watching and how many minutes are left this month.

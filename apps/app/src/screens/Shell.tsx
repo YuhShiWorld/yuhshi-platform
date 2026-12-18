@@ -3,6 +3,7 @@
  * back button, and on the web an address for every screen (reload, share and the browser's Back all work).
  */
 import { IncomingCalls } from '../calls/Incoming';
+import { PubHost } from '../calls/PubStage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
 import { moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
@@ -576,6 +577,7 @@ export function Shell() {
         <KeepUpSettingsHost />
         {/* A YuhGo coming in: asked about while the app is open, answered or declined in one sheet. */}
         <IncomingCalls />
+        <PubHost />
         {jumping ? (
           <JumpTo
             titles={TITLE_KEYS}

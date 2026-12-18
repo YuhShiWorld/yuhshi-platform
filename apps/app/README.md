@@ -784,3 +784,17 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Unwanted guests | Strangers joining from the web | Going needs a YuhShi account that finished the age check; the room keeps Report and Block one tap away and the audience is never seen or heard |
 | Stale links | A cancelled event still promoted | Cancelled answers 410 and leaves the list and the sitemap; ended events say so and are not indexed |
 | Tracking | Readers followed across the web | No cookies or outside scripts; the calendar file carries nothing about the reader |
+
+### Safety risk assessment: YuhPub, Public Live (`registers/pub.v1.json`, rule 48)
+
+| Risk | What could go wrong | How it is handled |
+| --- | --- | --- |
+| Children reaching a live stream | A minor goes live or watches strangers live | Only age-checked adults go live or watch; the server checks every view, chat line and pass |
+| Harm shown live | Nudity, violence or abuse on the picture | Report is one tap away for everyone and sends the last 10 seconds of the picture to the safety team (kept 90 days); the safety team decides, a report alone ends nothing |
+| Unwanted people on screen | Someone pulled on screen without agreeing | The host can only ask; the person says yes first, can go back to watching at any time, and only then can their camera and microphone open; viewers' cameras and microphones are never opened |
+| Harassment in chat | Abuse, spam or flooding | One line every 2 seconds, 300 characters; the host removes lines and takes people out for good; Report on every line; Block hides lines both ways; Kind Words as everywhere |
+| Stalking or unwanted viewers | An ex or a blocked person watching | Blocks hold both ways; Except… leaves people out; Keep ups only needs keeping up both ways; Private reaches only those invited |
+| Popularity pressure | Viewer counts driving risky behaviour | Nobody but the host ever sees a number (rule 31); lists and notices never say how many are watching |
+| Running costs or surprise charges | A YuhPub left running | Minutes count by people watching, the host is warned 5 minutes before they end, it ends at no minutes, after 4 hours, or two minutes after the host's phone goes away |
+| Copyright and unsafe replays | A replay with someone else's song or harmful frames | Keep a replay is off by default; the recording goes through the image scan and the copyright check (rule 44) before the host can drop or cut from it, and is deleted after 30 days |
+| Being told about it too much | Every Keep up pinging at once | The pub-live notice follows each person's Keep up settings and quiet hours (rule 41); a Private YuhPub tells only those invited |

@@ -12,8 +12,10 @@ describe('notifications', () => {
     // gift-received is one gift to you from one person (owner, 2026-12-16), never a total or a value anyone else sees.
     // feedback-moved is your own YuhFeedback moving on (B26), never anyone else's.
     // missed-call is one YuhGo call to you that you didn't answer (2026-12-17), from someone you keep up with both ways.
+    // pub-live is one person you keep up with going live (or inviting you to a private YuhPub); pub-guest is that host
+    // asking you on screen. Neither ever says how many are watching.
     // translation-improved is a text you rated low, fixed and retested (RATING), never a count.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'translation-improved', 'feedback-moved']);
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'feedback-moved']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

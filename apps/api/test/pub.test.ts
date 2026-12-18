@@ -112,7 +112,7 @@ describe('YuhPub (registers/pub.v1.json)', () => {
     // Ghana is price band C: 30% of Plus's 10 hours.
     expect(me).toMatchObject({ plan: 'ok', minutesLeft: 180, live: null });
     for (const [a, b] of [[kofi, ama], [ama, kofi], [efua, ama], [ama, efua], [yaw, ama]] as const) await keepUp(a.userId, b.userId);
-    const live = await post(ama.sessionToken, '/v1/pub', { title: 'Kente weaving live', audience: 'keep-ups', except: [efua.userId] });
+    const live = await post(ama.sessionToken, '/v1/pub', { title: 'Kente weaving live', audience: 'keepups', except: [efua.userId] });
     expect(live.statusCode).toBe(200);
     const id = live.json().pub.id as string;
     expect(live.json().pub.counts).toMatchObject({ watching: 0, minutesLeft: 180 });
@@ -159,6 +159,7 @@ describe('YuhPub (registers/pub.v1.json)', () => {
     const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
     const id = (await post(ama.sessionToken, '/v1/pub', { audience: 'public', title: 'Market day' })).json().pub.id as string;
     await get(kofi.sessionToken, `/v1/pub/${id}`);
+    expect((await get(ama.sessionToken, `/v1/pub/${id}`)).json().pub.watchers).toMatchObject([{ userId: kofi.userId, username: 'kofi.boateng', invited: false }]);
     expect((await post(ama.sessionToken, `/v1/pub/${id}/invite`, { userId: kofi.userId })).statusCode).toBe(200);
     expect((await get(kofi.sessionToken, `/v1/pub/${id}`)).json().pub.youInvited).toBe(true);
     const yes = (await post(kofi.sessionToken, `/v1/pub/${id}/invite/answer`, { yes: true })).json().pub;

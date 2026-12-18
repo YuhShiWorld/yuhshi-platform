@@ -24,6 +24,7 @@ import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../..
 import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { GROUP_MAX_CHOSEN, GroupStage, roomEndWords, type RoomView } from '../../calls/GroupStage';
+import { watchPub, type PubMe } from '../../calls/pub';
 import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
@@ -59,12 +60,12 @@ const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.rand
 const MODE_COLOUR: Record<ModeId, 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'> = { glints: 'horizon', yarns: 'connection', yuhshi: 'brand', live: 'pulse', lessons: 'orbit' };
 const RAIL_ICON: Record<string, IconName> = { text: 'text-card', flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
 
-export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'settings.age-check' | 'settings.storage') => void }) {
+export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'world.events' | 'settings.age-check' | 'settings.storage') => void }) {
   if (!open) return null;
   return <CameraScreen onClose={onClose} onOpenScreen={onOpenScreen} />;
 }
 
-function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'settings.age-check' | 'settings.storage') => void }) {
+function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'world.events' | 'settings.age-check' | 'settings.storage') => void }) {
   const { w, prefs, setPrefs, session, snap, country } = useApp();
   const isRtl = w.dir === 'rtl';
   const { width, height } = useWindowDimensions();
@@ -507,6 +508,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                     onAge={() => {
                       onClose();
                       onOpenScreen('settings.age-check');
+                    }}
+                    // A YuhPub for later is a YuhEvent: its page, reminders and calendar (registers/events.v1.json).
+                    onSchedule={() => {
+                      onClose();
+                      onOpenScreen('world.events');
                     }}
                     offline={offline}
                   /> : null}
@@ -1169,13 +1175,36 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
 type NowGate = 'ready' | 'age' | 'closed' | 'unknown';
 const HOP_POLL = NOW_REGISTER.calls.signalPollMs;
 
-function LivePanel({ onPeople, onMatched, onAge, offline, note }: { onPeople: (way: 'go' | 'group') => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; offline: boolean; note?: string | null }) {
+function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { onPeople: (way: 'go' | 'group') => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; onSchedule: () => void; offline: boolean; note?: string | null }) {
   const { w, snap, session } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('now');
   const [audience, setAudience] = useState<Audience>(C.live.defaultAudience as Audience);
   const [except, setExcept] = useState<string[]>([]);
   const [locked, setLocked] = useState<string | null>(null);
+  // YuhPub (registers/pub.v1.json): the plan, the age check and the minutes left decide what Go live does.
+  const [pubMe, setPubMe] = useState<PubMe | null>(null);
+  const [replay, setReplay] = useState(false);
+  const [starting, setStarting] = useState(false);
+  useEffect(() => {
+    if (way !== 'live' || offline) return;
+    let on = true;
+    void session.api.get<PubMe>('/v1/pub/me').then((r) => on && r.ok && setPubMe(r.data));
+    return () => {
+      on = false;
+    };
+  }, [way, offline, session]);
+  const goLive = async () => {
+    if (!pubMe) return;
+    if (pubMe.live) return watchPub(pubMe.live);
+    if (pubMe.plan !== 'ok') return setLocked(w.t('create.live.plus'));
+    if (!pubMe.ageChecked) return onAge();
+    setStarting(true);
+    const r = await session.api.post<{ pub: { id: string } }>('/v1/pub', { audience, except, invited: [], keepReplay: replay });
+    setStarting(false);
+    if (r.ok) watchPub(r.data.pub.id);
+    else setLocked(r.kind === 'offline' ? w.t('create.live.offline') : (r.message ?? w.t('pub.chatFailed')));
+  };
   // YuhHop (owner, 2026-12-10): its honest state, its choices and finding someone all stay inside this box; the
   // choices are asked every time, filled in from last time, and nothing connects before Meet someone now.
   const hop = useHopStatus(way === 'now' && !offline);
@@ -1221,7 +1250,11 @@ function LivePanel({ onPeople, onMatched, onAge, offline, note }: { onPeople: (w
   const weak = snap.connection === 'weak';
   const main =
     way === 'live' ? (
-      <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-go" />
+      pubMe && !pubMe.ageChecked && pubMe.plan === 'ok' ? (
+        <Button fullWidth icon="safety" label={w.t('now.checkAge')} onPress={onAge} testID="create-live-age" />
+      ) : (
+        <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline || !pubMe || (pubMe.plan === 'ok' && pubMe.minutesLeft <= 0 && !pubMe.live)} loading={starting} onPress={() => void goLive()} testID="create-live-go" />
+      )
     ) : way === 'now' ? (
       // YuhHop (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
       nowGate === 'age' && !offline ? (
@@ -1317,12 +1350,16 @@ function LivePanel({ onPeople, onMatched, onAge, offline, note }: { onPeople: (w
             testID="create-live-audience"
           />
           <ExceptButton chosen={except} onChange={setExcept} testID="create-live-except" />
+          {pubMe?.plan === 'ok' ? <Check label={w.t('pub.replay')} hint={w.t('pub.replayHint')} checked={replay} onChange={setReplay} testID="create-live-replay" flush /> : null}
+          {pubMe?.plan === 'ok' ? <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.t('pub.minutes', { n: String(pubMe.minutesLeft) })}</Text> : null}
+          {pubMe?.plan === 'ok' && !pubMe.roomsOpen ? <Banner tone="info" icon="time-capsule" message={w.t('pub.serverOff')} testID="create-live-server-off" /> : null}
+          {pubMe?.plan === 'ok' && !pubMe.ageChecked ? <Banner tone="info" icon="safety" message={w.t('pub.ageFirst')} testID="create-live-age-note" /> : null}
           <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.live.after')}</Text>
           <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }} testID="create-live-connection">
             <Icon name={offline ? 'offline' : weak ? 'weak-connection' : 'synced'} size={iconSize.sm} color={cinema.ink} />
             <Text variant="meta.footnote" color={cinema.ink} style={{ flex: 1 }}>{w.t(offline ? 'create.live.connOffline' : weak ? 'create.live.connWeak' : 'create.live.connGood')}</Text>
           </View>
-          <Button size="sm" variant="secondary" icon="time-capsule" label={w.t('create.live.schedule')} disabled={offline} onPress={() => setLocked(w.t('create.live.plus'))} testID="create-live-schedule" />
+          <Button size="sm" variant="secondary" icon="time-capsule" label={w.t('create.live.schedule')} disabled={offline} onPress={() => (pubMe?.plan === 'ok' ? onSchedule() : setLocked(w.t('create.live.plus')))} testID="create-live-schedule" />
         </>
       ) : (
         <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t(way === 'now' ? 'create.live.nowSafety' : 'create.live.callsSafety')}</Text>

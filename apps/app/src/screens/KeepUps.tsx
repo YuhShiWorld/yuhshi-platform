@@ -7,12 +7,14 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
-import { Button, Icon, PersonName, Skeleton, Text, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { Button, Icon, PersonName, Row, Skeleton, Text, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
 import { requestWatch } from '../viewer-bus';
 import { openKeepUpSettings } from '../components/KeepUp';
 import type { Navigate } from './Shell';
+
+import { watchPub, type PubLive } from '../calls/pub';
 
 export type KeptPerson = { userId: string; displayName: string | null; username: string | null; country?: string | null };
 
@@ -34,6 +36,10 @@ export function KeepUps({ nav }: { nav: Navigate }) {
   const [keeping, setKeeping] = useState<KeptPerson[] | null>(null);
   const [withYou, setWithYou] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [live, setLive] = useState<PubLive[] | null>(null);
+  useEffect(() => {
+    void session.api.get<{ live: PubLive[] }>('/v1/pub/live').then((r) => r.ok && setLive(r.data.live));
+  }, [session]);
   useEffect(() => {
     void session.api.get<{ keepingUpWith: KeptPerson[]; withYou: number | null }>('/v1/me/keep-up').then((k) => {
       if (!k.ok) return setFailed(true);
@@ -48,7 +54,21 @@ export function KeepUps({ nav }: { nav: Navigate }) {
   return (
     <Page testID="keepups">
       <Section title={w.t('keepups.calls')}>
-        <Soon icon="live" words={w.t('keepups.callsEmpty')} testID="keepups-calls" />
+        {/* YuhPubs live now from people you keep up with first; never a count (rule 31). */}
+        {live?.length ? (
+          live.map((p) => (
+            <Row
+              key={p.id}
+              icon="live"
+              title={p.title ?? w.t('pub.liveFrom', { name: p.host.displayName ?? (p.host.username ? `@${p.host.username}` : w.t('video.someone')) })}
+              detail={`${w.t('pub.liveNow')} · ${p.host.displayName ?? (p.host.username ? `@${p.host.username}` : w.t('video.someone'))}`}
+              onPress={() => watchPub(p.id)}
+              testID={`keepups-pub-${p.id}`}
+            />
+          ))
+        ) : (
+          <Soon icon="live" words={w.t('keepups.callsEmpty')} testID="keepups-calls" />
+        )}
       </Section>
 
       <Section title={w.t('keepups.messages')}>
