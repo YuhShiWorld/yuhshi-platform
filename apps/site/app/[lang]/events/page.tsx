@@ -16,8 +16,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 /** yuhshi.com/events (registers/events.v1.json publicPages): upcoming public events, by kind, in the reader's time zone. */
 export default async function EventsHome({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { lang } = await params;
-  const q = await searchParams;
-  const topic = q.topic && (E.topics as readonly string[]).includes(q.topic) ? q.topic : undefined;
+  const asked = (await searchParams).topic;
+  // A kind of event from the address, only if it is one of the register's kinds.
+  const topic = (E.topics as readonly string[]).find((t) => t === asked);
   const r = await eventList({ topic });
   const list = r?.data?.events ?? null;
   return (
