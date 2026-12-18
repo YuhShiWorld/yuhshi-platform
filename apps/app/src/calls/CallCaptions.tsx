@@ -9,7 +9,8 @@ import type { CaptionState, TheirLine } from './live-captions';
  * Live captions over a call (registers/calls.v1.json liveCaptions): the newest words of each speaker (one in a
  * two-person call, up to `groupLines` in a room), in your language when your phone can translate them, on dark glass;
  * read out politely to screen readers. Says plainly when this phone can't make captions of your words. `compact` (over
- * a room's pictures) puts the name and the words on one line, so the pictures stay in view.
+ * a room's pictures) puts the name and the words on one line, so the pictures stay in view; a long name keeps to one
+ * line (ending in …) rather than breaking a word at large text.
  */
 export function CallCaptions({ state, lines, nameOf, compact = false }: { state: CaptionState; lines: readonly TheirLine[]; nameOf: (from: string) => string; compact?: boolean }) {
   const { w } = useApp();
@@ -25,7 +26,7 @@ export function CallCaptions({ state, lines, nameOf, compact = false }: { state:
             {compact ? (
               // The name and the words side by side, each keeping its own direction (a speaker's English in an Arabic room).
               <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'flex-start' }}>
-                <Text variant="body.secondary" color={cinema.inkSoft} bold style={{ flexShrink: 0, maxWidth: '40%' }}>{name}</Text>
+                <Text variant="body.secondary" color={cinema.inkSoft} bold numberOfLines={1} style={{ flexShrink: 0, maxWidth: '40%' }}>{name}</Text>
                 <Text variant="body.secondary" color={cinema.ink} style={{ flex: 1 }} {...(l.translated ? {} : ({ lang: l.lang } as object))} testID={i === 0 ? 'call-captions-theirs' : undefined}>{l.translated ? l.text : isolate(l.text)}</Text>
               </View>
             ) : (
