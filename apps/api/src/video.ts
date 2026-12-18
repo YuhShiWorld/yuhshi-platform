@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exchanges } from '@yuhshi/registers';
 import { media } from '@yuhshi/registers/media';
+import { THUMBNAIL_CANDIDATES, thumbnailScore } from '@yuhshi/registers/video';
 import { measure, type Measurement } from '@yuhshi/loudness';
 import { SAMPLE_RATE as PRINT_RATE, soundPrint } from '@yuhshi/sound-print';
 
@@ -147,16 +148,32 @@ export async function stillFrame(clean: Uint8Array, type: VideoType, info: { wid
 }
 
 /** The same still, from a video on disk (long videos are never read into memory). */
-export async function stillFrameFile(src: string, type: VideoType, info: { width: number; height: number; seconds: number }): Promise<Uint8Array | null> {
+export async function stillFrameFile(src: string, type: VideoType, info: { width: number; height: number; seconds: number }, opts: { at?: number; side?: number } = {}): Promise<Uint8Array | null> {
   try {
-    const scale = Math.min(1, 480 / Math.max(info.width, info.height));
+    const scale = Math.min(1, (opts.side ?? 480) / Math.max(info.width, info.height));
     const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
-    const at = Math.min(1, info.seconds / 3).toFixed(2);
+    const at = (opts.at !== undefined ? Math.max(0, Math.min(opts.at, Math.max(0, info.seconds - 0.1))) : Math.min(1, info.seconds / 3)).toFixed(2);
     const out = await run(FFMPEG, ['-nostdin', ...SAFE_IN, '-f', demuxer(type), '-ss', at, '-i', src, '-an', '-frames:v', '1', '-vf', `scale=${even(info.width)}:${even(info.height)}`, '-q:v', '5', '-f', 'mjpeg', 'pipe:1'], 2 * 1024 * 1024);
     return out.length > 100 ? new Uint8Array(out) : null;
   } catch {
     return null;
   }
+}
+
+/** The time of the best frame for an automatic thumbnail, from a video on disk. */
+export async function bestThumbnailTime(src: string, type: VideoType, info: { seconds: number }): Promise<number> {
+  let best = { at: Math.min(1, info.seconds / 3), score: -1 };
+  for (const share of THUMBNAIL_CANDIDATES) {
+    const at = info.seconds * share;
+    try {
+      const grey = await run(FFMPEG, ['-nostdin', ...SAFE_IN, '-f', demuxer(type), '-ss', at.toFixed(2), '-i', src, '-an', '-frames:v', '1', '-vf', 'scale=64:64,format=gray', '-f', 'rawvideo', 'pipe:1'], 64 * 64 + 1024);
+      const score = thumbnailScore(new Uint8Array(grey));
+      if (score > best.score) best = { at, score };
+    } catch {
+      // A frame that can't be read is skipped.
+    }
+  }
+  return best.at;
 }
 
 /** The scan size: the longer side at most `frames.sidePx`, both sides even, upright. */

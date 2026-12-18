@@ -334,7 +334,7 @@
     "why": "follows the creator's own Keep the sound choice"
    },
    {
-    "where": "hidden players that only read a video's length, frames or encode it (also the next videos loading ahead out of sight and the scrub picture's still frame, apps/app/src/video-ahead.tsx)",
+    "where": "hidden players that only read a video's length, frames or encode it (also the next videos loading ahead out of sight and the scrub picture's still frame, apps/app/src/video-ahead.tsx, and the frames drawn for YuhStudio's suggested thumbnails, apps/app/src/thumbnail-frames.ts)",
     "why": "nobody watches or hears them"
    }
   ],
@@ -1844,5 +1844,35 @@
   },
   "exposure": "Each section gives every new video its own fair chance and its own levels, measured only against videos of the same section; each shows rows of the other; profiles have two tabs (Glints, Videos); search, #tags, YuhTopics, Keep ups and notifications show both; More like this and the creator's chip offer both; a new person's first Discover alternates between the two sections.",
   "firstOpen": "alternate"
+ },
+ "studio": {
+  "name": "YuhStudio",
+  "rule": "Every video, live or uploaded, passes through YuhStudio before anyone sees it (owner, 2026-12-18: \"All video, whether live or uploaded goes through YuhStudio .... i mean all\"). YuhStudio is the creator portal (owner, 22:09): YuhEdit (the editor, owner 22:13: \"YuhEdit not YuhEditor\"), the category, the words, the thumbnail, who sees it, the checks and posting; later selling. Uploads and ＋ camera recordings open YuhEdit, then YuhStudio's screen (discover.post); YuhComment and YuhTurn videos open Quick YuhStudio (trim, crop and turn, filters, sound on or off, All tools one tap away). A YuhPub replay or a YuhGlint cut from a call goes through the same YuhStudio screen when it is posted.",
+  "editor": "YuhEdit",
+  "quick": {
+   "tools": [
+    "parts",
+    "crop",
+    "filters",
+    "mute"
+   ],
+   "more": "All tools opens every YuhEdit tool in place"
+  },
+  "thumbnail": {
+   "choices": [
+    "auto",
+    "frame",
+    "photo"
+   ],
+   "default": "auto",
+   "candidates": "THUMBNAIL_CANDIDATES in @yuhshi/registers/video (10, 25, 40, 55, 70 and 85% of the length)",
+   "auto": "the frame with the most detail that is neither almost black nor almost white (thumbnailScore), made and scanned on YuhShi's server while the video is checked",
+   "photo": "the creator's own photo, cropped to the video's shape (9:16 or 16:9) in the photo editor, photo kind 'thumbnail', checked like every picture; the automatic thumbnail shows until it is shown",
+   "changeLater": "Your videos › Manage › Thumbnail",
+   "shownOn": "cards: YuhVista's list, rows of Glints, the wide page's next videos; the player keeps the video's own still under Data Saver"
+  },
+  "waitsFor": [
+   "the phone apps' own pictures of the suggested frames (they list the moments by time until their device builds)"
+  ]
  }
 }

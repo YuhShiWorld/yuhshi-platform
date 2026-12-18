@@ -17,7 +17,8 @@ const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m
  * `onEdit` hears every change so the draft keeps it (owner, 2026-12-15: an edit is never lost when the app closes).
  */
 /** `marks`: sections of this video's sound that matched a registered song (the copyright check), to fix here. */
-export type EditPreset = { speed?: number; sound?: string; edit?: VideoEdit | null; onEdit?: (e: VideoEdit) => void; marks?: SoundSection[] };
+/** quick: Quick YuhStudio for YuhComment and YuhTurn videos (NEW UPDATE, owner 2026-12-18): only what a short reply needs, with All tools one tap away. */
+export type EditPreset = { speed?: number; sound?: string; edit?: VideoEdit | null; onEdit?: (e: VideoEdit) => void; marks?: SoundSection[]; quick?: boolean };
 type Request = { file: Blob; preset?: EditPreset; done: (r: VideoResult | null) => void };
 let show: ((r: Request) => void) | null = null;
 

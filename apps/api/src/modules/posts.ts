@@ -14,7 +14,9 @@ import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { intake, intakeFile, joinClips, longRunMs, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
+import { bestThumbnailTime, intake, intakeFile, joinClips, longRunMs, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
+import { decode, sizeFor } from '@yuhshi/scan';
+import { sizeKey, uploadPicture, widths } from './photos';
 import { copyKey, putPath, saveTo, serveStored, sizeOf } from '../large-files';
 import { appendFile, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -50,9 +52,12 @@ type Op = { type: string; subject: string; payload: Record<string, unknown>; opI
 type Visibility = 'everyone' | 'connected' | 'only-me';
 type CommentSetting = 'everyone' | 'connected' | 'off';
 type Copy = { key: string; bytes: number; width: number; height: number; type: VideoType };
-type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number } };
+type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number }; thumb?: { key: string; bytes: number; at: number } };
+/** The thumbnail chosen in YuhStudio (NEW UPDATE, owner 2026-12-18): automatic, a frame of the video, or the creator's own photo. */
+type Thumbnail = { kind: 'auto' } | { kind: 'frame'; at: number } | { kind: 'photo'; id: string };
 export type Post = {
   id: string;
+  thumbnail?: Thumbnail | null;
   pinned_comment_id?: string | null;
   code?: string | null;
   except_ids?: string[];
@@ -252,8 +257,46 @@ async function removeVideo(tx: Tx, v: Post, now: Date, rule: string, reason: str
   await appendToStream(tx, v.id, { id: newId('event', now.getTime()), type: 'video.removed', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'yuhsafe' }, subject: v.id, payload: { rule } });
 }
 
+/** The thumbnail asked for, checked: a frame inside the video, or the creator's own thumbnail photo not refused. */
+async function thumbnailFrom(db: Db, userId: string, raw: unknown, seconds: number): Promise<Thumbnail | null> {
+  if (raw === undefined || raw === null || raw === 'auto') return { kind: 'auto' };
+  const r = raw as { at?: unknown; photo?: unknown };
+  if (typeof r.at === 'number') return Number.isFinite(r.at) && r.at >= 0 && r.at <= seconds ? { kind: 'frame', at: Math.round(r.at * 10) / 10 } : null;
+  if (typeof r.photo === 'string' && isId(r.photo, 'photo')) {
+    const row = (await db.query<{ status: string }>("SELECT status FROM profile_photos WHERE id = $1 AND user_id = $2 AND kind = 'thumbnail'", [r.photo, userId]))[0];
+    return row && ['checking', 'held', 'shown'].includes(row.status) ? { kind: 'photo', id: r.photo } : null;
+  }
+  return null;
+}
+
+/**
+ * Makes the frame thumbnail (a chosen moment, or the best frame for the automatic one) from the main copy on disk,
+ * scans it with YuhShi's own image scan and keeps it beside the video. Returns the labels found (null: try later).
+ */
+async function makeThumbnail(ctx: AppContext, scanner: ImageScanner, v: Post, path: string): Promise<ImageLabel[] | null> {
+  const t = v.thumbnail ?? { kind: 'auto' };
+  if (t.kind === 'photo') return [];
+  const c = v.copies.main;
+  const info = { width: c.width, height: c.height, seconds: Number(v.seconds) };
+  const at = t.kind === 'frame' ? t.at : await bestThumbnailTime(path, c.type, info);
+  const jpeg = await stillFrameFile(path, c.type, info, { at, side: 1280 });
+  if (!jpeg) return null;
+  let found: ImageLabel[];
+  try {
+    found = await scanner.scan({ original: jpeg, pixels: await decode(jpeg, 'image/jpeg') });
+  } catch {
+    return null;
+  }
+  const key = `${c.key}.thumb`;
+  await ctx.files.put(key, jpeg, 'image/jpeg');
+  const copies: Copies = { ...v.copies, thumb: { key, bytes: jpeg.length, at } };
+  v.copies = copies;
+  await ctx.db.query('UPDATE video_posts SET copies = $2 WHERE id = $1', [v.id, JSON.stringify(copies)]);
+  return found;
+}
+
 async function dropFiles(ctx: AppContext, copies: Copies) {
-  for (const c of [copies.main, copies.small, copies.still]) if (c) await ctx.files.remove(c.key);
+  for (const c of [copies.main, copies.small, copies.still, copies.thumb]) if (c) await ctx.files.remove(c.key);
 }
 
 /**
@@ -339,13 +382,15 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     // The still made when the main copy was sent (if it could be made) goes with the post and is removed with it.
     const still = await ctx.files.get(`${main.storage_key}.still`);
     const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length } } : {}) };
+    const thumbnail = await thumbnailFrom(tx, userId, payload.thumbnail, main.seconds);
+    if (!thumbnail) return no('invalid', 'Choose the thumbnail again: automatic, a frame of the video or your own photo.');
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     const except = exceptFrom(payload.except, userId);
     if (except === null) return no('invalid', 'Choose people to leave out from the list.');
     await tx.query(
-      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags, code, except_ids)
-       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
-      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except],
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags, code, except_ids, thumbnail)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify(thumbnail)],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
@@ -538,6 +583,11 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
       const path = join(dir, 'in');
       if (!(await saveTo(ctx.files, c.key, path))) return later();
       found = await scanVideoFile(scanner, path, c.type, c, longRunMs((await stat(path)).size));
+      // The thumbnail frame (YuhStudio) is made and scanned with the main copy, while it is on disk.
+      if (found && c === v.copies.main && !v.copies.thumb) {
+        const thumb = await makeThumbnail(ctx, scanner, v, path);
+        found = thumb ? [...found, ...thumb] : null;
+      }
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -648,6 +698,8 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     card: v.card ?? null,
     // Data Saver shows this still (a few KB) before the video plays.
     still: v.copies.still ? { bytes: v.copies.still.bytes } : null,
+    // A thumbnail to show on cards (YuhStudio): the creator's photo once checked, or the frame; else the still.
+    thumb: !!v.copies.thumb || v.thumbnail?.kind === 'photo',
     comments: v.comments,
     openToRequests: v.open_to_requests,
     // Even volume: the turn-down every player applies, and the moment-to-moment levels for Even volume (never on music).
@@ -888,6 +940,76 @@ export function postsModule(ctx: AppContext) {
     });
 
     // The still before a Data Saver tap: the same people who may watch, nothing else.
+    // Thumbnails (YuhStudio; NEW UPDATE, owner 2026-12-18): the creator's own photo goes through the photo checks
+    // like every picture; a frame or the automatic one is made from the video while it is checked.
+    const thumbScanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
+    app.post<{ Body: { data?: unknown } }>('/v1/videos/thumbnails', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      return uploadPicture(ctx, thumbScanner, reply, userId, 'thumbnail', req.body?.data);
+    });
+
+    app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/videos/:id/thumbnail', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
+      const send = (bytes: Uint8Array, type: string) => reply.header('content-type', type).header('cache-control', 'private, max-age=3600').header('x-content-type-options', 'nosniff').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(bytes));
+      if (v.thumbnail?.kind === 'photo') {
+        // The creator sees their own photo while it is checked; everyone else once it is shown.
+        const row = (await ctx.db.query<{ user_id: string; status: string; file_key: string | null; sizes: string | null }>("SELECT user_id, status, file_key, sizes FROM profile_photos WHERE id = $1 AND kind = 'thumbnail'", [v.thumbnail.id]))[0];
+        if (row?.file_key && (row.status === 'shown' || (row.user_id === userId && row.status === 'checking'))) {
+          const wanted = Number(req.query.w);
+          const file = await ctx.files.get(sizeKey(row.file_key, sizeFor(widths(row), Number.isFinite(wanted) && wanted > 0 ? wanted : undefined)));
+          if (file) return send(file.bytes, file.contentType);
+        }
+      }
+      for (const c of [v.copies.thumb, v.copies.still]) {
+        if (!c) continue;
+        const file = await ctx.files.get(c.key);
+        if (file) return send(file.bytes, 'image/jpeg');
+      }
+      return fail(reply, 'notFound', 'There is nothing here.');
+    });
+
+    // Changing the thumbnail later, from Your videos: the new frame is made and checked before it shows.
+    app.post<{ Params: { id: string }; Body: { thumbnail?: unknown } }>('/v1/me/videos/:id/thumbnail', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v || v.owner_id !== userId || v.status === 'deleted' || isText(v)) return fail(reply, 'notFound', 'This video isn’t available.');
+      const t = await thumbnailFrom(ctx.db, userId, req.body?.thumbnail, Number(v.seconds));
+      if (!t) return fail(reply, 'invalid', 'Choose the thumbnail again: automatic, a frame of the video or your own photo.', { field: 'thumbnail' });
+      const old = v.copies.thumb;
+      const copies: Copies = { ...v.copies };
+      delete copies.thumb;
+      v.copies = copies;
+      v.thumbnail = t;
+      await ctx.db.query('UPDATE video_posts SET thumbnail = $2, copies = $3 WHERE id = $1', [v.id, JSON.stringify(t), JSON.stringify(copies)]);
+      if (old) await ctx.files.remove(old.key);
+      if (t.kind !== 'photo') {
+        const dir = await mkdtemp(join(tmpdir(), 'yuhshi-thumb-'));
+        try {
+          const path = join(dir, 'in');
+          if (!(await saveTo(ctx.files, v.copies.main.key, path))) return fail(reply, 'notFound', 'This video isn’t available.');
+          const found = await makeThumbnail(ctx, thumbScanner, v, path);
+          if (!found) return fail(reply, 'unavailable', 'The thumbnail couldn’t be made just now. Try again in a minute.');
+          const so = decidePhoto(found).status;
+          if (so === 'refused' || so === 'escalated' || so === 'held') {
+            // A frame that can't be shown is taken away again; the automatic thumbnail stays.
+            if (v.copies.thumb) await ctx.files.remove(v.copies.thumb.key);
+            const back: Copies = { ...v.copies };
+            delete back.thumb;
+            await ctx.db.query('UPDATE video_posts SET thumbnail = $2, copies = $3 WHERE id = $1', [v.id, JSON.stringify({ kind: 'auto' }), JSON.stringify(back)]);
+            return fail(reply, 'invalid', 'This frame can’t be used as the thumbnail. Choose another moment.', { field: 'thumbnail' });
+          }
+        } finally {
+          await rm(dir, { recursive: true, force: true });
+        }
+      }
+      return reply.send({ ok: true, thumbnail: t });
+    });
+
     app.get<{ Params: { id: string } }>('/v1/videos/:id/still', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;

@@ -17,6 +17,7 @@ import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { pieceCount, sendInPieces, sendsInPieces } from '../upload-pieces';
+import { ThumbnailPicker, thumbnailPayload, type ThumbnailChoice } from '../components/Thumbnail';
 import { aspectOf } from '../video-length';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from '../components/Translation';
 import { CaptionEditor, CaptionLanguageChoice, CaptionLines, captionCount, useFileSource } from './captions';
@@ -105,6 +106,8 @@ export type Item = {
   saveable?: boolean;
   /** A small still from the video, shown under Data Saver before it plays. */
   still?: { bytes: number } | null;
+  /** A thumbnail chosen in YuhStudio, or made from its best frame (shown on cards). */
+  thumb?: boolean;
   /** Your own videos only: private totals, each from 5 (owner, 2026-12-08). Others never receive them. */
   totals?: { reactions: number | null; comments: number | null; commentPeople?: number | null; shares: number | null; saves: number | null; views?: number | null };
   /** When it was posted (YuhDate) and the language it is in. */
@@ -448,7 +451,7 @@ function ShelfRow({ shape, title, onPlay, testID }: { shape: Shape; title: strin
             return (
               <Pressable key={it.id} accessibilityRole="button" accessibilityLabel={`${label}, ${nameOf(it.creator, w.t('video.someone'))}`} onPress={() => onPlay(items, k)} style={({ pressed }) => ({ width: cardW, gap: space.xs, opacity: pressed ? 0.85 : 1 })} testID={`${testID}-${it.id}`}>
                 <View style={{ width: cardW, aspectRatio: shape === 'vertical' ? 9 / 16 : 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
-                  {it.still ? <StillImage id={it.id} cover /> : null}
+                  {it.still || it.thumb ? <StillImage id={it.id} cover thumb={!!it.thumb} /> : null}
                 </View>
                 <Text variant="meta.footnote" numberOfLines={2} style={{ fontWeight: '600' }}>{label}</Text>
               </Pressable>
@@ -2226,7 +2229,7 @@ function PageCard({ it, onPress, onLater, onMore }: { it: Item; onPress: () => v
         style={({ pressed }) => ({ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary, opacity: pressed ? 0.85 : 1 })}
         testID={`watch-card-picture-${it.id}`}
       >
-        {it.still ? <StillImage id={it.id} cover /> : null}
+        {it.still || it.thumb ? <StillImage id={it.id} cover thumb={!!it.thumb} /> : null}
         <View style={{ position: 'absolute', bottom: space.xs, end: space.xs, paddingHorizontal: space.xs, borderRadius: radius.sm, backgroundColor: cinemaDark.glassStrong }}>
           <Text variant="meta.footnote" color={cinemaDark.ink}>{timeOf(it.seconds)}</Text>
         </View>
@@ -2537,7 +2540,7 @@ export function fillFor(aspect: number, stage: { width: number; height: number }
  * The video's still under Data Saver (owner 2026-12-03: a picture of the video, not a dark screen, before choosing to
  * spend the data). A few KB; decorative, since the Play button says what it is and how big.
  */
-function StillImage({ id, cover = false, blur }: { id: string; cover?: boolean; blur?: number }) {
+function StillImage({ id, cover = false, blur, thumb = false }: { id: string; cover?: boolean; blur?: number; thumb?: boolean }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -2547,7 +2550,7 @@ function StillImage({ id, cover = false, blur }: { id: string; cover?: boolean; 
   if (failed) return null;
   return (
     <Image
-      source={{ uri: `${platform.apiBase}/v1/videos/${id}/still`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }}
+      source={{ uri: `${platform.apiBase}/v1/videos/${id}/${thumb ? 'thumbnail' : 'still'}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }}
       resizeMode={cover ? 'cover' : 'contain'}
       blurRadius={blur}
       onError={() => setFailed(true)}
@@ -2832,6 +2835,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     };
   }, [chosen]);
   const [format, setFormat] = useState<Format | null>(null);
+  // The thumbnail (YuhStudio): automatic until the creator picks a moment or their own photo; a new video starts again.
+  const [thumb, setThumb] = useState<ThumbnailChoice>({ kind: 'auto' });
+  useEffect(() => setThumb({ kind: 'auto' }), [chosen]);
   // From ＋ Create: the recorded clips or chosen videos, with the caption, YuhTopic and hashtags already written.
   const [prepared] = useState(() => peekPreparedPost());
   // Let go of the handed-over post only once this screen is really on screen (never in a render that was thrown away).
@@ -2900,6 +2906,20 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     setCaptions(null);
     setFormat(prepared && can.includes(prepared.format) ? prepared.format : (can[0] ?? null));
     if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: LONGEST_SECONDS }));
+  }
+
+  // YuhEdit again on the chosen video (every video passes through YuhStudio and its editor before posting).
+  async function editAgain() {
+    if (!chosen || chosen.parts) return;
+    setProblem(null);
+    const edited = await editVideo(chosen.blob);
+    if (!edited || edited === 'as-chosen') return;
+    const can = formatsFor(edited.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
+    setChosen({ blob: edited.blob, type: 'video/mp4', seconds: edited.seconds, uri: null });
+    setSoundMarks([]);
+    setCaptions(null);
+    smallCopy.current = videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(edited.blob)).catch(() => null) : null;
+    setFormat((f) => (f && can.includes(f) ? f : (can[0] ?? null)));
   }
 
   // Opens the editor on the video as it was sent, with the matching sections marked to mute, replace or cut.
@@ -2992,7 +3012,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
+      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
       'essential',
     );
     setBusy(false);
@@ -3053,6 +3073,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
             <Button fullWidth variant={chosen ? 'secondary' : 'primary'} icon="video" label={chosen ? w.t('video.chooseAnother') : w.t('video.choose')} onPress={() => void choose()} testID="post-choose" />
+            {chosen && !chosen.parts && videoEditorAvailable() ? <Button fullWidth variant="secondary" icon="crop" label={w.t('studio.editInYuhEdit')} onPress={() => void editAgain()} testID="post-edit-again" /> : null}
             {chosen ? <Text variant="body.secondary" tone="secondary" testID="post-chosen">{w.t('video.chosen', { seconds: Math.round(chosen.seconds), size: w.size(chosen.parts ? chosen.parts.reduce((n, b) => n + b.size, 0) : chosen.blob.size) })}</Text> : null}
           </View>
         </Padded>
@@ -3090,6 +3111,15 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          )}
+          {card || !chosen ? null : (
+            <Section title={w.t('thumbnail.title')}>
+              <Padded>
+                <View style={{ paddingVertical: space.md }}>
+                  <ThumbnailPicker blob={chosen.parts ? null : chosen.blob} seconds={chosen.seconds} shape={shape ?? 'vertical'} value={thumb} onChange={setThumb} testID="post-thumbnail" />
+                </View>
+              </Padded>
+            </Section>
           )}
           <Section title={card ? w.t('textYarn.topicTitle') : w.t('video.words')}>
             <Padded>
@@ -3365,10 +3395,10 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
   const [deleting, setDeleting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // One sheet at a time (owner 2026-12-03): Manage holds the settings; captions and Share out open their own.
-  const [sheet, setSheet] = useState<'manage' | 'captions' | 'share' | 'words' | null>(null);
+  const [sheet, setSheet] = useState<'manage' | 'captions' | 'share' | 'words' | 'thumbnail' | null>(null);
   const statusWord = w.t(`video.status.${v.status}` as WordKey);
   const live = v.status === 'posted' || v.status === 'submitted';
-  const switchTo = (next: 'captions' | 'share' | 'words') => {
+  const switchTo = (next: 'captions' | 'share' | 'words' | 'thumbnail') => {
     setSheet(null);
     setTimeout(() => setSheet(next), 0);
   };
@@ -3466,6 +3496,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
         ) : null}
         {live && !v.card ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
+        {live && !v.card ? <Row icon="photo" title={w.t('thumbnail.change')} onPress={() => switchTo('thumbnail')} testID={`mine-thumbnail-${v.id}`} /> : null}
         {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
         {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
@@ -3493,8 +3524,38 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
       </AppSheet>
       {sheet === 'captions' ? <MineCaptions v={v} reload={reload} onClose={() => setSheet(null)} /> : null}
       <MineShare v={v} open={sheet === 'share'} onClose={() => setSheet(null)} />
+      {sheet === 'thumbnail' ? <MineThumbnail v={v} onClose={() => setSheet(null)} onSaved={reload} /> : null}
       {sheet === 'words' ? <MineWords v={{ id: v.id, title: v.title, description: v.description, topic: v.topic ?? null, hashtags: v.hashtags ?? [], translations: v.translations }} open onClose={() => setSheet(null)} onSaved={reload} /> : null}
     </Card>
+  );
+}
+
+/** Changing a posted video's thumbnail (YuhStudio): the frame is made and checked before it shows. */
+function MineThumbnail({ v, onClose, onSaved }: { v: Mine; onClose: () => void; onSaved: () => void }) {
+  const { w, session, snap } = useApp();
+  const [value, setValue] = useState<ThumbnailChoice>({ kind: 'auto' });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <AppSheet open title={w.t('thumbnail.title')} onClose={onClose} testID={`mine-thumbnail-sheet-${v.id}`}>
+      <ThumbnailPicker blob={null} seconds={v.seconds} shape={shapeOf(v)} value={value} onChange={setValue} testID={`mine-thumbnail-picker-${v.id}`} />
+      <Button
+        label={w.t('thumbnail.save')}
+        disabled={busy || snap.connection === 'offline'}
+        onPress={async () => {
+          setBusy(true);
+          setNote(null);
+          const r = await session.api.post<{ thumbnail: unknown }>(`/v1/me/videos/${v.id}/thumbnail`, { thumbnail: thumbnailPayload(value) });
+          setBusy(false);
+          if (!r.ok) return setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+          setNote(w.t('thumbnail.saved'));
+          onSaved();
+          onClose();
+        }}
+        testID={`mine-thumbnail-save-${v.id}`}
+      />
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+    </AppSheet>
   );
 }
 

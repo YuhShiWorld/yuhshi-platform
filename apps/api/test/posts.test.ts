@@ -114,6 +114,57 @@ const setFor = async (token: string, q = '') => (await app.inject({ url: `/v1/vi
 const myVideos = async (token: string) => (await app.inject({ url: '/v1/me/videos', headers: auth(token) })).json().items as Array<Record<string, any>>;
 const connect = (a: string, b: string) => db.query('INSERT INTO keep_in_touch (user_id, other_id, at) VALUES ($1, $2, now()), ($2, $1, now())', [a, b]);
 
+describe('thumbnails in YuhStudio (NEW UPDATE, owner 2026-12-18)', () => {
+  const pixels = (w: number, h: number) => {
+    const data = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      data[i * 4] = Math.round((x * 255) / w);
+      data[i * 4 + 1] = Math.round((y * 255) / h);
+      data[i * 4 + 2] = 120;
+      data[i * 4 + 3] = 255;
+    }
+    return { data, width: w, height: h };
+  };
+
+  it('makes the automatic thumbnail from the best frame while the video is checked, and serves it', async () => {
+    const ama = await member('ama-thumb@example.com', 'ama.thumb');
+    const { id } = await postVideo(ama.sessionToken);
+    expect(await app.jobs.checkVideoPosts()).toMatchObject({ checked: 1 });
+    const mine = (await myVideos(ama.sessionToken)).find((v) => v.id === id)!;
+    expect(mine.thumb).toBe(true);
+    const row = (await db.query<{ copies: { thumb?: { at: number } }; thumbnail: { kind: string } }>('SELECT copies, thumbnail FROM video_posts WHERE id = $1', [id]))[0]!;
+    expect(row.thumbnail).toEqual({ kind: 'auto' });
+    expect(row.copies.thumb!.at).toBeGreaterThan(0);
+    const r = await app.inject({ url: `/v1/videos/${id}/thumbnail`, headers: auth(ama.sessionToken) });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-type']).toBe('image/jpeg');
+  });
+
+  it('uses a chosen moment, refuses one outside the video, and can be changed later to the creator\'s own photo', async () => {
+    const ama = await member('ama-thumb2@example.com', 'ama.thumb2');
+    expect((await postVideo(ama.sessionToken, { thumbnail: { at: 60 } })).r).toMatchObject({ state: 'failed', message: expect.stringContaining('thumbnail') });
+    const { id } = await postVideo(ama.sessionToken, { thumbnail: { at: 2.5 } });
+    await app.jobs.checkVideoPosts();
+    const row = (await db.query<{ copies: { thumb?: { at: number } } }>('SELECT copies FROM video_posts WHERE id = $1', [id]))[0]!;
+    expect(row.copies.thumb!.at).toBe(2.5);
+    const { encodePng } = await import('@yuhshi/scan');
+    const png = await encodePng(pixels(360, 640));
+    const photo = (await app.inject({ method: 'POST', url: '/v1/videos/thumbnails', headers: auth(ama.sessionToken), payload: { data: Buffer.from(png).toString('base64') } })).json();
+    expect(photo, JSON.stringify(photo)).toMatchObject({ ok: true, status: 'shown' });
+    const changed = await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/thumbnail`, headers: auth(ama.sessionToken), payload: { thumbnail: { photo: photo.id } } });
+    expect(changed.json()).toMatchObject({ ok: true, thumbnail: { kind: 'photo', id: photo.id } });
+    const shown = await app.inject({ url: `/v1/videos/${id}/thumbnail?w=360`, headers: auth(ama.sessionToken) });
+    expect(shown.headers['content-type']).toBe('image/webp');
+    // Someone else's photo can't be used.
+    const kofi = await member('kofi-thumb@example.com', 'kofi.thumb');
+    expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/thumbnail`, headers: auth(kofi.sessionToken), payload: { thumbnail: 'auto' } })).statusCode).toBe(404);
+    // Back to a frame: made and checked at once.
+    const back = await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/thumbnail`, headers: auth(ama.sessionToken), payload: { thumbnail: { at: 1 } } });
+    expect(back.json()).toMatchObject({ ok: true, thumbnail: { kind: 'frame', at: 1 } });
+  });
+});
+
 describe('YuhSagas, sent in pieces (NEW UPDATE, owner 2026-12-18)', () => {
   it('puts a long video together from its pieces on disk, posts it as a YuhSaga, and serves it by range', async () => {
     const ama = await member('ama-saga@example.com', 'ama.saga');

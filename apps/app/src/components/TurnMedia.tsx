@@ -324,7 +324,8 @@ export function VideoButton({ exchangeId, onAdded, start, take, base, quiet }: {
     if ((a.mimeType || a.fileName) && !pickedOk('clip', { type: a.mimeType ?? null, name: a.fileName ?? null })) return setNote(w.t('turn.videoWrongType'));
     const chosen = await (await fetch(a.uri)).blob();
     // The editor (web) trims, splits, colours and makes it smaller; it also shortens anything over the limit.
-    const edited = await editVideo(chosen);
+    // Quick YuhStudio: YuhComment and YuhTurn videos pass through YuhStudio's short form, All tools one tap away.
+    const edited = await editVideo(chosen, { quick: true });
     if (!edited) return;
     const blob = edited === 'as-chosen' ? chosen : edited.blob;
     const seconds = edited === 'as-chosen' ? (Platform.OS === 'web' || !a.duration ? await secondsOf(blob) : a.duration / 1000) : 0;

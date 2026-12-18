@@ -5,7 +5,7 @@ import { NO_LIGHT, type FilterId, type Light } from './color';
  * One photo edit, as data (L27). Nothing touches the original: the screen and the saved result are both drawn from
  * this state, and every change is one step in the history, so Undo and Redo always work.
  */
-export type Aspect = '3:4' | '1:1' | '4:3' | '3:1';
+export type Aspect = '3:4' | '1:1' | '4:3' | '3:1' | '9:16' | '16:9';
 export type Use = keyof typeof create.editor.aspects;
 
 export interface TextItem {

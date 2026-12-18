@@ -178,6 +178,28 @@
         "image/jpeg",
         "image/webp"
       ]
+    },
+    "thumbnail": {
+      "who": "member, choosing a video's thumbnail in YuhStudio (NEW UPDATE, owner 2026-12-18: \"option to upload thumbnail for both vertical and horizontal videos ... if thumbnail not upload automatic thumbnail is used\")",
+      "shape": "upright to wide, the video's own shape",
+      "aspect": "9:16",
+      "maxWideAspect": 1.7778,
+      "minSidePx": 320,
+      "maxSidePx": 1920,
+      "maxSidePxLite": 720,
+      "maxBytes": 409600,
+      "kept": [
+        360,
+        720,
+        1280
+      ],
+      "count": 1,
+      "placeholder": "the automatic thumbnail until YuhShi's own scan decides; then seen by everyone who can see the video",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
     }
   },
   "visibility": {
