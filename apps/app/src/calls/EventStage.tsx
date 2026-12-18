@@ -17,8 +17,12 @@ import { Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVide
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
+import { calls as CALLS_REG } from '@yuhshi/registers/calls';
+import { CallCaptions } from './CallCaptions';
+import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { SelfCameraOff, VideoTile } from '../screens/Now';
 import { tileLayout } from './GroupStage';
+const CAPTIONS = CALLS_REG.liveCaptions;
 
 type StagePerson = { userId: string; username: string | null; displayName: string | null; country: string | null; isHost: boolean; isYou: boolean };
 export type EventRoomView = {
@@ -43,7 +47,10 @@ const EVIDENCE = NOW.safety.reportEvidenceSeconds;
  * tools, at the room's own address (`base`), with the room's words where they differ.
  */
 export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { eventId: string; title: string; onDone: (how: 'left' | 'ended' | 'report' | 'block' | 'removed') => void; base?: string; kind?: 'event' | 'room' }) {
-  const { w, session } = useApp();
+  const { w, session, prefs } = useApp();
+  // Live captions (registers/calls.v1.json liveCaptions): only people on stage are captioned; everyone can read them.
+  const [captionsOn, setCaptionsOn] = useState(prefs.captions);
+  const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
   const at = base ?? `/v1/events/${eventId}`;
   const say = (k: 'takeOut' | 'blockNote' | 'end' | 'endLabel') => w.t((kind === 'room' ? `spaces.room.${k}` : `events.${k}`) as WordKey);
   const cinema = cinemaFor('dark');
@@ -78,6 +85,16 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const onStage = Boolean(room?.youOnStage);
   const nameOf = (p: Pick<StagePerson, 'displayName' | 'username'> | undefined | null) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
 
+  const speaker = room?.stage.find((p) => !p.isYou);
+  const captions = useLiveCaptions(captionLink, {
+    on: captionsOn && Boolean(room),
+    micOn,
+    speak: onStage,
+    myLang: w.lang,
+    lines: CAPTIONS.groupLines,
+    // The preview has nobody on the other end: the first speaker's greeting stands in for their words.
+    preview: PREVIEW && speaker ? { text: 'Welcome, everyone. We start with greetings.', lang: 'en', from: speaker.userId } : null,
+  });
   // Who is on stage, hands and invitations, every couple of seconds; the event ending or you being out ends the room.
   useEffect(() => {
     let live = true;
@@ -155,10 +172,12 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
       await r.connect(pass.data.url, pass.data.token);
       if (!live) return void r.disconnect();
       if (onStage) for (const t of local?.getTracks() ?? []) await r.localParticipant.publishTrack(t, { simulcast: t.kind === 'video' });
+      setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
+      setCaptionLink(null);
       leave();
     };
   }, [at, onStage, camera, local, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
@@ -306,6 +325,12 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
               ) : (
                 <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignContent: 'center', justifyContent: 'center' }}>{tiles.map(tile)}</View>
               )}
+              {/* Live captions lie over the foot of the stage, like a video's captions, so they never squeeze it. */}
+              {captionsOn && room ? (
+                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, bottom: space.xs, alignItems: 'center' }} testID="call-captions-over">
+                  <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(room.stage.find((p) => p.userId === id))} compact />
+                </View>
+              ) : null}
             </View>
 
             <View style={{ gap: compact ? space.sm : space.md }}>
@@ -313,6 +338,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 {onStage ? <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" /> : null}
                 {onStage ? <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" /> : null}
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
+                {compact ? null : <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />}
               </View>
               <PassThroughTools testID="now-tools">
                 {room && !room.youAreHost && !room.youOnStage ? (
@@ -320,6 +346,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 ) : null}
                 {room?.youAreHost ? <PassThroughTile icon="friends" label={w.t('events.hands')} accessibilityLabel={w.t('events.handsLabel')} onPress={() => openSheet('hands', null)} compactIcon testID="event-hands" /> : null}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('events.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
+                {/* On small screens and large text Captions joins the tools, so no new row takes room from the stage. */}
+                {compact ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('events.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
                 {room?.youAreHost ? <PassThroughTile icon="close" label={say('end')} accessibilityLabel={say('endLabel')} onPress={() => void end()} compactIcon testID="event-end" /> : null}
               </PassThroughTools>

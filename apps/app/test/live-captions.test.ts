@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ar, en } from '@yuhshi/i18n';
 import { calls } from '@yuhshi/registers/calls';
-import { captionMessage, readCaption, speechOnDevice, translatorOnDevice } from '../src/calls/live-captions';
+import { captionMessage, latestLines, readCaption, roomLink, speechOnDevice, translatorOnDevice, type TheirLine } from '../src/calls/live-captions';
 
 const src = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8');
 
@@ -47,5 +47,47 @@ describe('live captions in calls', () => {
       expect(en[k]).toBeTruthy();
       expect((ar as Record<string, string>)[k]).toBeTruthy();
     }
+  });
+
+  it('in rooms keeps the newest line of each speaker, newest first, up to the register count', () => {
+    const at = (from: string, text: string): TheirLine => ({ text, original: text, translated: true, lang: 'en', at: Date.now(), from });
+    let lines: TheirLine[] = [];
+    lines = latestLines(lines, at('a', 'one'), calls.liveCaptions.groupLines);
+    lines = latestLines(lines, at('b', 'two'), calls.liveCaptions.groupLines);
+    lines = latestLines(lines, at('a', 'three'), calls.liveCaptions.groupLines);
+    lines = latestLines(lines, at('c', 'four'), calls.liveCaptions.groupLines);
+    expect(lines.map((l) => `${l.from}:${l.text}`)).toEqual(['c:four', 'a:three']);
+  });
+
+  it('in rooms sends words on their own topic and hears only that topic, with who said them', async () => {
+    const sent: Array<{ data: Uint8Array; topic: string }> = [];
+    const handlers: Array<(...a: unknown[]) => void> = [];
+    const room = {
+      localParticipant: { publishData: async (data: Uint8Array, o: { reliable: boolean; topic: string }) => void sent.push({ data, topic: o.topic }) },
+      on: (_ev: string, fn: (...a: unknown[]) => void) => handlers.push(fn),
+      off: (_ev: string, fn: (...a: unknown[]) => void) => handlers.splice(handlers.indexOf(fn), 1),
+    };
+    const link = roomLink(room, 'dataReceived')!;
+    link.send(captionMessage('Hello', 'en', true));
+    expect(sent[0]!.topic).toBe(calls.liveCaptions.topic);
+    const heard: string[] = [];
+    const stop = link.listen((raw, from) => heard.push(`${from}:${readCaption(raw)?.text}`));
+    const bytes = new TextEncoder().encode(captionMessage('Bonjour', 'fr', true));
+    handlers[0]!(bytes, { identity: 'usr_a' }, 0, calls.liveCaptions.topic);
+    handlers[0]!(bytes, { identity: 'usr_b' }, 0, 'other-topic');
+    expect(heard).toEqual(['usr_a:Bonjour']);
+    stop();
+    expect(handlers).toHaveLength(0);
+  });
+
+  it('G-YuhGo, event and YuhSpace rooms show captions; in event rooms only people on stage are captioned', () => {
+    const group = src('src/calls/GroupStage.tsx');
+    const event = src('src/calls/EventStage.tsx');
+    for (const f of [group, event]) {
+      expect(f).toMatch(/roomLink\(/);
+      expect(f).toMatch(/<CallCaptions /);
+      expect(f).toMatch(/testID="call-captions"/);
+    }
+    expect(event).toMatch(/speak: onStage/);
   });
 });

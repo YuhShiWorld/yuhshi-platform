@@ -237,7 +237,7 @@ export function roomsModule(ctx: AppContext) {
       const s = await roomServer(ctx);
       if (!s) return fail(reply, 'unavailable', 'Group calls are not open yet. Try again soon.');
       const name = (await people(ctx.db, [m.id], ctx.now())).get(m.id)?.displayName ?? undefined;
-      const pass = roomPass({ key: s.key, secret: s.secret, identity: m.id, name, room: r.room.id, grants: { roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false }, now: ctx.now(), minutes: G.server.tokenMinutes });
+      const pass = roomPass({ key: s.key, secret: s.secret, identity: m.id, name, room: r.room.id, grants: { roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true }, now: ctx.now(), minutes: G.server.tokenMinutes });
       return reply.send({ ok: true, url: s.url, ...pass });
     });
 

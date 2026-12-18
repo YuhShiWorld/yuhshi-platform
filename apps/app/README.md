@@ -768,7 +768,8 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Risk | What could go wrong | How it is handled |
 | --- | --- | --- |
 | Privacy of speech | Sound sent to a company's servers to make captions | Only on-device speech recognition is used (`processLocally`); a phone that can't do it on the device shows no captions of its person and says so |
-| Words kept or seen by others | Captions stored, logged or read by YuhShi | Words go only between the two phones over the call's own channel; nothing passes through or is kept by YuhShi |
+| Words kept or seen by others | Captions stored, logged or read by YuhShi | In two-person calls words go only between the two phones over the call's own channel; in G-YuhGo, event and YuhSpace rooms they pass through YuhShi's own room server to the people in the room, as the sound does, and are never kept |
+| Audience captioned | An event's audience heard through captions | Only people on stage are captioned; the audience is never seen or heard |
 | Harmful words in captions | Abuse shown as text | The same as spoken words: Report and Block stay one tap away; captions are never used as evidence on their own |
 | Wrong translation | A meaning changed by translation | The line says when it was translated on the phone, and the speaker's own words show where the phone can't translate |
 | Microphone off | Words captioned while muted | Nothing is captioned while your microphone is off |

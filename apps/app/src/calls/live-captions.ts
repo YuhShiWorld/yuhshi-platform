@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { calls } from '@yuhshi/registers/calls';
 
 /**
  * Live captions in calls (Language Bridge, W9; registers/calls.v1.json liveCaptions): each phone turns its own person's
- * speech into words on the phone itself and sends only the words, straight to the other phone over the call's own
- * channel. The other phone shows them, translated into its person's language on the phone where it can. Nothing is sent
- * to YuhShi's servers or anyone else, nothing is kept, and a phone that can't do the speech on the device says so.
+ * speech into words on the phone itself and sends only the words: straight to the other phone in two-person calls, and
+ * through the room's own server to everyone in G-YuhGo, event and YuhSpace rooms (never kept there). Each phone shows
+ * them translated into its person's language where it can. A phone that can't do the speech on the device says so.
  */
 const C = calls.liveCaptions;
 
@@ -69,11 +69,55 @@ export async function translatorOnDevice(from: string, to: string): Promise<((te
   }
 }
 
-/** One line of their words as this phone shows it. */
-export type TheirLine = { text: string; translated: boolean; original: string; lang: string; at: number };
-export type CaptionState = 'off' | 'starting' | 'on' | 'no-speech' | 'no-mic';
+/** One line of someone's words as this phone shows it; `from` is who said it (their id in the call). */
+export type TheirLine = { text: string; translated: boolean; original: string; lang: string; at: number; from: string };
+export type CaptionState = 'off' | 'starting' | 'on' | 'no-speech' | 'no-mic' | 'listening';
 
-/** A caption line as it travels between the two phones: only words, never sound. */
+/**
+ * How caption words travel in one call: straight between two phones (YuhHop, YuhGo) or through the call's own room
+ * (G-YuhGo, event and YuhSpace rooms). Only words, never sound.
+ */
+export type CaptionLink = { send(raw: string): void; listen(fn: (raw: string, from: string) => void): () => void };
+
+/** The two-person call's caption channel, made before the offer. */
+export function channelLink(ch: RTCDataChannel | null, other: string): CaptionLink | null {
+  if (!ch) return null;
+  return {
+    send: (raw) => {
+      if (ch.readyState === 'open') ch.send(raw);
+    },
+    listen: (fn) => {
+      const on = (e: MessageEvent) => fn(String(e.data), other);
+      ch.addEventListener('message', on);
+      return () => ch.removeEventListener('message', on);
+    },
+  };
+}
+
+type RoomLike = {
+  localParticipant: { publishData(data: Uint8Array, o: { reliable: boolean; topic: string }): Promise<void> };
+  on(ev: string, fn: (...a: unknown[]) => void): unknown;
+  off(ev: string, fn: (...a: unknown[]) => void): unknown;
+};
+/** A group room's caption words: data messages on their own topic, to everyone in the room. */
+export function roomLink(room: RoomLike | null, dataReceived: string): CaptionLink | null {
+  if (!room) return null;
+  const topic = C.topic;
+  return {
+    send: (raw) => void room.localParticipant.publishData(new TextEncoder().encode(raw), { reliable: true, topic }).catch(() => undefined),
+    listen: (fn) => {
+      const on = (...a: unknown[]) => {
+        const [payload, participant, , t] = a as [Uint8Array, { identity?: string } | undefined, unknown, string | undefined];
+        if (t !== topic || !participant?.identity) return;
+        fn(new TextDecoder().decode(payload), participant.identity);
+      };
+      room.on(dataReceived, on);
+      return () => void room.off(dataReceived, on);
+    },
+  };
+}
+
+/** A caption line as it travels between phones: only words, never sound. */
 export function captionMessage(text: string, lang: string, final: boolean): string {
   return JSON.stringify({ v: 1, text: text.slice(-C.maxChars), lang, final });
 }
@@ -88,30 +132,47 @@ export function readCaption(raw: unknown): { text: string; lang: string; final: 
   }
 }
 
+/** The newest lines, one per speaker, most recent first and at most `max`. */
+export function latestLines(lines: readonly TheirLine[], line: TheirLine, max: number): TheirLine[] {
+  return [line, ...lines.filter((l) => l.from !== line.from)].slice(0, max);
+}
+
 /**
- * The captions of one call. `channel` is the call's caption channel (made with the connection, before the offer);
- * `on` is the person's choice; `micOn` stops their own words while their microphone is off.
+ * The captions of one call. `link` is how its words travel; `on` is the person's choice; `micOn` stops their own words
+ * while their microphone is off; `speak` is false where the person is only listening (the audience of an event room,
+ * who is never heard), so nothing of theirs is captioned. Group calls show the newest line of up to `groupLines` people.
  */
-export function useLiveCaptions(channel: RefObject<RTCDataChannel | null>, o: { on: boolean; micOn: boolean; myLang: string; preview?: { text: string; lang: string } | null }) {
+export function useLiveCaptions(link: CaptionLink | null, o: { on: boolean; micOn: boolean; myLang: string; speak?: boolean; lines?: number; preview?: { text: string; lang: string; from?: string } | null }) {
   const [state, setState] = useState<CaptionState>('off');
-  const [theirs, setTheirs] = useState<TheirLine | null>(null);
+  const [lines, setLines] = useState<TheirLine[]>([]);
+  const max = o.lines ?? 1;
   const [mine, setMine] = useState<string>('');
-  const translate = useRef<{ from: string; fn: ((t: string) => Promise<string>) | null } | null>(null);
-  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // One translator per language on this phone, made once.
+  const translators = useRef(new Map<string, Promise<((t: string) => Promise<string>) | null>>());
+  const translatorFor = (lang: string) => {
+    let t = translators.current.get(lang);
+    if (!t) translators.current.set(lang, (t = translatorOnDevice(lang, o.myLang)));
+    return t;
+  };
+  // Each line leaves a few seconds after the person stops speaking.
+  const tidy = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => {
+    tidy.current = setInterval(() => setLines((ls) => (ls.some((l) => Date.now() - l.at > C.lineSeconds * 1000) ? ls.filter((l) => Date.now() - l.at <= C.lineSeconds * 1000) : ls)), 1000);
+    return () => {
+      if (tidy.current) clearInterval(tidy.current);
+    };
+  }, []);
 
   // Their words: shown at once in their own language, then replaced by the translation when the phone has one.
-  const show = async (text: string, lang: string) => {
-    if (clearTimer.current) clearTimeout(clearTimer.current);
-    clearTimer.current = setTimeout(() => setTheirs(null), C.lineSeconds * 1000);
+  const show = async (text: string, lang: string, from: string) => {
     const same = base(lang) === base(o.myLang);
-    setTheirs({ text, translated: same, original: text, lang, at: Date.now() });
+    setLines((ls) => latestLines(ls, { text, translated: same, original: text, lang, at: Date.now(), from }, max));
     if (same) return;
-    if (!translate.current || translate.current.from !== lang) translate.current = { from: lang, fn: await translatorOnDevice(lang, o.myLang) };
-    const fn = translate.current.fn;
+    const fn = await translatorFor(lang);
     if (!fn) return;
     try {
       const out = await fn(text);
-      setTheirs((cur) => (cur && cur.original === text ? { ...cur, text: out, translated: true } : cur));
+      setLines((ls) => ls.map((l) => (l.from === from && l.original === text ? { ...l, text: out, translated: true } : l)));
     } catch {
       /* Shown in their own words. */
     }
@@ -120,25 +181,26 @@ export function useLiveCaptions(channel: RefObject<RTCDataChannel | null>, o: { 
   useEffect(() => {
     if (!o.on) return;
     if (o.preview) {
-      void show(o.preview.text, o.preview.lang);
+      void show(o.preview.text, o.preview.lang, o.preview.from ?? 'them');
       return;
     }
-    const ch = channel.current;
-    if (!ch) return;
-    const onMessage = (e: MessageEvent) => {
-      const m = readCaption(e.data);
-      if (m) void show(m.text, m.lang);
-    };
-    ch.addEventListener('message', onMessage);
-    return () => ch.removeEventListener('message', onMessage);
+    if (!link) return;
+    return link.listen((raw, from) => {
+      const m = readCaption(raw);
+      if (m) void show(m.text, m.lang, from);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o.on, o.myLang, channel.current, o.preview?.text]);
+  }, [o.on, o.myLang, link, o.preview?.text]);
 
   // Your words: heard on this phone only, sent as words to theirs.
   useEffect(() => {
     if (!o.on) {
       setState('off');
       setMine('');
+      return;
+    }
+    if (o.speak === false) {
+      setState('listening');
       return;
     }
     if (!o.micOn) {
@@ -169,8 +231,7 @@ export function useLiveCaptions(channel: RefObject<RTCDataChannel | null>, o: { 
         const text = r[0].transcript.trim();
         if (!text) return;
         setMine(text);
-        const ch = channel.current;
-        if (ch?.readyState === 'open') ch.send(captionMessage(text, o.myLang, r.isFinal));
+        link?.send(captionMessage(text, o.myLang, r.isFinal));
       };
       // Speech on the phone stops after a pause; it starts again until the call or the captions end, a moment later
       // and at most a few times a minute, so a phone that keeps failing never spins.
@@ -213,11 +274,7 @@ export function useLiveCaptions(channel: RefObject<RTCDataChannel | null>, o: { 
         /* Stopped. */
       }
     };
-  }, [o.on, o.micOn, o.myLang, channel, !!o.preview]);
+  }, [o.on, o.micOn, o.myLang, link, o.speak, !!o.preview]);
 
-  useEffect(() => () => {
-    if (clearTimer.current) clearTimeout(clearTimer.current);
-  }, []);
-
-  return { state, theirs: o.on ? theirs : null, mine: o.on ? mine : '' };
+  return { state, lines: o.on ? lines : [], theirs: o.on ? (lines[0] ?? null) : null, mine: o.on ? mine : '' };
 }

@@ -7,7 +7,7 @@
  * Wi-Fi in Plus and above. Gender-based matching is a Plus choice that both sides must agree to (women-only is free for
  * women), off in every country until counsel clears it there.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
@@ -20,7 +20,8 @@ import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
-import { useLiveCaptions, type CaptionState, type TheirLine } from '../calls/live-captions';
+import { channelLink, useLiveCaptions } from '../calls/live-captions';
+import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
@@ -347,7 +348,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const frames = useRef<string[]>([]);
   const pc = useRef<RTCPeerConnection | null>(null);
   // Live captions (registers/calls.v1.json liveCaptions): words only, straight between the two phones.
-  const captionChannel = useRef<RTCDataChannel | null>(null);
+  const [captionChannel, setCaptionChannel] = useState<RTCDataChannel | null>(null);
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   // The latest onDone, read through a ref: a redraw of the screen around the call (＋) never restarts the connection
   // or the waiting for an answer.
@@ -451,7 +452,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       const p = new RTCPeerConnection({ iceServers: relay.data.iceServers, iceTransportPolicy: 'relay' });
       pc.current = p;
       // Made on both phones before the offer, with the same number, so no second offer is needed.
-      captionChannel.current = p.createDataChannel('yuh-captions', { negotiated: true, id: 7 });
+      setCaptionChannel(p.createDataChannel('yuh-captions', { negotiated: true, id: 7 }));
       local?.getTracks().forEach((t) => p.addTrack(t, local));
       p.ontrack = (e) => setRemote(e.streams[0] ?? null);
       p.onicecandidate = (e) => e.candidate && void session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'candidate', body: e.candidate.toJSON() });
@@ -485,7 +486,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       if (timer) clearTimeout(timer);
       pc.current?.close();
       pc.current = null;
-      captionChannel.current = null;
+      setCaptionChannel(null);
     };
   }, [call.id, call.makesOffer, camera, local, session, ringing]);
 
@@ -596,7 +597,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     </View>
   );
   const phrases = phrasesFor(other?.languages ?? []);
-  const captions = useLiveCaptions(captionChannel, {
+  const captionLink = useMemo(() => channelLink(captionChannel, other?.userId ?? 'them'), [captionChannel, other?.userId]);
+  const captions = useLiveCaptions(captionLink, {
     on: captionsOn && both && !ringing && !onBreak,
     micOn,
     myLang: w.lang,
@@ -678,7 +680,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                     the tools off the screen. */}
                 {captionsOn && both && !ringing && !onBreak ? (
                   <View style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
-                    <CallCaptions state={captions.state} theirs={captions.theirs} name={name} />
+                    <CallCaptions state={captions.state} lines={captions.lines} nameOf={() => name} />
                   </View>
                 ) : null}
               </KeyboardScroll>
@@ -813,29 +815,4 @@ export function WrapNote({ until }: { until: string }) {
   const left = Math.min(CALLS.yuhcheck.wrapUp.minutes, Math.ceil((Date.parse(until) - now) / 60_000));
   if (left <= 0) return null;
   return <PassThroughPill icon="timer" label={w.t('call.wrapping', { minutes: left })} accessibilityLabel={w.t('call.wrapLabel', { minutes: left })} testID="call-wrap" />;
-}
-
-/**
- * Live captions over the call (registers/calls.v1.json liveCaptions): their words, in your language when your phone can
- * translate them, on dark glass above the tools; read out politely to screen readers. Says plainly when this phone can't
- * make captions of your words, so the other person knows why theirs stay empty.
- */
-export function CallCaptions({ state, theirs, name }: { state: CaptionState; theirs: TheirLine | null; name: string }) {
-  const { w } = useApp();
-  const cinema = cinemaFor('dark');
-  const note = state === 'no-speech' ? w.t('call.captionsNoSpeech') : state === 'no-mic' ? w.t('call.captionsMicOff') : null;
-  if (!theirs && !note) return null;
-  return (
-    <View style={{ alignSelf: 'center', maxWidth: 560, width: '100%', gap: space.xxs, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, paddingHorizontal: space.md, paddingVertical: space.sm }} accessibilityLiveRegion="polite" testID="call-captions-lines">
-      {theirs ? (
-        <>
-          <Text variant="body.primary" color={cinema.ink} {...(theirs.translated ? {} : ({ lang: theirs.lang } as object))} testID="call-captions-theirs">{theirs.translated ? theirs.text : isolate(theirs.text)}</Text>
-          <Text variant="meta.footnote" color={cinema.inkSoft} testID="call-captions-source">
-            {theirs.translated && theirs.text !== theirs.original ? w.t('call.captionsTranslated', { name }) : theirs.translated ? name : w.t('call.captionsOwnWords', { name })}
-          </Text>
-        </>
-      ) : null}
-      {note ? <Text variant="meta.footnote" color={cinema.inkSoft} testID="call-captions-note">{note}</Text> : null}
-    </View>
-  );
 }
