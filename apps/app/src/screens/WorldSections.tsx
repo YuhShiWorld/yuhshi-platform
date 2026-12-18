@@ -11,6 +11,7 @@ import { discoveriesFor, world, type WorldArea } from '@yuhshi/registers/world';
 import { space } from '@yuhshi/tokens';
 import { Choice, Flag, Row, Skeleton, Text, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { toSentenceCase } from '@yuhshi/registers';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageLabel, placeOptions } from '../lists';
 import { requestWatch } from '../viewer-bus';
@@ -20,10 +21,10 @@ import type { Navigate } from './Shell';
 const EVERYWHERE = 'everywhere';
 const placeOf = (code: string) => places.find((p) => p.code === code);
 
-/** A currency's name in the reader's language, or its code where the device has none. */
+/** A currency's name in the reader's language, or its code where the device has none; in sentence case (rule 43). */
 function currencyName(code: string, lang: string): string {
   try {
-    return new Intl.DisplayNames([lang], { type: 'currency' }).of(code) ?? code;
+    return toSentenceCase(new Intl.DisplayNames([lang], { type: 'currency' }).of(code) ?? code);
   } catch {
     return code;
   }

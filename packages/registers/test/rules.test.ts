@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkUsername, findInternalNames, isReservedUsername, realNameUses, TAGLINE } from '@yuhshi/contracts';
 import { iconNames } from '@yuhshi/icons';
-import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges, create, titleCaseProblems, toTitleCase } from '../src/index';
+import { storageChanges, storageItemChanged, addresses, breadcrumbs, catalog, company, contacts, footerModel, href, names, pageHead, placements, placeholders, search, siteLanguages, sitemapEntries, storage, trail, universal, navigation, backTarget, backWords, countries, countryPack, waysIn, signInOptions, orders, orderKind, nameEntry, currencies, currencyFor, formatMoney, safety, reportReason, safetyOutcome, crisis, crisisFor, crisisCurrent, photos, cases, exchanges, create, sentenceCaseProblems, toSentenceCase } from '../src/index';
 import { video } from '../src/video';
 import { partners, partnerFor, connectors, coverage, coverageFor } from '../src/partners';
 import { imageScan } from '../src/scan';
@@ -12,10 +12,10 @@ import market from '../../../registers/market.v1.json';
 const allRegisters = { market, video, photos, crisis, safety, names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, partners, connectors, currencies, coverage };
 
 describe('rule "names"', () => {
-  it('every name has a plain word in Title Case of at most 40 characters, a description and a spoken form', () => {
+  it('every name has a plain word in sentence case of at most 40 characters, a description and a spoken form', () => {
     for (const n of names.names) {
       expect(n.plainWord.length, n.name).toBeLessThanOrEqual(40);
-      expect(titleCaseProblems(n.plainWord), `${n.name}: "${n.plainWord}"`).toEqual([]);
+      expect(sentenceCaseProblems(n.plainWord), `${n.name}: "${n.plainWord}"`).toEqual([]);
       expect(n.description.endsWith('.'), n.name).toBe(true);
       expect(n.spoken.respelling.length, n.name).toBeGreaterThan(0);
       expect(n.spoken.ipa, n.name).toMatch(/^\/.+\/$/);
@@ -41,27 +41,30 @@ describe('rule "names"', () => {
   });
 });
 
-describe('rule "title-case" (owner, 2026-12-08)', () => {
+describe('rule "sentence-case" (owner, 2026-12-18, replacing Title Case of 2026-12-08)', () => {
   it('says the platform name "You-She", with a capital S like the name', () => {
     expect(names.platform.spoken.respelling).toBe('You-She');
   });
-  it('knows the rule: important words capitalised, small joining words small unless first or last', () => {
-    expect(titleCaseProblems('World Exchange Day')).toEqual([]);
-    expect(titleCaseProblems('Safety and Trust')).toEqual([]);
-    expect(titleCaseProblems('Back to Top')).toEqual([]);
-    expect(titleCaseProblems('Sign In')).toEqual([]);
-    expect(titleCaseProblems('World exchange day')).toEqual(['exchange', 'day']);
-    expect(titleCaseProblems('Safety And Trust')).toEqual(['And']);
-    expect(toTitleCase('report a problem')).toBe('Report a Problem');
+  it('knows the rule: the first word and names start with a capital, every other word is small', () => {
+    expect(toSentenceCase('Everyday Life Here')).toBe('Everyday life here');
+    expect(toSentenceCase('Meet Someone From South Africa Now')).toBe('Meet someone from South Africa now');
+    expect(toSentenceCase('Your YuhYarns Archive')).toBe('Your YuhYarns archive');
+    expect(toSentenceCase('Start a G-YuhGo Call')).toBe('Start a G-YuhGo call');
+    expect(toSentenceCase('With YuhPass Plus')).toBe('With YuhPass Plus');
+    expect(toSentenceCase('Two-Step Sign-In')).toBe('Two-step sign-in');
+    expect(toSentenceCase('PIN and QR Code on Your iPhone')).toBe('PIN and QR code on your iPhone');
+    expect(toSentenceCase('World Exchange Day')).toBe('World Exchange Day');
+    expect(toSentenceCase('from {count} people')).toBe('from {count} people');
+    expect(sentenceCaseProblems('Safety And Trust')).toEqual(['And', 'Trust']);
   });
-  it('names, menus and section titles are in Title Case in every register', () => {
+  it('names, menus and section titles are in sentence case in every register', () => {
     const labels: Array<[string, string]> = [
       ...catalog.items.flatMap((i) => ('label' in i && i.label ? [[`catalog ${i.id}`, i.label] as [string, string]] : [])),
       ...placements.footer.columns.map((c) => [`footer column ${c.id}`, c.label] as [string, string]),
       ...Object.entries(breadcrumbs.labels as Record<string, Record<string, string>>).map(([id, l]) => [`breadcrumb ${id}`, l.en!] as [string, string]),
       ...navigation.screens.map((sc) => [`screen ${sc.id}`, sc.title.en] as [string, string]),
     ];
-    for (const [where, label] of labels) expect(titleCaseProblems(label), `${where}: "${label}"`).toEqual([]);
+    for (const [where, label] of labels) expect(sentenceCaseProblems(label), `${where}: "${label}"`).toEqual([]);
   });
 });
 
@@ -94,7 +97,7 @@ describe('rule "placements"', () => {
   it('has the thirteen footer columns in the agreed order (L38)', () => {
     expect(placements.footer.columns.map((c) => c.label)).toEqual([
       'Social', 'Discovery', 'Creation', 'Economy', 'Learning', 'Business', 'Experiences', 'Tools',
-      'Plans', 'Safety and Trust', 'Developers', 'Company', 'Support',
+      'Plans', 'Safety and trust', 'Developers', 'Company', 'Support',
     ]);
   });
   it('places only catalog items, at most six per column before sub-columns', () => {

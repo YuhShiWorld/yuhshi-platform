@@ -1,3 +1,4 @@
+import { sentenceFromAnyCase } from './case';
 // YuhTopics and hashtags (owner, 2026-12-09, ＋ Create brief decisions 7 and 8). Its own entry point so the app's first
 // download stays small: the create screens load it when they open.
 import topicsRegister from '../../../registers/topics.v1.json';
@@ -5,15 +6,14 @@ import topicsRegister from '../../../registers/topics.v1.json';
 export const topics = topicsRegister;
 export type HashtagPlace = (typeof topicsRegister.hashtags.allowedIn)[number] | (typeof topicsRegister.hashtags.neverIn)[number];
 
-/** A YuhTopic as members see it: spaces tidied and every word starting with a capital ("street  food" → "Street Food"). */
+/** A YuhTopic as members see it: spaces tidied, in sentence case with names kept ("street  food" → "Street food"). */
 export function topicName(words: string): string {
   return words
     .trim()
     .replace(/\s+/g, ' ')
     .slice(0, topicsRegister.topic.maxLength)
     .trim()
-    .toLocaleLowerCase()
-    .replace(/(^|[\s-])(\p{L})/gu, (_m, before: string, letter: string) => before + letter.toLocaleUpperCase());
+    .replace(/^.*$/s, (t) => sentenceFromAnyCase(t));
 }
 
 /** The key that makes "Street Food", "street food" and "STREET  FOOD" one YuhTopic. */

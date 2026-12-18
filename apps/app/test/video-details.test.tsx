@@ -166,9 +166,9 @@ describe('the details', () => {
   });
 
   it('reads a YuhTopic tag by its name', async () => {
-    await mount(<VideoDetails {...base} hashtags={['streetfood', 'lagos']} topic="Street Food" />);
-    expect(screen.getByTestId('details-hashtag-streetfood').getAttribute('aria-label')).toBe('hashtag Street Food');
-    expect(screen.getByTestId('details-topic').textContent).toContain('Street Food');
+    await mount(<VideoDetails {...base} hashtags={['streetfood', 'lagos']} topic="Street food" />);
+    expect(screen.getByTestId('details-hashtag-streetfood').getAttribute('aria-label')).toBe('hashtag Street food');
+    expect(screen.getByTestId('details-topic').textContent).toContain('Street food');
   });
 });
 
@@ -189,8 +189,8 @@ describe('the Hashtags field', () => {
 
   it("keeps a YuhTopic's tag first and within the 5", () => {
     const five = TAGS.map((tag) => ({ tag, topic: null }));
-    const out = withTopic(five, 'Street Food');
+    const out = withTopic(five, 'Street food');
     expect(out).toHaveLength(5);
-    expect(out[0]).toEqual({ tag: 'streetfood', topic: 'Street Food' });
+    expect(out[0]).toEqual({ tag: 'streetfood', topic: 'Street food' });
   });
 });

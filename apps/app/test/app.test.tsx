@@ -115,7 +115,7 @@ describe('the app (W3)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByTestId('tab-bar');
-    for (const t of ['Discover', 'World', 'Keep Ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['Discover', 'World', 'Keep ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start something new' })).toBeTruthy();
     expect(api.calls.filter((c) => c.path === '/v1/auth/code/finish').at(-1)?.body).toMatchObject({ codeId: 'cod_1', code: '123456', cookie: true, deviceName: 'Test browser' });
     await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email'));
@@ -130,7 +130,7 @@ describe('the app (W3)', () => {
     device.pathNow = '/signin';
     render(<App platform={device} />);
     await screen.findByTestId('tab-bar');
-    for (const t of ['Discover', 'World', 'Keep Ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['Discover', 'World', 'Keep ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     // Signing in lands on Discover (owner, 2026-12-03 and 2026-12-08).
     expect(device.pathNow).toBe('/discover');
     expect(api.calls.find((c) => c.path === '/v1/auth/email/finish')?.body).toMatchObject({ token: 'good', cookie: true, deviceName: 'Test browser' });
@@ -194,7 +194,7 @@ describe('the app (W3)', () => {
       await act(async () => fireEvent.click(screen.getAllByTestId('signup-next').at(-1)!));
     };
     // The sign-up screen loads lazily; slower CI machines need more than the default second (main went red after #128).
-    await screen.findByText('Set Up Your Account', undefined, { timeout: 8000 });
+    await screen.findByText('Set up your account', undefined, { timeout: 8000 });
     await next();
     fireEvent.change(screen.getByRole('textbox', { name: 'Day' }), { target: { value: '4' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Month' }), { target: { value: '7' } });
@@ -244,7 +244,7 @@ describe('the app (W3)', () => {
     api.signedIn = true;
     const device = fakeDevice(api, { path: '/world', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
     render(<App platform={device} />);
-    expect(await screen.findByText('Set Up Your Account')).toBeTruthy();
+    expect(await screen.findByText('Set up your account')).toBeTruthy();
     expect(screen.queryByTestId('tab-bar')).toBeNull();
   });
 
@@ -320,7 +320,7 @@ describe('the app (W3)', () => {
     const { api } = await signedInApp('/settings/security');
     fireEvent.click(await screen.findByTestId('two-step-app-start'));
     await screen.findByTestId('confirm-sheet');
-    for (const name of ['Passkey', 'Password', 'Two-step Check (2FA)']) expect(screen.getByRole('radio', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}\\. Not set up yet$`) })).toBeTruthy();
+    for (const name of ['Passkey', 'Password', 'Two-step check (2FA)']) expect(screen.getByRole('radio', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}\\. Not set up yet$`) })).toBeTruthy();
     expect(screen.getByTestId('confirm-codes')).toBeTruthy();
     // Nothing is ticked while nothing is set up; tapping one says how to set it up.
     expect(screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true);
@@ -419,13 +419,13 @@ describe('the app (W3)', () => {
     // World holds YuhPassport, and YuhLingo holds the Language Bridge's phrases (owner, 2026-12-08; MVP2).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-passport'));
-    expect(await screen.findByText('Your Passport to 248 Countries and Territories')).toBeTruthy();
+    expect(await screen.findByText('Your passport to 248 countries and territories')).toBeTruthy();
     expect(screen.getByText('Not open in Nigeria yet')).toBeTruthy();
     // The Language Bridge's phrases now live in YuhLingo (MVP2, owner 2026-12-16).
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     fireEvent.click(await screen.findByTestId('open-lingo'));
     fireEvent.click(await screen.findByTestId('lingo-phrases'));
-    expect(await screen.findByText('Your Phrasebook')).toBeTruthy();
+    expect(await screen.findByText('Your phrasebook')).toBeTruthy();
   });
 
   it('goes to Settings and back, with Back saying where it goes and the address following', async () => {
@@ -434,7 +434,7 @@ describe('the app (W3)', () => {
     fireEvent.click(await screen.findByRole('link', { name: /Settings/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Storage/ }));
     // Settings screens load on first use, which can take over the default second on a busy CI runner.
-    await screen.findByText('Storage on This Device', undefined, { timeout: 5000 });
+    await screen.findByText('Storage on this device', undefined, { timeout: 5000 });
     expect(device.pathNow).toBe('/settings/storage');
     fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
     await waitFor(() => expect(device.pathNow).toBe('/settings'));
@@ -603,7 +603,7 @@ describe('the app (W3)', () => {
     await signedInApp('/settings');
     const footer = await screen.findByTestId('footer');
     expect(footer.textContent).toContain('Cookies');
-    expect(footer.textContent).toContain('Privacy Choices');
+    expect(footer.textContent).toContain('Privacy choices');
     expect(footer.textContent).toContain('CruxOmni Group');
     expect(footer.textContent).toContain('The world, person to person.');
   });
@@ -611,7 +611,7 @@ describe('the app (W3)', () => {
 
 
 describe('show all 248 and 122 (owner, 2026-12-10)', () => {
-  it('YuhHop "Practise a Language" offers all 122 languages minus your own, none hidden', () => {
+  it('YuhHop "Practise a language" offers all 122 languages minus your own, none hidden', () => {
     const all = languageOptions('en');
     expect(all).toHaveLength(121);
     const mine = languageOptions('en', ['en', 'yo']);

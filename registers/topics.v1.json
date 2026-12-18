@@ -12,11 +12,11 @@
   "sameTopic": "the same words in any capitalisation and spacing count as one YuhTopic",
   "addsHashtag": "choosing a YuhTopic adds its hashtag to the Hashtags field",
   "starters": [
-   "Street Food",
-   "Traditional Music",
+   "Street food",
+   "Traditional music",
    "Hometown",
    "Language",
-   "Morning Rituals"
+   "Morning rituals"
   ]
  },
  "rising": {

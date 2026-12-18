@@ -13,9 +13,10 @@ describe('rule "topics"', () => {
     expect(all).toEqual(expect.arrayContaining(['YuhTopic', 'YuhStep']));
   });
 
-  it('writes YuhTopics in Title Case and treats any capitalisation as one', () => {
-    expect(topicName('street  food')).toBe('Street Food');
-    expect(topicName('TRADITIONAL music')).toBe('Traditional Music');
+  it('writes YuhTopics in sentence case with names kept, and treats any capitalisation as one', () => {
+    expect(topicName('street  food')).toBe('Street food');
+    expect(topicName('TRADITIONAL music')).toBe('Traditional music');
+    expect(topicName('jollof IN nigeria and ghana')).toBe('Jollof in Nigeria and Ghana');
     expect(topicKey('Street Food')).toBe(topicKey('STREET   food'));
     for (const t of topics.topic.starters) expect(topicName(t)).toBe(t);
   });
