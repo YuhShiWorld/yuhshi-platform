@@ -797,6 +797,12 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const [pageWidth, setPageWidth] = useState(0);
   const wide = !item.card && item.aspect >= parts.watchPage.wideFrom;
   const page = wide && !full && win.height > win.width;
+  const input = useInputKind();
+  // A short strip (200% text, small phones): the line runs the whole width at the foot, Sound, Full screen and End set
+  // move to the top corner and the kind goes under the picture, so nothing overlaps (parts.watchPage.overlayMin). On every
+  // page Previous and Next sit under the details, not over the picture.
+  const stripHeight = stripHeightFor(item.aspect, pageWidth || win.width);
+  const shortStrip = page && isShortStrip(stripHeight, win.fontScale);
   const enterFull = async () => {
     if (Platform.OS !== 'web') return handle?.view?.enterFullscreen?.();
     const el = watchRef.current as unknown as HTMLElement | null;
@@ -833,8 +839,26 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const endButton = onEndSet ? (
     <GlassButton icon="end-set" size={touchTarget.min} solid={solid} accessibilityLabel={w.t('tabs.endSetLong')} onPress={onEndSet} testID="video-end-set" />
   ) : null;
-  const lineEnd = fullButton || endButton ? (
+  // Sound on or off without touch (owner, 2026-12-11): beside Previous and Next; on a wide video's page, in its line.
+  const soundButton = input.buttons && handle ? (
+    <GlassButton
+      icon={playing.muted ? 'sound-off' : 'sound'}
+      solid={solid}
+      accessibilityLabel={w.t(playing.muted ? 'video.controls.turnSoundOn' : 'video.controls.turnSoundOff')}
+      onPress={() => {
+        allowSound();
+        const off = !handle.player.muted;
+        handle.player.muted = off;
+        void setPrefs({ videoMuted: off });
+        showPill({ icon: off ? 'sound-off' : 'sound' });
+        announcePlayback(w.t(off ? 'video.controls.soundOff' : 'video.controls.soundOn'));
+      }}
+      testID="video-volume"
+    />
+  ) : null;
+  const lineEnd = fullButton || endButton || (page && soundButton) ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      {page ? soundButton : null}
       {fullButton}
       {endButton}
     </View>
@@ -1111,7 +1135,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const H = Math.max(1, size.height);
   const pushScale = stageH.interpolate({ inputRange: [0, H], outputRange: [0, 1], extrapolate: 'clamp' });
   const pushY = stageH.interpolate({ inputRange: [0, H], outputRange: [-H / 2, 0], extrapolate: 'clamp' });
-  const input = useInputKind();
   const mineVideo = item.creator !== null && item.creator.userId === me;
   // Save to phone, straight from the rail: the copy is made on the phone with the YuhShi mark, its progress said over the video.
   // Save to phone: the YuhShi Orbit ring round the Save icon shows the progress, with no words on screen (owner,
@@ -1218,7 +1241,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     }} testID={page ? `watch-page-${item.id}` : undefined}>
     <Animated.View
       ref={watchRef}
-      style={[{ flex: 1, backgroundColor: page ? cinemaDark.background : themed.background, overflow: 'hidden', transform: [{ translateX: shift }, { translateY: pushY }, { scale: pushScale }] }, page ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', height: Math.round((pageWidth || win.width) / Math.min(item.aspect, parts.watchPage.maxAspect)) } : null]}
+      style={[{ flex: 1, backgroundColor: page ? cinemaDark.background : themed.background, overflow: 'hidden', transform: [{ translateX: shift }, { translateY: pushY }, { scale: pushScale }] }, page ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', height: stripHeight } : null]}
       testID={`watch-${item.id}`}
       onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       {...({ dataSet: { pushed: pushUp ? talkState : 'no' } } as object)}
@@ -1255,7 +1278,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           <View pointerEvents="box-none" style={{ gap: space.sm, flexShrink: 0 }}>
             {/* Over a wide video's page only its kind shows, like YouTube's watch page; Market, the bell and search come back
                 with the full screen. */}
-            {top && !page ? top(kindBadge) : <View style={{ paddingHorizontal: edge, paddingTop: page ? space.sm : 0 }}>{kindBadge}</View>}
+            {top && !page ? top(kindBadge) : shortStrip ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: edge, paddingTop: space.xs }} testID="watch-page-tools">{lineEnd}</View> : <View style={{ paddingHorizontal: edge, paddingTop: page ? space.sm : 0 }}>{kindBadge}</View>}
             {tip && !cramped && !page ? (
               <View style={{ marginHorizontal: edge, padding: space.md, gap: space.sm, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, maxWidth: parts.page.readingWidth, alignSelf: 'center' }} accessibilityLiveRegion="polite" testID="viewer-saver-tip">
                 <Text variant="body.secondary" color={cinema.ink}>{w.t('viewer.saverTip')}</Text>
@@ -1278,7 +1301,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               <View style={{ flex: 1 }}>
                 <Timed handle={handle}>{(t) => <Progress handle={handle} time={t.time} length={t.length} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} bits={item.bits?.length ? item.bits : [{ start: 0, end: t.length || item.seconds }]} preview={{ id: item.id, copy: plan.copy, aspect: item.aspect }} />}</Timed>
               </View>
-              {lineEnd}
+              {shortStrip ? null : lineEnd}
             </View>
           ) : (
           <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
@@ -1346,29 +1369,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
 
       {/* No touch (a mouse or trackpad, a TV, the keyboard): Previous and Next as buttons at the start edge, since there is
           no swipe (owner, 2026-12-10). Touch devices swipe and never see them. */}
-      {input.buttons && chrome && !covered ? (
+      {input.buttons && chrome && !covered && !page ? (
         <View pointerEvents="box-none" style={[fill, { justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: edge }]}>
           <View style={{ gap: space.sm }} testID="video-arrows">
             {at > 0 ? <GlassButton icon="collapse" solid={solid} accessibilityLabel={w.t('video.previous')} onPress={onPrevious} testID="video-arrow-previous" /> : null}
             <GlassButton icon="expand" solid={solid} accessibilityLabel={w.t('video.next')} onPress={onNext} testID="video-arrow-next" />
             {/* Sound without touch (owner, 2026-12-11): on or off. The volume itself is the ring round Play and Pause
                 in the controls circle, and + and − on the keyboard. */}
-            {handle ? (
-              <GlassButton
-                icon={playing.muted ? 'sound-off' : 'sound'}
-                solid={solid}
-                accessibilityLabel={w.t(playing.muted ? 'video.controls.turnSoundOn' : 'video.controls.turnSoundOff')}
-                onPress={() => {
-                  allowSound();
-                  const off = !handle.player.muted;
-                  handle.player.muted = off;
-                  void setPrefs({ videoMuted: off });
-                  showPill({ icon: off ? 'sound-off' : 'sound' });
-                  announcePlayback(w.t(off ? 'video.controls.soundOff' : 'video.controls.soundOn'));
-                }}
-                testID="video-volume"
-              />
-            ) : null}
+            {soundButton}
           </View>
         </View>
       ) : null}
@@ -1602,6 +1610,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         onShare={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))}
         onPlay={(it) => onPlay?.(it)}
         onNext={at < total - 1 ? onNext : null}
+        onPrevious={at > 0 ? onPrevious : null}
+        badge={shortStrip ? kindBadge : null}
       />
     ) : null}
     </View>
@@ -1723,7 +1733,7 @@ function Progress({ handle, time, length, share, bits, preview = null }: { handl
  * YuhShare, YuhSave, YuhGifts, More), then more videos: All, From this person and Similar. A chosen video plays next in
  * the set; at the end, Next carries on with the set.
  */
-function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList, upNext, onSheet, onSave, onShare, onPlay, onNext }: { item: Item; who: string; mine: boolean; keeping: boolean; onKeeping: (on: boolean) => void; reaction: string | null; inList: boolean; upNext: Item[]; onSheet: (s: Sheet) => void; onSave: () => void; onShare: () => void; onPlay: (it: Item) => void; onNext: (() => void) | null }) {
+function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList, upNext, onSheet, onSave, onShare, onPlay, onNext, onPrevious, badge }: { item: Item; who: string; mine: boolean; keeping: boolean; onKeeping: (on: boolean) => void; reaction: string | null; inList: boolean; upNext: Item[]; onSheet: (s: Sheet) => void; onSave: () => void; onShare: () => void; onPlay: (it: Item) => void; onNext: (() => void) | null; onPrevious: (() => void) | null; badge: ReactNode }) {
   const { w, session } = useApp();
   const { colors } = useTheme();
   const { edge } = useSpacing();
@@ -1758,6 +1768,7 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
   );
   return (
     <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ paddingTop: space.md, paddingBottom: space.xl, gap: space.md }} testID="watch-page">
+      {badge ? <View style={{ paddingHorizontal: edge }} testID="watch-page-kind">{badge}</View> : null}
       <Pressable accessibilityRole="button" accessibilityHint={w.t('watchPage.moreHint')} onPress={() => onSheet('details')} style={{ paddingHorizontal: edge, gap: space.xxs }} testID="watch-page-title">
         <Text variant="body.primary" style={{ fontWeight: '700' }}>{item.title ?? item.description ?? w.t(`video.kind.${item.format}` as WordKey)}</Text>
         <Text variant="meta.footnote" tone="secondary">{w.t('watchPage.more')}</Text>
@@ -1808,9 +1819,10 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
           </View>
         )}
       </View>
-      {onNext ? (
-        <View style={{ paddingHorizontal: edge }}>
-          <Button variant="secondary" icon="expand" label={w.t('watchPage.next')} onPress={onNext} testID="watch-page-next" />
+      {onNext || onPrevious ? (
+        <View style={{ paddingHorizontal: edge, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {onPrevious ? <Button variant="secondary" icon="collapse" label={w.t('video.previous')} onPress={onPrevious} testID="watch-page-previous" /> : null}
+          {onNext ? <Button variant="secondary" icon="expand" label={w.t('watchPage.next')} onPress={onNext} testID="watch-page-next" /> : null}
         </View>
       ) : null}
     </KeyboardScroll>
@@ -2044,6 +2056,11 @@ function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage }:
 }
 
 /** Cover the stage edge to edge when that crops little (an upright video on a phone); otherwise show it whole. */
+/** A wide video's page: how tall its video strip is across `width`. */
+export const stripHeightFor = (aspect: number, width: number) => Math.round(width / Math.min(aspect, parts.watchPage.maxAspect));
+/** Too short for the kind and the line's buttons over the picture (parts.watchPage.overlayMin, times the text size). */
+export const isShortStrip = (height: number, fontScale: number) => height < parts.watchPage.overlayMin * fontScale;
+
 export function fillFor(aspect: number, stage: { width: number; height: number }): 'cover' | 'contain' {
   if (!(aspect > 0) || aspect >= 1 || !stage.width || !stage.height) return 'contain';
   const screen = stage.width / stage.height;

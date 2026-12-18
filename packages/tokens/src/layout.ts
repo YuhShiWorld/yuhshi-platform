@@ -366,9 +366,11 @@ export const parts = {
    * A wide video on an upright screen opens as a page (owner, 2026-12-17: "Vertical videos show up just like in YouTube
    * with all the rest details and other videos ... with option for full screen that automatically turns around"): from
    * `wideFrom` (width over height) the video sits across the top, at most `maxAspect` wide for its height, with the
-   * details and `listSize` more videos under it; cards' pictures are `thumbWidth` beside their words on phones.
+   * details and `listSize` more videos under it; cards' pictures are `thumbWidth` beside their words on phones. A video
+   * strip shorter than `overlayMin` points (times the text size) keeps its line across the whole foot, its buttons at the
+   * top corner and its kind under the picture (200% text, small phones), so nothing overlaps.
    */
-  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150 },
+  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150, overlayMin: 168 },
   /**
    * The emoji and sticker picker (owner, 2026-12-17, Facebook's): tabs across the top (Search, Recent, Emoji, a tab per
    * sticker group), mood chips that scroll sideways, a grid of `columns` rounded tiles on soft tints with the name

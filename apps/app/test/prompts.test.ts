@@ -166,7 +166,10 @@ describe('volume: the ring round Play and Pause', () => {
     expect(discover).not.toMatch(/VolumeControl|s\.vol\b|parts\.volume\.(edge|travel)/);
     expect(parts.volume).not.toHaveProperty('edge');
     expect(parts.volume).not.toHaveProperty('holdMs');
-    expect(discover).toMatch(/input\.buttons && chrome && !covered[\s\S]*<GlassButton[\s\S]*testID="video-volume"/);
+    // Without touch only: beside Previous and Next, and in the line on a wide video's page.
+    expect(discover).toMatch(/const soundButton = input\.buttons && handle \?[\s\S]*?<GlassButton[\s\S]*?testID="video-volume"/);
+    expect(discover).toMatch(/input\.buttons && chrome && !covered && !page[\s\S]*?\{soundButton\}/);
+    expect(discover).toMatch(/\{page \? soundButton : null\}/);
     expect(discover).toMatch(/e\.key === '\+'/);
     expect(discover).toMatch(/e\.key === 'm' \|\| e\.key === 'M'/);
   });
