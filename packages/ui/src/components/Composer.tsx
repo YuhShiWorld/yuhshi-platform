@@ -33,7 +33,7 @@ import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
 import { SheetHandleBar } from './Sheet';
-import { keyboardHeight, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
+import { keyboardHeight, keyboardJustPutAway, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
 import { move } from '../motion';
 
@@ -287,8 +287,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             }}
             onBlur={() => {
               setFocused(false);
-              setLingering(true);
-              linger.current = setTimeout(() => setLingering(false), C.toolsLingerMs);
+              // The keyboard put away by the person folds the bar at once (owner, 2026-12-18); otherwise the tools
+              // linger a moment so a tap on them still lands.
+              const away = keyboardJustPutAway();
+              setLingering(!away);
+              if (!away) linger.current = setTimeout(() => setLingering(false), C.toolsLingerMs);
               reveal.blur(box);
             }}
             selectionColor={colors.brand.text}

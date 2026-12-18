@@ -21,7 +21,7 @@ vi.mock('@yuhshi/i18n/emoji-words', () => ({
   loadEmojiWords: () => Promise.resolve({ 'emoji.1f600': 'وجه مبتسم ابتسامة' }),
 }));
 
-async function show(o: { prefs?: Record<string, string>; stickers?: boolean; gifs?: boolean } = {}) {
+async function show(o: { prefs?: Record<string, string>; stickers?: boolean; gifs?: boolean; attach?: (id: string) => void } = {}) {
   const api = fakeApi();
   api.signedIn = true;
   const device = fakeDevice(api, { path: '/discover', prefs: { yuh_lang: 'en', yuh_country: 'NG', ...o.prefs } });
@@ -38,6 +38,7 @@ async function show(o: { prefs?: Record<string, string>; stickers?: boolean; gif
             onEmoji={(e) => void picked.push(e)}
             {...(o.stickers === false ? {} : { onSticker: (id: string) => void stickers.push(id) })}
             {...(o.gifs ? { onGif: (g: PartnerGif) => void gifs.push(g) } : {})}
+            {...(o.attach ? { attach: ['camera', 'video', 'voice', 'sound'].map((id) => ({ id, label: id, icon: 'camera' as const, onPress: () => o.attach!(id) })) } : {})}
             testID="pk"
           />
         </ThemeProvider>
@@ -77,6 +78,25 @@ describe('the picker', () => {
     expect(stickers).toEqual(['passport-stamp']);
     await waitFor(() => expect(device.prefsMap.get('yuh_prefs') ?? '').toContain('"stickerRecent":["passport-stamp"]'));
     expect(screen.queryByTestId('pk-add-yours')).toBeNull();
+  });
+
+  it('holds the other attachments behind its own tab, so ＋ opens everything in one place (Facebook\'s, owner 2026-12-18)', async () => {
+    const tapped: string[] = [];
+    await show({ attach: (id) => void tapped.push(id) });
+    fireEvent.click(screen.getByTestId('pk-tab-attach'));
+    for (const id of ['camera', 'video', 'voice', 'sound']) expect(screen.getByTestId(`pk-attach-${id}`)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('pk-attach-voice'));
+    expect(tapped).toEqual(['voice']);
+  });
+
+  it('no writing bar has an emoji button of its own: its camera opens the gallery and ＋ opens the picker', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    for (const f of ['src/components/Comments.tsx', 'src/screens/Yuhshi.tsx', 'src/screens/Kin.tsx', 'src/screens/Spaces.tsx']) {
+      const text = readFileSync(join(__dirname, '..', f), 'utf8');
+      expect(text, f).not.toMatch(/icon="emoji"/);
+      expect(text, f).not.toMatch(/'keyboard' : 'emoji'/);
+    }
   });
 
   it('mood chips open their group', async () => {
