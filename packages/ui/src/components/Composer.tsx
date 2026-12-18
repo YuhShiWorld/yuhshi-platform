@@ -32,7 +32,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
-import { SheetHandleBar } from './Sheet';
+import { SheetHandleBar, useSheetTight } from './Sheet';
 import { keyboardHeight, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
 import { move } from '../motion';
@@ -205,7 +205,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const spans = mentions ? mentionSpans(value, mentions) : [{ text: value }];
   const sendable = canSend ?? value.trim().length > 0;
   const started = !collapsible || focused || lingering || value.length > 0 || open || active || !!replying;
-  const showQuick = !!quick && focused && touchInput && !open;
+  const tight = useSheetTight();
+  const showQuick = !!quick && focused && touchInput && !open && !tight;
   // The words are drawn by a mirror under a see-through box, so @mentions can be coloured while the caret, selection,
   // typing, pasting and the screen reader all stay the platform's own. A last empty line still counts for height.
   const mirrorText = value.endsWith('\n') ? `${value}​` : value;

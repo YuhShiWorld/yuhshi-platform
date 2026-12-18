@@ -1,6 +1,6 @@
 import type { ComponentRef, ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { cinema, parts, radius, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
@@ -51,6 +51,14 @@ export type SheetDevice = InputKind;
 export const sheetShowsClose = showsGestureButtons;
 
 /** The sheet's handle bar, the one grip shape wherever something swipes down to close (sheets, the writing bar's panels). */
+/**
+ * True while a sheet's room is too short for its title row and its full footer (a short phone with the keyboard up): the
+ * writing bar then leaves out its optional quick row so its box, tools and Send always show (owner's screenshot,
+ * 2026-12-18).
+ */
+export const SheetTight = createContext(false);
+export const useSheetTight = () => useContext(SheetTight);
+
 export function SheetHandleBar() {
   const { colors } = useTheme();
   return <View style={{ width: parts.sheet.handleWidth, height: parts.sheet.handleHeight, borderRadius: radius.full, backgroundColor: colors.border.default }} />;
@@ -214,11 +222,19 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
     if (h > 0 && h !== veilSpan) setVeilSpan(h);
   };
 
+  const [headH, setHeadH] = useState(0);
+  const [footH, setFootH] = useState(0);
+  // The footer's full height (quick row included), kept while it is left out, so the choice does not flip back and forth.
+  const [footFull, setFootFull] = useState(0);
+  const tight = !side && headH > 0 && footFull > 0 && (topLine !== undefined ? roomTop + (area ?? height) : maxHeight) < headH + footFull + insets.bottom + space.sm;
   const panel = side
     ? { flex: 1, borderTopStartRadius: parts.sheet.radius, borderBottomStartRadius: parts.sheet.radius, paddingTop: insets.top + space.sm }
     : topLine !== undefined
     ? {
-        height: Math.max(parts.sheet.minHeight, roomTop + (area ?? height) - topLine),
+        // Never shorter than its title row and its footer (the writing bar): when the room is tight (a short phone, the
+        // keyboard up, a reply line) the sheet rises over the video rather than cutting the bar off (owner's screenshot,
+        // 2026-12-18).
+        height: Math.min(roomTop + (area ?? height), Math.max(parts.sheet.minHeight, headH + footH + insets.bottom + space.sm, roomTop + (area ?? height) - topLine)),
         maxHeight: roomTop + (area ?? height),
         borderTopLeftRadius: parts.sheet.radius,
         borderTopRightRadius: parts.sheet.radius,
@@ -250,7 +266,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
           style={[{ backgroundColor: colors.background.card, paddingBottom: insets.bottom + space.sm, overflow: 'hidden' }, panel]}
           {...({ dataSet: { part: side ? 'side-panel' : 'sheet', ...(topLine !== undefined && !side ? { topLine: String(Math.round(topLine)) } : {}) } } as object)}
         >
-          <View style={swipes ? webDragBar : undefined} {...(swipes ? pan.bar.panHandlers : {})}>
+          <View style={swipes ? webDragBar : undefined} {...(swipes ? pan.bar.panHandlers : {})} onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))}>
             {swipes ? (
               <View
                 accessible
@@ -293,7 +309,11 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
               {children}
             </KeyboardScroll>
           </View>
-          {footer ? <View style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}>{footer}</View> : null}
+          {footer ? <View style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }} onLayout={(e) => {
+            const h = Math.round(e.nativeEvent.layout.height);
+            setFootH(h);
+            setFootFull((f) => Math.max(f, h));
+          }}><SheetTight.Provider value={tight}>{footer}</SheetTight.Provider></View> : null}
         </Animated.View>
       </Animated.View>
     </View>
