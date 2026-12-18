@@ -2328,6 +2328,7 @@ export const en = {
   "watchPage.more": "…more",
   "watchPage.moreShort": "more",
   "watchPage.commentsFirst": "Be the first to write a YuhComment.",
+  "watchPage.bits": "YuhBits",
   "watchPage.moreHint": "Opens the details",
   "watchPage.moreActions": "More",
   "watchPage.none": "Nothing here yet.",

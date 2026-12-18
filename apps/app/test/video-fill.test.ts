@@ -40,6 +40,11 @@ describe("a wide video's page is YouTube's structure in YuhShi's style (owner, 2
     expect(page).toMatch(/testID="page-comments-first"/);
     expect(page).not.toMatch(/numberOfLines=\{2\}>\{title\}/);
   });
+  it('goes past YouTube: hashtags, the creator\'s chips, YuhBits as chapters, captions in any language and the glow', () => {
+    for (const id of ['watch-page-hashtags', 'watch-page-searches', 'watch-page-bits', 'watch-page-captions']) expect(page).toContain(`testID="${id}"`);
+    expect(discover).toMatch(/function BitRow[\s\S]*?handle\.player\.currentTime = b\.start/);
+    expect(discover).toMatch(/page && dark \?[\s\S]*?<AmbientGlow id=\{item\.id\} on=\{!lite\} \/>/);
+  });
   it('leaves only the line over the picture while it plays on touch screens', () => {
     expect(parts.watchPage.toolsMs).toBeGreaterThan(0);
     expect(discover).toMatch(/const pageTools = !page \|\| toolsShown \|\| input\.buttons \|\| reader;/);
