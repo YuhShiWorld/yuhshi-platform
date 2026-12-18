@@ -1906,6 +1906,16 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // NEW UPDATE (owner, 2026-12-18): a video cut from a call carries where it came from (the call's kind, its
+    // countries and its drop), so its label can say so and a tap on it plays more of that kind. Empty for every other
+    // video; YuhCut fills it when it is built (open build list B8).
+    id: '068_video_source',
+    sql: `
+      ALTER TABLE video_posts ADD COLUMN source jsonb;
+      CREATE INDEX video_posts_source_kind ON video_posts ((source->>'kind')) WHERE source IS NOT NULL;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

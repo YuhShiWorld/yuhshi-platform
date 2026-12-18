@@ -2329,6 +2329,7 @@ export const en = {
   "watchPage.moreShort": "more",
   "watchPage.commentsFirst": "Be the first to write a YuhComment.",
   "watchPage.bits": "YuhBits",
+  "video.kindMore": "Plays more {kind}",
   "watchPage.moreHint": "Opens the details",
   "watchPage.moreActions": "More",
   "watchPage.none": "Nothing here yet.",

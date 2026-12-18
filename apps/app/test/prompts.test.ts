@@ -166,18 +166,16 @@ describe('volume: the ring round Play and Pause', () => {
     expect(discover).not.toMatch(/VolumeControl|s\.vol\b|parts\.volume\.(edge|travel)/);
     expect(parts.volume).not.toHaveProperty('edge');
     expect(parts.volume).not.toHaveProperty('holdMs');
-    // Without touch only: beside Previous and Next, and in the line on a wide video's page.
-    expect(discover).toMatch(/const soundButton = input\.buttons && handle \?[\s\S]*?<GlassButton[\s\S]*?testID="video-volume"/);
-    expect(discover).toMatch(/input\.buttons && chrome && !covered && !page[\s\S]*?\{soundButton\}/);
-    expect(discover).toMatch(/\{page \? soundButton : null\}/);
+    // No sound button on the screen (NEW UPDATE, owner 2026-12-18): only the controls circle and M.
+    expect(discover).not.toMatch(/testID="video-volume"/);
     expect(discover).toMatch(/e\.key === '\+'/);
     expect(discover).toMatch(/e\.key === 'm' \|\| e\.key === 'M'/);
   });
 
-  it('shows Tap for sound as a small speaker icon in the top corner, still named for screen readers (owner, 2026-12-11)', () => {
+  it('has no Tap for sound button: the symbol shows for a moment and screen readers hear it (NEW UPDATE, owner 2026-12-18)', () => {
     const discover = read('apps', 'app', 'src', 'screens', 'Discover.tsx');
-    expect(discover).toMatch(/<GlassButton icon="sound-off" size=\{touchTarget\.min\}[^>]*accessibilityLabel=\{w\.t\('viewer\.tapForSound'\)\}[^>]*testID="viewer-tap-sound"/);
-    expect(discover).not.toMatch(/label=\{w\.t\('viewer\.tapForSound'\)\}/);
+    expect(discover).not.toMatch(/testID="viewer-tap-sound"/);
+    expect(discover).toMatch(/setBlocked\(true\);\s*showPill\(\{ icon: 'sound-off' \}\);\s*announcePlayback\(w\.t\('viewer\.tapForSound'\)\);/);
   });
 
   it('makes the ring read as volume: a speaker where 0 and 100 meet, and the level in the middle while it turns (owner, 2026-12-11)', () => {

@@ -192,6 +192,11 @@ export const parts = {
   /** The floating tab bar on phones: inset from the edges, rounded, glass over the page. */
   navBar: { inset: space.md, radius: radius.xl, blur: 18, minHeight: 68, createWidth: 56, createHeight: 40 },
   /**
+   * The ＋ create button (NEW UPDATE, owner 2026-12-18): a Spirit tile with Human and Pulse edges peeking `edge` out on
+   * each side, TikTok's structure in YuhShi's colours, with corners of `radius` and a bold ＋ of `icon`.
+   */
+  createButton: { edge: 3, radius: radius.md, icon: 26 },
+  /**
    * ＋ Create as a camera (owner, 2026-12-09): the record button and its ring (its tiles and pills are passThrough), the glass
    * panels (YuhShi, Live) above the mode strip, and the 9:16 column on wide screens.
    */
@@ -227,6 +232,13 @@ export const parts = {
      */
     icon: 32,
     iconShadow: 'drop-shadow(0px 1px 2px rgba(23, 25, 42, 0.65)) drop-shadow(0px 0px 6px rgba(23, 25, 42, 0.35))',
+    /** Over a bright picture the shadow grows (NEW UPDATE, owner 2026-12-18), so plain white stays readable. */
+    iconShadowStrong: 'drop-shadow(0px 1px 2px rgba(23, 25, 42, 0.85)) drop-shadow(0px 0px 8px rgba(23, 25, 42, 0.6))',
+    textShadowStrong: { textShadowColor: 'rgba(23, 25, 42, 0.9)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+    /** Icons over a video are drawn bolder than the 1.75 of the set. */
+    boldStroke: 2.25,
+    /** A picture brighter than this (0 to 1, from the sampled frame) gets the strong shadow. */
+    brightFrom: 0.62,
     textShadow: { textShadowColor: 'rgba(23, 25, 42, 0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   },
   /**

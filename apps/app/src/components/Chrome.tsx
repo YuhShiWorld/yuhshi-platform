@@ -7,7 +7,7 @@ import { PixelRatio, Platform as RNPlatform, Pressable, View, useWindowDimension
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, brand, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, cardLift, GlassButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll, useKeyboardOpen } from '@yuhshi/ui';
+import { Banner, cardLift, CreateMark, useOnVideoShadow, GlassButton, RailButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll, useKeyboardOpen } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { useUnread } from '../dots';
@@ -212,14 +212,14 @@ export function TopBar({
 }
 
 /** The notifications bell: a small dot when something is new (read aloud as "new"), never a count. */
-export function Bell({ unread, onPress, glass = false }: { unread: boolean; onPress: () => void; glass?: boolean }) {
+export function Bell({ unread, onPress, glass = false, onVideo = false }: { unread: boolean; onPress: () => void; glass?: boolean; onVideo?: boolean }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const label = unread ? w.t('notifications.bellNew') : w.t('notifications.title');
   return (
     <View>
-      {glass ? <GlassButton icon="notifications" size={touchTarget.min} accessibilityLabel={label} onPress={onPress} testID="open-notifications" /> : <IconButton icon="notifications" accessibilityLabel={label} onPress={onPress} testID="open-notifications" />}
-      {unread ? <View pointerEvents="none" style={{ position: 'absolute', top: space.xs, end: space.xs, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright, borderWidth: 2, borderColor: glass ? 'transparent' : colors.background.canvas }} testID="bell-dot" /> : null}
+      {onVideo ? <RailButton icon="notifications" size={iconSize.md} accessibilityLabel={label} onPress={onPress} testID="open-notifications" /> : glass ? <GlassButton icon="notifications" size={touchTarget.min} accessibilityLabel={label} onPress={onPress} testID="open-notifications" /> : <IconButton icon="notifications" accessibilityLabel={label} onPress={onPress} testID="open-notifications" />}
+      {unread ? <View pointerEvents="none" style={{ position: 'absolute', top: space.xs, end: space.xs, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright, borderWidth: 2, borderColor: glass || onVideo ? 'transparent' : colors.background.canvas }} testID="bell-dot" /> : null}
     </View>
   );
 }
@@ -256,6 +256,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
   // While someone types on a touch screen the bottom bar steps aside, so what is typed in sits on the keyboard like
   // the comments bar (owner, 2026-12-11; rule "keyboard"). The side rail on wide screens stays.
   const typing = useKeyboardOpen();
+  const videoShadow = useOnVideoShadow();
   const slots = tabs.length + 1;
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
   const compact = !wide && (width / slots < space.giant || PixelRatio.getFontScale() > 1.6);
@@ -285,8 +286,9 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           backgroundColor: pressed ? (overVideo ? cinema.glass : colors.background.secondary) : 'transparent',
         })}
       >
-        <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? (overVideo ? cinema.glassStrong : colors.background.secondary) : 'transparent' }}>
-          <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} />
+        <View style={[{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on && !overVideo ? colors.background.secondary : 'transparent' }, overVideo ? videoShadow.icon : null]}>
+          {/* Over a video the chosen tab is plain bold white, with no glass behind it (NEW UPDATE, owner 2026-12-18). */}
+          <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} bold={overVideo} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} />
           {dot ? (
             <View
               aria-hidden
@@ -298,7 +300,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           ) : null}
         </View>
         {compact ? null : (
-          <Text variant="label.navigation" color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" style={overVideo ? [parts.rail.textShadow, on ? { fontWeight: parts.mainAction.weight } : null] : undefined}>
+          <Text variant="label.navigation" color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }] : undefined}>
             {label}
           </Text>
         )}
@@ -314,14 +316,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
       testID="tab-create"
       style={{ flex: wide ? undefined : 1, minHeight: touchTarget.comfortable + space.md, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, paddingHorizontal: space.xxs, minWidth: 0, width: wide ? parts.navBar.createWidth + space.lg : undefined, alignSelf: wide ? 'center' : undefined }}
     >
-      <View
-        style={[
-          { width: '100%', maxWidth: parts.navBar.createWidth, height: parts.navBar.createHeight, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand.fill },
-          RNPlatform.OS === 'web' ? ({ backgroundImage: toCssGradient(gradients.signature) } as object) : null,
-        ]}
-      >
-        <Icon name="add" size={iconSize.md} color={RNPlatform.OS === 'web' ? neutral.white : colors.brand.onFill} />
-      </View>
+      {({ pressed }) => <CreateMark pressed={pressed} width={parts.navBar.createWidth} height={parts.navBar.createHeight} />}
     </Pressable>
   );
   const order = [...tabs.slice(0, 2).map(item), create, ...tabs.slice(2).map(item)];

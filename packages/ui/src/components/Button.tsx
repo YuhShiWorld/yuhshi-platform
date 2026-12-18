@@ -28,12 +28,14 @@ export interface ButtonProps {
   accessibilityLabel?: string;
   /** For buttons that act as a choice (tools, filters, shapes): read as selected or pressed. */
   selected?: boolean;
+  /** Bold words (Keep up, NEW UPDATE 2026-12-18). */
+  bold?: boolean;
   testID?: string;
 }
 
 export function Button({
   label, onPress, variant = 'primary', size = 'md', icon, leading, accessibilityValue, disabled = false, loading = false,
-  fullWidth = false, accessibilityHint, accessibilityLabel, selected, testID,
+  fullWidth = false, accessibilityHint, accessibilityLabel, selected, bold = false, testID,
 }: ButtonProps) {
   const { colors } = useTheme();
   // A main button switched on (Keep up → Keeping up) goes quiet grey, like YouTube's Subscribed.
@@ -84,7 +86,7 @@ export function Button({
         <Icon name={icon} size={size === 'md' ? 20 : control.buttonIconSmall} color={c.text} />
       ) : null}
       <View style={{ flexShrink: 1 }}>
-        <Text variant={size === 'md' ? 'label.button' : 'label.buttonSmall'} color={c.text} align="center">
+        <Text variant={size === 'md' ? 'label.button' : 'label.buttonSmall'} color={c.text} align="center" style={bold ? { fontWeight: '700' } : undefined}>
           {label}
         </Text>
       </View>

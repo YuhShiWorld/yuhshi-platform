@@ -222,6 +222,31 @@ describe('YuhSpotlight', () => {
     expect(elsewhere.set.items).toEqual([]);
   });
 
+  it('Discover\'s two sections: Glints gets upright and square videos, Watch wide ones; a call kind narrows a set (NEW UPDATE, 2026-12-18)', async () => {
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const put = async (w: number, h: number, source: object | null = null) => {
+      const id = newId('video');
+      await db.query(
+        `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, seconds, width, height, copies, created_at, posted_at, source)
+         VALUES ($1, $2, 'glints', 'posted', 'everyone', 'everyone', 10, $4, $5, '{"main":{"bytes":1000,"width":720,"height":1280}}', $3, $3, $6)`,
+        [id, kofi.userId, clock.toISOString(), w, h, source ? JSON.stringify(source) : null],
+      );
+      return id;
+    };
+    const upright = await put(720, 1280);
+    const square = await put(1080, 1080);
+    const wide = await put(1920, 1080, { kind: 'yuhgo', countries: ['MX', 'KE'], dropCode: null });
+    const ids = async (q: string) => ((await app.inject({ url: `/v1/videos/sets?format=glints&kind=fresh${q}`, headers: auth(ama.sessionToken) })).json().set.items as { id: string }[]).map((i) => i.id).sort();
+    expect(await ids('&shape=vertical')).toEqual([upright, square].sort());
+    expect(await ids('&shape=wide')).toEqual([wide]);
+    expect(await ids('&source=yuhgo')).toEqual([wide]);
+    // An unknown shape is ignored, never an error.
+    expect((await app.inject({ url: '/v1/videos/sets?format=glints&kind=fresh&shape=other', headers: auth(ama.sessionToken) })).statusCode).toBe(200);
+    const one = (await app.inject({ url: '/v1/videos/sets?format=glints&kind=fresh&shape=wide', headers: auth(ama.sessionToken) })).json().set.items[0];
+    expect(one.source).toEqual({ kind: 'yuhgo', countries: ['MX', 'KE'], dropCode: null });
+  });
+
   it('the Similar line finds videos by YuhTopic or any hashtag, and fills with watched ones when too few are new (owner, 2026-12-18)', async () => {
     const kofi = await member('kofi@example.com', 'kofi.b');
     const ama = await member('ama@example.com', 'ama.mensah');

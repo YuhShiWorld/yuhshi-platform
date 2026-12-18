@@ -55,17 +55,19 @@ export type PassThroughPillProps = {
   selected?: boolean;
   /** Little room (small phones, large text): the icon alone, with no glass; the word is still read out. */
   compactIcon?: boolean;
+  /** Bold words: Keep up, the one thing over a video that keeps its pill (NEW UPDATE, owner 2026-12-18). */
+  bold?: boolean;
   testID?: string;
 };
 
 /** A pill on the picture: Add sound, the person you are with, Keep up. A full touch target round it. */
-export function PassThroughPill({ icon, leading, label, detail, accessibilityLabel, onPress, selected = false, compactIcon = false, testID }: PassThroughPillProps) {
+export function PassThroughPill({ icon, leading, label, detail, accessibilityLabel, onPress, selected = false, compactIcon = false, bold = false, testID }: PassThroughPillProps) {
   const cinema = useCinema();
   const reduced = useReducedMotion();
   const { compact } = useSpacing();
   const iconOnly = compact && compactIcon && Boolean(icon);
   const words = (
-    <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }}>
+    <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1, fontWeight: bold ? '700' : undefined }}>
       {label}
       {detail && !compact ? <Text variant="label.control" color={cinema.inkSoft}>{`  ${detail}`}</Text> : null}
     </Text>

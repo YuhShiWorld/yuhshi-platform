@@ -37,8 +37,8 @@ describe('rule "autoplay-sound"', () => {
     // Refused by the browser: muted, then sound back at the first tap; never when the person chose muted.
     expect(d).toMatch(/if \(!autoPlay \|\| chosenMute \|\| Platform\.OS !== 'web' \|\| soundAllowed\(\)\) return;/);
     expect(d).toMatch(/onSoundAllowed\(\(\) => \{\s*player\.muted = false;/);
-    // The person's mute is remembered.
-    expect((d.match(/setPrefs\(\{ videoMuted:/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    // The person's mute is remembered (the controls circle and M; no button on the screen since NEW UPDATE).
+    expect((d.match(/setPrefs\(\{ videoMuted:/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(d).toContain('testID="video-start-muted"');
   });
   it("the device's reduced data setting shows the still with Play; otherwise nothing waits for a tap", () => {

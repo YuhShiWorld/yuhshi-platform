@@ -2476,8 +2476,9 @@ def run():
                     page.get_by_test_id('react-group-creator').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-sound-blocked':
-                    page.get_by_test_id('viewer-tap-sound').wait_for()
-                    page.wait_for_timeout(300)
+                    # No button on the screen (NEW UPDATE, 2026-12-18): the sound-off symbol shows for a moment.
+                    page.get_by_test_id('play-pill').wait_for()
+                    page.wait_for_timeout(150)
                 if setup in ('video-controls', 'video-locked'):
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('video-open-controls').click()

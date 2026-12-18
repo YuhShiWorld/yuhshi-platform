@@ -2445,6 +2445,7 @@ export const ar: Pack = {
   "watchPage.moreShort": "المزيد",
   "watchPage.commentsFirst": "كن أول من يكتب YuhComment.",
   "watchPage.bits": "YuhBits",
+  "video.kindMore": "يشغّل المزيد من {kind}",
   "watchPage.moreHint": "يفتح التفاصيل",
   "watchPage.moreActions": "المزيد",
   "watchPage.none": "لا شيء هنا بعد.",
