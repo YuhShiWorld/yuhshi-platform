@@ -32,6 +32,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Row icon="safety" title={w.t('safety.myReports')} onPress={() => nav.open('settings.safety.reports')} testID="open-my-reports" />
         <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
         <Row icon="report" title={w.t('legal.title')} detail={w.t('legal.hint')} onPress={() => nav.open('settings.safety.legal')} testID="open-legal" />
+        <Row icon="music" title={w.t('rights.title')} detail={w.t('rights.rowHint')} onPress={() => nav.open('settings.safety.rights')} testID="open-rights" />
         <Row icon={snap.me?.ageChecked ? 'check' : 'lock'} title={w.t('age.title')} detail={w.t(snap.me?.ageChecked ? 'age.doneRow' : 'age.neededRow')} onPress={() => nav.open('settings.age-check')} testID="open-age-check" />
         </MenuGroup>
       </Section>

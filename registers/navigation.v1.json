@@ -1152,6 +1152,26 @@
    "path": "/settings/safety/legal"
   },
   {
+   "id": "settings.safety.rights",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "Register music"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "typing"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/safety/rights"
+  },
+  {
    "id": "settings.safety.help",
    "kind": "screen",
    "tab": "profile",

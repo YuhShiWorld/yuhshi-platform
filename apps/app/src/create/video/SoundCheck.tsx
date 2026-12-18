@@ -15,6 +15,8 @@ import type { VideoEdit } from './timeline';
 export type SectionFix = 'open' | 'muted' | 'replaced' | 'cut';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// A section's end rounds up, so a short section never reads as starting and ending in the same second.
+const clockEnd = (s: number) => clock(Math.ceil(s));
 
 /** How a section stands in an edit: cut when no part plays any of it, muted where the sound is silent over it. */
 export function sectionFix(e: VideoEdit, m: Pick<SoundSection, 'from' | 'to'>): SectionFix {
@@ -48,7 +50,7 @@ export function SoundCheck({ edit, marks, onSeek, onFix, onReplaceAll }: {
             <Button
               size="sm"
               variant="ghost"
-              label={w.t('soundCheck.section', { title: m.title, artist: m.artist, from: clock(m.from), to: clock(m.to) })}
+              label={w.t('soundCheck.section', { title: m.title, artist: m.artist, from: clock(m.from), to: clockEnd(m.to) })}
               accessibilityHint={w.t('soundCheck.seek')}
               onPress={() => onSeek(m.from)}
               testID={`sound-check-${i}-seek`}

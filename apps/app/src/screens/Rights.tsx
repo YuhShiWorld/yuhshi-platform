@@ -3,13 +3,13 @@ import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { acceptFor, pickedOk } from '@yuhshi/registers/media';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { Banner, Button, Check, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { pickSoundFile, type ChosenSound } from '../pick-file';
 import { Padded, Page, Section } from '../components/Chrome';
 
 /**
- * Register your music (the copyright check's free rights registry; owner 2026-12-10, registers/rights.v1.json): anyone
+ * Register music (the copyright check's free rights registry; owner 2026-12-10, registers/rights.v1.json): anyone
  * who owns or controls the rights to a song registers it here. Only its fingerprint is kept; a legal reviewer checks it
  * before it counts, and from then on YuhShi marks it wherever it is added. The person sees their own songs and can take
  * one out at any time. Nothing here is public.
@@ -22,6 +22,7 @@ const HINT: Partial<Record<Field, WordKey>> = { holder: 'rights.holderHint', con
 
 export function RegisterMusic() {
   const { w, session, snap } = useApp();
+  const { colors } = useTheme();
   const offline = snap.connection === 'offline';
   const [values, setValues] = useState<Record<Field, string>>({ title: '', artist: '', holder: '', contact: '' });
   const [file, setFile] = useState<ChosenSound | null>(null);
@@ -96,7 +97,7 @@ export function RegisterMusic() {
           <View style={{ gap: space.xs }}>
             <Button variant="secondary" icon="music" label={w.t(file ? 'rights.fileAgain' : 'rights.file')} onPress={() => void choose()} testID="rights-file" />
             <Text variant="meta.footnote" tone="secondary" testID="rights-file-hint">{file?.name ? w.t('rights.fileChosen', { name: file.name }) : w.t('rights.fileHint')}</Text>
-            {field === 'data' && problem ? <Text variant="meta.footnote" tone="danger">{problem}</Text> : null}
+            {field === 'data' && problem ? <Text variant="meta.footnote" color={colors.state.error.text}>{problem}</Text> : null}
           </View>
           <Check flush label={w.t('rights.confirm')} hint={w.t('rights.confirmHint')} checked={confirmed} onChange={setConfirmed} error={field === 'confirm' ? (problem ?? undefined) : undefined} testID="rights-confirm" />
           {problem && !field ? <Banner tone="warning" icon="failed" message={problem} testID="rights-problem" /> : null}
@@ -106,7 +107,7 @@ export function RegisterMusic() {
       <Section title={w.t('rights.mine')}>
         {songs === null ? (
           <Padded>
-            <Skeleton rows={2} />
+            <Skeleton shape="list" rows={2} />
           </Padded>
         ) : songs.length ? (
           songs.map((s) => (
@@ -115,7 +116,7 @@ export function RegisterMusic() {
               icon="music"
               title={`${s.title} · ${s.artist}`}
               detail={s.status === 'refused' && s.note ? `${w.t('rights.status.refused')}: ${s.note}` : w.t(`rights.status.${s.status}` as WordKey)}
-              action={{ label: w.t('rights.remove'), accessibilityHint: w.t('rights.removeHint'), onPress: () => void remove(s.id) }}
+              trailing={<Button size="sm" variant="ghost" label={w.t('rights.remove')} accessibilityHint={w.t('rights.removeHint')} onPress={() => void remove(s.id)} testID={`rights-remove-${s.id}`} />}
               testID={`rights-song-${s.id}`}
             />
           ))
