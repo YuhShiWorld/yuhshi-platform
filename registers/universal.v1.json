@@ -293,6 +293,10 @@
   {
    "id": "sentence-case",
    "rule": "Every word people read, in every app, site, console, email and register, is in sentence case: the first word and names start with a capital, every other word is small (owner, 2026-12-18, replacing Title Case of 2026-12-08). Names keep their capitals: Yuh names and YuhShi with plan words, places, languages, days and months, other companies and their products, named documents, World Exchange Day, YuhShi's own songs, filters and sticker families, words in capitals and words with a capital inside. Tests: apps/app/test/sentence-case-titles.test.ts, apps/app/test/sentence-case.test.ts, packages/registers/test/rules.test.ts, packages/registers/test/blog.test.ts."
+  },
+  {
+   "id": "live-captions",
+   "rule": "Live captions in calls (Language Bridge W9; registers/calls.v1.json liveCaptions): in YuhHop and YuhGo each phone turns its own person's speech into words on the phone itself (on-device speech only) and sends only the words straight to the other phone over the call's own channel; the other phone shows them in its person's language when it can translate on the device, otherwise in the speaker's own words and says so. Nothing goes to YuhShi's servers, nothing is kept, recorded or used as evidence; a phone that can't do speech on the device says so; the Captions tile turns them on or off and they follow the Captions setting. Test: apps/app/test/live-captions.test.ts."
   }
  ]
 }

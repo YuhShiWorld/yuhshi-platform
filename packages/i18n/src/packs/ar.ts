@@ -3612,4 +3612,11 @@ export const ar: Pack = {
   "lists.empty": "لم يُحفظ شيء هنا بعد.",
   "video.laterOffline": "الاحتفاظ بالمشاهدة لاحقًا دون إنترنت",
   "video.laterOfflineHint": "تُنزَّل أحدث {n} فيديوهات في المشاهدة لاحقًا عبر Wi-Fi، داخل YuhShi فقط.",
+  "call.captions": "الترجمة النصية",
+  "call.captionsOn": "تشغيل الترجمة النصية",
+  "call.captionsOff": "إيقاف الترجمة النصية",
+  "call.captionsNoSpeech": "لا يستطيع هذا الهاتف تحويل كلامك إلى كلمات على الهاتف نفسه، لذا لا تظهر كلماتك. تظهر كلماتهم حين يستطيع هاتفهم ذلك.",
+  "call.captionsMicOff": "الميكروفون مغلق، لذا لا يظهر شيء من كلامك.",
+  "call.captionsTranslated": "{name}، مترجمة على هاتفك",
+  "call.captionsOwnWords": "{name}، بكلماته كما قالها",
 };

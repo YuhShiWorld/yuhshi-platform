@@ -3436,6 +3436,13 @@ export const en = {
   "lists.empty": "Nothing saved here yet.",
   "video.laterOffline": "Keep Watch later for offline",
   "video.laterOfflineHint": "The newest {n} videos in Watch later download on Wi-Fi, inside YuhShi only.",
+  "call.captions": "Captions",
+  "call.captionsOn": "Turn captions on",
+  "call.captionsOff": "Turn captions off",
+  "call.captionsNoSpeech": "This phone can't turn your speech into words on the phone, so your words aren't captioned. Theirs still are when their phone can.",
+  "call.captionsMicOff": "Your microphone is off, so nothing of yours is captioned.",
+  "call.captionsTranslated": "{name}, translated on your phone",
+  "call.captionsOwnWords": "{name}, in their own words",
 } as const;
 
 export type WordKey = keyof typeof en;

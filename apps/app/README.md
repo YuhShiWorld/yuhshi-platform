@@ -751,3 +751,14 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | --- | --- | --- |
 | A risky choice moves where a safe one used to be | Everyone | Risky and leaving rows always sit last; report reasons keep their most-serious-first order; a menu never reshuffles while open |
 | Pins reveal what someone looks at | Everyone | Pins are kept with the person's settings, seen by no one else, and YuhShi never pins or reorders by itself |
+
+### Safety risk assessment: live captions in calls (Language Bridge W9; `registers/calls.v1.json` liveCaptions)
+
+| Risk | What could go wrong | How it is handled |
+| --- | --- | --- |
+| Privacy of speech | Sound sent to a company's servers to make captions | Only on-device speech recognition is used (`processLocally`); a phone that can't do it on the device shows no captions of its person and says so |
+| Words kept or seen by others | Captions stored, logged or read by YuhShi | Words go only between the two phones over the call's own channel; nothing passes through or is kept by YuhShi |
+| Harmful words in captions | Abuse shown as text | The same as spoken words: Report and Block stay one tap away; captions are never used as evidence on their own |
+| Wrong translation | A meaning changed by translation | The line says when it was translated on the phone, and the speaker's own words show where the phone can't translate |
+| Microphone off | Words captioned while muted | Nothing is captioned while your microphone is off |
+| Crashing or spinning | A browser that keeps failing | Restarts are spaced and capped, then the honest note shows |
