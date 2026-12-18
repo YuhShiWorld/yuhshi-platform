@@ -95,7 +95,7 @@
  },
  "subtitles": {
   "live": "translated subtitles both ways, on the phone (Language Bridge, W9)",
-  "status": "not built: Language Bridge on-phone speech and translation arrive with W9; the Phrasebook opens during the call now"
+  "status": "built for YuhHop and YuhGo (registers/calls.v1.json liveCaptions): speech to words on each phone, words only between the two phones, translated on the phone where it can; the Phrasebook stays in the call"
  },
  "gender": {
   "plan": "plus",

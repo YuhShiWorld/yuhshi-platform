@@ -232,5 +232,26 @@
       "go"
     ],
     "groupCalls": "G-YuhGo and event rooms adapt on their own server (LiveKit lowers quality per person), so they never need this switch."
+  },
+  "liveCaptions": {
+    "source": "Language Bridge W9 (registers/now.v1.json subtitles); built 2026-12-18 for the owner's \"Finished this completely\"",
+    "where": [
+      "YuhHop",
+      "YuhGo"
+    ],
+    "speech": "Each phone turns its own person's speech into words on the phone itself (on-device speech recognition only). A phone or browser that can't do this on the device says so and shows the other person's words if their phone can; sound never goes to a server for captions.",
+    "send": "Only the words go, straight to the other phone over the call's own channel; never through or kept by YuhShi's servers",
+    "translate": "Shown at once in the speaker's language, then in the reader's own language when the phone can translate on the device; otherwise they stay in the speaker's words and the line says so",
+    "default": "Follows Settings › Videos › Captions; the Captions tile turns them on or off for the call",
+    "micOff": "While your microphone is off nothing of yours is captioned",
+    "kept": "Nothing: captions are never saved, recorded, reported as evidence or used for anything else",
+    "maxChars": 160,
+    "lineSeconds": 6,
+    "restartMs": 300,
+    "restartsPerMinute": 20,
+    "waitsFor": [
+      "groupCalls: G-YuhGo, YuhPub and event rooms get the same captions per person when their rooms open",
+      "phoneApps: on-device speech in the iPhone and Android apps comes with the native builds"
+    ]
   }
 }

@@ -508,7 +508,7 @@ class FakeApi:
         if path == '/v1/now' or path.startswith('/v1/now/') or path == '/v1/me/gender':
             st = self.setup or ''
             other = {'userId': 'usr_now1', 'username': 'joao.silva', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'languages': ['pt']}
-            call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': st in ('now-call-ready', 'now-report', 'now-phrases') or st.startswith('now-yuhcheck'), 'theyReady': st in ('now-call-ready', 'now-report', 'now-phrases') or st.startswith('now-yuhcheck'), 'ended': None, 'makesOffer': True}
+            call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': st in ('now-call-ready', 'now-call-captions', 'now-report', 'now-phrases') or st.startswith('now-yuhcheck'), 'theyReady': st in ('now-call-ready', 'now-call-captions', 'now-report', 'now-phrases') or st.startswith('now-yuhcheck'), 'ended': None, 'makesOffer': True}
             if path == '/v1/now':
                 plus = st != 'now-free'
                 return body(200, {'ok': True, 'open': st != 'create-live-now-closed', 'preview': True, 'ageChecked': st not in ('now-age', 'create-live-now-age'), 'plus': plus, 'gender': 'woman' if plus else 'man', 'genderMatching': {'open': st != 'create-live-now-nogender', 'womenOnlyFree': plus}, 'callsLeftToday': 14 if st == 'now-free' else None, 'quality': {'wifi': 720 if plus else 360, 'mobile': 360}, 'ads': not plus, 'call': call if st.startswith('now-call') or st.startswith('now-yuhcheck') or st in ('now-report', 'now-phrases') else None})
@@ -1074,6 +1074,8 @@ STATES = [
     ('event-room-invited', '/world/events', True, 'event-room-invited'),
     ('event-hands', '/world/events', True, 'event-hands'),
     ('now-call-ready', '/now', True, 'now-call-ready'),
+    # Live captions (registers/calls.v1.json liveCaptions): their words over the call, above the tools.
+    ('now-call-captions', '/now', True, 'now-call-captions'),
     ('now-report', '/now', True, 'now-report'),
     ('now-phrases', '/now', True, 'now-phrases'),
     ('notifications', '/notifications', True, None),
@@ -1936,6 +1938,10 @@ def run():
                 if setup in ('now-call', 'now-call-ready', 'now-report', 'now-phrases'):
                     page.get_by_test_id('now-tools').wait_for()
                     page.wait_for_timeout(600)
+                if setup == 'now-call-captions':
+                    page.get_by_test_id('now-tools').wait_for()
+                    page.get_by_test_id('call-captions-lines').wait_for(timeout=10000)
+                    page.wait_for_timeout(400)
                 if (setup or '').startswith('now-yuhcheck'):
                     page.get_by_test_id('now-tools').wait_for()
                     page.get_by_test_id('yuhcheck').wait_for(timeout=15000)

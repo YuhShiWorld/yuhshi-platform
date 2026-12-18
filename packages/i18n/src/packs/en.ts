@@ -3493,6 +3493,13 @@ export const en = {
   "rights.status.refused": "Not accepted",
   "rights.remove": "Take out",
   "rights.removeHint": "It stops counting at once",
+  "call.captions": "Captions",
+  "call.captionsOn": "Turn captions on",
+  "call.captionsOff": "Turn captions off",
+  "call.captionsNoSpeech": "This phone can't turn your speech into words on the phone, so your words aren't captioned. Theirs still are when their phone can.",
+  "call.captionsMicOff": "Your microphone is off, so nothing of yours is captioned.",
+  "call.captionsTranslated": "{name}, translated on your phone",
+  "call.captionsOwnWords": "{name}, in their own words",
 } as const;
 
 export type WordKey = keyof typeof en;
