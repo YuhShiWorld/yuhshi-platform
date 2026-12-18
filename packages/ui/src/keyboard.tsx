@@ -85,11 +85,27 @@ function tellAll() {
   listeners.forEach((l) => l());
 }
 
+// When the person puts the keyboard away themselves (the phone's down arrow, Android's back button), typing is over:
+// the field is left, so a writing bar folds back at once with it (owner, 2026-12-18: "Collapse the comment section with
+// keyboard at every time ... through out the YuhShi ecosystem across all applicable devices and browsers").
+let putAwayAt = 0;
+/** Whether the keyboard was just put away by the person (a writing bar then folds at once, with no lingering tools). */
+export function keyboardJustPutAway(): boolean {
+  return Date.now() - putAwayAt < 600;
+}
+function keyboardPutAway() {
+  putAwayAt = Date.now();
+  leaveField();
+}
+
 function set(next: number | null) {
   if (next !== null && typingField) seenFor = typingField;
   if (next === keyboardTop) return;
+  const wentDown = keyboardTop !== null && next === null;
   keyboardTop = next;
   tellAll();
+  // Down while a field still has the focus: the person closed the keyboard, so the field is left too.
+  if (wentDown && typingField) keyboardPutAway();
 }
 
 // Chromium (Chrome and Android's WebView, so also pages shown inside other apps) can say exactly where its keyboard is

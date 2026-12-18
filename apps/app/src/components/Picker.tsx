@@ -84,16 +84,21 @@ export interface PickerProps {
   onSticker?: (id: string) => void;
   /** ＋ Add yours: your own picture as a sticker, through YuhShi's photo checks. */
   onAddYours?: () => void;
+  /**
+   * ＋ opens everything in one place (owner, 2026-12-18: "the camera icon opens local gallery while the + opens up all
+   * other things", Facebook's): the attachments sit in their own tab (Take a photo, Video, Voice note, Sound file…).
+   */
+  attach?: ReadonlyArray<{ id: string; label: string; icon: IconName; onPress: () => void; disabled?: boolean }>;
   testID: string;
 }
 
-export function Picker({ onEmoji, onSticker, onGif, onAddYours, testID }: PickerProps) {
+export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }: PickerProps) {
   const { w, prefs, setPrefs, session } = useApp();
   const { colors } = useTheme();
   const stickers = !!onSticker;
   const recentStickers = stickers ? (prefs.stickerRecent ?? []) : [];
   const recentEmoji = prefs.emojiRecent ?? [];
-  const [tab, setTab] = useState<string>(() => (recentStickers.length || recentEmoji.length ? 'recent' : stickers ? STICKER_GROUP_IDS[0]! : 'emoji'));
+  const [tab, setTab] = useState<string>(() => (recentStickers.length || recentEmoji.length ? 'recent' : stickers ? STICKER_GROUP_IDS[0]! : attach?.length ? 'attach' : 'emoji'));
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [data, setData] = useState<Emoji | null>(null);
@@ -201,6 +206,7 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, testID }: Picker
 
   const tabs: { id: string; label: string; draw: React.ReactNode }[] = [
     { id: 'search', label: w.t('picker.searchTab'), draw: <Icon name="search" size={P.tabIcon} color={colors.text.primary} /> },
+    ...(attach?.length ? [{ id: 'attach', label: w.t('picker.attach'), draw: <Icon name="add" size={P.tabIcon} color={tab === 'attach' ? colors.brand.text : colors.text.primary} /> }] : []),
     { id: 'recent', label: w.t('picker.recent'), draw: <Icon name="timer" size={P.tabIcon} color={tab === 'recent' ? colors.brand.text : colors.text.primary} /> },
     { id: 'emoji', label: w.t('picker.emoji'), draw: <Icon name="emoji" size={P.tabIcon} color={tab === 'emoji' ? colors.brand.text : colors.text.primary} /> },
     ...(stickers || gifsOn ? [{ id: 'gifs', label: w.t('picker.gifs'), draw: <Text variant="label.control" style={{ fontWeight: '800', color: tab === 'gifs' ? colors.brand.text : colors.text.primary }}>GIF</Text> }] : []),
@@ -236,6 +242,22 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, testID }: Picker
         {q ? partnerBlock : null}
       </View>
     );
+  } else if (tab === 'attach' && attach?.length) {
+    // Everything that is not a sticker, GIF or emoji: one tile each, the same size as the stickers.
+    body = grid(attach.map((a) => (
+      <Pressable
+        key={a.id}
+        accessibilityRole="button"
+        accessibilityLabel={a.label}
+        disabled={a.disabled}
+        onPress={a.onPress}
+        style={({ pressed }) => ({ width: tile, height: tile, borderRadius: P.tileRadius, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xxs, opacity: a.disabled ? 0.4 : 1, backgroundColor: colors.background.secondary, transform: [{ scale: pressed ? parts.press.scale : 1 }] })}
+        testID={`${testID}-attach-${a.id}`}
+      >
+        <Icon name={a.icon} size={Math.round(tile * 0.3)} color={colors.brand.text} />
+        <Text variant="meta.footnote" align="center" style={{ fontWeight: "600" }}>{a.label}</Text>
+      </Pressable>
+    )));
   } else if (tab === 'recent') {
     body =
       recentStickers.length || recentEmoji.length ? (
@@ -321,7 +343,7 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, testID }: Picker
                   ...data?.emoji.groups.map((g) => chip(`section-${g.id}`, `${g.tab} ${w.t(`emoji.group.${g.id}` as WordKey)}`, section === g.id, () => setSection(g.id), stickerTint(g.id))) ?? [],
                   chip('tone', `${TONE_HAND[tone]} ${w.t(`emoji.tone.${tone}` as WordKey)}`, false, () => setPrefs({ emojiTone: ((tone + 1) % 6) as Tone }), stickerTint('tone')),
                 ]
-              : stickers
+              : stickers && tab !== 'attach'
                 ? MOODS.map(([m, g]) => chip(`mood-${m}`, w.t(`picker.mood.${m}` as WordKey), tab === g, () => setTab(g), stickerTint(g)))
                 : null}
           </ScrollView>

@@ -424,7 +424,7 @@ function PostBar({ sp, onPosted }: { sp: SpaceView; onPosted: () => void }) {
       note={note}
       tools={
         <IconButton
-          icon={emoji && touch ? 'keyboard' : 'emoji'}
+          icon={emoji && touch ? 'keyboard' : 'add'}
           accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')}
           selected={emoji && !touch}
           onPress={() => setEmoji((x) => !x)}
@@ -1506,7 +1506,7 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
       sendLabel={w.t('video.send')}
       maxLength={S.chat.messageMax}
       note={note}
-      tools={<IconButton icon={emoji && touch ? 'keyboard' : 'emoji'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="space-chat-emoji" />}
+      tools={<IconButton icon={emoji && touch ? 'keyboard' : 'add'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="space-chat-emoji" />}
       panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="space-chat-emojis" /> : null}
       onPanelClose={() => setEmoji(false)}
       panelCloseLabel={w.t('composer.backToTyping')}
@@ -1752,7 +1752,7 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
       note={note}
       tools={
         <IconButton
-          icon={emoji && touch ? 'keyboard' : 'emoji'}
+          icon={emoji && touch ? 'keyboard' : 'add'}
           accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')}
           selected={emoji && !touch}
           onPress={() => setEmoji((x) => !x)}

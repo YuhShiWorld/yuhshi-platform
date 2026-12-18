@@ -630,9 +630,9 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
   const { colors } = useTheme();
   const me = snap.me?.username ? handleText(snap.me.username) : (snap.me?.displayName ?? null);
   const replyName = c.replying ? (c.replying.person?.username ? handleText(c.replying.person.username) : (c.replying.person?.displayName ?? w.t('video.someone'))) : null;
-  // The camera, Add (photo, video, voice note, sound) and emoji sit in the bar. Their panels open under the tools and
-  // Send, in the keyboard's place; on touch screens the tool whose panel is open turns into a keyboard.
-  const [panel, setPanel] = useState<'add' | 'picker' | null>(null);
+  // Facebook's two tools (owner, 2026-12-18): the camera opens the phone's own gallery; ＋ opens everything else in one
+  // panel (attachments, emoji, GIFs, stickers), in the keyboard's place; on touch screens ＋ turns into a keyboard.
+  const [panel, setPanel] = useState<'picker' | null>(null);
   useEffect(() => {
     onPanel?.(panel !== null);
   }, [panel, onPanel]);
@@ -659,8 +659,7 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
     setPanel(null);
     c.bar.current?.focus();
   };
-  const toggle = (p: 'add' | 'picker', open: boolean) => (open ? (touch ? typeAgain() : setPanel(null)) : setPanel(p));
-  const addOpen = panel === 'add';
+  const toggle = (open: boolean) => (open ? (touch ? typeAgain() : setPanel(null)) : setPanel('picker'));
   const pickerOpen = panel === 'picker';
   const chip = c.attachment ? pendingLabel(w, c.attachment) : null;
   // @ suggestions (improvement 14): people in this thread whose @username starts with what follows the @.
@@ -740,20 +739,13 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
       )}
       tools={
         <>
-          <IconButton icon="camera" accessibilityLabel={w.t('comments.camera')} disabled={offline} onPress={() => begin(cameraStart)} testID={`comment-camera-${id}`} />
+          <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-camera-${id}`} />
           <IconButton
-            icon={addOpen && touch ? 'keyboard' : 'add'}
-            accessibilityLabel={addOpen && touch ? w.t('composer.backToTyping') : w.t('comments.attach')}
-            selected={addOpen && !touch}
-            onPress={() => toggle('add', addOpen)}
-            testID={`comment-attach-${id}`}
-          />
-          <IconButton
-            icon={pickerOpen && touch ? 'keyboard' : 'emoji'}
-            accessibilityLabel={pickerOpen && touch ? w.t('composer.backToTyping') : w.t('picker.title')}
+            icon={pickerOpen && touch ? 'keyboard' : 'add'}
+            accessibilityLabel={pickerOpen && touch ? w.t('composer.backToTyping') : w.t('comments.attach')}
             selected={pickerOpen && !touch}
-            onPress={() => toggle('picker', pickerOpen)}
-            testID={`comment-emoji-${id}`}
+            onPress={() => toggle(pickerOpen)}
+            testID={`comment-attach-${id}`}
           />
         </>
       }
@@ -772,18 +764,7 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
         </>
       }
       panel={
-        panel === 'add' ? (
-          <View style={{ gap: space.sm }} testID={`comment-add-${id}`}>
-            <Text variant="meta.footnote" tone="secondary">{w.t('comments.attachHint')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" variant="secondary" icon="photo" label={w.t('comments.photo')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-add-photo-${id}`} />
-              <Button size="sm" variant="secondary" icon="video" label={w.t('comments.video')} disabled={offline} onPress={() => begin(videoStart)} testID={`comment-add-video-${id}`} />
-              <Button size="sm" variant="secondary" icon="audio" label={w.t('comments.voice')} disabled={offline} onPress={() => begin(voiceStart)} testID={`comment-add-voice-${id}`} />
-              <Button size="sm" variant="secondary" icon="audio-postcard" label={w.t('comments.sound')} disabled={offline} onPress={() => begin(soundStart)} testID={`comment-add-sound-${id}`} />
-              <Button size="sm" variant="secondary" icon="sticker" label={w.t('comments.sticker')} onPress={() => setPanel('picker')} testID={`comment-add-sticker-${id}`} />
-            </View>
-          </View>
-        ) : panel === 'picker' ? (
+        panel === 'picker' ? (
           <Picker
             onEmoji={(e) => c.setWords((x) => x + e)}
             onSticker={(k) => {
@@ -795,6 +776,12 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
               c.sendSticker(g.key, 'gif', g.title);
             }}
             onAddYours={offline ? undefined : () => begin(photoStart)}
+            attach={[
+              { id: 'camera', label: w.t('comments.takePhoto'), icon: 'camera', disabled: offline, onPress: () => begin(cameraStart) },
+              { id: 'video', label: w.t('comments.video'), icon: 'video', disabled: offline, onPress: () => begin(videoStart) },
+              { id: 'voice', label: w.t('comments.voice'), icon: 'audio', disabled: offline, onPress: () => begin(voiceStart) },
+              { id: 'sound', label: w.t('comments.sound'), icon: 'audio-postcard', disabled: offline, onPress: () => begin(soundStart) },
+            ]}
             testID={`comment-picker-${id}`}
           />
         ) : null

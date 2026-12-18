@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { View } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
-import { Button, expectedKeyboardInset, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+import { Button, expectedKeyboardInset, keyboardJustPutAway, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
 const root = join(process.cwd(), '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -205,6 +205,27 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     vv.height = window.innerHeight;
     act(() => void vv.dispatchEvent(new Event('resize')));
     await waitFor(() => expect(getComputedStyle(sheet.firstElementChild as HTMLElement).paddingBottom).toBe('8px'));
+  });
+
+  it('the keyboard put away by the person (the phone\'s down arrow) leaves the field too, so a writing bar folds with it', async () => {
+    // Owner, 2026-12-18: "Collapse the comment section with keyboard at every time ... across all applicable devices and browsers".
+    render(
+      <ThemeProvider preference="light">
+        <TextField label="Note" testID="down-note" />
+      </ThemeProvider>,
+    );
+    const field = screen.getByTestId('down-note') as HTMLElement;
+    act(() => {
+      field.focus();
+      fireEvent.focus(field);
+    });
+    expect(document.activeElement).toBe(field);
+    vv.height = window.innerHeight - 300;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    vv.height = window.innerHeight;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await waitFor(() => expect(document.activeElement).not.toBe(field));
+    expect(keyboardJustPutAway()).toBe(true);
   });
 
   it('bottom bars step aside while someone types on a touch screen and come back after, so the field sits on the keyboard like the comments bar', async () => {
