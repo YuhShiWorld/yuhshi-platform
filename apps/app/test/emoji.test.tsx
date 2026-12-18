@@ -92,8 +92,13 @@ describe('the picker', () => {
   it('no writing bar has an emoji button of its own: its camera opens the gallery and ＋ opens the picker', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    for (const f of ['src/components/Comments.tsx', 'src/screens/Yuhshi.tsx', 'src/screens/Kin.tsx', 'src/screens/Spaces.tsx']) {
-      const text = readFileSync(join(__dirname, '..', f), 'utf8');
+    const { readdirSync } = await import('node:fs');
+    const all = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []));
+    // Every writing bar in the app, now and later (YuhPub's chat included).
+    const bars = all(join(__dirname, '..', 'src')).filter((f) => readFileSync(f, 'utf8').includes('<Composer'));
+    expect(bars.length).toBeGreaterThanOrEqual(5);
+    for (const f of bars) {
+      const text = readFileSync(f, 'utf8');
       expect(text, f).not.toMatch(/icon="emoji"/);
       expect(text, f).not.toMatch(/'keyboard' : 'emoji'/);
     }
