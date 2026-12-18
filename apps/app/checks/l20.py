@@ -2734,6 +2734,13 @@ def run():
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)
                 problems = page.evaluate(CHECK)
+                # The bottom bar passes through only over a playing video (owner, 2026-12-18); the end of a set and the
+                # screens without a video keep the plain bar, and nothing scrollable ends under it.
+                if path == '/discover' and width < 1024 and setup in ('video-end', None, 'video-comments'):
+                    over = page.evaluate("() => document.querySelector('[data-testid=tab-bar]')?.dataset.over ?? null")
+                    want = 'page' if setup == 'video-end' else 'video'
+                    if over is not None and over != want:
+                        problems.append(f'bottom bar over {over} where it should be over {want}')
                 if setup in ('comments-search', 'comments-search-short'):
                     problems += page.evaluate(CLIP_CHECK, 'comment-picker-vid_V1-search')
                 if setup == 'create-live-now-keyboard':
