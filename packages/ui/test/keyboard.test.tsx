@@ -398,6 +398,14 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
       await waitFor(() => expect(getComputedStyle(room).paddingBottom).toBe('300px'));
       act(() => void fireEvent.blur(screen.getByTestId('inapp-search')));
       await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+      // A keyboard that never came or went away unseen (owner's screenshot, 2026-12-18): a tap on the empty room it
+      // was expected in leaves the field and gives the room back.
+      const field = screen.getByTestId('inapp-search') as HTMLInputElement;
+      act(() => field.focus());
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toBe('300px'));
+      act(() => void fireEvent.click(screen.getByTestId('keyboard-room-away')));
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+      expect(screen.queryByTestId('keyboard-room-away')).toBeNull();
       // Where the device does report its keyboard, a keyboard it puts away (Android's back button) gives the room back,
       // though the field is still focused.
       act(() => void fireEvent.focus(screen.getByTestId('inapp-search')));
