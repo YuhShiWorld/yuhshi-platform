@@ -285,7 +285,18 @@ class FakeApi:
             asked = json.loads(route.request.post_data or '{}').get('names', [])
             return body(200, {'ok': True, 'names': [n for n in asked if n in ('kofi.b', 'ana.souza')]})
         if path.startswith('/v1/videos/') and path.endswith('/translate'):
-            return body(200, {'ok': True, 'words': 'Hello! I love this jollof, it is wonderful.', 'lang': 'en'})
+            return body(200, {'ok': True, 'words': 'Hello! I love this jollof from the quarter, it is wonderful.', 'lang': 'en', **({'improved': True} if self.setup == 'translation-improved' else {})})
+        # RATING, the rest: tap a word, My phrases and your own words.
+        if path == '/v1/translate/word':
+            asked = json.loads(route.request.post_data or '{}').get('words', '')
+            return body(200, {'ok': True, 'meaning': {'quartier': 'neighbourhood', 'jollof': 'jollof rice'}.get(asked.lower(), asked), 'notes': [{'id': 'cm-quarter', 'place': 'CM'}] if 'quartier' in asked.lower() else []})
+        if path == '/v1/me/phrases':
+            return body(200, {'ok': True, 'phrases': [] if self.setup == 'phrases-empty' else [
+                {'id': 'phr_1', 'original': 'quartier', 'from': 'fr', 'meaning': 'neighbourhood', 'to': 'en', 'note': 'cm-quarter', 'at': '2026-12-17T10:00:00.000Z'},
+                {'id': 'phr_2', 'original': 'Akwaaba', 'from': 'ak', 'meaning': 'Welcome', 'to': 'en', 'note': None, 'at': '2026-12-16T10:00:00.000Z'},
+            ]})
+        if path == '/v1/me/translation-mine':
+            return body(200, {'ok': True, 'translate': True, 'keep': ['Mama Ngono', 'Ndolé'], 'shownIn': ['fr', 'ar']})
         if path == '/v1/gifs':
             return body(200, {'ok': True, 'available': False, 'credit': None, 'gifs': []})
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
@@ -307,7 +318,7 @@ class FakeApi:
                 # past four lines with Read more and a time that jumps the video; a comment in another language with See in English.
                 {'id': 'cmt_10', 'words': 'Thank you all! The trick is at 0:12, low fire and patience. Bring your own pot to the next YuhShi Day.', 'status': 'shown', 'at': '2026-12-02T08:00:00.000Z', 'person': {'userId': 'usr_creator', 'displayName': 'Chioma Mercy', 'username': 'chioma.mercy', 'country': 'NG'}, 'mine': False, 'creator': True, 'parentId': None, 'replyTo': None, 'reaction': None},
                 {'id': 'cmt_11', 'words': 'My grandmother cooked it every Sunday. First the onions, slowly, until they are sweet. Then the peppers, blended with tomatoes and a little ginger. Then the stock, and only then the rice, washed three times. Nobody was allowed to lift the lid, and the whole street knew when it was ready.', 'status': 'shown', 'at': '2026-12-02T08:30:00.000Z', 'person': {'userId': 'usr_x5', 'displayName': 'Lin Wei', 'username': 'lin.wei', 'country': 'SG'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None},
-                {'id': 'cmt_12', 'words': "Bonjour ! J'adore ce jollof, c'est magnifique.", 'status': 'shown', 'at': '2026-12-02T08:45:00.000Z', 'person': {'userId': 'usr_x6', 'displayName': 'Awa Diop', 'username': 'awa.diop', 'country': 'SN'}, 'mine': False, 'lang': 'fr', 'parentId': None, 'replyTo': None, 'reaction': None},
+                {'id': 'cmt_12', 'words': "Bonjour ! J'adore ce jollof du quartier, c'est magnifique.", 'status': 'shown', 'at': '2026-12-02T08:45:00.000Z', 'person': {'userId': 'usr_x6', 'displayName': 'Awa Diop', 'username': 'awa.diop', 'country': 'SN'}, 'mine': False, 'lang': 'fr', 'parentId': None, 'replyTo': None, 'reaction': None},
             ] + ([{'id': 'cmt_new', 'words': 'Palm oil at the end, yes. My aunt swears by it.', 'status': 'shown', 'at': '2026-12-17T16:00:00.000Z', 'person': {'userId': 'usr_newreply', 'displayName': 'Efua Owusu', 'username': 'efua.o', 'country': 'GH'}, 'mine': False, 'parentId': 'cmt_1', 'replyTo': None}] if self.picture == 'thread-new-reply' and self.comment_gets > 1 else [])})
         if path.startswith('/v1/videos/') and path.endswith('/taking-part'):
             # Report from a video (owner, 2026-12-11): its creator and the people with comments showing take part.
@@ -947,6 +958,12 @@ STATES = [
     ('discover-translation-sheet', '/discover', True, 'translation-sheet'),
     ('discover-translation-low', '/discover', True, 'translation-low'),
     ('discover-translation-both', '/discover', True, 'translation-both'),
+    # RATING, the rest: tap a word with its culture note, Improved on the line, My phrases, your own words.
+    ('discover-translation-word', '/discover', True, 'translation-word'),
+    ('discover-translation-improved', '/discover', True, 'translation-improved'),
+    ('phrasebook-mine', '/phrasebook', True, None),
+    ('phrasebook-empty', '/phrasebook', True, 'phrases-empty'),
+    ('language-your-words', '/settings/language', True, 'your-words'),
     ('discover-caption-language', '/discover', True, 'video-caption-language'),
     ('discover-caption-language-open', '/discover', True, 'video-caption-language-open'),
     ('discover-mine-captions', '/discover/mine', True, 'mine-captions'),
@@ -2124,13 +2141,13 @@ def run():
                     page.get_by_test_id('mention-kofi.b').first.click()
                     page.get_by_test_id('person-keep-up').wait_for()
                     page.wait_for_timeout(400)
-                if setup in ('translated-line', 'translation-sheet', 'translation-low', 'translation-both'):
+                if setup in ('translated-line', 'translation-sheet', 'translation-low', 'translation-both', 'translation-word', 'translation-improved'):
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-translate-cmt_12').scroll_into_view_if_needed()
                     page.get_by_test_id('comment-translate-cmt_12').click()
                     page.get_by_test_id('comment-translated-cmt_12').wait_for()
                     page.get_by_test_id('comment-translated-cmt_12').scroll_into_view_if_needed()
-                    if setup != 'translated-line':
+                    if setup not in ('translated-line', 'translation-improved'):
                         page.get_by_test_id('comment-translated-cmt_12-rate').click()
                         page.get_by_test_id('translation-sheet').wait_for()
                     if setup == 'translation-low':
@@ -2138,7 +2155,16 @@ def run():
                         page.get_by_test_id('translation-reason-unnatural').click()
                     if setup == 'translation-both':
                         page.get_by_test_id('translation-both').click()
+                    if setup == 'translation-word':
+                        page.get_by_test_id('tap-word-quartier').scroll_into_view_if_needed()
+                        page.get_by_test_id('tap-word-quartier').click()
+                        page.get_by_test_id('tap-word-meaning').wait_for()
+                        page.get_by_test_id('tap-word-meaning').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
+                if setup == 'your-words':
+                    page.get_by_test_id('your-words').wait_for()
+                    page.get_by_test_id('your-words').scroll_into_view_if_needed()
+                    page.wait_for_timeout(300)
                 if setup in ('keepup-first-line', 'keepup-sheet', 'keepup-choice'):
                     page.get_by_test_id('video-title').click()
                     page.get_by_test_id('sheet-details').wait_for()

@@ -10,7 +10,7 @@ import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
 import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
-import { translationHidden } from './rating';
+import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -1179,6 +1179,8 @@ export function postsModule(ctx: AppContext) {
       const who = await people(ctx.db, [...new Set(rows.flatMap((r) => (r.reply_to ? [r.user_id, r.reply_to] : [r.user_id])))], now);
       // Tappable @mentions: only handles that open someone for this viewer (old handles map to the current one).
       const links = await linkable(ctx.db, userId, rows.map((r) => r.words));
+      // Writers who keep their words as written get no "See in …" under their comments (RATING creator choices).
+      const writers = readerLang && ctx.providers.translate ? await mineChoices(ctx.db, rows.map((r) => r.user_id)) : new Map();
       // Reactions on comments stay private (L23): you see your own; the writer sees totals and kinds from 5, never who.
       const ids = rows.map((r) => r.id);
       const myReactions = new Map((await ctx.db.query<{ comment_id: string; kind: string }>('SELECT comment_id, kind FROM comment_reactions WHERE user_id = $1 AND comment_id = ANY($2)', [userId, ids])).map((r) => [r.comment_id, r.kind]));
@@ -1215,7 +1217,7 @@ export function postsModule(ctx: AppContext) {
             person: who.get(c.user_id) ?? null,
             mine,
             creator: c.user_id === v.owner_id,
-            ...(readerLang && ctx.providers.translate && c.lang && c.lang !== 'und' && c.lang !== readerLang ? { lang: c.lang } : {}),
+            ...(readerLang && ctx.providers.translate && c.lang && c.lang !== 'und' && c.lang !== readerLang ? (writers.get(c.user_id)?.translate === false ? { keepsWords: true } : { lang: c.lang }) : {}),
             parentId: c.parent_id,
             // "Replying to @name": the person answered, unless they have since become blocked either way (then plain).
             replyTo: c.reply_to ? (who.get(c.reply_to) ?? null) : null,
@@ -1263,11 +1265,15 @@ export function postsModule(ctx: AppContext) {
       if (!v || !c || !(await maySee(ctx.db, userId, v)) || (c.status !== 'shown' && c.user_id !== userId) || (await blockedEitherWay(ctx.db, userId, c.user_id))) return fail(reply, 'notFound', 'This YuhComment isn’t available.');
       // RATING: a translation many people called offensive is hidden for everyone until it is fixed; the original shows.
       if (await translationHidden(ctx.db, 'comments', c.id, to)) return reply.send({ ok: true, hidden: true, lang: to, from: c.lang });
+      // The writer's own choices (RATING creator choices): no translation when they keep their words as written, and
+      // their kept words (names, brand words, songs) stay as written in every translation.
+      const mine = (await mineChoices(ctx.db, [c.user_id])).get(c.user_id) ?? { translate: true, keep: [] };
+      if (!mine.translate) return reply.send({ ok: true, keepsWords: true, from: c.lang });
       const kept = (await ctx.db.query<{ words: string; source: string }>('SELECT words, source FROM comment_translations WHERE comment_id = $1 AND lang = $2', [c.id, to]))[0];
-      if (kept && kept.source === c.words) return reply.send({ ok: true, words: kept.words, lang: to, from: c.lang });
+      if (kept && kept.source === c.words) return reply.send({ ok: true, words: kept.words, lang: to, from: c.lang, ...((await improvedFor(ctx.db, userId, c.id, to)) ? { improved: true } : {}) });
       let words: string;
       try {
-        words = await T.translate(c.words, c.lang && c.lang !== 'und' ? c.lang : null, to);
+        words = await T.translate(c.words, c.lang && c.lang !== 'und' ? c.lang : null, to, mine.keep);
       } catch {
         return fail(reply, 'unavailable', 'Translation isn’t available right now. Try again soon.');
       }

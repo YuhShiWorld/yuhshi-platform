@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
 import { keepUp, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
-import { translation as T } from '@yuhshi/registers/translation';
+import { cultureNotesIn, retranslationChecks, translation as T } from '@yuhshi/registers/translation';
+import { newId, isId } from '@yuhshi/contracts';
+import { notify } from './notifications';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -12,7 +14,7 @@ import type { OpResult } from './sync';
  * (LOCKED under RATING). Everything a person changes goes through the outbox (works offline). Ratings are seen only by
  * staff; Keep up settings only by the person: creators never read anyone's setting and get no count.
  */
-export const RATING_OPS = new Set(['translation.rated', 'translation.prefs_set', 'keep_up.settings_set']);
+export const RATING_OPS = new Set(['translation.rated', 'translation.prefs_set', 'translation.mine_set', 'phrasebook.saved', 'phrasebook.removed', 'keep_up.settings_set']);
 const refused = (opId: string, code: string, message: string): OpResult => ({ opId, state: 'failed', code, message });
 const LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 const TEXT_KINDS = new Set(T.where);
@@ -22,6 +24,17 @@ const TARGETS = new Set(Object.keys(keepUp.targets));
 export async function translationHidden(db: Db, kind: string, id: string, to: string): Promise<boolean> {
   return (await db.query("SELECT 1 FROM translation_urgent WHERE text_kind = $1 AND text_id = $2 AND to_lang = $3 AND fixed_at IS NULL AND (SELECT count(*) FROM translation_ratings r WHERE r.text_kind = $1 AND r.text_id = $2 AND r.to_lang = $3 AND r.reason = 'offensive') >= $4", [kind, id, to, T.offensive.hidesForEveryoneFrom])).length > 0;
 }
+
+/** A writer's own choices (RATING creator choices): translate my words for others (default yes) and words kept as written. */
+export type MineChoices = { translate: boolean; keep: string[] };
+export async function mineChoices(db: Db, userIds: readonly string[]): Promise<Map<string, MineChoices>> {
+  if (!userIds.length) return new Map();
+  const rows = await db.query<{ id: string; translation_prefs: { mine?: Partial<MineChoices> } | null }>('SELECT id, translation_prefs FROM users WHERE id = ANY($1)', [[...new Set(userIds)]]);
+  return new Map(rows.map((r) => [r.id, { translate: r.translation_prefs?.mine?.translate !== false, keep: r.translation_prefs?.mine?.keep ?? [] }]));
+}
+const KEEP_MAX = 50;
+const PHRASES_MAX = 500;
+const KEEP_WORD_MAX = 60;
 
 /** A clean Keep up setting, or null: only the register's levels, kinds, timings and places. */
 function cleanSetting(target: KeepUpTarget, v: unknown): KeepUpSetting | null {
@@ -76,6 +89,38 @@ export async function applyRatingOp(ctx: AppContext, tx: Db, userId: string, op:
     return { payload: {} };
   }
 
+  if (type === 'translation.mine_set') {
+    const prefs = (await tx.query<{ translation_prefs: Record<string, unknown> }>('SELECT translation_prefs FROM users WHERE id = $1', [userId]))[0]?.translation_prefs ?? {};
+    const was = (prefs.mine ?? {}) as Partial<MineChoices>;
+    const keep = Array.isArray(payload.keep)
+      ? [...new Set(payload.keep.filter((k): k is string => typeof k === 'string').map((k) => k.replace(/\s+/g, ' ').trim().slice(0, KEEP_WORD_MAX)).filter(Boolean))].slice(0, KEEP_MAX)
+      : (was.keep ?? []);
+    const mine: MineChoices = { translate: typeof payload.translate === 'boolean' ? payload.translate : was.translate !== false, keep };
+    await tx.query('UPDATE users SET translation_prefs = $2 WHERE id = $1', [userId, JSON.stringify({ ...prefs, mine })]);
+    // A changed list of kept words means old translations of this person's words are made again when next asked.
+    if (JSON.stringify(keep) !== JSON.stringify(was.keep ?? [])) await tx.query("UPDATE comment_translations SET source = '' WHERE comment_id IN (SELECT id FROM video_comments WHERE user_id = $1)", [userId]);
+    return { payload: {} };
+  }
+
+  if (type === 'phrasebook.saved') {
+    const id = String(payload.id ?? '');
+    const original = String(payload.original ?? '').trim().slice(0, 200);
+    const meaning = String(payload.meaning ?? '').trim().slice(0, 300);
+    const from = String(payload.from ?? '');
+    const to = String(payload.to ?? '');
+    if (!isId(id, 'phrase') || !original || !meaning || !LANG.test(from) || !LANG.test(to)) return no('invalid', 'This phrase can’t be saved.');
+    const note = typeof payload.note === 'string' && cultureNotesIn(original).some((n) => n.id === payload.note) ? payload.note : null;
+    const n = (await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM saved_phrases WHERE user_id = $1', [userId]))[0]!.n;
+    if (n >= PHRASES_MAX) return no('invalid', `You can keep up to ${PHRASES_MAX} phrases. Remove one to save another.`);
+    await tx.query('INSERT INTO saved_phrases (id, user_id, original, from_lang, meaning, to_lang, note, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (id) DO NOTHING', [id, userId, original, from, meaning, to, note, now.toISOString()]);
+    return { payload: {} };
+  }
+
+  if (type === 'phrasebook.removed') {
+    await tx.query('DELETE FROM saved_phrases WHERE id = $1 AND user_id = $2', [String(payload.id ?? ''), userId]);
+    return { payload: {} };
+  }
+
   if (type === 'keep_up.settings_set') {
     const target = String(payload.target ?? '') as KeepUpTarget;
     const id = String(payload.targetId ?? '').slice(0, 64);
@@ -105,6 +150,43 @@ export function ratingModule(ctx: AppContext) {
       if (!userId) return reply;
       const p = (await db.query<{ translation_prefs: { understood?: string[]; choices?: Record<string, string> } }>('SELECT translation_prefs FROM users WHERE id = $1', [userId]))[0]?.translation_prefs ?? {};
       return reply.send({ ok: true, understood: p.understood ?? [], choices: p.choices ?? {} });
+    });
+
+    // Your own words: translate them for others or not, the words kept as written, and the languages they were shown
+    // in (privately, never a count; RATING creator choices).
+    app.get('/v1/me/translation-mine', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const mine = (await mineChoices(db, [userId])).get(userId) ?? { translate: true, keep: [] };
+      const shown = await db.query<{ lang: string }>('SELECT DISTINCT t.lang FROM comment_translations t JOIN video_comments c ON c.id = t.comment_id WHERE c.user_id = $1 ORDER BY t.lang', [userId]);
+      return reply.send({ ok: true, ...mine, shownIn: shown.map((r) => r.lang) });
+    });
+
+    // Your own phrases (Tap a word, Learn this phrase): newest first; seen by no one else.
+    app.get('/v1/me/phrases', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const rows = await db.query<{ id: string; original: string; from_lang: string; meaning: string; to_lang: string; note: string | null; at: string | Date }>('SELECT id, original, from_lang, meaning, to_lang, note, at FROM saved_phrases WHERE user_id = $1 ORDER BY at DESC LIMIT 500', [userId]);
+      return reply.send({ ok: true, phrases: rows.map((r) => ({ id: r.id, original: r.original, from: r.from_lang, meaning: r.meaning, to: r.to_lang, note: r.note, at: new Date(r.at).toISOString() })) });
+    });
+
+    // Tap a word: its meaning in the reader's language, and a culture note when it carries local meaning. Only through
+    // YuhShi's own translation engine; nothing without one.
+    app.post<{ Body: { words?: unknown; from?: unknown; to?: unknown } }>('/v1/translate/word', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const words = typeof req.body?.words === 'string' ? req.body.words.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+      const from = typeof req.body?.from === 'string' && LANG.test(req.body.from) ? req.body.from : null;
+      const to = typeof req.body?.to === 'string' && LANG.test(req.body.to) ? req.body.to : null;
+      if (!words || !to) return fail(reply, 'invalid', 'Choose a word.');
+      const notes = cultureNotesIn(words).map((n) => ({ id: n.id, place: n.place }));
+      const engine = ctx.providers.translate;
+      if (!engine) return reply.send({ ok: true, meaning: null, notes });
+      try {
+        return reply.send({ ok: true, meaning: await engine.translate(words, from, to), notes });
+      } catch {
+        return fail(reply, 'unavailable', 'The meaning isn’t available right now. Try again soon.');
+      }
     });
 
     // Your own Keep up settings; the creator side has no route at all.
@@ -141,4 +223,46 @@ export function ratingModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
   };
+}
+
+/**
+ * RATING, improvement 7 and 15: a translated comment that 5 or more people rated low since it was made is translated
+ * again and checked (`retranslationChecks`: not empty, changed, nothing kept as written lost, a length that fits). Only
+ * a passing one replaces it; then the people who rated it low get a quiet "Translation improved" dot and the line
+ * says "Improved" to them. Offensive reports stay in the urgent queue until staff mark them fixed. Runs every hour.
+ */
+export async function retranslateSweep(ctx: AppContext): Promise<{ checked: number; improved: number }> {
+  const engine = ctx.providers.translate;
+  if (!engine) return { checked: 0, improved: 0 };
+  const now = ctx.now();
+  const due = await ctx.db.query<{ text_id: string; to_lang: string; words: string; source: string; lang: string | null; user_id: string; video_id: string; made: string | Date }>(
+    `SELECT t.comment_id AS text_id, t.lang AS to_lang, t.words, t.source, c.lang, c.user_id, c.video_id, COALESCE(t.improved_at, t.at) AS made
+       FROM comment_translations t JOIN video_comments c ON c.id = t.comment_id
+      WHERE c.status = 'shown' AND t.source = c.words
+        AND (SELECT count(*) FROM translation_ratings r WHERE r.text_kind = 'comments' AND r.text_id = t.comment_id AND r.to_lang = t.lang AND r.stars <= $1 AND r.at >= COALESCE(t.improved_at, t.at)) >= $2
+      LIMIT 50`,
+    [T.rating.lowUpTo, T.retranslate.lowRatingsFrom],
+  );
+  let improved = 0;
+  for (const d of due) {
+    const mine = (await mineChoices(ctx.db, [d.user_id])).get(d.user_id);
+    if (mine && !mine.translate) continue;
+    let after: string;
+    try {
+      after = await engine.translate(d.source, d.lang && d.lang !== 'und' ? d.lang : null, d.to_lang, mine?.keep ?? []);
+    } catch {
+      continue;
+    }
+    if (retranslationChecks({ original: d.source, before: d.words, after, keep: mine?.keep ?? [] }).length) continue;
+    await ctx.db.query('UPDATE comment_translations SET words = $3, improved_at = $4 WHERE comment_id = $1 AND lang = $2', [d.text_id, d.to_lang, after, now.toISOString()]);
+    const raters = await ctx.db.query<{ user_id: string }>("SELECT user_id FROM translation_ratings WHERE text_kind = 'comments' AND text_id = $1 AND to_lang = $2 AND stars <= $3", [d.text_id, d.to_lang, T.rating.lowUpTo]);
+    for (const r of raters) await notify(ctx.db, { userId: r.user_id, kind: 'translation-improved', subject: d.text_id, link: { videoId: d.video_id, commentId: d.text_id }, now });
+    improved++;
+  }
+  return { checked: due.length, improved };
+}
+
+/** Whether this reader rated a translation low before it was improved (the line then says "Improved"). */
+export async function improvedFor(db: Db, userId: string, commentId: string, to: string): Promise<boolean> {
+  return (await db.query("SELECT 1 FROM comment_translations t JOIN translation_ratings r ON r.text_kind = 'comments' AND r.text_id = t.comment_id AND r.to_lang = t.lang WHERE t.comment_id = $1 AND t.lang = $2 AND t.improved_at IS NOT NULL AND r.user_id = $3 AND r.stars <= $4 AND r.at < t.improved_at", [commentId, to, userId, T.rating.lowUpTo])).length > 0;
 }

@@ -8,8 +8,8 @@
 export interface TextTranslator {
   /** Which language the words are in (BCP-47 short code, e.g. "fr"), or null when it can't tell. */
   detect(words: string): Promise<string | null>;
-  /** The words in `to`. Handles (@username), links and emoji are kept as written. */
-  translate(words: string, from: string | null, to: string): Promise<string>;
+  /** The words in `to`. Handles (@username), links, emoji and the writer's own kept words (`keep`) stay as written. */
+  translate(words: string, from: string | null, to: string, keep?: readonly string[]): Promise<string>;
 }
 
 /** For tests and the preview: words in French ("Bonjour …") are detected as fr; a translation is marked "[to] …". */
@@ -21,6 +21,7 @@ export function testTranslator(): TextTranslator {
       return 'en';
     },
     async translate(words, _from, to) {
+      // Kept words are left alone by construction: the whole text is kept and marked.
       return `[${to}] ${words}`;
     },
   };
@@ -31,8 +32,14 @@ type Fetch = (url: string, init?: { method?: string; headers?: Record<string, st
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const unescapeHtml = (s: string) => s.replace(/<\/?span[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 /** Words as HTML for the engine, with @usernames and links marked "do not translate", so they stay as written. */
-export function protectForTranslation(words: string): string {
-  return escapeHtml(words).replace(/(@[a-z0-9._]{2,30}|https?:\/\/\S+)/gi, '<span translate="no">$1</span>');
+export function protectForTranslation(words: string, keep: readonly string[] = []): string {
+  let html = escapeHtml(words).replace(/(@[a-z0-9._]{2,30}|https?:\/\/\S+)/gi, '<span translate="no">$1</span>');
+  // The writer's own kept words (names, brand words, songs; RATING creator choices), whole words only.
+  for (const k of [...keep].filter(Boolean).sort((a, b) => b.length - a.length)) {
+    const e = escapeHtml(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    html = html.replace(new RegExp(`(^|[^\\p{L}\\p{N}>])(${e})(?=$|[^\\p{L}\\p{N}<])`, 'gu'), '$1<span translate="no">$2</span>');
+  }
+  return html;
 }
 export function unprotectTranslation(html: string): string {
   return unescapeHtml(html);
@@ -65,8 +72,8 @@ export function googleTranslator(o: { projectId: string; fetch: Fetch; token?: (
       const best = j.languages?.[0];
       return best && (best.confidence ?? 1) >= 0.5 ? best.languageCode.split('-')[0]! : null;
     },
-    async translate(words, from, to) {
-      const j = (await call('translateText', { contents: [protectForTranslation(words)], targetLanguageCode: to, ...(from ? { sourceLanguageCode: from } : {}), mimeType: 'text/html' })) as { translations?: { translatedText: string }[] };
+    async translate(words, from, to, keep) {
+      const j = (await call('translateText', { contents: [protectForTranslation(words, keep)], targetLanguageCode: to, ...(from ? { sourceLanguageCode: from } : {}), mimeType: 'text/html' })) as { translations?: { translatedText: string }[] };
       const out = j.translations?.[0]?.translatedText;
       if (typeof out !== 'string') throw new Error('Cloud Translation gave no words');
       return unprotectTranslation(out);
