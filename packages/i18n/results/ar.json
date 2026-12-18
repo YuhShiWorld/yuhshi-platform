@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5475,
+ "words": 5479,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3552
+   "failures": 3556
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3552
+   "failures": 3556
   },
   {
    "id": 8,
@@ -7390,6 +7390,14 @@
   "7 replays.minutes.one: no record of two passes for this text",
   "6 replays.minutes.other: no back-translation record for this text",
   "7 replays.minutes.other: no record of two passes for this text",
+  "6 video.sound: no back-translation record for this text",
+  "7 video.sound: no record of two passes for this text",
+  "6 video.soundHint: no back-translation record for this text",
+  "7 video.soundHint: no record of two passes for this text",
+  "6 video.startMuted: no back-translation record for this text",
+  "7 video.startMuted: no record of two passes for this text",
+  "6 video.startMutedHint: no back-translation record for this text",
+  "7 video.startMutedHint: no record of two passes for this text",
   "3 emoji.1f600: missing",
   "3 emoji.1f603: missing",
   "3 emoji.1f604: missing",
