@@ -46,7 +46,7 @@ export function CountryView({ onOpenPartner }: { onOpenPartner: (id: string) => 
         <div className="field">
           <label htmlFor={`${uid}-c`}>Country</label>
           <select id={`${uid}-c`} value={country} onChange={(e) => setCountry(e.target.value)}>
-            <optgroup label="Founding Exchange">
+            <optgroup label="Founding exchange">
               {FOUNDING.map((c) => (
                 <option key={`f-${c}`} value={c}>
                   {countryName(c)}

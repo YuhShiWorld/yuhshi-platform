@@ -18,7 +18,7 @@ export function PostBody({ d, lang }: { d: BlogOne; lang: string }) {
       {p.cover ? <img src={`/api/blog/pictures/${p.cover.id}?w=1600`} alt={p.cover.alt} decoding="async" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 'var(--yh-card-radius)' }} /> : null}
       {p.inShort.length ? (
         <section className="blog-short" aria-labelledby="in-short">
-          <h2 id="in-short">In Short</h2>
+          <h2 id="in-short">In short</h2>
           <ul>{p.inShort.map((l, k) => <li key={k}>{l}</li>)}</ul>
         </section>
       ) : null}
@@ -40,7 +40,7 @@ export function PostBody({ d, lang }: { d: BlogOne; lang: string }) {
       {p.discussion ? <p><a href={p.discussion}>Talk about it in YuhShi</a></p> : null}
       {d.related.length ? (
         <section className="stack" aria-labelledby="related">
-          <h2 id="related">Related Posts</h2>
+          <h2 id="related">Related posts</h2>
           <ul className="blog-list">{d.related.map((x) => <li key={x.slug}><PostCard p={x} lang={lang} topics={d.topics} /></li>)}</ul>
         </section>
       ) : null}

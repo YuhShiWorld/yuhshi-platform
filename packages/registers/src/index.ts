@@ -299,7 +299,8 @@ export type MatchingMode = (typeof exchangesRegister.matching.modes)[number]['id
 import createRegister from '../../../registers/create.v1.json';
 /** Create and Save (L27): the Orbit Mark on saved files, what may be saved and how (rule "create"). */
 export const create = createRegister;
-export { titleCaseProblems, toTitleCase, SMALL_WORDS } from './case';
+export { titleCaseProblems, toTitleCase, SMALL_WORDS, toSentenceCase, sentenceCaseProblems, keepNames } from './case';
+
 
 /**
  * The shared CruxOmni list (owner, 2026-12-10, LOCKED): all 248 countries and territories and all 122 languages,

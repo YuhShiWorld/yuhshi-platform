@@ -28,7 +28,7 @@
   },
   {
    "id": "welcome-circle",
-   "label": "Welcome Circle",
+   "label": "Welcome circle",
    "kind": "feature",
    "page": "welcome-circle"
   },
@@ -52,7 +52,7 @@
   },
   {
    "id": "countries",
-   "label": "Country Pages",
+   "label": "Country pages",
    "kind": "feature",
    "page": "countries"
   },
@@ -106,7 +106,7 @@
   },
   {
    "id": "projects",
-   "label": "Projects and Contracts",
+   "label": "Projects and contracts",
    "kind": "feature",
    "page": "projects"
   },
@@ -154,7 +154,7 @@
   },
   {
    "id": "language-learning",
-   "label": "Language Learning",
+   "label": "Language learning",
    "kind": "feature",
    "page": "language-learning"
   },
@@ -190,7 +190,7 @@
   },
   {
    "id": "talent-research",
-   "label": "Talent and Research",
+   "label": "Talent and research",
    "kind": "feature",
    "page": "talent-research"
   },
@@ -208,7 +208,7 @@
   },
   {
    "id": "exhibitions",
-   "label": "Virtual Exhibitions",
+   "label": "Virtual exhibitions",
    "kind": "feature",
    "page": "exhibitions"
   },
@@ -262,7 +262,7 @@
   },
   {
    "id": "compare-plans",
-   "label": "Compare Plans",
+   "label": "Compare plans",
    "kind": "page",
    "page": "compare-plans"
   },
@@ -286,25 +286,25 @@
   },
   {
    "id": "age-checks",
-   "label": "Age Checks",
+   "label": "Age checks",
    "kind": "page",
    "page": "age-checks"
   },
   {
    "id": "transparency",
-   "label": "Transparency Reports",
+   "label": "Transparency reports",
    "kind": "page",
    "page": "transparency"
   },
   {
    "id": "report",
-   "label": "Report a Problem",
+   "label": "Report a problem",
    "kind": "page",
    "page": "report"
   },
   {
    "id": "report-vulnerability",
-   "label": "Report a Vulnerability",
+   "label": "Report a vulnerability",
    "kind": "page",
    "page": "report-vulnerability"
   },
@@ -340,7 +340,7 @@
   },
   {
    "id": "about",
-   "label": "About Us",
+   "label": "About us",
    "kind": "page",
    "page": "about"
   },
@@ -376,7 +376,7 @@
   },
   {
    "id": "brand",
-   "label": "Brand Kit",
+   "label": "Brand kit",
    "kind": "page",
    "page": "brand"
   },
@@ -436,7 +436,7 @@
   },
   {
    "id": "compliance",
-   "label": "Compliance and Licences",
+   "label": "Compliance and licences",
    "kind": "page",
    "page": "compliance"
   },
@@ -472,7 +472,7 @@
   },
   {
    "id": "privacy-choices",
-   "label": "Privacy Choices",
+   "label": "Privacy choices",
    "kind": "page",
    "page": "privacy-choices"
   }
