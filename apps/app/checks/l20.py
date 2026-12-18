@@ -1453,6 +1453,9 @@ def run():
                     page.get_by_test_id('country-search').wait_for()
                     page.wait_for_timeout(300)
                 if setup == 'country-list-jump':
+                    # Small screens and large text fold the letters into "Jump to letter" first.
+                    if page.get_by_test_id('country-jump-open').count():
+                        page.get_by_test_id('country-jump-open').click()
                     page.get_by_test_id('country-jump-K').click()
                     page.wait_for_timeout(300)
                 if setup == 'country-search':
