@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5391,
+ "words": 5398,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3468
+   "failures": 3475
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3468
+   "failures": 3475
   },
   {
    "id": 8,
@@ -7222,6 +7222,20 @@
   "7 rights.remove: no record of two passes for this text",
   "6 rights.removeHint: no back-translation record for this text",
   "7 rights.removeHint: no record of two passes for this text",
+  "6 call.captions: no back-translation record for this text",
+  "7 call.captions: no record of two passes for this text",
+  "6 call.captionsOn: no back-translation record for this text",
+  "7 call.captionsOn: no record of two passes for this text",
+  "6 call.captionsOff: no back-translation record for this text",
+  "7 call.captionsOff: no record of two passes for this text",
+  "6 call.captionsNoSpeech: no back-translation record for this text",
+  "7 call.captionsNoSpeech: no record of two passes for this text",
+  "6 call.captionsMicOff: no back-translation record for this text",
+  "7 call.captionsMicOff: no record of two passes for this text",
+  "6 call.captionsTranslated: no back-translation record for this text",
+  "7 call.captionsTranslated: no record of two passes for this text",
+  "6 call.captionsOwnWords: no back-translation record for this text",
+  "7 call.captionsOwnWords: no record of two passes for this text",
   "3 emoji.1f600: missing",
   "3 emoji.1f603: missing",
   "3 emoji.1f604: missing",
