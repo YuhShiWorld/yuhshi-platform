@@ -233,7 +233,16 @@ const TAB_ICONS: Record<Tab, IconName> = { discover: 'discover', world: 'world',
  * menu. On wide screens the same five sit in the side rail. A dot (never a number) says something waits in a tab; its
  * reason is read aloud with the tab's name.
  */
-export function TabBar({ tabs, active, onChoose, onCreate, dots = {} }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>> }) {
+/**
+ * How tall the bottom bar is where it lies over a video (Discover): what sits at a video's foot (the name, the title,
+ * the rail, the line) stays clear of it while the picture runs under it.
+ */
+export const BarOverVideo = createContext(0);
+export const useBarOverVideo = () => useContext(BarOverVideo);
+/** A screen under the Discover tab that is a page, not a video (a wide video's page), asks for the plain bar. */
+export const BarPlain = createContext<(plain: boolean) => void>(() => {});
+
+export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, onHeight }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; onHeight?: (h: number) => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const wide = useWide();
@@ -270,23 +279,23 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {} }: { tabs: 
           paddingVertical: space.xs,
           paddingHorizontal: space.xxs,
           minWidth: 0,
-          backgroundColor: pressed ? colors.background.secondary : 'transparent',
+          backgroundColor: pressed ? (overVideo ? cinema.glass : colors.background.secondary) : 'transparent',
         })}
       >
-        <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? colors.background.secondary : 'transparent' }}>
-          <Icon name={ending ? 'end-set' : TAB_ICONS[t]} size={iconSize.md} selected={on} color={on || ending ? colors.brand.text : colors.text.secondary} />
+        <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? (overVideo ? cinema.glassStrong : colors.background.secondary) : 'transparent' }}>
+          <Icon name={ending ? 'end-set' : TAB_ICONS[t]} size={iconSize.md} selected={on} color={overVideo ? (on || ending ? cinema.ink : cinema.inkSoft) : on || ending ? colors.brand.text : colors.text.secondary} />
           {dot ? (
             <View
               aria-hidden
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               testID={`tab-dot-${t}`}
-              style={{ position: 'absolute', top: space.xxs, end: compact ? space.xxs : space.sm, width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse, borderWidth: borderWidth.hairline * 2, borderColor: colors.background.card }}
+              style={{ position: 'absolute', top: space.xxs, end: compact ? space.xxs : space.sm, width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse, borderWidth: borderWidth.hairline * 2, borderColor: overVideo ? cinema.background : colors.background.card }}
             />
           ) : null}
         </View>
         {compact ? null : (
-          <Text variant="label.navigation" color={on || ending ? colors.brand.text : colors.text.secondary} align="center">
+          <Text variant="label.navigation" color={overVideo ? (on || ending ? cinema.ink : cinema.inkSoft) : on || ending ? colors.brand.text : colors.text.secondary} align="center" style={overVideo ? [parts.rail.textShadow, on ? { fontWeight: parts.mainAction.weight } : null] : undefined}>
             {label}
           </Text>
         )}
@@ -319,8 +328,27 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {} }: { tabs: 
       accessibilityRole="tablist"
       accessibilityLabel={w.t('tabs.label')}
       testID="tab-bar"
+      onLayout={onHeight ? (e) => onHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
+      {...({ dataSet: { over: overVideo ? 'video' : 'page' } } as object)}
       style={
-        wide
+        overVideo && !wide
+          ? {
+              // Over a video (Discover) the bar passes through like the ＋ camera's mode row (owner, 2026-12-18:
+              // "Bottom bar should be pass through like this with the icon color adjusted to match accordingly"): no
+              // card, the video's own bottom scrim behind white words and icons; ＋ keeps its fill (rule 30).
+              position: 'absolute',
+              start: 0,
+              end: 0,
+              bottom: 0,
+              zIndex: 2,
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: Math.min(parts.navBar.inset, edge),
+              paddingBottom: insets.bottom + Math.min(parts.navBar.inset, edge),
+              minHeight: parts.navBar.minHeight,
+              backgroundColor: 'transparent',
+            }
+          : wide
           ? { width: space.giant + space.huge, paddingTop: insets.top + space.lg, gap: space.xs, borderEndWidth: borderWidth.hairline, borderEndColor: colors.border.subtle, backgroundColor: colors.background.canvas }
           : {
               // Premium Fusion: a floating bar inset from the edges (the compact edge on small screens), solid so it

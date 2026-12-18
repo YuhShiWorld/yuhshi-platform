@@ -92,7 +92,20 @@ function set(next: number | null) {
   tellAll();
 }
 
+// Chromium (Chrome and Android's WebView, so also pages shown inside other apps) can say exactly where its keyboard is
+// (the VirtualKeyboard API). Where it can, YuhShi asks it to draw the keyboard over the page and lays out by what it
+// reports, so a page inside another app is told too, with no guessed room and no gap (owner's screenshot, 2026-12-18).
+type VirtualKeyboard = { overlaysContent: boolean; boundingRect: { y: number; height: number }; addEventListener: (t: 'geometrychange', l: () => void) => void };
+let virtualKeyboard: VirtualKeyboard | null = null;
+
 function readViewport() {
+  if (virtualKeyboard) {
+    const r = virtualKeyboard.boundingRect;
+    if (r && r.height >= K.minInset) {
+      lastInset = Math.round(r.height);
+      return set(Math.round(r.y));
+    }
+  }
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   if (!vv) return set(null);
   const inset = keyboardInsetFromViewport({ innerHeight: window.innerHeight, height: vv.height, offsetTop: vv.offsetTop, scale: vv.scale });
@@ -169,6 +182,16 @@ function watchKeyboard() {
     if (typeof window === 'undefined') return;
     fullWidth = window.innerWidth;
     fullHeight = window.innerHeight;
+    const vk = (navigator as unknown as { virtualKeyboard?: VirtualKeyboard }).virtualKeyboard;
+    if (vk && onScreenKeyboard()) {
+      try {
+        vk.overlaysContent = true;
+        virtualKeyboard = vk;
+        vk.addEventListener('geometrychange', readViewport);
+      } catch {
+        virtualKeyboard = null;
+      }
+    }
     readViewport();
     window.visualViewport?.addEventListener('resize', readViewport);
     window.visualViewport?.addEventListener('scroll', readViewport);

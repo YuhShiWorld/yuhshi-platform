@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useWritingBar } from '../typing';
 import { ActivityIndicator, Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -32,7 +33,7 @@ import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
 import { ReportForm } from '../components/Report';
-import { Bell, Padded, Page, Section } from '../components/Chrome';
+import { BarPlain, Bell, Padded, Page, Section, useBarOverVideo } from '../components/Chrome';
 import { useUnread } from '../dots';
 import { editVideo, videoEditorAvailable } from '../create/video/host';
 import { mbPerMinute, playPlan, type Copies, type Quality } from '../video-data';
@@ -588,6 +589,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const [reaction, setReaction] = useState(item.mine?.reaction ?? null);
   const [keeping, setKeeping] = useState(item.mine?.keepingUp ?? false);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // A sheet over the video covers the whole app (rule 17): the bottom bar lying over the video gives way while it shows.
+  useWritingBar(sheet !== null);
   const [gift, setGift] = useState<Gift | null>(null);
   const [hiddenNote, setHiddenNote] = useState<'video' | 'creator' | 'offline' | null>(null);
   const [linkNote, setLinkNote] = useState<string | null>(null);
@@ -1116,6 +1119,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // Solid white icons with no words on them; each is named for screen readers and as a tooltip on the web.
   // Short screens: the rail stays a column beside the details, just smaller (approved YuhGlint layout).
   const railIcon = cramped ? iconSize.md : undefined;
+  // The bottom bar lies over Discover's videos (owner, 2026-12-18): what sits at the foot stays clear of it; a wide
+  // video's page has the plain bar under it instead.
+  const overBar = useBarOverVideo();
+  const barInset = page ? 0 : overBar;
+  const setPlainBar = useContext(BarPlain);
+  useEffect(() => {
+    if (!page) return;
+    setPlainBar(true);
+    return () => setPlainBar(false);
+  }, [page, setPlainBar]);
   const rail = (
     <View style={{ alignItems: 'center', gap: cramped ? 0 : space.xs }} testID="video-rail">
       <RailButton size={railIcon} icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
@@ -1175,7 +1188,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
 
       <OnVideo>
       {covered ? null : chrome ? (
-        <View pointerEvents="box-none" style={[fill, { justifyContent: 'space-between' }]}>
+        <View pointerEvents="box-none" style={[fill, { justifyContent: 'space-between', paddingBottom: barInset }]}>
           <View pointerEvents="box-none" style={{ gap: space.sm, flexShrink: 0 }}>
             {/* Over a wide video's page only its kind shows, like YouTube's watch page; Market, the bell and search come back
                 with the full screen. */}
@@ -1256,7 +1269,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         <>
           {/* Details hidden: the captions stay, low and centred over the video like YouTube's (owner, 2026-12-11). */}
           {prefs.captions ? (
-            <View pointerEvents="none" style={[fill, { justifyContent: 'flex-end', paddingHorizontal: edge, paddingBottom: size.height * parts.caption.fromBottom }]}>
+            <View pointerEvents="none" style={[fill, { justifyContent: 'flex-end', paddingHorizontal: edge, paddingBottom: barInset + size.height * parts.caption.fromBottom }]}>
               <Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} testID="video-captions-hidden" />}</Timed>
             </View>
           ) : null}

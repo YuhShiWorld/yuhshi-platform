@@ -55,25 +55,34 @@ const KEYS = new Map(ALL.map((e) => [e, emojiKey(e[0])]));
 const lower = (s: string) => s.trim().toLocaleLowerCase();
 
 /**
- * Emoji whose search words start with every word typed ("sm" finds smile, never "awesome"), in picker order.
+ * Emoji whose search words start with every word typed ("sm" finds smile, never "awesome"), best matches first: a word
+ * that is exactly what was typed before one that only starts with it, and a word early in the emoji's name before one
+ * among its extra words, so "heart" brings the hearts first, not "winking face" for its "heartbreaker" (owner,
+ * 2026-12-18: "searching emojies ... fix everything not well done"); equal matches keep the picker's order.
  * `local` is the person's own language's search words (by emojiKey); English words always match too, so search
  * works in every language from its first day. Typing an emoji itself finds it too.
  */
 export function searchEmoji(query: string, limit = 120, local?: Readonly<Record<string, string>> | null): EmojiEntry[] {
   const typed = lower(query).split(/\s+/).filter(Boolean);
   if (!typed.length) return [];
-  const out: EmojiEntry[] = [];
-  for (const e of ALL) {
-    if (e[0] === query.trim() || e[2]?.includes(query.trim())) {
-      out.push(e);
-    } else {
-      const own = local?.[KEYS.get(e)!];
-      const words = (own ? `${e[1]} ${lower(own)}` : e[1]).split(/\s+/);
-      if (typed.every((t) => words.some((w) => w.startsWith(t)))) out.push(e);
+  const found: { e: EmojiEntry; score: number; at: number }[] = [];
+  ALL.forEach((e, at) => {
+    if (e[0] === query.trim() || e[2]?.includes(query.trim())) return void found.push({ e, score: -1, at });
+    const own = local?.[KEYS.get(e)!];
+    const words = (own ? `${lower(own)} ${e[1]}` : e[1]).split(/\s+/);
+    let score = 0;
+    for (const t of typed) {
+      let best = Infinity;
+      words.forEach((w, i) => {
+        if (w.startsWith(t)) best = Math.min(best, (w === t ? 0 : 100) + i);
+      });
+      if (best === Infinity) return;
+      score += best;
     }
-    if (out.length >= limit) break;
-  }
-  return out;
+    // Among equal matches, the emoji with fewer words is the plainer one (\u2764\ufe0f red heart before a sparkling heart).
+    found.push({ e, score: score + words.length / 1000, at });
+  });
+  return found.sort((a, b) => a.score - b.score || a.at - b.at).slice(0, limit).map((f) => f.e);
 }
 
 /** Finds the entry for an emoji, in any tone (for Recent, which keeps what was picked). */
