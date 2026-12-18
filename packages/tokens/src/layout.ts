@@ -338,7 +338,7 @@ export const parts = {
    * thin line down to curved elbows into "N replies" and each opened reply, in the writer's hue at `lineOpacity`.
    * Words clamp at `clampLines` with Read more; the list dims to `dimWhileTyping` while the bar is in use.
    */
-  thread: { sparkSize: 10, sparkMs: 700, avatar: 36, replyAvatar: 26, gap: 12, rowPaddingTop: 12, rowPaddingBottom: 4, line: 2, lineOpacity: 0.55, elbowRadius: 14, replyIndent: 38, toggleIndent: 48, toggleHeight: 40, action: 40, actionGap: 22, clampLines: 4, dimWhileTyping: 0.35, chipPaddingInline: 8, chipHeight: 20, peek: 260 },
+  thread: { sparkSize: 16, sparkHalo: 1.5, sparkMs: 2000, sparkTwinkles: 3, sparkSwell: 1.7, sparkTurn: 45, avatar: 36, replyAvatar: 26, gap: 12, rowPaddingTop: 12, rowPaddingBottom: 4, line: 2, lineOpacity: 0.55, elbowRadius: 14, replyIndent: 38, toggleIndent: 48, toggleHeight: 40, action: 40, actionGap: 22, clampLines: 4, dimWhileTyping: 0.35, chipPaddingInline: 8, chipHeight: 20, peek: 260 },
   /**
    * The pushed-up video while YuhComments are open (owner, 2026-12-17, YouTube): on upright phones the video keeps the
    * top `share` of the screen, `typing` while the keyboard is up, `panel` with the emoji and sticker panel open; on
