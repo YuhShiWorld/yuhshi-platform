@@ -90,7 +90,7 @@ def handler(state):
                 return send(200, {'ok': True, 'signedIn': True, 'staff': False, 'passkey': False, 'roles': []})
             if state == 'needs-passkey':
                 return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': False, 'roles': ['connections']})
-            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content', 'blog', 'feedback']})
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content', 'blog', 'feedback', 'translation']})
         if url.endswith('/internal/v1/blog/topics'):
             return send(200, {'ok': True, 'topics': [{'id': 'product-news', 'name': 'Product News', 'about': ''}, {'id': 'safety', 'name': 'Safety', 'about': ''}]})
         if url.endswith('/internal/v1/blog/posts') and route.request.method == 'GET':
@@ -133,6 +133,15 @@ def handler(state):
                 {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN1', 'interest': 'music', 'name': 'Afrobeats', 'about': 'From Lagos to the world: new releases, classics and dance.', 'by': 'ama.mensah', 'at': '2026-12-16T09:00:00.000Z'},
                 {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'name': 'A remarkably long group name about chess openings', 'about': None, 'by': 'someone.with.a.long.username', 'at': '2026-12-16T09:30:00.000Z'},
             ]})
+        if url.endswith('/internal/v1/translation/ratings'):
+            # RATING: ratings by language pair (groups under 5 hidden by the server) and the urgent queue.
+            empty = state == 'translation-empty'
+            return send(200, {'ok': True, 'pairs': [] if empty else [
+                {'from': 'yo', 'to': 'en', 'kind': 'comments', 'n': 12, 'average': 2.4, 'offensive': 2},
+                {'from': 'ar', 'to': 'fr', 'kind': 'comments', 'n': 1840, 'average': 4.6, 'offensive': 0},
+            ], 'urgent': [] if empty else [{'kind': 'comments', 'id': 'cmt_01JD3Z8K7Q2M4N5P6R7S8TURG1', 'to': 'en', 'since': '2026-12-17T08:00:00.000Z'}]})
+        if url.endswith('/internal/v1/translation/fixed'):
+            return send(200, {'ok': True})
         if url.endswith('/internal/v1/spotlight') and route.request.method == 'GET':
             # YuhSpotlight (MVP2): what staff chose, with each creator's answer.
             return send(200, {'ok': True, 'items': [] if state == 'spotlight-empty' else [
@@ -152,7 +161,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -198,6 +207,9 @@ with sync_playwright() as p:
             if state and state.startswith('gifts'):
                 page.get_by_role('tab', name='Held gifts').click()
                 page.wait_for_timeout(400)
+            if state and state.startswith('translation'):
+                page.get_by_role('tab', name='Translation ratings').click()
+                page.wait_for_timeout(400)
             if state and state.startswith('kin'):
                 page.get_by_role('tab', name='YuhKin').click()
                 page.wait_for_timeout(400)
@@ -211,7 +223,7 @@ with sync_playwright() as p:
                 page.get_by_role('tab', name='YuhFeedback').click()
                 page.wait_for_timeout(400)
                 if state == 'feedback-ratings':
-                    page.get_by_role('tab', name='Ratings').click()
+                    page.get_by_role('tab', name='Ratings', exact=True).click()
                     page.wait_for_timeout(300)
             if state == 'spotlight-problem':
                 page.get_by_role('button', name='Ask the creator').click()

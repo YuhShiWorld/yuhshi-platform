@@ -10,6 +10,7 @@ import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
 import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -1260,8 +1261,10 @@ export function postsModule(ctx: AppContext) {
       const v = await postFor(ctx.db, req.params.id);
       const c = v && isId(req.params.commentId, 'comment') ? (await ctx.db.query<{ id: string; user_id: string; words: string; status: string; lang: string | null }>('SELECT id, user_id, words, status, lang FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
       if (!v || !c || !(await maySee(ctx.db, userId, v)) || (c.status !== 'shown' && c.user_id !== userId) || (await blockedEitherWay(ctx.db, userId, c.user_id))) return fail(reply, 'notFound', 'This YuhComment isn’t available.');
+      // RATING: a translation many people called offensive is hidden for everyone until it is fixed; the original shows.
+      if (await translationHidden(ctx.db, 'comments', c.id, to)) return reply.send({ ok: true, hidden: true, lang: to, from: c.lang });
       const kept = (await ctx.db.query<{ words: string; source: string }>('SELECT words, source FROM comment_translations WHERE comment_id = $1 AND lang = $2', [c.id, to]))[0];
-      if (kept && kept.source === c.words) return reply.send({ ok: true, words: kept.words, lang: to });
+      if (kept && kept.source === c.words) return reply.send({ ok: true, words: kept.words, lang: to, from: c.lang });
       let words: string;
       try {
         words = await T.translate(c.words, c.lang && c.lang !== 'und' ? c.lang : null, to);
@@ -1269,7 +1272,7 @@ export function postsModule(ctx: AppContext) {
         return fail(reply, 'unavailable', 'Translation isn’t available right now. Try again soon.');
       }
       await ctx.db.query('INSERT INTO comment_translations (comment_id, lang, words, source, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (comment_id, lang) DO UPDATE SET words = $3, source = $4, at = $5', [c.id, to, words, c.words, ctx.now().toISOString()]);
-      return reply.send({ ok: true, words, lang: to });
+      return reply.send({ ok: true, words, lang: to, from: c.lang });
     });
 
     // Which @handles typed in the comment box will reach someone, so the box shows them as a person while they are typed

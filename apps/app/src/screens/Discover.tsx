@@ -1739,7 +1739,7 @@ function KeepUpButton({ userId, name, value, onChange }: { userId: string; name:
   return (
     <>
       <Button size="sm" variant="primary" selected={value} label={w.t(value ? 'video.keepingUp' : 'video.keepUp')} onPress={() => keeper.toggle(userId, name, !value, onChange)} testID="watch-page-keep-up" />
-      <KeepUpUndo state={keeper.undo} testID="watch-page-keep-up-undo" />
+      <KeepUpUndo state={keeper} testID="watch-page-keep-up-undo" />
     </>
   );
 }
@@ -3109,7 +3109,7 @@ export function VideoSettings() {
       <Section title={w.t('video.keepingUpWith')} hint={w.t('video.keepingUpWithHint')}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
-            <KeepUpUndo state={stopper.undo} testID="keeping-undo" />
+            <KeepUpUndo state={stopper} testID="keeping-undo" />
             {keeping === null ? (
               <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text>
             ) : keeping.length === 0 ? (
@@ -3124,7 +3124,7 @@ export function VideoSettings() {
                     label={w.t('video.stopKeepingUp')}
                     onPress={() =>
                       // Stopping waits for Undo; the person comes back to the list if Undo is pressed.
-                      stopper.toggle(c.userId, c.displayName ?? w.t('video.someone'), false, (on) => setKeeping((l) => (on ? [...(l ?? []).filter((x) => x.userId !== c.userId), c] : (l ?? []).filter((x) => x.userId !== c.userId))))
+                      stopper.stop(c.userId, c.displayName ?? w.t('video.someone'), (on) => setKeeping((l) => (on ? [...(l ?? []).filter((x) => x.userId !== c.userId), c] : (l ?? []).filter((x) => x.userId !== c.userId))))
                     }
                     testID={`stop-${c.userId}`}
                   />

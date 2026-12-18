@@ -253,7 +253,7 @@ export function VideoDetails(p: VideoDetailsProps) {
           ) : null}
         </View>
       ) : null}
-      <KeepUpUndo state={keeper.undo} testID="details-keep-up-undo" />
+      <KeepUpUndo state={keeper} testID="details-keep-up-undo" />
       {p.searches && p.searches.length > 0 ? <SearchChips chips={p.searches} label={w.t('video.creatorSearches')} testID="details-searches" /> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }} testID="details-stats">

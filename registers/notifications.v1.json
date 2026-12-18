@@ -83,6 +83,11 @@
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
   {
+   "id": "translation-improved",
+   "default": true,
+   "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
+  },
+  {
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"
@@ -105,5 +110,140 @@
   "default": null,
   "note": "chosen in Settings; in-app list still fills, nothing rings"
  },
- "rule": "Notifications tell you about people and your own things, never popularity. Each kind can be turned off in Settings › Notifications. Blocked people never cause a notification, and a block removes the ones they caused."
+ "rule": "Notifications tell you about people and your own things, never popularity. Each kind can be turned off in Settings › Notifications. Blocked people never cause a notification, and a block removes the ones they caused.",
+ "keepUp": {
+  "source": "owner, 2026-12-17 (LOCKED under RATING): build-brief-2026-12-17-keep-up-settings.md",
+  "rule": "Anything people can keep up with opens the shared KeepUpSettings sheet from \"Keeping up\"; YuhShi never picks highlights; a dot, never a number; quiet hours; private both ways.",
+  "targets": {
+   "person": [
+    "glints",
+    "yarns",
+    "text-yarns",
+    "bits",
+    "live",
+    "rooms",
+    "events",
+    "lessons",
+    "listings",
+    "public-lists"
+   ],
+   "kin": [
+    "posts",
+    "events",
+    "replies",
+    "announcements"
+   ],
+   "space": [
+    "posts",
+    "live",
+    "announcements"
+   ],
+   "event": [
+    "day-before",
+    "hour-before",
+    "starting",
+    "changes",
+    "recordings"
+   ],
+   "course": [
+    "lessons",
+    "live-classes",
+    "changes"
+   ],
+   "shop": [
+    "listings",
+    "price-drops"
+   ],
+   "topic": [
+    "round-up"
+   ],
+   "place": [
+    "daily",
+    "culture-days",
+    "blog-posts"
+   ],
+   "blog-topic": [
+    "posts"
+   ]
+  },
+  "levels": [
+   "everything",
+   "choice",
+   "live-only",
+   "nothing"
+  ],
+  "liveKinds": [
+   "live",
+   "rooms"
+  ],
+  "timing": [
+   "now",
+   "daily",
+   "weekly"
+  ],
+  "where": [
+   "phone",
+   "app",
+   "letter"
+  ],
+  "pauseDays": [
+   1,
+   7,
+   30
+  ],
+  "holidayMode": true,
+  "liveThroughQuiet": {
+   "max": 5,
+   "default": false,
+   "teens": false
+  },
+  "noFlood": {
+   "withinMinutes": 60,
+   "words": "{name} posted new YuhGlints"
+  },
+  "defaults": {
+   "now": [
+    "live",
+    "rooms",
+    "glints"
+   ],
+   "rest": "daily",
+   "dailyAt": "18:00",
+   "firstLineSeconds": 6,
+   "welcomeNotice": true
+  },
+  "teenDefaults": {
+   "now": [],
+   "rest": "daily",
+   "liveOutsideSchoolNights": true
+  },
+  "roundUpOffline": {
+   "wifiOnly": true,
+   "dataSaver": false
+  },
+  "inactiveDays": 30,
+  "importantLive": {
+   "perWeek": 1,
+   "reaches": [
+    "live-only",
+    "choice-with-live"
+   ],
+   "never": [
+    "nothing",
+    "paused"
+   ]
+  },
+  "noticeActions": [
+   "join",
+   "remind-1h",
+   "watch-later",
+   "pause"
+  ],
+  "privacy": "the creator never sees anyone's setting, pause or Nothing, and gets no count",
+  "assist": {
+   "suggestQuieterAfterDays": 60,
+   "atMostMonthly": true,
+   "neverChangesBySelf": true
+  }
+ }
 }

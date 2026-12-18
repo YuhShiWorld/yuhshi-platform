@@ -166,7 +166,7 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
               />
             </View>
           ) : null}
-          <KeepUpUndo state={keeper.undo} testID="person-keep-up-undo" />
+          <KeepUpUndo state={keeper} testID="person-keep-up-undo" />
           {/* Their public lists (owner, 2026-12-17); never across a block, only videos you may see. */}
           {data && !data.self ? <ListsSection userId={p.userId} mine={false} onPlay={onClose} testID="person-lists" /> : null}
           <Text variant="meta.footnote" tone="secondary">{w.t('mentions.address', { address: `yuhshi.com/@${p.username ?? username}` })}</Text>

@@ -9,6 +9,7 @@ import { applyExchangeOp, EXCHANGE_OPS } from './exchanges';
 import { applyVideoOp, VIDEO_OPS } from './posts';
 import { applyListOp, LIST_OPS } from './lists';
 import { applyFeedbackOp, FEEDBACK_OPS } from './feedback';
+import { applyRatingOp, RATING_OPS } from './rating';
 
 interface IncomingOp {
   opId?: unknown;
@@ -148,6 +149,12 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
     if (FEEDBACK_OPS.has(type)) {
       // YuhFeedback (B26): the words and stars stay with the feedback, seen only by staff, never in the permanent log.
       const r = await applyFeedbackOp(ctx, tx as never, userId, { type, subject, payload, opId });
+      if ('refused' in r) return r.refused;
+      payload = r.payload;
+    }
+    if (RATING_OPS.has(type)) {
+      // RATING and Keep up settings: stars, reasons and settings stay with them, never in the permanent log.
+      const r = await applyRatingOp(ctx, tx as never, userId, { type, subject, payload, opId });
       if ('refused' in r) return r.refused;
       payload = r.payload;
     }
