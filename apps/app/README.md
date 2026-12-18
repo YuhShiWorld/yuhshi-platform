@@ -752,6 +752,17 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | A risky choice moves where a safe one used to be | Everyone | Risky and leaving rows always sit last; report reasons keep their most-serious-first order; a menu never reshuffles while open |
 | Pins reveal what someone looks at | Everyone | Pins are kept with the person's settings, seen by no one else, and YuhShi never pins or reorders by itself |
 
+### Safety risk assessment: the copyright check (owner, 2026-12-10, "Yes, build our own"; `registers/rights.v1.json`)
+
+| Risk | What could go wrong | How it is handled |
+| --- | --- | --- |
+| False claims | Someone registers a song they don't own to have other people's videos held | Every registration is checked by a legal reviewer who did not send it before it counts; the person confirms they own or control the rights and a false claim breaks the Terms; the registry keeps who sent it and who decided |
+| Wrong matches | A video is held for a song it doesn't use | A match needs 5 seconds in a row lining up within the bit limit; the person sees the song's name and the exact part, can mute, replace or cut just that part, and can report a wrong claim through Copyright, trademark or brand |
+| Privacy of sound | Members' sound or fingerprints leave YuhShi | Fingerprints are worked out and compared only on YuhShi's servers with YuhShi's own code; nothing is sent to any outside catalogue; a registered song's sound is deleted once its fingerprint is made |
+| Registry exposure | People learn who registered what | The registry is seen only by the person who registered a song and legal reviewers; nothing about it is public |
+| Library music blocked | YuhShi's own tracks held | Library tracks are in the registry as cleared and never block |
+| Offline | A post can't be checked without a connection | The check runs when the video is sent; until then the post waits and says so; nothing is decided on the phone |
+| Limit | Songs nobody registered are not caught | Said in the register (`limit`); copyright notices still work, and an upheld notice adds the song to the registry |
 ### Safety risk assessment: live captions in calls (Language Bridge W9; `registers/calls.v1.json` liveCaptions)
 
 | Risk | What could go wrong | How it is handled |

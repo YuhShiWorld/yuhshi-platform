@@ -100,6 +100,11 @@ def handler(state):
             ]})
         if '/internal/v1/blog/posts/' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'steps': [], 'versions': 3, 'post': {'id': 'bpo_1', 'slug': 'videos-now-fill-the-whole-screen', 'status': 'review', 'title': 'Videos now fill the whole screen, edge to edge, on every phone', 'summary': 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', 'words': '## What changes\n\nVideos now fill the screen.\n\n- A swipe works from anywhere', 'inShort': [], 'cover': {'id': 'pic_01ABC', 'alt': 'A phone playing a video edge to edge'}, 'topics': ['product-news'], 'author': {'id': 'usr_ama', 'name': 'Ama from YuhShi'}, 'submittedBy': 'usr_ama', 'publishAt': None, 'embargoUntil': None, 'correction': None, 'live': False, 'letter': True, 'checks': []}})
+        if url.endswith('/internal/v1/rights/waiting'):
+            return send(200, {'ok': True, 'songs': [] if state == 'rights-empty' else [
+                {'id': 'sng_1', 'kind': 'registered', 'status': 'waiting', 'title': 'Sunlight over Bamenda', 'artist': 'Ama K', 'holder': 'Ama K', 'contact': 'ama.k.music@example.com', 'seconds': 214, 'createdAt': '2026-12-17T08:00:00.000Z', 'note': None},
+                {'id': 'sng_2', 'kind': 'registered', 'status': 'waiting', 'title': 'Harmattan', 'artist': 'The Kumasi Strings', 'holder': 'Gold Coast Records Ltd', 'contact': 'rights@goldcoastrecords.example', 'seconds': 187, 'createdAt': '2026-12-18T08:00:00.000Z', 'note': None},
+            ]})
         if '/internal/v1/feedback/ratings' in url:
             return send(200, {'ok': True, 'ratings': [] if state == 'feedback-empty' else [
                 {'service': 'discover', 'n': 214, 'average': 4.2, 'splits': {'country': {'NG': {'n': 88, 'average': 4.4}, 'GH': {'n': 41, 'average': 3.9}}, 'language': {'en': {'n': 150, 'average': 4.1}}, 'device': {}, 'plan': {}}},
@@ -161,7 +166,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('rights', 'rights'), ('rights-empty', 'rights-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -219,6 +224,9 @@ with sync_playwright() as p:
                 if state == 'blog-editor':
                     page.get_by_role('button', name='Open').first.click()
                     page.wait_for_timeout(500)
+            if state and state.startswith('rights'):
+                page.get_by_role('tab', name='Rights registry').click()
+                page.wait_for_timeout(400)
             if state and state.startswith('feedback'):
                 page.get_by_role('tab', name='YuhFeedback').click()
                 page.wait_for_timeout(400)

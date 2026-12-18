@@ -1,0 +1,22 @@
+{
+  "name": "@yuhshi/sound-print",
+  "version": "0.1.0",
+  "description": "The copyright check's sound fingerprints: Chromaprint's method, written in YuhShi's own code, and the matcher that marks the sections of a sound that match a song in the rights registry.",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@yuhshi/registers": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  }
+}

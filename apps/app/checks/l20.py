@@ -154,6 +154,14 @@ class FakeApi:
             return body(503, {'ok': False, 'code': 'unavailable', 'message': 'x'})
         if path == '/v1/auth/passkey/options':
             return body(503, {'ok': False, 'code': 'unavailable', 'message': 'x'})
+        if path == '/v1/rights/songs' and req.method == 'POST':
+            return body(201, {'ok': True, 'id': 'sng_3'})
+        if path == '/v1/rights/songs':
+            return body(200, {'ok': True, 'songs': [] if self.setup == 'rights-empty' else [
+                {'id': 'sng_1', 'kind': 'registered', 'status': 'active', 'title': 'Sunlight over Bamenda', 'artist': 'Ama K', 'holder': 'Ama K', 'seconds': 214, 'createdAt': '2026-12-17T08:00:00.000Z', 'note': None},
+                {'id': 'sng_2', 'kind': 'registered', 'status': 'waiting', 'title': 'Harmattan', 'artist': 'The Kumasi Strings', 'holder': 'Gold Coast Records Ltd', 'seconds': 187, 'createdAt': '2026-12-18T08:00:00.000Z', 'note': None},
+                {'id': 'sng_4', 'kind': 'registered', 'status': 'refused', 'title': 'Morning in Limbe', 'artist': 'Ama K', 'holder': 'Ama K', 'seconds': 96, 'createdAt': '2026-12-16T08:00:00.000Z', 'note': 'The file was a different song from the title.'},
+            ]})
         if path == '/v1/legal/notices':
             return body(201, {'ok': True, 'caseId': 'cas_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'dueBy': '2026-12-04T10:00:00.000Z'})
         if path in ('/v1/videos/hide', '/v1/videos/unhide') and self.signed_in:
@@ -744,6 +752,9 @@ STATES = [
     ('legal', '/settings/safety/legal', True, 'legal-kind'),
     ('legal-missing', '/settings/safety/legal', True, 'legal-empty'),
     ('legal-sent', '/settings/safety/legal', True, 'legal-send'),
+    ('rights', '/settings/safety/rights', True, None),
+    ('rights-empty', '/settings/safety/rights', True, 'rights-empty'),
+    ('rights-missing', '/settings/safety/rights', True, 'rights-missing'),
     ('counter-open', '/settings/safety/decisions', True, 'counter'),
     ('jump', '/settings', True, 'jump'),
     ('jump-dark', '/settings', True, 'jump-dark'),
@@ -1094,6 +1105,8 @@ STATES = [
     ('video-editor-turned', '/yuhshi', True, 'video-editor-turned'),
     ('video-editor-library', '/yuhshi', True, 'video-editor-library'),
     ('video-editor-sound-added', '/yuhshi', True, 'video-editor-sound-added'),
+    ('video-editor-sound-check', '/yuhshi', True, 'video-editor-sound-check'),
+    ('video-editor-sound-check-fixed', '/yuhshi', True, 'video-editor-sound-check-fixed'),
     ('video-editor-muted', '/yuhshi', True, 'video-editor-muted'),
     ('video-editor-enhanced', '/yuhshi', True, 'video-editor-enhanced'),
     ('video-editor-hdr', '/yuhshi', True, 'video-editor-hdr'),
@@ -1530,6 +1543,9 @@ def run():
                     open_menu(page)
                     page.get_by_role('radio').first.click()
                     page.wait_for_timeout(200)
+                if setup == 'rights-missing':
+                    page.get_by_test_id('rights-send').click()
+                    page.wait_for_timeout(300)
                 if setup == 'legal-empty':
                     page.get_by_test_id('legal-send').click()
                     page.wait_for_timeout(300)
@@ -1601,11 +1617,19 @@ def run():
                             data = open(os.path.join(HERE, 'fixtures', f'clip-{part}.webm'), 'rb').read()
                             page.route(f'**/l20-clip-{part}.webm', lambda r, *_, d=data: r.fulfill(status=200, content_type='video/webm', body=d))
                         page.evaluate("() => Promise.all(['a', 'b'].map((p) => fetch('/l20-clip-' + p + '.webm').then((r) => r.blob()))).then((bs) => window.yuhshiJoinClips(bs)).then((j) => { void window.yuhshiEditVideo(j.blob); })")
+                    elif setup.startswith('video-editor-sound-check'):
+                        # The copyright check (registers/rights.v1.json): the editor opens with two matching sections marked.
+                        page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b, { marks: [{ from: 0.5, to: 1.5, song: 'sng_1', title: 'Sunlight over Bamenda', artist: 'Ama K', kind: 'registered' }, { from: 2, to: 2.8, song: 'sng_2', title: 'Harmattan', artist: 'The Kumasi Strings', kind: 'reported' }] }); })")
                     else:
                         page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
                     page.get_by_test_id('video-editor-tools').wait_for()
                     page.wait_for_timeout(600)
                     tool = {'video-editor-speed': 'speed', 'video-editor-filters': 'filters', 'video-editor-text': 'text', 'video-editor-sound': 'sound', 'video-editor-crop': 'crop', 'video-editor-cropped': 'crop', 'video-editor-turned': 'crop', 'video-editor-library': 'sound', 'video-editor-sound-added': 'sound'}.get(setup)
+                    if setup == 'video-editor-sound-check-fixed':
+                        page.get_by_test_id('sound-check-0-mute').click()
+                        page.wait_for_timeout(300)
+                    if setup.startswith('video-editor-sound-check'):
+                        page.get_by_test_id('sound-check').scroll_into_view_if_needed()
                     if setup == 'video-editor-parts':
                         page.get_by_test_id('video-editor-tools-parts').click()
                         page.get_by_test_id('video-editor-forward').click()

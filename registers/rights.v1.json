@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "source": "Owner, 2026-12-10 (\"Yes, build our own\"; open build list G6, B12): the copyright check is built in-house. Open-source audio fingerprinting with Chromaprint's method on YuhShi's servers, matched against YuhShi's free rights registry. It marks the matching sections; the person can mute, replace or cut a section, or replace the whole sound. It runs wherever sound is added or recorded.",
+  "print": {
+    "method": "Chromaprint's fingerprint (its default algorithm), written in YuhShi's own code in @yuhshi/sound-print: 11,025 samples a second, one channel, frames of 4096 every 1365 samples, 12 chroma bands from 28 to 3520 Hz, 16 classifiers giving 32 bits a step",
+    "sampleRate": 11025,
+    "frameSize": 4096,
+    "frameStep": 1365,
+    "minFreq": 28,
+    "maxFreq": 3520,
+    "keptOnServerOnly": "Fingerprints are worked out and compared only on YuhShi's servers. No sound and no fingerprint of a member's sound is sent anywhere else."
+  },
+  "match": {
+    "keyBits": 20,
+    "minVotes": 12,
+    "offsetsPerSong": 3,
+    "windowSteps": 16,
+    "maxBitErrors": 9,
+    "minSeconds": 5,
+    "joinGapSeconds": 2,
+    "rule": "A song matches where the sound lines up with it and, over about two seconds at a time, at most 9 of every 32 bits differ, for at least 5 seconds in a row. Matching parts closer than 2 seconds join into one section. Songs in YuhShi's own music library are cleared: they are shown as cleared and never block."
+  },
+  "registry": {
+    "free": true,
+    "kinds": {
+      "library": "YuhShi's own music library: cleared for every use, never blocks",
+      "registered": "A song an artist, label or publisher registered: checked by a legal reviewer before it counts",
+      "reported": "A song from a copyright notice a legal reviewer upheld"
+    },
+    "register": {
+      "who": "Anyone signed in who owns or controls the rights to a song, for themselves or for the artist or label they act for",
+      "fields": ["title", "artist", "holder", "contact", "sound file"],
+      "file": "The sound file rules of registers/media.v1.json audioFile (MP3, M4A, WAV, OGG or FLAC, up to 4 minutes and 20 MB); for a longer song, its best-known 4 minutes",
+      "confirm": "The person confirms they own or control the rights; a false claim is a breach of the Terms",
+      "review": "A legal reviewer (registers/cases.v1.json teams.legal) approves or refuses every registration; never the person who sent it, and never YuhAssist alone. Every decision is logged.",
+      "kept": "The fingerprint, title, artist, holder and contact. The sound file is deleted once the fingerprint is made.",
+      "seenBy": "Only the person who registered it and legal reviewers. The public never sees the registry.",
+      "remove": "The person who registered a song can take it out at any time; it stops counting at once."
+    }
+  },
+  "where": {
+    "videoPosts": "YuhGlints, YuhYarns and YuhLessons: checked when the video is sent. A video with an open matching section can't be posted until it is fixed in the editor.",
+    "comments": "Video comments and sound files in comments: a match is refused with the song's name, so another file or clip can be chosen",
+    "turns": "Videos and sound files in YuhShi turns: as comments",
+    "liveReplays": "Live replays: checked when the replay is kept, once Live replays are built (waitsFor)",
+    "waitsFor": ["liveReplays"]
+  },
+  "fixes": {
+    "mute": "Mute this part: the video's own sound is silent in the section, with a short fade so nothing clicks",
+    "replace": "Replace this part: the video's own sound is silent in the section and a track from YuhShi's music library plays",
+    "cut": "Cut this part: the section is taken out of the video",
+    "replaceAll": "Replace the whole sound: the video's own sound is muted and a library track, a cleared sound file or your voice is added",
+    "fadeSeconds": 0.03
+  },
+  "limit": "Catches registered and reported songs only. A paid catalogue can be plugged in later behind the same check.",
+  "offline": "Checked when the video is sent. Without a connection the post waits and says so; nothing is decided on the phone."
+}

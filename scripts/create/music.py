@@ -275,6 +275,69 @@ TRACKS = [
         "hats": [x / 2 + 0.5 for x in range(0, 8, 2)], "shaker": [x / 4 for x in range(16)], "hatLevel": 0.09,
         "congas": [(0.5, 240), (1.5, 200), (2.25, 240), (2.5, 280), (3.5, 200)], "congaLevel": 0.35, "wet": 0.15,
     },
+    # More by mood (owner, 2026-12-15 follow-up: "more library tracks by mood"; built 2026-12-18).
+    {
+        "id": "first-light", "seed": 71, "bpm": 76,
+        "chords": [("F", "maj7"), ("A", "min7"), ("D", "min7"), ("C", "add9")],
+        "scale": PENTA_MAJOR("F", 5), "melody": [(0, 1.5), (2, 1), (3, 1)],
+        "pad": "warm", "padOctave": 4, "padLevel": 0.06, "padCut": 1600,
+        "bass": [(0, 2), (2, 2)], "bassOctave": 2, "bassLevel": 0.35,
+        "lead": "sine", "leadLevel": 0.13,
+        "kick": [], "kickLevel": 0, "snare": [], "snareLevel": 0,
+        "hats": [], "hatLevel": 0.04, "shaker": [0.5, 1.5, 2.5, 3.5], "wet": 0.45,
+    },
+    {
+        "id": "noon-heat", "seed": 79, "bpm": 128,
+        "chords": [("E", "min7"), ("C", "maj"), ("G", "maj"), ("D", "maj")],
+        "scale": PENTA_MINOR("E", 5), "melody": [(0, 0.25), (0.5, 0.25), (1, 0.5), (1.75, 0.25), (2, 0.5), (3, 0.5)], "melodyEveryBar": True,
+        "pad": "warm", "padOctave": 4, "padLevel": 0.03, "padCut": 2600,
+        "bass": [(0, 0.5), (0.75, 0.25), (1.5, 0.5), (2, 0.5), (2.75, 0.25), (3.5, 0.5)], "bassOctave": 2, "bassLevel": 0.5,
+        "lead": "pluck", "leadLevel": 0.15,
+        "kick": [0, 1, 2, 3], "kickLevel": 0.85, "snare": [1, 3], "snareLevel": 0.35,
+        "hats": [x / 2 for x in range(8)], "shaker": [x / 4 for x in range(16)], "hatLevel": 0.11,
+        "congas": [(0.25, 260), (1.25, 220), (2.5, 260), (3.25, 300)], "congaLevel": 0.3, "wet": 0.12,
+    },
+    {
+        "id": "evening-breeze", "seed": 83, "bpm": 88,
+        "chords": [("G", "maj7"), ("E", "min7"), ("C", "maj7"), ("D", "sus2")],
+        "scale": PENTA_MAJOR("G", 5), "melody": [(0, 1), (1.5, 0.5), (2, 1), (3.5, 0.5)],
+        "pad": "organ", "padOctave": 4, "padLevel": 0.04, "padCut": 1500,
+        "bass": [(0, 1.5), (2, 1.5)], "bassOctave": 2, "bassLevel": 0.4,
+        "lead": "kalimba", "leadLevel": 0.15,
+        "kick": [0, 2], "kickLevel": 0.6, "snare": [3], "snareLevel": 0.2,
+        "hats": [1, 3], "hatLevel": 0.06, "wet": 0.3,
+    },
+    {
+        "id": "harvest-moon", "seed": 89, "bpm": 116,
+        "chords": [("C", "maj"), ("A", "min7"), ("F", "maj"), ("G", "maj")],
+        "scale": PENTA_MAJOR("C", 5), "melody": [(0, 0.5), (0.5, 0.5), (1, 0.5), (2, 0.5), (2.5, 0.5), (3, 1)], "melodyEveryBar": True,
+        "pad": "warm", "padOctave": 4, "padLevel": 0.04, "padCut": 2400,
+        "bass": [(0, 0.5), (1, 0.5), (2, 0.5), (3, 0.5)], "bassOctave": 2, "bassLevel": 0.5,
+        "lead": "kalimba", "leadLevel": 0.16,
+        "kick": [0, 1, 2, 3], "kickLevel": 0.75, "snare": [1, 3], "snareLevel": 0.3,
+        "hats": [], "shaker": [x / 4 for x in range(16)], "hatLevel": 0.1,
+        "congas": [(0.5, 240), (1, 200), (1.5, 240), (2.5, 280), (3, 200), (3.5, 240)], "congaLevel": 0.35, "wet": 0.16,
+    },
+    {
+        "id": "early-hours", "seed": 97, "bpm": 84,
+        "chords": [("A", "min7"), ("F", "maj7"), ("C", "maj7"), ("G", "sus2")],
+        "scale": PENTA_MINOR("A", 5), "melody": [(0.5, 0.5), (1.5, 0.5), (2.5, 0.5), (3.5, 0.5)],
+        "pad": "organ", "padOctave": 3, "padLevel": 0.035, "padCut": 1300,
+        "bass": [(0, 1), (2, 1)], "bassOctave": 2, "bassLevel": 0.32,
+        "lead": "sine", "leadLevel": 0.12,
+        "kick": [0, 2], "kickLevel": 0.5, "snare": [1, 3], "snareLevel": 0.15,
+        "hats": [x / 2 for x in range(8)], "hatLevel": 0.05, "wet": 0.22,
+    },
+    {
+        "id": "long-rains", "seed": 101, "bpm": 66,
+        "chords": [("D", "min7"), ("A#", "maj7"), ("F", "maj7"), ("C", "add9")],
+        "scale": PENTA_MINOR("D", 5), "melody": [(0, 2.5), (3, 1)],
+        "pad": "warm", "padOctave": 4, "padLevel": 0.065, "padCut": 1000,
+        "bass": [(0, 4)], "bassOctave": 2, "bassLevel": 0.3,
+        "lead": "sine", "leadLevel": 0.11,
+        "kick": [], "kickLevel": 0, "snare": [], "snareLevel": 0,
+        "hats": [], "hatLevel": 0.04, "shaker": [2], "wet": 0.45,
+    },
 ]
 
 
@@ -287,7 +350,7 @@ def write(out, name):
             f.setsampwidth(2)
             f.setframerate(SR)
             f.writeframes(pcm.tobytes())
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(SR), "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", os.path.join(OUT, f"{name}.m4a")], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,alimiter=limit=0.7:attack=1:release=50:level=false", "-ar", str(SR), "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", os.path.join(OUT, f"{name}.m4a")], check=True)
 
 
 if __name__ == "__main__":

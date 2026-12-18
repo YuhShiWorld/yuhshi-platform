@@ -40,6 +40,7 @@ import { eventsModule, sweepEventReminders } from './modules/events';
 import { spacesModule } from './modules/spaces';
 import { kinModule } from './modules/kin';
 import { blogModule } from './modules/blog';
+import { rightsModule } from './modules/rights';
 import { feedbackModule } from './modules/feedback';
 import { ratingModule } from './modules/rating';
 import { pointsModule, sweepPlanPoints } from './modules/points';
@@ -203,6 +204,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(spacesLiveModule(ctx));
   await app.register(kinModule(ctx));
   await app.register(blogModule(ctx));
+  await app.register(rightsModule(ctx));
   await app.register(feedbackModule(ctx));
   await app.register(ratingModule(ctx));
   await app.register(pointsModule(ctx));
