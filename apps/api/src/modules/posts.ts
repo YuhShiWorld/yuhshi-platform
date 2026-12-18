@@ -27,6 +27,8 @@ import type { OpResult } from './sync';
 import { scanVideo } from './videos';
 import { levelsFor, shownLevels } from './engagement';
 import { attach, attachable, attachmentsFor, dropCommentMedia, sweepUnsentCommentMedia } from './comment-media';
+import { blocking } from '@yuhshi/registers/rights';
+import { checkSound, soundSections } from './rights';
 
 /**
  * YuhGlints and YuhYarns (Master Blueprint L28; Video Framework). Posting, the checks and a person's review,
@@ -315,6 +317,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
         : null;
     const main = await upload(payload.upload, 'main');
     if (!main) return no('invalid', 'This video’s file is missing. Send it again from the app.');
+    // A matching section of a registered song still open: fixed in the editor first (registers/rights.v1.json).
+    if (blocking(await soundSections(tx, main.id)).length) return no('invalid', 'Parts of this video’s sound match a registered song. Mute, replace or cut them in the editor first.');
     const small = payload.small === undefined || payload.small === null ? null : await upload(payload.small, 'small');
     if (payload.small && (!small || Math.abs(small.seconds - main.seconds) > 1)) return no('invalid', 'The smaller copy of this video doesn’t match. Send it again from the app.');
     const length = lengthProblem(format as VideoFormatId, main.seconds);
@@ -683,7 +687,10 @@ export function postsModule(ctx: AppContext) {
         'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
         [id, userId, format, copy, key, type, seen.clean.length, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString(), seen.loudness ? JSON.stringify(seen.loudness) : null],
       );
-      return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length });
+      // The copyright check (registers/rights.v1.json): the sections matching the registry go back to the app, which
+      // offers to mute, replace or cut them. Clips are checked once joined, and the small copy is the same video.
+      const sound = copy === 'main' ? await checkSound(ctx.db, now, id, userId, seen.print) : [];
+      return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length, sound });
     });
 
     // The clips of one camera recording, joined in order into the main copy (＋ Create, owner 2026-12-09). Each clip
@@ -729,7 +736,8 @@ export function postsModule(ctx: AppContext) {
         );
         await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [id, ids]);
       });
-      return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length });
+      const sound = await checkSound(ctx.db, now, id, userId, seen.print);
+      return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length, sound });
     });
 
     // Watching: the copy the player asks for, in parts. Data Saver asks for the small copy on mobile data.

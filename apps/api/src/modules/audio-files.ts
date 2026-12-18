@@ -2,6 +2,7 @@ import { newId } from '@yuhshi/contracts';
 import { media } from '@yuhshi/registers/media';
 import type { AppContext } from '../server';
 import { audioFileType, takeAudioFile } from '../video';
+import { checkSound, matchWords } from './rights';
 
 const AUDIO = media.kinds.audioFile;
 
@@ -32,6 +33,9 @@ export async function storeAudioFile(
   if (!seen.ok) return { ok: false, message: seen.reason === 'too-long' ? AUDIO_WORDS.tooLong : AUDIO_WORDS.unreadable };
   const now = ctx.now();
   const id = newId('media', now.getTime());
+  // The copyright check (registers/rights.v1.json): a sound file matching a registered song is refused.
+  const matched = matchWords(await checkSound(ctx.db, now, id, userId, seen.print), 'sound');
+  if (matched) return { ok: false, message: matched };
   const key = where.key(id);
   await ctx.files.put(key, seen.clean, AUDIO.keptAs);
   await ctx.db.query(

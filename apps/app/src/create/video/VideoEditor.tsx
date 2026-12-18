@@ -7,6 +7,7 @@ import { Banner, Button, Icon, Slider, Text, useTheme, type IconName } from '@yu
 import { useApp } from '../../context';
 import type { FilterId, Light } from '../color';
 import { EditorFrame, FiltersPanel, LightPanel, TextPanel } from '../frame';
+import { SoundCheck } from './SoundCheck';
 import { TrimPanel } from './Trim';
 import { CropOverlay, CropPanel, wholePicture } from './Crop';
 import { SoundPanel, isTrack, libraryTrack, libraryUrl, usePreviewMix } from './Sound';
@@ -16,6 +17,8 @@ import { enhanceFor } from './enhance';
 import type { EditPreset } from './host';
 import {
   changeVideo,
+  cutRange,
+  quietRange,
   croppedSize,
   fitToLimit,
   fitsVideo,
@@ -419,6 +422,25 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       {making !== null ? <Text variant="body.secondary" align="center" accessibilityLiveRegion="polite" testID="video-editor-making">{w.t('videoEditor.making', { percent: making })}</Text> : null}
       {failed ? (
         <Banner tone="error" icon="failed" message={w.t('videoEditor.failed')} action={{ label: w.t('videoEditor.sendAsIs'), onPress: () => onDone('as-chosen') }} />
+      ) : null}
+      {preset?.marks?.length ? (
+        <SoundCheck
+          edit={e}
+          marks={preset.marks}
+          onSeek={(t) => {
+            if (video.current) video.current.currentTime = t;
+            setAt(t);
+          }}
+          onFix={(how, m) => {
+            setH((old) => (old ? changeVideo(old, how === 'cut' ? cutRange(old.now, m.from, m.to) : quietRange(old.now, m.from, m.to)) : old));
+            // Replace this part: silent there, with a track from the library; the Sound tool opens to choose one.
+            if (how === 'replace' && e.added?.kind !== 'library') setTool('sound');
+          }}
+          onReplaceAll={() => {
+            set({ sound: false });
+            setTool('sound');
+          }}
+        />
       ) : null}
     </View>
   ) : null;

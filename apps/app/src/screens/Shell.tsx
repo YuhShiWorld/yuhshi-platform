@@ -33,6 +33,7 @@ import { FeedbackScreen, FeedbackSheet, type FeedbackStart } from '../components
 import { feedback as FB, serviceFor } from '@yuhshi/registers/feedback';
 import { KeepUpSettingsHost } from '../components/KeepUp';
 import { setLanguageSettingsOpener } from '../components/Translation';
+import { RegisterMusic } from './Rights';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
@@ -157,6 +158,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.safety.reports': 'safety.myReports',
   'settings.safety.decisions': 'safety.decisions',
   'settings.safety.legal': 'legal.title',
+  'settings.safety.rights': 'rights.title',
   'settings.safety.help': 'help.title',
   'settings.age-check': 'age.title',
   'settings.sign-out': 'signOut.title',
@@ -284,6 +286,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <DecisionsAboutMe />;
     case 'settings.safety.legal':
       return <LegalNoticeScreen />;
+    case 'settings.safety.rights':
+      return <RegisterMusic />;
     case 'settings.safety.help':
       return <GetHelpNow nav={nav} />;
     case 'settings.age-check':

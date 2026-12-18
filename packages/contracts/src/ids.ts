@@ -78,6 +78,8 @@ export const idPrefixes = {
   blogPreview: 'bpv',
   /** One YuhFeedback item (an idea, something missing, a wrong word…), seen only by staff (B26). */
   feedback: 'fbk',
+  /** A song in YuhShi's rights registry (the copyright check). */
+  song: 'sng',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

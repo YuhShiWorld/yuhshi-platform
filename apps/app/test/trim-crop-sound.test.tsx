@@ -21,6 +21,10 @@ import {
   setCropSize,
   isUntouched,
   mixSound,
+  duckEnvelope,
+  DUCK,
+  FADE_IN_SECONDS,
+  FADE_OUT_SECONDS,
   moveCrop,
   preciseClock,
   snapTime,
@@ -146,6 +150,25 @@ describe('sound', () => {
     expect(loud[2]).toBe(0.5);
     expect(clampVolume(2.7)).toBe(2);
     expect(clampVolume(1.02)).toBeCloseTo(1, 6);
+  });
+
+  it('fades the added sound in and out, and lowers the video under a voice (ducking), as the register says', () => {
+    const sr = 100;
+    const ones = (n: number) => [new Float32Array(n).fill(0.5)];
+    const faded = mixSound(null, 1, ones(400), 1, 400, false, { sampleRate: sr, fadeIn: true, fadeOut: true })![0]!;
+    expect(faded[0]).toBe(0);
+    expect(faded[50]).toBeCloseTo(0.25, 2);
+    expect(faded[200]).toBeCloseTo(0.5, 2);
+    expect(faded[399]).toBeLessThan(0.01);
+    // A voice speaking in the middle: the video's own sound dips to the duck level there and comes back after.
+    const voice = new Float32Array(600);
+    for (let i = 200; i < 400; i++) voice[i] = 0.3 * Math.sin(i);
+    const env = duckEnvelope([voice], 600, sr);
+    expect(env[100]).toBe(1);
+    expect(env[350]).toBeCloseTo(DUCK.level, 2);
+    expect(env[599]).toBeGreaterThan(0.9);
+    expect(V.addedSound.fades).toMatchObject({ fadeInSeconds: FADE_IN_SECONDS, fadeOutSeconds: FADE_OUT_SECONDS });
+    expect(V.addedSound.ducking).toMatchObject({ level: DUCK.level, threshold: DUCK.threshold, attackSeconds: DUCK.attackSeconds, releaseSeconds: DUCK.releaseSeconds });
   });
 
   it('counts a crop, a volume or an added sound as a change, so the video is made again', () => {
