@@ -2690,6 +2690,12 @@ def run():
                     # The watch page on upright screens, the stage on wide ones: a wide video playing either way.
                     page.get_by_test_id('video-full-screen').first.wait_for()
                     page.wait_for_timeout(1500)
+                    # NEW UPDATE (2026-12-18): the wide page has no bottom bar; its down arrow folds the video into
+                    # the mini player and brings the bar back (wide screens keep the bar and the stage).
+                    down = page.get_by_test_id('watch-page-minimise')
+                    if down.count():
+                        page.mouse.move(40, 60)
+                        down.first.click()
                     page.get_by_test_id('tab-world').click()
                     page.get_by_test_id('mini-player').wait_for()
                     page.wait_for_timeout(500)
