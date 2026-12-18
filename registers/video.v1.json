@@ -83,6 +83,26 @@
    }
   },
   {
+   "id": "sagas",
+   "name": "YuhSagas",
+   "plainWord": "Long videos",
+   "item": "a Saga",
+   "lives": [
+    "discover",
+    "profile"
+   ],
+   "suggestedSeconds": [
+    600,
+    1800
+   ],
+   "minSeconds": 180,
+   "maxSeconds": 3600,
+   "uploadMaxBytes": 2147483648,
+   "aim": "longer stories, shows, trips and talks that are not from calls",
+   "wave": "NEW UPDATE",
+   "decided": "owner, 2026-12-18 (\"YuhSaga approved\", length 3 to 60 minutes and up to 2 GB approved): the category for longer uploaded videos that are not from calls; chosen on upload like the others; its shape decides Glints or YuhVista"
+  },
+  {
    "id": "lessons",
    "name": "YuhLessons",
    "plainWord": "Video lessons",
@@ -238,7 +258,8 @@
   "what": "Glints and Yarns are watched in sets that end, never an endless feed (sections 1, 21, 22).",
   "size": {
    "glints": 20,
-   "yarns": 8
+   "yarns": 8,
+   "sagas": 8
   },
   "endWords": "Set finished",
   "atTheEnd": [
@@ -269,13 +290,34 @@
    "decided": "Owner, 2026-12-03: \"video plays automatically without mute… just like YouTube Shorts\"; 2026-12-18: \"all videos start with auto play not mute across the entire YuhShi ecosystem except otherwise where applicable\" (rule \"autoplay-sound\").",
    "rule": "Every video opened to be watched starts playing at once with its sound: Discover, YuhYarns, YuhBits, the wide watch page, Similar and other sets, YuhLessons, YuhSpotlight, drops, Live and calls, YuhPub replays, saved videos, and videos opened from a link, notification, profile, list or search. Only the video on screen has sound; anything behind it is paused. Where a browser holds sound back before the first tap, the first tap anywhere turns it on for the rest of the visit and moving to the next video never turns it off again.",
    "exceptions": [
-    { "id": "data-saver-lite", "what": "Data Saver on mobile data and YuhShi Lite: the still with Play and the real size; after Play, sound is on" },
-    { "id": "person-choice", "what": "Settings › Videos › Start videos muted (off by default) and the player's own mute, remembered until the person turns sound back on (prefs.videoMuted)" },
-    { "id": "device-setting", "what": "the device's reduced data or no-autoplay setting: the still with Play (platform.reducedData)" },
-    { "id": "small-pictures", "what": "thumbnails in grids, lists, cards, search, notifications and exchange turns don't play by themselves; they play with sound when opened" },
-    { "id": "mini-player", "what": "keeps its sound when shrunk and stops when closed" },
-    { "id": "calls", "what": "YuhGo, G-YuhGo and YuhHop keep their own sound rules" },
-    { "id": "quiet-hours", "what": "never mute videos the person opens themselves" }
+    {
+     "id": "data-saver-lite",
+     "what": "Data Saver on mobile data and YuhShi Lite: the still with Play and the real size; after Play, sound is on"
+    },
+    {
+     "id": "person-choice",
+     "what": "Settings › Videos › Start videos muted (off by default) and the player's own mute, remembered until the person turns sound back on (prefs.videoMuted)"
+    },
+    {
+     "id": "device-setting",
+     "what": "the device's reduced data or no-autoplay setting: the still with Play (platform.reducedData)"
+    },
+    {
+     "id": "small-pictures",
+     "what": "thumbnails in grids, lists, cards, search, notifications and exchange turns don't play by themselves; they play with sound when opened"
+    },
+    {
+     "id": "mini-player",
+     "what": "keeps its sound when shrunk and stops when closed"
+    },
+    {
+     "id": "calls",
+     "what": "YuhGo, G-YuhGo and YuhHop keep their own sound rules"
+    },
+    {
+     "id": "quiet-hours",
+     "what": "never mute videos the person opens themselves"
+    }
    ]
   },
   "exceptions": [
@@ -292,7 +334,7 @@
     "why": "follows the creator's own Keep the sound choice"
    },
    {
-    "where": "hidden players that only read a video's length, frames or encode it (also the next videos loading ahead out of sight and the scrub picture's still frame, apps/app/src/video-ahead.tsx)",
+    "where": "hidden players that only read a video's length, frames or encode it (also the next videos loading ahead out of sight and the scrub picture's still frame, apps/app/src/video-ahead.tsx, and the frames drawn for YuhStudio's suggested thumbnails, apps/app/src/thumbnail-frames.ts)",
     "why": "nobody watches or hears them"
    }
   ],
@@ -1444,7 +1486,8 @@
  "posting": {
   "formatsOpen": [
    "glints",
-   "yarns"
+   "yarns",
+   "sagas"
   ],
   "formatsLater": {
    "lessons": "with YuhLearn (W8)"
@@ -1472,7 +1515,14 @@
   "uploadsClearedHours": 24,
   "smallCopyMaxSidePx": 854,
   "minSidePx": 240,
-  "maxSidePx": 1920
+  "maxSidePx": 1920,
+  "pieces": {
+   "rule": "A video larger than singleUpToBytes is sent in pieces of pieceBytes, each retried on its own, then put together and checked on YuhShi's server on disk, never whole in memory (NEW UPDATE, owner 2026-12-18: YuhSagas up to 2 GB). Unfinished pieces are removed after keepHours.",
+   "singleUpToBytes": 67108864,
+   "pieceBytes": 16777216,
+   "retries": 3,
+   "keepHours": 24
+  }
  },
  "loudness": {
   "name": "Even volume",
@@ -1794,5 +1844,35 @@
   },
   "exposure": "Each section gives every new video its own fair chance and its own levels, measured only against videos of the same section; each shows rows of the other; profiles have two tabs (Glints, Videos); search, #tags, YuhTopics, Keep ups and notifications show both; More like this and the creator's chip offer both; a new person's first Discover alternates between the two sections.",
   "firstOpen": "alternate"
+ },
+ "studio": {
+  "name": "YuhStudio",
+  "rule": "Every video, live or uploaded, passes through YuhStudio before anyone sees it (owner, 2026-12-18: \"All video, whether live or uploaded goes through YuhStudio .... i mean all\"). YuhStudio is the creator portal (owner, 22:09): YuhEdit (the editor, owner 22:13: \"YuhEdit not YuhEditor\"), the category, the words, the thumbnail, who sees it, the checks and posting; later selling. Uploads and ＋ camera recordings open YuhEdit, then YuhStudio's screen (discover.post); YuhComment and YuhTurn videos open Quick YuhStudio (trim, crop and turn, filters, sound on or off, All tools one tap away). A YuhPub replay or a YuhGlint cut from a call goes through the same YuhStudio screen when it is posted.",
+  "editor": "YuhEdit",
+  "quick": {
+   "tools": [
+    "parts",
+    "crop",
+    "filters",
+    "mute"
+   ],
+   "more": "All tools opens every YuhEdit tool in place"
+  },
+  "thumbnail": {
+   "choices": [
+    "auto",
+    "frame",
+    "photo"
+   ],
+   "default": "auto",
+   "candidates": "THUMBNAIL_CANDIDATES in @yuhshi/registers/video (10, 25, 40, 55, 70 and 85% of the length)",
+   "auto": "the frame with the most detail that is neither almost black nor almost white (thumbnailScore), made and scanned on YuhShi's server while the video is checked",
+   "photo": "the creator's own photo, cropped to the video's shape (9:16 or 16:9) in the photo editor, photo kind 'thumbnail', checked like every picture; the automatic thumbnail shows until it is shown",
+   "changeLater": "Your videos › Manage › Thumbnail",
+   "shownOn": "cards: YuhVista's list, rows of Glints, the wide page's next videos; the player keeps the video's own still under Data Saver"
+  },
+  "waitsFor": [
+   "the phone apps' own pictures of the suggested frames (they list the moments by time until their device builds)"
+  ]
  }
 }

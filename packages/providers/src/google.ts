@@ -96,6 +96,25 @@ export class CloudStorageFileStore implements FileStore {
     if (!r.ok) throw new Error(`Cloud Storage answered ${r.status} for ${key}`);
     return true;
   }
+  async putStream(key: string, body: ReadableStream<Uint8Array>, bytes: number, contentType: string) {
+    const url = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(this.opts.bucket)}/o?uploadType=media&name=${encodeURIComponent(key)}`;
+    const init = { method: 'POST', headers: { ...(await this.auth()), 'content-type': contentType, 'content-length': String(bytes) }, body: body as unknown as BodyInit, duplex: 'half' } as RequestInit;
+    const r = await this.opts.fetch(url, init);
+    if (!r.ok) throw new Error(`Cloud Storage could not keep ${key}: ${r.status}`);
+  }
+  async size(key: string) {
+    const meta = await this.opts.fetch(this.object(key), { headers: await this.auth() });
+    if (meta.status === 404) return null;
+    if (!meta.ok) throw new Error(`Cloud Storage answered ${meta.status} for ${key}`);
+    const { size } = (await meta.json()) as { size?: string };
+    return size === undefined ? null : Number(size);
+  }
+  async getRange(key: string, start: number, end: number) {
+    const r = await this.opts.fetch(`${this.object(key)}?alt=media`, { headers: { ...(await this.auth()), range: `bytes=${start}-${end}` } });
+    if (r.status === 404 || r.status === 416) return null;
+    if (!r.ok) throw new Error(`Cloud Storage could not read ${key}: ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  }
   async get(key: string) {
     const meta = await this.opts.fetch(this.object(key), { headers: await this.auth() });
     if (meta.status === 404) return null;

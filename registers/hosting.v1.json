@@ -26,6 +26,7 @@
       "what": "The YuhShi API (apps/api) with its FFmpeg (LGPL build only, G10)",
       "runsOn": "Cloud Run",
       "image": "apps/api/Dockerfile",
+      "size": { "cpu": 2, "memory": "8Gi", "timeoutSeconds": 3600, "why": "Long videos (YuhSagas up to 2 GB, NEW UPDATE 2026-12-18) are put together and checked on disk, and Cloud Run's disk is in memory; the hour lets a long video finish its checks." },
       "env": {
         "YUHSHI_VAULT": "google",
         "YUHSHI_FILES_BUCKET": "<project>-media",

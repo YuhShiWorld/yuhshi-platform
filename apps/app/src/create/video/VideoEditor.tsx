@@ -68,6 +68,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   const engine = useRef<Engine | null>(null);
   const [h, setH] = useState<VideoHistory | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
+  // Quick YuhStudio shows trim, crop and turn, filters and sound on or off; All tools opens the rest in place.
+  const [full, setFull] = useState(!preset?.quick);
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(0);
   // Seconds into the original: where the trim strip's playing line stands.
@@ -374,7 +376,9 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   }));
   // Mute: one tap turns the video's own sound off and on (owner, 2026-12-09).
   const mute = { id: 'mute' as const, label: w.t(e && !e.sound ? 'videoEditor.muted' : 'videoEditor.mute'), icon: (e && !e.sound ? 'sound-off' : 'sound') as IconName, marked: !!e && !e.sound };
-  const allTools = [...tools, mute, { id: 'enhance' as const, label: w.t(e?.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance'), icon: 'enhance' as const, marked: !!e?.enhance, disabled: enhancing }];
+  const everyTool = [...tools, mute, { id: 'enhance' as const, label: w.t(e?.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance'), icon: 'enhance' as const, marked: !!e?.enhance, disabled: enhancing }];
+  const QUICK = ['parts', 'crop', 'filters', 'mute'];
+  const allTools = full ? everyTool : [...everyTool.filter((t) => QUICK.includes(t.id)), { id: 'full' as const, label: w.t('studio.moreTools'), icon: 'more' as IconName, marked: false }];
   const speeds = V.speeds as readonly number[];
 
   const shownSize = view ? croppedSize(view.width, view.height, cropShown) : { width: 16, height: 9 };
@@ -478,7 +482,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   return (
     <EditorFrame<Tool | 'mute' | 'enhance'>
-      title={w.t('videoEditor.title')}
+      title={w.t(full ? 'videoEditor.title' : 'studio.quickTitle')}
       testID="video-editor"
       testPrefix="video-editor"
       onCancel={onCancel}
@@ -495,6 +499,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       tools={allTools}
       tool={tool === null ? null : tool}
       onTool={(t) => {
+        if (t === 'full') return setFull(true);
         if (t === 'enhance') return void toggleEnhance();
         if (t === 'mute') return e ? set({ sound: !e.sound, ...(!e.sound && e.volume === 0 ? { volume: 1 } : {}) }) : undefined;
         setTool(t);

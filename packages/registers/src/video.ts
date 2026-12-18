@@ -23,6 +23,25 @@ export function lengthProblem(format: VideoFormatId, seconds: number): { reason:
   return null;
 }
 
+/** Where an automatic or suggested thumbnail is looked for: these shares of the video's length (NEW UPDATE, owner 2026-12-18). */
+export const THUMBNAIL_CANDIDATES = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85] as const;
+
+/**
+ * How good a frame is as a thumbnail, from its grey values (0 to 255): detail (how much the light varies) counts
+ * most, and frames that are almost black or almost white are pushed down. Higher is better. Used by YuhShi's server
+ * for the automatic thumbnail and by the app to suggest frames, so both choose alike.
+ */
+export function thumbnailScore(grey: ArrayLike<number>): number {
+  const n = grey.length;
+  if (!n) return 0;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += grey[i]!;
+  const mean = sum / n;
+  let v = 0;
+  for (let i = 0; i < n; i++) v += (grey[i]! - mean) ** 2;
+  return Math.sqrt(v / n) * (mean < 40 || mean > 215 ? 0.3 : 1);
+}
+
 /** The formats a video of this length can be posted as, shortest first. */
 export function formatsFor(seconds: number): VideoFormatId[] {
   return videoRegister.formats.filter((f) => !lengthProblem(f.id, seconds)).map((f) => f.id);

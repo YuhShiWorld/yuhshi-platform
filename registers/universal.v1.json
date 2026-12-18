@@ -328,11 +328,19 @@
   },
   {
    "id": "video-sections",
-   "rule": "Two sections, Glints and Watch (owner, 2026-12-18, NEW UPDATE point 5: \"use YouTube idea or Facebook to demarcate this two sections ... both sections should get the same exposure\"; registers/video.v1.json sections): Discover has Drops, Glints and Watch. Upright and square videos (width under 1.15 times the height) go to Glints and swipe up and down there only; wide videos go to Watch, a list like YouTube's home with a row of Glints after every 6, and never join a Glints swipe; a Glints set ends with a row from Watch. The shape decides the section on upload, and the post screen says which (Glints section or Watch section). Both get the same exposure: the fair chance and the engagement levels are worked out per section (`similarKey` with `section`), the first open alternates between Glints and Watch per person, and a profile shows Glints and Videos tabs. A person's sheet offers their Glints and their Videos."
+   "rule": "Two sections, Glints and YuhVista (owner, 2026-12-18, NEW UPDATE point 5: \"use YouTube idea or Facebook to demarcate this two sections ... both sections should get the same exposure\"; registers/video.v1.json sections): YuhVids (the tab once called Discover) has Drops, Glints and YuhVista (once called Watch). Upright and square videos (width under 1.15 times the height) go to Glints and swipe up and down there only; wide videos go to YuhVista, a list like YouTube's home with a row of Glints after every 6, and never join a Glints swipe; a Glints set ends with a row from YuhVista. The shape decides the section on upload, and the post screen says which (Glints section or YuhVista section). Both get the same exposure: the fair chance and the engagement levels are worked out per section (`similarKey` with `section`), the first open alternates between Glints and Watch per person, and a profile shows Glints and Videos tabs. A person's sheet offers their Glints and their Videos."
   },
   {
    "id": "on-video-look",
    "rule": "On-video look (owner, 2026-12-18, NEW UPDATE points 2 to 4): over a playing video every icon and word is plain bold white with no glass or disc (`RailButton`, `Icon bold`, `parts.rail.boldStroke`), its shadow growing over bright pictures (`BrightPicture`, `useOnVideoShadow`, `parts.rail.brightFrom`), the bar's chosen tab included; only Keep up keeps its pill, with bold words. Market, the bell and search sit on the video. There is no mute button on the video: sound is in the controls circle only. The kind label is one big size for every kind (YuhGlint, YuhYarn, YuhLesson, YuhHop, YuhPub, YuhGo, G-YuhGo; `KindLabel`), smaller only where room is little, with both countries' flags on calls; a tap on it plays more of that kind, a tap on the flags names the countries, and Watch the drop sits in the video's more menu. The ＋ create button is drawn by `CreateMark` (`parts.createButton`): Spirit indigo in the middle, Human teal on the left edge, Pulse coral on the right. Wide videos open their page with the same translation as upright ones."
+  },
+  {
+   "id": "yuhstudio",
+   "rule": "YuhStudio (owner, 2026-12-18): every video, live or uploaded, passes through YuhStudio before anyone sees it: YuhEdit (the editor, once YuhCut), the category, words, thumbnail, audience, checks and posting; YuhComment and YuhTurn videos through Quick YuhStudio. Thumbnails: Automatic (best frame by thumbnailScore, made and scanned on the server), A moment (suggested frames) or Your photo (photo kind thumbnail, checked like every picture), through the one ThumbnailPicker, changeable later from Your videos. registers/video.v1.json studio."
+  },
+  {
+   "id": "yuhsagas",
+   "rule": "YuhSagas (owner, 2026-12-18): longer uploaded videos not from calls, 3 to 60 minutes and up to 2 GB, chosen on upload where every category is listed and the ones that don't fit are greyed out with the reason. Long videos go in pieces (posting.pieces), each retried on its own, and are put together, checked and kept on YuhShi's server on disk, never whole in memory, and served by byte range."
   }
  ]
 }

@@ -8,10 +8,12 @@ import { dataEstimateMb, defaultQuality, formatsFor, lengthProblem, renditionFor
 const MB = 1024 * 1024;
 
 describe('rule "video" (L28)', () => {
-  it('keeps the three formats, their longest lengths and upload limits, matching the YuhShi lengths', () => {
+  it('keeps the four formats, their longest lengths and upload limits, matching the YuhShi lengths', () => {
     expect(video.formats.map((f) => [f.id, f.name, f.minSeconds, f.maxSeconds, f.uploadMaxBytes / MB])).toEqual([
       ['glints', 'YuhGlints', 5, 180, 80],
       ['yarns', 'YuhYarns', 1, 300, 100],
+      // YuhSagas (owner, 2026-12-18): longer uploads not from calls, 3 to 60 minutes and up to 2 GB.
+      ['sagas', 'YuhSagas', 180, 3600, 2048],
       ['lessons', 'YuhLessons', 1, 1800, 810],
     ]);
     // Corrected lengths (owner, 2026-12-08, built 2026-12-09): a YuhGlint up to 3 min (one video up to 105 s, then 2
@@ -29,7 +31,7 @@ describe('rule "video" (L28)', () => {
   });
 
   it('watches in sets that end: no auto-advance, a new set only on a tap, playing with sound at once (owner, 2026-12-03)', () => {
-    expect(video.sets.size).toEqual({ glints: 20, yarns: 8 });
+    expect(video.sets.size).toEqual({ glints: 20, yarns: 8, sagas: 8 });
     expect(video.sets).toMatchObject({ autoAdvance: false, newSetOnlyOnTap: true, startsMuted: false, captionsOnByDefault: true });
     expect(video.sets.autoplay).toMatchObject({ withSound: true, onOpen: true });
     expect(video.sets.minCountries).toBeGreaterThanOrEqual(2);
@@ -78,8 +80,9 @@ describe('rule "video" (L28)', () => {
     expect(lengthProblem('yarns', 69.9)).toBeNull();
     expect(formatsFor(45)).toEqual(['glints', 'yarns', 'lessons']);
     expect(formatsFor(120)).toEqual(['glints', 'yarns', 'lessons']);
-    expect(formatsFor(400)).toEqual(['lessons']);
-    expect(formatsFor(2000)).toEqual([]);
+    expect(formatsFor(400)).toEqual(['sagas', 'lessons']);
+    expect(formatsFor(3000)).toEqual(['sagas']);
+    expect(formatsFor(4000)).toEqual([]);
   });
 
   it('keeps downloads inside the app without the mark, counts private and from 5, and history 90 days', () => {

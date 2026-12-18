@@ -433,6 +433,12 @@
    "where": "app: screens/World.tsx",
    "reason": "locked",
    "note": "World's sections in the owner's MVP2 order (2026-12-16)"
+  },
+  {
+  "id": "thumbnail-choice",
+  "where": "app: components/Thumbnail.tsx",
+  "reason": "steps",
+  "note": "Automatic, A moment, Your photo: from least to most effort (YuhStudio, 2026-12-18)"
   }
  ],
  "notMenus": [

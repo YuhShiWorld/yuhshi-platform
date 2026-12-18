@@ -20,8 +20,9 @@ const files = (dir: string, out: string[] = []): string[] => {
 const all = files(src).map((f) => [relative(src, f).split(sep).join('/'), readFileSync(f, 'utf8')] as const);
 
 /** Players nobody hears or that must stay silent (registers/video.v1.json playback.exceptions). */
-// Hidden players nobody hears (registers/video.v1.json playback.exceptions): the next videos loading ahead and the scrub picture.
-const EXCEPTIONS = [/^create\//, /^video-length\.ts$/, /^video-ahead\.tsx$/];
+// Hidden players nobody hears (registers/video.v1.json playback.exceptions): the next videos loading ahead, the scrub
+// picture and the frames drawn for YuhStudio's suggested thumbnails.
+const EXCEPTIONS = [/^create\//, /^video-length\.ts$/, /^video-ahead\.tsx$/, /^thumbnail-frames\.ts$/];
 
 describe('rule "sound-first"', () => {
   it('is in the universal register, and the video register starts everything with sound', () => {

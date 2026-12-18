@@ -92,7 +92,7 @@ export function releaseCreateStart(s: CreateStart): void {
  * or one video, with the caption, YuhTopic and hashtags already written. Posting removes the clips and the draft.
  */
 export type PreparedPost = {
-  format: 'glints' | 'yarns';
+  format: 'glints' | 'yarns' | 'sagas';
   parts: Blob[];
   type: string;
   seconds: number;

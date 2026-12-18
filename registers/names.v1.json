@@ -46,7 +46,7 @@
    "name": "YuhStudio",
    "kind": "division",
    "plainWord": "Creator studio",
-   "description": "Sell your creative work and services: files, licences and commissions.",
+   "description": "The creator portal: every video passes through it before posting (YuhEdit, details, thumbnail, checks and posting), and later you sell your creative work and services there.",
    "spoken": {
     "respelling": "You-Studio",
     "ipa": "/ˈjuː.stjuː.di.əʊ/"
@@ -443,13 +443,13 @@
    "mark": null
   },
   {
-   "name": "YuhCut",
+   "name": "YuhEdit",
    "kind": "service",
    "plainWord": "Editor",
-   "description": "Edit your videos (trim, crop, sound, text and filters), and cut a YuhGlint or YuhYarn from a call with blur and Remove Me.",
+   "description": "The editor in YuhStudio: trim, crop, sound, text, filters, captions and the checks, for every video before it is posted; it also cuts a YuhGlint or YuhYarn from a call with blur and Remove Me.",
    "spoken": {
-    "respelling": "You-Cut",
-    "ipa": "/ˈjuː.kʌt/"
+    "respelling": "You-Edit",
+    "ipa": "/ˈjuː.ɛd.ɪt/"
    },
    "mark": null
   },
@@ -831,10 +831,43 @@
    "name": "YuhVids",
    "kind": "service",
    "plainWord": "Videos",
-   "description": "Every YuhShi video in one place: YuhGlints, YuhYarns and YuhLessons.",
+   "description": "Every YuhShi video in one place: Drops, Glints and YuhVista, with YuhGlints, YuhYarns, YuhLessons and YuhSagas.",
    "spoken": {
     "respelling": "You-Vids",
     "ipa": "/ˈjuː.vɪdz/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhVista",
+   "kind": "service",
+   "plainWord": "Wide videos",
+   "description": "The wide-video side of YuhVids: every wide video, in a list to scroll, with rows of Glints.",
+   "spoken": {
+    "respelling": "You-Vista",
+    "ipa": "/ˈjuː.vɪs.tə/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhSagas",
+   "kind": "service",
+   "plainWord": "Long videos",
+   "description": "Longer uploaded videos, 3 to 60 minutes, that are not from calls.",
+   "spoken": {
+    "respelling": "You-Sagas",
+    "ipa": "/ˈjuː.sɑː.ɡəz/"
+   },
+   "mark": null
+  },
+  {
+   "name": "YuhTurn",
+   "kind": "service",
+   "plainWord": "Turn",
+   "description": "A message in a YuhShi: your words, with a photo, video or sound file, seen only by the two of you.",
+   "spoken": {
+    "respelling": "You-Turn",
+    "ipa": "/ˈjuː.tɜːn/"
    },
    "mark": null
   },
@@ -1007,6 +1040,11 @@
    "name": "Passport Friends",
    "nowCalled": "YuhConnect",
    "since": "2026-12-16"
+  },
+  {
+   "name": "YuhCut",
+   "nowCalled": "YuhEdit",
+   "since": "2026-12-18"
   }
  ]
 }

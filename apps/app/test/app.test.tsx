@@ -115,7 +115,7 @@ describe('the app (W3)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '6-digit code' }), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByTestId('tab-bar');
-    for (const t of ['Discover', 'World', 'Keep ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['YuhVids', 'World', 'Keep ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start something new' })).toBeTruthy();
     expect(api.calls.filter((c) => c.path === '/v1/auth/code/finish').at(-1)?.body).toMatchObject({ codeId: 'cod_1', code: '123456', cookie: true, deviceName: 'Test browser' });
     await waitFor(() => expect(device.prefsMap.get('yuh_last_signin')).toBe('email'));
@@ -130,7 +130,7 @@ describe('the app (W3)', () => {
     device.pathNow = '/signin';
     render(<App platform={device} />);
     await screen.findByTestId('tab-bar');
-    for (const t of ['Discover', 'World', 'Keep ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
+    for (const t of ['YuhVids', 'World', 'Keep ups', 'Profile']) expect(screen.getByRole('tab', { name: t })).toBeTruthy();
     // Signing in lands on Discover (owner, 2026-12-03 and 2026-12-08).
     expect(device.pathNow).toBe('/discover');
     expect(api.calls.find((c) => c.path === '/v1/auth/email/finish')?.body).toMatchObject({ token: 'good', cookie: true, deviceName: 'Test browser' });

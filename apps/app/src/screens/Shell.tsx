@@ -144,7 +144,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.phrasebook': 'world.bridge',
   'tab.keepups': 'tabs.keepups',
   'tab.profile': 'tabs.profile',
-  'discover.post': 'video.post',
+  'discover.post': 'studio.title',
   'discover.mine': 'video.mine',
   settings: 'settings.title',
   'settings.video': 'video.settings',

@@ -98,7 +98,7 @@ gc secrets add-iam-policy-binding "$(sid "database/$vaultEnv/url")" --member="se
 
 # The API.
 gc run deploy yuhshi-api --image "$image" --region "$region" --service-account "$apiSa" --allow-unauthenticated \
-  --add-cloudsql-instances "$project:$region:$sql" --min-instances=$([ "$env" = live ] && echo 1 || echo 0) --cpu=2 --memory=2Gi \
+  --add-cloudsql-instances "$project:$region:$sql" --min-instances=$([ "$env" = live ] && echo 1 || echo 0) --cpu=2 --memory=8Gi --timeout=3600 \
   --set-env-vars "NODE_ENV=$nodeEnv,YUHSHI_VAULT=google,GOOGLE_CLOUD_PROJECT=$project,YUHSHI_FILES_BUCKET=$bucket,YUHSHI_PARTNER_ENV=$vaultEnv" \
   --set-secrets "DATABASE_URL=$(sid "database/$vaultEnv/url"):latest"
 

@@ -1039,6 +1039,9 @@ STATES = [
     ('discover-mine-share', '/discover/mine', True, 'mine-share'),
     ('discover-mine-shared', '/discover/mine', True, 'mine-shared'),
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
+    # YuhStudio (NEW UPDATE, 2026-12-18): the thumbnail's suggested moments, and changing it later from Your videos.
+    ('discover-post-thumbnail', '/discover/post', True, 'post-thumbnail'),
+    ('discover-mine-thumbnail', '/discover/mine', True, 'mine-thumbnail'),
     ('discover-captions', '/discover', True, 'video-captions'),
     # The title line over the video and its details (owner, 2026-12-11): YuhLike, YuhViews, YuhComment, YuhDate (words and a
     # mineral for everyone, the strongest levels on V1 so the longest words and the glow are checked), the full description.
@@ -1988,11 +1991,17 @@ def run():
                     if setup == 'video-details-keeping':
                         page.get_by_test_id('details-keep-up').click()
                     page.wait_for_timeout(500)
-                if setup in ('mine-captions', 'mine-caption-keys', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations'):
+                if setup in ('mine-captions', 'mine-caption-keys', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations', 'mine-thumbnail'):
                     page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
                     page.get_by_test_id('mine-manage-vid_M2').click()
                     page.get_by_test_id('mine-sheet-vid_M2').wait_for()
                     page.wait_for_timeout(500)
+                if setup == 'mine-thumbnail':
+                    page.get_by_test_id('mine-thumbnail-vid_M2').click()
+                    page.get_by_test_id('mine-thumbnail-picker-vid_M2').wait_for()
+                    page.get_by_test_id('mine-thumbnail-picker-vid_M2-mode').get_by_role('radio').nth(1).click()
+                    page.get_by_test_id('mine-thumbnail-picker-vid_M2-frames').wait_for()
+                    page.wait_for_timeout(400)
                 if setup in ('mine-words', 'mine-versions', 'mine-translations'):
                     page.get_by_test_id('mine-edit-words-vid_M2').click()
                     page.get_by_test_id('mine-title-vid_M2').wait_for()
@@ -2722,7 +2731,7 @@ def run():
                     page.get_by_test_id('video-end-set').first.click()
                     page.get_by_test_id('from-yuhshi').wait_for()
                     page.wait_for_timeout(300)
-                if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):
+                if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except', 'post-thumbnail'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
@@ -2748,6 +2757,12 @@ def run():
                     page.get_by_test_id('post-send').click()
                     page.get_by_test_id('post-making-light').wait_for(timeout=20000)
                     page.wait_for_timeout(300)
+                if setup == 'post-thumbnail':
+                    page.get_by_test_id('post-thumbnail').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-thumbnail-mode').get_by_role('radio').nth(1).click()
+                    page.get_by_test_id('post-thumbnail-frames').wait_for(timeout=15000)
+                    page.get_by_test_id('post-thumbnail-frames').scroll_into_view_if_needed()
+                    page.wait_for_timeout(400)
                 if setup == 'post-music':
                     page.get_by_test_id('post-music').scroll_into_view_if_needed()
                     page.get_by_test_id('post-music').click()

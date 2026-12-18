@@ -16,11 +16,12 @@ const hmac = (k: Buffer | string, s: string) => createHmac('sha256', k).update(s
 const encodeKey = (key: string) => key.split('/').map((p) => encodeURIComponent(p).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/');
 
 /** The headers that sign one request (exported for the test against AWS's published example). */
-export function signV4(o: { method: string; url: URL; region: string; accessKeyId: string; secretAccessKey: string; body: Uint8Array | string; headers?: Record<string, string>; now: Date; service?: string }) {
+export function signV4(o: { method: string; url: URL; region: string; accessKeyId: string; secretAccessKey: string; body: Uint8Array | string; headers?: Record<string, string>; now: Date; service?: string; unsignedPayload?: boolean }) {
   const service = o.service ?? 's3';
   const amz = o.now.toISOString().replace(/[:-]|\.\d{3}/g, '');
   const day = amz.slice(0, 8);
-  const payload = sha256(o.body);
+  // A streamed long video is sent with S3's UNSIGNED-PAYLOAD: the request is signed, the body is checked by TLS.
+  const payload = o.unsignedPayload ? 'UNSIGNED-PAYLOAD' : sha256(o.body);
   const headers: Record<string, string> = { ...(o.headers ?? {}), host: o.url.host, 'x-amz-content-sha256': payload, 'x-amz-date': amz };
   const names = Object.keys(headers).map((h) => h.toLowerCase()).sort();
   const lower = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v.trim()]));
@@ -53,6 +54,25 @@ export class S3FileStore implements FileStore {
     if (r.status === 404) return false;
     if (!r.ok) throw new Error(`Storage answered ${r.status} for ${key}`);
     return true;
+  }
+  async putStream(key: string, body: ReadableStream<Uint8Array>, bytes: number, contentType: string) {
+    const url = new URL(`${this.o.endpoint.replace(/\/$/, '')}/${encodeURIComponent(this.o.bucket)}/${encodeKey(key)}`);
+    const signed = signV4({ method: 'PUT', url, region: this.o.region, accessKeyId: this.o.accessKeyId, secretAccessKey: this.o.secretAccessKey, body: '', headers: { 'content-type': contentType, 'content-length': String(bytes) }, now: (this.o.now ?? (() => new Date()))(), unsignedPayload: true });
+    const r = await this.o.fetch(url.toString(), { method: 'PUT', headers: signed, body: body as unknown as BodyInit, duplex: 'half' } as RequestInit);
+    if (!r.ok) throw new Error(`Storage could not keep ${key}: ${r.status}`);
+  }
+  async size(key: string) {
+    const r = await this.send('HEAD', key);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`Storage answered ${r.status} for ${key}`);
+    const n = r.headers.get('content-length');
+    return n === null ? null : Number(n);
+  }
+  async getRange(key: string, start: number, end: number) {
+    const r = await this.send('GET', key, new Uint8Array(), { range: `bytes=${start}-${end}` });
+    if (r.status === 404 || r.status === 416) return null;
+    if (!r.ok) throw new Error(`Storage could not read ${key}: ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
   }
   async get(key: string) {
     const r = await this.send('GET', key);

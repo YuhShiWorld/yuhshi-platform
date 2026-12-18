@@ -9,13 +9,15 @@ import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sou
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
-import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { formatsFor, lengthProblem, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget, typeScale } from '@yuhshi/tokens';
 import { announcePlayback, useScreenReader, useOnVideoShadow, BrightPicture, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, moveCss, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
+import { pieceCount, sendInPieces, sendsInPieces } from '../upload-pieces';
+import { ThumbnailPicker, thumbnailPayload, type ThumbnailChoice } from '../components/Thumbnail';
 import { aspectOf } from '../video-length';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from '../components/Translation';
 import { CaptionEditor, CaptionLanguageChoice, CaptionLines, captionCount, useFileSource } from './captions';
@@ -78,7 +80,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   });
 }
 
-type Format = 'glints' | 'yarns';
+type Format = 'glints' | 'yarns' | 'sagas';
 type Creator = { userId: string; username: string | null; displayName: string | null; country: string | null; nameScript?: string | null; changedName?: boolean; previousUsername?: string | null; pronunciation?: boolean };
 export type Item = {
   id: string;
@@ -104,6 +106,8 @@ export type Item = {
   saveable?: boolean;
   /** A small still from the video, shown under Data Saver before it plays. */
   still?: { bytes: number } | null;
+  /** A thumbnail chosen in YuhStudio, or made from its best frame (shown on cards). */
+  thumb?: boolean;
   /** Your own videos only: private totals, each from 5 (owner, 2026-12-08). Others never receive them. */
   totals?: { reactions: number | null; comments: number | null; commentPeople?: number | null; shares: number | null; saves: number | null; views?: number | null };
   /** When it was posted (YuhDate) and the language it is in. */
@@ -126,7 +130,9 @@ export type Item = {
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight' | 'one';
-const FORMATS: Format[] = ['glints', 'yarns'];
+const FORMATS: Format[] = ['glints', 'yarns', 'sagas'];
+/** The longest a chosen video can be in any open category (YuhSagas: 60 minutes). */
+const LONGEST_SECONDS = Math.max(...FORMATS.map((f) => videoFormat(f).maxSeconds));
 const REACTIONS = video.reactions.kinds as readonly string[];
 
 /** "YuhGlints (Short Videos)": the name never translated, the plain word in the person's language (L1). */
@@ -445,7 +451,7 @@ function ShelfRow({ shape, title, onPlay, testID }: { shape: Shape; title: strin
             return (
               <Pressable key={it.id} accessibilityRole="button" accessibilityLabel={`${label}, ${nameOf(it.creator, w.t('video.someone'))}`} onPress={() => onPlay(items, k)} style={({ pressed }) => ({ width: cardW, gap: space.xs, opacity: pressed ? 0.85 : 1 })} testID={`${testID}-${it.id}`}>
                 <View style={{ width: cardW, aspectRatio: shape === 'vertical' ? 9 / 16 : 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
-                  {it.still ? <StillImage id={it.id} cover /> : null}
+                  {it.still || it.thumb ? <StillImage id={it.id} cover thumb={!!it.thumb} /> : null}
                 </View>
                 <Text variant="meta.footnote" numberOfLines={2} style={{ fontWeight: '600' }}>{label}</Text>
               </Pressable>
@@ -2223,7 +2229,7 @@ function PageCard({ it, onPress, onLater, onMore }: { it: Item; onPress: () => v
         style={({ pressed }) => ({ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary, opacity: pressed ? 0.85 : 1 })}
         testID={`watch-card-picture-${it.id}`}
       >
-        {it.still ? <StillImage id={it.id} cover /> : null}
+        {it.still || it.thumb ? <StillImage id={it.id} cover thumb={!!it.thumb} /> : null}
         <View style={{ position: 'absolute', bottom: space.xs, end: space.xs, paddingHorizontal: space.xs, borderRadius: radius.sm, backgroundColor: cinemaDark.glassStrong }}>
           <Text variant="meta.footnote" color={cinemaDark.ink}>{timeOf(it.seconds)}</Text>
         </View>
@@ -2534,7 +2540,7 @@ export function fillFor(aspect: number, stage: { width: number; height: number }
  * The video's still under Data Saver (owner 2026-12-03: a picture of the video, not a dark screen, before choosing to
  * spend the data). A few KB; decorative, since the Play button says what it is and how big.
  */
-function StillImage({ id, cover = false, blur }: { id: string; cover?: boolean; blur?: number }) {
+function StillImage({ id, cover = false, blur, thumb = false }: { id: string; cover?: boolean; blur?: number; thumb?: boolean }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -2544,7 +2550,7 @@ function StillImage({ id, cover = false, blur }: { id: string; cover?: boolean; 
   if (failed) return null;
   return (
     <Image
-      source={{ uri: `${platform.apiBase}/v1/videos/${id}/still`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }}
+      source={{ uri: `${platform.apiBase}/v1/videos/${id}/${thumb ? 'thumbnail' : 'still'}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }}
       resizeMode={cover ? 'cover' : 'contain'}
       blurRadius={blur}
       onError={() => setFailed(true)}
@@ -2829,6 +2835,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     };
   }, [chosen]);
   const [format, setFormat] = useState<Format | null>(null);
+  // The thumbnail (YuhStudio): automatic until the creator picks a moment or their own photo; a new video starts again.
+  const [thumb, setThumb] = useState<ThumbnailChoice>({ kind: 'auto' });
+  useEffect(() => setThumb({ kind: 'auto' }), [chosen]);
   // From ＋ Create: the recorded clips or chosen videos, with the caption, YuhTopic and hashtags already written.
   const [prepared] = useState(() => peekPreparedPost());
   // Let go of the handed-over post only once this screen is really on screen (never in a render that was thrown away).
@@ -2857,6 +2866,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   // The light copy for Data Saver viewers, made on this phone while the person fills in the rest (owner, 2026-12-08).
   const smallCopy = useRef<Promise<{ blob: Blob; width: number; height: number } | null> | null>(null);
   const [makingLight, setMakingLight] = useState(false);
+  // How far a long video's pieces have gone, said under Post while they are sent.
+  const [sending, setSending] = useState<{ done: number; total: number } | null>(null);
   const [posted, setPosted] = useState(false);
   const offline = snap.connection === 'offline';
   // A text YuhYarn from ＋'s Text tool: words on a colour card, always a YuhYarn, with no file, captions or music.
@@ -2876,7 +2887,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     setProblem(null);
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
-      videoMaxDuration: videoFormat('glints').maxSeconds,
+      videoMaxDuration: LONGEST_SECONDS,
       videoExportPreset: lite ? ImagePicker.VideoExportPreset.H264_1280x720 : ImagePicker.VideoExportPreset.H264_1920x1080,
       videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
     });
@@ -2894,7 +2905,21 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     smallCopy.current = type === 'video/mp4' && videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(blob)).catch(() => null) : null;
     setCaptions(null);
     setFormat(prepared && can.includes(prepared.format) ? prepared.format : (can[0] ?? null));
-    if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('glints').maxSeconds }));
+    if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: LONGEST_SECONDS }));
+  }
+
+  // YuhEdit again on the chosen video (every video passes through YuhStudio and its editor before posting).
+  async function editAgain() {
+    if (!chosen || chosen.parts) return;
+    setProblem(null);
+    const edited = await editVideo(chosen.blob);
+    if (!edited || edited === 'as-chosen') return;
+    const can = formatsFor(edited.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
+    setChosen({ blob: edited.blob, type: 'video/mp4', seconds: edited.seconds, uri: null });
+    setSoundMarks([]);
+    setCaptions(null);
+    smallCopy.current = videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(edited.blob)).catch(() => null) : null;
+    setFormat((f) => (f && can.includes(f) ? f : (can[0] ?? null)));
   }
 
   // Opens the editor on the video as it was sent, with the matching sections marked to mute, replace or cut.
@@ -2965,6 +2990,11 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         ids.push(sent.data.id);
       }
       up = await session.api.post<Sent>('/v1/videos/uploads/join', { format, uploads: ids });
+    } else if (sendsInPieces(chosen.blob.size)) {
+      // A long video goes in pieces, each tried again on its own (YuhSagas up to 2 GB).
+      setSending({ done: 0, total: pieceCount(chosen.blob.size) });
+      up = await sendInPieces<Sent>(session.api, format, chosen.blob, (done, total) => setSending({ done, total }));
+      setSending(null);
     } else {
       up = await session.api.upload<Sent>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
     }
@@ -2982,7 +3012,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
+      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
       'essential',
     );
     setBusy(false);
@@ -3016,6 +3046,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           {soundMarks.length ? <Banner tone="warning" icon="music" message={w.tn('video.soundMatch', soundMarks.length)} action={{ label: w.t('video.soundFix'), onPress: () => void fixSound() }} testID="post-sound-match" /> : null}
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
           {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
+          {sending ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-sending-pieces">{w.t('video.sendingPieces', { done: Math.min(sending.total, sending.done + 1), total: sending.total })}</Text> : null}
           <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={Boolean(titleMention || descriptionMention) || soundMarks.length > 0 || (card ? false : offline || !chosen || !fits.length)} onPress={() => void post()} testID="post-send" />
         </>
       }
@@ -3042,6 +3073,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
             <Button fullWidth variant={chosen ? 'secondary' : 'primary'} icon="video" label={chosen ? w.t('video.chooseAnother') : w.t('video.choose')} onPress={() => void choose()} testID="post-choose" />
+            {chosen && !chosen.parts && videoEditorAvailable() ? <Button fullWidth variant="secondary" icon="crop" label={w.t('studio.editInYuhEdit')} onPress={() => void editAgain()} testID="post-edit-again" /> : null}
             {chosen ? <Text variant="body.secondary" tone="secondary" testID="post-chosen">{w.t('video.chosen', { seconds: Math.round(chosen.seconds), size: w.size(chosen.parts ? chosen.parts.reduce((n, b) => n + b.size, 0) : chosen.blob.size) })}</Text> : null}
           </View>
         </Padded>
@@ -3059,9 +3091,14 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   value={format}
                   onChange={setFormat}
                   testID="post-format"
-                  options={fits.map((f) => {
-                    const [a, b] = videoFormat(f).suggestedSeconds;
-                    return { value: f, label: formatName(w, f), hint: w.t('video.suggested', { from: a!, to: b! }) };
+                  // Every category is listed (NEW UPDATE, owner 2026-12-18); those the video's length doesn't fit are greyed out with the reason.
+                  options={FORMATS.map((f) => {
+                    const v = videoFormat(f);
+                    const [a, b] = v.suggestedSeconds;
+                    const why = lengthProblem(f as VideoFormatId, chosen?.seconds ?? 0);
+                    const tip = a! >= 300 ? w.t('video.suggestedMinutes', { from: Math.round(a! / 60), to: Math.round(b! / 60) }) : w.t('video.suggested', { from: a!, to: b! });
+                    const hint = !why ? tip : why.reason === 'too-long' ? w.t('video.categoryTooLong', { minutes: Math.round(why.limit / 60) }) : w.t('video.categoryTooShort', { minutes: Math.round(why.limit / 60) });
+                    return { value: f, label: formatName(w, f), disabled: !!why, hint };
                   })}
                 />
                 <Text variant="meta.footnote" tone="secondary">{w.t('video.suggestedNote')}</Text>
@@ -3074,6 +3111,15 @@ export function PostVideo({ nav }: { nav: Navigate }) {
               </View>
             </Padded>
           </Section>
+          )}
+          {card || !chosen ? null : (
+            <Section title={w.t('thumbnail.title')}>
+              <Padded>
+                <View style={{ paddingVertical: space.md }}>
+                  <ThumbnailPicker blob={chosen.parts ? null : chosen.blob} seconds={chosen.seconds} shape={shape ?? 'vertical'} value={thumb} onChange={setThumb} testID="post-thumbnail" />
+                </View>
+              </Padded>
+            </Section>
           )}
           <Section title={card ? w.t('textYarn.topicTitle') : w.t('video.words')}>
             <Padded>
@@ -3349,10 +3395,10 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
   const [deleting, setDeleting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // One sheet at a time (owner 2026-12-03): Manage holds the settings; captions and Share out open their own.
-  const [sheet, setSheet] = useState<'manage' | 'captions' | 'share' | 'words' | null>(null);
+  const [sheet, setSheet] = useState<'manage' | 'captions' | 'share' | 'words' | 'thumbnail' | null>(null);
   const statusWord = w.t(`video.status.${v.status}` as WordKey);
   const live = v.status === 'posted' || v.status === 'submitted';
-  const switchTo = (next: 'captions' | 'share' | 'words') => {
+  const switchTo = (next: 'captions' | 'share' | 'words' | 'thumbnail') => {
     setSheet(null);
     setTimeout(() => setSheet(next), 0);
   };
@@ -3450,6 +3496,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
         ) : null}
         {live && !v.card ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
+        {live && !v.card ? <Row icon="photo" title={w.t('thumbnail.change')} onPress={() => switchTo('thumbnail')} testID={`mine-thumbnail-${v.id}`} /> : null}
         {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
         {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
@@ -3477,8 +3524,38 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
       </AppSheet>
       {sheet === 'captions' ? <MineCaptions v={v} reload={reload} onClose={() => setSheet(null)} /> : null}
       <MineShare v={v} open={sheet === 'share'} onClose={() => setSheet(null)} />
+      {sheet === 'thumbnail' ? <MineThumbnail v={v} onClose={() => setSheet(null)} onSaved={reload} /> : null}
       {sheet === 'words' ? <MineWords v={{ id: v.id, title: v.title, description: v.description, topic: v.topic ?? null, hashtags: v.hashtags ?? [], translations: v.translations }} open onClose={() => setSheet(null)} onSaved={reload} /> : null}
     </Card>
+  );
+}
+
+/** Changing a posted video's thumbnail (YuhStudio): the frame is made and checked before it shows. */
+function MineThumbnail({ v, onClose, onSaved }: { v: Mine; onClose: () => void; onSaved: () => void }) {
+  const { w, session, snap } = useApp();
+  const [value, setValue] = useState<ThumbnailChoice>({ kind: 'auto' });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <AppSheet open title={w.t('thumbnail.title')} onClose={onClose} testID={`mine-thumbnail-sheet-${v.id}`}>
+      <ThumbnailPicker blob={null} seconds={v.seconds} shape={shapeOf(v)} value={value} onChange={setValue} testID={`mine-thumbnail-picker-${v.id}`} />
+      <Button
+        label={w.t('thumbnail.save')}
+        disabled={busy || snap.connection === 'offline'}
+        onPress={async () => {
+          setBusy(true);
+          setNote(null);
+          const r = await session.api.post<{ thumbnail: unknown }>(`/v1/me/videos/${v.id}/thumbnail`, { thumbnail: thumbnailPayload(value) });
+          setBusy(false);
+          if (!r.ok) return setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+          setNote(w.t('thumbnail.saved'));
+          onSaved();
+          onClose();
+        }}
+        testID={`mine-thumbnail-save-${v.id}`}
+      />
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+    </AppSheet>
   );
 }
 

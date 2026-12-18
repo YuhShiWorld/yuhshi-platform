@@ -162,7 +162,7 @@
   "showFromDays": 7
  },
  "fromYuhShiCard": {
-  "where": "Discover",
+  "where": "YuhVids",
   "atMostEveryDays": 7,
   "never": "between videos in a set",
   "dismissible": true,

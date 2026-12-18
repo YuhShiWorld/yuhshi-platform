@@ -76,10 +76,10 @@ async function signedIn(setup: (api: ReturnType<typeof fakeApi>) => void, tab?: 
 }
 
 describe('the bottom bar (owner, 2026-12-08)', () => {
-  it('reads Discover · World · ＋ · Keep Ups · Profile in that order, opening on Discover', async () => {
+  it('reads YuhVids · World · ＋ · Keep Ups · Profile in that order, opening on YuhVids', async () => {
     const { device } = await signedIn(() => undefined);
     const names = screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label') ?? t.textContent);
-    expect(names.filter((n) => ['Discover', 'World', 'Keep ups', 'Profile'].includes(n ?? ''))).toEqual(['Discover', 'World', 'Keep ups', 'Profile']);
+    expect(names.filter((n) => ['YuhVids', 'World', 'Keep ups', 'Profile'].includes(n ?? ''))).toEqual(['YuhVids', 'World', 'Keep ups', 'Profile']);
     const order = screen.getByTestId('tab-bar').querySelectorAll('[data-testid^="tab-"]');
     expect([...order].map((e) => e.getAttribute('data-testid')).filter((id) => id !== 'tab-bar' && !id!.startsWith('tab-dot'))).toEqual(['tab-discover', 'tab-world', 'tab-create', 'tab-keepups', 'tab-profile']);
     expect(device.pathNow).toBe('/discover');
@@ -89,7 +89,7 @@ describe('the bottom bar (owner, 2026-12-08)', () => {
     await signedIn((api) => {
       api.exchanges = [exchange('x1', { next: 'try', partner: person('Tunde', 'NG') })];
     });
-    expect(await screen.findByRole('tab', { name: 'World. Your turn in a YuhShi' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'World. Your YuhTurn in a YuhShi' })).toBeTruthy();
     expect(screen.getByTestId('tab-dot-world').textContent).toBe('');
   });
 
@@ -215,7 +215,7 @@ describe('Discover top (owner, 2026-12-08)', () => {
     fireEvent.click(await screen.findByTestId('discover-market'));
     expect(await screen.findByText('YuhMarket opens soon')).toBeTruthy();
     expect(device.pathNow).toBe('/market');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Discover' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to YuhVids' }));
     await waitFor(() => expect(device.pathNow).toBe('/discover'));
   });
 });
