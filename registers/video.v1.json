@@ -572,16 +572,15 @@
   "attachments": {
    "kinds": [
     "photo",
-    "voice",
+    "audio",
     "video",
     "sticker",
     "gif"
    ],
    "perComment": 1,
    "wordsOptional": true,
-   "photo": "gallery or camera; the YuhShi photo rules (photos.v1.json kinds.comment): cropped and made smaller on the phone, rebuilt clean on the server and scanned by YuhShi before anyone else sees it",
-   "voice": "the voice note rules of a YuhShi turn (exchanges.v1.json voice), with even volume",
-   "video": "the video rules of a YuhShi turn (exchanges.v1.json video): a clean copy, checked frame by frame before anyone else sees it",
+   "photo": "from the camera icon: the gallery, or held to take one; the YuhShi photo rules (photos.v1.json kinds.comment): cropped and made smaller on the phone, rebuilt clean on the server and scanned by YuhShi before anyone else sees it",
+   "video": "from the camera icon with the photos; the video rules of a YuhShi turn (exchanges.v1.json video): a clean copy, checked frame by frame before anyone else sees it",
    "documents": false,
    "stickers": [
     "passport-stamp",
@@ -1024,11 +1023,11 @@
     ]
    },
    "stickerIcons": "sticker-{id} in @yuhshi/icons, drawn in the YuhShi icon style (yuhshi-icons), each moving in its own short loop (YuhShi's own animated GIFs, owner 2026-12-17)",
-   "emojiRule": "The emoji button opens the full emoji picker (registers/emoji.v1.json: every emoji in the eight usual groups, Recent first, search, skin tone; owner, 2026-12-11), drawn by the phone's own emoji font; each one is added at the end of the words. The phone's own emoji keyboard works too.",
+   "emojiRule": "＋ opens the full emoji picker (there is no separate emoji button, owner 2026-12-18) (registers/emoji.v1.json: every emoji in the eight usual groups, Recent first, search, skin tone; owner, 2026-12-11), drawn by the phone's own emoji font; each one is added at the end of the words. The phone's own emoji keyboard works too.",
    "kept": "as long as the comment; deleted with the comment or the video, never under the 90-day exchange rule",
    "unsentClearedHours": 24,
    "seenBy": "everyone who can read the comment, once YuhShi has shown it; its writer also while it is checked",
-   "rule": "A comment can carry one photo (gallery or camera), voice note or short video, or one YuhShi sticker (grouped by mood or moment, each moving in its own loop) or one GIF from a free partner, with or without words. Media is checked exactly like YuhShi turn media and appears for others only once shown; no documents (owner's picks, 2026-12-11).",
+   "rule": "A comment can carry one photo or short video (both from the camera icon: the gallery, or held to take one), one sound file, or one YuhShi sticker (grouped by mood or moment, each moving in its own loop) or one GIF from a free partner, with or without words. Media is checked exactly like YuhShi turn media and appears for others only once shown; no documents (owner's picks, 2026-12-11).",
    "stickerGroupsRule": "The picker opens on YuhShi moments with a tab for each family, in this order; every sticker is in exactly one family (owner, 2026-12-11: \"YuhShi stickers made many to be used for any mood or moments\"; 2026-12-17: \"all ... sticker families ... in full anything personalized for YuhShi and general goes in too\").",
    "gifs": {
     "tab": "GIFs: YuhShi's own animated families first, then GIFs from free partners",
@@ -1037,7 +1036,8 @@
     "safety": "the partner's PG filter always on; YuhShi's Kind Words and off-platform checks run before a search leaves YuhShi; only GIFs YuhShi handed out can be sent; every GIF can be reported like the comment",
     "credit": "Powered by {partner} under the partner's GIFs",
     "rule": "A YuhComment can carry one GIF instead of a sticker or media."
-   }
+   },
+   "audio": "a sound file from the phone or computer (registers/media.v1.json audioFile), made clean and small on the server, with even volume; there are no voice notes (owner, 2026-12-18)"
   },
   "pin": {
    "max": 1,
@@ -1477,7 +1477,7 @@
   "name": "Even volume",
   "plainWord": "Even volume",
   "internal": "loudness normalisation",
-  "what": "every video and voice note plays at the same comfortable level, so none is suddenly loud; the creator's file is never changed for playback",
+  "what": "every video and sound file plays at the same comfortable level, so none is suddenly loud; the creator's file is never changed for playback",
   "standard": "ITU-R BS.1770-4 integrated loudness (K-weighting, 400 ms blocks every 100 ms, absolute gate -70 LUFS, relative gate -10 LU)",
   "targetLufs": -14,
   "absoluteGateLufs": -70,
@@ -1489,7 +1489,7 @@
    "yarns",
    "lessons",
    "video turns",
-   "voice notes",
+   "sound files",
    "downloads for later"
   ],
   "shortTermStepSeconds": 0.5,

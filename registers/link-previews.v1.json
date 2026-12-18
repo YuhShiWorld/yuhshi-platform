@@ -1,0 +1,56 @@
+{
+ "version": 1,
+ "source": "Owner, 2026-12-18: \"allow for link pasting in the comment section and it should automatically make a preview of what ever is in the link with preview size same as that of Facebook. Apply this through out the YuhShi ecosystem.\"",
+ "rule": "Wherever people write to people (YuhComments and YuhReplies, YuhShi turns, YuhKin posts, YuhSpace posts, chat and thread replies, YuhPub chat), a web address may be pasted. The first web address in the words gets a preview card, made by YuhShi's server and never by the reader's device, so nobody's address reaches the linked site. Links to messaging, contact or payment apps and link shorteners are still refused, like phone numbers and other apps (People meet on YuhShi).",
+ "where": [
+  "comments",
+  "turns",
+  "kin-posts",
+  "space-posts",
+  "space-chat",
+  "thread-replies",
+  "pub-chat"
+ ],
+ "perMessage": 1,
+ "maxUrlLength": 2048,
+ "schemes": [
+  "https",
+  "http"
+ ],
+ "fetch": {
+  "timeoutMs": 5000,
+  "maxRedirects": 3,
+  "maxPageBytes": 1048576,
+  "maxImageBytes": 5242880,
+  "pageTypes": [
+   "text/html",
+   "application/xhtml+xml"
+  ],
+  "imageTypes": [
+   "image/jpeg",
+   "image/png",
+   "image/webp"
+  ],
+  "userAgent": "YuhShiLinkPreview/1.0 (+https://yuhshi.com/help/link-previews)",
+  "never": "private, loopback, link-local, multicast or reserved addresses (checked at every connection and every redirect), ports other than 80 and 443, cookies, sign-ins or anything but GET",
+  "keptDays": 7,
+  "failedKeptHours": 6
+ },
+ "picture": "the page's own picture (og:image, then twitter:image) is fetched by YuhShi's server, rebuilt clean as WebP (photos.v1.json kinds.link) and scanned by YuhShi's own scan like every picture; a picture with any label is never shown, and a page whose picture is escalated gets no preview at all, its evidence kept under a restricted key and an urgent safety case opened",
+ "words": {
+  "title": "og:title, then twitter:title, then the page title; at most 300 characters kept",
+  "description": "og:description, then twitter:description, then the description meta; at most 300 characters kept",
+  "site": "og:site_name, else the host without www."
+ },
+ "card": {
+  "what": "Facebook's link preview: a wide picture (1.91:1) across the top of the card with the site in small capitals, the title in bold on up to two lines and one line of description under it; a small or square picture sits at the start of a compact row instead; with no picture, only the words. The card is as wide as the message (at most parts.linkPreview.maxWidth), opens the link in the browser on a tap, and is read out as the site and title.",
+  "wideFromAspect": 1.3,
+  "wideFromWidth": 400
+ },
+ "writing": "While writing, the card of the first web address shows above the box as soon as it is pasted or typed, the same size as it will be sent.",
+ "teens": "the same as everyone: previews come only from YuhShi's server and never carry anything a scan labelled",
+ "notStored": "who looked at a preview is never kept; YuhShi keeps only the address, its words, its picture and when it was fetched",
+ "waitsFor": [
+  "a list of known harmful sites (Google Safe Browsing or a similar partner) once the owner chooses one; until then shorteners are refused so the real site always shows, and every card can be reported"
+ ]
+}

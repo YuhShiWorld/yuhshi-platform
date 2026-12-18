@@ -32,8 +32,8 @@ describe('private reactions on comments (owner, 2026-12-11; L23)', () => {
 
 describe('what a comment can carry (owner, 2026-12-11)', () => {
   const A = video.comments.attachments;
-  it('one photo, voice note, short video or YuhShi sticker; no documents', () => {
-    expect(A.kinds).toEqual(['photo', 'voice', 'video', 'sticker', 'gif']);
+  it('one photo, sound file, short video, GIF or YuhShi sticker; no voice notes or documents', () => {
+    expect(A.kinds).toEqual(['photo', 'audio', 'video', 'sticker', 'gif']);
     expect(A.perComment).toBe(1);
     expect(A.documents).toBe(false);
     expect(mediaBase('vid_1')).toBe('/v1/videos/vid_1/comment-media');

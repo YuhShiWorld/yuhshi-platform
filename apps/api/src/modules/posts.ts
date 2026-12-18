@@ -127,6 +127,8 @@ function captionsFrom(input: unknown, seconds: number): { captions: Captions | n
   return { captions: r.captions };
 }
 export const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
+/** Where people write to people, a web address is allowed and gets a preview; contact, messaging and payment links still are not (owner, 2026-12-18). */
+export const offPlatformWords = (text: string) => labelsForText(text, { webLinks: true }).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 
 /** Tells the person replied to and the people mentioned (each once, the person replied to as a reply). */
 async function tellAboutComment(db: Db, c: { id: string; videoId: string; userId: string; words: string; replyTo: string | null; now: Date }) {
@@ -417,13 +419,13 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const own = v.owner_id === userId;
     if (!(await commentsOpen(tx, userId, v))) return no('forbidden', 'YuhComments are closed on this video.');
     const words = typeof payload.words === 'string' ? payload.words.trim() : '';
-    // One photo, voice note, short video or YuhShi sticker; words are then optional (owner, 2026-12-11).
+    // One photo, sound file, short video or YuhShi sticker; words are then optional (owner, 2026-12-11).
     const attachment = await attachable(tx, userId, v.id, payload.attachment);
     if (attachment && 'problem' in attachment) return no('invalid', attachment.problem);
     if (!words && !attachment) return no('invalid', 'Write a YuhComment first.');
     if ([...words].length > P.commentMaxChars) return no('invalid', `Keep comments under ${P.commentMaxChars} characters.`);
     // Comments never open a private conversation (no unsolicited DMs): no numbers, addresses, other apps or payment details.
-    if (offPlatform(words)) return no('invalid', 'YuhComments can’t share phone numbers, addresses, other apps or payment details. To talk, start a YuhShi.');
+    if (offPlatformWords(words)) return no('invalid', 'YuhComments can’t share phone numbers, addresses, other apps or payment details. To talk, start a YuhShi.');
     // Replies (owner, 2026-12-08 and 2026-12-09): one thread under each top comment; a reply always works,
     // "Replying to @name", except across a block. Replies to replies join the same thread.
     let parentId: string | null = null;
@@ -487,7 +489,7 @@ export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: numbe
     const rows = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'checking' ORDER BY created_at LIMIT 5");
     let checked = 0;
     for (const v of rows) if (await checkPost(ctx, scanner, v)) checked += 1;
-    // Comment photos, voice notes and videos sent but never used in a comment.
+    // Comment photos, sound files and videos sent but never used in a comment.
     await sweepUnsentCommentMedia(ctx);
     const stale = await ctx.db.query<{ id: string; storage_key: string }>('SELECT id, storage_key FROM video_uploads WHERE used_by IS NULL AND created_at < $1 LIMIT 200', [new Date(now.getTime() - P.uploadsClearedHours * 3600_000).toISOString()]);
     for (const u of stale) {
@@ -1212,7 +1214,7 @@ export function postsModule(ctx: AppContext) {
       const myReactions = new Map((await ctx.db.query<{ comment_id: string; kind: string }>('SELECT comment_id, kind FROM comment_reactions WHERE user_id = $1 AND comment_id = ANY($2)', [userId, ids])).map((r) => [r.comment_id, r.kind]));
       const mineIds = rows.filter((r) => r.user_id === userId).map((r) => r.id);
       const kinds = mineIds.length ? await ctx.db.query<{ comment_id: string; kind: string; n: number }>('SELECT comment_id, kind, count(*)::int AS n FROM comment_reactions WHERE comment_id = ANY($1) GROUP BY comment_id, kind', [mineIds]) : [];
-      // A photo, voice note, video or sticker: others see media only once YuhShi has shown it (comment-media.ts).
+      // A photo, sound file, video or sticker: others see media only once YuhShi has shown it (comment-media.ts).
       const attached = await attachmentsFor(ctx.db, userId, rows);
       const totalsFor = (id: string) => {
         const k = kinds.filter((r) => r.comment_id === id);
@@ -1352,7 +1354,7 @@ export function postsModule(ctx: AppContext) {
         const words = typeof req.body?.words === 'string' ? req.body.words.trim() : '';
         if (!words && !c.attachment_kind) return fail(reply, 'invalid', 'Write a YuhComment first.', { field: 'words' });
         if ([...words].length > P.commentMaxChars) return fail(reply, 'invalid', `Keep comments under ${P.commentMaxChars} characters.`, { field: 'words' });
-        if (offPlatform(words)) return fail(reply, 'invalid', 'YuhComments can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.', { field: 'words' });
+        if (offPlatformWords(words)) return fail(reply, 'invalid', 'YuhComments can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.', { field: 'words' });
         if (hashtagsIn(words).tags.length) return fail(reply, 'invalid', 'Hashtags aren’t used in YuhComments.', { field: 'words' });
         const mention = await mentionProblem(ctx.db, userId, words, c.reply_to);
         if (mention) return fail(reply, 'forbidden', mention, { field: 'words' });
@@ -1373,7 +1375,7 @@ export function postsModule(ctx: AppContext) {
         // A top comment with replies becomes "Comment removed" and the replies stay (owner, 2026-12-09).
         const kept = await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM video_comments WHERE parent_id = $1', [req.params.commentId]);
         await ctx.db.query('DELETE FROM comment_reactions WHERE comment_id = $1', [req.params.commentId]);
-        // Its photo, voice note or video goes with it (kept as long as the comment, never longer).
+        // Its photo, sound file or video goes with it (kept as long as the comment, never longer).
         await dropCommentMedia(ctx, { commentId: req.params.commentId });
         // A pinned comment stops being pinned when it goes (registers/video.v1.json comments.pin).
         if (v.pinned_comment_id === req.params.commentId) await unpin(ctx, v.id, req.params.commentId, userId);

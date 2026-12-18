@@ -39,7 +39,7 @@ export default async function PrivacyChoices({ params }: { params: Promise<{ lan
           <strong>See what is kept</strong>: every part, how much space it takes and its limit. Phones with little memory use smaller limits.
         </li>
         <li>
-          <strong>Clear space</strong>: removes photos, voice notes and video that have already been sent. Anything still waiting to be sent is never removed.
+          <strong>Clear space</strong>: removes photos, sound files and video that have already been sent. Anything still waiting to be sent is never removed.
         </li>
         <li>
           <strong>Clear my settings</strong>: forgets your chosen language and country, your display settings and which way you signed in last (

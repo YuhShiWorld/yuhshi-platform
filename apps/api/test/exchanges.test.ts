@@ -243,7 +243,7 @@ async function paired() {
   return { ama, ana, a };
 }
 
-describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
+describe('photo and sound turns, feedback and Shared language (W6.2)', () => {
   it('scans an exchange photo before the other person sees it, and only the two of them ever can', async () => {
     const { ama, ana, a } = await paired();
     const kofi = await member('kofi@example.com', 'kofi.b');
@@ -276,17 +276,12 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     expect((await mine(ana.sessionToken))[0]!.turns[0].saveOk).toBe(false);
   });
 
-  it('takes a voice note of a known type and size, and keeps it with the 90-day media rule', async () => {
-    const { ama, ana, a } = await paired();
+  it('takes no voice notes (owner, 2026-12-18: "removed completely"), and keeps sound under the 90-day media rule', async () => {
+    const { ama, a } = await paired();
     const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(4000, 7)]).toString('base64');
-    expect((await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/voice`, headers: auth(ama.sessionToken), payload: { data: Buffer.from('not audio at all').toString('base64') } })).json()).toMatchObject({ ok: false, code: 'invalid' });
-    const v = (await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/voice`, headers: auth(ama.sessionToken), payload: { data: webm } })).json();
-    expect(v).toMatchObject({ ok: true, id: expect.stringMatching(/^med_/) });
-    expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', voice: v.id })).toMatchObject({ state: 'delivered' });
-    // A voice note that can't be decoded is simply not turned down (Even volume).
-    expect((await mine(ana.sessionToken))[0]!.turns[0].voice).toEqual({ id: v.id, loudness: null });
-    const got = await app.inject({ url: `/v1/exchanges/${a}/voice/${v.id}`, headers: auth(ana.sessionToken) });
-    expect(got.headers['content-type']).toBe('audio/webm');
+    expect((await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/voice`, headers: auth(ama.sessionToken), payload: { data: webm } })).statusCode).toBe(404);
+    const s = (await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/audio`, headers: { ...auth(ama.sessionToken), 'content-type': 'application/octet-stream' }, payload: readFileSync(join(__dirname, 'fixtures', 'tone.mp3')) })).json();
+    expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', voice: s.id })).toMatchObject({ state: 'delivered' });
     clock = new Date(clock.getTime() + 91 * 24 * 3600_000);
     expect((await app.jobs.expireMedia()).removed).toBe(1);
   });
@@ -299,7 +294,7 @@ describe('photo and voice turns, feedback and Shared language (W6.2)', () => {
     expect(s).toMatchObject({ ok: true, id: expect.stringMatching(/^med_/), seconds: 3 });
     expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', voice: s.id })).toMatchObject({ state: 'delivered' });
     expect((await mine(ana.sessionToken))[0]!.turns[0].voice).toMatchObject({ id: s.id, file: true, seconds: 3 });
-    const got = await app.inject({ url: `/v1/exchanges/${a}/voice/${s.id}`, headers: auth(ana.sessionToken) });
+    const got = await app.inject({ url: `/v1/exchanges/${a}/audio/${s.id}`, headers: auth(ana.sessionToken) });
     expect(got.headers['content-type']).toBe('audio/mp4');
   });
 

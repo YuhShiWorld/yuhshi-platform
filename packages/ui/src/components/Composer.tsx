@@ -119,6 +119,11 @@ export interface ComposerProps {
   avatar?: ReactNode;
   /** Over the bar: @ suggestions while an @name is typed, a Kind Words question. */
   above?: ReactNode;
+  /**
+   * The preview card of the first web address in the words, as it will be sent (owner, 2026-12-18: link previews in
+   * every writing bar, Facebook's). Shown over the box while writing; every writing bar passes one.
+   */
+  link?: ReactNode;
   /** The quick emoji row, shown between the box and the keyboard while typing on a touch screen. */
   quick?: ReactNode;
   /**
@@ -135,7 +140,7 @@ export interface ComposerHandle {
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
-  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID, avatar, above, quick, collapsible = false, active = false },
+  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID, avatar, above, link, quick, collapsible = false, active = false },
   ref,
 ) {
   const { colors } = useTheme();
@@ -220,6 +225,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   return (
     <View style={{ gap: C.gap }} testID={`${testID}-bar`} {...({ dataSet: { part: 'composer' } } as object)}>
       {above}
+      {link && !panelSearch ? <View style={{ paddingBottom: parts.linkPreview.writingGap }}>{link}</View> : null}
       {replying && !panelSearch ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }} testID={replyingTestID}>
           <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>

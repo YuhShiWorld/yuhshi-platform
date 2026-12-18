@@ -348,7 +348,7 @@ describe('editing and change rules', () => {
     expect((await db.query('SELECT 1 FROM comment_reactions WHERE comment_id = $1', [said])).length).toBe(0);
   });
 
-  it('lets a comment carry one photo, voice note, short video or YuhShi sticker, checked like turn media and kept with the comment (owner, 2026-12-11)', async () => {
+  it('lets a comment carry one photo, sound file, short video or YuhShi sticker, checked like turn media and kept with the comment (owner, 2026-12-11)', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ana = await member('ana@example.com', 'ana.souza');
     const kofi = await member('kofi@example.com', 'kofi.b');
@@ -394,13 +394,10 @@ describe('editing and change rules', () => {
     expect((await one(kofi.sessionToken, waiting)).attachment).toMatchObject({ kind: 'photo', status: 'checking' });
     expect((await open(kofi.sessionToken, 'photos', held.id)).statusCode).toBe(404);
 
-    // A voice note, read from its bytes.
-    expect((await up(ana.sessionToken, 'voice', { data: Buffer.from('not audio at all').toString('base64') })).json()).toMatchObject({ ok: false, code: 'invalid' });
+    // No voice notes (owner, 2026-12-18): the old way in is gone, and a comment can't name one.
     const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(4000, 7)]).toString('base64');
-    const voice = (await up(ana.sessionToken, 'voice', { data: webm })).json();
-    const spoken = newId('comment');
-    expect(await op(ana.sessionToken, 'video.commented', spoken, { video: id, words: '', attachment: { kind: 'voice', id: voice.id } })).toMatchObject({ state: 'delivered' });
-    expect((await open(kofi.sessionToken, 'voice', voice.id)).statusCode).toBe(200);
+    expect((await up(ana.sessionToken, 'voice', { data: webm })).statusCode).toBe(404);
+    expect(await op(ana.sessionToken, 'video.commented', newId('comment'), { video: id, words: '', attachment: { kind: 'voice', id: 'med_01JD3Z8K7Q2M4N5P6R7S8T9V0W' } })).toMatchObject({ state: 'failed' });
 
     // A sound file (owner, 2026-12-11; registers/media.v1.json audioFile): read from its bytes, made into a small clean
     // AAC file without its title or artist, kept as long as the comment.
@@ -448,7 +445,7 @@ describe('editing and change rules', () => {
     later(100 * 24 * 60);
     await app.jobs.expireMedia();
     clock = was;
-    expect((await db.query('SELECT 1 FROM media_items WHERE id = $1 AND deleted_at IS NULL', [voice.id])).length).toBe(1);
+    expect((await db.query('SELECT 1 FROM media_items WHERE id = $1 AND deleted_at IS NULL', [song.id])).length).toBe(1);
     // Sent but never used: cleared after a day.
     const unsent = (await up(ana.sessionToken, 'photos', { data: await photo() })).json();
     later(25 * 60);

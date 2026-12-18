@@ -7,11 +7,13 @@ import { acceptFor, media, pickedOk } from '../src/media';
 const K = media.kinds;
 
 describe('one list of files (owner, 2026-12-11)', () => {
-  it('is the list Marvo chose: photos, voice notes, audio files, clips and posted videos, never documents', () => {
+  it('is the list Marvo chose: photos, audio files, clips and posted videos, never documents or voice notes', () => {
     expect(K.photo.picked).toEqual(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
     expect(K.photo.pickedMaxBytes).toBe(8 * 1024 * 1024);
     expect(K.photo.keptBytes).toEqual({ min: 150 * 1024, max: 400 * 1024 });
-    expect(K.voiceNote.maxSeconds).toBe(240);
+    // No voice notes anywhere (owner, 2026-12-18).
+    expect('voiceNote' in K).toBe(false);
+    expect('voice' in exchanges).toBe(false);
     expect(K.audioFile.pickedExtensions).toEqual(['mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'opus', 'flac']);
     expect([K.audioFile.maxSeconds, K.audioFile.pickedMaxBytes / 1048576, K.audioFile.keptMaxBytes / 1048576]).toEqual([240, 20, 3]);
     // 96 kbps for the longest file fits what is kept.
@@ -29,8 +31,6 @@ describe('one list of files (owner, 2026-12-11)', () => {
     expect(photos.accepted.maxMegapixels).toBe(K.photo.maxMegapixels);
     expect(photos.accepted.keptAs).toBe(K.photo.keptAs);
     for (const kind of Object.values(photos.kinds) as { maxBytes?: number }[]) if (kind.maxBytes) expect(kind.maxBytes).toBeLessThanOrEqual(K.photo.keptBytes.max);
-    expect(exchanges.voice.types).toEqual(K.voiceNote.sent);
-    expect([exchanges.voice.maxSeconds, exchanges.voice.maxBytes, exchanges.voice.bitrateKbps]).toEqual([K.voiceNote.maxSeconds, K.voiceNote.maxBytes, K.voiceNote.bitrateKbps]);
     expect(exchanges.video.types).toEqual(K.clip.sent);
     expect([exchanges.video.maxSeconds, exchanges.video.maxBytes]).toEqual([K.clip.maxSeconds, K.clip.maxBytes]);
     expect(Object.fromEntries(video.formats.map((f) => [f.id, { maxSeconds: f.maxSeconds, uploadMaxBytes: f.uploadMaxBytes }]))).toEqual(K.posted.formats);

@@ -86,7 +86,7 @@ export interface PickerProps {
   onAddYours?: () => void;
   /**
    * ＋ opens everything in one place (owner, 2026-12-18: "the camera icon opens local gallery while the + opens up all
-   * other things", Facebook's): the attachments sit in their own tab (Take a photo, Video, Voice note, Sound file…).
+   * other things", Facebook's): the attachments sit in their own tab (a sound file; photos and videos come from the camera icon, owner 2026-12-18).
    */
   attach?: ReadonlyArray<{ id: string; label: string; icon: IconName; onPress: () => void; disabled?: boolean }>;
   testID: string;

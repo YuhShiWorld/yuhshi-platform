@@ -127,7 +127,7 @@ describe('the 90-day media rule on the servers (G9)', () => {
     const exchange = newId('exchange');
     const key = `media/${id}.webp`;
     await files.put(key, new Uint8Array([1, 2, 3]), 'image/webp');
-    await db.query('INSERT INTO media_items (id, exchange_id, owner_id, participants, saved_by, storage_key, bytes, stored_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [
+    await db.query("INSERT INTO media_items (id, exchange_id, owner_id, participants, saved_by, storage_key, bytes, stored_at, kind) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'audio')", [
       id,
       exchange,
       owner,

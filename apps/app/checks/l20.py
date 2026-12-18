@@ -40,6 +40,17 @@ class SpaHandler(http.server.SimpleHTTPRequestHandler):
         return super().send_head()
 
 
+
+def _png(w, h, rgb):
+    """A plain picture for the link card's fake page (no network in the checks)."""
+    import struct, zlib
+    raw = b''.join(b'\x00' + bytes(rgb) * w for _ in range(h))
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+
+
+LINK_PICTURE = _png(240, 126, (214, 120, 52))
+
 def serve():
     httpd = socketserver.ThreadingTCPServer(('127.0.0.1', 0), partial(SpaHandler, directory=DIST))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -310,6 +321,14 @@ class FakeApi:
             return body(200, {'ok': True, 'translate': True, 'keep': ['Mama Ngono', 'Ndolé'], 'shownIn': ['fr', 'ar']})
         if path == '/v1/gifs':
             return body(200, {'ok': True, 'available': False, 'credit': None, 'gifs': []})
+        # Link previews (owner, 2026-12-18): Facebook's card for a pasted link, read by YuhShi's server.
+        if path == '/v1/link-previews':
+            q = parse_qs(urlparse(req.url).query).get('url', [''])[0]
+            if 'example.org' not in q:
+                return body(200, {'ok': True, 'preview': None})
+            return body(200, {'ok': True, 'preview': {'url': q, 'host': 'example.org', 'site': 'Example Kitchen', 'title': 'Smoky party jollof rice, the way Accra and Lagos both claim it', 'description': 'Long-grain rice, tomatoes, peppers and a little patience at the bottom of the pot.', 'image': {'id': 'a' * 32, 'width': 1200, 'height': 630}}})
+        if path.startswith('/v1/link-previews/') and path.endswith('/image'):
+            return route.fulfill(status=200, content_type='image/png', body=LINK_PICTURE)
         if path.startswith('/v1/videos/') and path.endswith('/comments'):
             # A reply that arrives while you read (the next poll), for the person-to-person spark check.
             self.comment_gets = getattr(self, 'comment_gets', 0) + 1
@@ -321,7 +340,7 @@ class FakeApi:
                 {'id': 'cmt_4', 'words': '', 'status': 'removed', 'at': '2026-12-02T09:30:00.000Z', 'person': None, 'mine': False, 'parentId': None, 'replyTo': None},
                 {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
                 # Private reactions on comments (owner, 2026-12-11; L23): the writer sees a total and kinds from 5, never who.
-                {'id': 'cmt_6', 'words': 'We add a little palm oil at the end.', 'status': 'shown', 'at': '2026-12-02T09:50:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True, 'editSeconds': 0, 'editsLeft': 0, 'reactions': {'total': 6, 'kinds': {'thank-you': 3, 'learned-something': 2, 'want-to-try': 1}}},
+                {'id': 'cmt_6', 'words': 'We add a little palm oil at the end. Full recipe: example.org/jollof-rice' if self.setup == 'comment-link' else 'We add a little palm oil at the end.', 'status': 'shown', 'at': '2026-12-02T09:50:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True, 'editSeconds': 0, 'editsLeft': 0, 'reactions': {'total': 6, 'kinds': {'thank-you': 3, 'learned-something': 2, 'want-to-try': 1}}},
                 # A sticker and a video still being checked (owner, 2026-12-11): others see "on its way", never the video.
                 {'id': 'cmt_7', 'words': '', 'status': 'shown', 'at': '2026-12-02T10:00:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'sticker', 'id': 'thank-you'}},
                 {'id': 'cmt_8', 'words': 'This is how we do it at home', 'status': 'shown', 'at': '2026-12-02T10:05:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}, 'mine': False, 'parentId': None, 'replyTo': None, 'reaction': None, 'attachment': {'kind': 'video', 'id': 'med_c1', 'status': 'checking', 'mine': False, 'seconds': 12}},
@@ -897,6 +916,8 @@ STATES = [
     ('discover-comment-react-more', '/discover', True, 'comment-react-more'),
     ('discover-similar-line', '/discover', True, 'similar-line'),
     ('discover-similar-none', '/discover', True, 'similar-none'),
+    ('discover-comment-link', '/discover', True, 'comment-link'),
+    ('discover-comment-link-writing', '/discover', True, 'comment-link-writing'),
     ('discover-comment-attach', '/discover', True, 'comment-attach'),
     ('discover-comment-stickers', '/discover', True, 'comment-stickers'),
     ('discover-comment-emoji', '/discover', True, 'comment-emoji'),
@@ -1237,7 +1258,8 @@ CHECK = r"""
     if (!srOnly && el.children.length === 0 && el.textContent.trim() && (cs.overflow === 'hidden' || cs.textOverflow === 'ellipsis')) {
       // Real clipping hides at least part of a letter: more than 4 px, not a line-height rounding.
       // Words stopped at four lines with Read more under them (YuhComments, owner 2026-12-17) are clamped on purpose.
-      if (!el.closest('[data-part="read-more"]') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 4)) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
+      // A link card's words are the page's own, stopped with … like Facebook's (registers/link-previews.v1.json).
+      if (!el.closest('[data-part="read-more"]') && !el.closest('[data-part="link-preview"]') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 4)) problems.push('cut off: ' + el.textContent.trim().slice(0, 40));
     }
   }
   // Words broken mid-word: a word longer than three letters drawn on two lines.
@@ -2370,7 +2392,7 @@ def run():
                     page.wait_for_timeout(300)
                 if setup in ('comment-attach', 'comment-stickers', 'comment-emoji'):
                     # Facebook's two tools (owner, 2026-12-18): the camera opens the gallery; ＋ opens one panel with Add (take a
-                    # photo, video, voice note, sound), emoji, GIFs and stickers, in the keyboard's place under the bar.
+                    # sound file), emoji, GIFs and stickers; photos and videos come from the camera icon, in the keyboard's place under the bar.
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-cmt_1').wait_for()
                     # The tools come in once the bar is in use (YouTube's quiet bar).
@@ -2387,11 +2409,22 @@ def run():
                     if setup == 'comment-attach':
                         page.wait_for_timeout(300)
                         page.get_by_test_id('comment-picker-vid_V1-tab-attach').click()
-                        page.get_by_test_id('comment-picker-vid_V1-attach-camera').wait_for()
+                        page.get_by_test_id('comment-picker-vid_V1-attach-sound').wait_for()
                     if setup == 'comment-emoji':
                         page.get_by_test_id('comment-picker-vid_V1-tab-emoji').click()
                         page.get_by_test_id('comment-picker-vid_V1-e-😀').wait_for()
                     page.wait_for_timeout(300)
+                if setup in ('comment-link', 'comment-link-writing'):
+                    # Link previews (owner, 2026-12-18): Facebook's card under the words, and over the box while writing.
+                    page.get_by_test_id('video-comments').click()
+                    page.get_by_test_id('comment-cmt_1').wait_for()
+                    if setup == 'comment-link':
+                        page.get_by_test_id('comment-link-cmt_6').scroll_into_view_if_needed()
+                    else:
+                        page.get_by_test_id('comment-words-vid_V1').click()
+                        page.get_by_test_id('comment-words-vid_V1').fill('The recipe: example.org/jollof-rice')
+                        page.get_by_test_id('comment-link-writing-vid_V1').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'comment-sticker-shown':
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-sticker-thank-you').scroll_into_view_if_needed()
@@ -2747,10 +2780,10 @@ def run():
                     page.get_by_test_id('post-default-note').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-cant':
-                    page.get_by_test_id('attach-xch_2').click()
-                    page.get_by_test_id('turn-emojis-xch_2-attach-video').wait_for()
+                    # Photos and videos come from the camera icon (owner, 2026-12-18): one chooser for both.
+                    page.get_by_test_id('photo-xch_2').wait_for()
                     with page.expect_file_chooser() as fc:
-                        page.get_by_test_id('turn-emojis-xch_2-attach-video').click()
+                        page.get_by_test_id('photo-xch_2').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
                     page.get_by_test_id('video-editor-as-is').wait_for()
                     page.wait_for_timeout(300)
@@ -2760,10 +2793,10 @@ def run():
                     page.get_by_text('Saved with the moving YuhShi mark' if lang == 'en' else 'حُفظ مع علامة YuhShi').wait_for(timeout=30000)
                     page.wait_for_timeout(200)
                 if setup == 'video-added':
-                    page.get_by_test_id('attach-xch_2').click()
-                    page.get_by_test_id('turn-emojis-xch_2-attach-video').wait_for()
+                    # Photos and videos come from the camera icon (owner, 2026-12-18): one chooser for both.
+                    page.get_by_test_id('photo-xch_2').wait_for()
                     with page.expect_file_chooser() as fc:
-                        page.get_by_test_id('turn-emojis-xch_2-attach-video').click()
+                        page.get_by_test_id('photo-xch_2').click()
                     fc.value.set_files(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'clip.webm'))
                     # A WebM can't be edited in the browser: the editor says so and offers to send it as it is.
                     page.get_by_test_id('video-editor-as-is').click()
@@ -2773,7 +2806,7 @@ def run():
                 if setup in ('turn-attach', 'turn-cards', 'turn-card-chosen'):
                     page.get_by_test_id('composer-xch_2').scroll_into_view_if_needed()
                     page.get_by_test_id('cards-xch_2' if setup != 'turn-attach' else 'attach-xch_2').click()
-                    page.get_by_test_id('cards-panel-xch_2' if setup != 'turn-attach' else 'turn-emojis-xch_2-attach-camera').wait_for()
+                    page.get_by_test_id('cards-panel-xch_2' if setup != 'turn-attach' else 'turn-emojis-xch_2-attach-sound').wait_for()
                     page.wait_for_timeout(500)
                 if setup == 'turn-card-chosen':
                     page.get_by_test_id('card-what-does-that-mean').click()

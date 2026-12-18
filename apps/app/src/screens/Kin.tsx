@@ -4,7 +4,8 @@
  * has one worldwide feed (the docked writing bar, rule 24), the YuhSpaces that link to it and public YuhEvents on its
  * interest. Members propose more groups; YuhShi's content team answers. No counts, no ranking.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { linkWhileWriting, RowLink } from '../components/LinkPreview';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -150,7 +151,10 @@ export function KinGroupPage({ nav }: { nav: Navigate }) {
       ) : posts.length ? (
         <Section title={w.t('kin.feedTitle')}>
           {posts.map((p) => (
-            <Row key={p.id} title={isolate(p.body)} detail={`${nameOf(w, p.author)} · ${w.ago(p.at).short}`} accessibilityHint={w.t('spaces.itemHint')} onPress={() => { setReason(null); setItem(p); }} testID={`kin-post-${p.id}`} />
+            <Fragment key={p.id}>
+              <Row title={isolate(p.body)} detail={`${nameOf(w, p.author)} · ${w.ago(p.at).short}`} accessibilityHint={w.t('spaces.itemHint')} onPress={() => { setReason(null); setItem(p); }} testID={`kin-post-${p.id}`} />
+              <RowLink words={p.body} testID={`kin-post-link-${p.id}`} />
+            </Fragment>
           ))}
         </Section>
       ) : (
@@ -200,6 +204,7 @@ function KinBar({ group }: { group: KinGroup }) {
       hint={w.t('spaces.postHint', { n: K.posts.max })}
       value={words}
       onChangeText={setWords}
+      link={linkWhileWriting(words, 'kin-post-link-writing')}
       onSend={() => void send()}
       sendLabel={w.t('spaces.post')}
       maxLength={K.posts.max}

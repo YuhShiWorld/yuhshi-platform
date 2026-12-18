@@ -4,10 +4,10 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, type RecordingOptions } from 'expo-audio';
 import { edits } from '@yuhshi/registers/edits';
 import { withConfirm } from '../components/Confirm';
-import { base64Of, useAuthHeaders, VOICE_OPTIONS } from '../components/TurnMedia';
+import { base64Of, useAuthHeaders } from '../components/TurnMedia';
 import { checkDisplayName, checkRealName } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
@@ -103,10 +103,24 @@ export function Names({ nav }: { nav: Navigate }) {
   );
 }
 
+/**
+ * How a name clip is recorded: mono and small, Opus in WebM on the web, AAC in MP4 on phones. A name clip is not a voice
+ * note (there are none in YuhShi, owner 2026-12-18): a few seconds of the person saying their own name, on the profile.
+ */
+const NAME_CLIP: RecordingOptions = {
+  extension: '.m4a',
+  sampleRate: 16000,
+  numberOfChannels: 1,
+  bitRate: 24000,
+  android: { extension: '.m4a', outputFormat: 'mpeg4', audioEncoder: 'aac' },
+  ios: { extension: '.m4a', outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.LOW },
+  web: { mimeType: 'audio/webm;codecs=opus', bitsPerSecond: 24000 },
+};
+
 /** Name pronunciation (owner, 2026-12-09, improvement 10): a short clip on the profile only, deletable any time. */
 function Pronunciation() {
   const { w, session, snap, platform } = useApp();
-  const recorder = useAudioRecorder(VOICE_OPTIONS);
+  const recorder = useAudioRecorder(NAME_CLIP);
   const state = useAudioRecorderState(recorder, 250);
   const headers = useAuthHeaders();
   const [has, setHas] = useState(snap.me?.pronunciation === true);

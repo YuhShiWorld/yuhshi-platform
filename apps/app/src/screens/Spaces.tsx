@@ -6,7 +6,8 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { LinkPreviewFor, linkWhileWriting, RowLink } from '../components/LinkPreview';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -418,6 +419,7 @@ function PostBar({ sp, onPosted }: { sp: SpaceView; onPosted: () => void }) {
       hint={w.t('spaces.postHint', { n: S.limits.postMax })}
       value={words}
       onChangeText={setWords}
+      link={linkWhileWriting(words, 'space-post-link-writing')}
       onSend={() => void send()}
       sendLabel={w.t('spaces.post')}
       maxLength={S.limits.postMax}
@@ -666,14 +668,16 @@ function FeedSection({ sp, say }: Body) {
       {data.length ? (
         <Section>
           {data.map((x) => (
+            <Fragment key={x.id}>
             <Row
-              key={x.id}
               title={isolate(x.body)}
               detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
               accessibilityHint={w.t('spaces.itemHint')}
               onPress={() => setItem(x)}
               testID={`space-post-${x.id}`}
             />
+            <RowLink words={x.body} testID={`space-post-link-${x.id}`} />
+            </Fragment>
           ))}
         </Section>
       ) : (
@@ -1445,14 +1449,16 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
       ) : messages.length ? (
         <Section>
           {messages.map((x) => (
+            <Fragment key={x.id}>
             <Row
-              key={x.id}
               title={isolate(x.body)}
               detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
               accessibilityHint={w.t('spaces.itemHint')}
               onPress={() => setItem(x)}
               testID={`space-message-${x.id}`}
             />
+            <RowLink words={x.body} testID={`space-message-link-${x.id}`} />
+            </Fragment>
           ))}
         </Section>
       ) : (
@@ -1502,6 +1508,7 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
       hint={w.t('spaces.postHint', { n: S.chat.messageMax })}
       value={words}
       onChangeText={setWords}
+      link={linkWhileWriting(words, 'space-chat-link-writing')}
       onSend={() => void send()}
       sendLabel={w.t('video.send')}
       maxLength={S.chat.messageMax}
@@ -1655,6 +1662,7 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
           <Text variant="body.primary" {...AUTO_DIR} testID="thread-body">
             {x.body}
           </Text>
+          <LinkPreviewFor words={x.body} testID="thread-body-link" />
           {x.locked ? <Banner tone="info" icon="lock" message={w.t('spaces.lockedLine')} testID="thread-locked" /> : null}
           {x.hidden ? <Banner tone="info" icon="hide" message={w.t('spaces.hiddenLine')} testID="thread-hidden" /> : null}
           {problem || note ? <Banner tone="info" icon="offline" message={(note ?? problem)!} testID="thread-problem" /> : null}
@@ -1688,8 +1696,8 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
       {d.replies.length ? (
         <Section title={w.t('spaces.repliesTitle')}>
           {d.replies.map((r) => (
+            <Fragment key={r.id}>
             <Row
-              key={r.id}
               title={isolate(r.body)}
               detail={`${nameOf(w, r.author)} · ${w.ago(r.at).short}${r.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
               accessibilityHint={w.t('spaces.itemHint')}
@@ -1703,6 +1711,8 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
               }
               testID={`thread-reply-${r.id}`}
             />
+            <RowLink words={r.body} testID={`thread-reply-link-${r.id}`} />
+            </Fragment>
           ))}
         </Section>
       ) : (
@@ -1746,6 +1756,7 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
       hint={w.t('spaces.postHint', { n: S.limits.replyMax })}
       value={words}
       onChangeText={setWords}
+      link={linkWhileWriting(words, 'thread-reply-link-writing')}
       onSend={() => void send()}
       sendLabel={w.t('video.send')}
       maxLength={S.limits.replyMax}
