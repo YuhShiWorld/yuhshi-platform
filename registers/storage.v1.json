@@ -606,7 +606,7 @@
     "yuh_voice_recording"
    ],
    "change": {
-    "en": "Removed: the voice note being recorded for a YuhShi (yuh_voice_recording). There are no voice notes in YuhShi any more; the exchange media space keeps photos, sound files and video."
+    "en": "Removed: the voice note being recorded for a YuhShi. There are no voice notes in YuhShi any more; the exchange media space keeps photos, sound files and video."
    }
   },
   {

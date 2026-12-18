@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
 import { parts, space } from '@yuhshi/tokens';
 import { previewShape, type LinkPreview } from '@yuhshi/registers/link-previews';
@@ -19,7 +20,12 @@ const L = parts.linkPreview;
 export function LinkCard({ preview, imageUri, onOpen, compact = false, testID }: { preview: LinkPreview; imageUri: string | null; onOpen: () => void; compact?: boolean; testID?: string }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
-  const shape = !imageUri ? 'words' : compact ? 'compact' : previewShape(preview);
+  const [width, setWidth] = useState(0);
+  // Where a compact row has too little room for its words beside the picture (small phones, zoom, very large text), the
+  // picture goes and the words keep the whole width, so no word is ever broken.
+  const roomy = width === 0 || width >= L.compactImage * L.compactRoomFactor;
+  const wanted = !imageUri ? 'words' : compact ? 'compact' : previewShape(preview);
+  const shape = wanted === 'compact' && !roomy ? 'words' : wanted;
   const site = (preview.site || preview.host).toUpperCase();
   const words = (
     <View style={{ flex: shape === 'compact' ? 1 : undefined, minWidth: 0, gap: L.gap, padding: L.padding }}>
@@ -41,6 +47,7 @@ export function LinkCard({ preview, imageUri, onOpen, compact = false, testID }:
       accessibilityRole="link"
       accessibilityLabel={[preview.site || preview.host, preview.title].filter(Boolean).join(', ')}
       onPress={onOpen}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       testID={testID}
       {...({ dataSet: { part: 'link-preview' } } as object)}
       {...(Platform.OS === 'web' ? ({ title: preview.url } as object) : {})}

@@ -109,8 +109,9 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
             // the other words ("0:42") jump the video there (owner, 2026-12-17, improvement 4).
             webParts(p.text).map((q, k) =>
               q.url && !plain ? (
-                <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" onPress={() => void Linking.openURL(q.url!)} testID="words-link">
-                  {q.text}
+                <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" accessibilityLabel={q.text} onPress={() => void Linking.openURL(q.url!)} testID="words-link">
+                  {/* A long address breaks only after a slash, a full stop or a hyphen, never inside a word (rule 13). */}
+                  {q.text.replace(/([/.?&=-])/g, '$1\u200b')}
                 </Text>
               ) : times && !plain ? (
                 withTimes(q.text, times.seconds).map((t, n) =>
