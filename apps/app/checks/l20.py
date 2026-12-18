@@ -1296,7 +1296,9 @@ def run():
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
                 page = ctx.new_page()
                 # Say which state and size a browser crash happened in, so a crash is never a mystery (rule 32).
-                page.on('crash', lambda _p, n=name, w=width, sc=scheme, lg=lang, z=zoom: print(f'L20 page crashed: {n} {w} {sc} {lg} x{z}', flush=True))
+                recent = []
+                page.on('console', lambda m, r=recent: (r.append(f'{m.type}: {m.text[:200]}'), r.__delitem__(slice(0, max(0, len(r) - 8)))))
+                page.on('crash', lambda _p, n=name, w=width, sc=scheme, lg=lang, z=zoom, r=recent: print(f'L20 page crashed: {n} {w} {sc} {lg} x{z}; last console lines: {r}', flush=True))
                 errors = []
                 # Safari's notice that it doesn't know interactive-widget (kept for Chrome on Android, rule 23) is the
                 # browser's own note, not an error in the page.
