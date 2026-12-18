@@ -46,7 +46,9 @@ export async function roomServer(ctx: AppContext) {
   const key = (await ctx.vault.get(`rooms/${env}/key`)) ?? (env === 'live' ? undefined : 'test-rooms-key');
   const secret = (await ctx.vault.get(`rooms/${env}/secret`)) ?? (env === 'live' ? undefined : 'test-rooms-secret');
   const api = env === 'live' ? G.server.api : await ctx.vault.get(`rooms/${env}/api`);
-  return key && secret ? { key, secret, url: G.server.url, api: api ?? null } : null;
+  // Staging's own room server (rooms.staging.yuhshi.com) is named in the vault by infra/gcloud/deploy.sh.
+  const url = env === 'live' ? G.server.url : ((await ctx.vault.get(`rooms/${env}/url`)) ?? G.server.url);
+  return key && secret ? { key, secret, url, api: api ?? null } : null;
 }
 
 /** Asks the group server to take someone out (or close the room). Best effort: their pass is also no longer renewed. */

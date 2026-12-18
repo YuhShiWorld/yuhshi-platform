@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "decided": "owner, 2026-12-02: \"Everything will be hosted on google cloud\"; 2026-12-16: the Google Cloud set-up kept as a reminder; 2026-12-18 (rule 47): \"build everything now and let it work once connected\". Everything below is built and checked now; it runs the moment the owner's Google Cloud account is set up and the three GitHub values are saved.",
+  "providers": {
+    "first": "Google Cloud (owner, 2026-12-02), with its own deploy scripts in infra/gcloud.",
+    "others": "Owner, 2026-12-18: \"I can also use a different service for this and not only google cloud\". Nothing is tied to one provider: the parts below run anywhere, and only the deploy script is per provider.",
+    "portable": {
+      "api": "apps/api/Dockerfile runs on any container service (Cloud Run, AWS App Runner or ECS, Azure Container Apps, Fly.io, Render, Railway, DigitalOcean App Platform, any server with Docker).",
+      "database": "Any PostgreSQL 17 (DATABASE_URL): Cloud SQL, Amazon RDS, Azure Database, Neon, Supabase, DigitalOcean, or a server of our own.",
+      "media": "Cloud Storage (YUHSHI_FILES_BUCKET) or any S3-compatible storage (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY): Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO.",
+      "vault": "Google Secret Manager (YUHSHI_VAULT=google) or, on any provider, keys sealed in the database with AES-256-GCM under a master key from the environment (YUHSHI_VAULT=sealed, YUHSHI_VAULT_KEY).",
+      "servers": "infra/servers/rooms-startup.sh and relay-startup.sh run on any Debian 12 server with a fixed public address (Compute Engine, EC2, Azure, Hetzner, OVH, DigitalOcean, Vultr), reading /etc/yuhshi/server.env when not on Google Cloud."
+    },
+    "anotherProvider": "Choosing another provider means a deploy script for it beside infra/gcloud, built when the owner names it; the app, the API and the servers stay as they are."
+  },
+  "projects": {
+    "staging": "yuhshi-staging",
+    "live": "yuhshi-live"
+  },
+  "firstRegion": "europe-west1",
+  "regionsAtLaunch": ["europe-west1", "us-central1", "asia-southeast1", "africa-south1"],
+  "regionsNote": "One European region first; the other three (US, Asia, Johannesburg) at launch, as decided for the relay (registers/now.v1.json, owner 2026-12-10).",
+  "services": [
+    {
+      "id": "api",
+      "what": "The YuhShi API (apps/api) with its FFmpeg (LGPL build only, G10)",
+      "runsOn": "Cloud Run",
+      "image": "apps/api/Dockerfile",
+      "env": {
+        "YUHSHI_VAULT": "google",
+        "YUHSHI_FILES_BUCKET": "<project>-media",
+        "YUHSHI_PARTNER_ENV": "test on staging, live on live",
+        "DATABASE_URL": "from Secret Manager: database/<environment>/url"
+      }
+    },
+    {
+      "id": "database",
+      "what": "PostgreSQL 17 for the API",
+      "runsOn": "Cloud SQL",
+      "tier": { "staging": "db-f1-micro", "live": "db-custom-2-7680" },
+      "backups": "daily, 7 kept; point-in-time recovery on live"
+    },
+    {
+      "id": "media",
+      "what": "Pictures, sounds, video copies and evidence frames",
+      "runsOn": "Cloud Storage",
+      "bucket": "<project>-media",
+      "rules": "Uniform access, no public objects, Archive after 90 days unwatched (registers/video.v1.json storage)"
+    },
+    {
+      "id": "rooms",
+      "what": "YuhShi's room server for G-YuhGo, event rooms, YuhSpace rooms and YuhPub (LiveKit, Apache-2.0)",
+      "runsOn": "Compute Engine",
+      "machine": "e2-standard-2",
+      "host": "rooms.yuhshi.com",
+      "ports": { "https": 443, "rtcTcp": 7881, "rtcUdpFrom": 50000, "rtcUdpTo": 60000 },
+      "keys": "rooms/<environment>/key and rooms/<environment>/secret in Secret Manager, made by deploy.sh if missing"
+    },
+    {
+      "id": "relay",
+      "what": "The relay (TURN) for YuhHop and YuhGo, so strangers never see each other's internet address (coturn, BSD-3-Clause)",
+      "runsOn": "Compute Engine",
+      "machine": "e2-small",
+      "host": "relay.yuhshi.com",
+      "ports": { "turn": 3478, "turns": 443, "relayUdpFrom": 49152, "relayUdpTo": 65535 },
+      "keys": "relay/<environment>/secret in Secret Manager, made by deploy.sh if missing"
+    }
+  ],
+  "staging": "On staging the hosts are rooms.staging.yuhshi.com and relay.staging.yuhshi.com, the API runs with test partners (never real people), and only the owner and staff use it.",
+  "dns": "Cloud DNS zone yuhshi-com when the owner moves yuhshi.com's DNS there; otherwise deploy.sh prints the A records to add at the current DNS provider.",
+  "github": {
+    "variables": ["GCP_PROJECT", "GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_DEPLOY_SERVICE_ACCOUNT"],
+    "rule": "No keys in GitHub: the deploy workflow signs in to Google with Workload Identity Federation (keyless). Until the three variables are saved it says so and stops, without failing."
+  },
+  "programs": [
+    { "name": "LiveKit server", "licence": "Apache-2.0", "where": "rooms", "version": "newest release at each boot, checked against its checksums" },
+    { "name": "Caddy", "licence": "Apache-2.0", "where": "rooms", "version": "Debian 12 package, security updates" },
+    { "name": "coturn", "licence": "BSD-3-Clause", "where": "relay", "version": "Debian 12 package, security updates" },
+    { "name": "certbot", "licence": "Apache-2.0", "where": "relay", "version": "Debian 12 package, security updates" },
+    { "name": "FFmpeg (LGPL build)", "licence": "LGPL-2.1-or-later", "where": "api", "version": "registers/exchanges.v1.json, kept current by Renovate" },
+    { "name": "Node.js", "licence": "MIT", "where": "api", "version": "the major CI uses, kept current by Renovate" }
+  ],
+  "budget": "A monthly budget alert on each project, set by bootstrap.sh at the amount the owner chooses.",
+  "waitsFor": ["googleCloud: the owner's Google Cloud account, billing and the two projects (infra/gcloud/bootstrap.sh, run once in Cloud Shell)"]
+}

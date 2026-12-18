@@ -1,10 +1,12 @@
 /** Starts the API. DATABASE_URL selects PostgreSQL; without it a temporary in-memory database is used (laptop only). */
 import { migrate, pgliteDb, postgresDb } from '@yuhshi/db';
-import { googleTranslator, MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { CloudStorageFileStore, googleTranslator, MemoryVault, SecretManagerVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { partnerIdentityCheck, partnerTextMessages } from './partners';
 import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
 import { dbFingerprintStore } from './fingerprint-store';
 import { buildServer } from './server';
+import { S3FileStore } from './s3-files';
+import { sealedVault } from './sealed-vault';
 import { ffmpegBuild } from './video';
 
 const url = process.env.DATABASE_URL;
@@ -25,15 +27,32 @@ const awaiting = scanAwaiting(imageScan);
 if (production && awaiting.length) throw new Error(`The image scan service does not yet cover: ${awaiting.join(', ')} (registers/image-scan.v1.json, awaiting).`);
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://yuhshi.com';
 const environment: 'test' | 'live' = process.env.YUHSHI_PARTNER_ENV === 'live' ? 'live' : 'test';
-// One vault for the keys pasted on the Connections page and for the partners that use them (Google Secret Manager
-// replaces the memory vault with the Google Cloud set-up, L5).
-const vault = new MemoryVault();
+// Hosting is the owner's choice (registers/hosting.v1.json providers; owner, 2026-12-18: "I can also use a different
+// service for this and not only google cloud"). One vault for the keys pasted on the Connections page, the room
+// server's and relay's keys, and the partners that use them:
+//   YUHSHI_VAULT=google  Google Secret Manager (GOOGLE_CLOUD_PROJECT; set by infra/gcloud/deploy.sh)
+//   YUHSHI_VAULT=sealed  any provider: sealed in the database under YUHSHI_VAULT_KEY (32 bytes, base64)
+//   unset                memory, on a laptop only
+const project = process.env.GOOGLE_CLOUD_PROJECT;
+const vaultKind = process.env.YUHSHI_VAULT;
+if (vaultKind === 'google' && !project) throw new Error('YUHSHI_VAULT=google needs GOOGLE_CLOUD_PROJECT');
+if (vaultKind === 'sealed' && !process.env.YUHSHI_VAULT_KEY) throw new Error('YUHSHI_VAULT=sealed needs YUHSHI_VAULT_KEY');
+if (!vaultKind && production) throw new Error('Choose a vault for production: YUHSHI_VAULT=google or sealed');
+// Media (pictures, sounds, evidence frames): Cloud Storage with YUHSHI_FILES_BUCKET, or any S3-compatible service
+// (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO) with the S3_* settings.
+const bucket = process.env.YUHSHI_FILES_BUCKET;
+const s3 = process.env.S3_BUCKET && process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT, region: process.env.S3_REGION ?? 'auto', bucket: process.env.S3_BUCKET, accessKeyId: process.env.S3_ACCESS_KEY_ID ?? '', secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '' } : null;
+if (s3 && (!s3.accessKeyId || !s3.secretAccessKey)) throw new Error('S3 storage needs S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY');
+const files = bucket ? new CloudStorageFileStore({ bucket, fetch: (u, i) => fetch(u, i) }) : s3 ? new S3FileStore({ ...s3, fetch: (u, i) => fetch(u, i) }) : undefined;
+if (!files && production) throw new Error('Choose media storage for production: YUHSHI_FILES_BUCKET or the S3_* settings');
+const vault = vaultKind === 'google' ? new SecretManagerVault({ projectId: project!, fetch: (u, i) => fetch(u, i) }) : vaultKind === 'sealed' ? sealedVault(db, process.env.YUHSHI_VAULT_KEY!) : new MemoryVault();
 // Text messages and the ID check go through the partners switched on per country when YUHSHI_PARTNERS=on (L21);
 // otherwise, on a laptop, through the test partners.
 const partners = process.env.YUHSHI_PARTNERS === 'on' ? { db, vault, environment, fetch: (u: string, i?: RequestInit) => fetch(u, i), siteOrigin } : null;
 const app = await buildServer({
   db,
   vault,
+  ...(files ? { files } : {}),
   providers: {
     email: new TestEmailProvider(),
     ageCheck: new TestAgeCheckProvider(),
@@ -43,7 +62,7 @@ const app = await buildServer({
     imageScan,
     // "See in English" on YuhComments: Google Cloud Translation on Cloud Run (GOOGLE_CLOUD_PROJECT is set there);
     // without it the button is not offered.
-    ...(process.env.GOOGLE_CLOUD_PROJECT ? { translate: googleTranslator({ projectId: process.env.GOOGLE_CLOUD_PROJECT, fetch: (u, i) => fetch(u, i) }) } : {}),
+    ...(project ? { translate: googleTranslator({ projectId: project, fetch: (u, i) => fetch(u, i) }) } : {}),
   },
   siteOrigin,
   environment,

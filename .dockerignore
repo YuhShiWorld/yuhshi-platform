@@ -1,0 +1,13 @@
+# The API container (apps/api/Dockerfile) needs the API, its packages and the registers; nothing else.
+**/node_modules
+**/dist
+**/.next
+**/.expo
+.git
+.github
+apps/app
+apps/site
+apps/console
+.ffmpeg/*.tar.xz
+**/*.test.ts
+**/test

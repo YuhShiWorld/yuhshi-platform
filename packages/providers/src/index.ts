@@ -36,3 +36,4 @@ export interface Providers {
   /** Free GIF partners for the GIF tab (KLIPY); without one, the tab shows only YuhShi's own GIFs. Tests pass `testGifs`. */
   gifs?: GifPartner;
 }
+export * from './google';
