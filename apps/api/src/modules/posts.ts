@@ -842,35 +842,45 @@ export function postsModule(ctx: AppContext) {
       const creator = (kind === 'keep-up' || kind === 'from') && req.query.creator !== undefined ? String(req.query.creator) : null;
       if (kind === 'from' && creator === null) return fail(reply, 'invalid', 'Choose whose videos to watch.', { field: 'creator' });
       if (creator !== null && !isId(creator, 'user')) return fail(reply, 'invalid', 'Choose someone you keep up with.', { field: 'creator' });
+      // A YuhTopic or any hashtag matches (owner, 2026-12-18: the Similar line "does nothing" on a video with hashtags
+      // only): compared without case, spaces or a leading #, as YuhTopic names ($7) and as hashtags ($9).
+      const topicKeys = topics ? [...new Set(topics.map((t) => t.replace(/^#+/, '').replace(/\s+/g, '')))].filter(Boolean) : null;
+      const tagKeys = topics ? [...new Set(topics.map((t) => hashtagOf(t)))].filter(Boolean) : null;
       const S = video.sets;
       const size = one ? 1 : (S.size as Record<string, number>)[format]!;
-      const rows = one ? [] : await ctx.db.query<Post>(
-        `SELECT v.* FROM video_posts v
+      // seen: false leaves out what the viewer watched; true finds only that (the Similar line's fallback).
+      const find = (seen: boolean) => ctx.db.query<Post & { seen_at?: string }>(
+        `SELECT v.*${seen ? ', w.at AS seen_at' : ''} FROM video_posts v${seen ? ' JOIN video_views w ON w.video_id = v.id AND w.user_id = $2' : ''}
           WHERE v.status = 'posted' AND v.format = $1 AND v.owner_id <> $2 AND v.visibility <> 'only-me'
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $2))
             AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $2 AND (h.target = v.id OR h.target = v.owner_id))
-            AND NOT EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $2 AND w.video_id = v.id)
+            ${seen ? '' : 'AND NOT EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $2 AND w.video_id = v.id)'}
             AND ($3::text IS NULL OR v.country = $3)
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
             AND ($5::text IS NULL OR v.owner_id = $5)
             AND NOT ($2 = ANY(v.except_ids))
             -- A YuhYarn is a story: gone from everyone else 24 hours after posting (owner, 2026-12-08).
             AND (v.format <> 'yarns' OR v.posted_at > $6)
-            AND ($7::text[] IS NULL OR lower(regexp_replace(coalesce(v.topic, ''), '\\s+', ' ', 'g')) = ANY($7))
+            AND ($7::text[] IS NULL OR lower(regexp_replace(coalesce(v.topic, ''), '\\s+', '', 'g')) = ANY($7) OR v.hashtags && $9::text[])
             -- YuhSpotlight: only videos whose creator said yes, public, until they take them out.
             AND ($8::boolean = false OR (v.visibility = 'everyone' AND EXISTS (SELECT 1 FROM spotlight s WHERE s.video_id = v.id AND s.answer = 'yes' AND s.removed_at IS NULL)))
-          ORDER BY v.posted_at DESC LIMIT 400`,
-        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topics, kind === 'spotlight'],
+          ORDER BY ${seen ? 'w.at ASC' : 'v.posted_at DESC'} LIMIT 400`,
+        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? []],
       );
+      const rows = one ? [] : await find(false);
       const connected = new Map<string, boolean>();
-      const visible: Post[] = [];
-      for (const v of rows) {
-        if (v.visibility === 'connected') {
-          if (!connected.has(v.owner_id)) connected.set(v.owner_id, await keepUpsOnly(ctx.db, userId, v.owner_id));
-          if (!connected.get(v.owner_id)) continue;
+      const mayWatch = async (list: Post[]) => {
+        const out: Post[] = [];
+        for (const v of list) {
+          if (v.visibility === 'connected') {
+            if (!connected.has(v.owner_id)) connected.set(v.owner_id, await keepUpsOnly(ctx.db, userId, v.owner_id));
+            if (!connected.get(v.owner_id)) continue;
+          }
+          out.push(v);
         }
-        visible.push(v);
-      }
+        return out;
+      };
+      const visible = await mayWatch(rows);
       const watched = new Set((await ctx.db.query<{ owner_id: string; country: string | null }>('SELECT DISTINCT v.owner_id, v.country FROM video_views w JOIN video_posts v ON v.id = w.video_id WHERE w.user_id = $1', [userId])).flatMap((r) => [r.owner_id, `country:${r.country}`]));
       // Something completely different: countries the viewer hasn't watched come first.
       const pool = kind === 'different' ? [...visible.filter((v) => !watched.has(`country:${v.country}`)), ...visible.filter((v) => watched.has(`country:${v.country}`))] : visible;
@@ -897,6 +907,14 @@ export function postsModule(ctx: AppContext) {
             take(next);
             added = true;
           }
+        }
+      }
+      // Similar videos: when too few are new, similar videos already watched fill the set, the longest ago first, so the
+      // Similar line never comes back empty while similar videos exist (owner, 2026-12-18). Every other rule still holds.
+      if (kind === 'topic' && picked.length < size) {
+        for (const v of await mayWatch(await find(true))) {
+          if (picked.length >= size) break;
+          if (fits(v)) take(v);
         }
       }
       const who = await people(ctx.db, [...new Set(picked.map((v) => v.owner_id))], ctx.now());

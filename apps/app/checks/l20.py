@@ -258,6 +258,9 @@ class FakeApi:
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
             item = lambda i, title, who, country, desc=None: {'id': 'vid_' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': desc, 'language': 'en', 'country': country, 'creator': c(i, who, country), 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'engagement': ({'like': 'treasured', 'comment': 'thought-provoking', 'date': 'enduring', 'mineral': 'diamond'} if i == 'V1' else {'like': 'warmly-received', 'comment': None, 'date': 'fresh', 'mineral': 'stone'}), 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False}, 'loudness': {'integrated': -9.5, 'gainDb': -4.5, 'shortTerm': [-12, -10, -6, -9], 'stepSeconds': 0.5, 'music': False}, 'captions': CAPTIONS if i == 'V1' else None, 'hashtags': HASHTAGS if i == 'V1' else [], 'saveable': i == 'V1', 'still': {'bytes': 18000}, **({'code': 'm4x8wdzk', 'link': 'https://yuhshi.com/glint/m4x8wdzk'} if i == 'V1' else {})}
+            if self.setup == 'similar-none' and 'kind=topic' in (urlparse(route.request.url).query or ''):
+                # The Similar line's tag has no other videos yet: the line says so and the video keeps playing.
+                return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'topic', 'size': 12, 'countries': 0, 'complete': False, 'items': []}})
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
                 if self.setup in ('strip-text', 'strip-text-long'):
@@ -881,6 +884,8 @@ STATES = [
     ('discover-comment-time', '/discover', True, 'comment-time'),
     ('discover-comment-react', '/discover', True, 'comment-react'),
     ('discover-comment-react-more', '/discover', True, 'comment-react-more'),
+    ('discover-similar-line', '/discover', True, 'similar-line'),
+    ('discover-similar-none', '/discover', True, 'similar-none'),
     ('discover-comment-attach', '/discover', True, 'comment-attach'),
     ('discover-comment-stickers', '/discover', True, 'comment-stickers'),
     ('discover-comment-emoji', '/discover', True, 'comment-emoji'),
@@ -2629,12 +2634,27 @@ def run():
                     page.get_by_test_id('tab-world').click()
                     page.get_by_test_id('mini-player').wait_for()
                     page.wait_for_timeout(500)
+                if setup in ('similar-line', 'similar-none'):
+                    # More like this (owner, 2026-12-18): a glass chip, never a search box, and a tap that always answers.
+                    line = page.get_by_test_id('video-similar')
+                    line.wait_for()
+                    box = line.bounding_box()
+                    hit = page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid=video-similar]') !== null", [box['x'] + box['width'] / 2, box['y'] + box['height'] / 2])
+                    if not hit:
+                        raise AssertionError('the Similar line does not take a tap (something lies over it)')
+                    if setup == 'similar-none':
+                        line.click()
+                        page.get_by_test_id('video-similar-words').filter(has_text='No similar videos yet' if lang == 'en' else 'لا توجد مقاطع مشابهة بعد').wait_for(timeout=5000)
+                        page.get_by_test_id('video-rail').wait_for()
+                    page.wait_for_timeout(200)
                 if setup == 'video-end':
-                    page.get_by_test_id('tab-end-set').click()
+                    # End set sits at the end of the progress line; the bar's Discover stays Discover (owner, 2026-12-18).
+                    assert page.get_by_test_id('tab-end-set').count() == 0, 'the bar turned Discover into End set'
+                    page.get_by_test_id('video-end-set').first.click()
                     page.get_by_test_id('video-end').wait_for()
                 if setup == 'blog-card':
                     # Before a set plays (never between its videos): the From YuhShi line under the sections.
-                    page.get_by_test_id('tab-end-set').click()
+                    page.get_by_test_id('video-end-set').first.click()
                     page.get_by_test_id('from-yuhshi').wait_for()
                     page.wait_for_timeout(300)
                 if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):

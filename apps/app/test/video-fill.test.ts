@@ -33,3 +33,16 @@ describe('resume where you left (owner, 2026-12-17)', () => {
     expect(readPositions('not json', now)).toEqual({});
   });
 });
+
+describe('End set on the progress line, Discover on its own (owner, 2026-12-18)', () => {
+  it('the bottom bar never turns Discover into End set; End set sits at the end of the progress line', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const chrome = readFileSync(join(__dirname, '../src/components/Chrome.tsx'), 'utf8');
+    const discover = readFileSync(join(__dirname, '../src/screens/Discover.tsx'), 'utf8');
+    expect(chrome).not.toMatch(/tabs\.endSet|endViewerSet|tab-end-set/);
+    expect(discover).toContain('testID="video-end-set"');
+    // Every progress line (the stage, the wide page and the one under the controls circle) carries it at its end.
+    expect(discover.match(/\{lineEnd\}/g)?.length).toBe(3);
+  });
+});

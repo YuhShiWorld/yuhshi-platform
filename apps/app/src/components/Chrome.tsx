@@ -10,7 +10,6 @@ import { navigation } from '@yuhshi/registers';
 import { Banner, cardLift, GlassButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll, useKeyboardOpen } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
-import { endViewerSet, useViewerPlaying } from '../viewer-bus';
 import { useUnread } from '../dots';
 
 /** Wide screens get a side rail and centred content (Navigation Framework: list and detail on big screens). */
@@ -254,7 +253,6 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { edge } = useSpacing();
-  const playing = useViewerPlaying();
   // While someone types on a touch screen the bottom bar steps aside, so what is typed in sits on the keyboard like
   // the comments bar (owner, 2026-12-11; rule "keyboard"). The side rail on wide screens stays.
   const typing = useKeyboardOpen();
@@ -262,19 +260,19 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
   const compact = !wide && (width / slots < space.giant || PixelRatio.getFontScale() > 1.6);
   const item = (t: Tab) => {
-    const ending = t === 'discover' && playing && active === 'discover';
-    const on = t === active && !ending;
-    const label = ending ? w.t('tabs.endSet') : w.t(`tabs.${t}`);
-    const dot = ending ? undefined : dots[t];
+    // Discover stays Discover while a set plays (owner, 2026-12-18): End set sits at the end of the progress line.
+    const on = t === active;
+    const label = w.t(`tabs.${t}`);
+    const dot = dots[t];
     return (
       <Pressable
         key={t}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
         aria-selected={on}
-        accessibilityLabel={ending ? w.t('tabs.endSetLong') : dot ? `${label}. ${dot}` : label}
-        onPress={() => (ending ? endViewerSet() : onChoose(t))}
-        testID={ending ? 'tab-end-set' : `tab-${t}`}
+        accessibilityLabel={dot ? `${label}. ${dot}` : label}
+        onPress={() => onChoose(t)}
+        testID={`tab-${t}`}
         style={({ pressed }) => ({
           flex: wide ? undefined : 1,
           minHeight: touchTarget.comfortable + space.md,
@@ -288,7 +286,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
         })}
       >
         <View style={{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on ? (overVideo ? cinema.glassStrong : colors.background.secondary) : 'transparent' }}>
-          <Icon name={ending ? 'end-set' : TAB_ICONS[t]} size={iconSize.md} selected={on} color={overVideo ? (on || ending ? cinema.ink : cinema.inkSoft) : on || ending ? colors.brand.text : colors.text.secondary} />
+          <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} />
           {dot ? (
             <View
               aria-hidden
@@ -300,7 +298,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           ) : null}
         </View>
         {compact ? null : (
-          <Text variant="label.navigation" color={overVideo ? (on || ending ? cinema.ink : cinema.inkSoft) : on || ending ? colors.brand.text : colors.text.secondary} align="center" style={overVideo ? [parts.rail.textShadow, on ? { fontWeight: parts.mainAction.weight } : null] : undefined}>
+          <Text variant="label.navigation" color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" style={overVideo ? [parts.rail.textShadow, on ? { fontWeight: parts.mainAction.weight } : null] : undefined}>
             {label}
           </Text>
         )}

@@ -1431,7 +1431,7 @@
   ],
   "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
  },
- "tabsNote": "Owner, 2026-12-08 (YuhShi 2.0, \"B agreed\"), replacing the 3 December bar: Discover, World, the ＋ Start a menu (an action, not a tab), Keep Ups and Profile. Discover becomes End Set while a set plays. World holds Your YuhShi exchanges, YuhPassport, the 195 country pages, missions and the Language Bridge; Keep Ups holds YuhGo invites and calls, messages and the people you keep up with. Dots, never numbers.",
+ "tabsNote": "Owner, 2026-12-08 (YuhShi 2.0, \"B agreed\"), replacing the 3 December bar: Discover, World, the ＋ Start a menu (an action, not a tab), Keep Ups and Profile. Discover stays Discover; while a set plays, End set sits at the end of the video's progress line (owner, 2026-12-18). World holds Your YuhShi exchanges, YuhPassport, the 195 country pages, missions and the Language Bridge; Keep Ups holds YuhGo invites and calls, messages and the people you keep up with. Dots, never numbers.",
  "moved": [
   {
    "from": "/home",
