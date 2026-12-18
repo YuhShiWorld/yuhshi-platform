@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { letterOf, menuSort } from '@yuhshi/registers/menu-order';
 import { findMatches, foldForSearch } from '@yuhshi/registers/find';
+import { plainWordsFor } from '@yuhshi/registers/name-words';
+import { MatchText } from './MatchText';
+import { Button } from './Button';
 import { borderWidth, control, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
@@ -69,7 +72,8 @@ export { foldForSearch };
  * names) and an exact code. Never by letters from the middle of a word.
  */
 export function searchChoices<O extends { value: string; label: string; keywords?: string }>(options: ReadonlyArray<O>, query: string): O[] {
-  return findMatches(options, query, { name: (o) => o.label, also: (o) => [o.keywords], code: (o) => o.value });
+  // Yuh names are also found by their plain words from the names register ("groups" finds YuhKin; menu-order).
+  return findMatches(options, query, { name: (o) => o.label, also: (o) => [o.keywords, ...plainWordsFor(o.label)], code: (o) => o.value });
 }
 
 /** Whether a drop-down opens with a search box: more than 10 options (menu-order, owner 2026-12-18). */
@@ -149,13 +153,22 @@ export function Choice<T extends string>({ label, options: given, value, onChang
     if (!long || Platform.OS !== 'web' || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      // The edge of the list (Left, or Right when reading right to left) opens the letters: a TV remote's left edge,
+      // or the arrow keys on a computer (menu-order, improvement 14). The first letter takes the focus.
+      if ((e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) && testID && t && t.closest?.(`[data-testid="${testID}"]`)) {
+        const fold = document.querySelector(`[data-testid="${testID}-jump-open"]`) as HTMLElement | null;
+        fold?.click();
+        e.preventDefault();
+        setTimeout(() => (document.querySelector(`[data-testid="${testID}-jump"] [role="link"]`) as HTMLElement | null)?.focus(), 0);
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || (t && /^(input|textarea|select)$/i.test(t.tagName))) return;
       const l = e.key.toLocaleUpperCase(lang);
       if (letters.includes(l)) jumpRef.current(l);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [long, letters, lang]);
+  }, [long, letters, lang, rtl, testID]);
   // The field with the current choice. Closed, its chevron points down and tapping opens the list in place; open, it
   // stays on top with the chevron pointing up, so the list can always be folded back without choosing (owner, 2026-12-10).
   const chosen = options.find((o) => o.value === value);
@@ -212,6 +225,12 @@ export function Choice<T extends string>({ label, options: given, value, onChang
       {searching && !shown.length ? (
         <View style={{ paddingHorizontal: flush ? 0 : rowInline, paddingVertical: space.sm }}>
           <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={testID ? `${testID}-none` : undefined}>{search.empty(query.trim())}</Text>
+          {/* "Hard to find something?" tells YuhShi staff through YuhFeedback (menu-order, improvement 22; B26). */}
+          {menuWords?.hardToFind && menuWords.onHardToFind ? (
+            <View style={{ alignItems: 'flex-start', paddingTop: space.xs }}>
+              <Button size="sm" variant="secondary" icon="mutual-yes" label={menuWords.hardToFind} onPress={() => menuWords.onHardToFind!(testID ?? label, query.trim())} testID={testID ? `${testID}-hard` : undefined} />
+            </View>
+          ) : null}
         </View>
       ) : null}
     {long ? <JumpBar letters={letters} label={jumpLabel ?? label} onJump={jump} testID={testID ? `${testID}-jump` : 'jump-bar'} /> : null}
@@ -268,7 +287,7 @@ export function Choice<T extends string>({ label, options: given, value, onChang
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
               {/* The name in its own language (screen readers say it right) without turning the row round. */}
-              <Text variant="body.primary" tone={o.disabled ? 'secondary' : 'primary'} {...(o.lang ? { lang: o.lang, align: rtl ? 'right' : 'left' } : {})}>{o.label}</Text>
+              <Text variant="body.primary" tone={o.disabled ? 'secondary' : 'primary'} {...(o.lang ? { lang: o.lang, align: rtl ? 'right' : 'left' } : {})}>{searching && query.trim() ? <MatchText text={o.label} query={query} /> : o.label}</Text>
               {o.hint ? <Text variant="body.secondary" tone="secondary">{o.hint}</Text> : null}
               {/* Under the name, so long names never squeeze at large text or on small phones. */}
               {o.status ? (

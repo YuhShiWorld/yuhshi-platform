@@ -80,3 +80,35 @@ export function findMatches<T>(items: ReadonlyArray<T>, query: string, by: FindB
   }
   return [...first, ...words, ...others];
 }
+
+/**
+ * Where what was typed matches the start of a word in `text`, as [start, end) in `text`'s own letters, so the matching
+ * letters can be shown in bold (menu-order, improvement 2). The same rule as `findMatches`: the start of a word only,
+ * case and accents folded; the first word that matches wins. Null when nothing matches.
+ */
+export function matchedRange(text: string, query: string): [number, number] | null {
+  const q = foldForSearch(query.trim());
+  if (!q) return null;
+  const chars = Array.from(text);
+  let offset = 0;
+  const starts: number[] = [];
+  const at: number[] = [];
+  for (let i = 0; i < chars.length; i++) {
+    at.push(offset);
+    const prev = i > 0 ? chars[i - 1]! : ' ';
+    if (!/[\p{L}\p{N}]/u.test(prev) && /[\p{L}\p{N}]/u.test(chars[i]!)) starts.push(i);
+    offset += chars[i]!.length;
+  }
+  at.push(offset);
+  for (const s of starts) {
+    let folded = '';
+    for (let j = s; j < chars.length; j++) {
+      folded += foldForSearch(chars[j]!);
+      if (folded.length >= q.length) {
+        if (folded.startsWith(q)) return [at[s]!, at[j + 1]!];
+        break;
+      }
+    }
+  }
+  return null;
+}

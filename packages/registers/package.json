@@ -48,6 +48,7 @@
     "./keepup": "./src/keepup.ts",
     "./translation": "./src/translation.ts",
     "./menu-order": "./src/menu-order.ts",
+    "./name-words": "./src/name-words.ts",
     "./rights": "./src/rights.ts"
   }
 }
