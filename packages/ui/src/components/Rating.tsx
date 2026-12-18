@@ -41,13 +41,20 @@ export function StarRating({ value, onChange, words, label, testID }: { value: n
  * "Translated from French · Rate", with YuhShi's own translate mark. It never pops up or asks; Rate opens the
  * translation sheet; See original switches back in place. Screen readers hear "Translated from French".
  */
-export function TranslatedText({ from, showingOriginal, onToggle, onRate, words, testID }: { from: string; showingOriginal: boolean; onToggle: () => void; onRate: () => void; words: { translatedFrom: string; original: string; seeOriginal: string; seeTranslation: string; rate: string }; testID?: string }) {
+export function TranslatedText({ from, showingOriginal, onToggle, onRate, words, improved = false, testID }: { from: string; showingOriginal: boolean; onToggle: () => void; onRate: () => void; words: { translatedFrom: string; original: string; seeOriginal: string; seeTranslation: string; rate: string; improved?: string }; improved?: boolean; testID?: string }) {
   const { colors } = useTheme();
   const link = { color: colors.brand.text, fontWeight: '600' as const };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, rowGap: space.xxs }} testID={testID}>
       <Icon name="translate" size={16} color={colors.text.secondary} />
       <Text variant="meta.footnote" tone="secondary">{showingOriginal ? words.original : words.translatedFrom.replace('{language}', from)}</Text>
+      {/* Retranslated after low ratings and checked again (RATING): said to the people who rated it low. */}
+      {improved && !showingOriginal && words.improved ? (
+        <>
+          <Text variant="meta.footnote" tone="secondary" accessible={false}>·</Text>
+          <Text variant="meta.footnote" color={colors.brand.text} testID={testID ? `${testID}-improved` : undefined}>{words.improved}</Text>
+        </>
+      ) : null}
       <Text variant="meta.footnote" tone="secondary" accessible={false}>·</Text>
       <Pressable accessibilityRole="button" onPress={onToggle} hitSlop={space.xs} testID={testID ? `${testID}-toggle` : undefined}>
         <Text variant="meta.footnote" style={link}>{showingOriginal ? words.seeTranslation : words.seeOriginal}</Text>

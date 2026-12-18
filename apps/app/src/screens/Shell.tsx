@@ -10,6 +10,7 @@ import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { onHardToFind } from '../hard-to-find';
+import { MyPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
@@ -243,7 +244,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.video':
       return <VideoSettings />;
     case 'world.phrasebook':
-      return <TabHome tab="phrasebook" />;
+      return <TabHome tab="phrasebook" top={<MyPhrases />} />;
     case 'tab.profile':
       return <Profile nav={nav} />;
     case 'settings':

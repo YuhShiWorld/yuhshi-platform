@@ -1716,6 +1716,26 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '060_rating_retranslate_phrases',
+    sql: `
+      -- RATING (LOCKED): a translation retranslated after low ratings and passing the checks says "Improved" to the
+      -- people who rated it low, with a quiet dot (translation-improved).
+      ALTER TABLE comment_translations ADD COLUMN improved_at timestamptz;
+      -- "Tap a word" and "Learn this phrase": the person's own phrases, kept with their account, seen by no one else.
+      CREATE TABLE saved_phrases (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        original text NOT NULL,
+        from_lang text NOT NULL,
+        meaning text NOT NULL,
+        to_lang text NOT NULL,
+        note text,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX saved_phrases_user ON saved_phrases (user_id, at DESC);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "source": "owner, 2026-12-17 (LOCKED as RATING, improvement 10): \"Culture notes: when a word carries local meaning, a small Culture note explains it from YuhAtlas and the phrasebook, in the reader's language. For example, in Cameroon the Quarter means the neighbourhood.\"",
+ "rule": "A note shows under a translation, in the tap-a-word panel and with a saved phrase when the original words hold one of these phrases (whole words, case folded). The words of each note are in every language pack (culture.<id>); notes are about how people speak, never about people. New notes come from YuhAtlas and the phrasebook as each place's page grows.",
+ "notes": [
+  {
+   "id": "cm-quarter",
+   "place": "CM",
+   "langs": [
+    "en",
+    "pcm",
+    "fr"
+   ],
+   "phrases": [
+    "the quarter",
+    "quarter",
+    "le quartier",
+    "quartier"
+   ]
+  },
+  {
+   "id": "ng-how-far",
+   "place": "NG",
+   "langs": [
+    "en",
+    "pcm"
+   ],
+   "phrases": [
+    "how far"
+   ]
+  },
+  {
+   "id": "gh-chale",
+   "place": "GH",
+   "langs": [
+    "en",
+    "tw"
+   ],
+   "phrases": [
+    "chale",
+    "charlie"
+   ]
+  },
+  {
+   "id": "za-now-now",
+   "place": "ZA",
+   "langs": [
+    "en",
+    "af"
+   ],
+   "phrases": [
+    "now now"
+   ]
+  },
+  {
+   "id": "ke-sawa",
+   "place": "KE",
+   "langs": [
+    "sw",
+    "en"
+   ],
+   "phrases": [
+    "sawa"
+   ]
+  },
+  {
+   "id": "fr-bise",
+   "place": "FR",
+   "langs": [
+    "fr"
+   ],
+   "phrases": [
+    "la bise",
+    "faire la bise"
+   ]
+  }
+ ]
+}
