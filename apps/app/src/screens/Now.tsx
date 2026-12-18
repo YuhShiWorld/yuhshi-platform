@@ -20,6 +20,7 @@ import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
+import { useLiveCaptions, type CaptionState, type TheirLine } from '../calls/live-captions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
@@ -326,7 +327,7 @@ export function VideoTile({ stream, src, muted, mirror, soft, label, testID }: {
 
 /** The call: the other picture fills the screen, yours sits small in a corner; tools stay one tap away. */
 export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void }) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, prefs } = useApp();
   // The call is always on its picture (OnVideo below), so its own words use the dark viewing colours too.
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
@@ -345,6 +346,9 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [sending, setSending] = useState(false);
   const frames = useRef<string[]>([]);
   const pc = useRef<RTCPeerConnection | null>(null);
+  // Live captions (registers/calls.v1.json liveCaptions): words only, straight between the two phones.
+  const captionChannel = useRef<RTCDataChannel | null>(null);
+  const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   // The latest onDone, read through a ref: a redraw of the screen around the call (＋) never restarts the connection
   // or the waiting for an answer.
   const done = useRef(onDone);
@@ -446,6 +450,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       if (!live || !relay.ok) return;
       const p = new RTCPeerConnection({ iceServers: relay.data.iceServers, iceTransportPolicy: 'relay' });
       pc.current = p;
+      // Made on both phones before the offer, with the same number, so no second offer is needed.
+      captionChannel.current = p.createDataChannel('yuh-captions', { negotiated: true, id: 7 });
       local?.getTracks().forEach((t) => p.addTrack(t, local));
       p.ontrack = (e) => setRemote(e.streams[0] ?? null);
       p.onicecandidate = (e) => e.candidate && void session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'candidate', body: e.candidate.toJSON() });
@@ -479,6 +485,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       if (timer) clearTimeout(timer);
       pc.current?.close();
       pc.current = null;
+      captionChannel.current = null;
     };
   }, [call.id, call.makesOffer, camera, local, session, ringing]);
 
@@ -589,6 +596,13 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     </View>
   );
   const phrases = phrasesFor(other?.languages ?? []);
+  const captions = useLiveCaptions(captionChannel, {
+    on: captionsOn && both && !ringing && !onBreak,
+    micOn,
+    myLang: w.lang,
+    // The preview has nobody on the other end: one of their phrasebook lines stands in for their words.
+    preview: PREVIEW && phrases.lines[0] ? { text: phrases.lines[0], lang: phrases.lang } : null,
+  });
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
 
   return (
@@ -660,6 +674,13 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                     <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
                   </View>
                 )}
+                {/* Live captions sit at the foot of the middle, in its scrolling space, so at any text size they never push
+                    the tools off the screen. */}
+                {captionsOn && both && !ringing && !onBreak ? (
+                  <View style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
+                    <CallCaptions state={captions.state} theirs={captions.theirs} name={name} />
+                  </View>
+                ) : null}
               </KeyboardScroll>
               {compact && !middleBusy ? <View style={{ justifyContent: 'center' }}>{selfPicture}</View> : null}
             </View>
@@ -679,6 +700,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} compactIcon testID="now-report" />
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} compactIcon testID="now-block" />
                 <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
+                <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
                 {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} compactIcon testID="now-next" />}
               </PassThroughTools>
             </View>
@@ -791,4 +813,29 @@ export function WrapNote({ until }: { until: string }) {
   const left = Math.min(CALLS.yuhcheck.wrapUp.minutes, Math.ceil((Date.parse(until) - now) / 60_000));
   if (left <= 0) return null;
   return <PassThroughPill icon="timer" label={w.t('call.wrapping', { minutes: left })} accessibilityLabel={w.t('call.wrapLabel', { minutes: left })} testID="call-wrap" />;
+}
+
+/**
+ * Live captions over the call (registers/calls.v1.json liveCaptions): their words, in your language when your phone can
+ * translate them, on dark glass above the tools; read out politely to screen readers. Says plainly when this phone can't
+ * make captions of your words, so the other person knows why theirs stay empty.
+ */
+export function CallCaptions({ state, theirs, name }: { state: CaptionState; theirs: TheirLine | null; name: string }) {
+  const { w } = useApp();
+  const cinema = cinemaFor('dark');
+  const note = state === 'no-speech' ? w.t('call.captionsNoSpeech') : state === 'no-mic' ? w.t('call.captionsMicOff') : null;
+  if (!theirs && !note) return null;
+  return (
+    <View style={{ alignSelf: 'center', maxWidth: 560, width: '100%', gap: space.xxs, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, paddingHorizontal: space.md, paddingVertical: space.sm }} accessibilityLiveRegion="polite" testID="call-captions-lines">
+      {theirs ? (
+        <>
+          <Text variant="body.primary" color={cinema.ink} {...(theirs.translated ? {} : ({ lang: theirs.lang } as object))} testID="call-captions-theirs">{theirs.translated ? theirs.text : isolate(theirs.text)}</Text>
+          <Text variant="meta.footnote" color={cinema.inkSoft} testID="call-captions-source">
+            {theirs.translated && theirs.text !== theirs.original ? w.t('call.captionsTranslated', { name }) : theirs.translated ? name : w.t('call.captionsOwnWords', { name })}
+          </Text>
+        </>
+      ) : null}
+      {note ? <Text variant="meta.footnote" color={cinema.inkSoft} testID="call-captions-note">{note}</Text> : null}
+    </View>
+  );
 }
