@@ -21,7 +21,7 @@ import { appOpened, onCreateRequest, requestWatch } from '../viewer-bus';
 import { useLaterOffline } from '../later-offline';
 import { chosenPlace } from '../world-bus';
 import { VideoEditorHost } from '../create/video/host';
-import { BarOverVideo, BarPlain, ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
+import { BarOverVideo, BarPlain, BarVideo, ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { setImmersive } from '../mood';
 import { useTabDots } from '../dots';
 import { useKeyboardOpen, useWritingBarShown } from '../typing';
@@ -340,6 +340,9 @@ export function Shell() {
   const [plainPages, setPlainPages] = useState(0);
   const plainBar = plainPages > 0;
   const setPlainBar = useCallback((on: boolean) => setPlainPages((n) => Math.max(0, n + (on ? 1 : -1))), []);
+  // How many videos are playing on Discover's stage: the bar passes through only over a playing video.
+  const [videoStages, setVideoStages] = useState(0);
+  const setVideoOn = useCallback((on: boolean) => setVideoStages((n) => Math.max(0, n + (on ? 1 : -1))), []);
   // YuhFeedback (B26): one sheet for every screen, about the service in view; Alt+Shift+F on computers.
   const [feedbackOpen, setFeedbackOpen] = useState<FeedbackStart | null>(null);
   const [feedbackPrefill, setFeedbackPrefill] = useState<{ kind: string; words: string } | null>(null);
@@ -540,7 +543,7 @@ export function Shell() {
     </Suspense>
   );
   // On Discover's videos the bottom bar lies over the picture and passes through (owner, 2026-12-18).
-  const overVideo = !wide && !plainBar && state.tab === 'discover' && !notFound && (state.stacks.discover?.length ?? 1) <= 1;
+  const overVideo = !wide && !plainBar && videoStages > 0 && state.tab === 'discover' && !notFound && (state.stacks.discover?.length ?? 1) <= 1;
   return (
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
@@ -549,6 +552,7 @@ export function Shell() {
       {/* The mini player sits right above the bottom bar on every other tab and screen (YouTube's). */}
       {!wide && showMini ? miniPlayer : null}
       <BarPlain.Provider value={setPlainBar}>
+      <BarVideo.Provider value={setVideoOn}>
       <BarOverVideo.Provider value={overVideo && !editing && !starting ? barHeight : 0}>
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {/* While Search is open, the screens under it are hidden from screen readers. */}
@@ -599,6 +603,7 @@ export function Shell() {
       </View>
       {editing || starting || ((typing || writing) && !wide) || !overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} overVideo onHeight={setBarHeight} />}
       </BarOverVideo.Provider>
+      </BarVideo.Provider>
       </BarPlain.Provider>
       {/* The photo and video editors cover the whole app, tab bar included, until Done or Cancel. */}
       {/* ＋ Create: the camera over the whole app, tab bar included (owner, 2026-12-09). */}

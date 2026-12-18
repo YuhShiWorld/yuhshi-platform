@@ -35,7 +35,7 @@ import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
 import { ReportForm } from '../components/Report';
-import { BarPlain, Bell, Padded, Page, Section, useBarOverVideo } from '../components/Chrome';
+import { BarPlain, BarVideo, Bell, Padded, Page, Section, useBarOverVideo } from '../components/Chrome';
 import { useUnread } from '../dots';
 import { editVideo, videoEditorAvailable } from '../create/video/host';
 import { mbPerMinute, playPlan, type Copies, type Quality } from '../video-data';
@@ -1155,6 +1155,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     setPlainBar(true);
     return () => setPlainBar(false);
   }, [page, setPlainBar]);
+  // Only a video on the stage lets the bar pass through (never the end of a set, loading or an empty screen).
+  const setVideoOn = useContext(BarVideo);
+  useEffect(() => {
+    if (page || !active) return;
+    setVideoOn(true);
+    return () => setVideoOn(false);
+  }, [page, active, setVideoOn]);
   const rail = (
     <View style={{ alignItems: 'center', gap: cramped ? 0 : space.xs }} testID="video-rail">
       <RailButton size={railIcon} icon="rail-react" selected={reaction !== null} count={count(totals?.reactions)} accessibilityLabel={w.t('video.react')} onPress={() => setSheet('react')} testID="video-react" />
