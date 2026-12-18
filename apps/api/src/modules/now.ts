@@ -252,7 +252,9 @@ export function nowModule(ctx: AppContext) {
       const secret = (await ctx.vault.get(`relay/${env}/secret`)) ?? (env === 'live' ? undefined : 'test-relay-secret');
       if (!secret) return fail(reply, 'unavailable', 'Calls are not set up yet. Try again soon.');
       const c = relayCredential(secret, m.id, ctx.now());
-      return reply.send({ ok: true, iceServers: [{ urls: NOW.calls.relay.urls, username: c.username, credential: c.credential }], iceTransportPolicy: 'relay', expiresAt: c.expiresAt });
+      // Staging's own relay (relay.staging.yuhshi.com) is named in the vault by infra/gcloud/deploy.sh; live uses the register's.
+      const urls = env === 'live' ? NOW.calls.relay.urls : ((await ctx.vault.get(`relay/${env}/urls`))?.split(',').filter(Boolean) ?? NOW.calls.relay.urls);
+      return reply.send({ ok: true, iceServers: [{ urls, username: c.username, credential: c.credential }], iceTransportPolicy: 'relay', expiresAt: c.expiresAt });
     });
 
     // Ask for a match. Matches straight away when someone fits; otherwise the person waits and asks again.

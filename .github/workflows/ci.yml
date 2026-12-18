@@ -30,23 +30,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(python3 -c "import json; print(json.load(open('registers/exchanges.v1.json'))['video']['ffmpeg']['version'])")
-          ve=${v//./\\.}
-          mkdir -p "$RUNNER_TEMP/ffmpeg" && cd "$RUNNER_TEMP/ffmpeg"
-          tag="" file=""
-          for t in $(gh release list -R BtbN/FFmpeg-Builds --limit 8 --json tagName --jq '.[].tagName' | grep '^autobuild-'); do
-            file=$(gh release view "$t" -R BtbN/FFmpeg-Builds --json assets --jq '.assets[].name' | grep -E "^ffmpeg-n$ve(-[0-9]+-g[0-9a-f]+)?-linux64-lgpl-$ve\.tar\.xz$" | head -1 || true)
-            if [ -n "$file" ]; then tag="$t"; break; fi
-          done
-          [ -n "$tag" ] || { echo "No LGPL FFmpeg $v build in the newest dated releases"; exit 1; }
-          echo "FFmpeg $v from $tag: $file"
-          gh release download "$tag" -R BtbN/FFmpeg-Builds -p "$file" -p checksums.sha256
-          grep " $file\$" checksums.sha256 | sha256sum -c -
-          tar -xJf "$file"
-          dir="${file%.tar.xz}"
-          echo "$RUNNER_TEMP/ffmpeg/$dir/bin" >> "$GITHUB_PATH"
-          "$dir/bin/ffmpeg" -hide_banner -version | head -1 | grep -q "version n$v" || { echo "FFmpeg is not version $v"; exit 1; }
-          if "$dir/bin/ffmpeg" -hide_banner -buildconf | grep -qE -- '--enable-(gpl|nonfree)'; then echo "GPL or non-free FFmpeg build refused (G10)"; exit 1; fi
+          scripts/fetch-ffmpeg.sh "$RUNNER_TEMP/ffmpeg" > "$RUNNER_TEMP/ffmpeg-bin"
+          tail -1 "$RUNNER_TEMP/ffmpeg-bin" >> "$GITHUB_PATH"
       - name: Code licences (G10, registers/licences.v1.json)
         run: python3 scripts/check-licences.py
       - run: pnpm typecheck
@@ -210,18 +195,45 @@ jobs:
             /tmp/l20-site
           retention-days: 7
 
+  # The API's Google Cloud container (registers/hosting.v1.json; rule 47): built exactly as the deploy workflow builds it,
+  # started, and asked a question, so it is known to work before Google Cloud is even set up.
+  api-container:
+    name: API container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: FFmpeg (LGPL only, G10)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-ffmpeg.sh "$GITHUB_WORKSPACE/.ffmpeg"
+      - name: Build
+        run: docker build -f apps/api/Dockerfile -t yuhshi-api .
+      - name: Starts and answers
+        run: |
+          docker run -d --name api -p 8080:8080 yuhshi-api
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/v1/pub/live || true)
+            [ "$code" = 401 ] && { echo "The API answered (401: sign in first)"; exit 0; }
+            sleep 2
+          done
+          docker logs api | tail -40
+          exit 1
+      - name: Server scripts are valid
+        run: for f in infra/gcloud/*.sh infra/servers/*.sh scripts/fetch-ffmpeg.sh; do bash -n "$f"; done
+
   # The one check main requires keeps its name: it passes only when every job above passed (a skipped or cancelled
   # job counts as a failure here), so main still accepts only changes that pass everything.
   check:
     name: Typecheck, test, build
     runs-on: ubuntu-latest
-    needs: [build, app-screens, other-browsers, web-screens]
+    needs: [build, app-screens, other-browsers, web-screens, api-container]
     if: always()
     steps:
       - name: Every job passed
         run: |
-          echo "build=${{ needs.build.result }} app-screens=${{ needs.app-screens.result }} other-browsers=${{ needs.other-browsers.result }} web-screens=${{ needs.web-screens.result }}"
+          echo "build=${{ needs.build.result }} app-screens=${{ needs.app-screens.result }} other-browsers=${{ needs.other-browsers.result }} web-screens=${{ needs.web-screens.result }} api-container=${{ needs.api-container.result }}"
           test "${{ needs.build.result }}" = success
           test "${{ needs.app-screens.result }}" = success
           test "${{ needs.other-browsers.result }}" = success
           test "${{ needs.web-screens.result }}" = success
+          test "${{ needs.api-container.result }}" = success

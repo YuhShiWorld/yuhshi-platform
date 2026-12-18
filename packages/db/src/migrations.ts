@@ -1847,6 +1847,18 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // A vault that works with any hosting provider (registers/hosting.v1.json): each value sealed with AES-256-GCM under
+    // a master key the server gets from its environment, never kept here. Google Cloud uses Secret Manager instead.
+    id: '064_sealed_vault',
+    sql: `
+      CREATE TABLE sealed_vault (
+        name text PRIMARY KEY,
+        sealed text NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

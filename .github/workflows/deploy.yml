@@ -1,0 +1,74 @@
+# Deploy to Google Cloud (registers/hosting.v1.json; rule 47). Built now; it runs once the owner has run
+# infra/gcloud/bootstrap.sh and saved its three values as repository variables. Until then it says so and stops
+# without failing. Staging follows main once CI is green; live only when started by hand.
+name: Deploy to Google Cloud
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: staging or live
+        required: true
+        default: staging
+        type: choice
+        options: [staging, live]
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'staging' }}
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ github.event.inputs.environment || 'staging' }}
+      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+      GCP_STAGING_PROJECT: ${{ vars.GCP_STAGING_PROJECT }}
+    steps:
+      - name: Google Cloud set up yet?
+        id: ready
+        run: |
+          if [ -z "${{ vars.GCP_PROJECT }}" ] || [ -z "${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}" ] || [ -z "${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}" ]; then
+            echo "::notice::Google Cloud is not set up yet: run infra/gcloud/bootstrap.sh in Cloud Shell and save its three values as repository variables. Nothing was deployed."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.go == 'yes'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - if: steps.ready.outputs.go == 'yes'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - if: steps.ready.outputs.go == 'yes'
+        uses: google-github-actions/setup-gcloud@v3
+      - name: FFmpeg for the API image (LGPL only, G10)
+        if: steps.ready.outputs.go == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-ffmpeg.sh "$GITHUB_WORKSPACE/.ffmpeg"
+      - name: Build and push the API image
+        if: steps.ready.outputs.go == 'yes'
+        id: image
+        run: |
+          set -euo pipefail
+          project=$([ "$TARGET" = live ] && echo "$GCP_PROJECT" || echo "${GCP_STAGING_PROJECT:-$(python3 -c "import json; print(json.load(open('registers/hosting.v1.json'))['projects']['staging'])")}")
+          region=$(python3 -c "import json; print(json.load(open('registers/hosting.v1.json'))['firstRegion'])")
+          gcloud artifacts repositories describe yuhshi --location "$region" --project "$project" >/dev/null 2>&1 || \
+            gcloud artifacts repositories create yuhshi --repository-format=docker --location "$region" --project "$project"
+          gcloud auth configure-docker "$region-docker.pkg.dev" --quiet
+          image="$region-docker.pkg.dev/$project/yuhshi/api:${{ github.event.workflow_run.head_sha || github.sha }}"
+          docker build -f apps/api/Dockerfile -t "$image" .
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Deploy
+        if: steps.ready.outputs.go == 'yes'
+        run: infra/gcloud/deploy.sh "$TARGET" "${{ steps.image.outputs.image }}"

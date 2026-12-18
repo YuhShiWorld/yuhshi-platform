@@ -18,5 +18,5 @@
   },
   "notices": "People who keep up with the host and chose Live right away in their Keep up settings are told when a YuhPub starts (never in quiet hours, except their chosen few); a Private YuhPub tells only the people invited.",
   "safety": "Report and Block are always one tap away for the host, guests and everyone watching. Report sends the last 10 seconds of the picture to the safety team, as in calls. A report ends nothing by itself; the safety team decides.",
-  "waitsFor": ["roomServer: the YuhShi room server on Google Cloud (the owner's setup)", "billing: buying YuhAddon YuhPub Hours"]
+  "waitsFor": ["roomServer: switched on by the owner's Google Cloud account (infra/gcloud/bootstrap.sh); the server set-up itself is built (registers/hosting.v1.json)", "billing: buying YuhAddon YuhPub Hours"]
 }
