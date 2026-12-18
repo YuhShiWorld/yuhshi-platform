@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parts } from '@yuhshi/tokens';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../src/resume';
 import { fillFor, isShortStrip, stripHeightFor } from '../src/screens/Discover';
 
@@ -23,6 +26,24 @@ describe('the wide page strip (L12, 2026-12-18)', () => {
     expect(isShortStrip(stripHeightFor(16 / 9, 390), 2)).toBe(true);
     // A very wide video stays within maxAspect, so its strip is never thinner than that.
     expect(stripHeightFor(4, 390)).toBe(stripHeightFor(2.4, 390));
+  });
+});
+
+describe("a wide video's page is YouTube's structure in YuhShi's style (owner, 2026-12-18)", () => {
+  const discover = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Discover.tsx'), 'utf8');
+  const page = discover.slice(discover.indexOf('function WatchPageBelow'), discover.indexOf("/** The wide video's Keep up:"));
+  it('reads title, one quiet line, the creator with Keep up and icon actions, the YuhComments card, then full-width videos', () => {
+    const order = ['watch-page-title', 'watch-page-line', 'watch-page-who', 'watch-page-actions', 'page-comments', 'watch-page-chips', 'watch-page-list'].map((id) => page.indexOf(`testID="${id}"`));
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(page).toMatch(/<IconButton key=\{testID\} icon=\{name\} accessibilityLabel=\{label\}/);
+    expect(page).toMatch(/testID="page-comments-first"/);
+    expect(page).not.toMatch(/numberOfLines=\{2\}>\{title\}/);
+  });
+  it('leaves only the line over the picture while it plays on touch screens', () => {
+    expect(parts.watchPage.toolsMs).toBeGreaterThan(0);
+    expect(discover).toMatch(/const pageTools = !page \|\| toolsShown \|\| input\.buttons \|\| reader;/);
+    expect(discover).toMatch(/!pageTools \? null : shortStrip/);
   });
 });
 

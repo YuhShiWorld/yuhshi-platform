@@ -101,7 +101,8 @@ export function sheetMaxHeight(s: { line: number; roomTop: number; room: number 
   return Math.round(Math.min(s.room, Math.max(below, Math.min(s.room, parts.sheet.minHeight))));
 }
 
-function useScreenReader(): boolean {
+/** Whether a screen reader is on (controls that fade away stay for it). */
+export function useScreenReader(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
     void AccessibilityInfo.isScreenReaderEnabled?.().then(setOn).catch(() => undefined);
