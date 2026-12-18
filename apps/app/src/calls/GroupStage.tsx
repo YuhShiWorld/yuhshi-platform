@@ -22,6 +22,8 @@ import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
 import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
 import { CallCheck } from './CallCheck';
+import { CallCaptions } from './CallCaptions';
+import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 
 export type RoomPerson = {
   userId: string;
@@ -96,7 +98,7 @@ export function tileLayout(count: number, width: number, height: number, gap: nu
 }
 
 export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: RoomEnd) => void }) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, prefs } = useApp();
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
   const { edge, compact } = useSpacing();
@@ -109,6 +111,9 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
   const [micOn, setMicOn] = useState(true);
+  // Live captions (registers/calls.v1.json liveCaptions): words only, through the room, never kept.
+  const [captionsOn, setCaptionsOn] = useState(prefs.captions);
+  const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [onBreak, setOnBreak] = useState(room.youBreak);
@@ -256,10 +261,12 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
       await r.connect(pass.data.url, pass.data.token);
       if (!live) return void r.disconnect();
       for (const t of local?.getTracks() ?? []) await r.localParticipant.publishTrack(t, { simulcast: t.kind === 'video' });
+      setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
+      setCaptionLink(null);
       leave();
     };
   }, [room.id, camera, local, session]);
@@ -365,6 +372,15 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   // Until the pictures' space is measured (first frame), a fair guess from the screen, so nothing blinks in empty.
   const space_ = { w: area.w || width - 2 * edge, h: area.h || height * 0.5 };
   const grid = tileLayout(tiles.length, space_.w, space_.h, space.xs);
+  // The preview has nobody on the other end: one person's greeting stands in for their words.
+  const firstOther = view.people.find((p) => !p.isYou && p.state === 'in');
+  const captions = useLiveCaptions(captionLink, {
+    on: captionsOn && !onBreak,
+    micOn,
+    myLang: w.lang,
+    lines: CALLS.liveCaptions.groupLines,
+    preview: PREVIEW && firstOther ? { text: 'Bonjour à tous, ça va ?', lang: 'fr', from: firstOther.userId } : null,
+  });
   const middleBusy = onBreak || alone || videoOut || Boolean(view.wrapUntil) || checkShown;
   const stripSide = Math.round(Math.min(110, Math.max(64, Math.min(width, height) * 0.2)));
 
@@ -487,7 +503,16 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
               <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
             )}
 
-            {pictures}
+            {/* Live captions lie over the foot of the pictures, like a video's captions, so they never squeeze them. */}
+            <View style={{ flex: 1, minHeight: 0 }}>
+              {pictures}
+              {captionsOn && !alone && !onBreak ? (
+                // Over the foot of the grid; at the top in the overlay layout, whose small pictures sit at the foot.
+                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, alignItems: 'center', ...(layout === 'overlay' ? { top: space.xs } : { bottom: space.xs }) }} testID="call-captions-over">
+                  <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(view.people.find((p) => p.userId === id))} compact />
+                </View>
+              ) : null}
+            </View>
             <PlayPrompt cue={giftCue} />
 
             <View style={{ gap: compact ? space.sm : space.md }}>
@@ -495,6 +520,9 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                 <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" />
                 <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" />
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
+                {/* Captions beside Sound where the row has room; on small screens and large text it joins the tools, whose
+                    rows already wrap, so no new row takes room from the pictures. */}
+                {compact ? null : <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />}
               </View>
               <PassThroughTools testID="now-tools">
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
@@ -507,6 +535,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                   compactIcon
                   testID="group-layout"
                 />
+                {compact ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('group.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
                 {view.youAreHost ? <PassThroughTile icon="close" label={w.t('group.endAll')} accessibilityLabel={w.t('group.endAllLabel')} onPress={() => void endForAll()} compactIcon testID="group-end-all" /> : null}
               </PassThroughTools>
