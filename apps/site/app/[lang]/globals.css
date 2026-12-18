@@ -151,6 +151,9 @@ input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 .blog-card h2, .blog-card h3 { margin: 0; overflow-wrap: anywhere; }
 .blog-card a { color: inherit; }
 .blog-meta { color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); line-height: var(--yh-type-meta-footnote-line-height); margin: 0; }
+.blog-listen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yh-space-sm); }
+.blog-listen button, .blog-listen select { min-height: var(--yh-control-height); padding-inline: var(--yh-control-padding-inline); border-radius: var(--yh-control-radius); border: var(--yh-control-border) solid var(--yh-border-control); background: var(--yh-background-secondary); color: var(--yh-text-primary); font: inherit; }
+.blog-listen button[aria-pressed="true"] { background: var(--yh-text-primary); color: var(--yh-background-card); }
 .blog-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--yh-space-sm); }
 .blog-chips a { display: inline-flex; align-items: center; min-height: var(--yh-control-height); padding-inline: var(--yh-space-md); border-radius: var(--yh-card-radius); background: var(--yh-background-secondary); color: var(--yh-text-primary); text-decoration: none; }
 .blog-chips a[aria-current] { background: var(--yh-text-primary); color: var(--yh-background-card); }
@@ -159,4 +162,4 @@ input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 .blog-words blockquote { margin: 0; padding-inline-start: var(--yh-space-lg); border-inline-start: 3px solid var(--yh-border-subtle); color: var(--yh-text-secondary); }
 .blog-short { margin: 0; padding: var(--yh-notice-padding-block) var(--yh-notice-padding-inline-fluid); border-radius: var(--yh-notice-radius); background: var(--yh-background-secondary); }
 .blog-pages { display: flex; flex-wrap: wrap; gap: var(--yh-space-md); justify-content: space-between; }
-@media print { .top, .foot, .blog-chips, .blog-pages, .skip { display: none; } .blog-words a::after { content: " (" attr(href) ")"; } }
+@media print { .top, .foot, .blog-listen, .blog-chips, .blog-pages, .skip { display: none; } .blog-words a::after { content: " (" attr(href) ")"; } }

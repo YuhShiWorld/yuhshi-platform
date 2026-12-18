@@ -93,6 +93,8 @@ def handler(state):
             return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content', 'blog', 'feedback', 'translation']})
         if url.endswith('/internal/v1/blog/topics'):
             return send(200, {'ok': True, 'topics': [{'id': 'product-news', 'name': 'Product news', 'about': ''}, {'id': 'safety', 'name': 'Safety', 'about': ''}]})
+        if url.endswith('/internal/v1/blog/letter-next'):
+            return send(200, {'ok': True, 'posts': [] if state == 'blog-empty' else [{'slug': 'how-yuhshi-keeps-calls-safe', 'title': 'How YuhShi keeps calls safe', 'queuedAt': '2026-12-16T08:00:00.000Z'}]})
         if url.endswith('/internal/v1/blog/posts') and route.request.method == 'GET':
             return send(200, {'ok': True, 'me': 'usr_me', 'posts': [] if state == 'blog-empty' else [
                 {'id': 'bpo_1', 'title': 'Videos now fill the whole screen, edge to edge, on every phone', 'status': 'review', 'author': 'Ama from YuhShi', 'authorId': 'usr_ama', 'submittedBy': 'usr_ama', 'updatedAt': '2026-12-17T08:00:00.000Z', 'publishAt': None, 'live': False},

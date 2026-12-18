@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function BlogHome({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { lang } = await params;
   const q = await searchParams;
-  const r = await blogList({ page: q.page, q: q.q, year: q.year, month: q.month });
+  const r = await blogList({ page: q.page, q: q.q, year: q.year, month: q.month, lang });
   const d = r?.data ?? null;
   const page = d?.page ?? 1;
   const [first, ...rest] = d?.posts ?? [];

@@ -34,6 +34,7 @@ export function BlogView({ announce }: { announce: (words: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [authorName, setAuthorName] = useState('');
+  const [letter, setLetter] = useState<{ slug: string; title: string; queuedAt: string }[]>([]);
   const nameId = useId();
 
   const load = useCallback(async () => {
@@ -44,6 +45,8 @@ export function BlogView({ announce }: { announce: (words: string) => void }) {
       setMe(p.me);
     } else setError(p.message);
     if (t.ok) setTopics(t.topics);
+    const l = await call<{ posts: { slug: string; title: string; queuedAt: string }[] }>('GET', '/internal/v1/blog/letter-next');
+    if (l.ok) setLetter(l.posts);
   }, []);
   useEffect(() => {
     void load();
@@ -105,6 +108,19 @@ export function BlogView({ announce }: { announce: (words: string) => void }) {
           <section className="stack" aria-labelledby="blog-all">
             <h2 id="blog-all">All posts</h2>
             {posts.length ? <PostList posts={posts} onOpen={setOpen} /> : <div className="empty" data-part="card"><p><strong>No posts yet.</strong></p></div>}
+          </section>
+          {/* The next YuhLetter issue: approved posts waiting to go out with it. Each issue has its own second-staff approval. */}
+          <section className="stack" aria-labelledby="blog-letter" data-testid="blog-letter">
+            <h2 id="blog-letter">Next YuhLetter issue</h2>
+            {letter.length ? (
+              <ul className="list">
+                {letter.map((p) => (
+                  <li key={p.slug}>{p.title}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">No posts are waiting for the next issue.</p>
+            )}
           </section>
         </>
       )}

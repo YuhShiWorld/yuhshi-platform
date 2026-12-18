@@ -557,6 +557,17 @@ class FakeApi:
             return body(200, {'ok': True, 'available': self.setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long')})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
+        # YuhBlog (B25): the From YuhShi card in Discover, and posts on a place's page and in Help.
+        if path == '/v1/blog/card':
+            return body(200, {'ok': True, 'post': {'slug': 'how-yuhshi-keeps-calls-safe', 'title': 'How YuhShi keeps calls safe', 'summary': 'What happens when you tap Report in a call.'} if self.setup == 'blog-card' else None})
+        if path == '/v1/public/blog':
+            q = route.request.url
+            posts = []
+            if 'country=GH' in q:
+                posts = [{'slug': 'yuhhop-opens-in-ghana', 'title': 'YuhHop opens in Ghana', 'summary': 'Meet someone new in another country, from Accra to Tamale.'}]
+            elif 'topic=safety' in q:
+                posts = [{'slug': 'how-yuhshi-keeps-calls-safe', 'title': 'How YuhShi keeps calls safe', 'summary': 'What happens when you tap Report in a call.'}]
+            return body(200, {'ok': True, 'page': 1, 'pages': 1, 'total': len(posts), 'posts': posts, 'topics': []})
         if path == '/v1/me/translation-prefs':
             return body(200, {'ok': True, 'understood': [], 'choices': {}})
         if path == '/v1/me/keep-up-settings':
@@ -745,6 +756,8 @@ STATES = [
     ('appeal-open', '/settings/safety/decisions', True, 'appeal'),
     ('blocked-offline', '/settings/safety/blocked', True, 'offline'),
     ('help', '/settings/safety/help', True, None),
+    # YuhBlog: the From YuhShi card in Discover, before a set plays.
+    ('discover-blog-card', '/discover', True, 'blog-card'),
     ('help-offline', '/settings/safety/help', True, 'offline'),
     ('help-no-entry', '/settings/safety/help', True, 'country-FR'),
     ('signin-help', '/signin', False, 'help'),
@@ -2572,6 +2585,11 @@ def run():
                 if setup == 'video-end':
                     page.get_by_test_id('tab-end-set').click()
                     page.get_by_test_id('video-end').wait_for()
+                if setup == 'blog-card':
+                    # Before a set plays (never between its videos): the From YuhShi line under the sections.
+                    page.get_by_test_id('tab-end-set').click()
+                    page.get_by_test_id('from-yuhshi').wait_for()
+                    page.wait_for_timeout(300)
                 if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()

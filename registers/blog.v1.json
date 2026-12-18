@@ -1,42 +1,238 @@
 {
  "version": 1,
  "source": "owner, 2026-12-17: YuhBlog (B25, step 8), build-brief-2026-12-17-yuhblog.md and build-brief-2026-12-17-yuhblog-integration.md",
- "name": { "product": "YuhBlog", "plain": "Blog", "spoken": "You-Blog", "reservedUsername": "yuhblog", "exception": "owner-approved exception to the L1 naming scope, like YuhLetter" },
- "roles": { "write": "blog", "approve": "blog", "rule": "only staff with the Blog role write or approve; nobody outside YuhShi" },
+ "name": {
+  "product": "YuhBlog",
+  "plain": "Blog",
+  "spoken": "You-Blog",
+  "reservedUsername": "yuhblog",
+  "exception": "owner-approved exception to the L1 naming scope, like YuhLetter"
+ },
+ "roles": {
+  "write": "blog",
+  "approve": "blog",
+  "rule": "only staff with the Blog role write or approve; nobody outside YuhShi"
+ },
  "approval": "second-staff-every-post",
  "approvalRule": "A second staff member approves every post, correction, 'This has changed' note, automatic draft and YuhLetter issue before it goes out; the author never approves their own. Nothing publishes itself.",
- "steps": ["draft", "review", "approved", "scheduled", "published", "unpublished"],
- "limits": { "titleMin": 10, "titleMax": 70, "summaryMin": 50, "summaryMax": 160, "topicsMax": 3, "altMin": 8, "altMax": 250, "inShortLines": 3, "inShortLineMax": 120, "longSentenceWords": 30, "authorNameMax": 40, "slugMax": 80, "pageSize": 12, "relatedPosts": 3, "wordsPerMinute": 220 },
+ "steps": [
+  "draft",
+  "review",
+  "approved",
+  "scheduled",
+  "published",
+  "unpublished"
+ ],
+ "limits": {
+  "titleMin": 10,
+  "titleMax": 70,
+  "summaryMin": 50,
+  "summaryMax": 160,
+  "topicsMax": 3,
+  "altMin": 8,
+  "altMax": 250,
+  "inShortLines": 3,
+  "inShortLineMax": 120,
+  "longSentenceWords": 30,
+  "authorNameMax": 40,
+  "slugMax": 80,
+  "pageSize": 12,
+  "relatedPosts": 3,
+  "wordsPerMinute": 220
+ },
  "author": "the staff display name only; a real name only if the writer chooses it",
- "topics": { "starter": ["product-news", "safety", "culture", "creators", "learning", "company", "release-notes"], "perPost": 3, "pageParam": "page" },
- "series": { "label": "Part {n} of {of}" },
- "templates": ["product-update", "safety-notice", "country-spotlight", "creator-story", "release-notes", "incident", "yuhshi-day", "whats-new"],
- "bindingEnglish": { "topics": ["safety", "rules", "privacy", "payments", "legal"], "note": "Translated automatically. The English version is the binding one." },
- "translation": { "source": "en", "languages": "all 122 (claude/cruxomni-languages-and-places.md)", "testing": "packages/i18n/src/translation-testing.ts, all 11 checks at 100%", "failed": "that language shows the English post with 'Not yet in your language'", "productNames": "never translated", "corrections": "retranslated and retested in the same change", "newWave": "every post is translated into a language when it passes its wave (B23)" },
- "corrections": { "label": "Updated on {date}", "page": "/blog/corrections" },
- "unpublished": { "status": 410 },
- "preview": { "hours": 72, "index": false, "logged": false },
+ "topics": {
+  "starter": [
+   "product-news",
+   "safety",
+   "culture",
+   "creators",
+   "learning",
+   "company",
+   "release-notes"
+  ],
+  "perPost": 3,
+  "pageParam": "page"
+ },
+ "series": {
+  "label": "Part {n} of {of}"
+ },
+ "templates": [
+  "product-update",
+  "safety-notice",
+  "country-spotlight",
+  "creator-story",
+  "release-notes",
+  "incident",
+  "yuhshi-day",
+  "whats-new"
+ ],
+ "bindingEnglish": {
+  "topics": [
+   "safety",
+   "rules",
+   "privacy",
+   "payments",
+   "legal"
+  ],
+  "note": "Translated automatically. The English version is the binding one."
+ },
+ "translation": {
+  "source": "en",
+  "languages": "all 122 (claude/cruxomni-languages-and-places.md)",
+  "testing": "packages/i18n/src/translation-testing.ts, all 11 checks at 100%",
+  "failed": "that language shows the English post with 'Not yet in your language'",
+  "productNames": "never translated",
+  "corrections": "retranslated and retested in the same change",
+  "newWave": "every post is translated into a language when it passes its wave (B23)"
+ },
+ "corrections": {
+  "label": "Updated on {date}",
+  "page": "/blog/corrections"
+ },
+ "unpublished": {
+  "status": 410
+ },
+ "preview": {
+  "hours": 72,
+  "index": false,
+  "logged": false
+ },
  "comments": false,
  "discussion": "a post may end with one link to a related YuhKin or YuhSpace discussion",
- "helpful": { "answers": ["yes", "not-really"], "noteMax": 280, "visibleTo": "YuhBlog staff, totals only" },
- "follow": { "notification": "blog-topic-new-post", "style": "a dot, never a number, never in quiet hours" },
- "feeds": { "format": "atom", "perTopic": true, "perLanguage": true, "size": 20 },
- "search": { "match": "start of words (rule 'search', findMatches)", "languages": "the reader's and English" },
- "structuredData": ["Blog", "BlogPosting", "BreadcrumbList", "CreativeWorkSeries"],
- "privacy": { "cookiesSignedOut": false, "thirdParty": false, "trackingTags": false, "staffTotalsKeptMonths": 13 },
+ "helpful": {
+  "answers": [
+   "yes",
+   "not-really"
+  ],
+  "noteMax": 280,
+  "visibleTo": "YuhBlog staff, totals only"
+ },
+ "follow": {
+  "notification": "blog-topic-new-post",
+  "style": "a dot, never a number, never in quiet hours"
+ },
+ "feeds": {
+  "format": "atom",
+  "perTopic": true,
+  "perLanguage": true,
+  "size": 20
+ },
+ "search": {
+  "match": "start of words (rule 'search', findMatches)",
+  "languages": "the reader's and English"
+ },
+ "structuredData": [
+  "Blog",
+  "BlogPosting",
+  "BreadcrumbList",
+  "CreativeWorkSeries"
+ ],
+ "privacy": {
+  "cookiesSignedOut": false,
+  "thirdParty": false,
+  "trackingTags": false,
+  "staffTotalsKeptMonths": 13
+ },
  "speedBudget": "YuhReach Core Web Vitals targets on a basic phone; a post over budget can't publish",
  "readingColumn": 680,
- "reading": { "listen": { "speeds": [0.75, 1, 1.25, 1.5, 2] }, "textSize": { "steps": [-1, 0, 1, 2] }, "progress": "device only", "focus": true, "print": true },
- "yuhshiDay": { "showFromDays": 7 },
- "fromYuhShiCard": { "where": "Discover", "atMostEveryDays": 7, "never": "between videos in a set", "dismissible": true, "when": "a new post in a followed topic, or an important Safety or Product post" },
- "yuhletter": { "defaultOn": true, "issueApproval": "second-staff", "default": { "day": "monday", "time": "08:00", "local": true }, "rules": "double opt-in, no tracking pixels or tracked links, quiet hours, nothing sent when empty, totals only" },
- "yuhassist": { "sources": "approved YuhBlog posts and Help only, always linked; 'not found' otherwise", "removeOnUnpublish": true },
+ "reading": {
+  "listen": {
+   "speeds": [
+    0.75,
+    1,
+    1.25,
+    1.5,
+    2
+   ]
+  },
+  "textSize": {
+   "steps": [
+    -1,
+    0,
+    1,
+    2
+   ]
+  },
+  "progress": "device only",
+  "focus": true,
+  "print": true
+ },
+ "yuhshiDay": {
+  "showFromDays": 7
+ },
+ "fromYuhShiCard": {
+  "where": "Discover",
+  "atMostEveryDays": 7,
+  "never": "between videos in a set",
+  "dismissible": true,
+  "when": "a new post in a followed topic, or an important Safety or Product post"
+ },
+ "yuhletter": {
+  "defaultOn": true,
+  "issueApproval": "second-staff",
+  "default": {
+   "day": "monday",
+   "time": "08:00",
+   "local": true
+  },
+  "rules": "double opt-in, no tracking pixels or tracked links, quiet hours, nothing sent when empty, totals only"
+ },
+ "yuhassist": {
+  "sources": "approved YuhBlog posts and Help only, always linked; 'not found' otherwise",
+  "removeOnUnpublish": true
+ },
  "automation": {
-  "onApproval": ["translate-and-test", "in-short-draft", "alt-and-captions-draft", "read-aloud", "sharing-cards", "media-checks", "speed-budget"],
-  "onPublish": ["go-live", "sitemaps", "indexnow", "feeds", "topic-series-archive-related", "follower-notifications", "yuhletter-next-issue", "from-yuhshi-card", "share-out-own-accounts", "atlas-help-assist-links", "changelog-link"],
-  "afterPublish": { "correction": "retranslate, retest, republish every language, add to corrections", "linkCheck": "nightly", "staffSummary": "weekly, totals only", "featureChanged": "draft a 'This has changed' note for approval", "newLanguage": "translate and test every post" },
-  "drafts": { "release-notes": "every 14 days", "incident": "after each outage", "yuhshi-day": "30 days before", "country-spotlight": "when a country opens", "whats-new": "monthly" },
+  "onApproval": [
+   "translate-and-test",
+   "in-short-draft",
+   "alt-and-captions-draft",
+   "read-aloud",
+   "sharing-cards",
+   "media-checks",
+   "speed-budget"
+  ],
+  "onPublish": [
+   "go-live",
+   "sitemaps",
+   "indexnow",
+   "feeds",
+   "topic-series-archive-related",
+   "follower-notifications",
+   "yuhletter-next-issue",
+   "from-yuhshi-card",
+   "share-out-own-accounts",
+   "atlas-help-assist-links",
+   "changelog-link"
+  ],
+  "afterPublish": {
+   "correction": "retranslate, retest, republish every language, add to corrections",
+   "linkCheck": "nightly",
+   "staffSummary": "weekly, totals only",
+   "featureChanged": "draft a 'This has changed' note for approval",
+   "newLanguage": "translate and test every post"
+  },
+  "drafts": {
+   "release-notes": "every 14 days",
+   "incident": "after each outage",
+   "yuhshi-day": "30 days before",
+   "country-spotlight": "when a country opens",
+   "whats-new": "monthly"
+  },
   "jobs": "the automations service (as YuhShi Day), logged in the Console, retried, staff alert after two failures",
-  "waitsFor": { "translate-and-test": "B23 translation tool for posts", "read-aloud": "server voices", "yuhletter-next-issue": "YuhLetter", "share-out-own-accounts": "Share Out L22 accounts", "atlas-help-assist-links": "YuhAtlas, Help, YuhAssist", "from-yuhshi-card": "Discover card", "incident": "status.yuhshi.com" }
+  "waitsFor": {
+   "read-aloud-server": "server voices",
+   "yuhletter-send": "YuhLetter (subscriptions, double opt-in, issue approval)",
+   "share-out-own-accounts": "Share Out L22 accounts",
+   "yuhassist-links": "YuhAssist",
+   "incident": "status.yuhshi.com"
+  },
+  "built": {
+   "translate-and-test": "on approval, every language YuhShi has words for, line by line, checked (translatePost); readers get it once their language passes the full translation testing",
+   "read-aloud": "Listen on the post page with the device's own voices, 0.75× to 2× (server voices replace them when they exist)",
+   "yuhletter-next-issue": "approved posts join the next issue's list in the Console (blog_letter_queue); sending is YuhLetter's own step",
+   "from-yuhshi-card": "Discover, before a set plays, at most once every 7 days (/v1/blog/card)",
+   "atlas-help-assist-links": "YuhAtlas place pages (posts naming the place) and Help (Safety posts)"
+  }
  }
 }

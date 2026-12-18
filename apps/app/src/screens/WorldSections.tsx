@@ -11,6 +11,7 @@ import { discoveriesFor, world, type WorldArea } from '@yuhshi/registers/world';
 import { space } from '@yuhshi/tokens';
 import { Choice, Flag, Row, Skeleton, Text, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { FromYuhBlog } from '../components/FromYuhShi';
 import { toSentenceCase } from '@yuhshi/registers';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageLabel, placeOptions } from '../lists';
@@ -107,6 +108,8 @@ export function CountryPage({ nav }: { nav: Navigate }) {
         <Row icon="exchange" title={w.t('exchanges.start')} onPress={() => nav.open('discover.exchange')} testID="country-exchange" />
         </MenuGroup>
       </Section>
+      {/* YuhBlog posts about this place (registers/blog.v1.json automation: atlas-help-assist-links). */}
+      <FromYuhBlog query={`country=${p.code}`} testID="country-blog" />
     </Page>
   );
 }

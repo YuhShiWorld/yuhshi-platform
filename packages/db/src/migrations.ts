@@ -1737,6 +1737,32 @@ export const migrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
+    id: '061_yuhblog_languages_letter',
+    sql: `
+      -- YuhBlog in every language (registers/blog.v1.json translation): made on approval for each language people can
+      -- choose, checked before it shows; a language that failed shows the English post with "Not yet in your language".
+      CREATE TABLE blog_translations (
+        post_id text NOT NULL REFERENCES blog_posts (id),
+        lang text NOT NULL,
+        source text NOT NULL,
+        title text NOT NULL,
+        summary text NOT NULL,
+        words text NOT NULL,
+        in_short text[] NOT NULL DEFAULT '{}',
+        passed boolean NOT NULL,
+        failed text[] NOT NULL DEFAULT '{}',
+        made_at timestamptz NOT NULL,
+        PRIMARY KEY (post_id, lang)
+      );
+      -- The next YuhLetter issue: posts that go out with it once they are live (a second staff member approves each issue).
+      CREATE TABLE blog_letter_queue (
+        post_id text PRIMARY KEY REFERENCES blog_posts (id),
+        queued_at timestamptz NOT NULL,
+        issue_id text
+      );
+    `,
+  },
+  {
     // The copyright check (owner, 2026-12-10; registers/rights.v1.json): the free rights registry of song prints, and
     // the sections each video or sound matched. A registered song counts only once a legal reviewer approves it.
     id: '062_rights_registry',
