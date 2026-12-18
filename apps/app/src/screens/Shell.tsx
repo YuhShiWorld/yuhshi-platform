@@ -17,7 +17,7 @@ import { appOpened, onCreateRequest, requestWatch } from '../viewer-bus';
 import { useLaterOffline } from '../later-offline';
 import { chosenPlace } from '../world-bus';
 import { VideoEditorHost } from '../create/video/host';
-import { ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
+import { BarOverVideo, BarPlain, ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
 import { setImmersive } from '../mood';
 import { useTabDots } from '../dots';
 import { useKeyboardOpen, useWritingBarShown } from '../typing';
@@ -324,6 +324,11 @@ export function Shell() {
     return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) ?? initialNav('discover') : null) ?? navForPath(path) ?? initialNav('discover');
   });
   const [jumping, setJumping] = useState(false);
+  const [barHeight, setBarHeight] = useState(0);
+  // How many wide-video pages are showing under Discover (each asks for the plain bar while it shows).
+  const [plainPages, setPlainPages] = useState(0);
+  const plainBar = plainPages > 0;
+  const setPlainBar = useCallback((on: boolean) => setPlainPages((n) => Math.max(0, n + (on ? 1 : -1))), []);
   // YuhFeedback (B26): one sheet for every screen, about the service in view; Alt+Shift+F on computers.
   const [feedbackOpen, setFeedbackOpen] = useState<FeedbackStart | null>(null);
   const dots = useTabDots();
@@ -495,11 +500,15 @@ export function Shell() {
     );
   }
 
+  // On Discover's videos the bottom bar lies over the picture and passes through (owner, 2026-12-18).
+  const overVideo = !wide && !plainBar && state.tab === 'discover' && !notFound && (state.stacks.discover?.length ?? 1) <= 1;
   return (
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing || starting || ((typing || writing) && !wide) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      {editing || starting || ((typing || writing) && !wide) || overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      <BarPlain.Provider value={setPlainBar}>
+      <BarOverVideo.Provider value={overVideo && !editing && !starting ? barHeight : 0}>
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {/* While Search is open, the screens under it are hidden from screen readers. */}
         <View style={{ flex: 1 }} aria-hidden={jumping || undefined}>
@@ -543,6 +552,9 @@ export function Shell() {
           />
         ) : null}
       </View>
+      {editing || starting || ((typing || writing) && !wide) || !overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} overVideo onHeight={setBarHeight} />}
+      </BarOverVideo.Provider>
+      </BarPlain.Provider>
       {/* The photo and video editors cover the whole app, tab bar included, until Done or Cancel. */}
       {/* ＋ Create: the camera over the whole app, tab bar included (owner, 2026-12-09). */}
       <Create

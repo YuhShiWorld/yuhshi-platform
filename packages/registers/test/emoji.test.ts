@@ -50,4 +50,11 @@ describe('the emoji register', () => {
     expect(searchEmoji('grinn', 120, ar).map((e) => e[0])).toContain('😀');
     expect(searchEmoji('ابتس')).toEqual([]);
   });
+  it('puts the best matches first: hearts for "heart", crying faces for "cry", never a face that only has "heartbreaker"', () => {
+    const top = (q: string, n = 6) => searchEmoji(q, n).map((e) => e[0]);
+    expect(top('heart', 12)).toContain('❤️');
+    expect(top('heart', 12)).not.toContain('😉');
+    expect(top('cry', 3)).toContain('😢');
+    expect(top('fire', 3)).toContain('🔥');
+  });
 });
