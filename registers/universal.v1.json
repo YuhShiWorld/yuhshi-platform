@@ -301,6 +301,10 @@
   {
    "id": "live-captions",
    "rule": "Live captions in calls (Language Bridge W9; registers/calls.v1.json liveCaptions): in YuhHop and YuhGo each phone turns its own person's speech into words on the phone itself (on-device speech only) and sends only the words straight to the other phone over the call's own channel; the other phone shows them in its person's language when it can translate on the device, otherwise in the speaker's own words and says so. Nothing goes to YuhShi's servers, nothing is kept, recorded or used as evidence; a phone that can't do speech on the device says so; the Captions tile turns them on or off and they follow the Captions setting. Test: apps/app/test/live-captions.test.ts."
+  },
+  {
+   "id": "yuhevents-public",
+   "rule": "YuhEvents' public pages (registers/events.v1.json publicPages): yuhshi.com/{lang}/events lists upcoming public events and /events/{title}-{id} shows one, with the time in the reader's own time zone, the host, Open in YuhShi and Add to calendar (.ics in UTC). Only events their host made public, never inside a YuhSpace; never a count or who is going; a cancelled event answers 410; schema.org Event (online). Paid tickets wait for billing. Tests: apps/api/test/events.test.ts, apps/site/test/events.test.ts; site L20 pages /en/events and an event."
   }
  ]
 }
