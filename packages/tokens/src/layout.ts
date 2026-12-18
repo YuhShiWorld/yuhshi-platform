@@ -334,7 +334,8 @@ export const parts = {
    * points clear of it, the same space as the comments' docked writing bar and every sheet's bottom (owner, 2026-12-11:
    * "should be same as that of the Comment ... through out the entire YuhShi ecosystem").
    */
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.412, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm },
+  // putAwayTouchMs: a field left with nothing touched this long before (ms) means the keyboard was put away (NEW UPDATE).
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.412, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm, putAwayTouchMs: 400 },
   /**
    * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... the text field
    * automatically position itself above the keyboard ... across the entire YuhShi ecosystem"): wherever people write
@@ -358,7 +359,7 @@ export const parts = {
    * wide screens the comments sit beside the video in a panel `sideWidth` wide and the video keeps its full height.
    */
   /** The creator's search chips (owner, 2026-12-17): the display name up to `nameMax` letters, else the @username. */
-  searchChips: { nameMax: 24 },
+  searchChips: { nameMax: 24, topicsMax: 4 },
   commentsStage: { share: 0.3, typing: 0.22, panel: 0.14, sideWidth: 420, wideFrom: 900 },
   /**
    * How a video fills the screen (owner, 2026-12-17: "video ... should fill screen like this"): an upright video covers
@@ -383,7 +384,7 @@ export const parts = {
    * top corner and its kind under the picture (200% text, small phones), so nothing overlaps. On touch screens the
    * kind and buttons fade `toolsMs` after the start or a tap while it plays, leaving only the line (YouTube's). In dark theme the video's colours glow `glowBelow` points past the strip.
    */
-  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150, overlayMin: 168, toolsMs: 3000, glowBelow: 160 },
+  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150, overlayMin: 168, toolsMs: 2500, glowBelow: 160, commentsShown: 3, commentsEveryMs: 5000 },
   /**
    * The emoji and sticker picker (owner, 2026-12-17, Facebook's): tabs across the top (Search, Recent, Emoji, a tab per
    * sticker group), mood chips that scroll sideways, a grid of `columns` rounded tiles on soft tints with the name

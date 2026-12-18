@@ -164,7 +164,7 @@ export function KinGroupPage({ nav }: { nav: Navigate }) {
           </Text>
         </Padded>
       )}
-      <AppSheet open={item !== null} title={w.t('spaces.itemTitle')} onClose={() => setItem(null)} testID="kin-item-sheet">
+      <AppSheet closesWithKeyboard open={item !== null} title={w.t('spaces.itemTitle')} onClose={() => setItem(null)} testID="kin-item-sheet">
         <View style={{ gap: space.md }}>
           {item?.yours ? (
             <Button fullWidth variant="destructive" icon="delete" label={w.t('kin.delete')} onPress={() => void remove()} testID="kin-item-delete" />

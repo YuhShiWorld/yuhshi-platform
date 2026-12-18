@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { View } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
-import { Button, expectedKeyboardInset, keyboardJustPutAway, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+import { Button, expectedKeyboardInset, keyboardJustPutAway, useCloseWithKeyboard, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
 const root = join(process.cwd(), '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -226,6 +226,42 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     act(() => void vv.dispatchEvent(new Event('resize')));
     await waitFor(() => expect(document.activeElement).not.toBe(field));
     expect(keyboardJustPutAway()).toBe(true);
+  });
+
+  it('a section opened to write in closes with the keyboard as one unit, from the keyboard report or the field left untouched (NEW UPDATE, 2026-12-18)', async () => {
+    let closed = 0;
+    function Section() {
+      useCloseWithKeyboard(true, () => closed++);
+      return <TextField label="Reply" testID="unit-field" />;
+    }
+    render(
+      <ThemeProvider preference="light">
+        <Section />
+      </ThemeProvider>,
+    );
+    const field = screen.getByTestId('unit-field') as HTMLElement;
+    act(() => {
+      field.focus();
+      fireEvent.focus(field);
+    });
+    // The page is told: the keyboard comes and goes.
+    vv.height = window.innerHeight - 300;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    vv.height = window.innerHeight;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await waitFor(() => expect(closed).toBe(1));
+    // The page is never told, but the field loses its focus with nothing touched while the keyboard was up.
+    act(() => {
+      field.focus();
+      fireEvent.focus(field);
+    });
+    vv.height = window.innerHeight - 300;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await new Promise((r) => setTimeout(r, 450));
+    act(() => void field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })));
+    expect(closed).toBeGreaterThanOrEqual(2);
+    vv.height = window.innerHeight;
+    act(() => void vv.dispatchEvent(new Event('resize')));
   });
 
   it('bottom bars step aside while someone types on a touch screen and come back after, so the field sits on the keyboard like the comments bar', async () => {

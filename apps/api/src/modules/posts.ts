@@ -9,7 +9,7 @@ import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEd
 import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
-import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type CommentOrder as CommentOrderName, type VideoFormatId } from '@yuhshi/registers/video';
 import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -1183,7 +1183,7 @@ export function postsModule(ctx: AppContext) {
       const v = await postFor(ctx.db, req.params.id);
       if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
       const owner = v.owner_id === userId;
-      const order = isCommentOrder(req.query.order) ? req.query.order : 'newest';
+      const order = isCommentOrder(req.query.order) ? req.query.order : (video.comments.order.default as CommentOrderName);
       const readerLang = typeof req.query.lang === 'string' && /^[a-z]{2,3}$/.test(req.query.lang) ? req.query.lang : null;
       const fetched = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null; attachment_kind: string | null; attachment_id: string | null; lang: string | null }>(
         `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status IN ('shown', 'removed') OR $3 OR c.user_id = $2)
@@ -1202,9 +1202,21 @@ export function postsModule(ctx: AppContext) {
           await ctx.db.query('UPDATE video_comments SET lang = $2 WHERE id = $1', [c.id, c.lang]);
         }
       }
+      // Top (NEW UPDATE, owner 2026-12-18): most liked and replied to first. Reactions stay private (L23), so only the
+      // place in the order leaves the server, never a count.
+      const ranks = new Map<string, number>();
+      if (order === 'top') {
+        const tops = fetched.filter((c) => !c.parent_id && c.status === 'shown').map((c) => c.id);
+        const liked = tops.length ? await ctx.db.query<{ comment_id: string; n: number }>('SELECT comment_id, count(*)::int AS n FROM comment_reactions WHERE comment_id = ANY($1) GROUP BY comment_id', [tops]) : [];
+        const score = new Map<string, number>(tops.map((id) => [id, 0]));
+        for (const r of liked) score.set(r.comment_id, (score.get(r.comment_id) ?? 0) + r.n);
+        for (const c of fetched) if (c.parent_id && c.status === 'shown' && score.has(c.parent_id)) score.set(c.parent_id, score.get(c.parent_id)! + 1);
+        const newest = new Map(fetched.map((c) => [c.id, new Date(c.at).getTime()]));
+        [...score.entries()].sort((a, b) => b[1] - a[1] || newest.get(b[0])! - newest.get(a[0])!).forEach(([id], k) => ranks.set(id, k));
+      }
       const myHandle = order === 'toYou' ? ((await ctx.db.query<{ username: string | null }>("SELECT name AS username FROM usernames WHERE owner_id = $1 AND status = 'current'", [userId]))[0]?.username ?? null) : null;
       const threads = orderThreads(
-        fetched.map((c) => ({ ...c, at: iso(c.at)!, parentId: c.parent_id, authorId: c.user_id, replyToId: c.reply_to, mentionsMe: myHandle ? mentionsIn(c.words).includes(myHandle.toLowerCase()) : false })),
+        fetched.map((c) => ({ ...c, at: iso(c.at)!, parentId: c.parent_id, authorId: c.user_id, replyToId: c.reply_to, mentionsMe: myHandle ? mentionsIn(c.words).includes(myHandle.toLowerCase()) : false, rank: ranks.get(c.id) ?? null })),
         { order, me: userId, creatorId: v.owner_id, pinnedId },
       );
       const placed = new Set(threads.flatMap((t) => [t.top.id, ...t.replies.map((r) => r.id)]));
@@ -1255,6 +1267,7 @@ export function postsModule(ctx: AppContext) {
             mine,
             creator: c.user_id === v.owner_id,
             ...(readerLang && ctx.providers.translate && c.lang && c.lang !== 'und' && c.lang !== readerLang ? (writers.get(c.user_id)?.translate === false ? { keepsWords: true } : { lang: c.lang }) : {}),
+            ...(ranks.has(c.id) ? { rank: ranks.get(c.id) } : {}),
             parentId: c.parent_id,
             // "Replying to @name": the person answered, unless they have since become blocked either way (then plain).
             replyTo: c.reply_to ? (who.get(c.reply_to) ?? null) : null,

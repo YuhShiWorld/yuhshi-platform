@@ -67,7 +67,7 @@ export interface Prefs {
   /** Unsent YuhComment words per video (owner, 2026-12-17): kept on the device only until sent or cleared. */
   commentDrafts?: Record<string, string>;
   /** The YuhComments order last chosen (Newest, The creator's first, Replies to you). */
-  commentOrder?: 'newest' | 'creator' | 'toYou';
+  commentOrder?: 'top' | 'newest' | 'creator' | 'toYou';
 }
 
 export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak: false, videoQuality: 'balanced', downloadsOnMobileData: false, evenVolume: true, playerHand: 'auto', captions: true, originalCaptions: false };

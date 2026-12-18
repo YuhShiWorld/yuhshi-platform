@@ -552,7 +552,7 @@ export function Shell() {
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing || starting || ((typing || writing) && !wide) || overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      {editing || starting || ((typing || writing) && !wide) || overVideo || (plainBar && !wide && state.tab === 'discover') ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
       {/* The mini player sits right above the bottom bar on every other tab and screen (YouTube's). */}
       {!wide && showMini ? miniPlayer : null}
       <BarPlain.Provider value={setPlainBar}>

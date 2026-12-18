@@ -201,7 +201,7 @@ export function SaveToSheet({
     setNote(w.t(on ? 'lists.savedTo' : 'lists.removedFrom', { name: listName(w, l) }));
   };
   return (
-    <AppSheet open={open} title={w.t('lists.saveTitle')} onClose={onClose} testID={testID}>
+    <AppSheet closesWithKeyboard open={open} title={w.t('lists.saveTitle')} onClose={onClose} testID={testID}>
       <View style={{ gap: space.xs }}>
         <Row
           icon="download"

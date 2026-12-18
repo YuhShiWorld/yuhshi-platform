@@ -19,7 +19,8 @@ import { mayLandHard, mentionsIn, orderThreads, video, type CommentOrder } from 
 import { findMatches } from '@yuhshi/registers/find';
 import { edits } from '@yuhshi/registers/edits';
 import { wordStrength } from '@yuhshi/registers/engagement';
-import { control, parts, space } from '@yuhshi/tokens';
+import { control, iconSize, parts, space } from '@yuhshi/tokens';
+import { timeOf } from '../video-ahead';
 import { Avatar, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, SearchChips, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName, type SearchChip } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
@@ -52,6 +53,8 @@ export type Comment = {
   creator?: boolean;
   /** The comment's language, when it differs from yours and can be shown in yours ("See in English"). */
   lang?: string;
+  /** Its place under Top (NEW UPDATE, 2026-12-18): a place only, never a count. */
+  rank?: number | null;
 };
 export type Attachment =
   | { kind: 'sticker'; id: string }
@@ -110,7 +113,7 @@ export function useComments(videoId: string, owner: boolean) {
   const [replying, setReplying] = useState<{ id: string; top: string; person: Person | null } | null>(null);
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => new Date());
-  const [order, setOrderState] = useState<CommentOrder>(prefs.commentOrder ?? 'newest');
+  const [order, setOrderState] = useState<CommentOrder>(prefs.commentOrder ?? (video.comments.order.default as CommentOrder));
   const [meta, setMeta] = useState<{ pinnedId: string | null; creatorId: string | null; canPin: boolean; translates: boolean }>({ pinnedId: null, creatorId: null, canPin: false, translates: false });
   const [incoming, setIncoming] = useState<Loaded | null>(null);
   const [translated, setTranslated] = useState<Record<string, Translated | 'busy'>>({});
@@ -320,7 +323,8 @@ export type CommentsState = ReturnType<typeof useComments>;
 type Translated = { words: string; shown: boolean; both: boolean; hidden: boolean; improved?: boolean };
 
 /** What the comments need from the video they sit under: its length and a way to jump in it (time links). */
-export type CommentsVideo = { seconds: number; onSeek: (at: number) => void } | null;
+/** The video under the YuhComments: its length, a jump to a moment, and (to mention it) the moment playing now. */
+export type CommentsVideo = { seconds: number; onSeek: (at: number) => void; now?: () => number } | null;
 
 /** The list in the YouTube style: the pinned one first, threads joined by lines, each thread folded under "N replies". */
 export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsVideo }) {
@@ -629,7 +633,7 @@ export function quickRow(recent: readonly string[], country: string | null, size
 }
 
 /** The docked bar: your picture, "Comment as @username", the quick row while typing, the tools and Send. */
-export function CommentBar({ c, country = null, onPanel, onTyping }: { c: CommentsState; country?: string | null; onPanel?: (open: boolean) => void; onTyping?: (typing: boolean) => void }) {
+export function CommentBar({ c, country = null, onPanel, onTyping, at = null }: { c: CommentsState; country?: string | null; onPanel?: (open: boolean) => void; onTyping?: (typing: boolean) => void; at?: CommentsVideo }) {
   const { w, snap, prefs } = useApp();
   const { colors } = useTheme();
   const me = snap.me?.username ? handleText(snap.me.username) : (snap.me?.displayName ?? null);
@@ -678,6 +682,13 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
   const suggestions = typedAt === null ? [] : findMatches(people, typedAt, { name: (p) => p.username ?? '', also: (p) => [p.displayName] }).filter((p) => p.username!.toLowerCase() !== typedAt.toLowerCase()).slice(0, 3);
   const insert = (p: Person) => c.setWords((x) => x.replace(/@([a-z0-9._]*)$/i, `@${p.username} `));
   const quick = quickRow(prefs.emojiRecent ?? [], country);
+  // The moment playing now, kept fresh once a second while the bar is open (only when there is a video under it).
+  const [moment, setMoment] = useState<number | null>(at?.now ? Math.floor(at.now()) : null);
+  useEffect(() => {
+    if (!at?.now) return;
+    const t = setInterval(() => setMoment(Math.floor(at.now!())), 1000);
+    return () => clearInterval(t);
+  }, [at]);
   const above = (
     <>
       {c.draftKept && c.words ? (
@@ -734,6 +745,14 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
       // While @ suggestions show, they take the quick row's place, so Send stays above the keyboard.
       quick={suggestions.length || c.kindAsk ? undefined : (
         <>
+          {/* The moment playing now (NEW UPDATE, owner 2026-12-18: "mention a particular time of the video in the
+              comment"): one tap adds it, and it becomes a link that jumps there. */}
+          {moment !== null ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={w.t('comments.addMoment', { time: timeOf(moment) })} onPress={() => c.setWords((x) => `${x}${x && !x.endsWith(' ') ? ' ' : ''}${timeOf(moment)} `)} style={({ pressed }) => ({ height: C.quick, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.xxs, borderRadius: C.quick / 2, backgroundColor: colors.background.secondary, opacity: pressed ? 0.7 : 1 })} testID="comment-quick-moment">
+              <Icon name="timer" size={iconSize.sm} color={colors.brand.text} />
+              <Text variant="label.control" color={colors.brand.text} style={{ fontWeight: '700' }}>{timeOf(moment)}</Text>
+            </Pressable>
+          ) : null}
           {quick.map((e) => (
             <Pressable key={e} accessibilityRole="button" accessibilityLabel={w.t('comments.addEmoji', { emoji: e })} onPress={() => c.setWords((x) => x + e)} style={({ pressed }) => ({ width: C.quick, height: C.quick, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 1.2 : 1 }] })} testID={`comment-quick-${e}`}>
               <Text variant="body.primary" style={{ fontSize: C.quickGlyph, lineHeight: Math.round(C.quickGlyph * 1.3) }}>{e}</Text>
@@ -861,12 +880,12 @@ export function Comments({ videoId, owner }: { videoId: string; owner: boolean }
   );
 }
 
-/** The order button's menu (improvement 13): Newest first, The creator's first, Replies to you. No Top. */
+/** The order button's menu (improvement 13): The creator's first and Replies to you; Top and Newest are the chips. */
 function OrderMenu({ c, onDone }: { c: CommentsState; onDone: () => void }) {
   const { w } = useApp();
   return (
     <View accessibilityRole="menu" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID={`comments-order-menu-${c.videoId}`}>
-      {(video.comments.order.choices as readonly CommentOrder[]).map((o) => (
+      {(video.comments.order.choices as readonly CommentOrder[]).filter((o) => o !== 'top' && o !== 'newest').map((o) => (
         <Button key={o} size="sm" variant={c.order === o ? 'primary' : 'secondary'} selected={c.order === o} label={w.t(`comments.order.${o}` as WordKey)} onPress={() => {
           c.setOrder(o);
           onDone();
@@ -897,6 +916,7 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
   }, [typing, panelOpen, onWriting]);
   return (
     <AppSheet
+      closesWithKeyboard
       open
       title={n ? w.tn('comments.count', n) : w.t('video.commentsTitle')}
       titleAside={
@@ -910,11 +930,19 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
       onClose={onClose}
       {...(overlay ? { layer: 'overlay' as const, side: overlay.side, sideWidth: overlay.sideWidth } : {})}
       {...(topLine !== undefined && !overlay?.side ? { topLine } : {})}
-      footer={<CommentBar c={c} country={country} onPanel={setPanelOpen} onTyping={setTyping} />}
+      footer={<CommentBar c={c} country={country} onPanel={setPanelOpen} onTyping={setTyping} at={at} />}
       testID={testID}
     >
       {/* The creator's own videos, one tap away (Facebook's row at the top of the comments); out of the way while you write. */}
       {searches.length > 0 && !typing && !panelOpen ? <SearchChips chips={searches} label={w.t('video.creatorSearches')} testID="comments-searches" /> : null}
+      {/* Top and Newest, YouTube's two chips (NEW UPDATE, owner 2026-12-18); the order button keeps the other orders. */}
+      {typing || panelOpen ? null : (
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="comments-top-newest">
+          {(['top', 'newest'] as const).map((o) => (
+            <Button key={o} size="sm" variant={c.order === o ? 'primary' : 'secondary'} selected={c.order === o} label={w.t(`comments.order.${o}` as WordKey)} onPress={() => c.setOrder(o)} testID={`comments-chip-${o}`} />
+          ))}
+        </View>
+      )}
       {ordering ? <OrderMenu c={c} onDone={() => setOrdering(false)} /> : null}
       {/* While you write, the list steps back (YouTube's dim), so the bar and keyboard lead. */}
       <View style={{ opacity: typing || panelOpen ? parts.thread.dimWhileTyping : 1 }}>

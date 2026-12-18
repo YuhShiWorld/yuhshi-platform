@@ -515,13 +515,14 @@
   "order": {
    "top": "newest-first",
    "replies": "oldest-first",
-   "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11). The order button (owner, 2026-12-17) also offers The creator's first and Replies to you (threads where someone answered you or mentioned you, newest first); there is no Top, because YuhShi never ranks people. A pinned comment always leads.",
+   "rule": "Top first (NEW UPDATE, owner 2026-12-18, replacing \"no Top\"): the YuhComments most liked and replied to, worked out on the server from private reactions and replies and sent only as a place in the order, never a number; Newest is one tap away. Each thread's replies read in the order they were written (owner, 2026-12-11). The order button (owner, 2026-12-17) also offers The creator's first and Replies to you. A pinned comment always leads.",
    "choices": [
+    "top",
     "newest",
     "creator",
     "toYou"
    ],
-   "default": "newest"
+   "default": "top"
   },
   "publicCount": {
    "comments": false,
