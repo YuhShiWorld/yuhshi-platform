@@ -64,6 +64,8 @@ export const platform: Platform = {
   lowMemory: () => (Device.totalMemory ?? Number.POSITIVE_INFINITY) <= LOW_MEMORY_BYTES,
   connection: () => modeOf(net),
   meteredData: () => net?.type === 'cellular' || net?.details?.isConnectionExpensive === true,
+  // The phone's own Low Data Mode or Data Saver makes the connection expensive; then videos wait for Play.
+  reducedData: () => net?.details?.isConnectionExpensive === true,
   onConnectionChange(cb) {
     listeners.add(cb);
     return () => listeners.delete(cb);

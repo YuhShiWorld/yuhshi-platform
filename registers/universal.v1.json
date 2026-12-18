@@ -317,6 +317,10 @@
   {
    "id": "hosting",
    "rule": "Hosting (registers/hosting.v1.json; owner 2026-12-02 \"Everything will be hosted on google cloud\", 2026-12-18 \"I can also use a different service\"; rule 47): nothing tied to one provider (the API container, any PostgreSQL, Cloud Storage or any S3-compatible storage, Secret Manager or the sealed vault, infra/servers on any Debian 12 server); Google Cloud first: the API on Cloud Run (apps/api/Dockerfile, LGPL FFmpeg only), PostgreSQL on Cloud SQL, media in Cloud Storage, keys in Secret Manager (SecretManagerVault, CloudStorageFileStore in @yuhshi/providers, from the service's own identity, never a key file), the room server (LiveKit) and the relay (coturn, never relaying into private networks) on Compute Engine, all made by infra/gcloud/deploy.sh and deployed by the keyless deploy workflow; the owner runs infra/gcloud/bootstrap.sh once. Staging follows main; live only by hand. CI builds and starts the API container on every change. Every server program's licence is one G10 allows. Tests: apps/api/test/hosting-setup.test.ts, packages/providers/test/google.test.ts, apps/api/test/hosting.test.ts, apps/api/test/any-provider.test.ts; CI job \"API container\"."
+  },
+  {
+   "id": "autoplay-sound",
+   "rule": "Autoplay with sound (owner, 2026-12-03 and 2026-12-18; registers/video.v1.json playback.autoplay): every video opened to be watched starts at once with its sound, across the app, the console's players and the public site; muted only where the browser forces it until the first tap (sound-first), by the person's own choice (Start videos muted, the remembered mute), or where Data Saver, Lite or the device's reduced data setting shows the still with Play. Tests: apps/app/test/autoplay-sound.test.ts, apps/app/test/sound.test.ts."
   }
  ]
 }

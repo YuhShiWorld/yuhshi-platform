@@ -107,7 +107,7 @@ export function PubReplays() {
 
 /** Plays the replay with sound (rule 22), signed in on every device: the cookie on the web, the token in the apps. */
 function ReplayPlayer({ id, label }: { id: string; label: string }) {
-  const { platform } = useApp();
+  const { platform, prefs } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
@@ -115,6 +115,9 @@ function ReplayPlayer({ id, label }: { id: string; label: string }) {
   const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/pub/replays/${id}/file`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, id, token]);
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
+    // With sound, unless the person chose to start videos muted (rule "autoplay-sound").
+    p.muted = prefs.videoMuted === true;
+    p.play();
   });
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', aspectRatio: 16 / 9 }} testID={`pub-replay-player-${id}`} />;
 }

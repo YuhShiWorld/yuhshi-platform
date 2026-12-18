@@ -54,6 +54,7 @@ export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<s
     region: () => init.region ?? 'NG',
     lowMemory: () => false,
     meteredData: () => false,
+    reducedData: () => false,
     connection: () => mode,
     onConnectionChange(cb) {
       listeners.add(cb);
