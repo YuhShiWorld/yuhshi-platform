@@ -360,7 +360,7 @@ export const parts = {
    * when the finger lets go.
    */
   /** The mini player above the bottom bar (YouTube's): the picture's width; its height follows the video. */
-  miniPlayer: { width: 112, floatingWidth: 400 },
+  miniPlayer: { width: 112, floatingWidth: 400, narrowWidth: 64, wrapBelow: 320 },
   scrub: { line: 3, lineDragging: 6, knob: 12, knobDragging: 18, preview: 104, previewEveryMs: 120 },
   /**
    * A wide video on an upright screen opens as a page (owner, 2026-12-17: "Vertical videos show up just like in YouTube

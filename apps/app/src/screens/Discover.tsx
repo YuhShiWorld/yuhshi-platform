@@ -3391,6 +3391,9 @@ export function MiniPlayer({ onOpen, floating = false }: { onOpen: () => void; f
   const { edge } = useSpacing();
   const [handle, setHandle] = useState<Handle | null>(null);
   const [playing, setPlaying] = useState(true);
+  // Small phones, browser zoom and very large text: the words go under the picture and its buttons, never cut off.
+  const { width: screenWidth } = useWindowDimensions();
+  const narrow = screenWidth < parts.miniPlayer.wrapBelow;
   useEffect(() => {
     if (!handle || !m) return;
     handle.player.currentTime = m.at;
@@ -3407,6 +3410,12 @@ export function MiniPlayer({ onOpen, floating = false }: { onOpen: () => void; f
   }, [handle]);
   if (!m) return null;
   const width = parts.miniPlayer.width;
+  const words = (
+    <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={narrow ? { flexBasis: '100%', gap: space.xxs } : { flex: 1, minWidth: 0, gap: space.xxs }} testID="mini-player-open">
+      <Text variant="body.secondary" {...({ dir: 'auto' } as object)}>{m.title || w.t('mini.untitled')}</Text>
+      {m.by ? <Text variant="meta.footnote" tone="secondary" {...({ dir: 'auto' } as object)}>{m.by}</Text> : null}
+    </Pressable>
+  );
   const toggle = () => {
     if (!handle) return;
     if (handle.player.playing) handle.player.pause();
@@ -3417,18 +3426,17 @@ export function MiniPlayer({ onOpen, floating = false }: { onOpen: () => void; f
     <View
       accessibilityRole="toolbar"
       accessibilityLabel={w.t('mini.label', { title: m.title || w.t('mini.untitled') })}
-      style={{ ...(floating ? { position: 'absolute', bottom: edge, end: edge, width: parts.miniPlayer.floatingWidth } : { marginHorizontal: edge, marginBottom: space.xs }), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.xs, borderRadius: radius.md, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }}
+      style={{ ...(floating ? { position: 'absolute', bottom: edge, end: edge, width: parts.miniPlayer.floatingWidth } : { marginHorizontal: edge, marginBottom: space.xs }), flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, padding: space.xs, borderRadius: radius.md, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }}
       testID="mini-player"
     >
-      <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={{ width, height: Math.round(width / Math.max(1, m.aspect)), borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="mini-player-video">
+      <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={{ width: narrow ? parts.miniPlayer.narrowWidth : width, height: Math.round((narrow ? parts.miniPlayer.narrowWidth : width) / Math.max(1, m.aspect)), borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="mini-player-video">
         <Playing id={m.id} copy={m.copy} label={m.title} style={{ width: '100%', height: '100%' }} autoPlay={m.playing} loudness={null} fit="cover" onHandle={setHandle} />
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={{ flex: 1, minWidth: 0, gap: space.xxs }} testID="mini-player-open">
-        <Text variant="body.secondary" numberOfLines={1} {...({ dir: 'auto' } as object)}>{m.title || w.t('mini.untitled')}</Text>
-        {m.by ? <Text variant="meta.footnote" tone="secondary" numberOfLines={1} {...({ dir: 'auto' } as object)}>{m.by}</Text> : null}
-      </Pressable>
+      {/* The title wraps and is never cut off (rule 13); on narrow screens it goes under the picture and buttons. */}
+      {narrow ? <View style={{ flex: 1 }} /> : words}
       <IconButton icon={playing ? 'pause' : 'play'} accessibilityLabel={w.t(playing ? 'mini.pause' : 'mini.play')} onPress={toggle} testID="mini-player-play" />
       <IconButton icon="close" accessibilityLabel={w.t('mini.close')} onPress={() => setMini(null)} testID="mini-player-close" />
+      {narrow ? words : null}
     </View>
   );
 }
