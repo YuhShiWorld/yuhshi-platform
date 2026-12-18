@@ -207,6 +207,21 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
     [session, update, w],
   );
 
+  // Similar videos from the line under a video (owner, 2026-12-18: "Tapping does nothing"): the current video keeps
+  // playing until a set comes back with videos; an empty or failed answer is said in the line itself, never an empty set.
+  const loadSimilar = useCallback(
+    async (topics: string[], format: Format): Promise<SimilarOutcome> => {
+      const mine = ++latest.current;
+      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=topic&topics=${encodeURIComponent(topics.join(','))}`);
+      if (latest.current !== mine) return 'none';
+      if (!r.ok) return r.kind === 'offline' ? 'offline' : 'problem';
+      if (!r.data.set.items.length) return 'none';
+      update({ busy: false, problem: null, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
+      return 'played';
+    },
+    [session, update],
+  );
+
   // Your own posted videos, starting at the one you chose, with your private totals under the icons.
   const loadMine = useCallback(
     async (id: string) => {
@@ -320,7 +335,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
 
   if (item && !ended && place.set) {
     const player = (
-      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onSimilar={(topics) => void load('topic', { topics })} upNext={place.set.items.slice(place.at + 1, place.at + 11)} onPlay={(it) => {
+      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onSimilar={(topics) => loadSimilar(topics, item.format as Format)} onEndSet={endSet} upNext={place.set.items.slice(place.at + 1, place.at + 11)} onPlay={(it) => {
           // A video chosen from a wide video's list plays next in this set, and the set carries on after it.
           const set = place.set!;
           const rest = set.items.filter((x, k) => k > place.at && x.id !== it.id);
@@ -420,7 +435,8 @@ function DiscoverTop({ lead = null, side, onSide, onMarket, onSection, onSearch,
         {playing && lead ? <View style={{ flex: 1, minWidth: 0, paddingTop: space.xxs }}>{lead}</View> : null}
         {compact && !playing ? switcher : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: 'auto' }}>
-          {smallest && !compact && !playing ? null : market}
+          {/* The smallest screens (very large text, zoom) keep the kind's chip whole while a video plays: Market sits at the end of the strip, as when no set plays. */}
+          {smallest && (playing || !compact) ? null : market}
           {onBell ? <Bell glass unread={unread > 0} onPress={onBell} /> : null}
           <GlassButton icon="search" size={touchTarget.min} accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="viewer-search" />
         </View>
@@ -582,7 +598,7 @@ const DOUBLE_MS = 260;
  * or rewind, hold the middle for the controls circle, tap to pause or play, double tap to hide or show everything.
  * Every gesture is also a button; when everything is hidden, More (with Report) and Show stay one tap away.
  */
-function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onSimilar, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string, format?: Format, topics?: string[]) => void; onSimilar: (topics: string[]) => void; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
+function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onSimilar, onEndSet, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string, format?: Format, topics?: string[]) => void; onSimilar: (topics: string[]) => Promise<SimilarOutcome>; onEndSet?: () => void; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
   const { edge } = useSpacing();
   // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
   const themed = useCinema();
@@ -812,6 +828,17 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const fullButton = wide ? (
     <GlassButton icon={full ? 'full-screen-leave' : 'full-screen'} size={touchTarget.min} solid={solid} accessibilityLabel={w.t(full ? 'video.fullScreenLeave' : 'video.fullScreen')} onPress={() => (full ? leaveFull() : void enterFull())} testID="video-full-screen" />
   ) : null;
+  // End set at the end of the progress line (owner, 2026-12-18: "Move the End set to the end of the progress line ...
+  // The Discover should stay on its own"), on every size and the side rail alike; the bar's Discover stays Discover.
+  const endButton = onEndSet ? (
+    <GlassButton icon="end-set" size={touchTarget.min} solid={solid} accessibilityLabel={w.t('tabs.endSetLong')} onPress={onEndSet} testID="video-end-set" />
+  ) : null;
+  const lineEnd = fullButton || endButton ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      {fullButton}
+      {endButton}
+    </View>
+  ) : null;
 
   // The creator's own videos as search chips (owner, 2026-12-17: Facebook's row at the top of a Reel's comments, "That is
   // for the creator"): this topic from them first, then their YuhGlints and their YuhYarns. Not on your own videos.
@@ -840,7 +867,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     const tags = (item.hashtags ?? []).map((t) => t.replace(/^#/, '')).filter(Boolean);
     const topics = [...(item.topic ? [item.topic] : []), ...tags];
     if (!topics.length) return null;
-    return { topics, words: item.topic ?? tags.slice(0, 2).join(' ') };
+    // The YuhTopic if there is one, otherwise the first hashtag (owner, 2026-12-18: "More like this: #tag").
+    return { topics, words: item.topic ?? `#${tags[0]}`, spoken: item.topic ?? tags[0]! };
   }, [item.topic, item.hashtags]);
 
   // The video's kind at the top start, like YouTube's Shorts badge (owner, 2026-12-17): where it came from (From a
@@ -1248,7 +1276,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               <View style={{ flex: 1 }}>
                 <Timed handle={handle}>{(t) => <Progress handle={handle} time={t.time} length={t.length} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} bits={item.bits?.length ? item.bits : [{ start: 0, end: t.length || item.seconds }]} preview={{ id: item.id, copy: plan.copy, aspect: item.aspect }} />}</Timed>
               </View>
-              {fullButton}
+              {lineEnd}
             </View>
           ) : (
           <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
@@ -1285,16 +1313,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               </View>
               <View onLayout={(e) => setRailWidth(e.nativeEvent.layout.width)}>{railBox}</View>
             </View>
-            <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingEnd: fullButton ? edge : 0 }}>
+            <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingEnd: lineEnd ? edge : 0 }}>
               <View style={{ flex: 1 }}>
                 <Timed handle={handle}>{(t) => <Progress handle={handle} time={t.time} length={t.length} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} bits={item.bits?.length ? item.bits : [{ start: 0, end: t.length || item.seconds }]} preview={item.card ? null : { id: item.id, copy: plan.copy, aspect: item.aspect }} />}</Timed>
               </View>
-              {fullButton}
+              {lineEnd}
             </View>
             {/* Similar videos, like Facebook's line under a Reel (owner, 2026-12-17), in place of "Swipe up for the next
                 glint" (the gesture guide teaches the swipe once): the video's YuhTopic or hashtags as a search; a tap
                 plays a set of similar videos to swipe through. */}
-            {similar ? <SimilarLine words={similar.words} onPress={() => onSimilar(similar.topics)} /> : null}
+            {similar ? <SimilarLine key={item.id} words={similar.words} spoken={similar.spoken} onPress={() => onSimilar(similar.topics)} /> : null}
           </View>
           )}
         </View>
@@ -1390,8 +1418,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       {tools === 'controls' && handle ? (
         // While the circle is open the progress line stays usable (owner, 2026-12-10).
         <View pointerEvents="box-none" style={[fill, { justifyContent: 'flex-end', paddingBottom: space.xs }]}>
-          <View style={{ width: column ?? '100%', alignSelf: 'center' }}>
+          <View style={{ width: column ?? '100%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingEnd: lineEnd ? edge : 0 }}>
+            <View style={{ flex: 1 }}>
             <Timed handle={handle}>{(t) => <Progress handle={handle} time={t.time} length={t.length} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} bits={item.bits?.length ? item.bits : [{ start: 0, end: t.length || item.seconds }]} />}</Timed>
+            </View>
+            {lineEnd}
           </View>
         </View>
       ) : null}
@@ -1863,21 +1894,54 @@ function NextUp({ items }: { items: Item[] }) {
 }
 
 /** Similar videos: one glass line with a search glass and the video's own words; a tap plays a similar set. */
-function SimilarLine({ words, onPress }: { words: string; onPress: () => void }) {
+export type SimilarOutcome = 'played' | 'none' | 'offline' | 'problem';
+
+/**
+ * More like this (owner, 2026-12-18: "Tapping does nothing. Why?"): a light glass chip at the start, YuhShi's own
+ * stacked-videos icon, never a search box. A tap answers at once in the line: waiting, then the similar set plays, or
+ * the line says there are none yet (or that it needs a connection) for a moment while the video keeps playing.
+ */
+function SimilarLine({ words, spoken, onPress }: { words: string; spoken: string; onPress: () => Promise<SimilarOutcome> }) {
   const cinema = useCinema();
   const { w } = useApp();
-  const { edge } = useSpacing();
+  // Below the compact width (small phones, zoom, very large text) a long hashtag can't fit unbroken: the chip says only
+  // "More like this", and screen readers still hear which tag.
+  const { edge, compact } = useSpacing();
+  const [state, setState] = useState<'idle' | 'busy' | 'none' | 'offline' | 'problem'>('idle');
+  const alive = useRef(true);
+  useEffect(() => () => void (alive.current = false), []);
+  useEffect(() => {
+    if (state === 'idle' || state === 'busy') return;
+    const said = w.t(state === 'none' ? 'video.similarNone' : state === 'offline' ? 'video.similarOffline' : 'common.somethingWrong');
+    announcePlayback(said);
+    // A passing note: the one prompt timing (rule 25); the video keeps playing under it.
+    const t = setTimeout(() => alive.current && setState('idle'), promptMs);
+    return () => clearTimeout(t);
+  }, [state, w]);
+  const tap = () => {
+    if (state === 'busy') return;
+    setState('busy');
+    void onPress().then((r) => {
+      if (alive.current) setState(r === 'played' ? 'idle' : r);
+    });
+  };
+  const text =
+    state === 'none' ? w.t('video.similarNone') : state === 'offline' ? w.t('video.similarOffline') : state === 'problem' ? w.t('common.somethingWrong') : compact ? w.t('video.similarShort') : w.t('video.similar', { words });
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={w.t('video.similar', { words })}
-      onPress={onPress}
-      testID="video-similar"
-      style={({ pressed }) => ({ marginHorizontal: edge, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.md, minHeight: control.heightSmall, borderRadius: radius.md, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, opacity: pressed ? 0.8 : 1 })}
-    >
-      <Icon name="search" size={iconSize.sm} color={cinema.ink} />
-      <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }}>{words}</Text>
-    </Pressable>
+    <View pointerEvents="box-none" style={{ flexDirection: 'row', paddingHorizontal: edge }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={state === 'idle' || state === 'busy' ? w.t('video.similarSaid', { words: spoken }) : text}
+        accessibilityState={{ busy: state === 'busy' }}
+        onPress={tap}
+        testID="video-similar"
+        hitSlop={space.xs}
+        style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, minHeight: control.heightSmall, borderRadius: radius.full, backgroundColor: pressed ? cinema.glassStrong : cinema.glass })}
+      >
+        {state === 'busy' ? <ActivityIndicator size="small" color={cinema.ink} testID="video-similar-busy" /> : <Icon name="similar" size={iconSize.sm} color={cinema.ink} />}
+        <Text variant="label.control" color={cinema.ink} style={{ flexShrink: 1 }} testID="video-similar-words">{text}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -1886,7 +1950,7 @@ function KindChip({ name }: { name: string }) {
   const cinema = useCinema();
   return (
     <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, minHeight: touchTarget.min - space.sm, borderRadius: radius.full, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="video-kind">
-      <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: '700' }}>{name}</Text>
+      <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: "700", flexShrink: 1 }}>{name}</Text>
     </View>
   );
 }

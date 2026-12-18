@@ -424,7 +424,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                 sendLabel={w.t('pub.send')}
                 maxLength={P.chat.maxChars}
                 note={chatNote}
-                tools={<IconButton icon={emoji && touch ? 'keyboard' : 'emoji'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="pub-emoji" />}
+                tools={<IconButton icon={emoji && touch ? 'keyboard' : 'add'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="pub-emoji" />}
                 panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="pub-emojis" /> : null}
                 onPanelClose={() => setEmoji(false)}
                 panelCloseLabel={w.t('composer.backToTyping')}

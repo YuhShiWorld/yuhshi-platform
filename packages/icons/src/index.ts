@@ -68,6 +68,7 @@ export type IconName =
   | 'market'
   | 'services'
   | 'search'
+  | 'similar'
   | 'settings'
   | 'notifications'
   | 'add'
@@ -667,6 +668,11 @@ export const icons: Record<IconName, IconEntry> = {
   "search": {
     "group": "ui",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Search\"><title>Search</title><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M16 16l4.5 4.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "similar": {
+    "group": "ui",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Similar\"><title>Similar</title><path d=\"M6 8.75h7.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8.25a2 2 0 0 1 2-2z\"/><path d=\"M7.25 5.75h8.5a2.75 2.75 0 0 1 2.75 2.75V17\"/><path d=\"M10.25 2.75h7.5a3.75 3.75 0 0 1 3.75 3.75V14\"/><path d=\"M8.5 12.75v4l3.25-2z\"/></svg>",
     "mirrorInRtl": false
   },
   "settings": {
