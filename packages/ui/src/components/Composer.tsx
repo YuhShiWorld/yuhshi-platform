@@ -27,6 +27,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
 import { parts, radius, space, typography } from '@yuhshi/tokens';
+import { useSpacing } from '../spacing';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
@@ -152,6 +153,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // A tap on a tool or Send keeps the box focused (every browser, rule 36): the keyboard doesn't drop and lift the
   // layout between the press and the release, so the tap always lands where it was aimed (Safari moved it away).
   const toolsRow = useRef<ComponentRef<typeof View>>(null);
+  // Below the compact width the tools close up, so two fit beside Send before any wrap.
+  const compactBar = useSpacing().compact;
   const quickRow = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -307,7 +310,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       {showQuick ? <View ref={quickRow} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} {...({ dataSet: { part: 'composer-quick' } } as object)}>{quick}</View> : null}
       {started && !panelSearch ? (
         <View ref={toolsRow} style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
+          {/* Very narrow screens (small phones, zoom, very large text): the tools wrap rather than slide under Send. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: compactBar ? space.xxs : C.toolGap, flexGrow: 1, flexShrink: 1, minWidth: 0 }}>{tools}</View>
           <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
         </View>
       ) : null}
