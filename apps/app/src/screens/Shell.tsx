@@ -29,6 +29,8 @@ import { Waiting } from '@yuhshi/ui';
 import { onConfirmSetUp } from '../components/Confirm';
 import { FeedbackScreen, FeedbackSheet, type FeedbackStart } from '../components/Feedback';
 import { feedback as FB, serviceFor } from '@yuhshi/registers/feedback';
+import { KeepUpSettingsHost } from '../components/KeepUp';
+import { setLanguageSettingsOpener } from '../components/Translation';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
@@ -416,6 +418,12 @@ export function Shell() {
   }, []);
   const feedbackService = serviceFor(here);
 
+  // RATING: Language Settings from the translation sheet.
+  useEffect(() => {
+    setLanguageSettingsOpener(() => setState((old) => open(old, 'settings.language')));
+    return () => setLanguageSettingsOpener(null);
+  }, []);
+
   // ＋ Create opened from elsewhere on a chosen mode.
   useEffect(() => {
     onCreateRequest((m) => {
@@ -531,6 +539,8 @@ export function Shell() {
             nav.open('settings.safety.report');
           }}
         />
+        {/* Keep up settings (LOCKED under RATING): one sheet for every "Keeping up", and the line after a new Keep up. */}
+        <KeepUpSettingsHost />
         {/* A YuhGo coming in: asked about while the app is open, answered or declined in one sheet. */}
         <IncomingCalls />
         {jumping ? (

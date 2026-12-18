@@ -32,6 +32,7 @@ import { buzz } from '../haptics';
 import { languageLabel } from '../lists';
 import { isolate } from '../text-breaks';
 import { UndoBar, useUndo } from './Undo';
+import { TranslatedLine, TranslationSheet, openLanguageSettings } from './Translation';
 import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
 
 const C = parts.composer;
@@ -110,7 +111,15 @@ export function useComments(videoId: string, owner: boolean) {
   const [order, setOrderState] = useState<CommentOrder>(prefs.commentOrder ?? 'newest');
   const [meta, setMeta] = useState<{ pinnedId: string | null; creatorId: string | null; canPin: boolean; translates: boolean }>({ pinnedId: null, creatorId: null, canPin: false, translates: false });
   const [incoming, setIncoming] = useState<Loaded | null>(null);
-  const [translated, setTranslated] = useState<Record<string, { words: string; shown: boolean } | 'busy'>>({});
+  const [translated, setTranslated] = useState<Record<string, Translated | 'busy'>>({});
+  // RATING: the languages this person never wants translated, and the comment whose translation is being rated.
+  const [never, setNever] = useState<string[]>([]);
+  const [rating, setRating] = useState<string | null>(null);
+  useEffect(() => {
+    void session.api.get<{ choices: Record<string, string> }>('/v1/me/translation-prefs').then((r) => {
+      if (r.ok) setNever(Object.entries(r.data.choices).filter(([, v]) => v === 'never').map(([k]) => k));
+    });
+  }, [session]);
   const [kindAsk, setKindAsk] = useState(false);
   // @handles that will reach someone from this box (asked of the server as they are typed), per person replied to.
   const [reach, setReach] = useState<Record<string, boolean>>({});
@@ -212,12 +221,17 @@ export function useComments(videoId: string, owner: boolean) {
     else setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
   };
   // "See in English" (B23): asked once per comment, then switched back and forth here.
+  const setBoth = (id: string, both: boolean) => setTranslated((m) => { const t = m[id]; return t && t !== 'busy' ? { ...m, [id]: { ...t, both } } : m; });
+  // "Offensive" hides the translation for this reader at once (RATING); the original words stay.
+  const hideTranslation = (id: string) => setTranslated((m) => ({ ...m, [id]: { words: '', shown: false, both: false, hidden: true } }));
+  // T on computers switches every translated comment between its translation and the original.
+  const switchAll = () => setTranslated((m) => Object.fromEntries(Object.entries(m).map(([k, t]) => [k, t === 'busy' || t.hidden ? t : { ...t, shown: !t.shown }])));
   const translate = async (c: Comment) => {
     const t = translated[c.id];
     if (t && t !== 'busy') return setTranslated((m) => ({ ...m, [c.id]: { ...t, shown: !t.shown } }));
     setTranslated((m) => ({ ...m, [c.id]: 'busy' }));
-    const r = await session.api.post<{ words: string }>(`/v1/videos/${videoId}/comments/${c.id}/translate`, { to: w.lang });
-    if (r.ok) setTranslated((m) => ({ ...m, [c.id]: { words: r.data.words, shown: true } }));
+    const r = await session.api.post<{ words?: string; hidden?: boolean }>(`/v1/videos/${videoId}/comments/${c.id}/translate`, { to: w.lang });
+    if (r.ok) setTranslated((m) => ({ ...m, [c.id]: r.data.hidden || r.data.words === undefined ? { words: '', shown: false, both: false, hidden: true } : { words: r.data.words, shown: true, both: false, hidden: false } }));
     else {
       setTranslated((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== c.id)));
       setNote(w.t('comments.translateFailed'));
@@ -292,10 +306,11 @@ export function useComments(videoId: string, owner: boolean) {
   return {
     videoId, owner, list, shown, links, error, words, setWords, note, editing, setEditing, openThreads, setOpenThreads, replying,
     now, undo, bar, mentions, secondsLeft, act, remove, saveEdit, startReply, cancelReply, send, sendSticker, lastMine, reactionOf, react, reacting, setReacting,
-    attachment, setAttachment, order, setOrder, meta, pin, translate, translated, incomingCount, showIncoming, kindAsk, setKindAsk, draftKept, setDraftKept,
+    attachment, setAttachment, order, setOrder, meta, pin, translate, translated, setBoth, hideTranslation, switchAll, never, setNever, rating, setRating, incomingCount, showIncoming, kindAsk, setKindAsk, draftKept, setDraftKept,
   };
 }
 export type CommentsState = ReturnType<typeof useComments>;
+type Translated = { words: string; shown: boolean; both: boolean; hidden: boolean };
 
 /** What the comments need from the video they sit under: its length and a way to jump in it (time links). */
 export type CommentsVideo = { seconds: number; onSeek: (at: number) => void } | null;
@@ -308,8 +323,41 @@ export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsV
   // The comments there when the list first showed: only replies that arrive after that get the join spark.
   const seen = useRef<Set<string> | null>(null);
   if (seen.current === null && c.list !== null) seen.current = new Set(c.list.map((x) => x.id));
+  const { switchAll } = c;
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.key.toLowerCase() !== 't' || e.ctrlKey || e.metaKey || e.altKey || (el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName)))) return;
+      switchAll();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [switchAll]);
+  const rated = c.rating ? c.list?.find((x) => x.id === c.rating) : undefined;
+  const rt = rated ? c.translated[rated.id] : undefined;
   return (
     <View testID={`comments-${c.videoId}`}>
+      {rated && rt && rt !== 'busy' ? (
+        <TranslationSheet
+          open
+          onClose={() => c.setRating(null)}
+          textKind="comments"
+          textId={rated.id}
+          from={rated.lang ?? 'und'}
+          to={w.lang}
+          showingOriginal={!rt.shown}
+          onToggle={() => void c.translate(rated)}
+          both={rt.both}
+          onBoth={(on) => c.setBoth(rated.id, on)}
+          onNever={(on) => c.setNever((n) => (on ? [...n, rated.lang ?? ''] : n.filter((x) => x !== rated.lang)))}
+          onSettings={() => {
+            c.setRating(null);
+            openLanguageSettings();
+          }}
+          onOffensive={() => c.hideTranslation(rated.id)}
+        />
+      ) : null}
       {c.incomingCount ? (
         <Pressable
           accessibilityRole="button"
@@ -480,11 +528,19 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
           )}
         />
       )}
-      {item.lang && item.words && c.editing?.id !== item.id ? (
+      {item.lang && item.words && c.editing?.id !== item.id && t && t !== 'busy' && !t.hidden ? (
+        <>
+          {t.both && t.shown ? <Text variant="body.secondary" tone="secondary" testID={`comment-original-${item.id}`}>{item.words}</Text> : null}
+          {/* RATING: the one shared line, "Translated from {language} · See original · Rate" (rule 39). */}
+          <TranslatedLine from={item.lang} showingOriginal={!t.shown} onToggle={() => void c.translate(item)} onRate={() => c.setRating(item.id)} testID={`comment-translated-${item.id}`} />
+        </>
+      ) : item.lang && item.words && c.editing?.id !== item.id && t && t !== 'busy' && t.hidden ? (
+        <Text variant="meta.footnote" tone="secondary" testID={`comment-translation-hidden-${item.id}`}>{w.t('translation.hidden')}</Text>
+      ) : item.lang && item.words && c.editing?.id !== item.id && !c.never.includes(item.lang) ? (
         <Pressable accessibilityRole="button" onPress={() => void c.translate(item)} hitSlop={space.xs} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space.xxs }} testID={`comment-translate-${item.id}`}>
           <Icon name="translate" size={16} color={colors.brand.text} />
           <Text variant="meta.footnote" style={{ color: colors.brand.text, fontWeight: '600' }}>
-            {t && t !== 'busy' && t.shown ? w.t('comments.seeOriginal') : w.t('comments.seeIn', { language: languageLabel(w.lang, w.lang) })}
+            {t === 'busy' ? w.t('comments.seeIn', { language: languageLabel(w.lang, w.lang) }) + '…' : w.t('comments.seeIn', { language: languageLabel(w.lang, w.lang) })}
           </Text>
         </Pressable>
       ) : null}

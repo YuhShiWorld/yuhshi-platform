@@ -11,6 +11,7 @@ import { Button, Icon, PersonName, Skeleton, Text, useSpacing, useTheme, type Ic
 import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
 import { requestWatch } from '../viewer-bus';
+import { openKeepUpSettings } from '../components/KeepUp';
 import type { Navigate } from './Shell';
 
 export type KeptPerson = { userId: string; displayName: string | null; username: string | null; country?: string | null };
@@ -89,15 +90,23 @@ export function KeepUps({ nav }: { nav: Navigate }) {
                       }}
                       testID={`yarns-${c.userId}`}
                     />
+                    {/* Keep up settings (rule 40): how much, when, where, pause, and Stop keeping up with Undo inside. */}
                     <Button
                       size="sm"
                       variant="secondary"
-                      label={w.t('video.stopKeepingUp')}
-                      onPress={async () => {
-                        await session.queue('keep_up.stopped', me, { creator: c.userId }, 'essential');
-                        setKeeping((l) => (l ?? []).filter((x) => x.userId !== c.userId));
+                      icon="settings"
+                      label={w.t('keepUpSettings.settings')}
+                      onPress={() => {
+                        const at = keeping.findIndex((x) => x.userId === c.userId);
+                        openKeepUpSettings({
+                          target: 'person',
+                          targetId: c.userId,
+                          name: nameOf(c),
+                          hide: () => setKeeping((l) => (l ?? []).filter((x) => x.userId !== c.userId)),
+                          restore: () => setKeeping((l) => { const n = [...(l ?? [])]; n.splice(Math.max(0, at), 0, c); return n; }),
+                        });
                       }}
-                      testID={`stop-${c.userId}`}
+                      testID={`keepup-settings-${c.userId}`}
                     />
                   </View>
                 </View>

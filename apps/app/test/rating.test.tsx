@@ -1,0 +1,55 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * RATING (owner, 2026-12-17, LOCKED) — rule "translated-text": anything YuhShi translates that a person wrote is shown
+ * with the one shared `TranslatedText` line (through `TranslatedLine` in the app), never a screen's own "See original"
+ * button; the line opens the shared rating sheet. Rule "keep-up-settings": "Keeping up" opens the one shared
+ * `KeepUpSettings`, and stopping waits for Undo.
+ */
+const root = join(__dirname, '..', 'src');
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : [];
+  });
+}
+const all = files(root).map((p) => ({ p, s: readFileSync(p, 'utf8') }));
+
+describe('translated text (rule 39)', () => {
+  it('no screen draws its own "See original" or translation line', () => {
+    const own = all.filter(({ p, s }) => !p.endsWith('Translation.tsx') && /translation\.(seeOriginal|seeTranslation|from)'|comments\.seeOriginal'/.test(s));
+    expect(own.map((x) => x.p)).toEqual([]);
+  });
+  it('every place that shows a translation uses TranslatedLine and the shared sheet', () => {
+    const showing = all.filter(({ s }) => /\/translate`/.test(s));
+    expect(showing.length).toBeGreaterThan(0);
+    for (const { p, s } of showing) {
+      expect(s, p).toMatch(/<TranslatedLine\b/);
+      expect(s, p).toMatch(/<TranslationSheet\b/);
+    }
+  });
+  it('the sheet rates and sets choices only through the outbox', () => {
+    const sheet = all.find(({ p }) => p.endsWith('components/Translation.tsx'))!.s;
+    expect(sheet).toMatch(/session\.queue\('translation\.rated'/);
+    expect(sheet).toMatch(/session\.queue\('translation\.prefs_set'/);
+    expect(sheet).toMatch(/<StarRating\b/);
+    expect(sheet).toMatch(/<AppSheet\b/);
+  });
+});
+
+describe('Keep up settings (rule 40)', () => {
+  it('"Keeping up" opens the shared settings; nothing sends a stop without Undo', () => {
+    const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
+    expect(keep).toMatch(/<KeepUpSettings\b/);
+    expect(keep).toMatch(/undo\.offer\([\s\S]{0,200}keep_up\.stopped/);
+    const direct = all.filter(({ p, s }) => !p.endsWith('components/KeepUp.tsx') && /'keep_up\.stopped'/.test(s));
+    expect(direct.map((x) => x.p)).toEqual([]);
+  });
+  it('a new Keep up keeps its starting setting and says so once', () => {
+    const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
+    expect(keep).toMatch(/newKeepUp\('person'\)/);
+    expect(keep).toMatch(/keepUpSettings\.firstLine/);
+  });
+});

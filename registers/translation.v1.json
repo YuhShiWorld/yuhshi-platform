@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "source": "owner, 2026-12-17 (LOCKED as RATING): build-brief-2026-12-17-rating.md; Language Bridge (Master Blueprint §9), built with B23 and B26",
+ "rule": "Anything YuhShi translates that a person wrote shows the quiet line \"Translated from {language} · Rate\" through the shared TranslatedText part; ratings are seen only by YuhShi staff.",
+ "where": ["video-captions", "video-descriptions", "comments", "messages", "kin-posts", "space-posts", "bios", "market-listings", "lessons", "courses", "live-chat", "blog-posts", "yuhassist-replies", "call-captions"],
+ "afterCallOnly": ["call-captions"],
+ "rating": { "min": 1, "max": 5, "words": { "1": "Very poor", "2": "Poor", "3": "Okay", "4": "Good", "5": "Excellent" }, "lowUpTo": 2, "onePerPersonPerText": true, "visibleTo": "staff only, never public", "groupsFrom": 5 },
+ "reasons": ["wrong-meaning", "unnatural", "name-changed", "offensive", "words-missing"],
+ "betterWordingMax": 500,
+ "offensive": { "hidesForReader": true, "urgentQueue": true, "hidesForEveryoneFrom": 5, "kindWordsOnOriginalOnly": true, "neverAloneAsEvidence": true },
+ "choices": ["ask", "always", "never"],
+ "keptAsWritten": ["names", "Yuh names", "@usernames", "#tags", "slang the writer marks"],
+ "creators": { "ownTranslation": "Translated by the creator", "dontTranslate": true, "keepWords": true, "seeLanguagesShownIn": "privately, never counts" },
+ "prompts": { "atMostEveryDays": 7, "never": ["videos", "calls", "live", "payments"], "quietHours": true, "lineNeverPopsUp": true },
+ "rewards": false,
+ "retranslate": { "lowRatingsFrom": 5, "mustPassTesting": true, "notify": "translation-improved" },
+ "onDeviceFirst": true,
+ "keyboard": { "toggle": "t" },
+ "showBoth": true
+}
