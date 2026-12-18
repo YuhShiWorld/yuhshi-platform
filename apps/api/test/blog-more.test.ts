@@ -119,11 +119,11 @@ describe('YuhBlog, the rest: every language, YuhLetter, the From YuhShi card and
   it('the From YuhShi card offers a recent important post; posts about a place reach its YuhAtlas page', async () => {
     const reader = await member('reader@example.com', 'reader.one');
     expect((await get(reader.sessionToken, '/v1/blog/card')).json().post).toBeNull();
-    const { id } = await published('Hello From Cameroon');
-    expect((await get(reader.sessionToken, '/v1/blog/card')).json().post.title).toBe('Hello From Cameroon');
+    const { id } = await published('Hello from Cameroon');
+    expect((await get(reader.sessionToken, '/v1/blog/card')).json().post.title).toBe('Hello from Cameroon');
     await db.query("UPDATE blog_posts SET countries = '{CM}' WHERE id = $1", [id]);
     const cm = (await app.inject({ url: '/v1/public/blog?country=CM' })).json().posts;
-    expect(cm.map((p: { title: string }) => p.title)).toEqual(['Hello From Cameroon']);
+    expect(cm.map((p: { title: string }) => p.title)).toEqual(['Hello from Cameroon']);
     expect((await app.inject({ url: '/v1/public/blog?country=GH' })).json().posts).toEqual([]);
     // After 14 days the card has nothing to offer.
     clock = new Date(clock.getTime() + 15 * 86_400_000);

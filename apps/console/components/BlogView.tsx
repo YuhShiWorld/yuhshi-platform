@@ -111,7 +111,7 @@ export function BlogView({ announce }: { announce: (words: string) => void }) {
           </section>
           {/* The next YuhLetter issue: approved posts waiting to go out with it. Each issue has its own second-staff approval. */}
           <section className="stack" aria-labelledby="blog-letter" data-testid="blog-letter">
-            <h2 id="blog-letter">Next YuhLetter Issue</h2>
+            <h2 id="blog-letter">Next YuhLetter issue</h2>
             {letter.length ? (
               <ul className="list">
                 {letter.map((p) => (

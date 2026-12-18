@@ -94,11 +94,11 @@ def handler(state):
         if url.endswith('/internal/v1/blog/topics'):
             return send(200, {'ok': True, 'topics': [{'id': 'product-news', 'name': 'Product News', 'about': ''}, {'id': 'safety', 'name': 'Safety', 'about': ''}]})
         if url.endswith('/internal/v1/blog/letter-next'):
-            return send(200, {'ok': True, 'posts': [] if state == 'blog-empty' else [{'slug': 'how-yuhshi-keeps-calls-safe', 'title': 'How YuhShi Keeps Calls Safe', 'queuedAt': '2026-12-16T08:00:00.000Z'}]})
+            return send(200, {'ok': True, 'posts': [] if state == 'blog-empty' else [{'slug': 'how-yuhshi-keeps-calls-safe', 'title': 'How YuhShi keeps calls safe', 'queuedAt': '2026-12-16T08:00:00.000Z'}]})
         if url.endswith('/internal/v1/blog/posts') and route.request.method == 'GET':
             return send(200, {'ok': True, 'me': 'usr_me', 'posts': [] if state == 'blog-empty' else [
                 {'id': 'bpo_1', 'title': 'Videos Now Fill the Whole Screen, Edge to Edge, on Every Phone', 'status': 'review', 'author': 'Ama from YuhShi', 'authorId': 'usr_ama', 'submittedBy': 'usr_ama', 'updatedAt': '2026-12-17T08:00:00.000Z', 'publishAt': None, 'live': False},
-                {'id': 'bpo_2', 'title': 'How YuhShi Keeps Calls Safe', 'status': 'published', 'author': 'Kofi', 'authorId': 'usr_me', 'submittedBy': 'usr_me', 'updatedAt': '2026-12-16T08:00:00.000Z', 'publishAt': '2026-12-16T08:00:00.000Z', 'live': True},
+                {'id': 'bpo_2', 'title': 'How YuhShi keeps calls safe', 'status': 'published', 'author': 'Kofi', 'authorId': 'usr_me', 'submittedBy': 'usr_me', 'updatedAt': '2026-12-16T08:00:00.000Z', 'publishAt': '2026-12-16T08:00:00.000Z', 'live': True},
             ]})
         if '/internal/v1/blog/posts/' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'steps': [], 'versions': 3, 'post': {'id': 'bpo_1', 'slug': 'videos-now-fill-the-whole-screen', 'status': 'review', 'title': 'Videos Now Fill the Whole Screen, Edge to Edge, on Every Phone', 'summary': 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', 'words': '## What Changes\n\nVideos now fill the screen.\n\n- A swipe works from anywhere', 'inShort': [], 'cover': {'id': 'pic_01ABC', 'alt': 'A phone playing a video edge to edge'}, 'topics': ['product-news'], 'author': {'id': 'usr_ama', 'name': 'Ama from YuhShi'}, 'submittedBy': 'usr_ama', 'publishAt': None, 'embargoUntil': None, 'correction': None, 'live': False, 'letter': True, 'checks': []}})
