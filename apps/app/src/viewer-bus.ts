@@ -1,6 +1,6 @@
 /**
- * What the bottom bar and the video viewer tell each other (owner, 2026-12-03 and 2026-12-08): while a set plays,
- * Discover becomes End Set; other screens can ask the viewer for a set (from Keep Ups, a person's YuhYarns, or a
+ * What the app and the video viewer tell each other (owner, 2026-12-03 and 2026-12-08): whether a set plays (End set
+ * now sits at the end of the progress line, owner 2026-12-18); other screens can ask the viewer for a set (from Keep Ups, a person's YuhYarns, or a
  * country found in Search or World).
  */
 import { useEffect, useState } from 'react';

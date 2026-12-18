@@ -221,4 +221,32 @@ describe('YuhSpotlight', () => {
     const elsewhere = (await app.inject({ url: '/v1/videos/sets?format=glints&kind=topic&topics=What%20We%20Eat&country=NG', headers: auth(ama.sessionToken) })).json();
     expect(elsewhere.set.items).toEqual([]);
   });
+
+  it('the Similar line finds videos by YuhTopic or any hashtag, and fills with watched ones when too few are new (owner, 2026-12-18)', async () => {
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const add = async (topic: string | null, tags: string[], visibility = 'everyone') => {
+      const id = newId('video');
+      await db.query(
+        `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, seconds, width, height, copies, created_at, posted_at, topic, hashtags)
+         VALUES ($1, $2, 'glints', 'posted', $5, 'everyone', 10, 720, 1280, '{"main":{"bytes":1000,"width":720,"height":1280}}', $3, $3, $4, $6)`,
+        [id, kofi.userId, clock.toISOString(), topic, visibility, tags],
+      );
+      return id;
+    };
+    const tagged = await add(null, ['womenempowerment', 'strongwomen']);
+    const topical = await add('Women Empowerment', []);
+    const hidden = await add(null, ['womenempowerment'], 'only-me');
+    const ids = async (q: string) => ((await app.inject({ url: `/v1/videos/sets?format=glints&kind=topic&topics=${q}`, headers: auth(ama.sessionToken) })).json().set.items as { id: string }[]).map((i) => i.id).sort();
+    // A hashtag matches the hashtags, and the YuhTopic written without spaces; case, spaces and # don't matter.
+    expect(await ids('womenempowerment')).toEqual([tagged, topical].sort());
+    expect(await ids('%23StrongWomen')).toEqual([tagged]);
+    expect(await ids('Women%20%20empowerment')).toEqual([tagged, topical].sort());
+    expect(await ids('womenempowerment')).not.toContain(hidden);
+    // Watched: still offered when nothing new is left, never past a block.
+    await db.query('INSERT INTO video_views (user_id, video_id, at) VALUES ($1, $2, $3), ($1, $4, $3)', [ama.userId, tagged, clock.toISOString(), topical]);
+    expect(await ids('womenempowerment')).toEqual([tagged, topical].sort());
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.userId, kofi.userId, clock.toISOString()]);
+    expect(await ids('womenempowerment')).toEqual([]);
+  });
 });
