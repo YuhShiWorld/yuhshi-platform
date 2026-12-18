@@ -14,9 +14,13 @@ import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { intake, joinClips, stillFrame, videoType, type Loudness, type VideoType } from '../video';
+import { intake, intakeFile, joinClips, longRunMs, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
+import { copyKey, putPath, saveTo, serveStored, sizeOf } from '../large-files';
+import { appendFile, mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { playbackGainDb } from '@yuhshi/loudness';
-import { areConnected, pausedForReview, sendVideo } from './exchanges';
+import { areConnected, pausedForReview } from './exchanges';
 import { decidePhoto } from './photos';
 import { notify } from './notifications';
 import { award, awardViewMilestones } from './points';
@@ -24,7 +28,7 @@ import { linkable } from './links';
 import { askedNames, checkMentions, mentionHints } from './mentions';
 import { activeLimit, blockedEitherWay, resolvePerson, takingPart } from './safety';
 import type { OpResult } from './sync';
-import { scanVideo } from './videos';
+import { scanVideoFile } from './videos';
 import { levelsFor, shownLevels } from './engagement';
 import { attach, attachable, attachmentsFor, dropCommentMedia, sweepUnsentCommentMedia } from './comment-media';
 import { blocking } from '@yuhshi/registers/rights';
@@ -99,6 +103,8 @@ const isText = (v: Pick<Post, 'card'>) => Boolean(v.card);
 export const VIDEO_OPS = new Set(['video.shared_out', 'video.submitted', 'video.visibility_changed', 'video.deleted', 'video.reacted', 'comment.reacted', 'video.commented', 'keep_up.started', 'keep_up.stopped']);
 
 const P = video.posting;
+/** Long videos sent in pieces (registers/video.v1.json posting.pieces; YuhSagas up to 2 GB). */
+const PIECES = (P as unknown as { pieces: { singleUpToBytes: number; pieceBytes: number; retries: number; keepHours: number } }).pieces;
 const DAY = 24 * 3600_000;
 const OPEN = P.formatsOpen as readonly string[];
 const VISIBILITY = video.visibility.options as readonly Visibility[];
@@ -263,7 +269,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!isId(subject, 'video')) return no('invalid', 'This video has no valid ID.');
     if (await postFor(tx, subject)) return no('conflict', 'This video is already posted.');
     const format = String(payload.format ?? '');
-    if (!OPEN.includes(format)) return no('invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints or YuhYarns.');
+    if (!OPEN.includes(format)) return no('invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints, YuhYarns or YuhSagas.');
     const visibility = payload.visibility as Visibility;
     // No default: the person chooses who sees it before posting (Video Framework, visibility).
     if (!VISIBILITY.includes(visibility)) return no('invalid', 'Choose who can see this video.');
@@ -499,6 +505,12 @@ export async function checkVideoPosts(ctx: AppContext): Promise<{ checked: numbe
       await ctx.files.remove(`${u.storage_key}.still`);
       await ctx.db.query('DELETE FROM video_uploads WHERE id = $1', [u.id]);
     }
+    // Pieces of a long video that was never finished (PIECES.keepHours).
+    const pieces = await ctx.db.query<{ owner_id: string; set_id: string; n: number; storage_key: string }>('SELECT owner_id, set_id, n, storage_key FROM video_upload_pieces WHERE created_at < $1 LIMIT 500', [new Date(now.getTime() - PIECES.keepHours * 3600_000).toISOString()]);
+    for (const x of pieces) {
+      await ctx.files.remove(x.storage_key);
+      await ctx.db.query('DELETE FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2 AND n = $3', [x.owner_id, x.set_id, x.n]);
+    }
     const expired = await ctx.db.query<Post>("SELECT * FROM video_posts WHERE status = 'removed' AND removed_at < $1 LIMIT 200", [new Date(now.getTime() - P.removedKeptDaysForALookAgain * DAY).toISOString()]);
     for (const v of expired) {
       await dropFiles(ctx, v.copies);
@@ -519,9 +531,16 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
   // Every copy is checked: a smaller copy is a separate file and could show something else.
   for (const c of [v.copies.main, v.copies.small]) {
     if (!c) continue;
-    const file = await ctx.files.get(c.key);
-    if (!file) return later();
-    const found = await scanVideo(scanner, file.bytes, c.type, c);
+    // Read to disk a step at a time and sampled there, so a long YuhSaga is never held whole in memory.
+    const dir = await mkdtemp(join(tmpdir(), 'yuhshi-scan-'));
+    let found: ImageLabel[] | null = null;
+    try {
+      const path = join(dir, 'in');
+      if (!(await saveTo(ctx.files, c.key, path))) return later();
+      found = await scanVideoFile(scanner, path, c.type, c, longRunMs((await stat(path)).size));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
     if (!found) return later();
     labels = [...new Set([...labels, ...found])];
     const so = decidePhoto(labels).status;
@@ -532,9 +551,13 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
   const d = decidePhoto(labels);
   if (d.status === 'escalated') {
     // Kept out of view, as received, under a restricted key only as the law requires; the urgent queue acts at once.
-    const file = await ctx.files.get(v.copies.main.key);
     const evidence = `evidence/${v.owner_id}/${v.id}`;
-    if (file) await ctx.files.put(evidence, file.bytes, 'application/octet-stream');
+    const dir = await mkdtemp(join(tmpdir(), 'yuhshi-evidence-'));
+    try {
+      await copyKey(ctx.files, v.copies.main.key, evidence, join(dir, 'in'), 'application/octet-stream');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
     await dropFiles(ctx, v.copies);
     await ctx.db.query("UPDATE video_posts SET status = 'escalated', copies = $2, rule = $3, scanned_by = $4 WHERE id = $1", [v.id, JSON.stringify({ main: { ...v.copies.main, key: evidence } }), d.rule, by]);
     return true;
@@ -654,7 +677,7 @@ export function postsModule(ctx: AppContext) {
       // A clip of a camera recording (＋ Create, owner 2026-12-09): checked like any upload but may be short; it is
       // joined with the others before posting (/v1/videos/uploads/join).
       const copy = req.query.copy === 'small' ? 'small' : req.query.copy === 'part' ? 'part' : 'main';
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints or YuhYarns.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
       const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
       if (!me?.real_name || !me.display_name) return fail(reply, 'forbidden', 'Add your real name and the name people will see before posting videos.');
       if (!me.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before posting videos. It takes a minute.');
@@ -698,13 +721,119 @@ export function postsModule(ctx: AppContext) {
       return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes: seen.clean.length, sound });
     });
 
+    // A long video in pieces (NEW UPDATE, owner 2026-12-18: YuhSagas up to 2 GB). Each piece is sent and kept on its
+    // own, so a dropped connection costs one piece, never the whole video; /finish puts them together on disk.
+    const mayUpload = async (userId: string): Promise<string | null> => {
+      const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
+      if (!me?.real_name || !me.display_name) return 'Add your real name and the name people will see before posting videos.';
+      if (!me.age_checked_at) return 'Finish the age check before posting videos. It takes a minute.';
+      if (await activeLimit(ctx.db, userId, ctx.now())) return 'You can’t post videos now. Safety in Settings shows why and how to appeal.';
+      if (await pausedForReview(ctx.db, userId)) return 'Adding pictures and videos is paused while a person reviews your account.';
+      return null;
+    };
+    const SET_ID = /^[a-z0-9-]{8,64}$/;
+    app.addContentTypeParser('application/x-yuhshi-piece', { parseAs: 'buffer', bodyLimit: PIECES.pieceBytes + 1024 }, (_req, body, done) => done(null, body));
+    app.post<{ Querystring: { format?: string; set?: string; n?: string }; Body: Buffer }>('/v1/videos/uploads/pieces', { bodyLimit: PIECES.pieceBytes + 1024 }, async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const format = String(req.query.format ?? '');
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      const refused = await mayUpload(userId);
+      if (refused) return fail(reply, 'forbidden', refused);
+      const f = videoFormat(format);
+      const set = String(req.query.set ?? '');
+      const n = Number(req.query.n);
+      const most = Math.ceil(f.uploadMaxBytes / PIECES.pieceBytes);
+      if (!SET_ID.test(set)) return fail(reply, 'invalid', 'Send the video again from the app.', { field: 'set' });
+      if (!Number.isInteger(n) || n < 0 || n >= most) return fail(reply, 'invalid', `This video is too large. ${f.name} can be up to ${Math.round(f.uploadMaxBytes / 1048576)} MB.`, { field: 'n' });
+      if (!Buffer.isBuffer(req.body) || !req.body.length || req.body.length > PIECES.pieceBytes) return fail(reply, 'invalid', 'Send the video again from the app.', { field: 'data' });
+      const sent = Number((await ctx.db.query<{ total: string | number }>('SELECT coalesce(sum(bytes), 0) AS total FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2 AND n <> $3', [userId, set, n]))[0]?.total ?? 0);
+      if (sent + req.body.length > f.uploadMaxBytes) return fail(reply, 'invalid', `This video is too large. ${f.name} can be up to ${Math.round(f.uploadMaxBytes / 1048576)} MB.`, { field: 'data' });
+      const key = `pieces/${userId}/${set}/${n}`;
+      await ctx.files.put(key, new Uint8Array(req.body), 'application/octet-stream');
+      await ctx.db.query(
+        'INSERT INTO video_upload_pieces (set_id, owner_id, format, n, storage_key, bytes, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (owner_id, set_id, n) DO UPDATE SET format = EXCLUDED.format, storage_key = EXCLUDED.storage_key, bytes = EXCLUDED.bytes, created_at = EXCLUDED.created_at',
+        [set, userId, format, n, key, req.body.length, ctx.now().toISOString()],
+      );
+      return reply.status(201).send({ ok: true, n });
+    });
+
+    // Which pieces of a long video have arrived, so the app sends only the rest after a break in the connection.
+    app.get<{ Querystring: { set?: string } }>('/v1/videos/uploads/pieces', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const set = String(req.query.set ?? '');
+      if (!SET_ID.test(set)) return fail(reply, 'invalid', 'Send the video again from the app.', { field: 'set' });
+      const rows = await ctx.db.query<{ n: number }>('SELECT n FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2 ORDER BY n', [userId, set]);
+      return reply.send({ ok: true, have: rows.map((r) => r.n) });
+    });
+
+    app.post<{ Body: { format?: string; set?: string; count?: number } }>('/v1/videos/uploads/finish', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const format = String(req.body?.format ?? '');
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      const refused = await mayUpload(userId);
+      if (refused) return fail(reply, 'forbidden', refused);
+      const f = videoFormat(format);
+      const set = String(req.body?.set ?? '');
+      const count = Number(req.body?.count);
+      if (!SET_ID.test(set) || !Number.isInteger(count) || count < 1) return fail(reply, 'invalid', 'Send the video again from the app.', { field: 'set' });
+      const rows = await ctx.db.query<{ n: number; storage_key: string; bytes: string | number; format: string }>('SELECT n, storage_key, bytes, format FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2 ORDER BY n', [userId, set]);
+      const missing = Array.from({ length: count }, (_, i) => i).filter((i) => !rows.some((r) => r.n === i && r.format === format));
+      if (missing.length || rows.length !== count) return fail(reply, 'invalid', 'Some parts of the video did not arrive. Sending them again.', { field: 'pieces' });
+      const total = rows.reduce((t, r) => t + Number(r.bytes), 0);
+      const unreadable = "This video couldn't be read. Record it again in the app, or choose an MP4 or WebM video.";
+      const dir = await mkdtemp(join(tmpdir(), 'yuhshi-pieces-'));
+      try {
+        const src = join(dir, 'in');
+        let type: VideoType | null = null;
+        for (const r of rows) {
+          const part = await ctx.files.get(r.storage_key);
+          if (!part) return fail(reply, 'invalid', 'Some parts of the video did not arrive. Sending them again.', { field: 'pieces' });
+          if (r.n === 0) type = videoType(part.bytes);
+          if (!type) return fail(reply, 'invalid', unreadable, { field: 'data' });
+          await appendFile(src, part.bytes, { mode: 0o600 });
+        }
+        const seen = await intakeFile(src, type!, { maxSeconds: f.maxSeconds, minSidePx: P.minSidePx, maxSidePx: P.maxSidePx }, dir, longRunMs(total));
+        if (!seen.ok) {
+          const words = {
+            unreadable,
+            'too-long': `This video is too long for ${f.name}. Keep it under ${Math.round(f.maxSeconds / 60)} minutes; you can trim it in YuhEdit.`,
+            'too-small': `This video is too small. Choose one at least ${P.minSidePx} pixels on its shorter side.`,
+            'too-large': 'This video is too large. The app makes it smaller; try again from the app.',
+          } as const;
+          return fail(reply, 'invalid', words[seen.reason], { field: 'data' });
+        }
+        const short = lengthProblem(f.id, seen.info.seconds);
+        if (short) return fail(reply, 'invalid', `Make it at least ${short.limit} seconds for ${f.name}.`, { field: 'data' });
+        const now = ctx.now();
+        const id = newId('file', now.getTime());
+        const key = `videos/${userId}/${id}`;
+        await putPath(ctx.files, key, seen.cleanPath, type!);
+        const still = await stillFrameFile(seen.cleanPath, type!, seen.info);
+        if (still) await ctx.files.put(`${key}.still`, still, 'image/jpeg');
+        const bytes = (await stat(seen.cleanPath)).size;
+        await ctx.db.query(
+          'INSERT INTO video_uploads (id, owner_id, format, copy, storage_key, content_type, bytes, seconds, width, height, created_at, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
+          [id, userId, format, 'main', key, type, bytes, seen.info.seconds, seen.info.width, seen.info.height, now.toISOString(), seen.loudness ? JSON.stringify(seen.loudness) : null],
+        );
+        for (const r of rows) await ctx.files.remove(r.storage_key);
+        await ctx.db.query('DELETE FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2', [userId, set]);
+        const sound = await checkSound(ctx.db, now, id, userId, seen.print);
+        return reply.status(201).send({ ok: true, id, seconds: Math.round(seen.info.seconds), width: seen.info.width, height: seen.info.height, bytes, sound });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+
     // The clips of one camera recording, joined in order into the main copy (＋ Create, owner 2026-12-09). Each clip
     // was cleaned when it arrived; the joined video is checked again as a whole (length, size) before it can post.
     app.post<{ Body: { format?: string; uploads?: unknown } }>('/v1/videos/uploads/join', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.body?.format ?? '');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
       const ids = Array.isArray(req.body?.uploads) ? (req.body!.uploads as unknown[]).map(String) : [];
       if (ids.length < 1 || ids.length > 50 || new Set(ids).size !== ids.length) return fail(reply, 'invalid', 'Send the clips to join, in order.', { field: 'uploads' });
       const rows = await ctx.db.query<{ id: string; storage_key: string; content_type: string }>(
@@ -754,9 +883,8 @@ export function postsModule(ctx: AppContext) {
       // A text YuhYarn has no file: the app draws its words and card.
       if (!v || v.status === 'removed' || isText(v) || !(await maySee(ctx.db, userId, v))) return missing();
       const c = req.query.copy === 'small' && v.copies.small ? v.copies.small : v.copies.main;
-      const file = await ctx.files.get(c.key);
-      if (!file) return missing();
-      return sendVideo(req, reply, file);
+      // Read from storage only the part the player asks for (long YuhSagas are never loaded whole).
+      return (await serveStored(req, reply, ctx.files, c.key, c.type)) ?? missing();
     });
 
     // The still before a Data Saver tap: the same people who may watch, nothing else.
@@ -784,11 +912,10 @@ export function postsModule(ctx: AppContext) {
         if (v.owner_id !== userId) await ctx.db.query('INSERT INTO video_saves (video_id, user_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [v.id, userId, ctx.now().toISOString()]);
         return reply.send({ ok: true, card: v.card });
       }
-      const file = await ctx.files.get(v.copies.main.key);
-      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      if ((await sizeOf(ctx.files, v.copies.main.key)) === null) return fail(reply, 'notFound', 'There is nothing here.');
       // Counted once per person for the creator's private total; the creator's own saves are not counted.
       if (v.owner_id !== userId) await ctx.db.query('INSERT INTO video_saves (video_id, user_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [v.id, userId, ctx.now().toISOString()]);
-      return sendVideo(req, reply, file);
+      return (await serveStored(req, reply, ctx.files, v.copies.main.key, v.copies.main.type)) ?? fail(reply, 'notFound', 'There is nothing here.');
     });
 
     // Rising YuhTopics (owner, 2026-12-09): by how many different people chose each one in the window, countries in
@@ -832,7 +959,7 @@ export function postsModule(ctx: AppContext) {
         if (!one || one.status !== 'posted' || one.owner_id === userId || yarnGone || !(await maySee(ctx.db, userId, one))) return fail(reply, 'notFound', 'This video isn’t available.');
       }
       const format = one ? one.format : String(req.query.format ?? 'glints');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
       const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight', 'one'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
       // One person's videos can be narrowed to a YuhTopic too (the creator's search chips, owner 2026-12-17).
@@ -855,12 +982,14 @@ export function postsModule(ctx: AppContext) {
       // kind label's tap (more cut from the same kind of call). Unknown values are ignored, never an error.
       const shape = req.query.shape === 'vertical' || req.query.shape === 'wide' ? String(req.query.shape) : null;
       const source = ['yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo'].includes(String(req.query.source)) ? String(req.query.source) : null;
+      // A section (Glints or YuhVista) holds YuhGlints and YuhSagas alike, chosen by shape (NEW UPDATE, owner 2026-12-18).
+      const formatsIn = format === 'glints' && shape ? ['glints', 'sagas'] : [format];
       const S = video.sets;
       const size = one ? 1 : (S.size as Record<string, number>)[format]!;
       // seen: false leaves out what the viewer watched; true finds only that (the Similar line's fallback).
       const find = (seen: boolean) => ctx.db.query<Post & { seen_at?: string }>(
         `SELECT v.*${seen ? ', w.at AS seen_at' : ''} FROM video_posts v${seen ? ' JOIN video_views w ON w.video_id = v.id AND w.user_id = $2' : ''}
-          WHERE v.status = 'posted' AND v.format = $1 AND v.owner_id <> $2 AND v.visibility <> 'only-me'
+          WHERE v.status = 'posted' AND v.format = ANY($1::text[]) AND v.owner_id <> $2 AND v.visibility <> 'only-me'
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $2))
             AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $2 AND (h.target = v.id OR h.target = v.owner_id))
             ${seen ? '' : 'AND NOT EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $2 AND w.video_id = v.id)'}
@@ -876,7 +1005,7 @@ export function postsModule(ctx: AppContext) {
             AND ($10::text IS NULL OR (v.card IS NULL AND ($10 = 'wide') = (v.width::numeric / NULLIF(v.height, 0) >= $11)) OR (v.card IS NOT NULL AND $10 = 'vertical'))
             AND ($12::text IS NULL OR v.source->>'kind' = $12)
           ORDER BY ${seen ? 'w.at ASC' : 'v.posted_at DESC'} LIMIT 400`,
-        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? [], shape, (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom, source],
+        [formatsIn, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? [], shape, (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom, source],
       );
       const rows = one ? [] : await find(false);
       const connected = new Map<string, boolean>();
@@ -1451,9 +1580,8 @@ export function postsModule(ctx: AppContext) {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');
       if (!staffId) return reply;
       const v = await postFor(ctx.db, req.params.id);
-      const file = v && ['review', 'held', 'removed', 'posted'].includes(v.status) ? await ctx.files.get(v.copies.main.key) : null;
-      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
-      return sendVideo(req, reply, file);
+      const served = v && ['review', 'held', 'removed', 'posted'].includes(v.status) ? await serveStored(req, reply, ctx.files, v.copies.main.key, v.copies.main.type) : null;
+      return served ?? fail(reply, 'notFound', 'There is nothing here.');
     });
     app.post<{ Params: { id: string }; Body: { outcome?: unknown; rule?: unknown } }>('/internal/v1/videos/:id/review', async (req, reply) => {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');

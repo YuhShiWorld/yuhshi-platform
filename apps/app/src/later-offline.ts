@@ -18,7 +18,7 @@ const NEWEST = video.lists.laterOffline.newest;
 
 type LaterItem = {
   id: string;
-  format: 'glints' | 'yarns' | 'lessons';
+  format: 'glints' | 'yarns' | 'sagas' | 'lessons';
   title: string | null;
   seconds: number;
   aspect: number;

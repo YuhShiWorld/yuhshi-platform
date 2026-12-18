@@ -33,9 +33,9 @@ export function videoType(b: Uint8Array): VideoType | null {
   return null;
 }
 
-function run(cmd: string, args: string[], maxBuffer = 8 * 1024 * 1024): Promise<Buffer> {
+function run(cmd: string, args: string[], maxBuffer = 8 * 1024 * 1024, timeout = LIMIT_MS): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { encoding: 'buffer', timeout: LIMIT_MS, maxBuffer, killSignal: 'SIGKILL', windowsHide: true }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
+    execFile(cmd, args, { encoding: 'buffer', timeout, maxBuffer, killSignal: 'SIGKILL', windowsHide: true }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
   });
 }
 
@@ -73,42 +73,61 @@ export async function intake(bytes: Uint8Array, type: VideoType, limits: IntakeL
   try {
     const src = join(dir, 'in');
     await writeFile(src, bytes, { mode: 0o600 });
-    let probe: { streams?: { codec_type?: string; width?: number; height?: number; side_data_list?: { rotation?: number }[]; tags?: { rotate?: string } }[]; format?: { duration?: string } };
-    try {
-      probe = JSON.parse((await run(FFPROBE, [...SAFE_IN, '-f', demuxer(type), '-show_entries', 'stream=codec_type,width,height:stream_side_data=rotation:stream_tags=rotate:format=duration', '-of', 'json', src])).toString());
-    } catch {
-      return { ok: false, reason: 'unreadable' };
-    }
-    const video = probe.streams?.find((s) => s.codec_type === 'video');
-    const seconds = Number(probe.format?.duration);
-    if (!video?.width || !video.height || !Number.isFinite(seconds) || seconds <= 0) return { ok: false, reason: 'unreadable' };
-    // Phones store portrait video as landscape with a quarter turn; the size that counts is the upright one.
-    const turn = Math.abs(Number(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? video.tags?.rotate ?? 0)) % 180 === 90;
-    const [width, height] = turn ? [video.height, video.width] : [video.width, video.height];
-    if (seconds > limits.maxSeconds + 1) return { ok: false, reason: 'too-long' };
-    if (Math.min(width, height) < limits.minSidePx) return { ok: false, reason: 'too-small' };
-    if (Math.max(width, height) > limits.maxSidePx) return { ok: false, reason: 'too-large' };
-    const sound = !!probe.streams?.some((s) => s.codec_type === 'audio');
-    const out = join(dir, type === 'video/mp4' ? 'clean.mp4' : 'clean.webm');
-    try {
-      await run(FFMPEG, [
-        '-nostdin', ...SAFE_IN, '-f', demuxer(type), '-i', src,
-        '-map', '0:v:0', ...(sound ? ['-map', '0:a:0'] : []),
-        '-c', 'copy', '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact',
-        ...(type === 'video/mp4' ? ['-movflags', '+faststart', '-f', 'mp4'] : ['-f', 'webm']),
-        '-y', out,
-      ]);
-    } catch {
-      return { ok: false, reason: 'unreadable' };
-    }
-    // Even volume: measured once here from the clean copy, the same way the app measures (ITU-R BS.1770-4).
-    const loudness = sound ? await loudnessOf(out, seconds, type === 'video/mp4' ? 'mov' : 'matroska') : null;
-    // The copyright check's print of the sound (registers/rights.v1.json), from the same clean copy.
-    const print = sound ? await printOf(out, seconds, type === 'video/mp4' ? 'mov' : 'matroska') : null;
-    return { ok: true, info: { seconds, width, height, sound }, clean: new Uint8Array(await readFile(out)), loudness, print };
+    const r = await intakeFile(src, type, limits, dir);
+    if (!r.ok) return r;
+    return { ok: true, info: r.info, clean: new Uint8Array(await readFile(r.cleanPath)), loudness: r.loudness, print: r.print };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** Time for one program run on a long video: about a minute plus a minute for every 200 MB, at most an hour. */
+export function longRunMs(bytes: number): number {
+  return Math.min(3_600_000, LIMIT_MS + Math.ceil(bytes / (200 * 1024 * 1024)) * 60_000);
+}
+
+export type FileIntake =
+  | { ok: true; info: VideoInfo; cleanPath: string; loudness: Loudness | null; print: Uint32Array | null }
+  | { ok: false; reason: 'unreadable' | 'too-long' | 'too-small' | 'too-large' };
+
+/**
+ * The same as intake, for a video already on disk in `dir` (a long video sent in pieces, YuhSagas up to 2 GB): the
+ * clean copy is written beside it and never read into memory here. The caller removes `dir`.
+ */
+export async function intakeFile(src: string, type: VideoType, limits: IntakeLimits, dir: string, timeout = LIMIT_MS): Promise<FileIntake> {
+  let probe: { streams?: { codec_type?: string; width?: number; height?: number; side_data_list?: { rotation?: number }[]; tags?: { rotate?: string } }[]; format?: { duration?: string } };
+  try {
+    probe = JSON.parse((await run(FFPROBE, [...SAFE_IN, '-f', demuxer(type), '-show_entries', 'stream=codec_type,width,height:stream_side_data=rotation:stream_tags=rotate:format=duration', '-of', 'json', src], 8 * 1024 * 1024, timeout)).toString());
+  } catch {
+    return { ok: false, reason: 'unreadable' };
+  }
+  const video = probe.streams?.find((s) => s.codec_type === 'video');
+  const seconds = Number(probe.format?.duration);
+  if (!video?.width || !video.height || !Number.isFinite(seconds) || seconds <= 0) return { ok: false, reason: 'unreadable' };
+  // Phones store portrait video as landscape with a quarter turn; the size that counts is the upright one.
+  const turn = Math.abs(Number(video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? video.tags?.rotate ?? 0)) % 180 === 90;
+  const [width, height] = turn ? [video.height, video.width] : [video.width, video.height];
+  if (seconds > limits.maxSeconds + 1) return { ok: false, reason: 'too-long' };
+  if (Math.min(width, height) < limits.minSidePx) return { ok: false, reason: 'too-small' };
+  if (Math.max(width, height) > limits.maxSidePx) return { ok: false, reason: 'too-large' };
+  const sound = !!probe.streams?.some((s) => s.codec_type === 'audio');
+  const out = join(dir, type === 'video/mp4' ? 'clean.mp4' : 'clean.webm');
+  try {
+    await run(FFMPEG, [
+      '-nostdin', ...SAFE_IN, '-f', demuxer(type), '-i', src,
+      '-map', '0:v:0', ...(sound ? ['-map', '0:a:0'] : []),
+      '-c', 'copy', '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact',
+      ...(type === 'video/mp4' ? ['-movflags', '+faststart', '-f', 'mp4'] : ['-f', 'webm']),
+      '-y', out,
+    ], 8 * 1024 * 1024, timeout);
+  } catch {
+    return { ok: false, reason: 'unreadable' };
+  }
+  // Even volume: measured once here from the clean copy, the same way the app measures (ITU-R BS.1770-4).
+  const loudness = sound ? await loudnessOf(out, seconds, type === 'video/mp4' ? 'mov' : 'matroska') : null;
+  // The copyright check's print of the sound (registers/rights.v1.json), from the same clean copy.
+  const print = sound ? await printOf(out, seconds, type === 'video/mp4' ? 'mov' : 'matroska') : null;
+  return { ok: true, info: { seconds, width, height, sound }, cleanPath: out, loudness, print };
 }
 
 export type Frame = { data: Uint8Array; width: number; height: number };
@@ -121,6 +140,15 @@ export async function stillFrame(clean: Uint8Array, type: VideoType, info: { wid
   try {
     const src = join(dir, 'in');
     await writeFile(src, clean, { mode: 0o600 });
+    return await stillFrameFile(src, type, info);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** The same still, from a video on disk (long videos are never read into memory). */
+export async function stillFrameFile(src: string, type: VideoType, info: { width: number; height: number; seconds: number }): Promise<Uint8Array | null> {
+  try {
     const scale = Math.min(1, 480 / Math.max(info.width, info.height));
     const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
     const at = Math.min(1, info.seconds / 3).toFixed(2);
@@ -128,8 +156,6 @@ export async function stillFrame(clean: Uint8Array, type: VideoType, info: { wid
     return out.length > 100 ? new Uint8Array(out) : null;
   } catch {
     return null;
-  } finally {
-    await rm(dir, { recursive: true, force: true });
   }
 }
 
@@ -149,20 +175,26 @@ export async function sampleFrames(clean: Uint8Array, type: VideoType, info: { w
   try {
     const src = join(dir, 'in');
     await writeFile(src, clean, { mode: 0o600 });
-    const { width, height } = frameSize(info.width, info.height);
-    const pick = `isnan(prev_selected_t)+gte(t-prev_selected_t\\,${V.frames.everySeconds})+gt(scene\\,${V.frames.sceneChange})`;
-    const raw = await run(
-      FFMPEG,
-      ['-nostdin', ...SAFE_IN, '-f', demuxer(type), '-i', src, '-an', '-vf', `select='${pick}',scale=${width}:${height}:flags=bilinear,format=rgba`, '-fps_mode', 'vfr', '-frames:v', String(V.frames.maxFrames), '-f', 'rawvideo', 'pipe:1'],
-      width * height * 4 * V.frames.maxFrames + 1024,
-    );
-    const size = width * height * 4;
-    const frames: Frame[] = [];
-    for (let at = 0; at + size <= raw.length; at += size) frames.push({ data: new Uint8Array(raw.subarray(at, at + size)), width, height });
-    return frames;
+    return await sampleFramesFile(src, type, info);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** The same frames, from a video on disk; a long video may take longer to read through. */
+export async function sampleFramesFile(src: string, type: VideoType, info: { width: number; height: number }, timeout = LIMIT_MS): Promise<Frame[]> {
+  const { width, height } = frameSize(info.width, info.height);
+  const pick = `isnan(prev_selected_t)+gte(t-prev_selected_t\\,${V.frames.everySeconds})+gt(scene\\,${V.frames.sceneChange})`;
+  const raw = await run(
+    FFMPEG,
+    ['-nostdin', ...SAFE_IN, '-f', demuxer(type), '-i', src, '-an', '-vf', `select='${pick}',scale=${width}:${height}:flags=bilinear,format=rgba`, '-fps_mode', 'vfr', '-frames:v', String(V.frames.maxFrames), '-f', 'rawvideo', 'pipe:1'],
+    width * height * 4 * V.frames.maxFrames + 1024,
+    timeout,
+  );
+  const size = width * height * 4;
+  const frames: Frame[] = [];
+  for (let at = 0; at + size <= raw.length; at += size) frames.push({ data: new Uint8Array(raw.subarray(at, at + size)), width, height });
+  return frames;
 }
 
 const RATE = 24000;
@@ -171,7 +203,7 @@ const RATE = 24000;
 async function loudnessOf(path: string, seconds: number, format?: string): Promise<Loudness | null> {
   try {
     const bytes = Math.ceil((seconds + 2) * RATE * 2 * 4);
-    const raw = await run(FFMPEG, ['-nostdin', ...SAFE_IN, ...(format ? ['-f', format] : []), '-i', path, '-vn', '-map', '0:a:0', '-ac', '2', '-ar', String(RATE), '-f', 'f32le', 'pipe:1'], bytes + 1024 * 1024);
+    const raw = await run(FFMPEG, ['-nostdin', ...SAFE_IN, ...(format ? ['-f', format] : []), '-i', path, '-vn', '-map', '0:a:0', '-ac', '2', '-ar', String(RATE), '-f', 'f32le', 'pipe:1'], bytes + 1024 * 1024, Math.max(LIMIT_MS, seconds * 50));
     const all = new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.length / 4));
     const n = Math.floor(all.length / 2);
     const left = new Float32Array(n);
@@ -194,7 +226,7 @@ async function loudnessOf(path: string, seconds: number, format?: string): Promi
 async function printOf(path: string, seconds: number, format?: string): Promise<Uint32Array | null> {
   try {
     const bytes = Math.ceil((seconds + 2) * PRINT_RATE * 4);
-    const raw = await run(FFMPEG, ['-nostdin', ...SAFE_IN, ...(format ? ['-f', format] : []), '-i', path, '-vn', '-map', '0:a:0', '-ac', '1', '-ar', String(PRINT_RATE), '-f', 'f32le', 'pipe:1'], bytes + 1024 * 1024);
+    const raw = await run(FFMPEG, ['-nostdin', ...SAFE_IN, ...(format ? ['-f', format] : []), '-i', path, '-vn', '-map', '0:a:0', '-ac', '1', '-ar', String(PRINT_RATE), '-f', 'f32le', 'pipe:1'], bytes + 1024 * 1024, Math.max(LIMIT_MS, seconds * 50));
     const samples = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + Math.floor(raw.length / 4) * 4));
     const p = soundPrint(samples);
     return p.length ? p : null;

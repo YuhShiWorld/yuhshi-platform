@@ -116,6 +116,10 @@
      "maxSeconds": 300,
      "uploadMaxBytes": 104857600
     },
+    "sagas": {
+     "maxSeconds": 3600,
+     "uploadMaxBytes": 2147483648
+    },
     "lessons": {
      "maxSeconds": 1800,
      "uploadMaxBytes": 849346560

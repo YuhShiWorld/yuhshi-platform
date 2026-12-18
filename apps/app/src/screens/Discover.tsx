@@ -9,13 +9,14 @@ import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sou
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { countries } from '@yuhshi/registers';
-import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { formatsFor, lengthProblem, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget, typeScale } from '@yuhshi/tokens';
 import { announcePlayback, useScreenReader, useOnVideoShadow, BrightPicture, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, moveCss, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
+import { pieceCount, sendInPieces, sendsInPieces } from '../upload-pieces';
 import { aspectOf } from '../video-length';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from '../components/Translation';
 import { CaptionEditor, CaptionLanguageChoice, CaptionLines, captionCount, useFileSource } from './captions';
@@ -78,7 +79,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   });
 }
 
-type Format = 'glints' | 'yarns';
+type Format = 'glints' | 'yarns' | 'sagas';
 type Creator = { userId: string; username: string | null; displayName: string | null; country: string | null; nameScript?: string | null; changedName?: boolean; previousUsername?: string | null; pronunciation?: boolean };
 export type Item = {
   id: string;
@@ -126,7 +127,9 @@ export type Item = {
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight' | 'one';
-const FORMATS: Format[] = ['glints', 'yarns'];
+const FORMATS: Format[] = ['glints', 'yarns', 'sagas'];
+/** The longest a chosen video can be in any open category (YuhSagas: 60 minutes). */
+const LONGEST_SECONDS = Math.max(...FORMATS.map((f) => videoFormat(f).maxSeconds));
 const REACTIONS = video.reactions.kinds as readonly string[];
 
 /** "YuhGlints (Short Videos)": the name never translated, the plain word in the person's language (L1). */
@@ -2857,6 +2860,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   // The light copy for Data Saver viewers, made on this phone while the person fills in the rest (owner, 2026-12-08).
   const smallCopy = useRef<Promise<{ blob: Blob; width: number; height: number } | null> | null>(null);
   const [makingLight, setMakingLight] = useState(false);
+  // How far a long video's pieces have gone, said under Post while they are sent.
+  const [sending, setSending] = useState<{ done: number; total: number } | null>(null);
   const [posted, setPosted] = useState(false);
   const offline = snap.connection === 'offline';
   // A text YuhYarn from ＋'s Text tool: words on a colour card, always a YuhYarn, with no file, captions or music.
@@ -2876,7 +2881,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     setProblem(null);
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
-      videoMaxDuration: videoFormat('glints').maxSeconds,
+      videoMaxDuration: LONGEST_SECONDS,
       videoExportPreset: lite ? ImagePicker.VideoExportPreset.H264_1280x720 : ImagePicker.VideoExportPreset.H264_1920x1080,
       videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
     });
@@ -2894,7 +2899,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     smallCopy.current = type === 'video/mp4' && videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(blob)).catch(() => null) : null;
     setCaptions(null);
     setFormat(prepared && can.includes(prepared.format) ? prepared.format : (can[0] ?? null));
-    if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('glints').maxSeconds }));
+    if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: LONGEST_SECONDS }));
   }
 
   // Opens the editor on the video as it was sent, with the matching sections marked to mute, replace or cut.
@@ -2965,6 +2970,11 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         ids.push(sent.data.id);
       }
       up = await session.api.post<Sent>('/v1/videos/uploads/join', { format, uploads: ids });
+    } else if (sendsInPieces(chosen.blob.size)) {
+      // A long video goes in pieces, each tried again on its own (YuhSagas up to 2 GB).
+      setSending({ done: 0, total: pieceCount(chosen.blob.size) });
+      up = await sendInPieces<Sent>(session.api, format, chosen.blob, (done, total) => setSending({ done, total }));
+      setSending(null);
     } else {
       up = await session.api.upload<Sent>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
     }
@@ -3016,6 +3026,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           {soundMarks.length ? <Banner tone="warning" icon="music" message={w.tn('video.soundMatch', soundMarks.length)} action={{ label: w.t('video.soundFix'), onPress: () => void fixSound() }} testID="post-sound-match" /> : null}
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
           {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
+          {sending ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-sending-pieces">{w.t('video.sendingPieces', { done: Math.min(sending.total, sending.done + 1), total: sending.total })}</Text> : null}
           <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={Boolean(titleMention || descriptionMention) || soundMarks.length > 0 || (card ? false : offline || !chosen || !fits.length)} onPress={() => void post()} testID="post-send" />
         </>
       }
@@ -3059,9 +3070,14 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   value={format}
                   onChange={setFormat}
                   testID="post-format"
-                  options={fits.map((f) => {
-                    const [a, b] = videoFormat(f).suggestedSeconds;
-                    return { value: f, label: formatName(w, f), hint: w.t('video.suggested', { from: a!, to: b! }) };
+                  // Every category is listed (NEW UPDATE, owner 2026-12-18); those the video's length doesn't fit are greyed out with the reason.
+                  options={FORMATS.map((f) => {
+                    const v = videoFormat(f);
+                    const [a, b] = v.suggestedSeconds;
+                    const why = lengthProblem(f as VideoFormatId, chosen?.seconds ?? 0);
+                    const tip = a! >= 300 ? w.t('video.suggestedMinutes', { from: Math.round(a! / 60), to: Math.round(b! / 60) }) : w.t('video.suggested', { from: a!, to: b! });
+                    const hint = !why ? tip : why.reason === 'too-long' ? w.t('video.categoryTooLong', { minutes: Math.round(why.limit / 60) }) : w.t('video.categoryTooShort', { minutes: Math.round(why.limit / 60) });
+                    return { value: f, label: formatName(w, f), disabled: !!why, hint };
                   })}
                 />
                 <Text variant="meta.footnote" tone="secondary">{w.t('video.suggestedNote')}</Text>

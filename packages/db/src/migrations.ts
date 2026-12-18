@@ -1916,6 +1916,26 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX video_posts_source_kind ON video_posts ((source->>'kind')) WHERE source IS NOT NULL;
     `,
   },
+  {
+    // Long videos sent in pieces (YuhSagas up to 2 GB, NEW UPDATE 2026-12-18): each piece is kept until the whole
+    // video is put together and checked, then removed; unfinished pieces go after a day. A thumbnail chosen in
+    // YuhStudio (an own photo or a frame) is kept beside the video.
+    id: '069_video_pieces_and_thumbnails',
+    sql: `
+      CREATE TABLE video_upload_pieces (
+        set_id text NOT NULL,
+        owner_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        format text NOT NULL,
+        n integer NOT NULL,
+        storage_key text NOT NULL,
+        bytes bigint NOT NULL,
+        created_at timestamptz NOT NULL,
+        PRIMARY KEY (owner_id, set_id, n)
+      );
+      CREATE INDEX video_upload_pieces_created ON video_upload_pieces (created_at);
+      ALTER TABLE video_posts ADD COLUMN thumbnail jsonb;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

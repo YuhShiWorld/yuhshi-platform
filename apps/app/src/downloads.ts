@@ -12,7 +12,7 @@ import type { Level } from './even-volume';
 export type Download = {
   id: string;
   ownerId: string;
-  format: 'glints' | 'yarns';
+  format: 'glints' | 'yarns' | 'sagas';
   title: string | null;
   creator: string;
   seconds: number;

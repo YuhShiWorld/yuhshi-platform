@@ -1,7 +1,7 @@
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { imageScan } from '@yuhshi/registers/scan';
 import { type AppContext } from '../server';
-import { sampleFrames, type VideoType } from '../video';
+import { sampleFrames, sampleFramesFile, type Frame, type VideoType } from '../video';
 import { decidePhoto } from './photos';
 
 /**
@@ -65,9 +65,18 @@ async function checkOne(ctx: AppContext, scanner: ImageScanner, row: Row): Promi
  * match. Returns the labels found, or null when it must be tried again later (scan down, file unreadable).
  */
 export async function scanVideo(scanner: ImageScanner, bytes: Uint8Array, type: VideoType, size: { width: number; height: number }): Promise<ImageLabel[] | null> {
+  return scanFrames(scanner, () => sampleFrames(bytes, type, size));
+}
+
+/** The same scan for a video on disk (posted videos, which may be long YuhSagas). */
+export async function scanVideoFile(scanner: ImageScanner, path: string, type: VideoType, size: { width: number; height: number }, timeout?: number): Promise<ImageLabel[] | null> {
+  return scanFrames(scanner, () => sampleFramesFile(path, type, size, timeout));
+}
+
+async function scanFrames(scanner: ImageScanner, sample: () => Promise<Frame[]>): Promise<ImageLabel[] | null> {
   let labels: ImageLabel[] = [];
   try {
-    const frames = await sampleFrames(bytes, type, size);
+    const frames = await sample();
     if (!frames.length) return null;
     for (const f of frames) {
       const found = await Promise.race([
