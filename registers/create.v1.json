@@ -320,7 +320,11 @@
     "minShare": 0.2,
     "cornerHitPx": 44,
     "snapShare": 0.015,
-    "snapTo": [0.3333, 0.5, 0.6667],
+    "snapTo": [
+     0.3333,
+     0.5,
+     0.6667
+    ],
     "hdShortSidePx": 720,
     "wheelZoomStep": 0.1
    },
@@ -340,8 +344,20 @@
     ],
     "rule": "One added sound, from YuhShi's music library, a sound file from the phone (rule 29: MP3, M4A, WAV, OGG or FLAC, up to 4 minutes and 20 MB) or your own voice recorded over the video. It plays from the start of the edited video at normal speed (speed changes only the video's own sound); library tracks loop until the video ends, files and voices stop at their own end. Replace the video's sound by muting it. Sound files from the phone must be yours or cleared for you to use (Terms, Community Guidelines); library music is YuhShi's own and cleared for saving and sharing out.",
     "voice": {
-     "rule": "The video plays muted from the start while you speak; recording stops at Stop or when the video ends.",
+     "rule": "The video plays muted from the start while you speak; recording stops at Stop or when the video ends. Afterwards the video's own sound comes back under the voice, lowered while you speak (ducking).",
      "maxSeconds": 180
+    },
+    "fades": {
+     "rule": "Fade in and Fade out for the added sound, one tap each (owner's follow-up, 2026-12-18): library tracks fade in and out by default, sound files fade out; the saved video has exactly what is heard in the editor.",
+     "fadeInSeconds": 1,
+     "fadeOutSeconds": 2
+    },
+    "ducking": {
+     "rule": "Voice-over ducking: while the added sound is loud (your voice), the video's own sound dips to 30% and comes back after; on by default for a recorded voice, which now keeps the video's own sound instead of muting it.",
+     "level": 0.3,
+     "threshold": 0.02,
+     "attackSeconds": 0.08,
+     "releaseSeconds": 0.4
     }
    },
    "library": {
@@ -372,6 +388,30 @@
      {
       "id": "dry-season",
       "mood": "lively"
+     },
+     {
+      "id": "first-light",
+      "mood": "dreamy"
+     },
+     {
+      "id": "noon-heat",
+      "mood": "energetic"
+     },
+     {
+      "id": "evening-breeze",
+      "mood": "gentle"
+     },
+     {
+      "id": "harvest-moon",
+      "mood": "joyful"
+     },
+     {
+      "id": "early-hours",
+      "mood": "focused"
+     },
+     {
+      "id": "long-rains",
+      "mood": "reflective"
      }
     ]
    }

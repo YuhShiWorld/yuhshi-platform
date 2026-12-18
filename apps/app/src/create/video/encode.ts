@@ -287,7 +287,7 @@ export async function renderVideo(
   // The video's own sound (muted, or at its volume) and the added sound mixed in, over the video and its end card.
   const own = e.sound && src.audio && e.volume > 0 ? editedSound(src.audio, e, tail) : null;
   const extra = e.added && opts.added && e.added.volume > 0 ? await decodeSound(opts.added, sr) : null;
-  let sound = own && !extra && e.volume === 1 ? own : mixSound(own, e.volume, extra, e.added?.volume ?? 0, Math.round((playLength(e) + tail) * sr), e.added?.kind === 'library');
+  let sound = own && !extra && e.volume === 1 ? own : mixSound(own, e.volume, extra, e.added?.volume ?? 0, Math.round((playLength(e) + tail) * sr), e.added?.kind === 'library', { sampleRate: sr, fadeIn: e.added?.fadeIn, fadeOut: e.added?.fadeOut, duck: e.added?.duck });
   // The closing card's sound (YuhShi's sonic stamp, and the spoken name once it is recorded) plays over it, also
   // when the video itself has no sound.
   if (opts.mark) {

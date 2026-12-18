@@ -36,7 +36,17 @@ export interface AddedSound {
   name: string;
   seconds: number;
   volume: number;
+  /** Fade the added sound in at the start and out at the end (on by default for library tracks; left out means off). */
+  fadeIn?: boolean;
+  fadeOut?: boolean;
+  /** Voice-over ducking: the video's own sound dips while the added voice speaks (on by default for a voice). */
+  duck?: boolean;
 }
+
+/** How long fades take and how far the video's own sound dips under a voice (registers/create.v1.json addedSound.fades). */
+export const FADE_IN_SECONDS = 1;
+export const FADE_OUT_SECONDS = 2;
+export const DUCK = { level: 0.3, threshold: 0.02, windowSeconds: 0.05, attackSeconds: 0.08, releaseSeconds: 0.4 };
 
 export interface VideoEdit {
   parts: Part[];
@@ -432,17 +442,55 @@ export function softLimit(ch: Float32Array): Float32Array {
  * each at its volume, over `length` samples. The added sound starts with the video and stops at its own end, or,
  * with `loop` (library tracks, made to loop cleanly), plays again until the video ends.
  */
-export function mixSound(own: Float32Array[] | null, ownVolume: number, added: Float32Array[] | null, addedVolume: number, length: number, loop = false): Float32Array[] | null {
+export function mixSound(own: Float32Array[] | null, ownVolume: number, added: Float32Array[] | null, addedVolume: number, length: number, loop = false, o: { sampleRate?: number; fadeIn?: boolean; fadeOut?: boolean; duck?: boolean } = {}): Float32Array[] | null {
   if (!own && !added) return null;
+  const sr = o.sampleRate ?? 48000;
   const channels = Math.max(own?.length ?? 1, added?.length ?? 1);
+  // Where the added sound plays: to the video's end when it loops, else to its own end.
+  const addedEnd = added?.[0]?.length ? (loop ? length : Math.min(length, added[0].length)) : 0;
+  const fade = (i: number) => {
+    let g = 1;
+    if (o.fadeIn) g = Math.min(g, i / (FADE_IN_SECONDS * sr));
+    if (o.fadeOut) g = Math.min(g, (addedEnd - i) / (FADE_OUT_SECONDS * sr));
+    return Math.max(0, Math.min(1, g));
+  };
+  const duck = o.duck && added && own ? duckEnvelope(added, addedEnd, sr) : null;
   const out: Float32Array[] = [];
   for (let ch = 0; ch < channels; ch++) {
     const a = own ? own[Math.min(ch, own.length - 1)]! : null;
     const b = added ? added[Math.min(ch, added.length - 1)]! : null;
     const mix = new Float32Array(length);
-    if (a) for (let i = 0; i < Math.min(length, a.length); i++) mix[i] = a[i]! * ownVolume;
-    if (b && b.length) for (let i = 0; i < (loop ? length : Math.min(length, b.length)); i++) mix[i] = mix[i]! + b[i % b.length]! * addedVolume;
+    if (a) for (let i = 0; i < Math.min(length, a.length); i++) mix[i] = a[i]! * ownVolume * (duck && i < duck.length ? duck[i]! : 1);
+    if (b && b.length) for (let i = 0; i < addedEnd; i++) mix[i] = mix[i]! + b[i % b.length]! * addedVolume * fade(i);
     out.push(softLimit(mix));
   }
   return out;
+}
+
+/**
+ * Voice-over ducking: a gain for the video's own sound, sample by sample, that dips to `DUCK.level` while the added
+ * voice is speaking (its level over short windows above a quiet threshold) and comes back up smoothly after it.
+ */
+export function duckEnvelope(voice: Float32Array[], length: number, sr: number): Float32Array {
+  const env = new Float32Array(length);
+  const win = Math.max(1, Math.round(DUCK.windowSeconds * sr));
+  const ch = voice[0]!;
+  const attack = 1 / Math.max(1, DUCK.attackSeconds * sr);
+  const release = 1 / Math.max(1, DUCK.releaseSeconds * sr);
+  let g = 1;
+  for (let start = 0; start < length; start += win) {
+    let sum = 0;
+    const end = Math.min(length, start + win);
+    for (let i = start; i < end; i++) {
+      const v = ch[i % ch.length] ?? 0;
+      sum += v * v;
+    }
+    const speaking = Math.sqrt(sum / Math.max(1, end - start)) > DUCK.threshold;
+    const target = speaking ? DUCK.level : 1;
+    for (let i = start; i < end; i++) {
+      g = g > target ? Math.max(target, g - attack * (1 - DUCK.level)) : Math.min(target, g + release * (1 - DUCK.level));
+      env[i] = g;
+    }
+  }
+  return env;
 }
