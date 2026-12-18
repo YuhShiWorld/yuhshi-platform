@@ -800,3 +800,18 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | A replay leaking or being faked | Someone else watching a replay, or sending a false recording | Only the host can list or play their replays; the room server's notice is accepted only when signed with its secret over the notice's exact words; the recorder's storage key can only add files, never read or delete |
 | Recording someone who didn't agree | Guests or viewers recorded without knowing | Keep a replay is the host's choice before going live; the recording has the room as everyone saw it (no hidden picture or sound), and a replay can't be posted or shared from YuhShi without the drop rules (B8), where anyone in it can remove themselves |
 | Being told about it too much | Every Keep up pinging at once | The pub-live notice follows each person's Keep up settings and quiet hours (rule 41); a Private YuhPub tells only those invited |
+
+## Safety risk assessment (S1): camera icon for photos and videos, no voice notes, link previews (owner, 2026-12-18)
+
+- **What changed:** in every writing bar the camera icon picks a photo or a video from the gallery (held, it opens the camera to take either); ＋ holds a sound file, emoji, GIFs and stickers. Voice notes are gone from YuhShi: no recorder, no upload route, no kind; any recorded before were taken out of their turns and comments (migration `064_no_voice_notes`). A pasted web address now gets Facebook's preview card in YuhComments and YuhReplies, YuhShi turns, YuhKin posts, YuhSpace posts, chat and replies, and YuhPub chat (`registers/link-previews.v1.json`).
+- **Data:** a preview keeps only the address, its title, description, site name and a rebuilt picture, for a week; nothing about who pasted or looked at it. Pages are read only by YuhShi's server, so no reader's address reaches the linked site.
+
+| Risk | Who | How it is handled |
+|---|---|---|
+| Moving people off YuhShi through links (messaging, contact, payment) | Members, teens | Contact, messaging and payment links and link shorteners are refused like phone numbers and other apps (`BLOCKED_LINK_HOSTS`, `labelsForText` with `webLinks`); no card is ever made for them |
+| Harmful pictures in a card | Everyone, teens | The page's picture is rebuilt clean and scanned by YuhShi's own scan; any label hides it; an escalated one stops the card for good and keeps the evidence under a restricted key as the law requires (urgent queue view in the Console: for the master session) |
+| The server used to reach inside its own network (SSRF) | YuhShi | GET only, http or https on 80 or 443, every connection and every redirect refuses private, loopback, link-local, carrier and reserved addresses, size and time limits, no cookies, signed-in people only |
+| Misleading cards (a title that lies about the page) | Readers | The address is shown in the words and the card names the real site; the card is reportable with its message like everything else |
+| Phishing or malware pages | Readers | Shorteners are refused so the real site is always shown; tapping opens the system browser, never inside YuhShi; a known-bad-sites list waits for a partner (named in the register) |
+| Abuse by sound now that voice notes are gone | Members | Sound comes only as a chosen file, checked by the copyright check and kept with the message; nothing recorded on the spot |
+| Big cards crowding a live picture | YuhPub viewers | YuhPub chat shows only the compact card; the writing bar shows the compact card while the keyboard is up |

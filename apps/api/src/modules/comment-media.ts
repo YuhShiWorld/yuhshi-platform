@@ -6,13 +6,13 @@ import { gifAttachable, gifView } from './gifs';
 
 /**
  * What a comment can carry (owner's picks, 2026-12-11; registers/video.v1.json comments.attachments): one photo
- * (gallery or camera), voice note, sound file (registers/media.v1.json audioFile) or short video, or one YuhShi sticker. Media is uploaded first, checked exactly like
+ * (gallery or camera), sound file (registers/media.v1.json audioFile) or short video, or one YuhShi sticker. Media is uploaded first, checked exactly like
  * YuhShi turn media, then named when the comment is sent. It is kept as long as the comment and deleted with it or
  * with the video; files sent but never used are cleared after a day. Nothing about what media shows is logged.
  */
 const A = video.comments.attachments;
 export const STICKERS: readonly string[] = A.stickers;
-export type MediaKind = 'photo' | 'voice' | 'audio' | 'video';
+export type MediaKind = 'photo' | 'audio' | 'video';
 export type AttachmentKind = MediaKind | 'sticker' | 'gif';
 export type Attachment =
   | { kind: 'sticker'; id: string }
@@ -37,11 +37,11 @@ export async function attachable(db: Db, userId: string, videoId: string, raw: u
     const ok = await db.query("SELECT 1 FROM profile_photos WHERE id = $1 AND user_id = $2 AND video_id = $3 AND comment_id IS NULL AND kind = 'comment' AND status IN ('checking', 'held', 'shown')", [id, userId, videoId]);
     return ok.length ? { kind, id } : gone;
   }
-  if (kind === 'voice' || kind === 'audio' || kind === 'video') {
+  if (kind === 'audio' || kind === 'video') {
     const ok = await db.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND video_id = $3 AND comment_id IS NULL AND kind = $4 AND status IN ('checking', 'held', 'shown') AND deleted_at IS NULL", [id, userId, videoId, kind]);
     return ok.length ? { kind, id } : gone;
   }
-  return { problem: 'YuhComments can carry a photo, a voice note, a sound file, a short video, a sticker or a GIF.' };
+  return { problem: 'YuhComments can carry a photo, a sound file, a short video, a sticker or a GIF.' };
 }
 
 /** Ties checked media to its comment, so it is kept with it and deleted with it. */
@@ -87,7 +87,7 @@ export async function sweepUnsentCommentMedia(ctx: AppContext): Promise<number> 
 export async function attachmentsFor(db: Db, viewerId: string, rows: { id: string; attachment_kind: string | null; attachment_id: string | null }[]): Promise<Map<string, Attachment>> {
   const out = new Map<string, Attachment>();
   const photoIds = rows.filter((r) => r.attachment_kind === 'photo' && r.attachment_id).map((r) => r.attachment_id!);
-  const mediaIds = rows.filter((r) => (r.attachment_kind === 'voice' || r.attachment_kind === 'audio' || r.attachment_kind === 'video') && r.attachment_id).map((r) => r.attachment_id!);
+  const mediaIds = rows.filter((r) => (r.attachment_kind === 'audio' || r.attachment_kind === 'video') && r.attachment_id).map((r) => r.attachment_id!);
   const photos = photoIds.length ? await db.query<{ id: string; user_id: string; status: string }>('SELECT id, user_id, status FROM profile_photos WHERE id = ANY($1)', [photoIds]) : [];
   const media = mediaIds.length
     ? await db.query<{ id: string; owner_id: string; status: string; seconds: number | null; width: number | null; height: number | null; loudness: unknown; deleted_at: string | null }>(

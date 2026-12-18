@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvenVolume, volumeAt, type Level } from '../even-volume';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, type RecordingOptions } from 'expo-audio';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import type { WordKey } from '@yuhshi/i18n';
 import { exchanges, photos } from '@yuhshi/registers';
 import { acceptFor, media, pickedOk } from '@yuhshi/registers/media';
@@ -17,29 +17,17 @@ import { editVideo } from '../create/video/host';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import { useSaveRing } from '../save/use-save-ring';
 import { secondsOf } from '../video-length';
-import { pickFileWeb, pickSoundFile, watchChooser, type ChosenSound } from '../pick-file';
+import { pickSoundFile, watchChooser, type ChosenSound } from '../pick-file';
 
 /**
- * Photo, voice and video turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3, shrunk and
- * re-encoded (nothing from the original file is kept); voice recorded mono at a low bitrate. Both are then
- * checked by YuhShi, and only the two people in the exchange can open them.
+ * Photo, video and sound-file turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3,
+ * shrunk and re-encoded (nothing from the original file is kept). All are then checked by YuhShi, and only the two
+ * people in the exchange can open them. There are no voice notes anywhere in YuhShi (owner, 2026-12-18).
  */
-const VOICE = exchanges.voice;
 const VIDEO = exchanges.video;
 const KIND = photos.kinds.exchange;
 const SOUND = media.kinds.audioFile;
 const PHOTO = media.kinds.photo;
-
-/** Mono, low bitrate, the same everywhere: Opus in WebM on the web, AAC in MP4 on phones. */
-export const VOICE_OPTIONS: RecordingOptions = {
-  extension: '.m4a',
-  sampleRate: 16000,
-  numberOfChannels: 1,
-  bitRate: VOICE.bitrateKbps * 1000,
-  android: { extension: '.m4a', outputFormat: 'mpeg4', audioEncoder: 'aac' },
-  ios: { extension: '.m4a', outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.LOW },
-  web: { mimeType: 'audio/webm;codecs=opus', bitsPerSecond: VOICE.bitrateKbps * 1000 },
-};
 
 /** Bytes of a local recording (blob: on the web, file: on phones) as base64. */
 export async function base64Of(uri: string): Promise<string> {
@@ -67,6 +55,8 @@ export function useAuthHeaders(): Record<string, string> | undefined {
  * (owner 2026-12-03: extras live one tap away in a sheet, so Send stays in view). Its notes still show in the turn.
  */
 export type StartRef = { current: (() => void) | null };
+/** A chosen photo or video handed to the tool that sends it (the camera icon picks both, owner 2026-12-18). */
+export type AssetRef = { current: ((a: ImagePicker.ImagePickerAsset) => void) | null };
 
 /**
  * Where a tool sends and fetches its media: a YuhShi turn by default, or a comment's (`/v1/videos/{id}/comment-media`,
@@ -75,7 +65,7 @@ export type StartRef = { current: (() => void) | null };
 type Place = { base?: string; quiet?: boolean };
 const baseOf = (exchangeId: string, base?: string) => base ?? `/v1/exchanges/${exchangeId}`;
 
-export function PhotoButton({ exchangeId, onAdded, start, camera, base, quiet }: { exchangeId: string; onAdded: (id: string, status: 'shown' | 'held' | 'checking') => void; start?: StartRef; camera?: StartRef } & Place) {
+export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, quiet }: { exchangeId: string; onAdded: (id: string, status: 'shown' | 'held' | 'checking') => void; start?: StartRef; camera?: StartRef; take?: AssetRef } & Place) {
   const { w, session, snap } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -88,8 +78,10 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, base, quiet }:
     const picked = from === 'camera' ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     stop();
     if (picked.canceled || !picked.assets[0]) return;
+    await use(picked.assets[0]);
+  }
+  async function use(a: ImagePicker.ImagePickerAsset) {
     setNote(null);
-    const a = picked.assets[0];
     // The kinds of photo YuhShi takes (registers/media.v1.json photo): JPEG, PNG, WebP, and HEIC or HEIF made into JPEG here.
     const named = { type: a.mimeType ?? null, name: a.fileName ?? a.uri.split('?')[0]!.split('/').pop() ?? null };
     if ((a.mimeType || a.fileName) && !pickedOk('photo', named)) return setNote(w.t('turn.photoWrongType'));
@@ -117,89 +109,17 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, base, quiet }:
   }
   if (start) start.current = offline ? null : () => void pick();
   if (camera) camera.current = offline ? null : () => void pick('camera');
-  if (start && !note && !busy) return null;
+  if (take) take.current = offline ? null : (a) => void use(a);
+  if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
+      {start || take ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );
 }
 
-export function VoiceButton({ exchangeId, onAdded, start: startRef, base, quiet }: { exchangeId: string; onAdded: (id: string, seconds: number, kind: 'voice' | 'audio') => void; start?: StartRef } & Place) {
-  const { w, session, snap } = useApp();
-  const recorder = useAudioRecorder(VOICE_OPTIONS);
-  const state = useAudioRecorderState(recorder, 250);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const offline = snap.connection === 'offline';
-  const seconds = Math.floor(state.durationMillis / 1000);
-
-  async function start() {
-    let recording = false;
-    try {
-      const p = await requestRecordingPermissionsAsync();
-      if (p.granted) {
-        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-        await recorder.prepareToRecordAsync();
-        recorder.record();
-        recording = true;
-        setNote(null);
-      }
-    } catch {
-      recording = false;
-    }
-    if (recording) return;
-    // A browser that can't record here (no microphone allowed for this page) opens the phone's own sound recorder
-    // instead; what it records is sent like a chosen sound file (owner, 2026-12-11: "audio record opens phone recording").
-    if (Platform.OS !== 'web') return setNote(w.t('turn.micNeeded'));
-    const stop = watchChooser(() => setNote(w.t('comments.micBlocked')));
-    const file = await pickFileWeb(acceptFor('audioFile'), 'user');
-    stop();
-    if (!file) return;
-    setBusy(true);
-    const r = await sendSoundFile({ blob: file, type: file.type || null, name: file.name || null, size: file.size });
-    setBusy(false);
-    if (!r.ok) return setNote(r.message);
-    onAdded(r.id, r.seconds, 'audio');
-    if (!quiet) setNote(w.t('turn.soundAdded', { seconds: r.seconds }));
-  }
-  const sendSoundFile = useSendSoundFile(exchangeId, base);
-  async function stop() {
-    await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false });
-    if (!recorder.uri) return;
-    setBusy(true);
-    const data = await base64Of(recorder.uri);
-    const r = await session.api.post<{ id: string }>(`${baseOf(exchangeId, base)}/voice`, { data });
-    setBusy(false);
-    if (!r.ok) return setNote(r.kind === 'offline' ? w.t('turn.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
-    onAdded(r.data.id, seconds, 'voice');
-    if (!quiet) setNote(w.t('turn.voiceAdded', { seconds }));
-  }
-  // Long notes stop on their own at the register's limit; never a countdown.
-  useEffect(() => {
-    if (state.isRecording && seconds >= VOICE.maxSeconds) void stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seconds, state.isRecording]);
-
-  if (startRef) startRef.current = offline ? null : () => void start();
-  if (startRef && !state.isRecording && !note && !busy) return null;
-  return (
-    <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {state.isRecording ? (
-        <Button size="sm" variant="primary" icon="check" label={w.t('turn.stopVoice', { seconds })} onPress={() => void stop()} testID={`voice-stop-${exchangeId}`} />
-      ) : startRef ? (
-        busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.voiceSending')}</Text> : null
-      ) : (
-        <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.recordVoice')} loading={busy} disabled={offline} onPress={() => void start()} testID={`voice-${exchangeId}`} />
-      )}
-      {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
-    </View>
-  );
-}
-
-/** Sends a chosen or recorded sound file (registers/media.v1.json audioFile): checked here first, made small on the server. */
+/** Sends a chosen sound file (registers/media.v1.json audioFile): checked here first, made small on the server. */
 function useSendSoundFile(exchangeId: string, base?: string) {
   const { w, session } = useApp();
   return async (file: ChosenSound): Promise<{ ok: true; id: string; seconds: number } | { ok: false; message: string }> => {
@@ -214,7 +134,7 @@ function useSendSoundFile(exchangeId: string, base?: string) {
 /**
  * A sound file from the phone or computer (owner, 2026-12-11): MP3, M4A, WAV, OGG or FLAC, up to 4 minutes and 20 MB
  * when chosen (registers/media.v1.json audioFile). YuhShi's server keeps a small clean copy and measures it for even
- * volume; it goes where a voice note goes.
+ * volume; it plays in the turn or comment like any sound.
  */
 export function SoundFileButton({ exchangeId, onAdded, start, base, quiet }: { exchangeId: string; onAdded: (id: string, seconds: number) => void; start?: StartRef } & Place) {
   const { w, snap } = useApp();
@@ -310,15 +230,15 @@ export function TurnPhoto({ exchangeId, photo, canSave, own, username, base, che
   );
 }
 
-/** A voice note in a turn: play and pause, read as words for screen readers. */
-export function TurnVoice({ exchangeId, id, loudness = null, base, seconds, file, path = 'voice' }: { exchangeId: string; id: string; loudness?: Level | null; base?: string; seconds?: number | null; file?: boolean; path?: 'voice' | 'audio' }) {
+/** A sound file in a turn or comment: play and pause, read as words for screen readers. */
+export function TurnSound({ exchangeId, id, loudness = null, base, seconds }: { exchangeId: string; id: string; loudness?: Level | null; base?: string; seconds?: number | null }) {
   const { w, platform, prefs } = useApp();
   const headers = useAuthHeaders();
-  const source = useMemo(() => ({ uri: `${platform.apiBase}${baseOf(exchangeId, base)}/${path}/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers, base, path]);
+  const source = useMemo(() => ({ uri: `${platform.apiBase}${baseOf(exchangeId, base)}/audio/${id}`, ...(headers ? { headers } : {}) }), [platform, exchangeId, id, headers, base]);
   const player = useAudioPlayer(source);
   const status = useAudioPlayerStatus(player);
   const playing = status.playing;
-  // Even volume: a loud voice note never startles the other person.
+  // Even volume: a loud sound never startles the other person.
   const volume = volumeAt(loudness, status.currentTime ?? 0, prefs.evenVolume !== false);
   useEffect(() => {
     player.volume = volume;
@@ -328,7 +248,7 @@ export function TurnVoice({ exchangeId, id, loudness = null, base, seconds, file
       size="sm"
       variant="secondary"
       icon="audio-postcard"
-      label={`${playing ? w.t(file ? 'turn.pauseSound' : 'turn.pauseVoice') : w.t(file ? 'turn.playSound' : 'turn.playVoice')}${seconds ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''}`}
+      label={`${playing ? w.t('turn.pauseSound') : w.t('turn.playSound')}${seconds ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''}`}
       onPress={() => {
         if (playing) player.pause();
         else {
@@ -343,11 +263,44 @@ export function TurnVoice({ exchangeId, id, loudness = null, base, seconds, file
 
 
 /**
+ * The camera icon of a writing bar (owner, 2026-12-18: "let the photo and video be opened via the camera icon"): one
+ * tap opens the phone's own gallery with photos and videos (Facebook's); holding it opens the camera to take either. The
+ * chosen file goes to the photo or the video tool, which check and send it as before. Browsers show their own choice
+ * (the gallery, files or the camera) for the same picker.
+ */
+export function MediaButton({ start, camera, photo, video }: { start: StartRef; camera?: StartRef; photo: AssetRef; video: AssetRef }) {
+  const { w, snap, lite } = useApp();
+  const [note, setNote] = useState<string | null>(null);
+  const offline = snap.connection === 'offline';
+  async function pick(from: 'library' | 'camera') {
+    setNote(null);
+    if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setNote(w.t('comments.cameraNeeded'));
+    const stop = Platform.OS === 'web' ? watchChooser(() => setNote(w.t(from === 'camera' ? 'comments.cameraBlocked' : 'comments.filesBlocked'))) : () => {};
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ['images', 'videos'],
+      quality: 1,
+      videoMaxDuration: VIDEO.maxSeconds,
+      videoExportPreset: lite ? ImagePicker.VideoExportPreset.H264_1280x720 : ImagePicker.VideoExportPreset.H264_1920x1080,
+      videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
+    };
+    const picked = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    stop();
+    const a = picked.canceled ? null : picked.assets[0];
+    if (!a) return;
+    const isVideo = a.type === 'video' || /^video\//.test(a.mimeType ?? '') || /\.(mp4|webm|mov)$/i.test(a.fileName ?? '');
+    (isVideo ? video : photo).current?.(a);
+  }
+  start.current = offline ? null : () => void pick('library');
+  if (camera) camera.current = offline ? null : () => void pick('camera');
+  return note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null;
+}
+
+/**
  * A video turn (W6.4, L27): chosen or recorded on the phone, made smaller there (720p on Lite, at most 1080p),
  * sent as the file itself with its size said first, then checked by YuhShi frame by frame before the other
  * person sees it. A person may mark it as sign language.
  */
-export function VideoButton({ exchangeId, onAdded, start, base, quiet }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void; start?: StartRef } & Place) {
+export function VideoButton({ exchangeId, onAdded, start, take, base, quiet }: { exchangeId: string; onAdded: (v: { id: string; seconds: number }) => void; start?: StartRef; take?: AssetRef } & Place) {
   const { w, session, snap, lite } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -363,8 +316,10 @@ export function VideoButton({ exchangeId, onAdded, start, base, quiet }: { excha
     });
     stop();
     if (picked.canceled || !picked.assets[0]) return;
+    await use(picked.assets[0]);
+  }
+  async function use(a: ImagePicker.ImagePickerAsset) {
     setNote(null);
-    const a = picked.assets[0];
     // MP4, WebM or MOV (registers/media.v1.json clip); MOV goes as MP4, which the server reads.
     if ((a.mimeType || a.fileName) && !pickedOk('clip', { type: a.mimeType ?? null, name: a.fileName ?? null })) return setNote(w.t('turn.videoWrongType'));
     const chosen = await (await fetch(a.uri)).blob();
@@ -385,10 +340,11 @@ export function VideoButton({ exchangeId, onAdded, start, base, quiet }: { excha
     setNote(quiet ? null : w.t('turn.videoAdded', { seconds: r.data.seconds }));
   }
   if (start) start.current = offline ? null : () => void pick();
-  if (start && !note && !busy) return null;
+  if (take) take.current = offline ? null : (a) => void use(a);
+  if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
+      {start || take ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );

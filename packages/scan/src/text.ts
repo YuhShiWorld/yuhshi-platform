@@ -31,11 +31,38 @@ function luhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-/** Labels for text read from a picture. Pure, so it is tested on its own and reused for other picture text. */
-export function labelsForText(raw: string): ImageLabel[] {
-  const text = raw.normalize('NFKC').replace(/[|]/g, 'I');
-  const lower = text.toLowerCase();
+/** A web address in words: with http(s)://, www. or a bare domain (example.com/page). */
+export const WEB_LINK = /\b(?:https?:\/\/[^\s<>"]+|www\.[^\s<>"]+|(?:[a-z0-9-]+\.)+[a-z]{2,24}\/[^\s<>"]*|(?:[a-z0-9-]+\.)+(?:com|net|org|io|me|app|co|ng|za|in|ph|br|ly|link|site|xyz|tv|news|info|edu|gov|uk|fr|de|gh|ke)\b)/giu;
+
+/**
+ * Hosts a link may never point to, even where web links are allowed (owner, 2026-12-18): messaging and contact
+ * short links, payment links and link shorteners (which hide where they go). People still meet on YuhShi.
+ */
+export const BLOCKED_LINK_HOSTS = ['wa.me', 'wa.link', 't.me', 'telegram.me', 'm.me', 'ig.me', 'fb.me', 'snapchat.com', 'discord.gg', 'discord.com', 'signal.me', 'viber.com', 'line.me', 'kik.me', 'paypal.me', 'venmo.com', 'cash.app', 'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'rebrand.ly', 'cutt.ly', 'shorturl.at', 'linktr.ee', 'onlyfans.com'];
+
+/** The host of a link found by WEB_LINK, lower case and without www. */
+export function linkHost(link: string): string {
+  return link.replace(/^https?:\/\//i, '').split(/[/?#:]/)[0]!.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+}
+
+/**
+ * Labels for text read from a picture. Pure, so it is tested on its own and reused for other picture text.
+ * `webLinks`: where people write to people (writing bars, owner 2026-12-18: "allow for link pasting"), a web address is
+ * allowed and shown with a preview; contact, messaging and payment links and link shorteners still count as contact or
+ * payment details, and a link's own numbers are never taken for a phone number.
+ */
+export function labelsForText(raw: string, o: { webLinks?: boolean } = {}): ImageLabel[] {
+  let text = raw.normalize('NFKC').replace(/[|]/g, 'I');
   const out = new Set<ImageLabel>();
+  if (o.webLinks) {
+    text = text.replace(WEB_LINK, (m) => {
+      const host = linkHost(m);
+      if (BLOCKED_LINK_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) out.add(/paypal|venmo|cash\.app/.test(host) ? 'payment-details' : 'contact-details');
+      // The host still counts for other apps (whatsapp.com): kept as a word, the rest of the address goes.
+      return ` ${host.replace(/\./g, ' ')} `;
+    });
+  }
+  const lower = text.toLowerCase();
 
   // Each number is labelled once: what it is recognised as is removed before the next, broader check.
   let rest = text;
@@ -66,7 +93,7 @@ export function labelsForText(raw: string): ImageLabel[] {
   // Email addresses, also spaced out ("ama @ gmail . com"); an @mention after a space ("thanks @ana.souza") is not
   // one unless what follows the dot is an email ending (owner, 2026-12-09: mentions with full stops in usernames).
   if (/[\w.+-]+@\s?[\w-]+\s?\.\s?[a-z]{2,}|[\w.+-]+\s@\s[\w-]+\s?\.|[\w.+-]+\s?@\s?[\w-]+\s?\.\s?(?:com|net|org|io|me|app|co|ng|za|in|ph|br|uk|fr|de|gh|ke|edu|gov|info|mail)\b/iu.test(text)) out.add('contact-details');
-  if (/\bhttps?:\/\/|\bwww\.|\b[\w-]+\.(?:com|net|org|io|me|app|co|ng|za|in|ph|br|ly|link|site|xyz)\b/iu.test(text)) out.add('contact-details');
+  if (!o.webLinks && /\bhttps?:\/\/|\bwww\.|\b[\w-]+\.(?:com|net|org|io|me|app|co|ng|za|in|ph|br|ly|link|site|xyz)\b/iu.test(text)) out.add('contact-details');
   if (CONTACT_WORDS.test(text)) out.add('contact-details');
   const squashed = lower.replace(/[^a-z]/g, '');
   for (const app of OFF_PLATFORM_APPS) if (squashed.includes(app)) out.add(PAYMENT_APPS.has(app) ? 'payment-details' : 'contact-details');

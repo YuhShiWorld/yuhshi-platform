@@ -384,6 +384,9 @@ export const parts = {
    * once and stops; on Lite and Data Saver it stays still. An ambient loop, not a move (rule "speed").
    */
   stickerLoop: { cycleMs: 900, restMs: 1300, turn: 12, lift: 6, swell: 0.12 },
+  // A pasted link's preview card (owner, 2026-12-18: "preview size same as that of Facebook"; registers/link-previews.v1.json):
+  // as wide as the message up to 500, a 1.91:1 picture across the top, or a 96 square at the start of a compact row.
+  linkPreview: { maxWidth: 500, wideAspect: 1.91, compactImage: 96, compactRoomFactor: 3, radius: radius.md, padding: space.md, gap: space.xxs, titleLines: 2, descriptionLines: 1, border: borderWidth.hairline, writingGap: space.xs },
   composer: { radius: radius.xl, me: 34, quick: 44, quickGlyph: 28, toolsLingerMs: 1500, paddingInline: space.lg, paddingBlock: space.sm, maxLines: 5, gap: space.xs, toolGap: space.sm, label: 'meta.footnote', avatar: 40 as const, replyAvatar: 32 as const, reactionTile: 72, reactionIcon: iconSize.sm, sticker: 96, stickerPick: 56, emojiPick: 44, mediaMax: 320, panelMin: 260, panelMaxShare: 0.5, panelDesk: 340, panelGrip: 32, threadIndent: 40 + space.sm, itemGap: space.lg },
   /**
    * The YuhShi Orbit save ring (owner, 2026-12-10, LOCKED): round the Save icon while a copy is made, no words on screen.

@@ -45,7 +45,7 @@ export const eventCatalog = {
   'exchange.completed': { version: 1, origin: 'server', module: 'social', description: 'The server confirmed a qualifying exchange.' },
   'consent.given': { version: 1, origin: 'device', module: 'social', description: 'A Mutual Yes step was agreed by one person.' },
   'consent.withdrawn': { version: 1, origin: 'device', module: 'social', description: 'A person withdrew a consent.' },
-  'media.saved': { version: 1, origin: 'server', module: 'social', description: 'A person in an exchange chose to keep a photo, voice note or video beyond 90 days (G9). Kept only when everyone in it saves it.' },
+  'media.saved': { version: 1, origin: 'server', module: 'social', description: 'A person in an exchange chose to keep a photo, sound file or video beyond 90 days (G9). Kept only when everyone in it saves it.' },
   'exchange.media_expired': { version: 1, origin: 'server', module: 'social', description: 'Exchange media was deleted from servers after 90 days because it was not saved by both people (G9).' },
   'video.submitted': { version: 1, origin: 'device', module: 'social', description: 'A person posted a Glint, Yarn or Lesson (L28); it is checked before anyone sees it. Records the format and who may see it, never the title, words, captions or the video.' },
   'video.posted': { version: 1, origin: 'server', module: 'social', description: "A video passed YuhShi's own checks (and a person's review where needed) and became visible to the people its owner chose." },

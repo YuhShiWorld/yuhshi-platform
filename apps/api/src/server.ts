@@ -1,3 +1,5 @@
+import { safePageFetch, type PageFetch } from './safe-fetch';
+import { linkPreviewsModule } from './modules/link-previews';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { API_VERSION, apiError, errorCodes, type ApiError, type ErrorCode } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
@@ -110,6 +112,8 @@ export interface AppOptions {
   httpFetch?: HttpFetch;
   /** Media file storage (Cloudflare R2 in production). */
   files?: FileStore;
+  /** Reads pasted links' pages for their previews, never inside a private network (tests pass a fake). */
+  pageFetch?: PageFetch;
   /**
    * Whether Giving is switched on in a country (buy, receive or convert). Always the lawyer-confirmed switches in
    * registers/countries.v1.json; tests pass their own so the rules behind the switch can be checked.
@@ -146,6 +150,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
     environment: opts.environment ?? 'test',
     httpFetch: opts.httpFetch ?? ((url, init) => fetch(url, init)),
     files: opts.files ?? new MemoryFileStore(),
+    pageFetch: opts.pageFetch ?? safePageFetch,
     givingOpen: opts.givingOpen ?? ((country, kind) => (country ? countryPack(country).giving?.[kind] === true : false)),
     webauthn:
       opts.webauthn ??
@@ -200,6 +205,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(editsModule(ctx));
   await app.register(notificationsModule(ctx));
   await app.register(linksModule(ctx));
+  await app.register(linkPreviewsModule(ctx));
   await app.register(nowModule(ctx));
   await app.register(roomsModule(ctx));
   await app.register(eventsModule(ctx));

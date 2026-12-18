@@ -203,7 +203,7 @@ async function printOf(path: string, seconds: number, format?: string): Promise<
   }
 }
 
-/** Even volume for a sound file that has no video intake (voice notes); null when it can't be read. */
+/** Even volume for a sound file that has no video intake (sound files); null when it can't be read. */
 export async function audioLoudness(bytes: Uint8Array, type: string, seconds: number): Promise<Loudness | null> {
   // The demuxer is named from the type read from the bytes, never guessed by FFmpeg.
   const format = { 'audio/webm': 'matroska', 'audio/ogg': 'ogg', 'audio/mp4': 'mov' }[type];
@@ -276,7 +276,7 @@ export type SoundIntake = { ok: true; clean: Uint8Array; seconds: number; loudne
 /**
  * A chosen sound file, made clean and small: only the first sound stream, encoded once into AAC in MP4 at the kept
  * bitrate, mono or stereo, with no titles, cover art, chapters or any other hidden data. Refuses what can't be read
- * and anything longer than the register allows; measured for even volume like a voice note.
+ * and anything longer than the register allows; measured for even volume.
  */
 export async function takeAudioFile(bytes: Uint8Array, type: AudioFileType): Promise<SoundIntake> {
   const dir = await mkdtemp(join(tmpdir(), 'yuhshi-sound-'));

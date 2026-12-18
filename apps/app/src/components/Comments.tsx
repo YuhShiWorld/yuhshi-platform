@@ -25,6 +25,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
+import { LinkPreviewFor, linkWhileWriting } from './LinkPreview';
 import { useWritingBar } from '../typing';
 import { Picker, groupOfSticker, stickerTint } from './Picker';
 import { StickerArt } from './StickerArt';
@@ -34,7 +35,7 @@ import { isolate } from '../text-breaks';
 import { UndoBar, useUndo } from './Undo';
 import { CultureNotes } from './Phrases';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from './Translation';
-import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from './TurnMedia';
+import { MediaButton, PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnSound, VideoButton, type AssetRef, type StartRef } from './TurnMedia';
 
 const C = parts.composer;
 
@@ -45,7 +46,7 @@ export type Comment = {
   reaction?: string | null;
   /** On your own comment only: the total and kinds from 5, never who (L23). */
   reactions?: { total: number; kinds: Record<string, number> } | null;
-  /** One photo, voice note, short video or YuhShi sticker (owner, 2026-12-11). */
+  /** One photo, short video, sound file, GIF or YuhShi sticker (owner, 2026-12-11; no voice notes, 2026-12-18). */
   attachment?: Attachment;
   /** Written by the video's creator (the Creator chip). */
   creator?: boolean;
@@ -55,9 +56,9 @@ export type Comment = {
 export type Attachment =
   | { kind: 'sticker'; id: string }
   | { kind: 'gif'; id: string; title: string; preview: { url: string; width: number; height: number }; full: { url: string; width: number; height: number } }
-  | { kind: 'photo' | 'voice' | 'audio' | 'video'; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
+  | { kind: 'photo' | 'audio' | 'video'; id: string; status: 'checking' | 'shown' | 'refused'; mine: boolean; seconds?: number | null; aspect?: number | null; loudness?: unknown };
 /** What waits in the bar to go with the next comment. */
-export type Pending = { kind: 'photo' | 'voice' | 'audio' | 'video' | 'sticker' | 'gif'; id: string; seconds?: number; title?: string };
+export type Pending = { kind: 'photo' | 'audio' | 'video' | 'sticker' | 'gif'; id: string; seconds?: number; title?: string };
 
 const A = video.comments.attachments;
 /** Where a video's comment media is sent and read. */
@@ -276,7 +277,7 @@ export function useComments(videoId: string, owner: boolean) {
   const send = (anyway = false) => {
     const text = words.trim();
     const att = attachment;
-    // A photo, voice note, video or sticker can go with no words (owner, 2026-12-11).
+    // A photo, video, sound file or sticker can go with no words (owner, 2026-12-11).
     if (!text && !att) return setNote(w.t('video.writeFirst'));
     // Kind Words (improvement 7): asks once before words that may land hard; never blocks.
     if (!anyway && text && mayLandHard(text, w.lang)) return setKindAsk(true);
@@ -525,6 +526,7 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
           render={(lines, measuring) => (
             <MentionText
               plain={measuring}
+              card={false}
               text={showing}
               links={c.links}
               lines={lines}
@@ -535,6 +537,8 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
           )}
         />
       )}
+      {/* A pasted link's card under the words, outside Read more so it never folds (owner, 2026-12-18). */}
+      {item.words && c.editing?.id !== item.id ? <LinkPreviewFor words={item.words} testID={`comment-link-${item.id}`} /> : null}
       {item.lang && item.words && c.editing?.id !== item.id && t && t !== 'busy' && !t.hidden ? (
         <>
           {t.both && t.shown ? <Text variant="body.secondary" tone="secondary" testID={`comment-original-${item.id}`}>{item.words}</Text> : null}
@@ -642,11 +646,13 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
     onTyping?.(typingHere);
   }, [typingHere, onTyping]);
   const touch = !useInputKind().buttons;
-  const photoStart: StartRef = useRef(null);
+  // The camera icon picks a photo or a video (owner, 2026-12-18); ＋ keeps the sound file, emoji, GIFs and stickers.
+  const mediaStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
-  const voiceStart: StartRef = useRef(null);
+  const photoTake: AssetRef = useRef(null);
+  const videoTake: AssetRef = useRef(null);
+  const photoStart: StartRef = useRef(null);
   const soundStart: StartRef = useRef(null);
-  const videoStart: StartRef = useRef(null);
   const offline = snap.connection === 'offline';
   const base = mediaBase(c.videoId);
   const id = c.videoId;
@@ -710,6 +716,7 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
       hint={w.t('video.commentHint')}
       value={c.words}
       onChangeText={c.setWords}
+      link={linkWhileWriting(c.words, `comment-link-writing-${c.videoId}`)}
       onSend={() => {
         setPanel(null);
         c.send();
@@ -739,7 +746,7 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
       )}
       tools={
         <>
-          <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} disabled={offline} onPress={() => begin(photoStart)} testID={`comment-camera-${id}`} />
+          <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => begin(cameraStart)} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => begin(mediaStart)} testID={`comment-camera-${id}`} />
           <IconButton
             icon={pickerOpen && touch ? 'keyboard' : 'add'}
             accessibilityLabel={pickerOpen && touch ? w.t('composer.backToTyping') : w.t('comments.attach')}
@@ -752,10 +759,10 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
       attached={
         <>
           {/* The media tools have no buttons of their own here: they send while the bar shows their progress and problems. */}
-          <PhotoButton exchangeId={id} base={base} quiet start={photoStart} camera={cameraStart} onAdded={(mid) => c.setAttachment({ kind: 'photo', id: mid })} />
-          <VoiceButton exchangeId={id} base={base} quiet start={voiceStart} onAdded={(mid, seconds, kind) => c.setAttachment({ kind, id: mid, seconds })} />
+          <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} />
+          <PhotoButton exchangeId={id} base={base} quiet start={photoStart} take={photoTake} onAdded={(mid) => c.setAttachment({ kind: 'photo', id: mid })} />
           <SoundFileButton exchangeId={id} base={base} quiet start={soundStart} onAdded={(mid, seconds) => c.setAttachment({ kind: 'audio', id: mid, seconds })} />
-          <VideoButton exchangeId={id} base={base} quiet start={videoStart} onAdded={(v) => c.setAttachment({ kind: 'video', id: v.id, seconds: v.seconds })} />
+          <VideoButton exchangeId={id} base={base} quiet take={videoTake} onAdded={(v) => c.setAttachment({ kind: 'video', id: v.id, seconds: v.seconds })} />
           {chip ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button size="sm" variant="secondary" icon="close" label={chip} accessibilityLabel={w.t('turn.chip.remove', { item: chip })} onPress={() => c.setAttachment(null)} testID={`comment-attached-${id}`} />
@@ -777,9 +784,6 @@ export function CommentBar({ c, country = null, onPanel, onTyping }: { c: Commen
             }}
             onAddYours={offline ? undefined : () => begin(photoStart)}
             attach={[
-              { id: 'camera', label: w.t('comments.takePhoto'), icon: 'camera', disabled: offline, onPress: () => begin(cameraStart) },
-              { id: 'video', label: w.t('comments.video'), icon: 'video', disabled: offline, onPress: () => begin(videoStart) },
-              { id: 'voice', label: w.t('comments.voice'), icon: 'audio', disabled: offline, onPress: () => begin(voiceStart) },
               { id: 'sound', label: w.t('comments.sound'), icon: 'audio-postcard', disabled: offline, onPress: () => begin(soundStart) },
             ]}
             testID={`comment-picker-${id}`}
@@ -806,11 +810,11 @@ function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
   if (a.kind === 'sticker') return w.t('comments.stickerChip', { name: w.t(`comments.stickerName.${a.id}` as WordKey) });
   if (a.kind === 'gif') return a.title || w.t('picker.gifs');
   const time = a.seconds ? ` · ${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '';
-  return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : a.kind === 'audio' ? 'comments.sound' : 'comments.voice')}${time}`;
+  return `${w.t(a.kind === 'photo' ? 'comments.photo' : a.kind === 'video' ? 'comments.video' : 'comments.sound')}${time}`;
 }
 
 
-/** A comment's photo, voice note, video or sticker; others see media only once YuhShi has shown it. */
+/** A comment's photo, video, sound file, GIF or sticker; others see media only once YuhShi has shown it. */
 function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
   const { w } = useApp();
   const { colors } = useTheme();
@@ -838,8 +842,8 @@ function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
       {a.kind === 'video' ? (
         <TurnVideo exchangeId={videoId} base={base} video={{ id: a.id, status: a.status, seconds: a.seconds ?? null, aspect: a.aspect ?? null, signed: false, loudness: (a.loudness ?? null) as never }} own={a.mine} checkingOwn={checkingOwn} />
       ) : null}
-      {a.kind === 'voice' || a.kind === 'audio' ? (
-        a.status === 'shown' ? <TurnVoice exchangeId={videoId} base={base} id={a.id} path={a.kind} file={a.kind === 'audio'} seconds={a.seconds ?? null} loudness={(a.loudness ?? null) as never} /> : <Text variant="body.secondary" tone="secondary">{a.status === 'refused' ? w.t('comments.mediaRefused') : a.mine ? checkingOwn : w.t('comments.mediaCheckingThem')}</Text>
+      {a.kind === 'audio' ? (
+        a.status === 'shown' ? <TurnSound exchangeId={videoId} base={base} id={a.id} seconds={a.seconds ?? null} loudness={(a.loudness ?? null) as never} /> : <Text variant="body.secondary" tone="secondary">{a.status === 'refused' ? w.t('comments.mediaRefused') : a.mine ? checkingOwn : w.t('comments.mediaCheckingThem')}</Text>
       ) : null}
     </View>
   );

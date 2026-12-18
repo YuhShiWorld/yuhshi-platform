@@ -73,7 +73,7 @@ export function versionExpired(savedAt: Date | string, now: Date | string | numb
 
 /**
  * A YuhShi exchange turn (owner, 2026-12-09): words and captions can be edited until the other person opens it,
- * within 15 minutes and 5 edits; the photo, voice note or video itself never changes. Once opened it stays as sent.
+ * within 15 minutes and 5 edits; the photo, sound file or video itself never changes. Once opened it stays as sent.
  */
 export function canEditTurn(o: { sentAt: Date | string; openedAt: Date | string | null; edits: number; at: Date | string | number }): { ok: true; left: number } | { ok: false; reason: 'opened' | 'window' | 'limit' } {
   const r = edits.turns;

@@ -157,6 +157,27 @@
         "image/jpeg",
         "image/webp"
       ]
+    },
+    "link": {
+      "who": "YuhShi's server, for the picture of a pasted link's preview (registers/link-previews.v1.json)",
+      "shape": "any, as the page gives it",
+      "aspect": "any",
+      "maxWideAspect": 4,
+      "minSidePx": 100,
+      "maxSidePx": 1280,
+      "maxSidePxLite": 640,
+      "maxBytes": 409600,
+      "kept": [
+        320,
+        640
+      ],
+      "count": 1,
+      "placeholder": "the card shows only its words until the picture is rebuilt and scanned",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
     }
   },
   "visibility": {

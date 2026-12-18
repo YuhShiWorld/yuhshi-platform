@@ -50,6 +50,7 @@
     "./menu-order": "./src/menu-order.ts",
     "./name-words": "./src/name-words.ts",
     "./rights": "./src/rights.ts",
-    "./pub": "./src/pub.ts"
+    "./pub": "./src/pub.ts",
+    "./link-previews": "./src/link-previews.ts"
   }
 }
