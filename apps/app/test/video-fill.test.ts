@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../src/resume';
-import { fillFor } from '../src/screens/Discover';
+import { fillFor, isShortStrip, stripHeightFor } from '../src/screens/Discover';
 
 describe('videos fill the screen (owner, 2026-12-17)', () => {
   it('an upright 9:16 video covers a phone edge to edge; a squarer one shows whole on its glow; a wide one never covers', () => {
@@ -10,6 +10,19 @@ describe('videos fill the screen (owner, 2026-12-17)', () => {
     expect(fillFor(16 / 9, { width: 390, height: 740 })).toBe('contain');
     expect(fillFor(9 / 16, { width: 1280, height: 800 })).toBe('contain');
     expect(fillFor(9 / 16, { width: 0, height: 0 })).toBe('contain');
+  });
+});
+
+describe('the wide page strip (L12, 2026-12-18)', () => {
+  it('keeps the kind and buttons over a 16:9 video on phones, and moves them off a short strip', () => {
+    expect(stripHeightFor(16 / 9, 390)).toBe(219);
+    expect(isShortStrip(stripHeightFor(16 / 9, 390), 1)).toBe(false);
+    expect(isShortStrip(stripHeightFor(16 / 9, 360), 1)).toBe(false);
+    // 200% text in a browser: half the CSS width; on a phone: the same width at twice the text size.
+    expect(isShortStrip(stripHeightFor(16 / 9, 195), 1)).toBe(true);
+    expect(isShortStrip(stripHeightFor(16 / 9, 390), 2)).toBe(true);
+    // A very wide video stays within maxAspect, so its strip is never thinner than that.
+    expect(stripHeightFor(4, 390)).toBe(stripHeightFor(2.4, 390));
   });
 });
 
