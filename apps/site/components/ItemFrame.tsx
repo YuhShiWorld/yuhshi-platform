@@ -10,7 +10,7 @@ export function ItemFrame({ lang, title, children }: { lang: string; title: stri
         Skip to content
       </a>
       <header className="top" data-part="top-bar">
-        <a href={href('home', lang)} aria-label="YuhShi, Home">
+        <a href={href('home', lang)} aria-label="YuhShi, home">
           <picture>
             <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
             <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={36} />

@@ -44,7 +44,7 @@ describe('＋ Create', () => {
     fireEvent.click(screen.getByTestId('create-yuhshi-camera-off'));
     fireEvent.click(screen.getByTestId('create-yuhshi-find'));
     await screen.findByTestId('create-yuhshi-asked');
-    await waitFor(() => expect(api.ops.find((o) => o.type === 'exchange.requested')).toMatchObject({ payload: { matching: 'surprise-me', topic: 'Street Food', cameraOff: true } }));
+    await waitFor(() => expect(api.ops.find((o) => o.type === 'exchange.requested')).toMatchObject({ payload: { matching: 'surprise-me', topic: 'Street food', cameraOff: true } }));
   });
 
   it('remembers the mode, keeps Upload when there is no camera, and holds Lessons for teachers', async () => {

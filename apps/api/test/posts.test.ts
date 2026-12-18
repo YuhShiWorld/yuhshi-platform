@@ -134,12 +134,12 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(r).toMatchObject({ state: 'delivered' });
   });
 
-  it('keeps a YuhTopic in Title Case and hashtags lower case in their own field, never in the description', async () => {
+  it('keeps a YuhTopic in sentence case and hashtags lower case in their own field, never in the description', async () => {
     const ama = await member('ama-tags@example.com', 'ama.tags');
     const main = (await upload(ama.sessionToken, 'glint.mp4')).json();
     expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', description: 'Sunday rice #Jollof' })).toMatchObject({ state: 'failed', message: expect.stringContaining('Hashtags field') });
     expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', description: 'Sunday rice', topic: 'street  FOOD', hashtags: ['#StreetFood', 'jollof', 'Jollof'] })).toMatchObject({ state: 'delivered' });
-    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ topic: 'Street Food', hashtags: ['streetfood', 'jollof'] });
+    expect((await myVideos(ama.sessionToken))[0]).toMatchObject({ topic: 'Street food', hashtags: ['streetfood', 'jollof'] });
     // At most 5 hashtags (owner, 2026-12-11).
     expect(await op(ama.sessionToken, 'video.submitted', newId('video'), { format: 'glints', upload: main.id, visibility: 'only-me', hashtags: ['a1', 'b2', 'c3', 'd4', 'e5', 'f6'] })).toMatchObject({ state: 'failed', message: expect.stringContaining('up to 5') });
     // Rising YuhTopics need several different, established people: never a number, never one person alone.

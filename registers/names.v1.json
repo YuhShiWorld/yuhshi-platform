@@ -23,7 +23,7 @@
   {
    "name": "YuhMarket",
    "kind": "division",
-   "plainWord": "Digital Market",
+   "plainWord": "Digital market",
    "description": "Buy and sell digital products like ebooks, templates and music.",
    "spoken": {
     "respelling": "You-Market",
@@ -45,7 +45,7 @@
   {
    "name": "YuhStudio",
    "kind": "division",
-   "plainWord": "Creator Studio",
+   "plainWord": "Creator studio",
    "description": "Sell your creative work and services: files, licences and commissions.",
    "spoken": {
     "respelling": "You-Studio",
@@ -101,7 +101,7 @@
   {
    "name": "YuhCampaign",
    "kind": "division",
-   "plainWord": "Sponsored Missions",
+   "plainWord": "Sponsored missions",
    "description": "Sponsor a cultural mission or campaign people enjoy taking part in.",
    "spoken": {
     "respelling": "You-Campaign",
@@ -214,7 +214,7 @@
   {
    "name": "YuhSafe",
    "kind": "service",
-   "plainWord": "Safety Centre",
+   "plainWord": "Safety centre",
    "description": "Report a problem, block someone and get help fast.",
    "spoken": {
     "respelling": "You-Safe",
@@ -259,7 +259,7 @@
   {
    "name": "YuhFAQ",
    "kind": "service",
-   "plainWord": "Help Centre",
+   "plainWord": "Help centre",
    "description": "Answers to the questions people ask most, even offline.",
    "spoken": {
     "respelling": "You-F-A-Q",
@@ -330,7 +330,7 @@
   {
    "name": "YuhVote",
    "kind": "service",
-   "plainWord": "Community Voting",
+   "plainWord": "Community voting",
    "description": "Have your say in community decisions.",
    "spoken": {
     "respelling": "You-Vote",
@@ -375,7 +375,7 @@
   {
    "name": "YuhGlints",
    "kind": "service",
-   "plainWord": "Short Videos",
+   "plainWord": "Short videos",
    "description": "Quick videos up to 90 seconds, watched in sets that end.",
    "spoken": {
     "respelling": "You-Glints",
@@ -387,7 +387,7 @@
   {
    "name": "YuhYarns",
    "kind": "service",
-   "plainWord": "Story Videos",
+   "plainWord": "Story videos",
    "description": "Stories and talk up to 3 minutes, from people around the world.",
    "spoken": {
     "respelling": "You-Yarns",
@@ -399,7 +399,7 @@
   {
    "name": "YuhLessons",
    "kind": "service",
-   "plainWord": "Video Lessons",
+   "plainWord": "Video lessons",
    "description": "Free lessons and tutorials up to 10 minutes, inside Learning.",
    "spoken": {
     "respelling": "You-Lessons",
@@ -411,7 +411,7 @@
   {
    "name": "YuhGo",
    "kind": "service",
-   "plainWord": "Live Call",
+   "plainWord": "Live call",
    "description": "A private live call between two people who keep up with each other.",
    "spoken": {
     "respelling": "You-Go",
@@ -423,7 +423,7 @@
   {
    "name": "G-YuhGo",
    "kind": "service",
-   "plainWord": "Group Live Call",
+   "plainWord": "Group live call",
    "description": "A private live call for up to 10 people.",
    "spoken": {
     "respelling": "Gee-You-Go",
@@ -467,7 +467,7 @@
   {
    "name": "G-YuhSet",
    "kind": "service",
-   "plainWord": "Group Set",
+   "plainWord": "Group set",
    "description": "The YuhSets of one dropped G-YuhGo.",
    "spoken": {
     "respelling": "Gee-You-Set",
@@ -544,7 +544,7 @@
   {
    "name": "YuhGifts",
    "kind": "service",
-   "plainWord": "Gift Shop",
+   "plainWord": "Gift shop",
    "description": "Buy YuhShi gifts to thank and support the people whose work you love.",
    "spoken": {
     "respelling": "You-Gifts",
@@ -555,7 +555,7 @@
   {
    "name": "YuhLive Support",
    "kind": "service",
-   "plainWord": "Live Help",
+   "plainWord": "Live help",
    "description": "Chat with a person from the YuhShi support team when you still need help.",
    "spoken": {
     "respelling": "You-Live Support",
@@ -566,7 +566,7 @@
   {
    "name": "YuhPass",
    "kind": "plan",
-   "plainWord": "Personal Plans",
+   "plainWord": "Personal plans",
    "description": "Free, Plus, Pro, Max, Fam and Life for one person or a small group.",
    "spoken": {
     "respelling": "You-Pass",
@@ -577,7 +577,7 @@
   {
    "name": "YuhOrg",
    "kind": "plan",
-   "plainWord": "Business Plans",
+   "plainWord": "Business plans",
    "description": "Team, Business and Enterprise for organisations.",
    "spoken": {
     "respelling": "You-Org",
@@ -599,7 +599,7 @@
   {
    "name": "YuhShi Lite",
    "kind": "plan",
-   "plainWord": "Light App",
+   "plainWord": "Light app",
    "description": "YuhShi for low-cost phones and slow connections.",
    "spoken": {
     "respelling": "You-She Light",
@@ -610,7 +610,7 @@
   {
    "name": "a YuhShi",
    "kind": "signature",
-   "plainWord": "Cultural Exchange",
+   "plainWord": "Cultural exchange",
    "description": "A short swap of a word, sound or moment with someone from another country.",
    "spoken": {
     "respelling": "a You-She",
@@ -632,7 +632,7 @@
   {
    "name": "YuhHop",
    "kind": "signature",
-   "plainWord": "Instant Video Chat",
+   "plainWord": "Instant video chat",
    "description": "Instant 1:1 video with someone in another country who also tapped YuhHop.",
    "spoken": {
     "respelling": "You-Hop",
@@ -644,7 +644,7 @@
   {
    "name": "YuhPub",
    "kind": "service",
-   "plainWord": "Public Live",
+   "plainWord": "Public live",
    "description": "A live broadcast to everyone you choose, with Public, Keep ups only or Private and Except…; YuhPass Plus and above.",
    "spoken": {
     "respelling": "You-Pub",
@@ -680,7 +680,7 @@
   {
    "name": "YuhDate",
    "kind": "service",
-   "plainWord": "Date Posted",
+   "plainWord": "Date posted",
    "description": "The day a video was posted, in your own calendar and language.",
    "spoken": {
     "respelling": "You-Date",
@@ -705,7 +705,7 @@
   {
    "name": "YuhShare",
    "kind": "service",
-   "plainWord": "Share Out",
+   "plainWord": "Share out",
    "description": "Send a video to someone, inside YuhShi or out to another app.",
    "spoken": {
     "respelling": "You-Share",
@@ -717,7 +717,7 @@
   {
    "name": "YuhSave",
    "kind": "service",
-   "plainWord": "Save to Phone",
+   "plainWord": "Save to phone",
    "description": "Keep a copy of a video on your phone, when the creator allows it.",
    "spoken": {
     "respelling": "You-Save",
@@ -742,7 +742,7 @@
   {
    "name": "YuhMeet",
    "kind": "service",
-   "plainWord": "Meet People",
+   "plainWord": "Meet people",
    "description": "Find people to meet by country, language, interests and the exchanges they like.",
    "spoken": {
     "respelling": "You-Meet",
@@ -753,7 +753,7 @@
   {
    "name": "YuhExchange",
    "kind": "service",
-   "plainWord": "Start an Exchange",
+   "plainWord": "Start an exchange",
    "description": "Start or join an everyday-life exchange with someone from another country or culture.",
    "spoken": {
     "respelling": "You-Exchange",
@@ -764,7 +764,7 @@
   {
    "name": "YuhExchanges",
    "kind": "service",
-   "plainWord": "Your Exchanges",
+   "plainWord": "Your exchanges",
    "description": "All your exchanges in one place: waiting for you, active, pending, completed and history.",
    "spoken": {
     "respelling": "You-Exchanges",
@@ -874,7 +874,7 @@
   {
    "name": "YuhDaily",
    "kind": "service",
-   "plainWord": "Everyday Life",
+   "plainWord": "Everyday life",
    "description": "How people live day to day around the world: mornings, meals, school, work and neighbourhoods.",
    "spoken": {
     "respelling": "You-Daily",
@@ -897,7 +897,7 @@
   {
    "name": "YuhKin",
    "kind": "service",
-   "plainWord": "Interest Groups",
+   "plainWord": "Interest groups",
    "description": "Worldwide groups built around one shared interest, linked to YuhSpace communities.",
    "spoken": {
     "respelling": "You-Kin",
