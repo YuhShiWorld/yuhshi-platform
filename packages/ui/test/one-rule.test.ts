@@ -69,7 +69,7 @@ describe('one control shape', () => {
   });
 
   it('the on-video RailButton, with its dark halo, sits only on a picture; plain bars use a plain icon button (owner, 2026-12-15)', () => {
-    const onPicture = ['apps/app/src/screens/Discover.tsx', 'apps/app/src/create/camera/Create.tsx', 'apps/app/src/screens/Now.tsx', 'apps/app/src/calls/GroupStage.tsx', 'apps/app/src/calls/EventStage.tsx'];
+    const onPicture = ['apps/app/src/screens/Discover.tsx', 'apps/app/src/create/camera/Create.tsx', 'apps/app/src/screens/Now.tsx', 'apps/app/src/calls/GroupStage.tsx', 'apps/app/src/calls/EventStage.tsx', 'apps/app/src/calls/PubStage.tsx'];
     const found = files('apps/app/src', /\.tsx$/).filter((f) => /<RailButton\b/.test(read(f)) && !onPicture.some((p) => f.endsWith(p)));
     expect(found).toEqual([]);
   });

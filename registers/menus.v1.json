@@ -55,6 +55,11 @@
   },
   {
    "id": "now-report-reason",
+   "where": "app: calls/PubStage.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "now-report-reason",
    "where": "app: calls/GroupStage.tsx",
    "reason": "scale"
   },

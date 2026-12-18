@@ -1794,6 +1794,59 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhPub, Public Live (registers/pub.v1.json): the streams, who is watching (and who is on screen), live chat and
+    // extra YuhPub hours. Built under rule 47; the media itself goes through YuhShi's room server once it is switched on.
+    id: '063_yuhpub',
+    sql: `
+      CREATE TABLE pub_streams (
+        id text PRIMARY KEY,
+        host_id text NOT NULL REFERENCES users(id),
+        title text,
+        audience text NOT NULL,
+        except_ids text[] NOT NULL DEFAULT '{}',
+        invited_ids text[] NOT NULL DEFAULT '{}',
+        country text,
+        keep_replay boolean NOT NULL DEFAULT false,
+        started_at timestamptz NOT NULL,
+        ended_at timestamptz,
+        end_reason text,
+        counted_at timestamptz NOT NULL,
+        used_minutes real NOT NULL DEFAULT 0,
+        replay_status text,
+        replay_key text
+      );
+      CREATE INDEX pub_streams_live ON pub_streams (ended_at, started_at DESC);
+      CREATE INDEX pub_streams_host ON pub_streams (host_id, started_at DESC);
+      CREATE TABLE pub_people (
+        stream_id text NOT NULL REFERENCES pub_streams(id),
+        user_id text NOT NULL REFERENCES users(id),
+        joined_at timestamptz NOT NULL,
+        seen_at timestamptz NOT NULL,
+        left_at timestamptz,
+        invited_at timestamptz,
+        on_screen boolean NOT NULL DEFAULT false,
+        removed_at timestamptz,
+        PRIMARY KEY (stream_id, user_id)
+      );
+      CREATE TABLE pub_chat (
+        id text PRIMARY KEY,
+        stream_id text NOT NULL REFERENCES pub_streams(id),
+        user_id text NOT NULL REFERENCES users(id),
+        words text NOT NULL,
+        at timestamptz NOT NULL,
+        removed_at timestamptz
+      );
+      CREATE INDEX pub_chat_stream ON pub_chat (stream_id, at);
+      CREATE TABLE pub_hour_credits (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users(id),
+        minutes integer NOT NULL,
+        source text NOT NULL,
+        at timestamptz NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

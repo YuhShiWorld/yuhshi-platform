@@ -309,6 +309,10 @@
   {
    "id": "build-now",
    "rule": "Build everything now (owner, 2026-12-18): every feature is built, tested and checked so it works the moment its server, account or partner is connected; nothing waits for a connection unless it truly cannot be built without it (device builds, real payments, switching servers on). A register's waitsFor names only what truly cannot be built yet; built but unconnected parts say so honestly."
+  },
+  {
+   "id": "yuhpub",
+   "rule": "YuhPub, Public Live (registers/pub.v1.json; open build list B7): on YuhPass Plus and above, after the age check, a member goes live from ＋ Create › Live to Public, Keep ups only (both ways) or Private (invited), with Except…; never across a block. The picture fills the screen in the pass-through parts (rule 28), with up to 3 people on screen who say yes first; live chat in the one writing bar (rule 24); live captions (rule 45); Report (the last 10 seconds of the picture) and Block one tap away. Minutes come from the plan and price band plus YuhAddon YuhPub Hours, one for every 20 watching, warned 5 minutes before they end and ended at no minutes or 4 hours. Only the host sees numbers (rule 31). Keep a replay is checked like any upload, kept 30 days for the host. Keep ups lists YuhPubs live now; notices pub-live and pub-guest follow Keep up settings. Waits only for the room server and billing, and says so on screen. Tests: apps/api/test/pub.test.ts, apps/app/test/pub.test.ts; L20 states pub-host, pub-viewer, create-live-pub."
   }
  ]
 }

@@ -574,6 +574,36 @@ class FakeApi:
             # A paused Keep up (RATING, keepup-paused): it comes back by itself.
             paused = {'level': 'choice', 'kinds': {'live': 'now', 'rooms': 'now', 'glints': 'now', 'yarns': 'daily', 'bits': 'daily'}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'liveThroughQuiet': False, 'pausedUntil': '2026-12-24T18:00:00.000Z'}
             return body(200, {'ok': True, 'settings': [{'target': 'person', 'targetId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'setting': paused}] if getattr(self, 'setup', None) == 'keepup-paused' else []})
+        if path == '/v1/pub/me':
+            # YuhPub (registers/pub.v1.json): Plus with minutes for create-live-pub; the room server not on yet.
+            plus = getattr(self, 'setup', None) == 'create-live-pub'
+            return body(200, {'ok': True, 'plan': 'ok' if plus else 'needs-plus', 'ageChecked': True, 'minutesLeft': 180 if plus else 0, 'live': None, 'roomsOpen': False})
+        if path == '/v1/pub/live':
+            kofi_ = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+            longp_ = {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}
+            return body(200, {'ok': True, 'live': [{'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'startedAt': '2026-12-18T10:00:00.000Z', 'keepingUp': True, 'host': kofi_}, {'id': 'pub_2', 'title': None, 'startedAt': '2026-12-18T10:00:00.000Z', 'keepingUp': True, 'host': longp_}]})
+        if path.startswith('/v1/pub/'):
+            st = getattr(self, 'setup', None) or ''
+            hosting = st in ('pub-host', 'pub-people')
+            me_ = {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'}
+            kofi_ = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+            longp_ = {'userId': 'usr_go2', 'username': 'someone.with.a.long.username', 'displayName': 'Someone with a remarkably long display name indeed', 'country': 'BR'}
+            if path.endswith('/chat'):
+                if route.request.method == 'POST':
+                    return body(200, {'ok': True, 'id': 'pch_9'})
+                lines = [
+                    {'id': 'pch_1', 'userId': 'usr_go3', 'name': 'Priya Raman', 'isHost': False, 'words': 'Watching from Chennai!', 'at': '2026-12-18T10:01:00.000Z'},
+                    {'id': 'pch_2', 'userId': 'usr_go2', 'name': longp_['displayName'], 'isHost': False, 'words': 'Which colours mean what in kente? I have always wondered about the gold and green together.', 'at': '2026-12-18T10:02:00.000Z'},
+                    {'id': 'pch_3', 'userId': 'usr_go1', 'name': 'Kofi Boateng', 'isHost': True, 'words': 'Gold for wealth, green for growth.', 'at': '2026-12-18T10:03:00.000Z'},
+                ]
+                return body(200, {'ok': True, 'lines': lines if '?after=' not in route.request.url else []})
+            if path.endswith('/pass'):
+                return body(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhPub is not open yet. Try again soon.'})
+            view = {'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'host': me_ if hosting else kofi_, 'youAreHost': hosting, 'startedAt': '2026-12-18T10:00:00.000Z', 'live': True, 'ended': None,
+                    'onScreen': [me_, longp_] if hosting else [kofi_], 'youOnScreen': hosting, 'youInvited': st == 'pub-invited',
+                    'watchers': [dict(kofi_, invited=False), {'userId': 'usr_go3', 'username': 'priya.r', 'displayName': 'Priya Raman', 'country': 'IN', 'invited': True}] if hosting else None,
+                    'counts': {'watching': 37, 'minutesLeft': 4, 'warn': True} if hosting else None}
+            return body(200, {'ok': True, 'pub': view})
         if path == '/v1/me/keep-up':
             return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}]})
         if path == '/v1/me/video-history':
@@ -1086,6 +1116,11 @@ STATES = [
     ('event-room-host', '/world/events', True, 'event-room-host'),
     ('event-room-invited', '/world/events', True, 'event-room-invited'),
     ('event-hands', '/world/events', True, 'event-hands'),
+    # YuhPub (rule 48): watching from Keep ups, asked on screen, and hosting (numbers only for the host).
+    ('pub-viewer', '/keepups', True, 'pub-viewer'),
+    ('pub-invited', '/keepups', True, 'pub-invited'),
+    ('pub-host', '/keepups', True, 'pub-host'),
+    ('pub-people', '/keepups', True, 'pub-people'),
     ('now-call-ready', '/now', True, 'now-call-ready'),
     # Live captions (registers/calls.v1.json liveCaptions): their words over the call, above the tools.
     ('now-call-captions', '/now', True, 'now-call-captions'),
@@ -1952,6 +1987,14 @@ def run():
                     page.wait_for_timeout(400)
                 if setup in ('now-call', 'now-call-ready', 'now-report', 'now-phrases'):
                     page.get_by_test_id('now-tools').wait_for()
+                    page.wait_for_timeout(600)
+                if setup in ('pub-viewer', 'pub-invited', 'pub-host', 'pub-people'):
+                    page.get_by_test_id('keepups-pub-pub_1').click()
+                    page.get_by_test_id('pub-room').wait_for()
+                    page.get_by_test_id('pub-chat').wait_for(state='attached')
+                    if setup == 'pub-people':
+                        page.get_by_test_id('pub-people').click()
+                        page.get_by_test_id('pub-people-sheet').wait_for()
                     page.wait_for_timeout(600)
                 if setup == 'now-call-captions':
                     page.get_by_test_id('now-tools').wait_for()

@@ -41,6 +41,7 @@ import { spacesModule } from './modules/spaces';
 import { kinModule } from './modules/kin';
 import { blogModule } from './modules/blog';
 import { rightsModule } from './modules/rights';
+import { pubModule, sweepPubs } from './modules/pub';
 import { feedbackModule } from './modules/feedback';
 import { ratingModule } from './modules/rating';
 import { pointsModule, sweepPlanPoints } from './modules/points';
@@ -74,6 +75,7 @@ export interface YuhshiJobs {
   retranslateSweep(): Promise<{ checked: number; improved: number }>;
   /** YuhEvents reminders a day and 10 minutes before (every few minutes). */
   sweepEventReminders(): Promise<{ sent: number }>;
+  sweepPubs(): Promise<{ ended: number }>;
   sweepQuietRooms(): Promise<number>;
   sweepPlanPoints(): Promise<{ given: number }>;
 }
@@ -205,9 +207,10 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(kinModule(ctx));
   await app.register(blogModule(ctx));
   await app.register(rightsModule(ctx));
+  await app.register(pubModule(ctx));
   await app.register(feedbackModule(ctx));
   await app.register(ratingModule(ctx));
   await app.register(pointsModule(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), retranslateSweep: () => retranslateSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx), sweepPlanPoints: () => sweepPlanPoints(ctx) } satisfies YuhshiJobs);
+  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), retranslateSweep: () => retranslateSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepPubs: () => sweepPubs(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx), sweepPlanPoints: () => sweepPlanPoints(ctx) } satisfies YuhshiJobs);
   return app;
 }

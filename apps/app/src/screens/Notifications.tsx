@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { PluralKey, WordKey } from '@yuhshi/i18n';
+import { watchPub } from '../calls/pub';
 import { notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
@@ -20,10 +21,10 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string; kinId?: string }; person: Person | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string }; person: Person | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -63,6 +64,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
     // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
     else if (n.kind === 'missed-call') requestCreate('live', null, 'go');
+    // A YuhPub: opens over everything; an ended one says so.
+    else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
     // Your YuhFeedback moved on (B26): your own list in Settings.
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
