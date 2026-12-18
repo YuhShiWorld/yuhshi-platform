@@ -773,3 +773,13 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Wrong translation | A meaning changed by translation | The line says when it was translated on the phone, and the speaker's own words show where the phone can't translate |
 | Microphone off | Words captioned while muted | Nothing is captioned while your microphone is off |
 | Crashing or spinning | A browser that keeps failing | Restarts are spaced and capped, then the honest note shows |
+
+### Safety risk assessment: YuhEvents' public pages (`registers/events.v1.json` publicPages)
+
+| Risk | What could go wrong | How it is handled |
+| --- | --- | --- |
+| Exposing people | Who is going, or how many, shown to the world | Never shown: the page has the event, its time and the host only; numbers stay with the host |
+| Private events leaking | Keep ups only or YuhSpace events on the web | Only events the host made public, never inside a YuhSpace; others answer 404 |
+| Unwanted guests | Strangers joining from the web | Going needs a YuhShi account that finished the age check; the room keeps Report and Block one tap away and the audience is never seen or heard |
+| Stale links | A cancelled event still promoted | Cancelled answers 410 and leaves the list and the sitemap; ended events say so and are not indexed |
+| Tracking | Readers followed across the web | No cookies or outside scripts; the calendar file carries nothing about the reader |

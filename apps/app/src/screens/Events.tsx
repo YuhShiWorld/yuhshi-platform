@@ -46,6 +46,12 @@ type ReasonId = (typeof safety.reasons)[number]['id'];
 
 // The event a screen shows (one at a time, like the YuhAtlas place).
 let chosenEvent: string | null = null;
+/** An event id in the web address (from a public event page's Open in YuhShi), checked before use. */
+export function eventFromAddress(): string | null {
+  if (typeof window === 'undefined' || !window.location) return null;
+  const id = new URLSearchParams(window.location.search).get('id');
+  return id && /^yev_[0-9A-HJKMNP-TV-Z]{26}$/.test(id) ? id : null;
+}
 let editing: EventView | null = null;
 // Hosting for a YuhSpace: its events are for its members only.
 let inSpace: string | null = null;
@@ -151,7 +157,8 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
 
 export function EventPage({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
-  const id = chosenEvent;
+  // Chosen in the app, or opened from its public page on yuhshi.com (app.yuhshi.com/world/events/event?id=…).
+  const id = chosenEvent ?? eventFromAddress();
   const [ev, setEv] = useState<EventView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

@@ -8,7 +8,8 @@
   "contact": "home",
   "cookies": "home",
   "privacy-choices": "home",
-  "feedback": "home"
+  "feedback": "home",
+  "yuhevents": "home"
  },
  "labels": {
   "home": {
@@ -31,6 +32,9 @@
   },
   "feedback": {
    "en": "YuhFeedback"
+  },
+  "yuhevents": {
+   "en": "YuhEvents"
   }
  }
 }

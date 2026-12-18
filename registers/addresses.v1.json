@@ -208,7 +208,7 @@
   {
    "id": "yuhevents",
    "path": "/events",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -614,7 +614,7 @@
    {
     "id": "event",
     "path": "/events/{name}-{code}",
-    "status": "planned",
+    "status": "live",
     "structuredData": "Event"
    },
    {

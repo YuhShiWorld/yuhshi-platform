@@ -212,6 +212,57 @@ export function eventsModule(ctx: AppContext) {
       return out;
     }
 
+    // Public event pages on yuhshi.com (registers/events.v1.json publicPages): only events the host made public, never
+    // inside a YuhSpace, never a count, nothing about who is going. Anyone can read them; going needs YuhShi.
+    const publicView = async (ev: Ev) => {
+      const t = ctx.now();
+      const startsAt = new Date(ev.starts_at);
+      const host = (await people(ctx.db, [ev.host_id], t)).get(ev.host_id);
+      return {
+        id: ev.id,
+        title: ev.title,
+        about: ev.about,
+        topic: ev.topic,
+        place: ev.place,
+        language: ev.language,
+        startsAt: startsAt.toISOString(),
+        minutes: ev.minutes,
+        live: isLive(ev, t),
+        ended: Boolean(ev.ended_at) || t > endsBy({ startsAt, minutes: ev.minutes }),
+        host: host ? { username: host.username, displayName: host.displayName, country: host.country } : null,
+      };
+    };
+    const isPublic = (ev: Ev | null): ev is Ev => Boolean(ev && ev.audience === 'public' && !ev.space_id);
+    app.get<{ Querystring: { place?: string; topic?: string } }>('/v1/public/events', async (req, reply) => {
+      const t = ctx.now();
+      const place = typeof req.query.place === 'string' && isCountryCode(req.query.place) ? req.query.place : null;
+      const topic = typeof req.query.topic === 'string' && (E.topics as readonly string[]).includes(req.query.topic) ? req.query.topic : null;
+      const since = new Date(t.getTime() - (Math.max(...E.minutes) + E.graceMinutesAfter) * 60_000).toISOString();
+      const rows = await ctx.db.query<Ev>(
+        `SELECT ${EV} FROM yuh_events WHERE audience = 'public' AND space_id IS NULL AND cancelled_at IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) AND ($3::text IS NULL OR topic = $3) ORDER BY starts_at, id LIMIT ${E.publicPages.listMax * 2}`,
+        [since, place, topic],
+      );
+      const out = [];
+      for (const ev of rows) {
+        const v = await publicView(ev);
+        if (v.ended || !v.host) continue;
+        out.push(v);
+        if (out.length >= E.publicPages.listMax) break;
+      }
+      reply.header('cache-control', `public, max-age=${E.publicPages.cacheSeconds}`);
+      return reply.send({ ok: true, events: out });
+    });
+    app.get<{ Params: { id: string } }>('/v1/public/events/:id', async (req, reply) => {
+      const ev = await getEvent(ctx.db, req.params.id);
+      if (!isPublic(ev)) return fail(reply, 'notFound', 'This event is not available.');
+      // A cancelled event says so (410), so links and search engines let it go.
+      if (ev.cancelled_at) return reply.status(410).send({ ok: false, code: 'gone', message: 'This event was cancelled.' });
+      const v = await publicView(ev);
+      if (!v.host) return fail(reply, 'notFound', 'This event is not available.');
+      reply.header('cache-control', `public, max-age=${E.publicPages.cacheSeconds}`);
+      return reply.send({ ok: true, event: v });
+    });
+
     // Upcoming events you can see (one place or everywhere), the ones you're going to, or the ones you host.
     app.get<{ Querystring: { view?: string; place?: string } }>('/v1/events', async (req, reply) => {
       const m = await who(req, reply);
