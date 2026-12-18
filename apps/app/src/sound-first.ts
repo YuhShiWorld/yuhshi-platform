@@ -74,6 +74,35 @@ function refuse(): void {
   for (const fn of fns) fn();
 }
 
+/** Listens again for the next tap or key (set on the web). */
+let arm: () => void = () => undefined;
+
+/**
+ * Wraps a video's play() so its refusal is known to be the video's own (a camera's NotAllowedError stays an error).
+ * WebKit can refuse again after a first tap (a play that starts outside the tap; on iPhone each video on its own): the
+ * same refusal, so the video goes muted with "Tap for sound" again and the next tap brings sound back. A play() cut
+ * short by moving on (AbortError) is expected too; anything else rejects as it always did.
+ */
+export function watchPlay(play: (this: HTMLMediaElement) => Promise<void>): (this: HTMLMediaElement) => Promise<void> {
+  const watched = function (this: HTMLMediaElement) {
+    const started = play.call(this);
+    if (!started || typeof started.catch !== 'function') return started;
+    // The same promise for anything else, so a failure no one waits for is reported exactly as before.
+    return started.catch((err: { name?: string }) => {
+      if (err?.name === 'AbortError') return;
+      if (err?.name !== 'NotAllowedError') throw err;
+      if (this.muted) return;
+      if (allowed) {
+        allowed = false;
+        arm();
+      }
+      refuse();
+    });
+  };
+  (watched as { yuhWatched?: boolean }).yuhWatched = true;
+  return watched;
+}
+
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
   // A click (a tap or a mouse) or a key is the person's own act. Muted videos get their sound back just after it, so
   // a click on a video's own sound button is never undone.
@@ -83,7 +112,10 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
     for (const type of types) window.removeEventListener(type, first, true);
     setTimeout(allowSound, 0);
   };
-  for (const type of types) window.addEventListener(type, first, true);
+  arm = () => {
+    for (const type of types) window.addEventListener(type, first, true);
+  };
+  arm();
   // A browser that refuses sound rejects the video's play() with NotAllowedError, which the player itself doesn't catch.
   // That refusal is expected (the video then plays muted with "Tap for sound"), so it isn't reported as an error.
   window.addEventListener('unhandledrejection', (e) => {
@@ -92,4 +124,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
     e.preventDefault();
     refuse();
   });
+  // Every video's play() is watched where it starts (watchPlay).
+  const media = typeof HTMLMediaElement !== 'undefined' ? HTMLMediaElement.prototype : null;
+  if (media && !(media.play as { yuhWatched?: boolean }).yuhWatched) media.play = watchPlay(media.play);
 }

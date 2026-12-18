@@ -1,13 +1,13 @@
 import type { ComponentRef, ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cinema, parts, radius, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Button } from './Button';
 import { gestureEnd, gestureStarts, showsGestureButtons, useInputKind, type InputKind } from '../gesture';
-import { KeyboardRoom, KeyboardScroll } from '../keyboard';
+import { KeyboardRoom, KeyboardScroll, useKeyboardTop } from '../keyboard';
 import { move } from '../motion';
 
 export interface SheetProps {
@@ -51,14 +51,6 @@ export type SheetDevice = InputKind;
 export const sheetShowsClose = showsGestureButtons;
 
 /** The sheet's handle bar, the one grip shape wherever something swipes down to close (sheets, the writing bar's panels). */
-/**
- * True while a sheet's room is too short for its title row and its full footer (a short phone with the keyboard up): the
- * writing bar then leaves out its optional quick row so its box, tools and Send always show (owner's screenshot,
- * 2026-12-18).
- */
-export const SheetTight = createContext(false);
-export const useSheetTight = () => useContext(SheetTight);
-
 export function SheetHandleBar() {
   const { colors } = useTheme();
   return <View style={{ width: parts.sheet.handleWidth, height: parts.sheet.handleHeight, borderRadius: radius.full, backgroundColor: colors.border.default }} />;
@@ -178,6 +170,13 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
   // The veil follows the sheet (owner, 2026-12-10: no faint shadow after a swipe down): full while the sheet is up, fading
   // as it moves down, gone when it is down; it comes back if the sheet settles back.
   const [veilSpan, setVeilSpan] = useState(maxHeight);
+  // With the keyboard up and too little room for the title and the writing bar together (short screens, a browser
+  // inside another app, 200% text), the title folds away so the field being typed in is never cut off (rule 23). Its
+  // height is remembered from when it showed, so folding never makes it come back and go again.
+  const keyboardUp = useKeyboardTop() !== null;
+  const [titleSpan, setTitleSpan] = useState(0);
+  const [footSpan, setFootSpan] = useState(0);
+  const [panelSpan, setPanelSpan] = useState(0);
   const veil = drop.interpolate({ inputRange: [0, Math.max(1, veilSpan)], outputRange: [1, 0], extrapolate: 'clamp' });
 
   const closing = useRef(false);
@@ -216,25 +215,19 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
     };
   }, [drop]);
 
+  const titleFolds = !!footer && keyboardUp && panelSpan > 0 && titleSpan + footSpan + space.xl > panelSpan;
   const onLayout = (e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
     shown.current = h;
     if (h > 0 && h !== veilSpan) setVeilSpan(h);
+    setPanelSpan(h);
   };
 
-  const [headH, setHeadH] = useState(0);
-  const [footH, setFootH] = useState(0);
-  // The footer's full height (quick row included), kept while it is left out, so the choice does not flip back and forth.
-  const [footFull, setFootFull] = useState(0);
-  const tight = !side && headH > 0 && footFull > 0 && (topLine !== undefined ? roomTop + (area ?? height) : maxHeight) < headH + footFull + insets.bottom + space.sm;
   const panel = side
     ? { flex: 1, borderTopStartRadius: parts.sheet.radius, borderBottomStartRadius: parts.sheet.radius, paddingTop: insets.top + space.sm }
     : topLine !== undefined
     ? {
-        // Never shorter than its title row and its footer (the writing bar): when the room is tight (a short phone, the
-        // keyboard up, a reply line) the sheet rises over the video rather than cutting the bar off (owner's screenshot,
-        // 2026-12-18).
-        height: Math.min(roomTop + (area ?? height), Math.max(parts.sheet.minHeight, headH + footH + insets.bottom + space.sm, roomTop + (area ?? height) - topLine)),
+        height: Math.max(parts.sheet.minHeight, roomTop + (area ?? height) - topLine),
         maxHeight: roomTop + (area ?? height),
         borderTopLeftRadius: parts.sheet.radius,
         borderTopRightRadius: parts.sheet.radius,
@@ -266,7 +259,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
           style={[{ backgroundColor: colors.background.card, paddingBottom: insets.bottom + space.sm, overflow: 'hidden' }, panel]}
           {...({ dataSet: { part: side ? 'side-panel' : 'sheet', ...(topLine !== undefined && !side ? { topLine: String(Math.round(topLine)) } : {}) } } as object)}
         >
-          <View style={swipes ? webDragBar : undefined} {...(swipes ? pan.bar.panHandlers : {})} onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))}>
+          <View style={swipes ? webDragBar : undefined} {...(swipes ? pan.bar.panHandlers : {})}>
             {swipes ? (
               <View
                 accessible
@@ -281,7 +274,13 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
                 <SheetHandleBar />
               </View>
             ) : null}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm, minHeight: closeShown ? undefined : parts.sheet.handleHeight }}>
+            <View
+              onLayout={(e) => {
+                const h = Math.round(e.nativeEvent.layout.height);
+                if (h > 0) setTitleSpan(h);
+              }}
+              style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingTop: space.sm, minHeight: closeShown ? undefined : parts.sheet.handleHeight }, titleFolds ? { display: 'none' } : null]}
+            >
               {titleAside ? (
                 <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
                   <Text variant="heading.card" style={{ flexShrink: 1, minWidth: 0 }} accessibilityRole="header">{title}</Text>
@@ -309,11 +308,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
               {children}
             </KeyboardScroll>
           </View>
-          {footer ? <View style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }} onLayout={(e) => {
-            const h = Math.round(e.nativeEvent.layout.height);
-            setFootH(h);
-            setFootFull((f) => Math.max(f, h));
-          }}><SheetTight.Provider value={tight}>{footer}</SheetTight.Provider></View> : null}
+          {footer ? <View onLayout={(e) => setFootSpan(Math.round(e.nativeEvent.layout.height))} style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}>{footer}</View> : null}
         </Animated.View>
       </Animated.View>
     </View>

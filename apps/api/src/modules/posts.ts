@@ -821,7 +821,8 @@ export function postsModule(ctx: AppContext) {
       if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints or YuhYarns.', { field: 'format' });
       const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight', 'one'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
-      const topics = kind === 'topic' ? String(req.query.topics ?? '').split(',').map((t) => t.trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 10) : null;
+      // One person's videos can be narrowed to a YuhTopic too (the creator's search chips, owner 2026-12-17).
+      const topics = kind === 'topic' || (kind === 'from' && req.query.topics) ? String(req.query.topics ?? '').split(',').map((t) => t.trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 10) : null;
       if (kind === 'topic' && !topics!.length) return fail(reply, 'invalid', 'Choose a YuhTopic.', { field: 'topics' });
       // A topic set can also be narrowed to one place (YuhAtlas › culture and everyday life, MVP2).
       const country = kind === 'country' || (kind === 'topic' && req.query.country) ? String(req.query.country ?? '').toUpperCase() : null;

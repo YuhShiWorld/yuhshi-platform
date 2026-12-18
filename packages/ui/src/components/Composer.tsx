@@ -32,7 +32,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
-import { SheetHandleBar, useSheetTight } from './Sheet';
+import { SheetHandleBar } from './Sheet';
 import { keyboardHeight, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
 import { move } from '../motion';
@@ -165,6 +165,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const [scrollY, setScrollY] = useState(0);
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
   const open = !!panel;
+  // A field inside the panel (emoji and sticker search) has the keyboard up: the bar folds away (the box stays mounted,
+  // hidden, keeping its words) and the panel keeps only its field and one row of matches, so the field always sits on
+  // the keyboard (rule 23), at every text size and on short screens. Back or a match brings the bar again.
+  const keyboardTop = useKeyboardTop();
+  const panelSearch = open && keyboardTop !== null;
   // A panel takes the keyboard's place: the keyboard goes down as it opens.
   // When a panel opened (Safari can hand the focus back to the box as the panel opens; that is not a tap to type).
   const openedAt = useRef(0);
@@ -205,15 +210,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const spans = mentions ? mentionSpans(value, mentions) : [{ text: value }];
   const sendable = canSend ?? value.trim().length > 0;
   const started = !collapsible || focused || lingering || value.length > 0 || open || active || !!replying;
-  const tight = useSheetTight();
-  const showQuick = !!quick && focused && touchInput && !open && !tight;
+  const showQuick = !!quick && focused && touchInput && !open;
   // The words are drawn by a mirror under a see-through box, so @mentions can be coloured while the caret, selection,
   // typing, pasting and the screen reader all stay the platform's own. A last empty line still counts for height.
   const mirrorText = value.endsWith('\n') ? `${value}​` : value;
   return (
     <View style={{ gap: C.gap }} testID={`${testID}-bar`} {...({ dataSet: { part: 'composer' } } as object)}>
       {above}
-      {replying ? (
+      {replying && !panelSearch ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }} testID={replyingTestID}>
           <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>
             {replying.lead}{' '}
@@ -225,7 +229,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           </Pressable>
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: C.toolGap }}>
+      <View style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: C.toolGap }, panelSearch ? { display: 'none' } : null]}>
       {avatar ? <View style={{ width: C.me, height: C.me, marginBottom: (lineHeight + C.paddingBlock * 2 - C.me) / 2 }}>{avatar}</View> : null}
       <Pressable
         accessible={false}
@@ -298,13 +302,13 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       </View>
       {attached}
       {showQuick ? <View ref={quickRow} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} {...({ dataSet: { part: 'composer-quick' } } as object)}>{quick}</View> : null}
-      {started ? (
+      {started && !panelSearch ? (
         <View ref={toolsRow} style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap, flexGrow: 1, flexShrink: 1 }}>{tools}</View>
           <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
         </View>
       ) : null}
-      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+      {note && !panelSearch ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
       {panel ? (
         <ComposerPanel onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
           {panel}
@@ -362,7 +366,7 @@ function ComposerPanel({ children, onClose, closeLabel, testID }: { children: Re
       {...({ dataSet: { part: 'composer-panel' } } as object)}
       testID={testID}
     >
-      {touch ? (
+      {touch && keyboardTop !== null ? null : touch ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={closeLabel}

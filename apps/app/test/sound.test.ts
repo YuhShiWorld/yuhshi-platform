@@ -117,4 +117,31 @@ describe('sound on the web', () => {
     expect(afterTap).not.toHaveBeenCalled();
     expect(again.defaultPrevented).toBe(false);
   });
+
+  it("a video's own refusal after a tap mutes it again (WebKit), never reported; other failures reject as before", async () => {
+    const m = await import('../src/sound-first');
+    m.allowSound();
+    const v = document.createElement('video');
+    const fail = (name: string) => m.watchPlay(() => Promise.reject(Object.assign(new Error(name), { name }))).call(v);
+    const muteMe = vi.fn();
+    // A muted video refused is not a refusal of sound.
+    v.muted = true;
+    await fail('NotAllowedError').catch(() => undefined);
+    await Promise.resolve();
+    expect(m.soundAllowed()).toBe(true);
+    v.muted = false;
+    const refused = fail('NotAllowedError');
+    await refused.catch(() => undefined);
+    await Promise.resolve();
+    expect(m.soundAllowed()).toBe(false);
+    m.onSoundRefused(muteMe);
+    expect(muteMe).toHaveBeenCalledTimes(1);
+    // The next tap brings sound back.
+    window.dispatchEvent(new MouseEvent('click'));
+    m.allowSound();
+    expect(m.soundAllowed()).toBe(true);
+    // Anything else still rejects, so it is reported as before.
+    await expect(fail('NotSupportedError')).rejects.toMatchObject({ name: 'NotSupportedError' });
+    await expect(fail('AbortError')).resolves.toBeUndefined();
+  });
 });

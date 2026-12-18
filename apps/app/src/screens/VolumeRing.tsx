@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, PanResponder, Platform, View } from 'react-native';
 import { cinemaDark, neutral, parts, radius, space, stage } from '@yuhshi/tokens';
 import { Icon, OrbitRing } from '@yuhshi/ui';
+import { buzz } from '../haptics';
 
 /** Where a point sits round the ring, from 0 at the bottom, clockwise, to 1 at the bottom again. */
 export function ringLevel(dx: number, dy: number): number {
@@ -19,6 +20,19 @@ export function ringFollow(before: number, now: number): number {
   if (now - before > 0.5) return 0;
   if (before - now > 0.5) return 1;
   return now;
+}
+
+/** A level near a mark (25, 50, 75) settles on it, so the marks are easy to hit. */
+export function ringSnap(v: number): number {
+  const V = parts.volume;
+  const near = (V.levels as readonly number[]).find((m) => Math.abs(m - v) <= V.snap);
+  return near ?? v;
+}
+
+/** The next level up or down: 0, 25, 50, 75, 100 (keyboards, TVs and screen readers). */
+export function ringStep(v: number, up: boolean): number {
+  const all: number[] = [0, ...parts.volume.levels, 1];
+  return up ? (all.find((m) => m > v + 0.001) ?? 1) : ([...all].reverse().find((m) => m < v - 0.001) ?? 0);
 }
 
 /** The ring's sizes round a centre button `centre` points across. */
@@ -61,7 +75,10 @@ export function VolumeRing({ centre, level, label, valueText, mark = false, onSe
   }, [level, fill]);
 
   const put = (v: number) => {
+    const before = st.current.last;
     const now = onSet(Math.max(0, Math.min(1, v)));
+    // A light tick on reaching a mark.
+    if (now !== before && (parts.volume.levels as readonly number[]).includes(now)) buzz(8);
     st.current.last = now;
     fill.setValue(now);
     setShown(now);
@@ -83,13 +100,13 @@ export function VolumeRing({ centre, level, label, valueText, mark = false, onSe
       st.current.ox = n.pageX - n.locationX;
       st.current.oy = n.pageY - n.locationY;
       st.current.on = true;
-      put(ringLevel(dx, dy));
+      put(ringSnap(ringLevel(dx, dy)));
     },
     onPanResponderMove: (e) => {
       const { dx, dy, d } = at(e.nativeEvent.pageX - st.current.ox, e.nativeEvent.pageY - st.current.oy);
       // Too near the middle the angle swings wildly; the level stays where it was.
       if (d < inner / 2) return;
-      put(ringFollow(st.current.last, ringLevel(dx, dy)));
+      put(ringSnap(ringFollow(st.current.last, ringLevel(dx, dy))));
     },
     onPanResponderRelease: () => {
       st.current.on = false;
@@ -115,7 +132,7 @@ export function VolumeRing({ centre, level, label, valueText, mark = false, onSe
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
       e.preventDefault();
       e.stopPropagation();
-      onEnd(put(st.current.last + (e.key === 'ArrowUp' ? V.step : -V.step)));
+      onEnd(put(ringStep(st.current.last, e.key === 'ArrowUp')));
     };
     el.addEventListener('wheel', wheel, { passive: false });
     el.addEventListener('keydown', key);
@@ -141,7 +158,7 @@ export function VolumeRing({ centre, level, label, valueText, mark = false, onSe
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(shown * 100), text: valueText }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => onEnd(put(st.current.last + (e.nativeEvent.actionName === 'increment' ? V.step : -V.step)))}
+      onAccessibilityAction={(e) => onEnd(put(ringStep(st.current.last, e.nativeEvent.actionName === 'increment')))}
       testID={testID}
       style={[{ width: box, height: box, borderRadius: radius.full }, web ? ({ touchAction: 'none', cursor: 'pointer', outlineOffset: -(touch - mid - V.knob) } as object) : null]}
     >
@@ -157,6 +174,21 @@ export function VolumeRing({ centre, level, label, valueText, mark = false, onSe
       <View pointerEvents="none" style={{ position: 'absolute', left: touch - orbit / 2, top: touch - orbit / 2, width: orbit, height: orbit }} testID={`${testID}-level`}>
         <OrbitRing size={orbit} progress={fill} width={V.ring} from="bottom" />
       </View>
+      {/* The levels 25, 50 and 75: small marks on the track, filled white once the level has passed them. */}
+      {V.levels.map((m) => {
+        const a = ((90 + m * 360) * Math.PI) / 180;
+        return (
+          <View
+            key={m}
+            pointerEvents="none"
+            style={[
+              { position: 'absolute', left: touch + mid * Math.cos(a) - V.tick / 2, top: touch + mid * Math.sin(a) - V.tick / 2, width: V.tick, height: V.tick, borderRadius: radius.full, backgroundColor: shown >= m ? neutral.white : cinema.glassBorder },
+              web ? ({ boxShadow: `0 0 0 1px ${cinema.halo}` } as object) : null,
+            ]}
+            testID={`${testID}-level-${Math.round(m * 100)}`}
+          />
+        );
+      })}
       {/* What the ring is (owner, 2026-12-11: "now it is just like a design"): the speaker where 0 and 100 meet. */}
       {mark ? (
         <View
