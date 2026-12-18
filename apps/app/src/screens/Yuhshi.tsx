@@ -504,10 +504,11 @@ function TurnComposer(p: {
   const { x } = p;
   // Attach, cards and emoji open as panels in the keyboard's place, the same as the comment bar (rule 24; owner,
   // 2026-12-11: a way back to typing, "well organised", on every kind of device).
-  const [sheet, setSheet] = useState<'attach' | 'cards' | 'emoji' | null>(null);
+  const [sheet, setSheet] = useState<'attach' | 'cards' | null>(null);
   const touch = !useInputKind().buttons;
   const words = useRef<{ focus: () => void } | null>(null);
   const photoStart: StartRef = useRef(null);
+  const cameraStart: StartRef = useRef(null);
   const voiceStart: StartRef = useRef(null);
   const soundStart: StartRef = useRef(null);
   const videoStart: StartRef = useRef(null);
@@ -520,12 +521,12 @@ function TurnComposer(p: {
     setTimeout(() => r.current?.(), 0);
   };
   const closePanel = useCallback(() => setSheet(null), []);
-  const toggle = (s: 'attach' | 'cards' | 'emoji') => {
+  const toggle = (s: 'attach' | 'cards') => {
     if (sheet !== s) return setSheet(s);
     setSheet(null);
     if (touch) words.current?.focus();
   };
-  const tool = (s: 'attach' | 'cards' | 'emoji', icon: 'add' | 'text' | 'emoji', label: string, testID: string, disabled = false) => (
+  const tool = (s: 'attach' | 'cards', icon: 'add' | 'text', label: string, testID: string, disabled = false) => (
     <IconButton
       icon={sheet === s && touch ? 'keyboard' : icon}
       accessibilityLabel={sheet === s && touch ? w.t('composer.backToTyping') : label}
@@ -545,7 +546,7 @@ function TurnComposer(p: {
     <View style={{ gap: space.md }} testID={`composer-${x.id}`}>
       <Text variant="body.primary">{p.next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
       {/* The media tools run here without buttons of their own: their notes and the voice note's Stop show in the turn. */}
-      <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} start={photoStart} />
+      <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} start={photoStart} camera={cameraStart} />
       <VoiceButton
         exchangeId={x.id}
         onAdded={(id, _s, kind) => {
@@ -579,9 +580,10 @@ function TurnComposer(p: {
         note={p.problem}
         tools={
           <>
-            {tool('attach', 'add', w.t('turn.attach'), `attach-${x.id}`, offline && sheet !== 'attach')}
+            {/* Facebook's two tools (owner, 2026-12-18): the camera opens the gallery, ＋ everything else; cards stay a turn's own kind. */}
+            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} disabled={offline} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
+            {tool('attach', 'add', w.t('turn.attach'), `attach-${x.id}`)}
             {tool('cards', 'text', w.t('turn.cardsButton'), `cards-${x.id}`)}
-            {tool('emoji', 'emoji', w.t('comments.emoji'), `emoji-${x.id}`)}
           </>
         }
         attached={
@@ -595,17 +597,16 @@ function TurnComposer(p: {
         }
         panel={
           sheet === 'attach' ? (
-            <View style={{ gap: space.xs }} testID={`attach-panel-${x.id}`}>
-              <Text variant="meta.footnote" tone="secondary">{w.t('turn.attachHint')}</Text>
-              <MenuGroup>
-              <Row icon="photo" title={w.t('turn.addPhoto')} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
-              <Row icon="audio" title={w.t('turn.recordVoice')} onPress={() => begin(voiceStart)} testID={`voice-${x.id}`} />
-              <Row icon="audio-postcard" title={w.t('turn.addSound')} onPress={() => begin(soundStart)} testID={`sound-${x.id}`} />
-              <Row icon="video" title={w.t('turn.addVideo')} onPress={() => begin(videoStart)} testID={`video-${x.id}`} />
-              </MenuGroup>
-            </View>
-          ) : sheet === 'emoji' ? (
-            <Picker onEmoji={(e) => p.setWords(p.words + e)} testID={`turn-emojis-${x.id}`} />
+            <Picker
+              onEmoji={(e) => p.setWords(p.words + e)}
+              attach={[
+                { id: 'camera', label: w.t('comments.takePhoto'), icon: 'camera', disabled: offline, onPress: () => begin(cameraStart) },
+                { id: 'voice', label: w.t('turn.recordVoice'), icon: 'audio', disabled: offline, onPress: () => begin(voiceStart) },
+                { id: 'sound', label: w.t('turn.addSound'), icon: 'audio-postcard', disabled: offline, onPress: () => begin(soundStart) },
+                { id: 'video', label: w.t('turn.addVideo'), icon: 'video', disabled: offline, onPress: () => begin(videoStart) },
+              ]}
+              testID={`turn-emojis-${x.id}`}
+            />
           ) : sheet === 'cards' ? (
             <View style={{ gap: space.sm }} testID={`cards-panel-${x.id}`}>
               <Text variant="meta.footnote" tone="secondary">{w.t('turn.cardsHint')}</Text>

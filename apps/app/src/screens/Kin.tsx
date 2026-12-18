@@ -204,7 +204,7 @@ function KinBar({ group }: { group: KinGroup }) {
       sendLabel={w.t('spaces.post')}
       maxLength={K.posts.max}
       note={note}
-      tools={<IconButton icon={emoji && touch ? 'keyboard' : 'emoji'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="kin-post-emoji" />}
+      tools={<IconButton icon={emoji && touch ? 'keyboard' : 'add'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="kin-post-emoji" />}
       panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="kin-post-emojis" /> : null}
       onPanelClose={() => setEmoji(false)}
       panelCloseLabel={w.t('composer.backToTyping')}
