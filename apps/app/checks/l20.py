@@ -2272,6 +2272,9 @@ def run():
                     page.get_by_test_id('comment-emoji-vid_V1').wait_for()
                     page.get_by_test_id('comment-emoji-vid_V1').click()
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
+                    # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
+                    # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.
+                    page.wait_for_timeout(300)
                     if setup in ('comments-search', 'comments-search-short'):
                         page.get_by_test_id('comment-picker-vid_V1-tab-search').click()
                         page.get_by_test_id('comment-picker-vid_V1-search').fill('hel')
