@@ -10,31 +10,31 @@
   "filters": ["country", "language", "interest"]
  },
  "interests": [
-  { "id": "languages", "label": { "en": "Languages" }, "topics": ["Language", "Teach Me a Word"] },
-  { "id": "music", "label": { "en": "Music" }, "topics": ["Traditional Music", "Music From My Home"] },
-  { "id": "food", "label": { "en": "Food" }, "topics": ["Street Food", "What We Eat"] },
-  { "id": "education", "label": { "en": "Education" }, "topics": ["School Life Around the World"] },
+  { "id": "languages", "label": { "en": "Languages" }, "topics": ["Language", "Teach me a word"] },
+  { "id": "music", "label": { "en": "Music" }, "topics": ["Traditional Music", "Music from my home"] },
+  { "id": "food", "label": { "en": "Food" }, "topics": ["Street Food", "What we eat"] },
+  { "id": "education", "label": { "en": "Education" }, "topics": ["School life around the world"] },
   { "id": "technology", "label": { "en": "Technology" }, "topics": ["Technology"] },
   { "id": "arts", "label": { "en": "Arts" }, "topics": ["Arts and Crafts"] },
-  { "id": "culture", "label": { "en": "Culture" }, "topics": ["Our Traditions", "A Day in My Country"] },
+  { "id": "culture", "label": { "en": "Culture" }, "topics": ["Our traditions", "A day in my country"] },
   { "id": "sports", "label": { "en": "Sports" }, "topics": ["Sports"] },
   { "id": "hobbies", "label": { "en": "Hobbies" }, "topics": ["Hobbies"] },
-  { "id": "learning", "label": { "en": "Learning" }, "topics": ["Learn Together"] },
-  { "id": "collaboration", "label": { "en": "Collaboration" }, "topics": ["Friendship Across Borders"] }
+  { "id": "learning", "label": { "en": "Learning" }, "topics": ["Learn together"] },
+  { "id": "collaboration", "label": { "en": "Collaboration" }, "topics": ["Friendship across borders"] }
  ],
  "missions": {
   "rule": "One mission system, shown in Discover and World. Taking part means posting a YuhGlint or YuhYarn on the mission's YuhTopic, or starting a YuhShi exchange on it; contributions are the videos on that YuhTopic. No streaks, no country-versus-country rankings, nothing counted for others.",
   "list": [
-   { "id": "a-day-in-my-country", "name": { "en": "A Day in My Country" }, "topic": "A Day in My Country", "ways": ["solo", "global"], "what": { "en": "Show one ordinary day where you live, from morning to night." } },
-   { "id": "what-we-eat", "name": { "en": "What We Eat" }, "topic": "What We Eat", "ways": ["solo", "pair", "global"], "what": { "en": "Share a meal you eat often and how it is made." } },
-   { "id": "morning-across-borders", "name": { "en": "Morning Across Borders" }, "topic": "Morning Across Borders", "ways": ["pair", "group"], "what": { "en": "Swap your morning routine with someone in another country." } },
-   { "id": "teach-me-a-word", "name": { "en": "Teach Me a Word" }, "topic": "Teach Me a Word", "ways": ["pair", "global"], "what": { "en": "Teach one word from your language and learn one back." } },
-   { "id": "music-from-my-home", "name": { "en": "Music From My Home" }, "topic": "Music From My Home", "ways": ["solo", "global"], "what": { "en": "Share a song or sound people hear where you grew up." } },
-   { "id": "our-traditions", "name": { "en": "Our Traditions" }, "topic": "Our Traditions", "ways": ["solo", "community"], "what": { "en": "Explain a tradition, celebration or custom you take part in." } },
-   { "id": "my-neighbourhood", "name": { "en": "My Neighbourhood" }, "topic": "My Neighbourhood", "ways": ["solo", "global"], "what": { "en": "Walk people through your street or neighbourhood, without your address." } },
-   { "id": "school-life", "name": { "en": "School Life Around the World" }, "topic": "School Life Around the World", "ways": ["solo", "group"], "what": { "en": "Show what a school or study day looks like for you." } },
-   { "id": "learn-together", "name": { "en": "Learn Together" }, "topic": "Learn Together", "ways": ["pair", "group"], "what": { "en": "Pick something new and learn it with someone from another country." } },
-   { "id": "friendship-across-borders", "name": { "en": "Friendship Across Borders" }, "topic": "Friendship Across Borders", "ways": ["pair", "community"], "what": { "en": "Share what a friendship with someone far away has taught you." } }
+   { "id": "a-day-in-my-country", "name": { "en": "A day in my country" }, "topic": "A day in my country", "ways": ["solo", "global"], "what": { "en": "Show one ordinary day where you live, from morning to night." } },
+   { "id": "what-we-eat", "name": { "en": "What we eat" }, "topic": "What we eat", "ways": ["solo", "pair", "global"], "what": { "en": "Share a meal you eat often and how it is made." } },
+   { "id": "morning-across-borders", "name": { "en": "Morning across borders" }, "topic": "Morning across borders", "ways": ["pair", "group"], "what": { "en": "Swap your morning routine with someone in another country." } },
+   { "id": "teach-me-a-word", "name": { "en": "Teach me a word" }, "topic": "Teach me a word", "ways": ["pair", "global"], "what": { "en": "Teach one word from your language and learn one back." } },
+   { "id": "music-from-my-home", "name": { "en": "Music from my home" }, "topic": "Music from my home", "ways": ["solo", "global"], "what": { "en": "Share a song or sound people hear where you grew up." } },
+   { "id": "our-traditions", "name": { "en": "Our traditions" }, "topic": "Our traditions", "ways": ["solo", "community"], "what": { "en": "Explain a tradition, celebration or custom you take part in." } },
+   { "id": "my-neighbourhood", "name": { "en": "My neighbourhood" }, "topic": "My neighbourhood", "ways": ["solo", "global"], "what": { "en": "Walk people through your street or neighbourhood, without your address." } },
+   { "id": "school-life", "name": { "en": "School life around the world" }, "topic": "School life around the world", "ways": ["solo", "group"], "what": { "en": "Show what a school or study day looks like for you." } },
+   { "id": "learn-together", "name": { "en": "Learn together" }, "topic": "Learn together", "ways": ["pair", "group"], "what": { "en": "Pick something new and learn it with someone from another country." } },
+   { "id": "friendship-across-borders", "name": { "en": "Friendship across borders" }, "topic": "Friendship across borders", "ways": ["pair", "community"], "what": { "en": "Share what a friendship with someone far away has taught you." } }
   ]
  },
  "spotlight": {

@@ -159,7 +159,7 @@ describe('editing and change rules', () => {
 
   it('changes a video’s words any time, restores the creator’s own earlier version, edits many at once and keeps creator translations', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
-    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me', topic: 'Street Food', hashtags: ['streetfood'] });
+    const { id } = await postVideo(ama.sessionToken, { visibility: 'only-me', topic: 'Street food', hashtags: ['streetfood'] });
     const two = await postVideo(ama.sessionToken, { visibility: 'only-me' });
     const words = (b: Record<string, unknown>) => app.inject({ method: 'POST', url: `/v1/me/videos/${id}/words`, headers: auth(ama.sessionToken), payload: b });
     expect((await words({ description: 'Sunday rice #jollof' })).statusCode).toBe(422);
@@ -167,11 +167,11 @@ describe('editing and change rules', () => {
     expect((await words({ hashtags: ['a1', 'b2', 'c3', 'd4', 'e5', 'f6'] })).json().message).toContain('up to 5');
     const tooMany = await app.inject({ method: 'POST', url: '/v1/me/videos/bulk', headers: auth(ama.sessionToken), payload: { ids: [id], addHashtags: ['a1', 'b2', 'c3', 'd4', 'e5'] } });
     expect(tooMany.json().message).toContain('up to 5');
-    expect((await words({ title: 'Jollof at Grandma’s', topic: 'morning rituals' })).json()).toMatchObject({ changed: true, words: { title: 'Jollof at Grandma’s', topic: 'Morning Rituals' } });
+    expect((await words({ title: 'Jollof at Grandma’s', topic: 'morning rituals' })).json()).toMatchObject({ changed: true, words: { title: 'Jollof at Grandma’s', topic: 'Morning rituals' } });
     const versions = (await app.inject({ url: `/v1/me/videos/${id}/versions`, headers: auth(ama.sessionToken) })).json().versions;
-    expect(versions[0].words).toMatchObject({ title: 'Jollof at home', topic: 'Street Food' });
+    expect(versions[0].words).toMatchObject({ title: 'Jollof at home', topic: 'Street food' });
     expect((await app.inject({ method: 'POST', url: `/v1/me/videos/${id}/restore`, headers: auth(ama.sessionToken), payload: { version: versions[0].id } })).json()).toMatchObject({ ok: true });
-    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)).toMatchObject({ title: 'Jollof at home', topic: 'Street Food' });
+    expect((await myVideos(ama.sessionToken)).find((v) => v.id === id)).toMatchObject({ title: 'Jollof at home', topic: 'Street food' });
     const bulk = await app.inject({ method: 'POST', url: '/v1/me/videos/bulk', headers: auth(ama.sessionToken), payload: { ids: [id, two.id], topic: 'Hometown', addHashtags: ['Lagos'], removeHashtags: ['streetfood'] } });
     expect(bulk.json()).toMatchObject({ changed: 2 });
     expect((await myVideos(ama.sessionToken)).map((v) => ({ topic: v.topic, hashtags: v.hashtags }))).toEqual([{ topic: 'Hometown', hashtags: ['lagos'] }, { topic: 'Hometown', hashtags: ['lagos'] }]);
