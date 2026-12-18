@@ -223,7 +223,7 @@ with sync_playwright() as p:
                 page.get_by_role('tab', name='YuhFeedback').click()
                 page.wait_for_timeout(400)
                 if state == 'feedback-ratings':
-                    page.get_by_role('tab', name='Ratings').click()
+                    page.get_by_role('tab', name='Ratings', exact=True).click()
                     page.wait_for_timeout(300)
             if state == 'spotlight-problem':
                 page.get_by_role('button', name='Ask the creator').click()
