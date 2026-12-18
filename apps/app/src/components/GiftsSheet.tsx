@@ -5,7 +5,7 @@ import type { Words } from '@yuhshi/i18n';
 import { giftsByCollection, giving as GIVING, type Gift } from '@yuhshi/registers/gifts';
 import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Text, useTheme } from '@yuhshi/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import { giftStills } from '../gift-art';
@@ -120,19 +120,29 @@ export function GiftSendBar({ picked, target, onSent }: { picked: Gift | null; t
   const [offer, setOffer] = useState<GiftOffer | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
+  // A tap on Send before the price arrives is kept and carried out once it does, so "Getting the price…" never stays.
+  const [waiting, setWaiting] = useState(false);
+  const pickedId = picked?.id ?? null;
+  // Keyed on the gift's id: the call screen redraws the same gift as a new object on each room poll, which must not
+  // throw the price away and ask again (it left Send without a price at the moment it was tapped).
   useEffect(() => {
     setOffer(null);
     setNote(null);
     setConfirming(false);
-    if (!picked) return;
+    setWaiting(false);
+    if (!pickedId) return;
     let live = true;
-    void session.api.get<GiftOffer>(`/v1/gifts/${picked.id}/offer`).then((r) => {
+    void session.api.get<GiftOffer>(`/v1/gifts/${pickedId}/offer`).then((r) => {
       if (live && r.ok) setOffer(r.data);
     });
     return () => {
       live = false;
     };
-  }, [picked, session]);
+  }, [pickedId, session]);
+  const pressRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    if (waiting && offer) pressRef.current();
+  }, [waiting, offer]);
   if (!picked) return <Text variant="body.secondary" tone="secondary" testID="gift-send-hint">{w.t('gifts.chooseOne')}</Text>;
   const open = country ? countryPack(country).giving?.buy === true : false;
   const points = Boolean(target) && paysWithPoints(offer);
@@ -150,10 +160,15 @@ export function GiftSendBar({ picked, target, onSent }: { picked: Gift | null; t
     onSent?.();
   };
   const press = () => {
-    if (!offer) return setNote(snap.connection === 'offline' ? w.t('gifts.priceOffline') : w.t('gifts.priceWaiting'));
+    if (!offer) {
+      if (snap.connection !== 'offline') setWaiting(true);
+      return setNote(snap.connection === 'offline' ? w.t('gifts.priceOffline') : w.t('gifts.priceWaiting'));
+    }
+    setWaiting(false);
     if (points) return void send();
     setNote(open ? w.t('gifts.shopSoon') : w.t('gifts.sendNotOpen', { country: country ? w.country(country) : w.t('gifts.yourCountry') }));
   };
+  pressRef.current = press;
   const label = confirming && offer?.points !== undefined ? w.t('gifts.confirmPoints', { gift: isolate(picked.name), points: w.number(offer.points) }) : words.label;
   return (
     <>

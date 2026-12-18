@@ -305,6 +305,17 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     // The note says "Getting the price…" while the server answers, then what was sent; under load the first can show first.
     await waitFor(() => expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.'), { timeout: 8000 });
     expect(api.gifts.sent).toEqual([{ gift: 'wingmedal', place: 'group-call', placeId: 'rom_1', to: 'usr_x1' }]);
+    // Send tapped before the price arrives: it says so, then sends by itself once the price comes (never stuck).
+    let release: () => void = () => undefined;
+    api.gifts.offerHold = new Promise<void>((r) => (release = r));
+    fireEvent.click(within(sheet).getByTestId('gift-thanks'));
+    fireEvent.click(within(sheet).getByTestId('gift-wingmedal'));
+    fireEvent.click(within(sheet).getByTestId('gift-send'));
+    expect(within(sheet).getByTestId('gift-send-note').textContent).toBe('Getting the price…');
+    api.gifts.offerHold = null;
+    release();
+    await waitFor(() => expect(api.gifts.sent).toHaveLength(2), { timeout: 4000 });
+    expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.');
     // Everyone in the call sees the moment, never a value.
     api.room = { ...api.room!, gifts: [{ sendId: 'gsd_1', gift: 'wingmedal', from: 'usr_me', to: ['usr_x1'], room: false, at: new Date().toISOString() }] };
     // (Shown for the one prompt timing; read out through the shared announcer.)
