@@ -241,6 +241,11 @@ export const BarOverVideo = createContext(0);
 export const useBarOverVideo = () => useContext(BarOverVideo);
 /** A screen under the Discover tab that is a page, not a video (a wide video's page), asks for the plain bar. */
 export const BarPlain = createContext<(plain: boolean) => void>(() => {});
+/**
+ * A video playing on Discover's stage says so (owner, 2026-12-18: pass-through "is meant only for video play"): only
+ * then does the bottom bar lie over the picture. The end of a set, loading, empty and error screens keep the plain bar.
+ */
+export const BarVideo = createContext<(on: boolean) => void>(() => {});
 
 export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, onHeight }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; onHeight?: (h: number) => void }) {
   const { w } = useApp();
