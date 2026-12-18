@@ -170,7 +170,8 @@ describe('Keep ups', () => {
       api.keeping = [{ userId: 'usr_m', displayName: 'Maria', username: 'maria.salvador' }];
       api.withYou = 12;
     }, 'Keep ups');
-    await screen.findByTestId('keepups');
+    // The Keep ups tab loads when first opened; on a busy CI machine that takes longer than the default second.
+    await screen.findByTestId('keepups', {}, { timeout: 5000 });
     expect(screen.getByText('Live calls and invites')).toBeTruthy();
     expect(screen.getByText('Messages')).toBeTruthy();
     expect(await screen.findByText('Maria')).toBeTruthy();
