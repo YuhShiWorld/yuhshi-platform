@@ -72,12 +72,15 @@ describe('where the keyboard is', () => {
 
 describe('where the keyboard is expected', () => {
   // Owner's screenshot, 2026-12-11: the preview inside the Claude app on an Android phone (a screen 412 by 891, the page
-  // 785 high under the app's own bar) is never told about the keyboard, which covered 384 of it.
+  // 785 high under the app's own bar) is never told about the keyboard, which covered 384 of it; on 2026-12-18 the same
+  // keyboard covered 367 and the room left a gap above it. The share is the tallest seen, so nothing is ever hidden,
+  // with as little gap as that allows.
   it('takes its share of the screen, not of the page, so a page inside another app makes enough room', () => {
     const k = parts.keyboard;
     const phone = expectedKeyboardInset({ page: 785, screenWidth: 412, screenHeight: 891, wide: false, last: null });
     expect(phone).toBe(Math.round(891 * k.expectedShare));
     expect(phone).toBeGreaterThanOrEqual(384);
+    expect(phone - 384).toBeLessThanOrEqual(8);
     // Turned on its side, the keyboard takes more of the shorter height.
     expect(expectedKeyboardInset({ page: 380, screenWidth: 891, screenHeight: 412, wide: true, last: null })).toBe(Math.round(380 * k.expectedShareWide));
     // A tablet's keyboard is not half its screen.
