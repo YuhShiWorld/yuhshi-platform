@@ -1,5 +1,5 @@
 /**
- * Even volume (registers/video.v1.json loudness): every video and voice note plays at the same comfortable level.
+ * Even volume (registers/video.v1.json loudness): every video and sound file plays at the same comfortable level.
  * Loud ones are turned down to -14 LUFS (never turned up); with Even volume on (the default, Settings > Videos),
  * sudden loud moments are also brought down gently, except in videos their creator marked as music. Playback only:
  * the creator's file is never changed.

@@ -15,7 +15,7 @@ import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { sizeFor } from '@yuhshi/scan';
 import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 import type { OpResult } from './sync';
-import { audioLoudness, intake, videoType } from '../video';
+import { intake, videoType } from '../video';
 import { storeAudioFile } from './audio-files';
 import { media } from '@yuhshi/registers/media';
 import { playbackGainDb } from '@yuhshi/loudness';
@@ -60,7 +60,6 @@ interface Row {
 export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
 const FEEDBACK = new Set(exchanges.feedback.options);
 const NEVER_AGAIN = exchanges.feedback.never;
-const VOICE = exchanges.voice;
 const VIDEO = exchanges.video;
 
 /** The audio type from its bytes: WebM (Opus), Ogg (Opus) or MP4 (AAC). Anything else is refused. */
@@ -224,22 +223,22 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (at < 0) return { refused: refused(opId, 'invalid', 'This step is not known.') };
     const words = typeof payload.words === 'string' ? payload.words.trim() : '';
     const card = typeof payload.card === 'string' && CARDS.has(payload.card) ? payload.card : null;
-    // A photo or voice note must be this person's own, uploaded to this exchange, and not refused.
+    // A photo or sound file must be this person's own, uploaded to this exchange, and not refused.
     const photo = typeof payload.photo === 'string' ? payload.photo : null;
     const voice = typeof payload.voice === 'string' ? payload.voice : null;
     const video = typeof payload.video === 'string' ? payload.video : null;
     if (photo && !(await tx.query("SELECT 1 FROM profile_photos WHERE id = $1 AND user_id = $2 AND exchange_id = $3 AND status IN ('checking', 'held', 'shown')", [photo, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This photo can't be used. Choose another one.") };
     }
-    // The sound slot carries a voice note or a sound file (registers/media.v1.json).
-    if (voice && !(await tx.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND kind IN ('voice', 'audio') AND deleted_at IS NULL", [voice, userId, x.id])).length) {
-      return { refused: refused(opId, 'invalid', "This voice note can't be used. Record it again.") };
+    // The sound slot carries a sound file (registers/media.v1.json audioFile); there are no voice notes.
+    if (voice && !(await tx.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND kind = 'audio' AND deleted_at IS NULL", [voice, userId, x.id])).length) {
+      return { refused: refused(opId, 'invalid', "This sound file can't be used. Choose it again.") };
     }
     // A video must be this person's own, for this exchange, and not refused; the other person sees it once shown.
     if (video && !(await tx.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND kind = 'video' AND status IN ('checking', 'held', 'shown') AND deleted_at IS NULL", [video, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This video can't be used. Record or choose it again.") };
     }
-    if (!words && !card && !photo && !voice && !video) return { refused: refused(opId, 'invalid', 'Write something, add a photo, video or voice note, or choose a card.') };
+    if (!words && !card && !photo && !voice && !video) return { refused: refused(opId, 'invalid', 'Write something, add a photo, video or sound file, or choose a card.') };
     if (words.length > exchanges.turns.textMaxChars) return { refused: refused(opId, 'invalid', `Keep it under ${exchanges.turns.textMaxChars} characters.`) };
     const done = await tx.query<{ user_id: string; step: string }>('SELECT user_id, step FROM exchange_turns WHERE exchange_id = $1', [x.id]);
     const has = (r: string, s: string) => done.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
@@ -570,7 +569,7 @@ export function exchangesModule(ctx: AppContext) {
       return reply.send({ ok: true, friends });
     });
 
-    // Photos and voice notes for a turn: only the two people in an active exchange, never across a block.
+    // Photos and sound files for a turn: only the two people in an active exchange, never across a block.
     const participant = async (userId: string, id: string, active: boolean) => {
       const x = await exchangeFor(ctx.db, id);
       if (!x || (x.asker_id !== userId && x.partner_id !== userId) || (active && x.status !== 'active')) return null;
@@ -606,36 +605,14 @@ export function exchangesModule(ctx: AppContext) {
       return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(file.bytes));
     });
 
-    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/exchanges/:id/voice', { bodyLimit: Math.ceil(VOICE.maxBytes * 1.4) + 1024 }, async (req, reply) => {
-      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
-      if (!userId) return reply;
-      const x = await participant(userId, req.params.id, true);
-      if (!x) return fail(reply, 'notFound', "This YuhShi isn't available.");
-      if (typeof req.body?.data !== 'string') return fail(reply, 'invalid', 'Record a voice note first.', { field: 'data' });
-      const raw = Uint8Array.from(Buffer.from(req.body.data, 'base64'));
-      const type = audioType(raw);
-      if (!type || !VOICE.types.includes(type)) return fail(reply, 'invalid', "This voice note couldn't be read. Record it again in the app.", { field: 'data' });
-      if (raw.length > VOICE.maxBytes) return fail(reply, 'invalid', `This voice note is too long. Keep it under ${Math.round(VOICE.maxSeconds / 60)} minutes.`, { field: 'data' });
-      const now = ctx.now();
-      const id = newId('media', now.getTime());
-      const key = `media/${x.id}/${id}`;
-      await ctx.files.put(key, raw, type);
-      // Even volume: voice notes are measured too, so a loud one never startles the other person.
-      const loudness = await audioLoudness(raw, type, VOICE.maxSeconds);
-      await ctx.db.query(
-        'INSERT INTO media_items (id, exchange_id, owner_id, participants, storage_key, bytes, stored_at, content_type, loudness) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
-        [id, x.id, userId, [x.asker_id, x.partner_id], key, raw.length, now.toISOString(), type, loudness ? JSON.stringify(loudness) : null],
-      );
-      return reply.status(201).send({ ok: true, id });
-    });
-
-    app.get<{ Params: { id: string; mediaId: string } }>('/v1/exchanges/:id/voice/:mediaId', async (req, reply) => {
+    // A turn's sound file (there are no voice notes in YuhShi, owner 2026-12-18).
+    app.get<{ Params: { id: string; mediaId: string } }>('/v1/exchanges/:id/audio/:mediaId', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const missing = () => fail(reply, 'notFound', 'There is nothing here.');
       const x = await participant(userId, req.params.id, false);
       if (!x) return missing();
-      const m = (await ctx.db.query<{ storage_key: string }>('SELECT storage_key FROM media_items WHERE id = $1 AND exchange_id = $2 AND deleted_at IS NULL', [req.params.mediaId, x.id]))[0];
+      const m = (await ctx.db.query<{ storage_key: string }>("SELECT storage_key FROM media_items WHERE id = $1 AND exchange_id = $2 AND kind = 'audio' AND deleted_at IS NULL", [req.params.mediaId, x.id]))[0];
       const file = m ? await ctx.files.get(m.storage_key) : null;
       if (!file) return missing();
       return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').send(Buffer.from(file.bytes));
@@ -645,7 +622,7 @@ export function exchangesModule(ctx: AppContext) {
     // the other person sees it. One upload a person may wait at a time per exchange.
     app.addContentTypeParser(['application/octet-stream', 'video/mp4', 'video/webm'], { parseAs: 'buffer', bodyLimit: VIDEO.maxBytes + 1024 }, (_req, body, done) => done(null, body));
     // A sound file chosen on the phone or computer (owner, 2026-12-11; registers/media.v1.json audioFile): sent as the
-    // file itself, made clean and small here, and used in a turn's sound slot like a voice note.
+    // file itself, made clean and small here, and used in a turn's sound slot.
     app.post<{ Params: { id: string }; Body: Buffer }>('/v1/exchanges/:id/audio', { bodyLimit: media.kinds.audioFile.pickedMaxBytes + 1024 }, async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;

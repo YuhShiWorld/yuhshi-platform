@@ -6,21 +6,20 @@ import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { sizeFor } from '@yuhshi/scan';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
-import { audioLoudness, intake, videoType } from '../video';
+import { intake, videoType } from '../video';
 import { storeAudioFile } from './audio-files';
-import { audioType, pausedForReview, sendVideo } from './exchanges';
+import { pausedForReview, sendVideo } from './exchanges';
 import { sizeKey, uploadPicture, widths } from './photos';
 import { commentsOpen, maySee, postFor } from './posts';
 import { blockedEitherWay } from './safety';
 import { checkSound, matchWords } from './rights';
 
 /**
- * Photos, voice notes and short videos for comments (owner, 2026-12-11; registers/video.v1.json comments.attachments).
- * Sent before the comment, with exactly the checks of YuhShi turn media: photos rebuilt clean and scanned, voice notes
+ * Photos, sound files and short videos for comments (owner, 2026-12-11; registers/video.v1.json comments.attachments).
+ * Sent before the comment, with exactly the checks of YuhShi turn media: photos rebuilt clean and scanned, sound files
  * read from their bytes and measured for even volume, videos copied clean and checked frame by frame (checkVideos).
  * Anyone who can read the comment sees media once YuhShi has shown it; its writer also while it is checked.
  */
-const VOICE = exchanges.voice;
 const VIDEO = exchanges.video;
 const AUDIO = media.kinds.audioFile;
 
@@ -53,29 +52,6 @@ export function commentUploadsModule(ctx: AppContext) {
       const v = await writer(userId, req.params.id);
       if (!v) return fail(reply, 'notFound', closed);
       return uploadPicture(ctx, scanner, reply, userId, 'comment', req.body?.data, null, v.id);
-    });
-
-    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/videos/:id/comment-media/voice', { bodyLimit: Math.ceil(VOICE.maxBytes * 1.4) + 1024 }, async (req, reply) => {
-      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
-      if (!userId) return reply;
-      const v = await writer(userId, req.params.id);
-      if (!v) return fail(reply, 'notFound', closed);
-      if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding voice notes is paused while a person reviews your account.');
-      if (typeof req.body?.data !== 'string') return fail(reply, 'invalid', 'Record a voice note first.', { field: 'data' });
-      const raw = Uint8Array.from(Buffer.from(req.body.data, 'base64'));
-      const type = audioType(raw);
-      if (!type || !VOICE.types.includes(type)) return fail(reply, 'invalid', "This voice note couldn't be read. Record it again in the app.", { field: 'data' });
-      if (raw.length > VOICE.maxBytes) return fail(reply, 'invalid', `This voice note is too long. Keep it under ${Math.round(VOICE.maxSeconds / 60)} minutes.`, { field: 'data' });
-      const now = ctx.now();
-      const id = newId('media', now.getTime());
-      const key = `comment-media/${v.id}/${id}`;
-      await ctx.files.put(key, raw, type);
-      const loudness = await audioLoudness(raw, type, VOICE.maxSeconds);
-      await ctx.db.query(
-        "INSERT INTO media_items (id, exchange_id, video_id, owner_id, participants, storage_key, bytes, stored_at, content_type, kind, status, loudness) VALUES ($1, NULL, $2, $3, '{}', $4, $5, $6, $7, 'voice', 'shown', $8)",
-        [id, v.id, userId, key, raw.length, now.toISOString(), type, loudness ? JSON.stringify(loudness) : null],
-      );
-      return reply.status(201).send({ ok: true, id });
     });
 
     // A sound file chosen on the phone or computer (owner, 2026-12-11): sent as the file itself, made clean and small here.
@@ -142,7 +118,7 @@ export function commentUploadsModule(ctx: AppContext) {
       return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(file.bytes));
     });
 
-    for (const kind of ['voice', 'audio', 'video'] as const) {
+    for (const kind of ['audio', 'video'] as const) {
       app.get<{ Params: { id: string; mediaId: string } }>(`/v1/videos/:id/comment-media/${kind}/:mediaId`, async (req, reply) => {
         const userId = await requireUser(ctx.db, ctx.now(), req, reply);
         if (!userId) return reply;

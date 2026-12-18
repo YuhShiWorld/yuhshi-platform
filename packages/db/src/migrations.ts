@@ -1872,6 +1872,40 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pub_streams_replay ON pub_streams (replay_status) WHERE replay_status IS NOT NULL;
     `,
   },
+  {
+    // No voice notes anywhere in YuhShi (owner, 2026-12-18: "Voice note should be removed completely from the whole
+    // system"). Any recorded so far are taken away with the turn or comment slot that held them; sound files, photos and
+    // videos stay. Every media item now says what it is.
+    id: '066_no_voice_notes',
+    sql: `
+      UPDATE exchange_turns SET media_id = NULL WHERE media_id IN (SELECT id FROM media_items WHERE kind = 'voice');
+      UPDATE video_comments SET attachment_kind = NULL, attachment_id = NULL WHERE attachment_kind = 'voice';
+      UPDATE media_items SET deleted_at = now() WHERE kind = 'voice' AND deleted_at IS NULL;
+      ALTER TABLE media_items ALTER COLUMN kind DROP DEFAULT;
+      ALTER TABLE media_items ADD CONSTRAINT media_items_kind CHECK (kind IN ('audio', 'video', 'voice'));
+    `,
+  },
+  {
+    // Link previews (owner, 2026-12-18; registers/link-previews.v1.json): one card per pasted address, read by YuhShi's
+    // server and kept a week. Nothing about who pasted or looked at it.
+    id: '067_link_previews',
+    sql: `
+      CREATE TABLE link_previews (
+        id text PRIMARY KEY,
+        url text NOT NULL,
+        status text NOT NULL CHECK (status IN ('ok', 'none', 'blocked')),
+        title text,
+        description text,
+        site text,
+        image_key text,
+        image_sizes text,
+        image_width integer,
+        image_height integer,
+        fetched_at timestamptz NOT NULL,
+        rule text
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

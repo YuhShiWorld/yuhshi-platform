@@ -9,13 +9,16 @@ export interface IconButtonProps {
   /** Required: an icon-only button must say what it does to screen-reader users. */
   accessibilityLabel: string;
   onPress: () => void;
+  /** A second action on a hold (the writing bar's camera: hold to take a photo or video). Screen readers get it as an action. */
+  onLongPress?: () => void;
+  longPressLabel?: string;
   color?: string;
   disabled?: boolean;
   selected?: boolean;
   testID?: string;
 }
 
-export function IconButton({ icon, accessibilityLabel, onPress, color, disabled = false, selected = false, testID }: IconButtonProps) {
+export function IconButton({ icon, accessibilityLabel, onPress, onLongPress, longPressLabel, color, disabled = false, selected = false, testID }: IconButtonProps) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   return (
@@ -27,6 +30,13 @@ export function IconButton({ icon, accessibilityLabel, onPress, color, disabled 
       aria-selected={selected}
       disabled={disabled}
       onPress={onPress}
+      {...(onLongPress
+        ? {
+            onLongPress,
+            accessibilityActions: [{ name: 'activate' }, { name: 'longpress', label: longPressLabel ?? accessibilityLabel }],
+            onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => (e.nativeEvent.actionName === 'longpress' ? onLongPress() : onPress()),
+          }
+        : {})}
       testID={testID}
       style={({ pressed }) => ({
         width: touchTarget.min,

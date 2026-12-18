@@ -4,7 +4,9 @@
  * the right person. Words are isolated so a mention in another direction never jumps across them.
  */
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { linksIn } from '@yuhshi/registers/link-previews';
+import { LinkPreviewFor } from './LinkPreview';
 import { commentTimes, mentionsIn } from '@yuhshi/registers/video';
 import { space } from '@yuhshi/tokens';
 import { Avatar, Button, handleText, Text, useTheme } from '@yuhshi/ui';
@@ -63,7 +65,22 @@ export function mentionParts(text: string, links: Record<string, string>): Array
   return out;
 }
 
-export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID, lines, times, plain }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string; lines?: number; plain?: boolean; times?: { seconds: number; onSeek: (at: number) => void; spoken: (time: string) => string } | null }) {
+/** Words split round their web addresses, so each address can be tapped. */
+export function webParts(text: string): { text: string; url?: string }[] {
+  const out: { text: string; url?: string }[] = [];
+  let last = 0;
+  for (const link of linksIn(text)) {
+    const at = text.indexOf(link, last);
+    if (at < 0) continue;
+    if (at > last) out.push({ text: text.slice(last, at) });
+    out.push({ text: link, url: /^https?:\/\//i.test(link) ? link : `https://${link}` });
+    last = at + link.length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID, lines, times, plain, card = true }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string; lines?: number; plain?: boolean; card?: boolean; times?: { seconds: number; onSeek: (at: number) => void; spoken: (time: string) => string } | null }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
@@ -87,25 +104,36 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
             >
               {p.text}
             </Text>
-          ) : times && !plain ? (
-            // Times in the words ("0:42") jump the video there (owner, 2026-12-17, improvement 4).
-            withTimes(p.text, times.seconds).map((q, k) =>
-              q.at === null ? (
-                // Plain words stay plain text inside the one isolated paragraph, so their direction follows the words.
-                <Fragment key={`${i}-${k}`}>{q.text}</Fragment>
-              ) : (
-                <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" accessibilityLabel={times.spoken(q.text)} onPress={() => times.onSeek(q.at!)} style={{ fontWeight: '600' }} testID={`time-link-${q.at}`}>
+          ) : (
+            // Web addresses in the words open in the browser (owner, 2026-12-18: link pasting), in YuhShi indigo; times in
+            // the other words ("0:42") jump the video there (owner, 2026-12-17, improvement 4).
+            webParts(p.text).map((q, k) =>
+              q.url && !plain ? (
+                <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" onPress={() => void Linking.openURL(q.url!)} testID="words-link">
                   {q.text}
                 </Text>
+              ) : times && !plain ? (
+                withTimes(q.text, times.seconds).map((t, n) =>
+                  t.at === null ? (
+                    // Plain words stay plain text inside the one isolated paragraph, so their direction follows the words.
+                    <Fragment key={`${i}-${k}-${n}`}>{t.text}</Fragment>
+                  ) : (
+                    <Text key={`${i}-${k}-${n}`} variant={variant} color={colors.brand.text} accessibilityRole="link" accessibilityLabel={times.spoken(t.text)} onPress={() => times.onSeek(t.at!)} style={{ fontWeight: '600' }} testID={`time-link-${t.at}`}>
+                      {t.text}
+                    </Text>
+                  ),
+                )
+              ) : (
+                <Fragment key={`${i}-${k}`}>{q.text}</Fragment>
               ),
             )
-          ) : (
-            <Fragment key={i}>{p.text}</Fragment>
           ),
         )}
         {'⁩'}
         {after}
       </Text>
+      {/* The first web address gets Facebook's preview card under the words (registers/link-previews.v1.json). */}
+      {card && !plain ? <LinkPreviewFor words={text} testID={testID ? `${testID}-link` : 'link-preview'} /> : null}
       {open ? <PersonSheet username={open} onClose={() => setOpen(null)} /> : null}
     </>
   );

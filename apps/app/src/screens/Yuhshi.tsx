@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
@@ -16,7 +17,7 @@ import { SafeReminder } from '../components/SafeReminder';
 import type { Level } from '../even-volume';
 import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
-import { PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnVoice, VideoButton, VoiceButton, type StartRef } from '../components/TurnMedia';
+import { MediaButton, PhotoButton, SoundFileButton, TurnPhoto, TurnSound, TurnVideo, VideoButton, type AssetRef, type StartRef } from '../components/TurnMedia';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
@@ -360,7 +361,10 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 </View>
               </View>
             ) : t.words ? (
-              <Text variant="body.primary">{t.words}</Text>
+              <>
+                <Text variant="body.primary">{t.words}</Text>
+                <LinkPreviewFor words={t.words} testID={`turn-link-${t.at}`} />
+              </>
             ) : null}
             {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
             {t.photo ? (
@@ -381,7 +385,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 testID={`save-ok-${x.id}-${t.step}`}
               />
             ) : null}
-            {t.voice ? <TurnVoice exchangeId={x.id} id={t.voice.id} file={t.voice.file} seconds={t.voice.seconds ?? null} loudness={t.voice.loudness ?? null} /> : null}
+            {t.voice ? <TurnSound exchangeId={x.id} id={t.voice.id} seconds={t.voice.seconds ?? null} loudness={t.voice.loudness ?? null} /> : null}
             {t.video ? (
               <TurnVideo
                 exchangeId={x.id}
@@ -475,7 +479,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
 /**
  * Writing a turn (owner 2026-12-03; the docked bar, owner 2026-12-11, rule 24): the same `Composer` as comments, with
  * "Your turn as Ama" in the empty box, Attach, Cards and Emoji at its start and Send at its end, so Send is always in view and
- * the bar keeps itself above the keyboard. Photo, voice note and video are in the Attach sheet; the 12 cards in the
+ * the bar keeps itself above the keyboard. Photo and video come from the camera icon, a sound file from ＋; the 12 cards in the
  * Cards sheet. What was added shows as a chip with a way to take it off.
  */
 function TurnComposer(p: {
@@ -507,12 +511,12 @@ function TurnComposer(p: {
   const [sheet, setSheet] = useState<'attach' | 'cards' | null>(null);
   const touch = !useInputKind().buttons;
   const words = useRef<{ focus: () => void } | null>(null);
-  const photoStart: StartRef = useRef(null);
+  // The camera icon picks a photo or a video (owner, 2026-12-18); ＋ holds the sound file and emoji.
+  const mediaStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
-  const voiceStart: StartRef = useRef(null);
+  const photoTake: AssetRef = useRef(null);
+  const videoTake: AssetRef = useRef(null);
   const soundStart: StartRef = useRef(null);
-  const videoStart: StartRef = useRef(null);
-  const [voiceIsFile, setVoiceIsFile] = useState(false);
   const offline = snap.connection === 'offline';
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   // Close the panel first, then start: the photo and video editors open over the whole app.
@@ -538,32 +542,19 @@ function TurnComposer(p: {
   );
   const chips: { key: string; label: string; clear: () => void }[] = [
     ...(p.photo ? [{ key: 'photo', label: w.t('turn.chip.photo'), clear: () => p.setPhoto(null) }] : []),
-    ...(p.voice ? [{ key: 'voice', label: w.t(voiceIsFile ? 'comments.sound' : 'turn.chip.voice'), clear: () => p.setVoice(null) }] : []),
+    ...(p.voice ? [{ key: 'voice', label: w.t('comments.sound'), clear: () => p.setVoice(null) }] : []),
     ...(p.video ? [{ key: 'video', label: w.t('turn.chip.video'), clear: () => p.setVideo(null) }] : []),
     ...(p.card ? [{ key: 'card', label: `“${w.t(`yuhshi.card.${p.card}` as WordKey)}”`, clear: () => p.setCard(null) }] : []),
   ];
   return (
     <View style={{ gap: space.md }} testID={`composer-${x.id}`}>
       <Text variant="body.primary">{p.next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
-      {/* The media tools run here without buttons of their own: their notes and the voice note's Stop show in the turn. */}
-      <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} start={photoStart} camera={cameraStart} />
-      <VoiceButton
-        exchangeId={x.id}
-        onAdded={(id, _s, kind) => {
-          p.setVoice(id);
-          setVoiceIsFile(kind === 'audio');
-        }}
-        start={voiceStart}
-      />
-      <SoundFileButton
-        exchangeId={x.id}
-        onAdded={(id) => {
-          p.setVoice(id);
-          setVoiceIsFile(true);
-        }}
-        start={soundStart}
-      />
-      <VideoButton exchangeId={x.id} onAdded={(v) => p.setVideo(v.id)} start={videoStart} />
+      {/* The media tools run here without buttons of their own: their notes show in the turn. The turn's sound slot
+          ("voice" in the turn) holds a chosen sound file; there are no voice notes (owner, 2026-12-18). */}
+      <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} />
+      <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} take={photoTake} />
+      <SoundFileButton exchangeId={x.id} onAdded={(id) => p.setVoice(id)} start={soundStart} />
+      <VideoButton exchangeId={x.id} onAdded={(v) => p.setVideo(v.id)} take={videoTake} />
       {p.video ? <Check flush label={w.t('turn.markSigned')} checked={p.signed} onChange={p.setSigned} testID={`signed-new-${x.id}`} /> : null}
       {p.photo || p.video ? <Check flush label={w.t(p.video && !p.photo ? 'save.letThemVideo' : 'save.letThem', { name: p.who })} checked={p.saveOk} onChange={p.setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
       <Composer
@@ -572,16 +563,17 @@ function TurnComposer(p: {
         hint={w.t('yuhshi.wordsHintShort', { n: exchanges.turns.textMaxChars })}
         value={p.words}
         onChangeText={p.setWords}
+        link={linkWhileWriting(p.words, `turn-link-writing-${x.id}`)}
         onSend={p.onSend}
         sendLabel={w.t('yuhshi.send')}
         maxLength={exchanges.turns.textMaxChars}
-        // A turn can be a photo, a voice note, a video or a card with no words.
+        // A turn can be a photo, a sound file, a video or a card with no words.
         canSend={!!(p.words.trim() || p.card || p.photo || p.voice || p.video)}
         note={p.problem}
         tools={
           <>
-            {/* Facebook's two tools (owner, 2026-12-18): the camera opens the gallery, ＋ everything else; cards stay a turn's own kind. */}
-            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} disabled={offline} onPress={() => begin(photoStart)} testID={`photo-${x.id}`} />
+            {/* Facebook's two tools (owner, 2026-12-18): the camera picks a photo or video (held: take one), ＋ everything else; cards stay a turn's own kind. */}
+            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => begin(cameraStart)} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => begin(mediaStart)} testID={`photo-${x.id}`} />
             {tool('attach', 'add', w.t('turn.attach'), `attach-${x.id}`)}
             {tool('cards', 'text', w.t('turn.cardsButton'), `cards-${x.id}`)}
           </>
@@ -600,10 +592,7 @@ function TurnComposer(p: {
             <Picker
               onEmoji={(e) => p.setWords(p.words + e)}
               attach={[
-                { id: 'camera', label: w.t('comments.takePhoto'), icon: 'camera', disabled: offline, onPress: () => begin(cameraStart) },
-                { id: 'voice', label: w.t('turn.recordVoice'), icon: 'audio', disabled: offline, onPress: () => begin(voiceStart) },
                 { id: 'sound', label: w.t('turn.addSound'), icon: 'audio-postcard', disabled: offline, onPress: () => begin(soundStart) },
-                { id: 'video', label: w.t('turn.addVideo'), icon: 'video', disabled: offline, onPress: () => begin(videoStart) },
               ]}
               testID={`turn-emojis-${x.id}`}
             />

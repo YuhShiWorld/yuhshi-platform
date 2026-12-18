@@ -211,17 +211,6 @@
   "turnDays": 90,
   "rule": "Turn words are kept 90 days unless both people keep the exchange (G9); they are never written to the permanent event log, which records only that a turn happened."
  },
- "voice": {
-  "what": "Recorded on the phone at a low bitrate (Opus or AAC, mono), sent only on a good connection or with data saver off, and kept under the 90-day media rule unless both keep it (G9).",
-  "bitrateKbps": 24,
-  "maxSeconds": 240,
-  "maxBytes": 786432,
-  "types": [
-   "audio/webm",
-   "audio/ogg",
-   "audio/mp4"
-  ]
- },
  "photo": {
   "what": "Taken or chosen on the phone, cropped between portrait 3:4 and landscape 4:3, shrunk and re-encoded; rebuilt and scanned by YuhShi before the other person sees it (registers/photos.v1.json kind \"exchange\"); removed with the turn after 90 days unless both keep it."
  },

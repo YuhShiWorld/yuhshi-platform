@@ -6,7 +6,8 @@
  * the bottom, Report and Block always one tap away. Built now (rule 47): it works the moment YuhShi's room server is on,
  * and says so honestly until then.
  */
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
+import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
@@ -372,8 +373,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     {shownLines.length ? (
                       <View style={{ gap: space.xxs }} accessibilityLiveRegion="polite" accessibilityLabel={w.t('pub.chat')} testID="pub-chat">
                         {shownLines.map((l) => (
+                          <Fragment key={l.id}>
                           <Pressable
-                            key={l.id}
                             accessibilityRole="button"
                             accessibilityLabel={`${l.name ?? w.t('video.someone')}: ${l.words}`}
                             disabled={l.userId === 'me' || l.userId === myId}
@@ -386,6 +387,9 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                               {l.words}
                             </Text>
                           </Pressable>
+                          {/* A pasted link: the compact card, so the live picture stays clear (owner, 2026-12-18). */}
+                          <LinkPreviewFor words={l.words} compact testID={`pub-line-link-${l.id}`} />
+                          </Fragment>
                         ))}
                       </View>
                     ) : null}
@@ -420,6 +424,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                 label={w.t('pub.chatAs', { name: pub.youAreHost ? nameOf(pub.host) : (snap.me?.displayName ?? w.t('group.you')) })}
                 value={words}
                 onChangeText={setWords}
+                link={linkWhileWriting(words, 'pub-chat-link-writing')}
                 onSend={() => void send()}
                 sendLabel={w.t('pub.send')}
                 maxLength={P.chat.maxChars}

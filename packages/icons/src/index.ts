@@ -68,6 +68,7 @@ export type IconName =
   | 'market'
   | 'services'
   | 'search'
+  | 'link'
   | 'similar'
   | 'settings'
   | 'notifications'
@@ -668,6 +669,11 @@ export const icons: Record<IconName, IconEntry> = {
   "search": {
     "group": "ui",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Search\"><title>Search</title><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M16 16l4.5 4.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "link": {
+    "group": "ui",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Link\"><title>Link</title><path d=\"M10.5 13.5a3.75 3.75 0 0 0 5.3 0l3-3a3.75 3.75 0 0 0-5.3-5.3l-1.25 1.25\"/><path d=\"M13.5 10.5a3.75 3.75 0 0 0-5.3 0l-3 3a3.75 3.75 0 0 0 5.3 5.3l1.25-1.25\"/></svg>",
     "mirrorInRtl": false
   },
   "similar": {

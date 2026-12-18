@@ -34,7 +34,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "YuhShi uses the microphone only while you record: a voice note, a video or a call you start."
+          "microphonePermission": "YuhShi uses the microphone only while you record a video, your name or a call you start."
         }
       ],
       [
@@ -49,7 +49,7 @@
         "expo-camera",
         {
           "cameraPermission": "YuhShi uses the camera only while you record a video, take a picture or join a call you start.",
-          "microphonePermission": "YuhShi uses the microphone only while you record: a voice note, a video or a call you start.",
+          "microphonePermission": "YuhShi uses the microphone only while you record a video, your name or a call you start.",
           "recordAudioAndroid": true
         }
       ],
