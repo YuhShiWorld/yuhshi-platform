@@ -25,9 +25,19 @@ describe('orderThreads', () => {
   it('always leads with the pinned one', () => {
     expect(tops({ order: 'creator', creatorId: 'ama', pinnedId: 'a' })).toEqual(['a', 'b', 'c']);
   });
-  it('has no Top order: YuhShi never ranks people', () => {
-    expect(video.comments.order.choices).toEqual(['newest', 'creator', 'toYou']);
-    expect(isCommentOrder('top')).toBe(false);
+  it('opens on Top, the server\'s place in the order, with Newest one tap away (NEW UPDATE, owner 2026-12-18)', () => {
+    expect(video.comments.order.choices).toEqual(['top', 'newest', 'creator', 'toYou']);
+    expect(video.comments.order.default).toBe('top');
+    expect(isCommentOrder('top')).toBe(true);
+    const at = (h: number) => `2026-12-18T${String(h).padStart(2, '0')}:00:00.000Z`;
+    const list = [
+      { id: 'a', at: at(1), parentId: null, rank: 1 },
+      { id: 'b', at: at(3), parentId: null, rank: 0 },
+      { id: 'c', at: at(2), parentId: null, rank: null },
+      { id: 'r', at: at(4), parentId: 'a' },
+    ];
+    expect(orderThreads(list, { order: 'top' }).map((t) => t.top.id)).toEqual(['b', 'a', 'c']);
+    expect(orderThreads(list, { order: 'newest' }).map((t) => t.top.id)).toEqual(['b', 'c', 'a']);
   });
 });
 

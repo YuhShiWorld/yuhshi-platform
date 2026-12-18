@@ -370,7 +370,9 @@ function CircleLabel({ text }: { text: string }) {
  * softened halfway toward Spirit, as a soft light behind the video. Nothing leaves the device and nothing is kept.
  * Off on Lite. If the frame cannot be read, there is simply no glow.
  */
-export function AmbientGlow({ id, on }: { id: string; on: boolean }) {
+export function AmbientGlow({ id, on, onBright }: { id: string; on: boolean; onBright?: (bright: boolean) => void }) {
+  const brightRef = useRef(onBright);
+  brightRef.current = onBright;
   const [rgb, setRgb] = useState<[number, number, number] | null>(null);
   useEffect(() => {
     if (!on || Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -391,6 +393,8 @@ export function AmbientGlow({ id, on }: { id: string; on: boolean }) {
           b += d[i + 2]!;
         }
         const n = d.length / 4;
+        // How bright the picture is (0 to 1): on-video icons and words get a stronger shadow over a bright one.
+        brightRef.current?.((0.2126 * r + 0.7152 * g + 0.0722 * b) / n / 255 >= parts.rail.brightFrom);
         // Halfway toward Spirit (#5141D7), so the glow always stays within YuhShi's colours.
         setRgb([Math.round((r / n + 0x51) / 2), Math.round((g / n + 0x41) / 2), Math.round((b / n + 0xd7) / 2)]);
       } catch {

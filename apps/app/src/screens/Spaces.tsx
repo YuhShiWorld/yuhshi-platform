@@ -609,7 +609,7 @@ function ItemActions({
     onDone(r.ok ? w.t('spaces.reported') : problemOf(w, r));
   };
   return (
-    <AppSheet open title={w.t('spaces.itemTitle')} onClose={onClose} testID="space-item-sheet">
+    <AppSheet closesWithKeyboard open title={w.t('spaces.itemTitle')} onClose={onClose} testID="space-item-sheet">
       <View style={{ gap: space.md }}>
         {sp.can.moderate ? (
           <Button
@@ -744,7 +744,7 @@ function DiscussionsSection({ sp, nav, say }: Body) {
       ) : (
         <Empty k="spaces.noDiscussions" testID="space-no-discussions" />
       )}
-      <AppSheet open={open} title={w.t('spaces.startTitle')} onClose={() => setOpen(false)} testID="space-discussion-sheet">
+      <AppSheet closesWithKeyboard open={open} title={w.t('spaces.startTitle')} onClose={() => setOpen(false)} testID="space-discussion-sheet">
         <View style={{ gap: space.md }}>
           <TextField
             label={w.t('spaces.field.title')}
@@ -1332,7 +1332,7 @@ function ModerationSection({ sp, say }: Body) {
           <Button fullWidth variant="secondary" icon="hide" label={w.t('spaces.hide')} onPress={() => rep && void hide(rep.kind, rep.id)} testID="space-reported-hide" />
         </View>
       </AppSheet>
-      <AppSheet open={msg !== null} title={msg ? nameOf(w, msg.from) : ''} onClose={() => setMsg(null)} testID="space-message-sheet">
+      <AppSheet closesWithKeyboard open={msg !== null} title={msg ? nameOf(w, msg.from) : ''} onClose={() => setMsg(null)} testID="space-message-sheet">
         <View style={{ gap: space.md }}>
           <Text variant="body.primary" {...AUTO_DIR}>
             {msg?.body ?? ''}

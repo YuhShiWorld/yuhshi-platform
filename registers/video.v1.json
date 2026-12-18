@@ -515,13 +515,14 @@
   "order": {
    "top": "newest-first",
    "replies": "oldest-first",
-   "rule": "Newest comments at the top; each thread's replies read in the order they were written (owner, 2026-12-11). The order button (owner, 2026-12-17) also offers The creator's first and Replies to you (threads where someone answered you or mentioned you, newest first); there is no Top, because YuhShi never ranks people. A pinned comment always leads.",
+   "rule": "Top first (NEW UPDATE, owner 2026-12-18, replacing \"no Top\"): the YuhComments most liked and replied to, worked out on the server from private reactions and replies and sent only as a place in the order, never a number; Newest is one tap away. Each thread's replies read in the order they were written (owner, 2026-12-11). The order button (owner, 2026-12-17) also offers The creator's first and Replies to you. A pinned comment always leads.",
    "choices": [
+    "top",
     "newest",
     "creator",
     "toYou"
    ],
-   "default": "newest"
+   "default": "top"
   },
   "publicCount": {
    "comments": false,
@@ -1772,5 +1773,26 @@
     "courses"
    ]
   }
+ },
+ "sections": {
+  "rule": "NEW UPDATE (owner, 2026-12-18, LOCKED): Discover has two sections as one unit. Glints is the full-screen swipe feed of upright and square videos; Watch is a scrolling list of wide videos, each opening as the watch page. A video's shape alone decides its section when it is posted (the upload screen says which); cropping in the editor changes it. YuhYarns and YuhLessons keep their own places. Swiping in Glints never reaches a wide video.",
+  "wideFrom": 1.15,
+  "sections": [
+   {
+    "id": "glints",
+    "shape": "vertical"
+   },
+   {
+    "id": "watch",
+    "shape": "wide"
+   }
+  ],
+  "shelves": {
+   "glintsInWatchEvery": 6,
+   "watchAtSetEnd": true,
+   "rowSize": 8
+  },
+  "exposure": "Each section gives every new video its own fair chance and its own levels, measured only against videos of the same section; each shows rows of the other; profiles have two tabs (Glints, Videos); search, #tags, YuhTopics, Keep ups and notifications show both; More like this and the creator's chip offer both; a new person's first Discover alternates between the two sections.",
+  "firstOpen": "alternate"
  }
 }

@@ -191,7 +191,7 @@ describe('Discover top (owner, 2026-12-08)', () => {
     await signedIn((api) => {
       api.keeping = [{ userId: 'usr_m', displayName: 'Maria', username: 'maria.salvador' }];
     });
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 2' }).getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 3' }).getAttribute('aria-selected')).toBe('true'));
     expect(screen.queryByTestId('drops-empty')).toBeNull();
     expect(screen.getByRole('button', { name: 'Post your YuhYarn' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Maria’s YuhYarns' })).toBeTruthy();
@@ -204,9 +204,9 @@ describe('Discover top (owner, 2026-12-08)', () => {
     const { device } = await signedIn((api) => {
       api.dropsAvailable = true;
     });
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Drops, 1 of 2' }).getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Drops, 1 of 3' }).getAttribute('aria-selected')).toBe('true'));
     fireEvent.click(screen.getByTestId('side-glints'));
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 2' }).getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 3' }).getAttribute('aria-selected')).toBe('true'));
     await waitFor(() => expect(device.prefsMap.get('yuh_prefs') ?? '').toContain('"discoverSide":"glints"'));
   });
 

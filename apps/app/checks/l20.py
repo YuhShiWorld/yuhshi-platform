@@ -283,7 +283,10 @@ class FakeApi:
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
                     y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
                 ]}})
-            if self.setup in ('video-wide', 'mini-player'):
+            if self.setup == 'watch-feed' and 'shape=vertical' in (urlparse(route.request.url).query or ''):
+                # The row of Glints inside Watch.
+                return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [item('V7', 'Kente weaving in Bonwire', ('Ama Owusu', 'ama.o'), 'GH'), item('V8', None, ('Priya', 'priya.k'), 'IN')]}})
+            if self.setup in ('video-wide', 'mini-player', 'watch-feed'):
                 # A wide video on an upright screen opens as a page (owner, 2026-12-17): video across the top, details and
                 # more videos under it. The set and the similar list answer with the same three videos.
                 wide = [{**item('V1', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754},
@@ -845,6 +848,9 @@ STATES = [
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
+    # NEW UPDATE (owner, 2026-12-18): Discover's Watch section, wide videos as a list with a row of Glints.
+    ('discover-watch', '/discover', True, 'watch-feed'),
+    ('discover-mine-tabs', '/discover/mine', True, None),
     # The mini player (YouTube's): a playing wide video goes on small above the bottom bar on another tab.
     ('mini-player', '/discover', True, 'mini-player'),
     ('yarn-archive', '/profile/yarns', True, None),
@@ -1436,7 +1442,7 @@ def run():
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':
-                    side = 'drops' if setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long') else 'glints'
+                    side = 'drops' if setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long') else 'watch' if setup == 'watch-feed' else 'glints'
                     seen = ''
                     page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}'{seen} }}));")
                 else:
@@ -2476,8 +2482,9 @@ def run():
                     page.get_by_test_id('react-group-creator').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'video-sound-blocked':
-                    page.get_by_test_id('viewer-tap-sound').wait_for()
-                    page.wait_for_timeout(300)
+                    # No button on the screen (NEW UPDATE, 2026-12-18): the sound-off symbol shows for a moment.
+                    page.get_by_test_id('play-pill').wait_for()
+                    page.wait_for_timeout(150)
                 if setup in ('video-controls', 'video-locked'):
                     page.get_by_test_id('video-more').click()
                     page.get_by_test_id('video-open-controls').click()
@@ -2683,6 +2690,12 @@ def run():
                     # The watch page on upright screens, the stage on wide ones: a wide video playing either way.
                     page.get_by_test_id('video-full-screen').first.wait_for()
                     page.wait_for_timeout(1500)
+                    # NEW UPDATE (2026-12-18): the wide page has no bottom bar; its down arrow folds the video into
+                    # the mini player and brings the bar back (wide screens keep the bar and the stage).
+                    down = page.get_by_test_id('watch-page-minimise')
+                    if down.count():
+                        page.mouse.move(40, 60)
+                        down.first.click()
                     page.get_by_test_id('tab-world').click()
                     page.get_by_test_id('mini-player').wait_for()
                     page.wait_for_timeout(500)

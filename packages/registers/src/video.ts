@@ -309,14 +309,18 @@ export function bitsFor(format: string, seconds: number): { start: number; end: 
   return null;
 }
 
-/** The orders a reader can choose for YuhComments (no Top: YuhShi never ranks people). */
-export type CommentOrder = 'newest' | 'creator' | 'toYou';
+/**
+ * The orders a reader can choose for YuhComments. Top (NEW UPDATE, owner 2026-12-18, replacing "no Top"): the
+ * YuhComments most liked and replied to first, worked out on the server and sent only as a place in the order, never a
+ * number; Newest one tap away; the creator's first and Replies to you in the order button.
+ */
+export type CommentOrder = 'top' | 'newest' | 'creator' | 'toYou';
 
 export function isCommentOrder(v: unknown): v is CommentOrder {
   return typeof v === 'string' && (videoRegister.comments.order.choices as readonly string[]).includes(v);
 }
 
-type Orderable = { id: string; at: string; parentId: string | null; authorId?: string | null; replyToId?: string | null; mentionsMe?: boolean };
+type Orderable = { id: string; at: string; parentId: string | null; authorId?: string | null; replyToId?: string | null; mentionsMe?: boolean; rank?: number | null };
 
 /**
  * YuhComments in threads, in the chosen order (registers/video.v1.json comments.order and comments.pin, owner
@@ -336,7 +340,9 @@ export function orderThreads<T extends Orderable>(list: readonly T[], o: { order
     }
     return 0;
   };
-  const tops = list.filter((c) => !c.parentId).sort((a, b) => lead(b) - lead(a) || time(b) - time(a));
+  // Top: the server's place in the order (rank 0 first); comments without one after them, newest first.
+  const ranked = (c: T) => (o.order === 'top' && typeof c.rank === 'number' ? c.rank : Number.MAX_SAFE_INTEGER);
+  const tops = list.filter((c) => !c.parentId).sort((a, b) => lead(b) - lead(a) || ranked(a) - ranked(b) || time(b) - time(a));
   return tops.map((top) => ({ top, replies: repliesOf(top.id) }));
 }
 

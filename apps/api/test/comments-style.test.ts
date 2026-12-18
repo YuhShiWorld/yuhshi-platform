@@ -130,14 +130,19 @@ describe('YuhComments in the YouTube style', () => {
     const c = await comment(lin.sessionToken, v, 'Lovely');
     await comment(ama.sessionToken, v, 'Glad you liked it', a);
     const tops = (j: { comments: { id: string; parentId: string | null }[] }) => j.comments.filter((x) => !x.parentId).map((x) => x.id);
-    const newest = await read(kofi.sessionToken, v);
+    // Top by default (NEW UPDATE, owner 2026-12-18): "First" has a reply, so it leads; a place only, never a count.
+    const top = await read(kofi.sessionToken, v);
+    expect(top).toMatchObject({ order: 'top', pinnedId: null, canPin: false });
+    expect(tops(top)).toEqual([a, c, b]);
+    expect(JSON.stringify(top)).not.toMatch(/"(score|reactionsCount|replies)":/);
+    const newest = await read(kofi.sessionToken, v, '?order=newest');
     expect(newest).toMatchObject({ order: 'newest', pinnedId: null, canPin: false });
     expect(tops(newest)).toEqual([c, b, a]);
     expect(newest.comments.find((x: { id: string }) => x.id === b).creator).toBe(true);
     expect(tops(await read(kofi.sessionToken, v, '?order=creator'))).toEqual([b, c, a]);
     // Ama answered Kofi's comment: for Kofi that thread comes first.
     expect(tops(await read(kofi.sessionToken, v, '?order=toYou'))).toEqual([a, c, b]);
-    expect((await read(kofi.sessionToken, v, '?order=top')).order).toBe('newest');
+    expect((await read(kofi.sessionToken, v, '?order=nonsense')).order).toBe('top');
     // Only the creator pins; one at a time; never a reply.
     expect((await pin(kofi.sessionToken, v, c)).statusCode).toBe(404);
     expect((await pin(ama.sessionToken, v, c)).json()).toMatchObject({ pinnedId: c });

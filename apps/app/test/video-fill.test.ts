@@ -29,26 +29,39 @@ describe('the wide page strip (L12, 2026-12-18)', () => {
   });
 });
 
-describe("a wide video's page is YouTube's structure in YuhShi's style (owner, 2026-12-18)", () => {
+describe("a wide video's page is YouTube's structure in YuhShi's style (NEW UPDATE, owner 2026-12-18)", () => {
   const discover = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Discover.tsx'), 'utf8');
   const page = discover.slice(discover.indexOf('function WatchPageBelow'), discover.indexOf("/** The wide video's Keep up:"));
-  it('reads title, one quiet line, the creator with Keep up and icon actions, the YuhComments card, then full-width videos', () => {
-    const order = ['watch-page-title', 'watch-page-line', 'watch-page-who', 'watch-page-actions', 'page-comments', 'watch-page-chips', 'watch-page-list'].map((id) => page.indexOf(`testID="${id}"`));
+  it('reads kind, title, one quiet line, one row of picture, Keep up and icons, the YuhComments card, the chips, then the next videos', () => {
+    const order = ['watch-page-kind', 'watch-page-title', 'watch-page-line', 'watch-page-who', 'watch-page-actions', 'page-comments', 'watch-page-chips', 'watch-page-list'].map((id) => page.indexOf(`testID="${id}"`));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(page).toMatch(/<IconButton key=\{testID\} icon=\{name\} accessibilityLabel=\{label\}/);
-    expect(page).toMatch(/testID="page-comments-first"/);
-    expect(page).not.toMatch(/numberOfLines=\{2\}>\{title\}/);
+    // One row that scrolls sideways at 200% text, never a second line.
+    expect(page).toMatch(/<ScrollView horizontal[^>]*testID="watch-page-who"/);
+    // The YuhComments card cycles the top few, with dots; YouTube's Top.
+    expect(page).toMatch(/comments\?order=top/);
+    expect(page).toContain('testID="page-comments-dots"');
+    // Gone: the creator's search chips, the YuhBit time chips and the captions choice on the page.
+    expect(page).not.toMatch(/watch-page-searches|watch-page-bits|watch-page-captions"/);
+    // Hold a next video's picture to save it to Watch later.
+    expect(page).toMatch(/onLongPress=\{onLater\}/);
   });
-  it('goes past YouTube: hashtags, the creator\'s chips, YuhBits as chapters, captions in any language and the glow', () => {
-    for (const id of ['watch-page-hashtags', 'watch-page-searches', 'watch-page-bits', 'watch-page-captions']) expect(page).toContain(`testID="${id}"`);
-    expect(discover).toMatch(/function BitRow[\s\S]*?handle\.player\.currentTime = b\.start/);
-    expect(discover).toMatch(/page && dark \?[\s\S]*?<AmbientGlow id=\{item\.id\} on=\{!lite\} \/>/);
+  it('keeps only the line over the picture while it plays: everything else fades after toolsMs and comes back with a tap', () => {
+    expect(parts.watchPage.toolsMs).toBe(2500);
+    expect(discover).toMatch(/const pageTools = !page \|\| toolsShown \|\| \(reader && Platform\.OS !== 'web'\);/);
+    expect(discover).toMatch(/style=\{fadeStyle\(pageTools\)\}/);
+    expect(discover).toMatch(/setToolsPoke\(\(n\) => n \+ 1\)/);
   });
-  it('leaves only the line over the picture while it plays on touch screens', () => {
-    expect(parts.watchPage.toolsMs).toBeGreaterThan(0);
-    expect(discover).toMatch(/const pageTools = !page \|\| toolsShown \|\| input\.buttons \|\| reader;/);
-    expect(discover).toMatch(/!pageTools \? null : shortStrip/);
+  it('never swipes to the next video on the page, and the bottom bar steps aside while it plays', () => {
+    expect(discover).toMatch(/if \(page\) return;/);
+    expect(discover).toMatch(/if \(page && vertical\) return false;/);
+    const shell = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Shell.tsx'), 'utf8');
+    expect(shell).toMatch(/\(plainBar && !wide && state\.tab === 'discover'\) \? null : <TabBar/);
+  });
+  it('fills the screen itself where the browser refuses its own full screen, turned on an upright phone', () => {
+    expect(discover).toMatch(/setOwn\(true\);\s*setFull\(true\);/);
+    expect(discover).toMatch(/function ownFull\(turned: boolean/);
+    expect(discover).toMatch(/if \(turned\) gs = \{ \.\.\.gs, dx: gs\.dy, dy: -gs\.dx/);
   });
 });
 

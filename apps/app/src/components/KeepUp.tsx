@@ -209,6 +209,7 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
       accessibilityLabel={keeping ? w.t('video.keepingUpName', { name }) : w.t('video.keepUpWith', { name })}
       selected={keeping}
       onPress={toggle}
+      bold
       testID={testID}
     />
   );

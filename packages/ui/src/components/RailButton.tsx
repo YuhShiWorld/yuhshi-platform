@@ -2,7 +2,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { Text } from './Text';
 import { parts, touchTarget } from '@yuhshi/tokens';
 import { Icon, type IconName } from './Icon';
-import { useCinema } from '../theme';
+import { useCinema, useOnVideoShadow } from '../theme';
 import { pressStyle, useReducedMotion } from '../motion';
 import { OrbitProgress, type OrbitProgressProps } from './OrbitProgress';
 
@@ -31,7 +31,8 @@ export interface RailButtonProps {
 export function RailButton({ icon, accessibilityLabel, onPress, onLongPress, longPressLabel, selected = false, disabled = false, size = parts.rail.icon, count = null, ring, testID }: RailButtonProps) {
   const cinema = useCinema();
   const reduced = useReducedMotion();
-  const shadow = Platform.OS === 'web' ? ({ filter: parts.rail.iconShadow } as object) : { shadowColor: '#17192A', shadowOpacity: 0.65, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };
+  const shadows = useOnVideoShadow();
+  const shadow = shadows.icon;
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,17 +57,17 @@ export function RailButton({ icon, accessibilityLabel, onPress, onLongPress, lon
         <View style={{ marginVertical: -Math.round(size * 0.36) }}>
           <OrbitProgress {...ring} onStage size={Math.round(size * (parts.saveRing.box / 30))}>
             <View style={shadow}>
-              <Icon name={icon} size={size} color={cinema.ink} selected={selected} />
+              <Icon name={icon} size={size} color={cinema.ink} selected={selected} bold />
             </View>
           </OrbitProgress>
         </View>
       ) : (
         <View style={shadow}>
-          <Icon name={icon} size={size} color={cinema.ink} selected={selected} />
+          <Icon name={icon} size={size} color={cinema.ink} selected={selected} bold />
         </View>
       )}
       {count ? (
-        <Text variant="meta.footnote" numberOfLines={1} style={[{ color: cinema.ink, fontWeight: '700' }, parts.rail.textShadow]} testID={testID ? `${testID}-count` : undefined}>
+        <Text variant="meta.footnote" numberOfLines={1} style={[{ color: cinema.ink, fontWeight: '700' }, shadows.text]} testID={testID ? `${testID}-count` : undefined}>
           {count}
         </Text>
       ) : null}

@@ -93,9 +93,31 @@ let putAwayAt = 0;
 export function keyboardJustPutAway(): boolean {
   return Date.now() - putAwayAt < 600;
 }
+const putAwayListeners = new Set<() => void>();
 function keyboardPutAway() {
   putAwayAt = Date.now();
   leaveField();
+  putAwayListeners.forEach((l) => l());
+}
+
+/**
+ * A section opened to write in closes with the keyboard, as one unit (NEW UPDATE, owner 2026-12-18: "It should collapse
+ * as one locked unit with the keyboard when that arrow down button is clicked ... for all applicable sections"): when
+ * the person puts the keyboard away (the phone's down arrow, Android's back button) while typing in it, `onClose` runs.
+ * Every signal a page gets is used: the browser's own keyboard report (VirtualKeyboard), the visible area growing back,
+ * and the field losing focus while a keyboard was up. What was typed stays as a draft (the section keeps it).
+ */
+export function useCloseWithKeyboard(active: boolean, onClose: () => void) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!active) return;
+    const l = () => close.current();
+    putAwayListeners.add(l);
+    return () => {
+      putAwayListeners.delete(l);
+    };
+  }, [active]);
 }
 
 function set(next: number | null) {
@@ -212,6 +234,23 @@ function watchKeyboard() {
     window.visualViewport?.addEventListener('resize', readViewport);
     window.visualViewport?.addEventListener('scroll', readViewport);
     window.addEventListener('resize', readWindow);
+    // A third signal (NEW UPDATE, owner 2026-12-18): a field that loses its focus with nothing touched, clicked or
+    // tabbed to, while a keyboard was up, means the person put the keyboard away (Android's down arrow and back button
+    // blur the field in many browsers even when the page is never told the keyboard moved).
+    let touchedAt = 0;
+    const touched = () => {
+      touchedAt = Date.now();
+    };
+    window.addEventListener('pointerdown', touched, true);
+    window.addEventListener('keydown', touched, true);
+    document.addEventListener('focusout', (e) => {
+      const t = e.target as HTMLElement | null;
+      const field = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable === true);
+      if (!field || (e as FocusEvent).relatedTarget || Date.now() - touchedAt < K.putAwayTouchMs) return;
+      if (keyboardTop === null && !onScreenKeyboard()) return;
+      putAwayAt = Date.now();
+      putAwayListeners.forEach((l) => l());
+    }, true);
     return;
   }
   // iOS tells us before the keyboard moves (so the layout moves with it); Android once it has.

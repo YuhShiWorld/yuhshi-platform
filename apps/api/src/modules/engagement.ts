@@ -4,6 +4,7 @@
 // Only age-checked people count, each once; the creator and anyone blocked either way with them never count.
 import type { Db } from '@yuhshi/db';
 import { mineralId, mineralLevel, measure, settle, similarKey, wordId, wordLevel, type EngagementStats, type Levels, type Settled, type WordKind } from '@yuhshi/registers/engagement';
+import { video } from '@yuhshi/registers/video';
 import type { AppContext } from '../server';
 
 type Kept = { like: Settled; comment: Settled; date: Settled; mineral: Settled };
@@ -18,6 +19,8 @@ const counts = (who: string) => `${who} <> v.owner_id
 type Row = {
   id: string;
   format: string;
+  /** Glints or Watch, by shape (NEW UPDATE, 2026-12-18). */
+  section: string;
   topic: string | null;
   posted_at: string | Date;
   viewers: number;
@@ -35,6 +38,7 @@ type Row = {
 async function stats(db: Db, now: Date): Promise<Row[]> {
   return db.query<Row>(
     `SELECT v.id, v.format, v.topic, v.posted_at, v.viewers,
+       CASE WHEN v.card IS NULL AND v.width::numeric / NULLIF(v.height, 0) >= $2 THEN 'watch' ELSE 'glints' END AS section,
        (SELECT count(*)::int FROM video_views w WHERE w.video_id = v.id AND w.user_id <> v.owner_id
           AND EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = v.owner_id AND b.blocked_id = w.user_id) OR (b.blocker_id = w.user_id AND b.blocked_id = v.owner_id))) AS blocked_viewers,
        (SELECT count(*)::int FROM video_views w WHERE w.video_id = v.id AND w.at > $1 AND ${counts('w.user_id')}) AS recent,
@@ -47,12 +51,13 @@ async function stats(db: Db, now: Date): Promise<Row[]> {
        e.levels
      FROM video_posts v LEFT JOIN video_engagement e ON e.video_id = v.id
      WHERE v.status = 'posted' AND v.posted_at IS NOT NULL`,
-    [new Date(now.getTime() - RECENT_DAYS * 86_400_000).toISOString()],
+    [new Date(now.getTime() - RECENT_DAYS * 86_400_000).toISOString(), (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom],
   );
 }
 
-const asStats = (r: Row): EngagementStats => ({
+const asStats = (r: Row): EngagementStats & { section: string } => ({
   format: r.format,
+  section: r.section,
   topic: r.topic,
   postedAt: new Date(r.posted_at).toISOString(),
   // Kept even when someone clears their history; people blocked either way since are taken off.

@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { I18nManager, useColorScheme } from 'react-native';
-import { cinemaFor, darkTheme, lightTheme, type CinemaColors, type ColorTheme } from '@yuhshi/tokens';
+import { I18nManager, Platform, useColorScheme } from 'react-native';
+import { cinemaFor, darkTheme, lightTheme, parts, type CinemaColors, type ColorTheme } from '@yuhshi/tokens';
 
 export type { CinemaColors };
 
@@ -67,4 +67,31 @@ export function OnVideo({ children }: { children: ReactNode }) {
   const outer = useContext(ThemeContext);
   const value = useMemo<YuhshiTheme>(() => ({ scheme: 'dark', rtl: outer.rtl, lang: outer.lang, menuWords: outer.menuWords, menuPins: outer.menuPins, colors: darkTheme }), [outer]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/**
+ * How bright the picture under on-video icons and words is (NEW UPDATE, owner 2026-12-18): icons and labels over a
+ * video are plain bold white with no background, and their shadow grows over a bright picture. The player says so
+ * with `BrightPicture`; everything drawn on the video reads `useOnVideoShadow`.
+ */
+const BrightContext = createContext(false);
+export function BrightPicture({ bright, children }: { bright: boolean; children: ReactNode }) {
+  return <BrightContext.Provider value={bright}>{children}</BrightContext.Provider>;
+}
+export function useBrightPicture(): boolean {
+  return useContext(BrightContext);
+}
+/** The shadow for a plain white icon (`icon`) and for plain white words (`text`) over the current picture. */
+export function useOnVideoShadow(): { icon: object; text: object } {
+  const bright = useContext(BrightContext);
+  return useMemo(
+    () => ({
+      icon:
+        Platform.OS === 'web'
+          ? ({ filter: bright ? parts.rail.iconShadowStrong : parts.rail.iconShadow } as object)
+          : { shadowColor: '#17192A', shadowOpacity: bright ? 0.9 : 0.65, shadowRadius: bright ? 6 : 3, shadowOffset: { width: 0, height: 1 } },
+      text: bright ? parts.rail.textShadowStrong : parts.rail.textShadow,
+    }),
+    [bright],
+  );
 }

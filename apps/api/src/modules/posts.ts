@@ -9,7 +9,7 @@ import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEd
 import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
 import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
-import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
+import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type CommentOrder as CommentOrderName, type VideoFormatId } from '@yuhshi/registers/video';
 import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -54,6 +54,8 @@ export type Post = {
   except_ids?: string[];
   topic?: string | null;
   hashtags?: string[];
+  /** Where a cut came from (migration 068): the call's kind, its countries and its drop's code. */
+  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
   owner_id: string;
   format: VideoFormatId;
   status: string;
@@ -631,6 +633,7 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     captions: v.captions ?? null,
     topic: v.topic ?? null,
     hashtags: v.hashtags ?? [],
+    source: v.source ?? null,
     // Save to phone: others may save only when the creator allows it (off by default).
     saveable: v.saveable === true,
     postedAt: iso(v.posted_at),
@@ -819,7 +822,7 @@ export function postsModule(ctx: AppContext) {
 
     // Sets that end (Video Framework sections 1, 21, 22): several countries and creators, at least one creator new to
     // the viewer, at most 2 from one creator, nothing seen before, nothing hidden, nobody blocked either way.
-    app.get<{ Querystring: { format?: string; kind?: string; country?: string; creator?: string; topics?: string; video?: string } }>('/v1/videos/sets', async (req, reply) => {
+    app.get<{ Querystring: { format?: string; kind?: string; country?: string; creator?: string; topics?: string; video?: string; shape?: string; source?: string } }>('/v1/videos/sets', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       // One video, opened from a notification (a mention in its words): only if the viewer may watch it.
@@ -848,6 +851,10 @@ export function postsModule(ctx: AppContext) {
       // only): compared without case, spaces or a leading #, as YuhTopic names ($7) and as hashtags ($9).
       const topicKeys = topics ? [...new Set(topics.map((t) => t.replace(/^#+/, '').replace(/\s+/g, '')))].filter(Boolean) : null;
       const tagKeys = topics ? [...new Set(topics.map((t) => hashtagOf(t)))].filter(Boolean) : null;
+      // NEW UPDATE (owner, 2026-12-18): Discover's two sections, Glints (upright and square) and Watch (wide), and the
+      // kind label's tap (more cut from the same kind of call). Unknown values are ignored, never an error.
+      const shape = req.query.shape === 'vertical' || req.query.shape === 'wide' ? String(req.query.shape) : null;
+      const source = ['yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo'].includes(String(req.query.source)) ? String(req.query.source) : null;
       const S = video.sets;
       const size = one ? 1 : (S.size as Record<string, number>)[format]!;
       // seen: false leaves out what the viewer watched; true finds only that (the Similar line's fallback).
@@ -866,8 +873,10 @@ export function postsModule(ctx: AppContext) {
             AND ($7::text[] IS NULL OR lower(regexp_replace(coalesce(v.topic, ''), '\\s+', '', 'g')) = ANY($7) OR v.hashtags && $9::text[])
             -- YuhSpotlight: only videos whose creator said yes, public, until they take them out.
             AND ($8::boolean = false OR (v.visibility = 'everyone' AND EXISTS (SELECT 1 FROM spotlight s WHERE s.video_id = v.id AND s.answer = 'yes' AND s.removed_at IS NULL)))
+            AND ($10::text IS NULL OR (v.card IS NULL AND ($10 = 'wide') = (v.width::numeric / NULLIF(v.height, 0) >= $11)) OR (v.card IS NOT NULL AND $10 = 'vertical'))
+            AND ($12::text IS NULL OR v.source->>'kind' = $12)
           ORDER BY ${seen ? 'w.at ASC' : 'v.posted_at DESC'} LIMIT 400`,
-        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? []],
+        [format, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? [], shape, (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom, source],
       );
       const rows = one ? [] : await find(false);
       const connected = new Map<string, boolean>();
@@ -1174,7 +1183,7 @@ export function postsModule(ctx: AppContext) {
       const v = await postFor(ctx.db, req.params.id);
       if (!v || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'This video isn’t available.');
       const owner = v.owner_id === userId;
-      const order = isCommentOrder(req.query.order) ? req.query.order : 'newest';
+      const order = isCommentOrder(req.query.order) ? req.query.order : (video.comments.order.default as CommentOrderName);
       const readerLang = typeof req.query.lang === 'string' && /^[a-z]{2,3}$/.test(req.query.lang) ? req.query.lang : null;
       const fetched = await ctx.db.query<{ id: string; user_id: string; words: string; status: string; at: string | Date; edits: number; edited_at: string | Date | null; first_seen_at: string | Date | null; parent_id: string | null; reply_to: string | null; attachment_kind: string | null; attachment_id: string | null; lang: string | null }>(
         `SELECT c.* FROM video_comments c WHERE c.video_id = $1 AND (c.status IN ('shown', 'removed') OR $3 OR c.user_id = $2)
@@ -1193,9 +1202,21 @@ export function postsModule(ctx: AppContext) {
           await ctx.db.query('UPDATE video_comments SET lang = $2 WHERE id = $1', [c.id, c.lang]);
         }
       }
+      // Top (NEW UPDATE, owner 2026-12-18): most liked and replied to first. Reactions stay private (L23), so only the
+      // place in the order leaves the server, never a count.
+      const ranks = new Map<string, number>();
+      if (order === 'top') {
+        const tops = fetched.filter((c) => !c.parent_id && c.status === 'shown').map((c) => c.id);
+        const liked = tops.length ? await ctx.db.query<{ comment_id: string; n: number }>('SELECT comment_id, count(*)::int AS n FROM comment_reactions WHERE comment_id = ANY($1) GROUP BY comment_id', [tops]) : [];
+        const score = new Map<string, number>(tops.map((id) => [id, 0]));
+        for (const r of liked) score.set(r.comment_id, (score.get(r.comment_id) ?? 0) + r.n);
+        for (const c of fetched) if (c.parent_id && c.status === 'shown' && score.has(c.parent_id)) score.set(c.parent_id, score.get(c.parent_id)! + 1);
+        const newest = new Map(fetched.map((c) => [c.id, new Date(c.at).getTime()]));
+        [...score.entries()].sort((a, b) => b[1] - a[1] || newest.get(b[0])! - newest.get(a[0])!).forEach(([id], k) => ranks.set(id, k));
+      }
       const myHandle = order === 'toYou' ? ((await ctx.db.query<{ username: string | null }>("SELECT name AS username FROM usernames WHERE owner_id = $1 AND status = 'current'", [userId]))[0]?.username ?? null) : null;
       const threads = orderThreads(
-        fetched.map((c) => ({ ...c, at: iso(c.at)!, parentId: c.parent_id, authorId: c.user_id, replyToId: c.reply_to, mentionsMe: myHandle ? mentionsIn(c.words).includes(myHandle.toLowerCase()) : false })),
+        fetched.map((c) => ({ ...c, at: iso(c.at)!, parentId: c.parent_id, authorId: c.user_id, replyToId: c.reply_to, mentionsMe: myHandle ? mentionsIn(c.words).includes(myHandle.toLowerCase()) : false, rank: ranks.get(c.id) ?? null })),
         { order, me: userId, creatorId: v.owner_id, pinnedId },
       );
       const placed = new Set(threads.flatMap((t) => [t.top.id, ...t.replies.map((r) => r.id)]));
@@ -1246,6 +1267,7 @@ export function postsModule(ctx: AppContext) {
             mine,
             creator: c.user_id === v.owner_id,
             ...(readerLang && ctx.providers.translate && c.lang && c.lang !== 'und' && c.lang !== readerLang ? (writers.get(c.user_id)?.translate === false ? { keepsWords: true } : { lang: c.lang }) : {}),
+            ...(ranks.has(c.id) ? { rank: ranks.get(c.id) } : {}),
             parentId: c.parent_id,
             // "Replying to @name": the person answered, unless they have since become blocked either way (then plain).
             replyTo: c.reply_to ? (who.get(c.reply_to) ?? null) : null,

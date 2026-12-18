@@ -182,6 +182,8 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
                 onPress={() => keeper.toggle(p.userId, name, !keeping, setKeeping)}
                 testID="person-keep-up"
               />
+              {/* Their videos in Discover's two sections (NEW UPDATE, owner 2026-12-18): Glints and Videos, like YouTube's
+                  Shorts and Videos tabs. */}
               <Button
                 size="sm"
                 variant="secondary"
@@ -192,6 +194,28 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
                   onClose();
                 }}
                 testID="person-videos"
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="video"
+                label={w.t('discover.glints')}
+                onPress={() => {
+                  requestWatch({ kind: 'from', userId: p.userId, shape: 'vertical' });
+                  onClose();
+                }}
+                testID="person-glints"
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="full-screen"
+                label={w.t('profile.wideVideos')}
+                onPress={() => {
+                  requestWatch({ kind: 'from', userId: p.userId, shape: 'wide' });
+                  onClose();
+                }}
+                testID="person-wide-videos"
               />
             </View>
           ) : null}

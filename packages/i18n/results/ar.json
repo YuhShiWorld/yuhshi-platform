@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5482,
+ "words": 5495,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3559
+   "failures": 3572
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3559
+   "failures": 3572
   },
   {
    "id": 8,
@@ -4835,6 +4835,32 @@
   "7 watchPage.commentsFirst: no record of two passes for this text",
   "6 watchPage.bits: no back-translation record for this text",
   "7 watchPage.bits: no record of two passes for this text",
+  "6 video.kindMore: no back-translation record for this text",
+  "7 video.kindMore: no record of two passes for this text",
+  "6 watchPage.minimise: no back-translation record for this text",
+  "7 watchPage.minimise: no record of two passes for this text",
+  "6 watchPage.captions: no back-translation record for this text",
+  "7 watchPage.captions: no record of two passes for this text",
+  "6 watchPage.nextBit: no back-translation record for this text",
+  "7 watchPage.nextBit: no record of two passes for this text",
+  "6 comments.addMoment: no back-translation record for this text",
+  "7 comments.addMoment: no record of two passes for this text",
+  "6 comments.order.top: no back-translation record for this text",
+  "7 comments.order.top: no record of two passes for this text",
+  "6 watchPage.commentsOpen: no back-translation record for this text",
+  "7 watchPage.commentsOpen: no record of two passes for this text",
+  "6 watchPage.saveLater: no back-translation record for this text",
+  "7 watchPage.saveLater: no record of two passes for this text",
+  "6 watchPage.cardMore: no back-translation record for this text",
+  "7 watchPage.cardMore: no record of two passes for this text",
+  "6 discover.watch: no back-translation record for this text",
+  "7 discover.watch: no record of two passes for this text",
+  "6 profile.wideVideos: no back-translation record for this text",
+  "7 profile.wideVideos: no record of two passes for this text",
+  "6 video.goesToGlints: no back-translation record for this text",
+  "7 video.goesToGlints: no record of two passes for this text",
+  "6 video.goesToWatch: no back-translation record for this text",
+  "7 video.goesToWatch: no record of two passes for this text",
   "6 watchPage.moreHint: no back-translation record for this text",
   "7 watchPage.moreHint: no record of two passes for this text",
   "6 watchPage.moreActions: no back-translation record for this text",
