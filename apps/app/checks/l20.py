@@ -261,7 +261,7 @@ class FakeApi:
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
                     y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
                 ]}})
-            if self.setup == 'video-wide':
+            if self.setup in ('video-wide', 'mini-player'):
                 # A wide video on an upright screen opens as a page (owner, 2026-12-17): video across the top, details and
                 # more videos under it. The set and the similar list answer with the same three videos.
                 wide = [{**item('V1', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754},
@@ -276,7 +276,7 @@ class FakeApi:
             ]}})
         if path.startswith('/v1/videos/') and path.endswith('/still'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
-        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup == 'video-wide':
+        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'mini-player'):
             return route.fulfill(status=200, content_type='video/webm', body=open(os.path.join(HERE, 'fixtures', 'wide.webm'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
@@ -758,6 +758,8 @@ STATES = [
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
+    # The mini player (YouTube's): a playing wide video goes on small above the bottom bar on another tab.
+    ('mini-player', '/discover', True, 'mini-player'),
     ('yarn-archive', '/profile/yarns', True, None),
     ('yarn-archive-empty', '/profile/yarns', True, 'yarn-archive-empty'),
     ('discover-hidden', '/discover', True, 'video-hidden'),
@@ -2525,6 +2527,13 @@ def run():
                     page.get_by_test_id('watch-download-vid_V1').click()
                     page.wait_for_timeout(800)
                     page.get_by_test_id('downloads').scroll_into_view_if_needed()
+                if setup == 'mini-player':
+                    # The watch page on upright screens, the stage on wide ones: a wide video playing either way.
+                    page.get_by_test_id('video-full-screen').first.wait_for()
+                    page.wait_for_timeout(1500)
+                    page.get_by_test_id('tab-world').click()
+                    page.get_by_test_id('mini-player').wait_for()
+                    page.wait_for_timeout(500)
                 if setup == 'video-end':
                     page.get_by_test_id('tab-end-set').click()
                     page.get_by_test_id('video-end').wait_for()

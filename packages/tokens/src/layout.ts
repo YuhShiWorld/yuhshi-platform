@@ -359,6 +359,8 @@ export const parts = {
    * the finger and a small picture of that moment, `preview` wide, rides above it with the time; the video moves there
    * when the finger lets go.
    */
+  /** The mini player above the bottom bar (YouTube's): the picture's width; its height follows the video. */
+  miniPlayer: { width: 112, floatingWidth: 400, narrowWidth: 64, wrapBelow: 320 },
   scrub: { line: 3, lineDragging: 6, knob: 12, knobDragging: 18, preview: 104, previewEveryMs: 120 },
   /**
    * A wide video on an upright screen opens as a page (owner, 2026-12-17: "Vertical videos show up just like in YouTube

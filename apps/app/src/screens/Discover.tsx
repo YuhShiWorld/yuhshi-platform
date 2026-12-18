@@ -12,7 +12,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, KeyboardScroll, keyboardHeight, move, MenuGroup } from '@yuhshi/ui';
+import { announcePlayback, IconButton, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, KeyboardScroll, keyboardHeight, move, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -28,6 +28,7 @@ import { useMentionProblem } from '../components/Mentions';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
+import { currentMini, setMini, updateMini, useMini } from '../mini-player';
 import { ringStep } from './VolumeRing';
 import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
@@ -684,12 +685,33 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const railOnRight = railFirst === (w.dir === 'rtl');
   const captionMode = item.captions?.tracks.length ? 'one' : 'none';
 
-  // Leaving the tab pauses; coming back plays again.
+  // Leaving the tab pauses; coming back plays again. A wide video that was playing carries on in the mini player above
+  // the bottom bar (YouTube's), and coming back continues where the mini player got to.
+  const wideVideo = !item.card && item.aspect >= parts.watchPage.wideFrom;
+  const toMini = useCallback(() => {
+    if (!handle || !wideVideo || !handle.player.playing) return;
+    setMini({ id: item.id, copy: playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy, title: item.title ?? '', by: item.creator?.displayName ?? (item.creator?.username ? `@${item.creator.username}` : ''), aspect: item.aspect, at: handle.player.currentTime, playing: true });
+  }, [handle, wideVideo, item, prefs.videoQuality, platform, lite]);
   useEffect(() => {
     if (!handle) return;
-    if (active) handle.player.play();
-    else handle.player.pause();
+    if (active) {
+      const m = currentMini();
+      if (m) setMini(null);
+      if (m && m.id === item.id) {
+        handle.player.currentTime = m.at;
+        if (!m.playing) return handle.player.pause();
+      }
+      handle.player.play();
+    } else {
+      toMini();
+      handle.player.pause();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, handle]);
+  // Opening another screen over Discover takes the watch page away: a playing wide video goes on in the mini player.
+  const toMiniRef = useRef(toMini);
+  toMiniRef.current = toMini;
+  useEffect(() => () => toMiniRef.current(), []);
 
   // Notices (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen and last at most same time like
   // the reaction stamp"): one short line on a small chip for the one prompt timing (parts.prompt); a longer reason
@@ -3355,4 +3377,66 @@ function LocalVideo({ uri, label, style, loudness }: { uri: string; label: strin
   });
   useEvenVolume(player, loudness);
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
+}
+
+/**
+ * The mini player (YouTube's): above the bottom bar on every other tab and screen, a wide video goes on playing small,
+ * with its title, who made it, Play or Pause and Close. A tap on the picture or the words brings it back to Discover
+ * where it left off. It keeps its own sound settings (sound first, even volume) and reads out what it is.
+ */
+export function MiniPlayer({ onOpen, floating = false }: { onOpen: () => void; floating?: boolean }) {
+  const m = useMini();
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const { edge } = useSpacing();
+  const [handle, setHandle] = useState<Handle | null>(null);
+  const [playing, setPlaying] = useState(true);
+  // Small phones, browser zoom and very large text: the words go under the picture and its buttons, never cut off.
+  const { width: screenWidth } = useWindowDimensions();
+  const narrow = screenWidth < parts.miniPlayer.wrapBelow;
+  useEffect(() => {
+    if (!handle || !m) return;
+    handle.player.currentTime = m.at;
+    if (!m.playing) handle.player.pause();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handle, m?.id]);
+  useEffect(() => {
+    if (!handle) return;
+    const t = setInterval(() => {
+      updateMini(handle.player.currentTime, handle.player.playing);
+      setPlaying(handle.player.playing);
+    }, 250);
+    return () => clearInterval(t);
+  }, [handle]);
+  if (!m) return null;
+  const width = parts.miniPlayer.width;
+  const words = (
+    <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={narrow ? { flexBasis: '100%', gap: space.xxs } : { flex: 1, minWidth: 0, gap: space.xxs }} testID="mini-player-open">
+      <Text variant="body.secondary" {...({ dir: 'auto' } as object)}>{m.title || w.t('mini.untitled')}</Text>
+      {m.by ? <Text variant="meta.footnote" tone="secondary" {...({ dir: 'auto' } as object)}>{m.by}</Text> : null}
+    </Pressable>
+  );
+  const toggle = () => {
+    if (!handle) return;
+    if (handle.player.playing) handle.player.pause();
+    else handle.player.play();
+    setPlaying(!playing);
+  };
+  return (
+    <View
+      accessibilityRole="toolbar"
+      accessibilityLabel={w.t('mini.label', { title: m.title || w.t('mini.untitled') })}
+      style={{ ...(floating ? { position: 'absolute', bottom: edge, end: edge, width: parts.miniPlayer.floatingWidth } : { marginHorizontal: edge, marginBottom: space.xs }), flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, padding: space.xs, borderRadius: radius.md, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }}
+      testID="mini-player"
+    >
+      <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={{ width: narrow ? parts.miniPlayer.narrowWidth : width, height: Math.round((narrow ? parts.miniPlayer.narrowWidth : width) / Math.max(1, m.aspect)), borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="mini-player-video">
+        <Playing id={m.id} copy={m.copy} label={m.title} style={{ width: '100%', height: '100%' }} autoPlay={m.playing} loudness={null} fit="cover" onHandle={setHandle} />
+      </Pressable>
+      {/* The title wraps and is never cut off (rule 13); on narrow screens it goes under the picture and buttons. */}
+      {narrow ? <View style={{ flex: 1 }} /> : words}
+      <IconButton icon={playing ? 'pause' : 'play'} accessibilityLabel={w.t(playing ? 'mini.pause' : 'mini.play')} onPress={toggle} testID="mini-player-play" />
+      <IconButton icon="close" accessibilityLabel={w.t('mini.close')} onPress={() => setMini(null)} testID="mini-player-close" />
+      {narrow ? words : null}
+    </View>
+  );
 }
