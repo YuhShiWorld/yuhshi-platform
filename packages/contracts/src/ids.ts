@@ -80,6 +80,10 @@ export const idPrefixes = {
   feedback: 'fbk',
   /** A song in YuhShi's rights registry (the copyright check). */
   song: 'sng',
+  /** A YuhPub (Public Live) stream. */
+  pub: 'pub',
+  /** One line of live chat in a YuhPub. */
+  pubChat: 'pch',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

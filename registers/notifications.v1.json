@@ -83,6 +83,16 @@
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
   {
+   "id": "pub-live",
+   "default": true,
+   "what": "Someone you keep up with started a YuhPub (or invited you to a Private one); follows your Keep up settings and quiet hours"
+  },
+  {
+   "id": "pub-guest",
+   "default": true,
+   "what": "The host of a YuhPub you are watching asks you to come on screen"
+  },
+  {
    "id": "translation-improved",
    "default": true,
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
