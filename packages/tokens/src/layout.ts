@@ -322,7 +322,7 @@ export const parts = {
    * points clear of it, the same space as the comments' docked writing bar and every sheet's bottom (owner, 2026-12-11:
    * "should be same as that of the Comment ... through out the entire YuhShi ecosystem").
    */
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.435, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.412, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm },
   /**
    * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... the text field
    * automatically position itself above the keyboard ... across the entire YuhShi ecosystem"): wherever people write
@@ -359,7 +359,7 @@ export const parts = {
    * the finger and a small picture of that moment, `preview` wide, rides above it with the time; the video moves there
    * when the finger lets go.
    */
-  scrub: { line: 3, lineDragging: 6, preview: 104, previewEveryMs: 120 },
+  scrub: { line: 3, lineDragging: 6, knob: 12, knobDragging: 18, preview: 104, previewEveryMs: 120 },
   /**
    * A wide video on an upright screen opens as a page (owner, 2026-12-17: "Vertical videos show up just like in YouTube
    * with all the rest details and other videos ... with option for full screen that automatically turns around"): from
