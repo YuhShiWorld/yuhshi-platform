@@ -368,9 +368,10 @@ export const parts = {
    * `wideFrom` (width over height) the video sits across the top, at most `maxAspect` wide for its height, with the
    * details and `listSize` more videos under it; cards' pictures are `thumbWidth` beside their words on phones. A video
    * strip shorter than `overlayMin` points (times the text size) keeps its line across the whole foot, its buttons at the
-   * top corner and its kind under the picture (200% text, small phones), so nothing overlaps.
+   * top corner and its kind under the picture (200% text, small phones), so nothing overlaps. On touch screens the
+   * kind and buttons fade `toolsMs` after the start or a tap while it plays, leaving only the line (YouTube's). In dark theme the video's colours glow `glowBelow` points past the strip.
    */
-  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150, overlayMin: 168 },
+  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150, overlayMin: 168, toolsMs: 3000, glowBelow: 160 },
   /**
    * The emoji and sticker picker (owner, 2026-12-17, Facebook's): tabs across the top (Search, Recent, Emoji, a tab per
    * sticker group), mood chips that scroll sideways, a grid of `columns` rounded tiles on soft tints with the name

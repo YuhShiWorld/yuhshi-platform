@@ -12,7 +12,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, IconButton, Avatar, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, KeyboardScroll, keyboardHeight, move, MenuGroup } from '@yuhshi/ui';
+import { announcePlayback, useScreenReader, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
@@ -803,6 +803,20 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // page Previous and Next sit under the details, not over the picture.
   const stripHeight = stripHeightFor(item.aspect, pageWidth || win.width);
   const shortStrip = page && isShortStrip(stripHeight, win.fontScale);
+  // Over a wide video's page only the line stays while it plays, like YouTube's watch page: the kind and the buttons
+  // show at the start, after a tap and while paused, then fade after parts.watchPage.toolsMs. With a mouse, keyboard or
+  // TV, or a screen reader, they stay.
+  const reader = useScreenReader();
+  const dark = useTheme().scheme === 'dark';
+  const [toolsPoke, setToolsPoke] = useState(0);
+  const [toolsShown, setToolsShown] = useState(true);
+  useEffect(() => {
+    setToolsShown(true);
+    if (!page || !playing.playing) return;
+    const t = setTimeout(() => setToolsShown(false), parts.watchPage.toolsMs);
+    return () => clearTimeout(t);
+  }, [page, playing.playing, toolsPoke]);
+  const pageTools = !page || toolsShown || input.buttons || reader;
   const enterFull = async () => {
     if (Platform.OS !== 'web') return handle?.view?.enterFullscreen?.();
     const el = watchRef.current as unknown as HTMLElement | null;
@@ -1030,6 +1044,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             return;
           }
           s.lastTap = now;
+          setToolsPoke((n) => n + 1);
           s.tapUnmuted = blocked;
           s.tapPaused = !blocked && playing.playing;
           if (blocked) unmute();
@@ -1239,6 +1254,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       setPageWidth(e.nativeEvent.layout.width);
       measureTop();
     }} testID={page ? `watch-page-${item.id}` : undefined}>
+    {/* The page's own light: the video's colours glow softly behind it and its title in dark theme (YouTube's ambient
+        mode, kept within YuhShi's colours, worked out on the device). */}
+    {page && dark ? (
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 0, end: 0, height: stripHeight + parts.watchPage.glowBelow }}>
+        <AmbientGlow id={item.id} on={!lite} />
+      </View>
+    ) : null}
     <Animated.View
       ref={watchRef}
       style={[{ flex: 1, backgroundColor: page ? cinemaDark.background : themed.background, overflow: 'hidden', transform: [{ translateX: shift }, { translateY: pushY }, { scale: pushScale }] }, page ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', height: stripHeight } : null]}
@@ -1278,7 +1300,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           <View pointerEvents="box-none" style={{ gap: space.sm, flexShrink: 0 }}>
             {/* Over a wide video's page only its kind shows, like YouTube's watch page; Market, the bell and search come back
                 with the full screen. */}
-            {top && !page ? top(kindBadge) : shortStrip ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: edge, paddingTop: space.xs }} testID="watch-page-tools">{lineEnd}</View> : <View style={{ paddingHorizontal: edge, paddingTop: page ? space.sm : 0 }}>{kindBadge}</View>}
+            {top && !page ? top(kindBadge) : !pageTools ? null : shortStrip ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: edge, paddingTop: space.xs }} testID="watch-page-tools">{lineEnd}</View> : <View style={{ paddingHorizontal: edge, paddingTop: page ? space.sm : 0 }}>{kindBadge}</View>}
             {tip && !cramped && !page ? (
               <View style={{ marginHorizontal: edge, padding: space.md, gap: space.sm, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, maxWidth: parts.page.readingWidth, alignSelf: 'center' }} accessibilityLiveRegion="polite" testID="viewer-saver-tip">
                 <Text variant="body.secondary" color={cinema.ink}>{w.t('viewer.saverTip')}</Text>
@@ -1301,7 +1323,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               <View style={{ flex: 1 }}>
                 <Timed handle={handle}>{(t) => <Progress handle={handle} time={t.time} length={t.length} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} bits={item.bits?.length ? item.bits : [{ start: 0, end: t.length || item.seconds }]} preview={{ id: item.id, copy: plan.copy, aspect: item.aspect }} />}</Timed>
               </View>
-              {shortStrip ? null : lineEnd}
+              {shortStrip || !pageTools ? null : lineEnd}
             </View>
           ) : (
           <View pointerEvents="box-none" style={{ gap: space.sm, paddingBottom: space.xs, width: column ?? '100%', alignSelf: 'center', flexShrink: 1, minHeight: 0 }}>
@@ -1609,6 +1631,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         onSave={quickSave}
         onShare={() => (item.saveable || mineVideo ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }))}
         onPlay={(it) => onPlay?.(it)}
+        handle={handle}
+        searches={searches}
+        captionsShown={captionMode !== 'none' && prefs.captions}
         onNext={at < total - 1 ? onNext : null}
         onPrevious={at > 0 ? onPrevious : null}
         badge={shortStrip ? kindBadge : null}
@@ -1733,7 +1758,7 @@ function Progress({ handle, time, length, share, bits, preview = null }: { handl
  * YuhShare, YuhSave, YuhGifts, More), then more videos: All, From this person and Similar. A chosen video plays next in
  * the set; at the end, Next carries on with the set.
  */
-function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList, upNext, onSheet, onSave, onShare, onPlay, onNext, onPrevious, badge }: { item: Item; who: string; mine: boolean; keeping: boolean; onKeeping: (on: boolean) => void; reaction: string | null; inList: boolean; upNext: Item[]; onSheet: (s: Sheet) => void; onSave: () => void; onShare: () => void; onPlay: (it: Item) => void; onNext: (() => void) | null; onPrevious: (() => void) | null; badge: ReactNode }) {
+function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList, upNext, onSheet, onSave, onShare, onPlay, onNext, onPrevious, badge, handle, searches, captionsShown }: { item: Item; who: string; mine: boolean; keeping: boolean; onKeeping: (on: boolean) => void; reaction: string | null; inList: boolean; upNext: Item[]; onSheet: (s: Sheet) => void; onSave: () => void; onShare: () => void; onPlay: (it: Item) => void; onNext: (() => void) | null; onPrevious: (() => void) | null; badge: ReactNode; handle: Handle | null; searches: readonly SearchChip[]; captionsShown: boolean }) {
   const { w, session } = useApp();
   const { colors } = useTheme();
   const { edge } = useSpacing();
@@ -1763,32 +1788,96 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
     ...(item.creator && !mine ? [{ id: 'from' as const, label: w.t('watchPage.from', { name: who }) }] : []),
     ...(topics.length ? [{ id: 'similar' as const, label: w.t('watchPage.similar') }] : []),
   ];
-  const action = (icon: IconName, label: string, onPress: () => void, testID: string, selected = false) => (
-    <Button key={testID} size="sm" variant="secondary" icon={icon} label={label} selected={selected} onPress={onPress} testID={testID} />
+  // YouTube's watch page structure in YuhShi's own details and style (owner, 2026-12-17 and 2026-12-18): the title, one
+  // quiet line (@username, the YuhLike word, the YuhViews mineral, the YuhDate, more), the creator with Keep up and the
+  // actions as icons, the YuhComments card with the first YuhComment, then more videos as full-width pictures.
+  const e = item.engagement ?? null;
+  const posted = item.postedAt ? w.ago(item.postedAt).short : null;
+  const title = item.title ?? item.description ?? w.t(`video.kind.${item.format}` as WordKey);
+  const [first, setFirst] = useState<{ words: string; name: string; userId: string | null } | null | undefined>(undefined);
+  useEffect(() => {
+    if (item.comments === 'off') return;
+    void session.api.get<{ comments: Array<{ words: string; status: string; parentId?: string | null; person: { userId: string; displayName: string | null; username: string | null } | null }> }>(`/v1/videos/${item.id}/comments?order=top&lang=${encodeURIComponent(w.lang)}`).then((r) => {
+      const c = r.ok ? r.data.comments.find((x) => x.status === 'shown' && !x.parentId && x.words) : undefined;
+      setFirst(c ? { words: c.words, name: c.person?.displayName ?? c.person?.username ?? '', userId: c.person?.userId ?? null } : null);
+    });
+  }, [item.id, item.comments, session, w.lang]);
+  const icon = (name: IconName, label: string, onPress: () => void, testID: string, selected = false) => (
+    <IconButton key={testID} icon={name} accessibilityLabel={label} selected={selected} onPress={onPress} testID={testID} />
   );
+  const dot = <Text variant="meta.footnote" tone="secondary">·</Text>;
   return (
     <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ paddingTop: space.md, paddingBottom: space.xl, gap: space.md }} testID="watch-page">
       {badge ? <View style={{ paddingHorizontal: edge }} testID="watch-page-kind">{badge}</View> : null}
-      <Pressable accessibilityRole="button" accessibilityHint={w.t('watchPage.moreHint')} onPress={() => onSheet('details')} style={{ paddingHorizontal: edge, gap: space.xxs }} testID="watch-page-title">
-        <Text variant="body.primary" style={{ fontWeight: '700' }}>{item.title ?? item.description ?? w.t(`video.kind.${item.format}` as WordKey)}</Text>
-        <Text variant="meta.footnote" tone="secondary">{w.t('watchPage.more')}</Text>
+      <Pressable accessibilityRole="button" accessibilityHint={w.t('watchPage.moreHint')} onPress={() => onSheet('details')} style={{ paddingHorizontal: edge, gap: space.xs }} testID="watch-page-title">
+        <Text variant="heading.card">{title}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, rowGap: space.xxs }} testID="watch-page-line">
+          {item.creator ? <Text variant="meta.footnote" style={{ fontWeight: '600' }} testID="watch-page-handle">{item.creator.username ? handleText(item.creator.username) : who}</Text> : null}
+          {e?.like ? <EngagementWord word={w.t(`engagement.YuhLike.${e.like}` as WordKey)} level={wordStrength('YuhLike', e.like)} tint={engagementTint(colors, 'pulse')} testID="watch-page-yuhlike" /> : null}
+          {e?.mineral ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }} testID="watch-page-yuhviews">
+              <Mineral id={e.mineral} size={16} />
+              <Text variant="meta.footnote" tone="secondary">{w.t(`engagement.mineral.${e.mineral}` as WordKey)}</Text>
+            </View>
+          ) : null}
+          {posted ? <Text variant="meta.footnote" tone="secondary" testID="watch-page-date">{posted}</Text> : null}
+          <Text variant="meta.footnote" style={{ fontWeight: '700' }}>{w.t('watchPage.moreShort')}</Text>
+        </View>
       </Pressable>
-      {item.creator ? (
-        <View style={{ paddingHorizontal: edge, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }} testID="watch-page-who">
-          {item.country ? <Flag code={item.country} size={24} /> : null}
-          <Text variant="body.primary" style={{ fontWeight: '700', flexShrink: 1 }}>{who}</Text>
-          {!mine ? <KeepUpButton userId={item.creator.userId} name={who} value={keeping} onChange={onKeeping} /> : null}
+      {item.hashtags?.length ? (
+        // One coloured line of tags under the title, as in the details (owner, 2026-12-11); a tap opens the details.
+        <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('hashtags.label')}: ${item.hashtags.slice(0, 5).map((t) => `#${t}`).join(', ')}`} accessibilityHint={w.t('watchPage.moreHint')} onPress={() => onSheet('details')} style={{ paddingHorizontal: edge, flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, marginTop: -space.sm }} testID="watch-page-hashtags">
+          {item.hashtags.slice(0, 5).map((t) => <Text key={t} variant="meta.footnote" color={colors.brand.text} style={{ fontWeight: '600' }}>{`#${t}`}</Text>)}
+        </Pressable>
+      ) : null}
+      <View style={{ paddingHorizontal: edge, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }} testID="watch-page-who">
+        {item.creator ? (
+          // The creator's picture (their name is in the line above, as on YouTube) and Keep up, then the actions.
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} accessible={false}>
+            <View accessible accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who}>
+              <Avatar name={who} size={36} hue={threadHue(item.creator.userId)} />
+            </View>
+            {!mine ? <KeepUpButton userId={item.creator.userId} name={who} value={keeping} onChange={onKeeping} /> : null}
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginStart: 'auto' }} testID="watch-page-actions">
+          {icon('rail-react', w.t('video.react'), () => onSheet('react'), 'page-react', reaction !== null)}
+          {icon('rail-share', w.t('video.rail.share'), onShare, 'page-share')}
+          {icon('rail-save', w.t('video.rail.save'), onSave, 'page-save', inList)}
+          {item.creator && !mine ? icon('rail-gift', w.t('video.rail.gift'), () => onSheet('gift'), 'page-gift') : null}
+          {icon('rail-more', w.t('watchPage.moreActions'), () => onSheet('more'), 'page-more')}
+        </View>
+      </View>
+      {searches.length ? <SearchChips chips={searches} label={w.t('video.creatorSearches')} testID="watch-page-searches" /> : null}
+      {(item.bits?.length ?? 0) > 1 && handle ? <BitRow bits={item.bits!} handle={handle} /> : null}
+      {captionsShown ? (
+        // The Language Bridge on the page: captions in any of YuhShi's languages, chosen here.
+        <View style={{ paddingHorizontal: edge }} testID="watch-page-captions">
+          <CaptionLanguageChoice captions={item.captions} testID="watch-page-caption-language" />
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: edge, gap: space.sm }} {...({ dataSet: { part: 'scroll-row' } } as object)} testID="watch-page-actions">
-        {action('rail-react', w.t('video.react'), () => onSheet('react'), 'page-react', reaction !== null)}
-        {item.comments === 'off' ? null : action('rail-comments', w.t('video.comments'), () => onSheet('talk'), 'page-comments')}
-        {action('rail-share', w.t('video.rail.share'), onShare, 'page-share')}
-        {action('rail-save', w.t('video.rail.save'), onSave, 'page-save', inList)}
-        {item.creator && !mine ? action('rail-gift', w.t('video.rail.gift'), () => onSheet('gift'), 'page-gift') : null}
-        {action('rail-more', w.t('watchPage.moreActions'), () => onSheet('more'), 'page-more')}
-      </ScrollView>
-      <View style={{ gap: space.sm }}>
+      {item.comments === 'off' ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel={first ? `${w.t('video.commentsTitle')}. ${first.name}: ${first.words}` : w.t('video.commentsTitle')} onPress={() => onSheet('talk')} style={({ pressed }) => ({ marginHorizontal: edge, padding: parts.card.padding, gap: space.sm, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary, opacity: pressed ? 0.8 : 1 })} testID="page-comments">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+            <Text variant="body.primary" style={{ fontWeight: '700' }}>{w.t('video.commentsTitle')}</Text>
+            {e?.comment ? <EngagementWord word={w.t(`engagement.YuhComment.${e.comment}` as WordKey)} level={wordStrength('YuhComment', e.comment)} tint={engagementTint(colors, 'human')} testID="page-comments-level" /> : null}
+          </View>
+          {first === undefined ? (
+            <Skeleton shape="list" rows={1} />
+          ) : first ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="page-comments-first">
+              <Avatar name={first.name} size={24 as never} hue={threadHue(first.userId ?? undefined)} />
+              {/* Two lines at most: the whole YuhComment is a tap away (a read-more clamp, on purpose). */}
+              <View style={{ flex: 1 }} {...({ dataSet: { part: 'read-more' } } as object)}>
+                <Text variant="body.secondary" numberOfLines={2}>{first.words}</Text>
+              </View>
+            </View>
+          ) : (
+            <Text variant="body.secondary" tone="secondary" testID="page-comments-none">{w.t('watchPage.commentsFirst')}</Text>
+          )}
+        </Pressable>
+      )}
+      <View style={{ gap: space.md }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ paddingHorizontal: edge, gap: space.sm }} {...({ dataSet: { part: 'scroll-row' } } as object)} testID="watch-page-chips">
           {chips.map((c) => (
             <Pressable
@@ -1814,7 +1903,7 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
         ) : shown.length === 0 ? (
           <Text variant="body.secondary" tone="secondary" style={{ paddingHorizontal: edge }} testID="watch-page-empty">{w.t('watchPage.none')}</Text>
         ) : (
-          <View accessibilityRole="list" style={{ gap: space.md }} testID="watch-page-list">
+          <View accessibilityRole="list" style={{ gap: space.lg }} testID="watch-page-list">
             {shown.map((it) => <PageCard key={it.id} it={it} onPress={() => onPlay(it)} />)}
           </View>
         )}
@@ -1829,27 +1918,74 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
   );
 }
 
-/** One video in a wide video's list: its picture beside (phones) or above (wider) its title and who made it. */
+/**
+ * The video's YuhBits as chapters you can see and jump to (more than YouTube's chapters: every video in parts has them,
+ * with no work for the creator): each part's number and start, the playing one chosen. A tap moves there.
+ */
+function BitRow({ bits, handle }: { bits: { start: number; end: number }[]; handle: Handle }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const { edge } = useSpacing();
+  return (
+    <Timed handle={handle}>
+      {(t) => {
+        const here = Math.max(0, bits.findIndex((b, k) => t.time < b.end || k === bits.length - 1));
+        return (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={w.t('watchPage.bits')} contentContainerStyle={{ paddingHorizontal: edge, gap: space.sm }} {...({ dataSet: { part: 'scroll-row' } } as object)} testID="watch-page-bits">
+            {bits.map((b, k) => (
+              <Pressable
+                key={k}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: k === here }}
+                aria-selected={k === here}
+                accessibilityLabel={`${w.t('video.bitOf', { n: k + 1, of: bits.length })}, ${timeOf(b.start)}`}
+                onPress={() => {
+                  handle.player.currentTime = b.start;
+                  announcePlayback(w.t('video.bitOf', { n: k + 1, of: bits.length }));
+                }}
+                style={({ pressed }) => ({ minHeight: control.heightSmall, paddingHorizontal: space.md, borderRadius: radius.md, justifyContent: 'center', borderWidth: 1, borderColor: k === here ? colors.brand.text : colors.border.subtle, backgroundColor: k === here ? colors.background.secondary : 'transparent', opacity: pressed ? 0.8 : 1 })}
+                testID={`watch-bit-${k}`}
+              >
+                <Text variant="label.control" style={{ fontWeight: k === here ? '700' : '500' }}>{`${k + 1} · ${timeOf(b.start)}`}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        );
+      }}
+    </Timed>
+  );
+}
+
+/**
+ * One video in a wide video's list, YouTube's structure: the picture across the width (at most the reading width), then
+ * the creator's picture beside the title and one quiet line of the name, the YuhViews mineral and the YuhDate.
+ */
 function PageCard({ it, onPress }: { it: Item; onPress: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const who = nameOf(it.creator, w.t('video.someone'));
   const title = it.title ?? it.description ?? w.t(`video.kind.${it.format}` as WordKey);
-  // Beside its words where they keep a comfortable width; above them on narrow screens and with very large text.
-  const { width, fontScale } = useWindowDimensions();
-  const beside = width - edge * 2 - parts.watchPage.thumbWidth - space.md >= parts.watchPage.wordsMin * fontScale;
+  const mineral = it.engagement?.mineral ?? null;
+  const posted = it.postedAt ? w.ago(it.postedAt).short : null;
+  const line = [who, mineral ? w.t(`engagement.mineral.${mineral}` as WordKey) : null, posted].filter(Boolean).join(' · ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${who}, ${timeOf(it.seconds)}`} onPress={onPress} style={({ pressed }) => ({ flexDirection: beside ? 'row' : 'column', gap: beside ? space.md : space.sm, paddingHorizontal: edge, opacity: pressed ? 0.8 : 1 })} testID={`watch-card-${it.id}`}>
-      <View style={{ width: beside ? parts.watchPage.thumbWidth : '100%', aspectRatio: 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${line}, ${timeOf(it.seconds)}`} onPress={onPress} style={({ pressed }) => ({ gap: space.sm, paddingHorizontal: edge, width: '100%', maxWidth: parts.page.readingWidth + edge * 2, alignSelf: 'center', opacity: pressed ? 0.8 : 1 })} testID={`watch-card-${it.id}`}>
+      <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
         {it.still ? <StillImage id={it.id} cover /> : null}
-        <View style={{ position: 'absolute', bottom: space.xxs, end: space.xxs, paddingHorizontal: space.xs, borderRadius: radius.sm, backgroundColor: cinemaDark.glassStrong }}>
+        <View style={{ position: 'absolute', bottom: space.xs, end: space.xs, paddingHorizontal: space.xs, borderRadius: radius.sm, backgroundColor: cinemaDark.glassStrong }}>
           <Text variant="meta.footnote" color={cinemaDark.ink}>{timeOf(it.seconds)}</Text>
         </View>
       </View>
-      <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-        <Text variant="body.primary" style={{ fontWeight: '600' }}>{title}</Text>
-        <Text variant="meta.footnote" tone="secondary">{`${who} · ${w.t(`video.kind.${it.format}` as WordKey)}`}</Text>
+      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
+        <Avatar name={who} size={36} hue={threadHue(it.creator?.userId)} />
+        <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
+          <Text variant="body.primary" style={{ fontWeight: '600' }}>{title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
+            {mineral ? <Mineral id={mineral} size={14} /> : null}
+            <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1 }}>{line}</Text>
+          </View>
+        </View>
       </View>
     </Pressable>
   );
