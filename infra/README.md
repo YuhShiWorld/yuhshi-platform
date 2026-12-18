@@ -13,7 +13,7 @@ under `providers`.
   own secret settings).
 - **The room server and the relay:** `servers/rooms-startup.sh` and `servers/relay-startup.sh` on any Debian 12 server
   with a fixed public address. Off Google Cloud, put their settings in `/etc/yuhshi/server.env` (root only):
-  `YUHSHI_HOST` and `ROOMS_KEY`, `ROOMS_SECRET` for the room server; `YUHSHI_HOST`, `RELAY_SECRET`, `PUBLIC_IP` and
+  `YUHSHI_HOST`, `ROOMS_KEY`, `ROOMS_SECRET`, `YUHSHI_API` (the API's address, for the signed notices) and the `S3_*` settings (where YuhPub replays are recorded to) for the room server; `YUHSHI_HOST`, `RELAY_SECRET`, `PUBLIC_IP` and
   `PRIVATE_IP` for the relay. The API then needs the same values in its vault (`rooms/<environment>/key`, `secret`,
   `api`, `relay/<environment>/secret`).
 

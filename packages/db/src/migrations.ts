@@ -1859,6 +1859,19 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhPub replays (registers/pub.v1.json replay): the room server's recorder, its finished file, the checks and the
+    // 30 days a replay is kept for its host (unless the host keeps it).
+    id: '065_pub_replays',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN replay_egress text;
+      ALTER TABLE pub_streams ADD COLUMN replay_seconds integer;
+      ALTER TABLE pub_streams ADD COLUMN replay_rule text;
+      ALTER TABLE pub_streams ADD COLUMN replay_until timestamptz;
+      ALTER TABLE pub_streams ADD COLUMN replay_attempts integer NOT NULL DEFAULT 0;
+      CREATE INDEX pub_streams_replay ON pub_streams (replay_status) WHERE replay_status IS NOT NULL;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

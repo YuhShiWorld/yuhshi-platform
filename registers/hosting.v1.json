@@ -54,7 +54,8 @@
       "machine": "e2-standard-2",
       "host": "rooms.yuhshi.com",
       "ports": { "https": 443, "rtcTcp": 7881, "rtcUdpFrom": 50000, "rtcUdpTo": 60000 },
-      "keys": "rooms/<environment>/key and rooms/<environment>/secret in Secret Manager, made by deploy.sh if missing"
+      "keys": "rooms/<environment>/key and rooms/<environment>/secret in Secret Manager, made by deploy.sh if missing; rooms/<environment>/s3-key and s3-secret, the recorder's own storage key, which may only add files to the media bucket",
+      "recorder": "YuhPub replays: LiveKit Egress on the same machine writes each recording into the media bucket and the room server tells the API with a signed notice (/internal/v1/rooms/notices); no new public port. Busy recording may need e2-standard-4 (about twice the cost); watch its load on staging first."
     },
     {
       "id": "relay",
@@ -75,6 +76,9 @@
   "programs": [
     { "name": "LiveKit server", "licence": "Apache-2.0", "where": "rooms", "version": "newest release at each boot, checked against its checksums" },
     { "name": "Caddy", "licence": "Apache-2.0", "where": "rooms", "version": "Debian 12 package, security updates" },
+    { "name": "LiveKit Egress (the recorder for YuhPub replays)", "licence": "Apache-2.0", "where": "rooms", "version": "newest image at each boot" },
+    { "name": "Redis 7.0", "licence": "BSD-3-Clause", "where": "rooms", "version": "Debian 12 package (7.0, before Redis changed its licence), this machine only, with a password" },
+    { "name": "Docker Engine", "licence": "Apache-2.0", "where": "rooms", "version": "Debian 12 package, security updates" },
     { "name": "coturn", "licence": "BSD-3-Clause", "where": "relay", "version": "Debian 12 package, security updates" },
     { "name": "certbot", "licence": "Apache-2.0", "where": "relay", "version": "Debian 12 package, security updates" },
     { "name": "FFmpeg (LGPL build)", "licence": "LGPL-2.1-or-later", "where": "api", "version": "registers/exchanges.v1.json, kept current by Renovate" },

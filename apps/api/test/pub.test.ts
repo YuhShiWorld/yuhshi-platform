@@ -1,4 +1,9 @@
 /** YuhPub, Public Live (registers/pub.v1.json): plans, audiences, minutes, guests, chat and safety. */
+import { createHash, createHmac } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, readStream, type Db } from '@yuhshi/db';
@@ -57,7 +62,7 @@ beforeEach(async () => {
     // The group server's admin calls are recorded, never sent.
     httpFetch: async (url, init) => {
       told.push({ url: String(url), body: JSON.parse(String(init?.body ?? 'null')), auth: String((init?.headers as Record<string, string>)?.authorization ?? '') });
-      return new Response('{}', { status: 200 });
+      return new Response(String(url).endsWith('/StartRoomCompositeEgress') ? JSON.stringify({ egress_id: 'EG_1' }) : '{}', { status: 200 });
     },
   });
 });
@@ -98,6 +103,7 @@ async function person(email: string, username: string, country: string, extra: {
 const keepUp = (a: string, b: string) => db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [a, b, clock.toISOString()]);
 const get = (t: string, url: string) => app.inject({ method: 'GET', url, headers: auth(t) });
 const post = (t: string, url: string, payload: Record<string, unknown> = {}) => app.inject({ method: 'POST', url, headers: auth(t), payload });
+const later = (minutes: number) => new Date(clock.getTime() + minutes * 60_000).toISOString();
 const tick = (minutes: number) => (clock = new Date(clock.getTime() + minutes * 60_000));
 
 describe('YuhPub (registers/pub.v1.json)', () => {
@@ -187,5 +193,84 @@ describe('YuhPub (registers/pub.v1.json)', () => {
     await post(ama.sessionToken, `/v1/pub/${id}/leave`);
     expect((await get(ama.sessionToken, `/v1/pub/${id}`)).json().pub.live).toBe(false);
     expect(told.some((t) => t.url.endsWith('/DeleteRoom'))).toBe(true);
+  });
+});
+
+/** A short MP4 for the replay checks (FFmpeg makes it, as in the rights test). */
+function sampleMp4(): Uint8Array {
+  const dir = mkdtempSync(join(tmpdir(), 'pub-replay-'));
+  try {
+    execFileSync(process.env.YUHSHI_FFMPEG ?? 'ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=0x336699:s=720x1280:r=15:d=6', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6', '-c:v', 'mpeg4', '-c:a', 'aac', '-shortest', '-y', join(dir, 'out.mp4')]);
+    return new Uint8Array(readFileSync(join(dir, 'out.mp4')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+/** A room server notice, signed the way LiveKit signs its webhooks. */
+function notice(body: unknown, secret = 'test-rooms-secret', key = 'test-rooms-key') {
+  const raw = JSON.stringify(body);
+  const b = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(clock.getTime() / 1000);
+  const head = b({ alg: 'HS256', typ: 'JWT' });
+  const claims = b({ iss: key, nbf: now - 10, exp: now + 300, sha256: createHash('sha256').update(raw).digest('base64') });
+  const sig = createHmac('sha256', secret).update(`${head}.${claims}`).digest('base64url');
+  return { raw, authorization: `Bearer ${head}.${claims}.${sig}` };
+}
+
+describe('YuhPub replays (registers/pub.v1.json replay)', () => {
+  it('records when the host joins, stops at the end, takes only signed notices, checks the file and keeps it 30 days for the host', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'plus' });
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const id = (await post(ama.sessionToken, '/v1/pub', { audience: 'public', title: 'Market day', keepReplay: true })).json().pub.id as string;
+    await get(ama.sessionToken, `/v1/pub/${id}/pass`);
+    const start = told.find((t) => t.url.endsWith('/twirp/livekit.Egress/StartRoomCompositeEgress'))!;
+    expect(start.body).toMatchObject({ room_name: `pub-${id}`, layout: 'speaker', file_outputs: [{ file_type: 'MP4', filepath: `pub-replays/raw/${id}.mp4` }] });
+    // Only once, however often the host's pass is renewed.
+    await get(ama.sessionToken, `/v1/pub/${id}/pass`);
+    expect(told.filter((t) => t.url.endsWith('/StartRoomCompositeEgress'))).toHaveLength(1);
+    await post(ama.sessionToken, `/v1/pub/${id}/leave`);
+    expect(told.find((t) => t.url.endsWith('/twirp/livekit.Egress/StopEgress'))!.body).toEqual({ egress_id: 'EG_1' });
+    expect((await get(ama.sessionToken, '/v1/pub/replays')).json().replays).toMatchObject([{ id, status: 'recording' }]);
+
+    const ended = { event: 'egress_ended', egressInfo: { egressId: 'EG_1', roomName: `pub-${id}`, status: 'EGRESS_COMPLETE', fileResults: [{ filename: `pub-replays/raw/${id}.mp4` }] } };
+    // Unsigned, wrongly signed or changed notices are refused.
+    const bad = notice(ended, 'not-the-secret');
+    expect((await app.inject({ method: 'POST', url: '/internal/v1/rooms/notices', headers: { authorization: bad.authorization, 'content-type': 'application/webhook+json' }, payload: bad.raw })).statusCode).toBe(403);
+    const good = notice(ended);
+    expect((await app.inject({ method: 'POST', url: '/internal/v1/rooms/notices', headers: { authorization: good.authorization, 'content-type': 'application/webhook+json' }, payload: good.raw.replace('EGRESS_COMPLETE', 'EGRESS_FAILED') })).statusCode).toBe(403);
+    await files.put(`pub-replays/raw/${id}.mp4`, sampleMp4(), 'video/mp4');
+    expect((await app.inject({ method: 'POST', url: '/internal/v1/rooms/notices', headers: { authorization: good.authorization, 'content-type': 'application/webhook+json' }, payload: good.raw })).statusCode).toBe(200);
+    expect((await get(ama.sessionToken, '/v1/pub/replays')).json().replays[0].status).toBe('checking');
+
+    expect(await app.jobs.checkPubReplays()).toMatchObject({ checked: 1 });
+    const ready = (await get(ama.sessionToken, '/v1/pub/replays')).json().replays[0];
+    expect(ready).toMatchObject({ id, status: 'ready', sound: [] });
+    expect(ready.seconds).toBeGreaterThanOrEqual(5);
+    expect(new Date(ready.until).getTime() - clock.getTime()).toBe(30 * 86_400_000);
+    // The raw recording is gone; only the cleaned copy is kept, and only the host can play it.
+    expect(await files.has(`pub-replays/raw/${id}.mp4`)).toBe(false);
+    expect((await get(ama.sessionToken, `/v1/pub/replays/${id}/file`)).statusCode).toBe(200);
+    expect((await get(kofi.sessionToken, `/v1/pub/replays/${id}/file`)).statusCode).toBe(404);
+    expect((await get(kofi.sessionToken, '/v1/pub/replays')).json().replays).toEqual([]);
+
+    // Kept: no end date. Not kept: gone after 30 days.
+    await post(ama.sessionToken, `/v1/pub/replays/${id}/keep`);
+    expect((await get(ama.sessionToken, '/v1/pub/replays')).json().replays[0].until).toBeNull();
+    await app.inject({ method: 'DELETE', url: `/v1/pub/replays/${id}`, headers: auth(ama.sessionToken) });
+    expect((await get(ama.sessionToken, '/v1/pub/replays')).json().replays).toEqual([]);
+    expect(await files.has(`pub-replays/${ama.userId}/${id}.mp4`)).toBe(false);
+  });
+
+  it('says plainly when the recording never started, and deletes ready replays after 30 days', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'plus' });
+    const id = (await post(ama.sessionToken, '/v1/pub', { audience: 'public', keepReplay: true })).json().pub.id as string;
+    await post(ama.sessionToken, `/v1/pub/${id}/leave`);
+    expect((await get(ama.sessionToken, '/v1/pub/replays')).json().replays).toMatchObject([{ id, status: 'failed' }]);
+    // A ready replay past its 30 days is deleted with its file.
+    const id2 = (await post(ama.sessionToken, '/v1/pub', { audience: 'public', keepReplay: true })).json().pub.id as string;
+    await files.put(`pub-replays/${ama.userId}/${id2}.mp4`, new Uint8Array([1]), 'video/mp4');
+    await db.query("UPDATE pub_streams SET ended_at = $2, replay_status = 'ready', replay_key = $3, replay_until = $4 WHERE id = $1", [id2, clock.toISOString(), `pub-replays/${ama.userId}/${id2}.mp4`, later(-1)]);
+    expect(await app.jobs.checkPubReplays()).toMatchObject({ expired: 1 });
+    expect(await files.has(`pub-replays/${ama.userId}/${id2}.mp4`)).toBe(false);
   });
 });

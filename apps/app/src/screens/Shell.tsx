@@ -46,6 +46,7 @@ const MiniPlayer = lazy(() => import('./Discover').then((m) => ({ default: m.Min
 const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
 const YarnArchive = lazy(() => import('./YarnArchive').then((m) => ({ default: m.YarnArchive })));
+const PubReplays = lazy(() => import('./PubReplays').then((m) => ({ default: m.PubReplays })));
 // YuhHop carries the call, so it loads only when opened.
 const Now = lazy(() => import('./Now').then((m) => ({ default: m.Now })));
 const Countries = lazy(() => import('./Countries').then((m) => ({ default: m.Countries })));
@@ -165,6 +166,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.age-check': 'age.title',
   'settings.sign-out': 'signOut.title',
   'profile.yarns': 'yarns.archiveScreen',
+  'profile.replays': 'replays.screen',
   'profile.wallet': 'wallet.title',
   'profile.names': 'names.title',
   'profile.username': 'username.title',
@@ -300,6 +302,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <YuhWallet nav={nav} />;
     case 'profile.yarns':
       return <YarnArchive />;
+    case 'profile.replays':
+      return <PubReplays />;
     case 'profile.names':
       return <Names nav={nav} />;
     case 'profile.username':

@@ -41,6 +41,12 @@ describe('rule "hosting"', () => {
     expect(relay).toContain(`tls-listening-port=${r.turns}`);
     expect(relay).toContain(`min-port=${r.relayUdpFrom}`);
     expect(relay).toContain(`max-port=${r.relayUdpTo}`);
+    // YuhPub replays: the recorder, Redis kept on the machine, and signed notices to the API route that takes them.
+    expect(rooms).toContain('livekit/egress');
+    expect(rooms).toContain('bind 127.0.0.1');
+    expect(rooms).toContain('$api/internal/v1/rooms/notices');
+    expect(read('apps/api/src/modules/pub.ts')).toContain("'/internal/v1/rooms/notices'");
+    expect(read('infra/gcloud/deploy.sh')).toContain('roles/storage.objectCreator');
     // The relay never reaches private networks, and passwords are the API's time-limited ones.
     expect(relay).toContain('use-auth-secret');
     expect(relay).toContain('denied-peer-ip=10.0.0.0-10.255.255.255');
