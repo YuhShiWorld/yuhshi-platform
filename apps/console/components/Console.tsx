@@ -15,11 +15,12 @@ import { KinView } from './KinView';
 import { GiftsView } from './GiftsView';
 import { menuSort } from '@yuhshi/registers/menu-order';
 import { BlogView } from './BlogView';
+import { RightsView } from './RightsView';
 import { FeedbackView } from './FeedbackView';
 import { Brand } from './Brand';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation' | 'rights';
 type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'translation';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
@@ -29,6 +30,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'cases', label: 'Cases', role: 'safety', area: 'Safety' },
   { id: 'gifts', label: 'Held gifts', role: 'safety', area: 'Safety' },
   { id: 'legal', label: 'Legal', role: 'legal', area: 'Legal' },
+  { id: 'rights', label: 'Rights registry', role: 'legal', area: 'Legal' },
   { id: 'partners', label: 'Partners', role: 'connections', area: 'Connections' },
   { id: 'country', label: 'By country', role: 'connections', area: 'Connections' },
   { id: 'spotlight', label: 'YuhSpotlight', role: 'content', area: 'Content' },
@@ -188,6 +190,8 @@ export function Console() {
           <KinView announce={setAnnouncement} />
         ) : tab === 'blog' ? (
           <BlogView announce={setAnnouncement} />
+        ) : tab === 'rights' ? (
+          <RightsView announce={setAnnouncement} />
         ) : tab === 'feedback' ? (
           <FeedbackView announce={setAnnouncement} />
         ) : tab === 'gifts' ? (

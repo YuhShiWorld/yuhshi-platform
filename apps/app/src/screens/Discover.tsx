@@ -56,6 +56,7 @@ import { Comments, CommentsSheet, type CommentsVideo } from '../components/Comme
 import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
 import { hashtagsIn, topicName } from '@yuhshi/registers/topics';
+import { blocking, type SoundSection } from '@yuhshi/registers/rights';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../resume';
 import { ScrubPreview, timeOf, useVideoSource, Warm } from '../video-ahead';
 import { buzz } from '../haptics';
@@ -2274,6 +2275,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
   const [writing, setWriting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // The copyright check (registers/rights.v1.json): sections of the sent video's sound that match a registered song.
+  const [soundMarks, setSoundMarks] = useState<SoundSection[]>([]);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   // The light copy for Data Saver viewers, made on this phone while the person fills in the rest (owner, 2026-12-08).
@@ -2312,10 +2315,25 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const type = edited === 'as-chosen' ? ([a.mimeType, blob.type].find((t) => t === 'video/mp4' || t === 'video/webm') ?? 'application/octet-stream') : 'video/mp4';
     const can = formatsFor(seconds).filter((f) => FORMATS.includes(f as Format)) as Format[];
     setChosen({ blob, type, seconds, uri: edited === 'as-chosen' ? a.uri : null });
+    setSoundMarks([]);
     smallCopy.current = type === 'video/mp4' && videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(blob)).catch(() => null) : null;
     setCaptions(null);
     setFormat(prepared && can.includes(prepared.format) ? prepared.format : (can[0] ?? null));
     if (!can.length) setProblem(seconds < videoFormat('glints').minSeconds ? w.t('video.tooShortAll', { seconds: videoFormat('glints').minSeconds }) : w.t('video.tooLongAll', { seconds: videoFormat('glints').maxSeconds }));
+  }
+
+  // Opens the editor on the video as it was sent, with the matching sections marked to mute, replace or cut.
+  async function fixSound() {
+    if (!chosen) return;
+    const whole = chosen.parts ? await import('../create/video/join').then((m) => m.joinOnDevice(chosen.parts!)).then((j) => j?.blob ?? null) : chosen.blob;
+    if (!whole) return setProblem(w.t('common.somethingWrong'));
+    const edited = await editVideo(whole, { marks: soundMarks });
+    if (!edited || edited === 'as-chosen') return;
+    setChosen({ blob: edited.blob, type: 'video/mp4', seconds: edited.seconds, uri: null });
+    if (edited.music) setMusic(true);
+    setSoundMarks([]);
+    setProblem(null);
+    smallCopy.current = videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(edited.blob)).catch(() => null) : null;
   }
 
   async function postText() {
@@ -2359,7 +2377,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
       setMakingLight(false);
     }
     // Several clips: each goes up as a part, then YuhShi's server joins them in order into one video.
-    let up: Awaited<ReturnType<typeof session.api.upload<{ id: string }>>>;
+    type Sent = { id: string; sound?: SoundSection[] };
+    let up: Awaited<ReturnType<typeof session.api.upload<Sent>>>;
     if (chosen.parts) {
       const ids: string[] = [];
       for (const part of chosen.parts) {
@@ -2370,13 +2389,20 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         }
         ids.push(sent.data.id);
       }
-      up = await session.api.post<{ id: string }>('/v1/videos/uploads/join', { format, uploads: ids });
+      up = await session.api.post<Sent>('/v1/videos/uploads/join', { format, uploads: ids });
     } else {
-      up = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
+      up = await session.api.upload<Sent>(`/v1/videos/uploads?format=${format}&copy=main`, chosen.blob, chosen.type);
     }
     if (!up.ok) {
       setBusy(false);
       return setProblem(up.kind === 'offline' ? w.t('video.needsConnection') : (up.message ?? w.t('common.somethingWrong')));
+    }
+    // Parts of the sound match a registered song: fixed in the editor first, then sent again and checked again.
+    const marks = blocking(up.data.sound ?? []);
+    if (marks.length) {
+      setBusy(false);
+      setSoundMarks(marks);
+      return;
     }
     const ok = await session.queue(
       'video.submitted',
@@ -2412,9 +2438,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
       footer={
         <>
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="post-problem" /> : null}
+          {soundMarks.length ? <Banner tone="warning" icon="music" message={w.tn('video.soundMatch', soundMarks.length)} action={{ label: w.t('video.soundFix'), onPress: () => void fixSound() }} testID="post-sound-match" /> : null}
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
           {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
-          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={Boolean(titleMention || descriptionMention) || (card ? false : offline || !chosen || !fits.length)} onPress={() => void post()} testID="post-send" />
+          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={Boolean(titleMention || descriptionMention) || soundMarks.length > 0 || (card ? false : offline || !chosen || !fits.length)} onPress={() => void post()} testID="post-send" />
         </>
       }
     >
