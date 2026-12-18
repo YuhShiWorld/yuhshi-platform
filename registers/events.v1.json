@@ -21,5 +21,20 @@
     { "id": "soon", "minutesBefore": 10 }
   ],
   "topics": ["workshop", "cultural-night", "language", "music", "food", "talk", "storytelling", "celebration"],
-  "tickets": { "paid": false, "fee": "3% plus a small fixed fee, when billing is connected (Revenue and Pricing Plan)" }
+  "tickets": {
+    "paid": false,
+    "fee": "3% plus a small fixed fee, when billing is connected (Revenue and Pricing Plan)",
+    "status": "Free only until billing is connected (B21). Paid tickets wait for the payments account (owner: the company card and the Google Cloud review); then a ticket is bought in the app, the 3% plus a small fixed fee is shown before paying, and the public page shows the price"
+  },
+  "publicPages": {
+    "source": "MVP2 YuhEvents; built 2026-12-18 for the owner's \"Finished this completely\"",
+    "where": "yuhshi.com/{lang}/events (upcoming public events, by place and kind) and yuhshi.com/{lang}/events/{id}",
+    "shows": "Title, what it's about, kind, place, language, the time in the reader's own time zone (UTC before the page knows it), how long, the host's name, @username and country, and whether it is live",
+    "never": "How many are going or came, who is going, events for Keep ups only or inside a YuhSpace, anything about the reader",
+    "actions": "Open in YuhShi (going needs an age-checked account) and Add to calendar (an .ics file with the time in UTC and the page's address)",
+    "cancelled": "Answers 410 with \"This event was cancelled\"; ended events leave the list and say they have ended",
+    "structuredData": "schema.org Event, online (VirtualLocation), with the host as organizer",
+    "listMax": 60,
+    "cacheSeconds": 60
+  }
 }

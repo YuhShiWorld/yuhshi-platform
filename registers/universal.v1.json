@@ -297,6 +297,10 @@
   {
    "id": "copyright-check",
    "rule": "The copyright check (owner, 2026-12-10, \"Yes, build our own\"; registers/rights.v1.json): every video and sound file people add (posts, comments, YuhShi turns, and Live replays once built) is fingerprinted on YuhShi's servers with Chromaprint's method, written in YuhShi's own code (@yuhshi/sound-print), and matched against the free rights registry: songs artists and labels register (counting once a legal reviewer approves them), songs from upheld copyright notices, and YuhShi's own library (cleared, never blocking). A post with an open matching section can't be posted: the app shows the sections and the editor offers Mute this part, Replace this part, Cut this part and Replace the whole sound; comments and turns refuse a match with the song's name. No sound or fingerprint of a member's sound leaves YuhShi's servers; the registry is seen only by the person who registered a song and legal reviewers. Tests: packages/sound-print/test, apps/api/test/rights.test.ts, apps/app/test/copyright-check.test.ts."
+  },
+  {
+   "id": "yuhevents-public",
+   "rule": "YuhEvents' public pages (registers/events.v1.json publicPages): yuhshi.com/{lang}/events lists upcoming public events and /events/{title}-{id} shows one, with the time in the reader's own time zone, the host, Open in YuhShi and Add to calendar (.ics in UTC). Only events their host made public, never inside a YuhSpace; never a count or who is going; a cancelled event answers 410; schema.org Event (online). Paid tickets wait for billing. Tests: apps/api/test/events.test.ts, apps/site/test/events.test.ts; site L20 pages /en/events and an event."
   }
  ]
 }

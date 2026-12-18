@@ -763,3 +763,13 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Library music blocked | YuhShi's own tracks held | Library tracks are in the registry as cleared and never block |
 | Offline | A post can't be checked without a connection | The check runs when the video is sent; until then the post waits and says so; nothing is decided on the phone |
 | Limit | Songs nobody registered are not caught | Said in the register (`limit`); copyright notices still work, and an upheld notice adds the song to the registry |
+
+### Safety risk assessment: YuhEvents' public pages (`registers/events.v1.json` publicPages)
+
+| Risk | What could go wrong | How it is handled |
+| --- | --- | --- |
+| Exposing people | Who is going, or how many, shown to the world | Never shown: the page has the event, its time and the host only; numbers stay with the host |
+| Private events leaking | Keep ups only or YuhSpace events on the web | Only events the host made public, never inside a YuhSpace; others answer 404 |
+| Unwanted guests | Strangers joining from the web | Going needs a YuhShi account that finished the age check; the room keeps Report and Block one tap away and the audience is never seen or heard |
+| Stale links | A cancelled event still promoted | Cancelled answers 410 and leaves the list and the sitemap; ended events say so and are not indexed |
+| Tracking | Readers followed across the web | No cookies or outside scripts; the calendar file carries nothing about the reader |
