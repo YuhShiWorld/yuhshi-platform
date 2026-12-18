@@ -351,6 +351,18 @@
    "page": "facts"
   },
   {
+   "id": "feedback",
+   "label": "YuhFeedback",
+   "kind": "page",
+   "page": "feedback"
+  },
+  {
+   "id": "blog",
+   "label": "YuhBlog",
+   "kind": "page",
+   "page": "blog"
+  },
+  {
    "id": "careers",
    "label": "Careers",
    "kind": "page",

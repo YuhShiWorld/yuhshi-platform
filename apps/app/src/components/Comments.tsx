@@ -20,7 +20,7 @@ import { findMatches } from '@yuhshi/registers/find';
 import { edits } from '@yuhshi/registers/edits';
 import { wordStrength } from '@yuhshi/registers/engagement';
 import { control, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName } from '@yuhshi/ui';
+import { Avatar, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, SearchChips, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName, type SearchChip } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -827,7 +827,7 @@ function OrderMenu({ c, onDone }: { c: CommentsState; onDone: () => void }) {
  * Everyone sees the title and the YuhComment word beside it, never a number (owner, 2026-12-11); the creator alone sees
  * the count, with how many people wrote (from 5, never who).
  */
-export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, topLine, at = null, country = null, onWriting, testID }: { videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; topLine?: number; at?: CommentsVideo; country?: string | null; onWriting?: (state: 'reading' | 'typing' | 'panel') => void; testID?: string }) {
+export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, topLine, at = null, country = null, onWriting, searches = [], testID }: { searches?: readonly SearchChip[]; videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; topLine?: number; at?: CommentsVideo; country?: string | null; onWriting?: (state: 'reading' | 'typing' | 'panel') => void; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const c = useComments(videoId, owner);
@@ -858,6 +858,8 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
       footer={<CommentBar c={c} country={country} onPanel={setPanelOpen} onTyping={setTyping} />}
       testID={testID}
     >
+      {/* The creator's own videos, one tap away (Facebook's row at the top of the comments); out of the way while you write. */}
+      {searches.length > 0 && !typing && !panelOpen ? <SearchChips chips={searches} label={w.t('video.creatorSearches')} testID="comments-searches" /> : null}
       {ordering ? <OrderMenu c={c} onDone={() => setOrdering(false)} /> : null}
       {/* While you write, the list steps back (YouTube's dim), so the bar and keyboard lead. */}
       <View style={{ opacity: typing || panelOpen ? parts.thread.dimWhileTyping : 1 }}>

@@ -10,8 +10,9 @@ describe('notifications', () => {
     // event you chose to go to (reminders, start, changes), never who else is going or how many. The YuhSpace kinds are
     // about you: an invitation, your request answered, a request to answer as a moderator, a reply to your discussion.
     // gift-received is one gift to you from one person (owner, 2026-12-16), never a total or a value anyone else sees.
+    // feedback-moved is your own YuhFeedback moving on (B26), never anyone else's.
     // missed-call is one YuhGo call to you that you didn't answer (2026-12-17), from someone you keep up with both ways.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call']);
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'feedback-moved']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

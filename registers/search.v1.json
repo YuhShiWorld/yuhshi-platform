@@ -15,6 +15,19 @@
     }
    }
   },
+  "blog": {
+   "index": true,
+   "structuredData": [
+    "Blog",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhBlog: news, safety and culture",
+     "description": "News, safety notes and culture from YuhShi, in your language. Written by YuhShi staff and checked by a second person before it goes out."
+    }
+   }
+  },
   "facts": {
    "index": true,
    "structuredData": [
@@ -64,6 +77,19 @@
     "en": {
      "title": "Your privacy choices at YuhShi",
      "description": "What you can choose about what YuhShi keeps on your device: clear space, clear your settings, and switches for anything optional."
+    }
+   }
+  },
+  "feedback": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhFeedback: tell YuhShi what to make better",
+     "description": "Send an idea, tell us what is missing or hard to use, or ask for YuhShi in your country. Only YuhShi staff read it."
     }
    }
   }

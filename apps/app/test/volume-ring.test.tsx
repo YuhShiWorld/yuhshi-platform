@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { parts } from '@yuhshi/tokens';
-import { ringSizes, VolumeRing } from '../src/screens/VolumeRing';
+import { ringSizes, ringSnap, ringStep, VolumeRing } from '../src/screens/VolumeRing';
 
 afterEach(cleanup);
 
@@ -52,5 +52,19 @@ describe('the volume ring', () => {
     fireEvent.mouseDown(ring, { button: 0, buttons: 1, clientX: touch + 4, clientY: touch, pageX: touch + 4, pageY: touch });
     expect(set).not.toHaveBeenCalled();
     fireEvent.mouseUp(document, { button: 0 });
+  });
+
+  it('marks 25, 50 and 75 on the ring; a drag near one settles on it; keys and screen readers go level to level', () => {
+    render(<VolumeRing centre={72} level={0.6} label="Volume" valueText="60%" onSet={(v) => v} onEnd={() => undefined} testID="ring" />);
+    for (const m of [25, 50, 75]) expect(screen.getByTestId(`ring-level-${m}`)).toBeTruthy();
+    expect(parts.volume.levels).toEqual([0.25, 0.5, 0.75]);
+    expect(ringSnap(0.48)).toBe(0.5);
+    expect(ringSnap(0.775)).toBe(0.75);
+    expect(ringSnap(0.4)).toBe(0.4);
+    expect(ringStep(0.6, true)).toBe(0.75);
+    expect(ringStep(0.6, false)).toBe(0.5);
+    expect(ringStep(0.75, true)).toBe(1);
+    expect(ringStep(0, false)).toBe(0);
+    expect(ringStep(1, true)).toBe(1);
   });
 });

@@ -12,6 +12,8 @@ body {
 img { max-width: 100%; height: auto; display: block; }
 h1, h2, h3 { margin: 0; color: var(--yh-text-primary); }
 h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; line-height: 1.15; max-width: 18ch; }
+/* One long product name as the whole title (YuhFeedback) steps down on the narrowest screens instead of running off. */
+#feedback-title { font-size: clamp(1.5rem, 8vw, 3rem); }
 h2 { font-size: var(--yh-type-heading-section-size); font-weight: 600; line-height: 1.25; }
 h3 { font-size: var(--yh-type-heading-card-size); font-weight: 600; line-height: 1.3; }
 p { margin: 0; }
@@ -49,16 +51,17 @@ a.secondary { color: var(--yh-brand-text); border: var(--yh-control-border) soli
 .pledge { display: grid; gap: var(--yh-space-lg); max-width: 32rem; min-width: 0; }
 /* Long country names never widen the form past the screen. */
 .pledge > *, .pledge label { min-width: 0; }
-.pledge select, .pledge input:not([type='checkbox']) { width: 100%; max-width: 100%; min-width: 0; }
+.pledge select, .pledge textarea, .pledge input:not([type='checkbox']) { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 /* The one control shape (@yuhshi/tokens `control`), the same as the app and the staff console: label, box, hint. */
 .field { display: grid; gap: var(--yh-field-gap); }
 .field > label { font-size: var(--yh-type-label-control-size); font-weight: var(--yh-type-label-control-weight); line-height: var(--yh-type-label-control-line-height); color: var(--yh-text-primary); }
 label { font-weight: 500; }
 .hint { margin: 0; font-size: var(--yh-type-meta-footnote-size); line-height: var(--yh-type-meta-footnote-line-height); color: var(--yh-text-secondary); }
-select, input[type='email'] {
+select, input[type='email'], input[type='search'], textarea {
   min-height: var(--yh-control-height); padding: 0 var(--yh-control-padding-inline); font: inherit; color: var(--yh-text-primary);
   background: var(--yh-background-card); border: var(--yh-control-border) solid var(--yh-border-control); border-radius: var(--yh-control-radius);
 }
+textarea { padding-block: var(--yh-space-sm); line-height: 1.5; }
 /* The chosen country's round flag at the start of the country box (decision 10); the box keeps the one control shape. */
 .flag { display: inline-block; flex: none; width: var(--yh-icon-md); height: var(--yh-icon-md); border-radius: 50%; overflow: hidden; background: var(--yh-background-secondary); box-shadow: 0 0 0 1px var(--yh-border-subtle); }
 .flag svg { display: block; width: 100%; height: 100%; }
@@ -138,3 +141,22 @@ select, input[type='email'] {
 
 /* The field being typed in stays clear of the on-screen keyboard and the page edges (rule "keyboard", parts.keyboard). */
 input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
+
+/* YuhBlog (B25, owner 2026-12-17): one reading column, cards from the one rule, no scripts needed to read. */
+.blog { max-width: 680px; width: 100%; min-width: 0; margin-inline: auto; }
+.blog input, .blog select, .blog textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+.blog-page h1 { font-size: clamp(1.5rem, 8vw, 2.5rem); }
+.blog-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-page-stack-gap); }
+.blog-card { border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); padding: var(--yh-card-padding-fluid); display: grid; gap: var(--yh-space-sm); background: var(--yh-background-card); min-width: 0; }
+.blog-card h2, .blog-card h3 { margin: 0; overflow-wrap: anywhere; }
+.blog-card a { color: inherit; }
+.blog-meta { color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); line-height: var(--yh-type-meta-footnote-line-height); margin: 0; }
+.blog-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--yh-space-sm); }
+.blog-chips a { display: inline-flex; align-items: center; min-height: var(--yh-control-height); padding-inline: var(--yh-space-md); border-radius: var(--yh-card-radius); background: var(--yh-background-secondary); color: var(--yh-text-primary); text-decoration: none; }
+.blog-chips a[aria-current] { background: var(--yh-text-primary); color: var(--yh-background-card); }
+.blog-words { display: grid; gap: var(--yh-space-lg); line-height: 1.7; overflow-wrap: anywhere; }
+.blog-words h2, .blog-words h3 { margin: var(--yh-space-lg) 0 0; }
+.blog-words blockquote { margin: 0; padding-inline-start: var(--yh-space-lg); border-inline-start: 3px solid var(--yh-border-subtle); color: var(--yh-text-secondary); }
+.blog-short { margin: 0; padding: var(--yh-notice-padding-block) var(--yh-notice-padding-inline-fluid); border-radius: var(--yh-notice-radius); background: var(--yh-background-secondary); }
+.blog-pages { display: flex; flex-wrap: wrap; gap: var(--yh-space-md); justify-content: space-between; }
+@media print { .top, .foot, .blog-chips, .blog-pages, .skip { display: none; } .blog-words a::after { content: " (" attr(href) ")"; } }

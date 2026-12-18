@@ -131,6 +131,7 @@
     "items": [
      "about",
      "facts",
+     "blog",
      "careers",
      "press",
      "brand",
@@ -141,6 +142,7 @@
     "id": "support",
     "label": "Support",
     "items": [
+     "feedback",
      "yuhsupport",
      "yuhlive-support",
      "yuhfaq",

@@ -4,9 +4,11 @@
  "parents": {
   "home": null,
   "facts": "home",
+  "blog": "home",
   "contact": "home",
   "cookies": "home",
-  "privacy-choices": "home"
+  "privacy-choices": "home",
+  "feedback": "home"
  },
  "labels": {
   "home": {
@@ -14,6 +16,9 @@
   },
   "facts": {
    "en": "Facts"
+  },
+  "blog": {
+   "en": "YuhBlog"
   },
   "contact": {
    "en": "Contact"
@@ -23,6 +28,9 @@
   },
   "privacy-choices": {
    "en": "Privacy Choices"
+  },
+  "feedback": {
+   "en": "YuhFeedback"
   }
  }
 }

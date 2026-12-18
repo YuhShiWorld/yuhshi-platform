@@ -69,6 +69,26 @@ KEYBOARD_CHECK = '''(id) => {
 }'''
 
 
+# The field being typed in is never cut off by anything round it (owner's screenshot, 2026-12-17: the picker's search
+# box cut in half above the keyboard): every box that clips it holds it whole, and so does the room above the keyboard.
+CLIP_CHECK = '''(id) => {
+  const el = document.querySelector('[data-testid="' + id + '"]');
+  if (!el) return ['clipped: field missing'];
+  const r = el.getBoundingClientRect();
+  const out = [];
+  for (let a = el.parentElement; a; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+    const b = a.getBoundingClientRect();
+    if (r.top < b.top - 1 || r.bottom > b.bottom + 1) {
+      out.push('clipped: field ' + Math.round(r.top) + '-' + Math.round(r.bottom) + ' cut by ' + (a.dataset.testid || a.dataset.part || a.tagName) + ' ' + Math.round(b.top) + '-' + Math.round(b.bottom));
+      break;
+    }
+  }
+  return out;
+}'''
+
+
 def open_menu(page, tid=None):
     """Long lists drop down (owner, 2026-12-10): open the drop-down before choosing from it."""
     if tid:
@@ -506,6 +526,11 @@ class FakeApi:
                 {'id': 'ntf_4', 'kind': 'stamp', 'subject': 'xch_4:ZA', 'at': '2026-12-01T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'exchangeId': 'xch_4', 'country': 'ZA'}, 'person': None},
                 {'id': 'ntf_5', 'kind': 'mention', 'subject': 'cmt_9', 'at': '2026-11-30T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_9'}, 'person': who('3', 'Kofi Boateng', 'kofi.b')},
             ]})
+        if path == '/v1/me/feedback':
+            return body(200, {'ok': True, 'neverAsk': False, 'ratings': [{'service': 'discover', 'stars': 4, 'better': None, 'at': '2026-12-10T08:00:00.000Z'}], 'items': [
+                {'id': 'fbk_1', 'service': 'discover', 'kind': 'idea', 'words': 'Let me pin a favourite YuhGlint to the top of my profile so people see it first.', 'status': 'planned', 'reason': None, 'anonymous': False, 'sentAt': '2026-12-10T08:00:00.000Z', 'updatedAt': '2026-12-12T08:00:00.000Z'},
+                {'id': 'fbk_2', 'service': 'yuhkin', 'kind': 'missing', 'words': 'A YuhKin group for people learning Twi.', 'status': 'not-planned', 'reason': 'Language groups live in YuhLingo instead.', 'anonymous': False, 'sentAt': '2026-12-11T08:00:00.000Z', 'updatedAt': '2026-12-13T08:00:00.000Z'},
+            ]})
         if path == '/v1/me/notification-settings':
             return body(200, {'ok': True, 'settings': {'reply': True, 'mention': True, 'turn': True, 'stamp': False, 'comments-waiting': True}})
         if path == '/v1/drops/available':
@@ -786,6 +811,9 @@ STATES = [
     ('discover-comment-emoji', '/discover', True, 'comment-emoji'),
     ('discover-comment-sticker-shown', '/discover', True, 'comment-sticker-shown'),
     ('discover-comments-search', '/discover', True, 'comments-search'),
+    # The same on a short screen: a phone's browser inside another app (the Claude app's preview), where the page is
+    # never told about the keyboard (owner's screenshot, 2026-12-17: the search box cut in half).
+    ('discover-comments-search-short', '/discover', True, 'comments-search-short'),
     ('discover-comments-gifs', '/discover', True, 'comments-gifs'),
     ('discover-comments-order', '/discover', True, 'comments-order'),
     ('discover-end', '/discover', True, 'video-end'),
@@ -1004,6 +1032,10 @@ STATES = [
     ('notifications-empty', '/notifications', True, 'home-new'),
     ('notifications-thread', '/notifications', True, 'note-thread'),
     ('notification-settings', '/settings/notifications', True, None),
+    # YuhFeedback (B26, LOCKED): the sheet's two parts, and your own list with its statuses.
+    ('feedback-mine', '/settings/feedback', True, None),
+    ('feedback-sheet', '/settings/feedback', True, 'feedback-sheet'),
+    ('feedback-rate', '/settings/feedback', True, 'feedback-rate'),
     ('yuhshi-video', '/yuhshi', True, 'video-added'),
     ('yuhshi-attach', '/yuhshi', True, 'turn-attach'),
     ('yuhshi-cards', '/yuhshi', True, 'turn-cards'),
@@ -1997,6 +2029,12 @@ def run():
                     page.get_by_test_id(setup).click()
                     page.get_by_test_id(setup + '-sheet').wait_for()
                     page.wait_for_timeout(600)
+                if setup in ('feedback-sheet', 'feedback-rate'):
+                    page.get_by_test_id('feedback-open-suggest' if setup == 'feedback-sheet' else 'feedback-open-rate').click()
+                    page.get_by_test_id('feedback-sheet').wait_for()
+                    if setup == 'feedback-rate':
+                        page.get_by_test_id('feedback-star-4').click()
+                    page.wait_for_timeout(500)
                 if setup == 'swipe-everywhere' and width < 1024:
                     # A swipe moves the feed wherever it starts on the video (owner, 2026-12-17: "swipe to move to next
                     # YuhBit instead pausing"): the empty middle, the name and title, the rail's buttons, low and high.
@@ -2063,11 +2101,12 @@ def run():
                     page.wait_for_timeout(400)
                 if setup == 'thread-new-reply':
                     # Someone replies while you read: "1 new YuhComment" comes with the next poll; showing it lands the reply
-                    # in the replier's colour with the spark, caught mid-flash.
+                    # in the replier's colour with the spark, caught while it twinkles.
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('thread-toggle-cmt_1').click()
                     page.get_by_test_id('comments-new-vid_V1').click(timeout=25000)
-                    spark = page.get_by_test_id('thread-join-spark')
+                    # Every reply rests with its spark; the new one twinkles for about two seconds first (owner, 2026-12-17).
+                    spark = page.locator('[data-testid="thread-join-spark"][data-spark="twinkling"]').first
                     spark.wait_for(state='attached', timeout=5000)
                     spark.scroll_into_view_if_needed()
                     page.wait_for_timeout(150)
@@ -2160,16 +2199,20 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-words-vid_V1').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
-                if setup in ('comments-search', 'comments-gifs'):
+                if setup == 'comments-search-short':
+                    page.set_viewport_size({'width': width // zoom, 'height': 640 // zoom})
+                    page.wait_for_timeout(300)
+                if setup in ('comments-search', 'comments-gifs', 'comments-search-short'):
                     # Search folds the picker and brings the keyboard; the GIF tab plays YuhShi's own GIFs (owner, 2026-12-17).
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-words-vid_V1').click()
                     page.get_by_test_id('comment-emoji-vid_V1').wait_for()
                     page.get_by_test_id('comment-emoji-vid_V1').click()
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
-                    if setup == 'comments-search':
+                    if setup in ('comments-search', 'comments-search-short'):
                         page.get_by_test_id('comment-picker-vid_V1-tab-search').click()
                         page.get_by_test_id('comment-picker-vid_V1-search').fill('hel')
+                        page.wait_for_timeout(400)
                     else:
                         page.get_by_test_id('comment-picker-vid_V1-tab-gifs').click()
                     page.wait_for_timeout(500)
@@ -2536,6 +2579,8 @@ def run():
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)
                 problems = page.evaluate(CHECK)
+                if setup in ('comments-search', 'comments-search-short'):
+                    problems += page.evaluate(CLIP_CHECK, 'comment-picker-vid_V1-search')
                 if setup == 'create-live-now-keyboard':
                     late = page.evaluate(KEYBOARD_CHECK, 'create-live-now-choices-learning-search')
                     if late:

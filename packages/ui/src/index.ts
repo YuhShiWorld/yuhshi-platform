@@ -40,6 +40,7 @@ export * from './components/Sheet';
 export * from './components/Slider';
 export * from './components/Segmented';
 export * from './components/OptionRow';
+export * from './components/SearchChips';
 export * from './components/ToolBar';
 export * from './gesture';
 export * from './keyboard';

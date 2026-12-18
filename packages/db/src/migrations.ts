@@ -1533,6 +1533,151 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: '057_yuhblog',
+    sql: `
+      -- YuhBlog (B25, owner 2026-12-17): YuhShi's own voice. Staff write, a second staff member approves every post,
+      -- and it goes live at its time; versions and every step are kept with who and when; unpublished posts answer 410.
+      CREATE TABLE blog_topics (
+        id text PRIMARY KEY,
+        name text NOT NULL,
+        about text NOT NULL DEFAULT '',
+        cover_id text,
+        created_by text NOT NULL,
+        created_at timestamptz NOT NULL
+      );
+      CREATE TABLE blog_posts (
+        id text PRIMARY KEY,
+        slug text NOT NULL UNIQUE,
+        status text NOT NULL CHECK (status IN ('draft', 'review', 'approved', 'scheduled', 'published', 'unpublished')),
+        title text NOT NULL DEFAULT '',
+        summary text NOT NULL DEFAULT '',
+        words text NOT NULL DEFAULT '',
+        in_short text[] NOT NULL DEFAULT '{}',
+        cover_id text,
+        cover_alt text NOT NULL DEFAULT '',
+        topics text[] NOT NULL DEFAULT '{}',
+        series_id text,
+        series_part int,
+        template text,
+        author_id text NOT NULL,
+        author_name text NOT NULL,
+        approved_by text,
+        publish_at timestamptz,
+        same_local_time boolean NOT NULL DEFAULT false,
+        embargo_until timestamptz,
+        published_at timestamptz,
+        updated_at timestamptz NOT NULL,
+        correction text,
+        corrected_at timestamptz,
+        discussion text,
+        letter boolean NOT NULL DEFAULT true,
+        countries text[] NOT NULL DEFAULT '{}',
+        -- What readers see: the last approved words (an edit or a correction waits for its own approval).
+        live_title text,
+        live_summary text,
+        live_words text,
+        live_in_short text[],
+        live_cover_id text,
+        live_cover_alt text,
+        live_topics text[],
+        submitted_by text,
+        created_at timestamptz NOT NULL
+      );
+      CREATE INDEX blog_posts_live ON blog_posts (status, publish_at);
+      CREATE TABLE blog_versions (
+        id bigserial PRIMARY KEY,
+        post_id text NOT NULL REFERENCES blog_posts (id),
+        by_id text NOT NULL,
+        title text NOT NULL,
+        summary text NOT NULL,
+        words text NOT NULL,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX blog_versions_post ON blog_versions (post_id, at);
+      CREATE TABLE blog_steps (
+        id bigserial PRIMARY KEY,
+        post_id text NOT NULL REFERENCES blog_posts (id),
+        by_id text NOT NULL,
+        step text NOT NULL,
+        note text,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX blog_steps_post ON blog_steps (post_id, at);
+      CREATE TABLE blog_previews (
+        id text PRIMARY KEY,
+        post_id text NOT NULL REFERENCES blog_posts (id),
+        token_hash text NOT NULL UNIQUE,
+        ends_at timestamptz NOT NULL,
+        made_by text NOT NULL
+      );
+      CREATE TABLE blog_helpful (
+        post_id text NOT NULL REFERENCES blog_posts (id),
+        lang text NOT NULL,
+        answer text NOT NULL CHECK (answer IN ('yes', 'not-really')),
+        note text,
+        at timestamptz NOT NULL
+      );
+      CREATE TABLE blog_follows (
+        user_id text NOT NULL REFERENCES users (id),
+        topic_id text NOT NULL REFERENCES blog_topics (id),
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, topic_id)
+      );
+    `,
+  },
+  {
+    id: '058_yuhfeedback',
+    sql: `
+      -- YuhFeedback (B26, LOCKED 2026-12-17): feedback for every part of YuhShi, seen only by YuhShi staff. Ratings are
+      -- kept apart from suggestions; every staff look is logged; a person can send anonymously, edit and delete.
+      CREATE TABLE feedback_items (
+        id text PRIMARY KEY,
+        user_id text REFERENCES users (id),
+        anonymous boolean NOT NULL DEFAULT false,
+        service text NOT NULL,
+        screen text,
+        kind text NOT NULL,
+        words text NOT NULL,
+        lang text NOT NULL,
+        context jsonb NOT NULL DEFAULT '{}',
+        tags text[] NOT NULL DEFAULT '{}',
+        route text,
+        status text NOT NULL DEFAULT 'received',
+        reason text,
+        group_id text,
+        linked text,
+        thanked_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        closed_at timestamptz
+      );
+      CREATE INDEX feedback_items_desk ON feedback_items (service, status, created_at);
+      CREATE INDEX feedback_items_person ON feedback_items (user_id, created_at);
+      CREATE TABLE feedback_ratings (
+        user_id text NOT NULL REFERENCES users (id),
+        service text NOT NULL,
+        stars int NOT NULL CHECK (stars BETWEEN 1 AND 5),
+        better text,
+        context jsonb NOT NULL DEFAULT '{}',
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, service)
+      );
+      CREATE TABLE feedback_views (
+        id bigserial PRIMARY KEY,
+        staff_id text NOT NULL,
+        what text NOT NULL,
+        at timestamptz NOT NULL
+      );
+      CREATE TABLE feedback_prompts (
+        user_id text NOT NULL REFERENCES users (id),
+        feature text NOT NULL,
+        asked_at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, feature)
+      );
+      ALTER TABLE users ADD COLUMN feedback_never_ask boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

@@ -115,7 +115,8 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
     return { status: 'held' };
   }
   // A new profile or cover photo replaces the one shown; exchange and comment photos each belong to their own turn or comment.
-  if (row.kind !== 'exchange' && row.kind !== 'comment') {
+  // YuhBlog pictures (B25) each belong to their own post, like exchange and comment photos.
+  if (row.kind !== 'exchange' && row.kind !== 'comment' && row.kind !== 'blog') {
     for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])) {
       await removePhoto(ctx, old);
     }

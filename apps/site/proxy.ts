@@ -8,6 +8,12 @@ import { preferredLanguage, publicFetch, stepFor, type PublicItem, type PublicLi
  */
 export async function proxy(request: NextRequest) {
   const url = request.nextUrl;
+  // An unpublished YuhBlog post answers 410 Gone, so search engines drop it quickly (B25).
+  const post = /^\/[a-z]{2,3}(?:-[a-z]{2,4})?\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(url.pathname);
+  if (post && !['corrections', 'feed', 'topics', 'preview'].includes(post[1]!)) {
+    const r = await publicFetch(`/v1/public/blog/posts/${post[1]}`);
+    if (r?.status === 410) return gone();
+  }
   const step = stepFor(url.pathname, url.search, preferredLanguage(request.headers.get('accept-language')));
   if (!step) return NextResponse.next();
   if ('redirect' in step) return NextResponse.redirect(new URL(step.redirect, url), step.status);
@@ -23,16 +29,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL(`/${step.list.lang}/people/${step.list.username}/lists/${step.list.code}`, url));
   }
   const r = await publicFetch<PublicItem>(`/v1/public/items/${step.item.kind}/${step.item.code}`);
-  if (r?.status === 410) {
-    return new NextResponse('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Removed · YuhShi</title><body><main><h1>This was removed</h1><p><a href="/">YuhShi home</a></p></main></body></html>', {
-      status: 410,
-      headers: { 'content-type': 'text/html; charset=utf-8' },
-    });
-  }
+  if (r?.status === 410) return gone();
   // Rule 11: the code finds the item; an old or wrong name goes to the current address for good.
   const canonical = r?.data?.canonical ? `/${step.item.lang}${r.data.canonical}` : null;
   if (canonical && canonical !== url.pathname) return NextResponse.redirect(new URL(canonical, url), 301);
   return NextResponse.rewrite(new URL(`/${step.item.lang}/item/${step.item.kind}/${step.item.code}`, url));
+}
+
+function gone() {
+  return new NextResponse('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Removed · YuhShi</title><body><main><h1>This was removed</h1><p><a href="/">YuhShi home</a></p></main></body></html>', {
+    status: 410,
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+  });
 }
 
 export const config = { matcher: ['/((?!_next/|api/|favicon|apple-touch-icon|brand/).*)'] };

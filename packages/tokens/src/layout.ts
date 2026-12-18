@@ -268,7 +268,12 @@ export const parts = {
    * `mark` point speaker sits under the ring where 0 and 100 meet, and while the ring turns Play and Pause shows the
    * speaker (`readoutIcon`) and the level as a number, for the one prompt timing after it settles.
    */
-  volume: { step: 0.1, wheelStep: 0.05, ring: 4, gap: 8, knob: 14, reach: 34, mark: 14, readoutIcon: 16 },
+  /**
+   * The volume ring. `levels`: the marks at 25, 50 and 75 round the ring (owner: "levels as 25, 50, 75 so it is easy to
+   * figure out"); a drag within `snap` of one settles on it with a tick, and + and −, Up and Down and screen readers go
+   * from level to level (0, 25, 50, 75, 100). `tick`: each mark's size across.
+   */
+  volume: { step: 0.25, wheelStep: 0.05, levels: [0.25, 0.5, 0.75], snap: 0.03, tick: 6, ring: 4, gap: 8, knob: 14, reach: 34, mark: 14, readoutIcon: 16 },
   /** The controls circle, a little tighter (owner, 2026-12-11: "The circle is a little too wide"), the volume ring inside it. */
   controlsCircle: { centre: 76, button: 48, buttonCompact: 42, radiusMin: 110, radiusMax: 132, radiusShare: 0.31, compactRadiusMin: 92, compactShare: 0.3, compactBelowWidth: 340, compactBelowHeight: 480, compactFontScale: 1.5, labelWidth: 76, stagger: 18, aimFrom: 28, aimReach: 44, aimScale: 1.16, autoCloseMs: 5000, speedHoldMs: 450, unlockDisc: 56, unlockMs: 700 },
   /** Grouped rows in a sheet (More): rounded, hairline separators, a gap between groups; round shortcuts above. */
@@ -333,12 +338,14 @@ export const parts = {
    * thin line down to curved elbows into "N replies" and each opened reply, in the writer's hue at `lineOpacity`.
    * Words clamp at `clampLines` with Read more; the list dims to `dimWhileTyping` while the bar is in use.
    */
-  thread: { sparkSize: 10, sparkMs: 700, avatar: 36, replyAvatar: 26, gap: 12, rowPaddingTop: 12, rowPaddingBottom: 4, line: 2, lineOpacity: 0.55, elbowRadius: 14, replyIndent: 38, toggleIndent: 48, toggleHeight: 40, action: 40, actionGap: 22, clampLines: 4, dimWhileTyping: 0.35, chipPaddingInline: 8, chipHeight: 20, peek: 260 },
+  thread: { sparkSize: 16, sparkHalo: 1.5, sparkMs: 2000, sparkTwinkles: 3, sparkSwell: 1.7, sparkTurn: 45, avatar: 36, replyAvatar: 26, gap: 12, rowPaddingTop: 12, rowPaddingBottom: 4, line: 2, lineOpacity: 0.55, elbowRadius: 14, replyIndent: 38, toggleIndent: 48, toggleHeight: 40, action: 40, actionGap: 22, clampLines: 4, dimWhileTyping: 0.35, chipPaddingInline: 8, chipHeight: 20, peek: 260 },
   /**
    * The pushed-up video while YuhComments are open (owner, 2026-12-17, YouTube): on upright phones the video keeps the
    * top `share` of the screen, `typing` while the keyboard is up, `panel` with the emoji and sticker panel open; on
    * wide screens the comments sit beside the video in a panel `sideWidth` wide and the video keeps its full height.
    */
+  /** The creator's search chips (owner, 2026-12-17): the display name up to `nameMax` letters, else the @username. */
+  searchChips: { nameMax: 24 },
   commentsStage: { share: 0.3, typing: 0.22, panel: 0.14, sideWidth: 420, wideFrom: 900 },
   /**
    * How a video fills the screen (owner, 2026-12-17: "video ... should fill screen like this"): an upright video covers
