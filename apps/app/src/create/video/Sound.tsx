@@ -5,11 +5,11 @@ import type { WordKey } from '@yuhshi/i18n';
 import { create } from '@yuhshi/registers';
 import { acceptFor, media, pickedOk } from '@yuhshi/registers/media';
 import { space } from '@yuhshi/tokens';
-import { Button, Icon, IconButton, Row, Slider, Text, useTheme } from '@yuhshi/ui';
+import { Button, Check, Icon, IconButton, Row, Slider, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import { pickSoundFile, watchChooser } from '../../pick-file';
 import { AppSheet } from '../../components/AppSheet';
-import { clampVolume, preciseClock, type AddedSound, type VideoEdit } from './timeline';
+import { clampVolume, DUCK, isQuiet, FADE_IN_SECONDS, FADE_OUT_SECONDS, playLength, preciseClock, type AddedSound, type VideoEdit } from './timeline';
 
 /**
  * Sound in the video editor (owner, 2026-12-09): Mute in one tap, an added sound from YuhShi's music library, a sound
@@ -28,7 +28,8 @@ export const isTrack = (id: string): id is TrackId => LIBRARY.some((t) => t.id =
 
 /** An added library track, as the edit keeps it. */
 export function libraryTrack(id: TrackId): AddedSound {
-  return { kind: 'library', id, name: id, seconds: V.library.seconds, volume: 1 };
+  // Library tracks loop to the video's end, so they fade in and out by default (owner's follow-up, 2026-12-18).
+  return { kind: 'library', id, name: id, seconds: V.library.seconds, volume: 1, fadeIn: true, fadeOut: true };
 }
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -56,7 +57,7 @@ async function soundSeconds(blob: Blob): Promise<number | null> {
  */
 export function usePreviewMix(video: RefObject<HTMLVideoElement | null>, e: VideoEdit | null, addedUrl: string | null, playing: boolean, out: number, quiet: boolean) {
   const loop = e?.added?.kind === 'library';
-  const graph = useRef<{ ctx: AudioContext; own: GainNode; extra: GainNode; audio: HTMLAudioElement; url: string | null } | null>(null);
+  const graph = useRef<{ ctx: AudioContext; own: GainNode; extra: GainNode; meter: AnalyserNode; audio: HTMLAudioElement; url: string | null } | null>(null);
   useEffect(() => {
     if (!playing || graph.current || !video.current || Platform.OS !== 'web') return;
     const AC = (window as unknown as { AudioContext?: typeof AudioContext }).AudioContext;
@@ -68,8 +69,13 @@ export function usePreviewMix(video: RefObject<HTMLVideoElement | null>, e: Vide
       const audio = new Audio();
       audio.preload = 'auto';
       const extra = ctx.createGain();
-      ctx.createMediaElementSource(audio).connect(extra).connect(ctx.destination);
-      graph.current = { ctx, own, extra, audio, url: null };
+      // A meter on the added sound before its gain, so ducking hears the voice even while it fades.
+      const meter = ctx.createAnalyser();
+      meter.fftSize = 1024;
+      const source = ctx.createMediaElementSource(audio);
+      source.connect(meter);
+      source.connect(extra).connect(ctx.destination);
+      graph.current = { ctx, own, extra, meter, audio, url: null };
     } catch {
       graph.current = null;
     }
@@ -89,12 +95,28 @@ export function usePreviewMix(video: RefObject<HTMLVideoElement | null>, e: Vide
   useEffect(() => {
     const v = video.current;
     if (!e || !v) return;
-    const ownLevel = quiet || !e.sound ? 0 : e.volume;
+    // Silenced parts of the original (the copyright check's fixes) are heard silent here too.
+    const ownLevel = quiet || !e.sound || isQuiet(e, video.current?.currentTime ?? 0) ? 0 : e.volume;
     const g = graph.current;
     if (g) {
       v.muted = false;
-      g.own.gain.value = ownLevel;
-      g.extra.gain.value = quiet || !e.added ? 0 : e.added.volume;
+      // Fades and voice-over ducking as the saved video will have them (mixSound), smoothed so nothing clicks.
+      const a = e.added;
+      const end = a ? (loop ? playLength(e) : Math.min(playLength(e), a.seconds)) : 0;
+      let fade = 1;
+      if (a?.fadeIn) fade = Math.min(fade, out / FADE_IN_SECONDS);
+      if (a?.fadeOut) fade = Math.min(fade, (end - out) / FADE_OUT_SECONDS);
+      fade = Math.max(0, Math.min(1, fade));
+      let duck = 1;
+      if (a?.duck && !g.audio.paused) {
+        const buf = new Float32Array(g.meter.fftSize);
+        g.meter.getFloatTimeDomainData(buf);
+        const rms = Math.sqrt(buf.reduce((n, x) => n + x * x, 0) / buf.length);
+        if (rms > DUCK.threshold) duck = DUCK.level;
+      }
+      const t = g.ctx.currentTime;
+      g.own.gain.setTargetAtTime(ownLevel * duck, t, duck < 1 ? DUCK.attackSeconds / 3 : DUCK.releaseSeconds / 3);
+      g.extra.gain.setTargetAtTime(quiet || !a ? 0 : a.volume * fade, t, 0.05);
     } else {
       v.muted = ownLevel === 0;
       v.volume = Math.min(1, ownLevel);
@@ -218,7 +240,7 @@ export function SoundPanel({ edit, set, audition, keep, onRecording, length }: P
     if (seconds === null) return setNote(w.t('videoEditor.soundUnreadable'));
     if (seconds > kind.maxSeconds + 0.5) return setNote(w.t('videoEditor.soundTooLong', { minutes: Math.round(kind.maxSeconds / 60) }));
     const id = keep(file.blob);
-    set({ added: { kind: 'phone', id, name: file.name ?? '', seconds, volume: 1 } });
+    set({ added: { kind: 'phone', id, name: file.name ?? '', seconds, volume: 1, fadeOut: true } });
     audition();
   }
 
@@ -244,7 +266,8 @@ export function SoundPanel({ edit, set, audition, keep, onRecording, length }: P
     try {
       const blob = await (await fetch(recorder.uri)).blob();
       const id = keep(blob);
-      set({ added: { kind: 'voice', id, name: '', seconds: said, volume: 1 }, sound: false });
+      // A voice-over keeps the video's own sound and lowers it while you speak (ducking), the way editors do.
+      set({ added: { kind: 'voice', id, name: '', seconds: said, volume: 1, duck: true } });
     } catch {
       setNote(w.t('videoEditor.soundUnreadable'));
     }
@@ -295,6 +318,12 @@ export function SoundPanel({ edit, set, audition, keep, onRecording, length }: P
             accessibilityHint={w.t('videoEditor.volumeHint')}
             testID="video-volume-added"
           />
+          {/* Fades and voice-over ducking (one tap each; the saved video has exactly what is heard here). */}
+          <View>
+            <Check label={w.t('videoEditor.fadeIn')} checked={!!a.fadeIn} onChange={(on) => set({ added: { ...a, fadeIn: on } })} testID="video-sound-fade-in" />
+            <Check label={w.t('videoEditor.fadeOut')} checked={!!a.fadeOut} onChange={(on) => set({ added: { ...a, fadeOut: on } })} testID="video-sound-fade-out" />
+            {edit.sound && edit.volume > 0 ? <Check label={w.t('videoEditor.duck')} hint={w.t('videoEditor.duckHint')} checked={!!a.duck} onChange={(on) => set({ added: { ...a, duck: on } })} testID="video-sound-duck" /> : null}
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             <Button size="sm" variant="secondary" icon="music" label={w.t('videoEditor.changeSound')} onPress={() => setLibrary(true)} testID="video-sound-change" />
             <Button size="sm" variant="ghost" icon="delete" label={w.t('videoEditor.removeSound')} onPress={() => set({ added: null })} testID="video-sound-remove" />

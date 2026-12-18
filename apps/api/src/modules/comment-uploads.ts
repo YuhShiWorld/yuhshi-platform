@@ -12,6 +12,7 @@ import { audioType, pausedForReview, sendVideo } from './exchanges';
 import { sizeKey, uploadPicture, widths } from './photos';
 import { commentsOpen, maySee, postFor } from './posts';
 import { blockedEitherWay } from './safety';
+import { checkSound, matchWords } from './rights';
 
 /**
  * Photos, voice notes and short videos for comments (owner, 2026-12-11; registers/video.v1.json comments.attachments).
@@ -112,6 +113,9 @@ export function commentUploadsModule(ctx: AppContext) {
       }
       const now = ctx.now();
       const id = newId('media', now.getTime());
+      // The copyright check (registers/rights.v1.json): a video whose sound matches a registered song is refused here.
+      const matched = matchWords(await checkSound(ctx.db, now, id, userId, seen.print), 'video');
+      if (matched) return fail(reply, 'invalid', matched, { field: 'data' });
       const key = `comment-media/${v.id}/${id}`;
       // Only the clean copy is kept; checkVideos checks it frame by frame like a video turn.
       await ctx.files.put(key, seen.clean, type);

@@ -19,6 +19,7 @@ import { audioLoudness, intake, videoType } from '../video';
 import { storeAudioFile } from './audio-files';
 import { media } from '@yuhshi/registers/media';
 import { playbackGainDb } from '@yuhshi/loudness';
+import { checkSound, matchWords } from './rights';
 
 /**
  * A YuhShi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
@@ -677,6 +678,9 @@ export function exchangesModule(ctx: AppContext) {
       }
       const now = ctx.now();
       const id = newId('media', now.getTime());
+      // The copyright check (registers/rights.v1.json): a video whose sound matches a registered song is refused here.
+      const matched = matchWords(await checkSound(ctx.db, now, id, userId, seen.print), 'video');
+      if (matched) return fail(reply, 'invalid', matched, { field: 'data' });
       const key = `media/${x.id}/${id}`;
       // Only the clean copy is kept: nothing from the uploaded file but its picture and sound.
       await ctx.files.put(key, seen.clean, type);

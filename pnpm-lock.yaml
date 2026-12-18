@@ -215,6 +215,9 @@ importers:
       '@yuhshi/scan':
         specifier: workspace:*
         version: link:../../packages/scan
+      '@yuhshi/sound-print':
+        specifier: workspace:*
+        version: link:../../packages/sound-print
       '@zxcvbn-ts/language-common':
         specifier: 4.2.0
         version: 4.2.0
@@ -676,6 +679,22 @@ importers:
       tesseract.js:
         specifier: 7.0.0
         version: 7.0.0
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.12
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/sound-print:
+    dependencies:
+      '@yuhshi/registers':
+        specifier: workspace:*
+        version: link:../registers
     devDependencies:
       '@types/node':
         specifier: ^26.6.11

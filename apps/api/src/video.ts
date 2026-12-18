@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { exchanges } from '@yuhshi/registers';
 import { media } from '@yuhshi/registers/media';
 import { measure, type Measurement } from '@yuhshi/loudness';
+import { SAMPLE_RATE as PRINT_RATE, soundPrint } from '@yuhshi/sound-print';
 
 const V = exchanges.video;
 export type VideoType = 'video/mp4' | 'video/webm';
@@ -57,7 +58,7 @@ export type VideoInfo = { seconds: number; width: number; height: number; sound:
 /** Even volume: what the server keeps about how loud a file is (registers/video.v1.json loudness). */
 export type Loudness = Pick<Measurement, 'integrated' | 'shortTerm' | 'stepSeconds'>;
 export type Intake =
-  | { ok: true; info: VideoInfo; clean: Uint8Array; loudness: Loudness | null }
+  | { ok: true; info: VideoInfo; clean: Uint8Array; loudness: Loudness | null; print: Uint32Array | null }
   | { ok: false; reason: 'unreadable' | 'too-long' | 'too-small' | 'too-large' };
 
 /**
@@ -102,7 +103,9 @@ export async function intake(bytes: Uint8Array, type: VideoType, limits: IntakeL
     }
     // Even volume: measured once here from the clean copy, the same way the app measures (ITU-R BS.1770-4).
     const loudness = sound ? await loudnessOf(out, seconds, type === 'video/mp4' ? 'mov' : 'matroska') : null;
-    return { ok: true, info: { seconds, width, height, sound }, clean: new Uint8Array(await readFile(out)), loudness };
+    // The copyright check's print of the sound (registers/rights.v1.json), from the same clean copy.
+    const print = sound ? await printOf(out, seconds, type === 'video/mp4' ? 'mov' : 'matroska') : null;
+    return { ok: true, info: { seconds, width, height, sound }, clean: new Uint8Array(await readFile(out)), loudness, print };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -184,6 +187,22 @@ async function loudnessOf(path: string, seconds: number, format?: string): Promi
   }
 }
 
+/**
+ * The copyright check's print of a file's sound (registers/rights.v1.json): decoded to one channel at the print's
+ * rate and fingerprinted here, on YuhShi's server. Null when there is no sound or it can't be read.
+ */
+async function printOf(path: string, seconds: number, format?: string): Promise<Uint32Array | null> {
+  try {
+    const bytes = Math.ceil((seconds + 2) * PRINT_RATE * 4);
+    const raw = await run(FFMPEG, ['-nostdin', ...SAFE_IN, ...(format ? ['-f', format] : []), '-i', path, '-vn', '-map', '0:a:0', '-ac', '1', '-ar', String(PRINT_RATE), '-f', 'f32le', 'pipe:1'], bytes + 1024 * 1024);
+    const samples = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + Math.floor(raw.length / 4) * 4));
+    const p = soundPrint(samples);
+    return p.length ? p : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Even volume for a sound file that has no video intake (voice notes); null when it can't be read. */
 export async function audioLoudness(bytes: Uint8Array, type: string, seconds: number): Promise<Loudness | null> {
   // The demuxer is named from the type read from the bytes, never guessed by FFmpeg.
@@ -252,7 +271,7 @@ export function audioFileType(b: Uint8Array): AudioFileType | null {
   return null;
 }
 
-export type SoundIntake = { ok: true; clean: Uint8Array; seconds: number; loudness: Loudness | null } | { ok: false; reason: 'unreadable' | 'too-long' };
+export type SoundIntake = { ok: true; clean: Uint8Array; seconds: number; loudness: Loudness | null; print: Uint32Array | null } | { ok: false; reason: 'unreadable' | 'too-long' };
 
 /**
  * A chosen sound file, made clean and small: only the first sound stream, encoded once into AAC in MP4 at the kept
@@ -288,7 +307,7 @@ export async function takeAudioFile(bytes: Uint8Array, type: AudioFileType): Pro
     }
     const clean = new Uint8Array(await readFile(out));
     if (!clean.length || clean.length > A.keptMaxBytes) return { ok: false, reason: 'unreadable' };
-    return { ok: true, clean, seconds, loudness: await loudnessOf(out, seconds, 'mov') };
+    return { ok: true, clean, seconds, loudness: await loudnessOf(out, seconds, 'mov'), print: await printOf(out, seconds, 'mov') };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

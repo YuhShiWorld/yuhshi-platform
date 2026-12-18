@@ -1,3 +1,4 @@
+import type { SoundSection } from '@yuhshi/registers/rights';
 import type { VideoEdit } from './timeline';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
@@ -15,7 +16,8 @@ const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m
  * What the editor starts from. `edit` is an earlier edit of the same video to carry on with (a camera draft), and
  * `onEdit` hears every change so the draft keeps it (owner, 2026-12-15: an edit is never lost when the app closes).
  */
-export type EditPreset = { speed?: number; sound?: string; edit?: VideoEdit | null; onEdit?: (e: VideoEdit) => void };
+/** `marks`: sections of this video's sound that matched a registered song (the copyright check), to fix here. */
+export type EditPreset = { speed?: number; sound?: string; edit?: VideoEdit | null; onEdit?: (e: VideoEdit) => void; marks?: SoundSection[] };
 type Request = { file: Blob; preset?: EditPreset; done: (r: VideoResult | null) => void };
 let show: ((r: Request) => void) | null = null;
 
