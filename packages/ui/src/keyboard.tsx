@@ -31,7 +31,7 @@
  * Rule "keyboard" in `registers/universal.v1.json`; `packages/ui/test/keyboard.test.tsx` refuses anything else.
  */
 import { createContext, forwardRef, type ComponentRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Dimensions, Keyboard, Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type ViewProps } from 'react-native';
+import { Dimensions, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type ViewProps } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 
 const K = parts.keyboard;
@@ -343,8 +343,25 @@ export function KeyboardRoom({ style, children, onLayout, ...rest }: ViewProps &
       {...rest}
     >
       {children}
+      {/* Where the keyboard was only expected (a page never told about it) and it has gone, or never came, a tap on that
+          empty room leaves the field, so the room closes and nothing waits on a keyboard that is not there (owner's
+          screenshot, 2026-12-18). Where a keyboard is up, it covers this place and takes the taps itself. */}
+      {pad && keyboardTop === null ? (
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          onPress={leaveField}
+          style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: pad }}
+          testID="keyboard-room-away"
+        />
+      ) : null}
     </View>
   );
+}
+
+function leaveField() {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') (document.activeElement as HTMLElement | null)?.blur?.();
+  else Keyboard.dismiss();
 }
 
 /**

@@ -100,7 +100,10 @@ export function connectionsModule(ctx: AppContext) {
       const owner = ctx.ownerUserIds.includes(session.user_id) || !!staff?.roles.includes('owner');
       // Which parts of the private side this person may open (connections, safety, legal, content); the owner sees all.
       // content: choosing YuhSpotlight videos (MVP2).
-      const roles = owner ? ['connections', 'safety', 'legal', 'content'] : (staff?.roles ?? []).filter((r) => r === 'connections' || r === 'safety' || r === 'legal' || r === 'content');
+      // Every Console area a staff role opens (YuhBlog, YuhFeedback and the translation board too: left out, their tabs
+      // never showed for real staff, only in the checks).
+      const areas = ['connections', 'safety', 'legal', 'content', 'blog', 'feedback', 'translation'];
+      const roles = owner ? areas : (staff?.roles ?? []).filter((r) => areas.includes(r));
       return reply.send({ ok: true, signedIn: true, staff: roles.length > 0, passkey: session.method === 'passkey', roles });
     });
 
