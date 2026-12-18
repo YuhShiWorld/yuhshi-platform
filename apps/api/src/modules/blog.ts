@@ -1,7 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
-import { blog, isPublic, L, plainWords, postChecks, readingMinutes, slugFor } from '@yuhshi/registers/blog';
+import { blocksOf, blog, isPublic, L, plainWords, postChecks, readingMinutes, slugFor } from '@yuhshi/registers/blog';
+import { keptAsWritten, retranslationChecks } from '@yuhshi/registers/translation';
+import { LANGUAGES } from '@yuhshi/i18n';
+import { requireUser } from '../auth';
 import { hashToken } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -26,6 +29,9 @@ type Row = {
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : undefined);
 const WORDS_MAX = 60_000;
+/** The card shows posts from the last 14 days; Safety and Product news count as important (fromYuhShiCard.when). */
+const CARD_DAYS = 14;
+const IMPORTANT = ['safety', 'product-news'] as const;
 
 /** The working copy, for the Console. */
 const staffView = (r: Row) => ({
@@ -46,6 +52,60 @@ const publicFull = (r: Row) => ({
   ...publicBrief(r), words: r.live_words ?? '', inShort: r.live_in_short ?? [], correction: r.corrected_at ? r.correction : null, discussion: r.discussion,
   series: r.series_id ? { id: r.series_id, part: r.series_part } : null, binding: (r.live_topics ?? []).some((t) => blog.bindingEnglish.topics.includes(t)),
 });
+
+
+/** A line's markup kept as written (headings, list marks, quotes); only the words after it go to the engine. */
+const MARK = /^(\s*(?:#{2,3}\s+|[-*]\s+|\d+\.\s+|>\s+)?)(.*)$/;
+const sameShape = (a: string, b: string) => JSON.stringify(blocksOf(a).map((x) => x.t)) === JSON.stringify(blocksOf(b).map((x) => x.t));
+
+/**
+ * YuhBlog in every language (registers/blog.v1.json translation, owner 2026-12-17): on approval the live words are
+ * translated into every language YuhShi has words for (readers choose one only once it passes the full translation
+ * testing), line by line so the
+ * headings, lists and links keep their shape, with Yuh names and product names kept as written. A language whose
+ * translation fails a check shows the English post with "Not yet in your language". English is the source; Safety,
+ * rules, privacy, payments and legal posts say "Translated automatically. The English version is the binding one."
+ */
+export async function translatePost(ctx: AppContext, postId: string): Promise<{ made: string[]; failed: string[] }> {
+  const engine = ctx.providers.translate;
+  const r = (await ctx.db.query<Row>('SELECT * FROM blog_posts WHERE id = $1', [postId]))[0];
+  if (!engine || !r || r.live_title === null) return { made: [], failed: [] };
+  const source = `${r.live_title}\n${r.live_summary}\n${r.live_words}\n${(r.live_in_short ?? []).join('\n')}`;
+  const made: string[] = [];
+  const failed: string[] = [];
+  // Every language YuhShi has words for; a language reaches readers only once it passes the full translation testing.
+  for (const lang of LANGUAGES.map((l) => l.code).filter((c) => c !== blog.translation.source)) {
+    const keep = keptAsWritten(source);
+    const one = async (text: string) => (text.trim() ? engine.translate(text, blog.translation.source, lang, keep) : text);
+    try {
+      const title = await one(r.live_title ?? '');
+      const summary = await one(r.live_summary ?? '');
+      const lines = [];
+      for (const line of (r.live_words ?? '').split('\n')) {
+        const [, mark, rest] = line.match(MARK)!;
+        lines.push(rest!.trim() ? `${mark}${await one(rest!)}` : line);
+      }
+      const words = lines.join('\n');
+      const inShort = [];
+      for (const x of r.live_in_short ?? []) inShort.push(await one(x));
+      const problems = [
+        ...retranslationChecks({ original: r.live_title ?? '', before: '', after: title, keep }),
+        ...retranslationChecks({ original: r.live_words ?? '', before: '', after: words, keep }),
+        ...(sameShape(r.live_words ?? '', words) ? [] : ['shape']),
+      ];
+      const passed = problems.length === 0;
+      await ctx.db.query(
+        `INSERT INTO blog_translations (post_id, lang, source, title, summary, words, in_short, passed, failed, made_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         ON CONFLICT (post_id, lang) DO UPDATE SET source = $3, title = $4, summary = $5, words = $6, in_short = $7, passed = $8, failed = $9, made_at = $10`,
+        [r.id, lang, source, title, summary, words, inShort, passed, [...new Set(problems)], ctx.now().toISOString()],
+      );
+      (passed ? made : failed).push(lang);
+    } catch {
+      failed.push(lang);
+    }
+  }
+  return { made, failed };
+}
 
 export function blogModule(ctx: AppContext) {
   const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
@@ -185,7 +245,11 @@ export function blogModule(ctx: AppContext) {
         [r.id, goesNow && !embargo ? 'published' : 'scheduled', staff, publishAt?.toISOString() ?? null, req.body?.sameLocalTime === true, embargo ? new Date(embargo).toISOString() : null, at.toISOString(), correction],
       );
       await step(r.id, staff, correction ? 'correction-approved' : 'approved');
-      // On approval the automations run (registers/blog.v1.json automation.onApproval): each waits for its service.
+      // On approval the automations run (registers/blog.v1.json automation.onApproval). A correction is retranslated and
+      // retested in the same change. A failure never holds the English post back.
+      await translatePost(ctx, r.id).catch(() => null);
+      // The next YuhLetter issue takes the post once it is live (its own second-staff approval comes with the issue).
+      if (r.letter && !correction) await db.query('INSERT INTO blog_letter_queue (post_id, queued_at) VALUES ($1, $2) ON CONFLICT DO NOTHING', [r.id, at.toISOString()]);
       return reply.send({ ok: true, post: staffView((await one(r.id))!) });
     });
 
@@ -239,14 +303,49 @@ export function blogModule(ctx: AppContext) {
       return uploadPicture(ctx, scanner, reply, staff, 'blog', req.body?.data);
     });
 
+    // The next YuhLetter issue (Console): posts waiting to go out with it, oldest first. Sending is the YuhLetter
+    // service's own step, with its own second-staff approval of each issue.
+    app.get('/internal/v1/blog/letter-next', async (req, reply) => {
+      const staff = await requireStaffRole(ctx, req, reply, blog.roles.write);
+      if (!staff) return reply;
+      const rows = await db.query<Row & { queued_at: string | Date }>('SELECT p.*, q.queued_at FROM blog_letter_queue q JOIN blog_posts p ON p.id = q.post_id WHERE q.issue_id IS NULL ORDER BY q.queued_at');
+      return reply.send({ ok: true, posts: rows.filter(shown).map((r) => ({ ...publicBrief(r), id: r.id, queuedAt: iso(r.queued_at) })) });
+    });
+
+    // The "From YuhShi" card in Discover (registers/blog.v1.json fromYuhShiCard): the newest post in a topic the person
+    // follows, or an important Safety or Product post, from the last 14 days. The app keeps "at most every 7 days" and
+    // what was dismissed on the device; nothing about the reader is kept here.
+    app.get<{ Querystring: { lang?: string } }>('/v1/blog/card', async (req, reply) => {
+      const userId = await requireUser(db, now(), req, reply);
+      if (!userId) return reply;
+      const followed = new Set((await db.query<{ topic_id: string }>('SELECT topic_id FROM blog_follows WHERE user_id = $1', [userId])).map((x) => x.topic_id));
+      const since = now().getTime() - CARD_DAYS * 86_400_000;
+      const fresh = (await live()).filter((r) => new Date(r.published_at ?? r.publish_at ?? 0).getTime() >= since);
+      const r = fresh.find((x) => (x.live_topics ?? []).some((t) => followed.has(t))) ?? fresh.find((x) => (x.live_topics ?? []).some((t) => (IMPORTANT as readonly string[]).includes(t)));
+      if (!r) return reply.send({ ok: true, post: null });
+      const t = await inLanguage(r, langOf(req.query.lang));
+      return reply.send({ ok: true, post: t?.passed ? { ...publicBrief(r), title: t.title, summary: t.summary } : publicBrief(r) });
+    });
+
     // ---------- Public (yuhshi.com/blog): no sign-in, no cookies, nothing about the reader kept ----------
 
     const topicsOf = async () => db.query<{ id: string; name: string; about: string }>('SELECT id, name, about FROM blog_topics ORDER BY name');
 
-    app.get<{ Querystring: { page?: string; topic?: string; q?: string; year?: string; month?: string } }>('/v1/public/blog', async (req, reply) => {
+    /** The post's words in the reader's language when a translation of these very words passed its checks. */
+    const inLanguage = async (r: Row, lang: string | null) => {
+      if (!lang || lang === blog.translation.source) return null;
+      const source = `${r.live_title}\n${r.live_summary}\n${r.live_words}\n${(r.live_in_short ?? []).join('\n')}`;
+      return (await db.query<{ title: string; summary: string; words: string; in_short: string[]; passed: boolean }>('SELECT title, summary, words, in_short, passed FROM blog_translations WHERE post_id = $1 AND lang = $2 AND source = $3', [r.id, lang, source]))[0] ?? null;
+    };
+    const langOf = (v: unknown) => (typeof v === 'string' && /^[a-z]{2,3}$/.test(v) ? v : null);
+
+    app.get<{ Querystring: { page?: string; topic?: string; q?: string; year?: string; month?: string; country?: string; lang?: string } }>('/v1/public/blog', async (req, reply) => {
       let rows = await live();
       const topic = typeof req.query.topic === 'string' ? req.query.topic : null;
       if (topic) rows = rows.filter((r) => (r.live_topics ?? []).includes(topic));
+      // YuhAtlas links: the posts about one place (posts name their countries).
+      const country = typeof req.query.country === 'string' && /^[A-Z]{2}$/.test(req.query.country) ? req.query.country : null;
+      if (country) rows = rows.filter((r) => (r.countries ?? []).includes(country));
       const year = Number(req.query.year);
       const month = Number(req.query.month);
       if (year) rows = rows.filter((r) => new Date(r.published_at ?? r.publish_at ?? 0).getUTCFullYear() === year && (!month || new Date(r.published_at ?? r.publish_at ?? 0).getUTCMonth() + 1 === month));
@@ -261,10 +360,17 @@ export function blogModule(ctx: AppContext) {
       }
       const page = Math.max(1, Math.floor(Number(req.query.page) || 1));
       const pages = Math.max(1, Math.ceil(rows.length / L.pageSize));
-      return reply.send({ ok: true, page, pages, total: rows.length, posts: rows.slice((page - 1) * L.pageSize, page * L.pageSize).map(publicBrief), topics: await topicsOf() });
+      const lang = langOf(req.query.lang);
+      const posts = await Promise.all(
+        rows.slice((page - 1) * L.pageSize, page * L.pageSize).map(async (r) => {
+          const t = await inLanguage(r, lang);
+          return t?.passed ? { ...publicBrief(r), title: t.title, summary: t.summary, lang } : publicBrief(r);
+        }),
+      );
+      return reply.send({ ok: true, page, pages, total: rows.length, posts, topics: await topicsOf() });
     });
 
-    app.get<{ Params: { slug: string } }>('/v1/public/blog/posts/:slug', async (req, reply) => {
+    app.get<{ Params: { slug: string }; Querystring: { lang?: string } }>('/v1/public/blog/posts/:slug', async (req, reply) => {
       const r = (await db.query<Row>('SELECT * FROM blog_posts WHERE slug = $1', [req.params.slug]))[0];
       if (r?.status === 'unpublished') return reply.status(blog.unpublished.status).send({ ok: false, code: 'gone', message: 'This post was unpublished.' });
       if (!r || !shown(r)) return fail(reply, 'notFound', 'There is nothing here.');
@@ -274,7 +380,11 @@ export function blogModule(ctx: AppContext) {
       const sharing = others.filter((x) => (x.live_topics ?? []).some((t) => (r.live_topics ?? []).includes(t)));
       const related = [...sharing, ...others.filter((x) => !sharing.includes(x))].slice(0, L.relatedPosts).map(publicBrief);
       const series = r.series_id ? all.filter((x) => x.series_id === r.series_id).sort((a, b) => (a.series_part ?? 0) - (b.series_part ?? 0)).map((x) => ({ slug: x.slug, title: x.live_title, part: x.series_part })) : null;
-      return reply.send({ ok: true, post: publicFull(r), related, series, topics: await topicsOf() });
+      // In the reader's language when its translation of these words passed; otherwise English, said honestly.
+      const lang = langOf(req.query.lang);
+      const t = await inLanguage(r, lang);
+      const post = t?.passed ? { ...publicFull(r), title: t.title, summary: t.summary, words: t.words, inShort: t.in_short, lang, translated: { from: blog.translation.source } } : { ...publicFull(r), lang: blog.translation.source, ...(lang && lang !== blog.translation.source ? { notInLanguage: true } : {}) };
+      return reply.send({ ok: true, post, related, series, topics: await topicsOf() });
     });
 
     app.get<{ Params: { token: string } }>('/v1/public/blog/preview/:token', async (req, reply) => {

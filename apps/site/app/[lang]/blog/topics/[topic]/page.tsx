@@ -20,7 +20,7 @@ export default async function Topic({ params, searchParams }: { params: Promise<
   const { lang, topic } = await params;
   const { page } = await searchParams;
   if (!SLUG.test(topic)) notFound();
-  const r = await blogList({ topic, page });
+  const r = await blogList({ topic, page, lang });
   const d = r?.data;
   const t = d?.topics.find((x) => x.id === topic);
   if (d && !t) notFound();

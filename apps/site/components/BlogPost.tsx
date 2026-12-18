@@ -2,6 +2,8 @@ import { ORIGIN } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { dateOf, type BlogOne } from '../lib/blog';
 import { BlogFrame, BlogWords, JsonLd, PostCard, postData } from './Blog';
+import { Listen } from './Listen';
+import { plainWords } from '@yuhshi/registers/blog';
 
 /** One YuhBlog post (B25): title, author, date, reading time, In short, the words, topics, Share (the address only), related. */
 export function PostBody({ d, lang }: { d: BlogOne; lang: string }) {
@@ -22,7 +24,11 @@ export function PostBody({ d, lang }: { d: BlogOne; lang: string }) {
           <ul>{p.inShort.map((l, k) => <li key={k}>{l}</li>)}</ul>
         </section>
       ) : null}
-      {p.binding && lang !== 'en' ? <p className="note">{blog.bindingEnglish.note}</p> : null}
+      {/* Not translated yet into the reader's language: the English post, said plainly (blog.translation.failed). */}
+      {p.notInLanguage ? <p className="note" role="status">Not yet in your language. Here is the English post.</p> : null}
+      {p.binding && p.translated ? <p className="note">{blog.bindingEnglish.note}</p> : null}
+      {/* Listen: read aloud on this device with its own voices, nothing sent anywhere (blog.reading.listen). */}
+      <Listen text={`${p.title}. ${plainWords(p.words)}`} lang={p.lang ?? lang} speeds={blog.reading.listen.speeds} />
       <BlogWords words={p.words} lang={lang} />
       {names.length ? (
         <ul className="blog-chips" aria-label="Topics">

@@ -8,14 +8,14 @@ import { blogPost, SLUG } from '../../../../lib/blog';
 
 export const dynamic = 'force-dynamic';
 
-async function load(slug: string) {
+async function load(slug: string, lang?: string) {
   if (!SLUG.test(slug)) return null;
-  return blogPost(slug);
+  return blogPost(slug, lang);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; post: string }> }): Promise<Metadata> {
   const { lang, post } = await params;
-  const r = await load(post);
+  const r = await load(post, lang);
   const p = r?.data?.post;
   const url = `${ORIGIN}/${lang}/blog/${post}`;
   if (!p) return { metadataBase: new URL(ORIGIN), title: company.name, robots: { index: false } };
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Post({ params }: { params: Promise<{ lang: string; post: string }> }) {
   const { lang, post } = await params;
   if (!SLUG.test(post)) notFound();
-  const r = await load(post);
+  const r = await load(post, lang);
   if (r && r.status !== 200) notFound();
   const d = r?.data;
   if (!d) {

@@ -17,6 +17,7 @@ import { parts } from '@yuhshi/tokens';
 import { Banner, Button, Choice, EmptyState, Row, Text, Waiting } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
+import { FromYuhBlog } from '../components/FromYuhShi';
 import type { Navigate } from './Shell';
 
 const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
@@ -89,6 +90,8 @@ export function GetHelpContent({ onChooseCountry }: { onChooseCountry?: () => vo
       <Section>
         <Row icon="world" title={w.t('help.directory')} detail={w.t('help.directoryHint')} onPress={() => open(crisis.directory.url)} testID="help-directory" />
       </Section>
+      {/* Safety posts from YuhBlog, the newest first (atlas-help-assist-links). */}
+      <FromYuhBlog query="topic=safety" testID="help-blog" />
     </View>
   );
 }

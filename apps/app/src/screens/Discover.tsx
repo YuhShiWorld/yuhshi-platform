@@ -28,6 +28,7 @@ import { useMentionProblem } from '../components/Mentions';
 import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
+import { FromYuhShi } from '../components/FromYuhShi';
 import { ringStep } from './VolumeRing';
 import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
@@ -444,6 +445,8 @@ function DiscoverTop({ lead = null, side, onSide, onMarket, onSection, onSearch,
           ) : null}
         </ScrollView>
       )}
+      {/* From YuhShi (YuhBlog): before a set plays, never between its videos, at most once a week. */}
+      {compact || playing ? null : <FromYuhShi />}
       {compact || playing ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={w.t('discover.yarns')} contentContainerStyle={{ paddingHorizontal: edge, gap: space.md, alignItems: 'flex-start' }} testID="yarns-strip">
         <StoryBubble face={face} named={named} name={w.t('discover.yourYarn')} initialsOf={me ?? undefined} label={w.t('discover.yourYarnLong')} add onPress={onYourYarn} testID="yarn-you" />
         {(people ?? []).map((p) => {
