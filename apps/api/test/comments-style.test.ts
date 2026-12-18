@@ -178,7 +178,7 @@ describe('YuhComments in the YouTube style', () => {
     expect(j.comments.find((x: { id: string }) => x.id === en).lang).toBeUndefined();
     expect((await read(ama.sessionToken, v)).translates).toBe(false);
     const t = await app.inject({ method: 'POST', url: `/v1/videos/${v}/comments/${fr}/translate`, headers: auth(ama.sessionToken), payload: { to: 'en' } });
-    expect(t.json()).toEqual({ ok: true, words: "[en] Bonjour, j'adore ce jollof", lang: 'en' });
+    expect(t.json()).toEqual({ ok: true, words: "[en] Bonjour, j'adore ce jollof", lang: 'en', from: 'fr' });
     const kept = await db.query('SELECT 1 FROM comment_translations WHERE comment_id = $1', [fr]);
     expect(kept).toHaveLength(1);
     expect((await app.inject({ method: 'POST', url: `/v1/videos/${v}/comments/${fr}/translate`, headers: auth(ama.sessionToken), payload: { to: 'english' } })).statusCode).toBe(422);
