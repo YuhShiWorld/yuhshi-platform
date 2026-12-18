@@ -99,11 +99,11 @@ export function BlogView({ announce }: { announce: (words: string) => void }) {
       ) : (
         <>
           <section className="stack" aria-labelledby="blog-queue">
-            <h2 id="blog-queue">Waiting for You to Approve</h2>
+            <h2 id="blog-queue">Waiting for you to approve</h2>
             {queue.length ? <PostList posts={queue} onOpen={setOpen} /> : <p className="muted">Nothing is waiting for you.</p>}
           </section>
           <section className="stack" aria-labelledby="blog-all">
-            <h2 id="blog-all">All Posts</h2>
+            <h2 id="blog-all">All posts</h2>
             {posts.length ? <PostList posts={posts} onOpen={setOpen} /> : <div className="empty" data-part="card"><p><strong>No posts yet.</strong></p></div>}
           </section>
         </>
@@ -208,7 +208,7 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
         <div className="field">
           <label htmlFor={f.title}>Title</label>
           <input id={f.title} value={draft.title} onChange={(e) => change({ title: e.target.value })} maxLength={L.titleMax * 2} />
-          <p className="muted">{draft.title.length} of {L.titleMax} · Title Case</p>
+          <p className="muted">{draft.title.length} of {L.titleMax} · Sentence case</p>
         </div>
         <div className="field">
           <label htmlFor={f.summary}>Summary</label>
@@ -266,7 +266,7 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
         )}
       </section>
       <section className="card review stack" data-part="card" aria-labelledby="blog-steps">
-        <h2 id="blog-steps">Next Step</h2>
+        <h2 id="blog-steps">Next step</h2>
         <div className="row">
           <button type="button" className="button secondary" onClick={() => void act('preview')}>
             Make a preview link

@@ -1,7 +1,7 @@
 // YuhBlog (B25, step 8; owner 2026-12-17; registers/blog.v1.json): YuhShi's own voice. Shared by the API, the Console,
 // the public site and the app: the words of a post as blocks, the checks while writing, addresses and reading time.
 import blogRegister from '../../../registers/blog.v1.json';
-import { titleCaseProblems } from './case';
+import { sentenceCaseProblems } from './case';
 
 export const blog = blogRegister;
 export const L = blogRegister.limits;
@@ -164,8 +164,11 @@ export function postChecks(p: PostDraft): Check[] {
   const title = p.title.trim();
   const summary = p.summary.trim();
   if (title.length < L.titleMin || title.length > L.titleMax) out.push({ id: 'title-length', words: `The title is ${title.length} characters; keep it between ${L.titleMin} and ${L.titleMax} for search and sharing.`, blocks: true });
-  const tc = titleCaseProblems(title);
-  if (tc.length) out.push({ id: 'title-case', words: `Title Case in the title: ${tc.join(', ')}.`, blocks: true });
+  // Sentence case (owner, 2026-12-18): only the first word and names start with a capital.
+  const tc = sentenceCaseProblems(title);
+  // A title starts with a capital (unless its first word is a name written small, like iPhone).
+  if (/^\p{Ll}/u.test(title) && !/^\p{Ll}+\p{Lu}/u.test(title)) tc.unshift(title.split(/\s+/)[0]!);
+  if (tc.length) out.push({ id: 'sentence-case', words: `Write the title in sentence case, with only the first word and names starting with a capital: ${tc.join(', ')}.`, blocks: true });
   if (summary.length < L.summaryMin || summary.length > L.summaryMax) out.push({ id: 'summary-length', words: `The summary is ${summary.length} characters; keep it between ${L.summaryMin} and ${L.summaryMax}.`, blocks: true });
   if (!p.cover) out.push({ id: 'cover', words: 'Add a cover picture.', blocks: true });
   else if (p.cover.alt.trim().length < L.altMin) out.push({ id: 'cover-alt', words: 'Describe the cover picture (alt text) in a few words.', blocks: true });
@@ -179,8 +182,8 @@ export function postChecks(p: PostDraft): Check[] {
       const n = b.t === 'h2' ? 2 : 3;
       if (n > level + 1) out.push({ id: `heading-order-${b.id}`, words: `"${b.text}" skips a heading level; use a main heading (##) before it.`, blocks: true });
       level = n;
-      const hc = titleCaseProblems(b.text);
-      if (hc.length) out.push({ id: `heading-case-${b.id}`, words: `Title Case in the heading "${b.text}": ${hc.join(', ')}.`, blocks: true });
+      const hc = sentenceCaseProblems(b.text);
+      if (hc.length) out.push({ id: `heading-case-${b.id}`, words: `Write the heading "${b.text}" in sentence case, with only the first word and names starting with a capital: ${hc.join(', ')}.`, blocks: true });
     }
     if (b.t === 'picture' && b.alt.length < L.altMin) out.push({ id: `alt-${b.id}`, words: 'A picture in the post needs alt text that says what it shows.', blocks: true });
   }

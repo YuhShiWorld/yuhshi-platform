@@ -56,7 +56,7 @@
    "en": "The address may be mistyped, or the page has moved. Go back, or start again from Home."
   },
   "goHome": {
-   "en": "Go to Home"
+   "en": "Go to home"
   }
  },
  "screens": [
@@ -124,7 +124,7 @@
    "tab": "discover",
    "parent": "tab.discover",
    "title": {
-    "en": "Start an Exchange"
+    "en": "Start an exchange"
    },
    "back": "pop",
    "needs": [
@@ -200,7 +200,7 @@
    "tab": "discover",
    "parent": "discover.meet",
    "title": {
-    "en": "Your YuhMeet Profile"
+    "en": "Your YuhMeet profile"
    },
    "back": "pop",
    "needs": [
@@ -238,7 +238,7 @@
    "tab": "discover",
    "parent": "discover.interests",
    "title": {
-    "en": "YuhKin Group"
+    "en": "YuhKin group"
    },
    "back": "pop",
    "needs": [
@@ -257,7 +257,7 @@
    "tab": "discover",
    "parent": "discover.interests",
    "title": {
-    "en": "Propose a YuhKin Group"
+    "en": "Propose a YuhKin group"
    },
    "back": "pop",
    "needs": [
@@ -507,7 +507,7 @@
    "tab": "world",
    "parent": "world.spaces",
    "title": {
-    "en": "Create a Space"
+    "en": "Create a space"
    },
    "back": "pop",
    "needs": [
@@ -583,7 +583,7 @@
    "tab": "world",
    "parent": "world.events",
    "title": {
-    "en": "Host an Event"
+    "en": "Host an event"
    },
    "back": "pop",
    "needs": [
@@ -602,7 +602,7 @@
    "tab": "keepups",
    "parent": null,
    "title": {
-    "en": "Keep Ups"
+    "en": "Keep ups"
    },
    "back": "none",
    "needs": [
@@ -622,7 +622,7 @@
    "tab": "discover",
    "parent": "tab.discover",
    "title": {
-    "en": "Post a Video"
+    "en": "Post a video"
    },
    "back": "pop",
    "needs": [
@@ -642,7 +642,7 @@
    "tab": "discover",
    "parent": "tab.discover",
    "title": {
-    "en": "Your Videos"
+    "en": "Your videos"
    },
    "back": "pop",
    "needs": [
@@ -820,7 +820,7 @@
    "tab": null,
    "parent": "home",
    "title": {
-    "en": "Page Not Found"
+    "en": "Page not found"
    },
    "back": "pop",
    "needs": [],
@@ -835,7 +835,7 @@
    "tab": null,
    "parent": "home",
    "title": {
-    "en": "Sign In"
+    "en": "Sign in"
    },
    "back": "parent",
    "needs": [],
@@ -852,7 +852,7 @@
    "tab": null,
    "parent": "signin",
    "title": {
-    "en": "Check Your Email"
+    "en": "Check your email"
    },
    "back": "pop",
    "needs": [],
@@ -888,7 +888,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Language and Country"
+    "en": "Language and country"
    },
    "back": "pop",
    "needs": [
@@ -983,7 +983,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Notification Settings"
+    "en": "Notification settings"
    },
    "back": "pop",
    "needs": [
@@ -1021,7 +1021,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Storage and Privacy Choices"
+    "en": "Storage and privacy choices"
    },
    "back": "pop",
    "needs": [
@@ -1059,7 +1059,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Report Someone"
+    "en": "Report someone"
    },
    "back": "pop",
    "needs": [
@@ -1079,7 +1079,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Blocked People"
+    "en": "Blocked people"
    },
    "back": "pop",
    "needs": [
@@ -1098,7 +1098,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Your Reports"
+    "en": "Your reports"
    },
    "back": "pop",
    "needs": [
@@ -1117,7 +1117,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Decisions About You"
+    "en": "Decisions about you"
    },
    "back": "pop",
    "needs": [
@@ -1137,7 +1137,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Copyright, Trademark or Brand"
+    "en": "Copyright, trademark or brand"
    },
    "back": "pop",
    "needs": [
@@ -1157,7 +1157,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Get Help Now"
+    "en": "Get help now"
    },
    "back": "pop",
    "needs": [
@@ -1176,7 +1176,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Age Check"
+    "en": "Age check"
    },
    "back": "pop",
    "needs": [
@@ -1195,7 +1195,7 @@
    "tab": "profile",
    "parent": "settings",
    "title": {
-    "en": "Sign Out"
+    "en": "Sign out"
    },
    "back": "pop",
    "needs": [
@@ -1230,7 +1230,7 @@
    "tab": null,
    "parent": "home",
    "title": {
-    "en": "Privacy Choices"
+    "en": "Privacy choices"
    },
    "back": "parent",
    "needs": [],
@@ -1265,7 +1265,7 @@
    "tab": "profile",
    "parent": "tab.profile",
    "title": {
-    "en": "Your YuhYarns Archive"
+    "en": "Your YuhYarns archive"
    },
    "back": "pop",
    "needs": [
@@ -1284,7 +1284,7 @@
    "tab": "profile",
    "parent": "tab.profile",
    "title": {
-    "en": "Your Names"
+    "en": "Your names"
    },
    "back": "pop",
    "needs": [
@@ -1360,7 +1360,7 @@
    "tab": "profile",
    "parent": "profile.picture",
    "title": {
-    "en": "Your Avatar"
+    "en": "Your avatar"
    },
    "back": "pop",
    "needs": [

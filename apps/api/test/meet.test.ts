@@ -178,7 +178,7 @@ describe('YuhSpotlight', () => {
     const vid = newId('video');
     await db.query(
       `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, seconds, width, height, copies, created_at, posted_at, topic)
-       VALUES ($1, $2, 'glints', 'posted', 'everyone', 'everyone', 10, 720, 1280, '{"main":{"bytes":1000,"width":720,"height":1280}}', $3, $3, 'What We Eat')`,
+       VALUES ($1, $2, 'glints', 'posted', 'everyone', 'everyone', 10, 720, 1280, '{"main":{"bytes":1000,"width":720,"height":1280}}', $3, $3, 'What we eat')`,
       [vid, kofi.userId, clock.toISOString()],
     );
     const staff = await editor('staff@example.com');
