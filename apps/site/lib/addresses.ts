@@ -35,6 +35,8 @@ export function stepFor(pathname: string, search: string, preferred = 'en'): Ste
   }
   // YuhBlog (B25): yuhshi.com/blog and everything under it, in the reader's language.
   if (rest[0] === 'blog') return hasLang ? null : { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
+  // YuhEvents' public pages: yuhshi.com/events and /events/{title}-{id}, in the reader's language.
+  if (rest[0] === 'events') return hasLang ? null : { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
   const item = readAddress(`/${rest.join('/')}`);
   if (!item) return null;
   // Rule 1: a link without a language opens in the reader's language.

@@ -120,6 +120,24 @@ describe('YuhEvents', () => {
     expect(await list(kofi.sessionToken, 'upcoming', 'BR')).toEqual([]);
   });
 
+  it('public events have a page anyone can read: no counts, never Keep ups only, cancelled answers 410', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const pub = (await host(ama.sessionToken, { ...night, startsAt: later(60) })).json().event;
+    const mine = (await host(ama.sessionToken, { ...night, title: 'Only for my Keep ups', audience: 'keep-ups', startsAt: later(90) })).json().event;
+    const all = (await app.inject({ method: 'GET', url: '/v1/public/events' })).json().events;
+    expect(all.map((e: { id: string }) => e.id)).toEqual([pub.id]);
+    expect(all[0]).toMatchObject({ title: 'Kente weaving night', host: { username: 'ama.mensah', country: 'GH' }, live: false });
+    expect(all[0]).not.toHaveProperty('counts');
+    expect(all[0].host).not.toHaveProperty('userId');
+    expect((await app.inject({ method: 'GET', url: '/v1/public/events?topic=music' })).json().events).toEqual([]);
+    expect((await app.inject({ method: 'GET', url: `/v1/public/events/${mine.id}` })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: `/v1/public/events/${pub.id}` })).json().event.id).toBe(pub.id);
+    await act(ama.sessionToken, pub.id, 'cancel');
+    const gone = await app.inject({ method: 'GET', url: `/v1/public/events/${pub.id}` });
+    expect(gone.statusCode).toBe(410);
+    expect((await app.inject({ method: 'GET', url: '/v1/public/events' })).json().events).toEqual([]);
+  });
+
   it('checks what the host types: title, kind, time, length and who can see it', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH');
     for (const [bad, field] of [

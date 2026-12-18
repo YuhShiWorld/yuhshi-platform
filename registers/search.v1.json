@@ -92,6 +92,19 @@
      "description": "Send an idea, tell us what is missing or hard to use, or ask for YuhShi in your country. Only YuhShi staff read it."
     }
    }
+  },
+  "yuhevents": {
+   "index": true,
+   "structuredData": [
+    "ItemList",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhEvents: online events from around the world",
+     "description": "Public online events hosted by people on YuhShi, shown in your own time zone. Going is free with a YuhShi account."
+    }
+   }
   }
  }
 }
