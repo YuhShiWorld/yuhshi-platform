@@ -14,7 +14,7 @@ export interface YuhshiTheme {
   /** The reader's language, so menus sort A–Z the way its readers expect (rule "menu-order"). */
   lang: string;
   /** The words of the menu search every long chooser gets (rule "menu-order"), in the reader's language. */
-  menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string };
+  menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string; hardToFind?: string; onHardToFind?: (where: string, query: string) => void };
   /** The person's own pins in long menus (up to 3 a menu), kept by the app. */
   menuPins?: { of: (menu: string) => readonly string[]; set: (menu: string, values: string[]) => void };
 }
@@ -33,7 +33,7 @@ export interface ThemeProviderProps {
   direction?: 'ltr' | 'rtl';
   /** The reader's language (menus sort by its rules). */
   lang?: string;
-  menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string };
+  menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string; hardToFind?: string; onHardToFind?: (where: string, query: string) => void };
   menuPins?: YuhshiTheme['menuPins'];
   children: ReactNode;
 }

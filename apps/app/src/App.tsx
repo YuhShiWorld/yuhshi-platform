@@ -2,6 +2,7 @@
  * The YuhShi app (W3). Settings are read before the first screen, so the language, direction and theme
  * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
  */
+import { askHardToFind } from './hard-to-find';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
 import { stage } from '@yuhshi/tokens';
@@ -67,7 +68,7 @@ export function App({ platform = devicePlatform }: { platform?: Platform } = {})
 function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: boolean }) {
   const app = useApp();
   // The search every long menu opens with (rule "menu-order"); "Hard to find something?" goes to YuhFeedback from there.
-  const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin') }), [app.w]);
+  const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin'), hardToFind: app.w.t('menu.hardToFind'), onHardToFind: askHardToFind }), [app.w]);
   // Pins are the person's own, at most 3 a menu, kept with their settings.
   const menuPins = useMemo(() => ({ of: (menu: string) => app.prefs.menuPins?.[menu] ?? [], set: (menu: string, values: string[]) => app.setPrefs({ menuPins: { ...(app.prefs.menuPins ?? {}), [menu]: values.slice(-3) } }) }), [app]);
   prefsRef.current = app.prefs;

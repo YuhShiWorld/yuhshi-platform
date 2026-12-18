@@ -1134,6 +1134,8 @@ STATES = [
     # The passport itself: one row per country, each way it was stamped (a YuhShi, a YuhHop or a YuhGo call).
     ('passport-stamps', '/world/passport', True, None),
     ('jump-none', '/settings', True, 'jump-none'),
+    # menu-order: a request in plain words opens the right place, the matching letters in bold.
+    ('jump-request', '/settings', True, 'jump-request'),
     ('age-choose', '/settings/age-check', True, None),
     ('age-choose-first', '/settings/age-check', True, 'age-start'),
     ('age-waiting', '/settings/age-check', True, 'age-on-device'),
@@ -2341,6 +2343,9 @@ def run():
                     page.get_by_test_id('comment-emoji-vid_V1').wait_for()
                     page.get_by_test_id('comment-emoji-vid_V1').click()
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
+                    # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
+                    # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.
+                    page.wait_for_timeout(300)
                     if setup in ('comments-search', 'comments-search-short'):
                         page.get_by_test_id('comment-picker-vid_V1-tab-search').click()
                         page.get_by_test_id('comment-picker-vid_V1-search').fill('hel')
@@ -2702,6 +2707,12 @@ def run():
                     page.wait_for_timeout(300)
                     page.get_by_test_id('jump-query').fill('dark')
                     page.get_by_text('Appearance' if lang == 'en' else 'المظهر').first.wait_for()
+                    page.wait_for_timeout(200)
+                if setup == 'jump-request':
+                    page.keyboard.press('Control+k')
+                    page.wait_for_timeout(300)
+                    page.get_by_test_id('jump-query').fill('Where do I change my language?' if lang == 'en' else 'أين أغير اللغة؟')
+                    page.locator('[data-match="on"]').first.wait_for()
                     page.wait_for_timeout(200)
                 if setup in ('jump', 'jump-none'):
                     page.keyboard.press('Control+k')

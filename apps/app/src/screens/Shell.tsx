@@ -9,6 +9,7 @@ import { moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
+import { onHardToFind } from '../hard-to-find';
 import { useMini } from '../mini-player';
 import { MyPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
@@ -104,7 +105,7 @@ export interface Navigate {
   /** Opens Search (the search circle at the top right of the main screens and the viewer). */
   search(): void;
   /** Opens YuhFeedback (B26) about the screen in view: Suggest or tell us, or Rate this. */
-  feedback(start?: FeedbackStart): void;
+  feedback(start?: FeedbackStart, prefill?: { kind: string; words: string }): void;
 }
 
 const TITLE_KEYS: Record<string, WordKey> = {
@@ -340,6 +341,7 @@ export function Shell() {
   const setPlainBar = useCallback((on: boolean) => setPlainPages((n) => Math.max(0, n + (on ? 1 : -1))), []);
   // YuhFeedback (B26): one sheet for every screen, about the service in view; Alt+Shift+F on computers.
   const [feedbackOpen, setFeedbackOpen] = useState<FeedbackStart | null>(null);
+  const [feedbackPrefill, setFeedbackPrefill] = useState<{ kind: string; words: string } | null>(null);
   const mini = useMini();
   const dots = useTabDots();
   // Which tabs' top screens show a large greeting in place of the bar's title (decision 11, 2026-12-08).
@@ -411,8 +413,16 @@ export function Shell() {
     },
     switchTo: (t) => chooseTab(t),
     search: () => setJumping(true),
-    feedback: (start = 'suggest') => setFeedbackOpen(start),
+    feedback: (start = 'suggest', prefill) => {
+      setFeedbackPrefill(prefill ?? null);
+      setFeedbackOpen(start);
+    },
   };
+  // "Hard to find something?" from any long menu's empty search opens YuhFeedback already filled in (menu-order).
+  useEffect(() => {
+    onHardToFind((_where, query) => nav.feedback('suggest', { kind: 'hard', words: w.t('menu.hardToFindWords', { query }) }));
+    return () => onHardToFind(null);
+  });
   useEffect(() => {
     if (RNPlatform.OS !== 'web' || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
@@ -548,6 +558,7 @@ export function Shell() {
         <FeedbackSheet
           open={feedbackOpen !== null}
           start={feedbackOpen ?? 'suggest'}
+          prefill={feedbackPrefill}
           onClose={() => setFeedbackOpen(null)}
           service={feedbackService}
           serviceName={FB.services.find((x) => x.id === feedbackService)?.name ?? 'YuhShi'}

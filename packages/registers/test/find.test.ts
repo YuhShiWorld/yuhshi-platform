@@ -74,3 +74,19 @@ describe('rule "search"', () => {
     expect(find('   ')).toHaveLength(COUNTRIES.length);
   });
 });
+
+describe('matched letters and plain words (menu-order, improvement 2)', () => {
+  it('finds the matching letters at the start of a word, folding case and accents', async () => {
+    const { matchedRange } = await import('../src/find');
+    expect(matchedRange('Privacy and safety', 'priv')).toEqual([0, 4]);
+    expect(matchedRange('Côte d’Ivoire', 'cote')).toEqual([0, 4]);
+    expect(matchedRange('South Korea', 'kor')).toEqual([6, 9]);
+    expect(matchedRange('Denmark', 'enm')).toBeNull();
+  });
+  it('gives the plain words of the Yuh names inside a label, plurals included', async () => {
+    const { plainWordsFor } = await import('../src/name-words');
+    expect(plainWordsFor('YuhKin').join(' ').toLowerCase()).toContain('group');
+    expect(plainWordsFor('YuhComments').length).toBeGreaterThan(0);
+    expect(plainWordsFor('Appearance')).toEqual([]);
+  });
+});
