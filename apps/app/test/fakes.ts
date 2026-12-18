@@ -162,7 +162,7 @@ export interface FakeApi {
   /** YuhWallet: what /v1/me/points answers. */
   wallet: Record<string, unknown>;
   /** Send YuhGift with YuhPoints: what the offer says and every gift sent. */
-  gifts: { balance: number; pointsOpen: boolean; needsConfirmFrom: number | null; sent: Record<string, unknown>[] };
+  gifts: { balance: number; pointsOpen: boolean; needsConfirmFrom: number | null; sent: Record<string, unknown>[]; offerHold?: Promise<void> | null };
   giftChoice: string[];
   cashOuts: Record<string, unknown>[];
   kinPosts: Record<string, Record<string, unknown>[]>;
@@ -440,6 +440,7 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/me/points' && method === 'GET') return json(200, { ok: true, ...api.wallet });
       if (p.startsWith('/v1/gifts/') && p.endsWith('/offer') && method === 'GET') {
+        if (api.gifts.offerHold) await api.gifts.offerHold;
         // Wingmedal in Nigeria (band C): 35 cents, 350 YuhPoints; Thanks free.
         const free = p.includes('/thanks/');
         return json(200, { ok: true, gift: p.split('/')[3], currency: 'USD', owned: 0, eachCents: free ? 0 : 35, pack: free ? 1 : 3, totalCents: free ? 0 : 105, points: free ? 0 : 350, balance: api.gifts.balance, pointsOpen: api.gifts.pointsOpen, confirm: false });

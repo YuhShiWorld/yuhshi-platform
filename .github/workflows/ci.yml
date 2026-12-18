@@ -142,7 +142,15 @@ jobs:
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
-        run: L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }}
+        # A crash of the browser engine itself (its page process dying, about 1 run in 15 in headless WebKit) ends the
+        # run before the remaining states are checked; only then is the whole run tried once more. A crash in the second
+        # run, or any problem the checks find, fails as before.
+        run: |
+          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
+          run && exit 0
+          grep -q 'L20 page crashed' /tmp/l20-run.log || exit 1
+          echo "The browser's page process crashed; checking every state again once."
+          run
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7
