@@ -55,7 +55,7 @@ export interface Prefs {
   /** The controls circle's one-time hint "Slide to a control and let go" was seen (owner, 2026-12-10). */
   circleHintSeen?: boolean;
   /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */
-  discoverSide?: 'drops' | 'glints';
+  discoverSide?: 'drops' | 'glints' | 'watch';
   /** YuhHop: who the person last chose to meet and the language they practise, kept for the next start. */
   nowWants?: GenderPreference;
   nowLearning?: string | null;

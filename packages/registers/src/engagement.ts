@@ -116,10 +116,12 @@ export function mineralLevel(s: EngagementStats, peers: readonly number[]): numb
 }
 
 /** Which similar videos a video is compared with: same format, YuhTopic and age band. */
-export function similarKey(s: Pick<EngagementStats, 'format' | 'topic' | 'postedAt'>, now: Date): string {
+export function similarKey(s: Pick<EngagementStats, 'format' | 'topic' | 'postedAt'> & { section?: string }, now: Date): string {
   const age = ageDays(s as EngagementStats, now);
   const band = E.standsOut.ageDays.filter((d) => age >= d).length;
-  return `${s.format}|${(s.topic ?? '').toLowerCase()}|${band}`;
+  // NEW UPDATE (owner, 2026-12-18): each of Discover's sections (Glints, Watch) measures a video only against videos
+  // of the same section, so neither shape outshines the other.
+  return `${s.format}|${s.section ?? 'glints'}|${(s.topic ?? '').toLowerCase()}|${band}`;
 }
 
 /** One system's shown level and, while it is lower than shown, since when. */

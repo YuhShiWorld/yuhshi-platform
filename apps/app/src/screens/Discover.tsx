@@ -16,6 +16,7 @@ import { announcePlayback, useScreenReader, useOnVideoShadow, BrightPicture, Ico
 import { useStage } from '../stage';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
+import { aspectOf } from '../video-length';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from '../components/Translation';
 import { CaptionEditor, CaptionLanguageChoice, CaptionLines, captionCount, useFileSource } from './captions';
 import { SaveVideoButton, useAuthHeaders } from '../components/TurnMedia';
@@ -142,8 +143,9 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
 type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'save' | 'more' | 'report' | 'details' | 'captions' | null;
 
-type Side = 'drops' | 'glints';
-const SIDES: Side[] = ['drops', 'glints'];
+/** Discover's sides (NEW UPDATE, owner 2026-12-18): Drops, Glints (upright and square videos) and Watch (wide ones). */
+type Side = 'drops' | 'glints' | 'watch';
+const SIDES: Side[] = ['drops', 'glints', 'watch'];
 type Place = { set: SetView | null; at: number; busy: boolean; problem: string | null };
 const EMPTY_PLACE: Place = { set: null, at: 0, busy: false, problem: null };
 type StripPerson = { userId: string; displayName: string | null; username: string | null };
@@ -175,9 +177,18 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
       live = false;
     };
   }, [session, country]);
-  const side: Side = picked ?? (dropsHere ? (prefs.discoverSide ?? 'drops') : 'glints');
+  // A new person's first Discover alternates between Glints and Watch (NEW UPDATE: equal exposure), the same each time
+  // for that person until they choose; the remembered side applies after that.
+  const firstSide: Side = (snap.me?.userId ?? '').split('').reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0 ? 'glints' : 'watch';
+  const remembered = prefs.discoverSide === 'drops' && !dropsHere ? null : (prefs.discoverSide ?? null);
+  const side: Side = picked ?? remembered ?? (dropsHere ? 'drops' : firstSide);
+  const sideRef = useRef<Side>(side);
+  sideRef.current = side;
   const chooseSide = useCallback(
     (s: Side) => {
+      // Moving between Glints and Watch starts that side afresh: the two never share a set.
+      if (s !== sideRef.current) setPlace(EMPTY_PLACE);
+      sideRef.current = s;
       setPicked(s);
       void setPrefs({ discoverSide: s });
     },
@@ -200,6 +211,8 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
       const mine = ++latest.current;
       update({ busy: true, problem: null });
       const format = opts.format ?? 'glints';
+      // Glints never reaches a wide video, and Watch never an upright one (NEW UPDATE, owner 2026-12-18).
+      if (!opts.shape && format === 'glints') opts = { ...opts, shape: sideRef.current === 'watch' ? 'wide' : 'vertical' };
       const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=${kind}${opts.where ? `&country=${opts.where}` : ''}${opts.creator ? `&creator=${opts.creator}` : ''}${opts.topics ? `&topics=${encodeURIComponent(opts.topics.join(','))}` : ''}${opts.video ? `&video=${opts.video}` : ''}${opts.source ? `&source=${opts.source}` : ''}${opts.shape ? `&shape=${opts.shape}` : ''}`);
       if (latest.current !== mine) return;
       if (!r.ok) return update({ busy: false, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
@@ -213,7 +226,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   const loadSimilar = useCallback(
     async (topics: string[], format: Format): Promise<SimilarOutcome> => {
       const mine = ++latest.current;
-      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=topic&topics=${encodeURIComponent(topics.join(','))}`);
+      const r = await session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=topic&topics=${encodeURIComponent(topics.join(','))}${format === 'glints' ? `&shape=${sideRef.current === 'watch' ? 'wide' : 'vertical'}` : ''}`);
       if (latest.current !== mine) return 'none';
       if (!r.ok) return r.kind === 'offline' ? 'offline' : 'problem';
       if (!r.data.set.items.length) return 'none';
@@ -253,8 +266,8 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
     [session, update, w],
   );
 
-  const item = side === 'glints' ? (place.set?.items[place.at] ?? null) : null;
-  const ended = side === 'glints' && place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
+  const item = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
+  const ended = side !== 'drops' && place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
 
   // Glints open playing: the first set loads as soon as you get there.
   useEffect(() => {
@@ -280,6 +293,10 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
         else if (r.kind === 'spotlight') void load('spotlight');
         // One video, from a notification (someone mentioned you in its words).
         else if (r.kind === 'video') void load('one', { video: r.id });
+        else if (r.kind === 'from') {
+          chooseSide(r.shape === 'wide' ? 'watch' : 'glints');
+          void load('from', { creator: r.userId, shape: r.shape });
+        }
         else {
           setPick(r.country);
           void load('country', { where: r.country });
@@ -356,7 +373,17 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   return (
     <View style={{ flex: 1, backgroundColor: cinema.background }} testID="discover">
       {top}
-      {ended && place.set ? (
+      {side === 'watch' ? (
+        // Watch (NEW UPDATE, owner 2026-12-18): wide videos as a list like YouTube's Home; a tap plays the list from there
+        // on the wide page, and a row of Glints every few videos opens the swipe feed at that one.
+        <WatchFeed
+          onPlay={(items, at) => update({ busy: false, problem: null, set: { format: 'glints', kind: 'fresh', size: items.length, items, countries: new Set(items.map((x) => x.country)).size || 1, complete: true }, at })}
+          onGlints={(items, at) => {
+            chooseSide('glints');
+            update({ busy: false, problem: null, set: { format: 'glints', kind: 'fresh', size: items.length, items, countries: new Set(items.map((x) => x.country)).size || 1, complete: true }, at });
+          }}
+        />
+      ) : ended && place.set ? (
         <SetEnd
           set={place.set}
           busy={place.busy}
@@ -371,6 +398,10 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
           onDifferent={() => void load('different')}
           onYuhshi={() => nav.open('world.yuhshi')}
           onDone={() => nav.switchTo('world')}
+          onWatch={(items, at) => {
+            chooseSide('watch');
+            update({ busy: false, problem: null, set: { format: 'glints', kind: 'fresh', size: items.length, items, countries: new Set(items.map((x) => x.country)).size || 1, complete: true }, at });
+          }}
         />
       ) : (
         // Scrolls when the words need more room than the screen has (very large text, small phones).
@@ -379,6 +410,126 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
         </KeyboardScroll>
       )}
     </View>
+  );
+}
+
+/**
+ * A row of the other section's videos (NEW UPDATE, owner 2026-12-18: equal exposure): a few upright pictures in Watch
+ * (YouTube's Shorts row), or wide ones at the end of a Glints set. A tap plays the row from that video in its section.
+ */
+function ShelfRow({ shape, title, onPlay, testID }: { shape: Shape; title: string; onPlay: (items: Item[], at: number) => void; testID: string }) {
+  const { w, session } = useApp();
+  const { colors } = useTheme();
+  const { edge } = useSpacing();
+  const [items, setItems] = useState<Item[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void session.api.get<{ set: SetView }>(`/v1/videos/sets?format=glints&kind=fresh&shape=${shape}`).then((r) => {
+      if (live) setItems(r.ok ? r.data.set.items.slice(0, (video as unknown as { sections: { shelves: { rowSize: number } } }).sections.shelves.rowSize) : []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [session, shape]);
+  if (items !== null && items.length === 0) return null;
+  const cardW = shape === 'vertical' ? parts.watchPage.shelfTall : parts.watchPage.shelfWide;
+  return (
+    <View style={{ gap: space.sm }} testID={testID}>
+      <Text variant="heading.card" style={{ paddingHorizontal: edge }} accessibilityRole="header">{title}</Text>
+      {items === null ? (
+        <View style={{ paddingHorizontal: edge }}><Skeleton shape="list" rows={1} /></View>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: edge, gap: space.sm }} {...({ dataSet: { part: 'scroll-row' } } as object)}>
+          {items.map((it, k) => {
+            const label = it.translations?.[w.lang]?.title ?? it.title ?? it.description ?? w.t(`video.kind.${it.format}` as WordKey);
+            return (
+              <Pressable key={it.id} accessibilityRole="button" accessibilityLabel={`${label}, ${nameOf(it.creator, w.t('video.someone'))}`} onPress={() => onPlay(items, k)} style={({ pressed }) => ({ width: cardW, gap: space.xs, opacity: pressed ? 0.85 : 1 })} testID={`${testID}-${it.id}`}>
+                <View style={{ width: cardW, aspectRatio: shape === 'vertical' ? 9 / 16 : 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
+                  {it.still ? <StillImage id={it.id} cover /> : null}
+                </View>
+                <Text variant="meta.footnote" numberOfLines={2} style={{ fontWeight: '600' }}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+/**
+ * Watch (NEW UPDATE, owner 2026-12-18): wide videos without end, as a list like YouTube's Home, each a full-width
+ * picture with the creator's picture, the kind, the title and the quiet line. A tap opens the wide page and plays the
+ * list on from there; every few videos a row of Glints. More arrive as you near the end.
+ */
+function WatchFeed({ onPlay, onGlints }: { onPlay: (items: Item[], at: number) => void; onGlints: (items: Item[], at: number) => void }) {
+  const { w, session, me } = { ...useApp(), me: useApp().snap.me?.userId ?? '' };
+  const { edge } = useSpacing();
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [more, setMore] = useState(true);
+  const loading = useRef(false);
+  const fetchMore = useCallback(async () => {
+    if (loading.current || !more) return;
+    loading.current = true;
+    const r = await session.api.get<{ set: SetView }>('/v1/videos/sets?format=glints&kind=fresh&shape=wide');
+    loading.current = false;
+    if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    setItems((old) => {
+      const have = new Set((old ?? []).map((x) => x.id));
+      const fresh = r.data.set.items.filter((x) => !have.has(x.id));
+      if (!fresh.length) setMore(false);
+      return [...(old ?? []), ...fresh];
+    });
+  }, [session, w, more]);
+  useEffect(() => {
+    void fetchMore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const every = (video as unknown as { sections: { shelves: { glintsInWatchEvery: number } } }).sections.shelves.glintsInWatchEvery;
+  const [menu, setMenu] = useState<Item | null>(null);
+  if (problem && !items?.length) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge, gap: space.md }} testID="watch-problem">
+        <Text variant="body.primary" align="center">{problem}</Text>
+        <Button size="sm" label={w.t('common.tryAgain')} onPress={() => { setProblem(null); void fetchMore(); }} testID="watch-retry" />
+      </View>
+    );
+  }
+  return (
+    <KeyboardScroll
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingTop: space.sm, paddingBottom: space.xxl, gap: space.lg }}
+      onScroll={(e) => {
+        const n = e.nativeEvent;
+        if (n.contentOffset.y + n.layoutMeasurement.height > n.contentSize.height - parts.watchPage.moreWithin) void fetchMore();
+      }}
+      scrollEventThrottle={200}
+      testID="watch-feed"
+    >
+      {items === null ? (
+        <View style={{ paddingHorizontal: edge }}><Skeleton shape="list" rows={3} /></View>
+      ) : items.length === 0 ? (
+        <Text variant="body.secondary" tone="secondary" align="center" style={{ paddingHorizontal: edge }} testID="watch-empty">{w.t('watchPage.none')}</Text>
+      ) : (
+        items.map((it, k) => (
+          <View key={it.id} style={{ gap: space.lg }}>
+            {k > 0 && k % every === 0 ? <ShelfRow shape="vertical" title={w.t('discover.glints')} onPlay={onGlints} testID={`watch-shelf-${k}`} /> : null}
+            <View style={{ gap: space.xs }}>
+              <View style={{ paddingHorizontal: edge }}><KindLabel item={it} onVideo={false} /></View>
+              <PageCard it={it} onPress={() => onPlay(items, k)} onLater={() => {
+                void session.queue('list.saved', me, { list: 'later', video: it.id }, 'essential');
+              }} onMore={() => setMenu(it)} />
+            </View>
+          </View>
+        ))
+      )}
+      {menu ? (
+        <BottomSheet title={menu.title ?? w.t(`video.kind.${menu.format}` as WordKey)} onClose={() => setMenu(null)} testID="sheet-feed-more">
+          <Row icon="timer" title={w.t('watchPage.saveLater')} onPress={() => { const it = menu; setMenu(null); void session.queue('list.saved', me, { list: 'later', video: it.id }, 'essential'); }} testID="feed-more-later" />
+        </BottomSheet>
+      ) : null}
+    </KeyboardScroll>
   );
 }
 
@@ -2054,7 +2205,7 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
 function PageCard({ it, onPress, onLater, onMore }: { it: Item; onPress: () => void; onLater: () => void; onMore: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
-  const { edge } = useSpacing();
+  const { edge, compact } = useSpacing();
   const who = nameOf(it.creator, w.t('video.someone'));
   const title = it.translations?.[w.lang]?.title ?? it.title ?? it.description ?? w.t(`video.kind.${it.format}` as WordKey);
   const mineral = it.engagement?.mineral ?? null;
@@ -2078,7 +2229,8 @@ function PageCard({ it, onPress, onLater, onMore }: { it: Item; onPress: () => v
         </View>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-        <Avatar name={who} size={36} hue={threadHue(it.creator?.userId)} />
+        {/* Little room (small phones, zoom, very large text): the words keep the width; the name is in the line. */}
+        {compact ? null : <Avatar name={who} size={36} hue={threadHue(it.creator?.userId)} />}
         <Pressable accessible={false} onPress={onPress} style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
           <Text variant="body.primary" style={{ fontWeight: '600' }}>{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
@@ -2204,12 +2356,12 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
   const shadow = useOnVideoShadow();
   // The same size for every kind; one step smaller where there is little room (small phones, zoom, very large text).
   const { compact } = useSpacing();
-  const variant = compact ? 'heading.card' : 'heading.section';
+  const variant = compact ? 'body.primary' : 'heading.section';
   const word = item.source ? CALL_NAMES[item.source.kind] : w.t(`video.kind.${item.format}` as WordKey);
   const countries = item.source?.countries.slice(0, 3) ?? [];
   const names = listOf(countries.map((c) => w.country(c)), w.lang);
   const ink = onVideo ? cinema.ink : colors.text.primary;
-  const flagSize = Math.round((compact ? typeScale.h3.fontSize : typeScale.h2.fontSize) * 0.9);
+  const flagSize = Math.round((compact ? typeScale.h3.fontSize * 0.8 : typeScale.h2.fontSize) * 0.9);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, maxWidth: '100%' }} testID="video-kind">
       <Pressable
@@ -2544,7 +2696,7 @@ function BottomSheet({ title, onClose, children, footer, testID }: { title: stri
 }
 
 /** The end of a set: calm, all dots filled, the choices, and a gentle word late at night. */
-function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDifferent, onYuhshi, onDone }: { set: SetView; busy: boolean; offline: boolean; others: string[]; place: string | null; onAgain: () => void; onCountry: (c: string) => void; onDifferent: () => void; onYuhshi: () => void; onDone: () => void }) {
+function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDifferent, onYuhshi, onDone, onWatch }: { set: SetView; busy: boolean; offline: boolean; others: string[]; place: string | null; onAgain: () => void; onCountry: (c: string) => void; onDifferent: () => void; onYuhshi: () => void; onDone: () => void; onWatch?: (items: Item[], at: number) => void }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
@@ -2553,6 +2705,8 @@ function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDiffe
   const late = hour >= 22 || hour < 5;
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: cinema.background }} contentContainerStyle={{ paddingTop: space.xl, paddingBottom: space.xxl, paddingHorizontal: edge, gap: space.lg, maxWidth: parts.page.readingWidth, width: '100%', alignSelf: 'center' }} testID="video-end">
+      {/* The end of a Glints set shows a row of Watch videos (NEW UPDATE, owner 2026-12-18: equal exposure). */}
+      {onWatch && !offline ? <View style={{ marginHorizontal: -edge }}><ShelfRow shape="wide" title={w.t('discover.watch')} onPlay={onWatch} testID="set-end-watch" /></View> : null}
       <View style={{ alignItems: 'center', gap: space.md }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs, maxWidth: 240 }} accessible accessibilityLabel={w.t('video.position', { n: set.items.length, of: set.items.length })}>
           {set.items.map((v) => <View key={v.id} style={{ width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brandTeal }} />)}
@@ -2659,6 +2813,20 @@ type Chosen = { blob: Blob; type: string; seconds: number; uri: string | null; p
 export function PostVideo({ nav }: { nav: Navigate }) {
   const { w, session, snap, lite, prefs, setPrefs } = useApp();
   const [chosen, setChosen] = useState<Chosen | null>(null);
+  const themeColors = useTheme().colors;
+  // Which section the video goes to, by its shape alone (NEW UPDATE, owner 2026-12-18); cropping in the editor changes it.
+  const [shape, setShape] = useState<Shape | null>(null);
+  useEffect(() => {
+    setShape(null);
+    if (!chosen) return;
+    let live = true;
+    void aspectOf(chosen.blob).then((a) => {
+      if (live && a !== null) setShape(shapeOf({ aspect: a }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [chosen]);
   const [format, setFormat] = useState<Format | null>(null);
   // From ＋ Create: the recorded clips or chosen videos, with the caption, YuhTopic and hashtags already written.
   const [prepared] = useState(() => peekPreparedPost());
@@ -2896,6 +3064,12 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   })}
                 />
                 <Text variant="meta.footnote" tone="secondary">{w.t('video.suggestedNote')}</Text>
+                {shape && format === 'glints' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" testID="post-section">
+                    <Icon name={shape === 'wide' ? 'full-screen' : 'video'} size={iconSize.sm} color={themeColors.brand.text} />
+                    <Text variant="body.secondary" style={{ fontWeight: '600' }}>{w.t(shape === 'wide' ? 'video.goesToWatch' : 'video.goesToGlints')}</Text>
+                  </View>
+                ) : null}
               </View>
             </Padded>
           </Section>
@@ -3067,7 +3241,10 @@ function MineLevels({ v }: { v: Mine }) {
 /** The creator's own videos: honest statuses, who sees each, comments to approve and private totals from 5. */
 export function MyVideos({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
-  const [list, setList] = useState<Mine[] | null>(null);
+  const [all, setList] = useState<Mine[] | null>(null);
+  // Two tabs, like YouTube's Shorts and Videos (NEW UPDATE, owner 2026-12-18): Glints and Videos, by shape.
+  const [tab, setTab] = useState<Shape>('vertical');
+  const list = all === null ? null : all.filter((v) => (v.format === 'glints' ? shapeOf(v) : 'vertical') === tab);
   const [error, setError] = useState(false);
   // Several at once (owner, 2026-12-09, improvement 7): choose videos, then one YuhTopic or hashtags for all.
   const [choosing, setChoosing] = useState<string[] | null>(null);
@@ -3090,6 +3267,13 @@ export function MyVideos({ nav }: { nav: Navigate }) {
         <View style={{ paddingVertical: space.md, gap: space.xs }}>
           <Text variant="body.primary" testID="keep-up-total">{keepUp === undefined ? '' : keepUp === null ? w.t('video.keepUpFew', { n: video.keepUp.privateTotalFrom }) : w.tn('video.keepUpTotal', keepUp)}</Text>
           <Text variant="meta.footnote" tone="secondary">{w.t('video.totalsPrivate')}</Text>
+        </View>
+      </Padded>
+      <Padded>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: space.xs }} testID="mine-tabs">
+          {(['vertical', 'wide'] as const).map((t) => (
+            <Button key={t} size="sm" variant={tab === t ? 'primary' : 'secondary'} selected={tab === t} label={t === 'vertical' ? w.t('discover.glints') : w.t('profile.wideVideos')} onPress={() => setTab(t)} testID={`mine-tab-${t}`} />
+          ))}
         </View>
       </Padded>
       {list === null ? (
