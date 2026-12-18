@@ -9,7 +9,7 @@ import { Button, Check, Icon, IconButton, Row, Slider, Text, useTheme } from '@y
 import { useApp } from '../../context';
 import { pickSoundFile, watchChooser } from '../../pick-file';
 import { AppSheet } from '../../components/AppSheet';
-import { clampVolume, DUCK, FADE_IN_SECONDS, FADE_OUT_SECONDS, playLength, preciseClock, type AddedSound, type VideoEdit } from './timeline';
+import { clampVolume, DUCK, isQuiet, FADE_IN_SECONDS, FADE_OUT_SECONDS, playLength, preciseClock, type AddedSound, type VideoEdit } from './timeline';
 
 /**
  * Sound in the video editor (owner, 2026-12-09): Mute in one tap, an added sound from YuhShi's music library, a sound
@@ -95,7 +95,8 @@ export function usePreviewMix(video: RefObject<HTMLVideoElement | null>, e: Vide
   useEffect(() => {
     const v = video.current;
     if (!e || !v) return;
-    const ownLevel = quiet || !e.sound ? 0 : e.volume;
+    // Silenced parts of the original (the copyright check's fixes) are heard silent here too.
+    const ownLevel = quiet || !e.sound || isQuiet(e, video.current?.currentTime ?? 0) ? 0 : e.volume;
     const g = graph.current;
     if (g) {
       v.muted = false;

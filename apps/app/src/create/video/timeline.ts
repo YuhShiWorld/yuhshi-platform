@@ -68,6 +68,11 @@ export interface VideoEdit {
   turn?: Turn;
   /** Mirrored left to right; left out means not. */
   flip?: boolean;
+  /**
+   * Seconds of the original where its own sound is silent (the copyright check's Mute this part and Replace this
+   * part, registers/rights.v1.json fixes); left out means none.
+   */
+  quiet?: Array<{ from: number; to: number }>;
 }
 
 export type Turn = 0 | 90 | 180 | 270;
@@ -111,6 +116,41 @@ export function splitAt(e: VideoEdit, at: number): VideoEdit {
 /** Removes a part; the last part is never removed, so there is always something to send. */
 export function removePart(e: VideoEdit, id: string): VideoEdit {
   return e.parts.length > 1 ? { ...e, parts: e.parts.filter((p) => p.id !== id) } : e;
+}
+
+/**
+ * Takes seconds `from` to `to` of the original out of every part (the copyright check's Cut this part). Parts that
+ * fall wholly inside go; a part it crosses keeps what is left on each side. Something always stays.
+ */
+export function cutRange(e: VideoEdit, from: number, to: number): VideoEdit {
+  const parts: Part[] = [];
+  for (const p of e.parts) {
+    if (to <= p.start || from >= p.end) parts.push(p);
+    else {
+      if (from - p.start >= V.minPartSeconds) parts.push(newPart(p.start, round(from)));
+      if (p.end - to >= V.minPartSeconds) parts.push(newPart(round(to), p.end));
+    }
+  }
+  return parts.length ? { ...e, parts } : e;
+}
+
+/** Silences the video's own sound from `from` to `to` seconds of the original (Mute this part). */
+export function quietRange(e: VideoEdit, from: number, to: number): VideoEdit {
+  return { ...e, quiet: [...(e.quiet ?? []).filter((q) => q.to <= from || q.from >= to), { from: round(from), to: round(to) }].sort((a, b) => a.from - b.from) };
+}
+
+/** Whether a moment of the original is silenced. */
+export const isQuiet = (e: VideoEdit, t: number) => (e.quiet ?? []).some((q) => t >= q.from && t < q.to);
+
+/** The gain for one sample of the original's own sound: 0 inside a silenced range, with a short fade at its edges. */
+export function quietGain(quiet: ReadonlyArray<{ from: number; to: number }>, t: number, fade: number): number {
+  let g = 1;
+  for (const q of quiet) {
+    if (t <= q.from - fade || t >= q.to + fade) continue;
+    const edge = t < q.from ? (q.from - t) / fade : t > q.to ? (t - q.to) / fade : 0;
+    g = Math.min(g, edge);
+  }
+  return g;
 }
 
 /** Moves a part one place earlier (-1) or later (+1). */
@@ -162,7 +202,7 @@ export function outputTime(e: VideoEdit, index: number, t: number): number | nul
 /** Whether the edit changes anything, so an untouched video can be sent as chosen. */
 export function isUntouched(e: VideoEdit, seconds: number): boolean {
   const p = e.parts[0];
-  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && !e.turn && !e.flip && Object.values(e.light).every((v) => v === 0);
+  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && !e.turn && !e.flip && !e.quiet?.length && Object.values(e.light).every((v) => v === 0);
 }
 
 export interface VideoHistory {

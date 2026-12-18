@@ -8,7 +8,8 @@ import { measurePixels, type Measure } from './enhance';
 
 // The editor reaches the painter through this module, so the whole engine loads as one piece, only when needed.
 export { FramePainter, outputSize, HdrToSdr };
-import { croppedSize, mixSound, playLength, startVideoEdit, turnedView, type VideoEdit } from './timeline';
+import { croppedSize, mixSound, playLength, quietGain, startVideoEdit, turnedView, type VideoEdit } from './timeline';
+import { rights } from '@yuhshi/registers/rights';
 
 /**
  * Makes the finished video in the browser (L27, W6.4): reads the original with mp4box.js, decodes each kept part with
@@ -205,7 +206,10 @@ export function editedSound(audio: AudioBuffer, e: VideoEdit, tailSeconds: numbe
   const out: Float32Array[] = [];
   for (let ch = 0; ch < channels; ch++) {
     const data = audio.getChannelData(ch);
-    const pieces = e.parts.map((p) => stretch(data.subarray(Math.floor(p.start * sr), Math.min(data.length, Math.ceil(p.end * sr))), e.speed));
+    // Silenced ranges (the copyright check's fixes) are taken out of the original before it is cut into parts.
+    const quiet = e.quiet ?? [];
+    const own = quiet.length ? data.map((v, i) => v * quietGain(quiet, i / sr, rights.fixes.fadeSeconds)) : data;
+    const pieces = e.parts.map((p) => stretch(own.subarray(Math.floor(p.start * sr), Math.min(own.length, Math.ceil(p.end * sr))), e.speed));
     const total = pieces.reduce((n, x) => n + x.length, 0) + Math.round(tailSeconds * sr);
     const joined = new Float32Array(total);
     let at = 0;

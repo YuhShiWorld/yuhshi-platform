@@ -1736,6 +1736,38 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX saved_phrases_user ON saved_phrases (user_id, at DESC);
     `,
   },
+  {
+    // The copyright check (owner, 2026-12-10; registers/rights.v1.json): the free rights registry of song prints, and
+    // the sections each video or sound matched. A registered song counts only once a legal reviewer approves it.
+    id: '062_rights_registry',
+    sql: `
+      CREATE TABLE rights_songs (
+        id text PRIMARY KEY,
+        kind text NOT NULL,
+        status text NOT NULL,
+        title text NOT NULL,
+        artist text NOT NULL,
+        holder text,
+        contact text,
+        sent_by text REFERENCES users(id),
+        case_id text,
+        print bytea NOT NULL,
+        seconds real NOT NULL,
+        created_at timestamptz NOT NULL,
+        decided_by text,
+        decided_at timestamptz,
+        note text
+      );
+      CREATE INDEX rights_songs_status ON rights_songs (status, created_at);
+      CREATE INDEX rights_songs_sender ON rights_songs (sent_by, created_at DESC);
+      CREATE TABLE sound_checks (
+        file_id text PRIMARY KEY,
+        owner_id text NOT NULL,
+        sections jsonb NOT NULL,
+        checked_at timestamptz NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

@@ -20,6 +20,7 @@
     "@yuhshi/providers": "workspace:*",
     "@yuhshi/registers": "workspace:*",
     "@yuhshi/scan": "workspace:*",
+    "@yuhshi/sound-print": "workspace:*",
     "@zxcvbn-ts/language-common": "4.2.0",
     "fastify": "5.12.10",
     "hash-wasm": "4.13.0",

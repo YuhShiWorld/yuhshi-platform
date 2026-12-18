@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5328,
+ "words": 5344,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3405
+   "failures": 3421
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3405
+   "failures": 3421
   },
   {
    "id": 8,
@@ -5141,6 +5141,14 @@
   "7 videoEditor.soundUnreadable: no record of two passes for this text",
   "6 videoEditor.micNeeded: no back-translation record for this text",
   "7 videoEditor.micNeeded: no record of two passes for this text",
+  "6 videoEditor.fadeIn: no back-translation record for this text",
+  "7 videoEditor.fadeIn: no record of two passes for this text",
+  "6 videoEditor.fadeOut: no back-translation record for this text",
+  "7 videoEditor.fadeOut: no record of two passes for this text",
+  "6 videoEditor.duck: no back-translation record for this text",
+  "7 videoEditor.duck: no record of two passes for this text",
+  "6 videoEditor.duckHint: no back-translation record for this text",
+  "7 videoEditor.duckHint: no record of two passes for this text",
   "6 videoEditor.track.sunrise-run: no back-translation record for this text",
   "7 videoEditor.track.sunrise-run: no record of two passes for this text",
   "6 videoEditor.track.slow-afternoon: no back-translation record for this text",
@@ -5153,6 +5161,18 @@
   "7 videoEditor.track.late-night: no record of two passes for this text",
   "6 videoEditor.track.dry-season: no back-translation record for this text",
   "7 videoEditor.track.dry-season: no record of two passes for this text",
+  "6 videoEditor.track.first-light: no back-translation record for this text",
+  "7 videoEditor.track.first-light: no record of two passes for this text",
+  "6 videoEditor.track.noon-heat: no back-translation record for this text",
+  "7 videoEditor.track.noon-heat: no record of two passes for this text",
+  "6 videoEditor.track.evening-breeze: no back-translation record for this text",
+  "7 videoEditor.track.evening-breeze: no record of two passes for this text",
+  "6 videoEditor.track.harvest-moon: no back-translation record for this text",
+  "7 videoEditor.track.harvest-moon: no record of two passes for this text",
+  "6 videoEditor.track.early-hours: no back-translation record for this text",
+  "7 videoEditor.track.early-hours: no record of two passes for this text",
+  "6 videoEditor.track.long-rains: no back-translation record for this text",
+  "7 videoEditor.track.long-rains: no record of two passes for this text",
   "6 videoEditor.mood.bright: no back-translation record for this text",
   "7 videoEditor.mood.bright: no record of two passes for this text",
   "6 videoEditor.mood.calm: no back-translation record for this text",
@@ -5165,6 +5185,18 @@
   "7 videoEditor.mood.mellow: no record of two passes for this text",
   "6 videoEditor.mood.lively: no back-translation record for this text",
   "7 videoEditor.mood.lively: no record of two passes for this text",
+  "6 videoEditor.mood.dreamy: no back-translation record for this text",
+  "7 videoEditor.mood.dreamy: no record of two passes for this text",
+  "6 videoEditor.mood.energetic: no back-translation record for this text",
+  "7 videoEditor.mood.energetic: no record of two passes for this text",
+  "6 videoEditor.mood.gentle: no back-translation record for this text",
+  "7 videoEditor.mood.gentle: no record of two passes for this text",
+  "6 videoEditor.mood.joyful: no back-translation record for this text",
+  "7 videoEditor.mood.joyful: no record of two passes for this text",
+  "6 videoEditor.mood.focused: no back-translation record for this text",
+  "7 videoEditor.mood.focused: no record of two passes for this text",
+  "6 videoEditor.mood.reflective: no back-translation record for this text",
+  "7 videoEditor.mood.reflective: no record of two passes for this text",
   "6 create.soundChosen: no back-translation record for this text",
   "7 create.soundChosen: no record of two passes for this text",
   "6 videoEditor.chosenTrack: no back-translation record for this text",
