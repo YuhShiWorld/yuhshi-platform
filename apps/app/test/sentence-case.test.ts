@@ -14,7 +14,7 @@ const SRC = join(__dirname, '..', 'src');
 const UI = join(__dirname, '..', '..', '..', 'packages', 'ui', 'src');
 const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : f.endsWith('.tsx') ? [join(dir, f)] : []));
 const words = en as Record<string, string>;
-// Screens and features named on buttons ("Set up in Security", "Turn on Data Saver", "Go to Home").
+// Screens and features named on buttons ("Set up in Security", "Turn on data saver", "Go to home").
 const NAMES = new Set(['Security', 'Data', 'Saver', 'Home', 'Check', 'Avatar', 'Connections']);
 // Words that are also a screen's or section's title keep Title Case there (rule "title-case").
 const ALSO_TITLES = new Set(['events.hands', 'cover.photo']);

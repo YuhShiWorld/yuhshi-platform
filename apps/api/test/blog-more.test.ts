@@ -83,8 +83,8 @@ const post = (t: string, url: string, payload: Record<string, unknown> = {}) => 
 
 
 const put = (t: string, url: string, payload: Record<string, unknown>) => app.inject({ method: 'PUT', url, headers: auth(t), payload });
-const WORDS = '## What Changes\n\nVideos now fill the screen, edge to edge.\n\n- A swipe works from anywhere\n- A tap answers at once\n\n> Built for every phone.\n\nRead more on [Help](/help).';
-async function ready(writer: string, title = 'Videos Now Fill the Whole Screen') {
+const WORDS = '## What changes\n\nVideos now fill the screen, edge to edge.\n\n- A swipe works from anywhere\n- A tap answers at once\n\n> Built for every phone.\n\nRead more on [Help](/help).';
+async function ready(writer: string, title = 'Videos now fill the whole screen') {
   await post(writer, '/internal/v1/blog/topics', { name: 'Product News' });
   const p = (await post(writer, '/internal/v1/blog/posts', { title, authorName: 'Ama from YuhShi' })).json().post;
   await put(writer, `/internal/v1/blog/posts/${p.id}`, { title, summary: 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', words: WORDS, cover: { id: 'pic_01ABC', alt: 'A phone playing a video edge to edge' }, topics: ['product-news'] });
@@ -92,7 +92,7 @@ async function ready(writer: string, title = 'Videos Now Fill the Whole Screen')
 }
 
 describe('YuhBlog, the rest: every language, YuhLetter, the From YuhShi card and YuhAtlas', () => {
-  async function published(title = 'Videos Now Fill the Whole Screen', topics = ['product-news']) {
+  async function published(title = 'Videos now fill the whole screen', topics = ['product-news']) {
     const ama = await staffer(`ama${Math.random()}@example.com`);
     const kofi = await staffer(`kofi${Math.random()}@example.com`);
     const id = await ready(ama.sessionToken, title);
@@ -104,17 +104,17 @@ describe('YuhBlog, the rest: every language, YuhLetter, the From YuhShi card and
   it('approval translates the post line by line, keeping its shape; a reader in that language gets it, others English', async () => {
     const { slug } = await published();
     const ar = (await app.inject({ url: `/v1/public/blog/posts/${slug}?lang=ar` })).json().post;
-    expect(ar).toMatchObject({ lang: 'ar', title: '[ar] Videos Now Fill the Whole Screen', translated: { from: 'en' } });
-    expect(ar.words.split('\n')[0]).toBe('## [ar] What Changes');
+    expect(ar).toMatchObject({ lang: 'ar', title: '[ar] Videos now fill the whole screen', translated: { from: 'en' } });
+    expect(ar.words.split('\n')[0]).toBe('## [ar] What changes');
     expect(ar.words).toContain('- [ar] A swipe works from anywhere');
     // A language without a passing translation shows English, said honestly.
     expect((await app.inject({ url: `/v1/public/blog/posts/${slug}?lang=sw` })).json().post).toMatchObject({ lang: 'en', notInLanguage: true });
-    expect((await app.inject({ url: `/v1/public/blog?lang=ar` })).json().posts[0].title).toBe('[ar] Videos Now Fill the Whole Screen');
+    expect((await app.inject({ url: `/v1/public/blog?lang=ar` })).json().posts[0].title).toBe('[ar] Videos now fill the whole screen');
   });
   it('the next YuhLetter issue gathers the posts approved for it', async () => {
     const { ama } = await published();
     const next = (await get(ama.sessionToken, '/internal/v1/blog/letter-next')).json();
-    expect(next.posts.map((p: { title: string }) => p.title)).toEqual(['Videos Now Fill the Whole Screen']);
+    expect(next.posts.map((p: { title: string }) => p.title)).toEqual(['Videos now fill the whole screen']);
   });
   it('the From YuhShi card offers a recent important post; posts about a place reach its YuhAtlas page', async () => {
     const reader = await member('reader@example.com', 'reader.one');

@@ -92,16 +92,16 @@ def handler(state):
                 return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': False, 'roles': ['connections']})
             return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'legal', 'content', 'blog', 'feedback', 'translation']})
         if url.endswith('/internal/v1/blog/topics'):
-            return send(200, {'ok': True, 'topics': [{'id': 'product-news', 'name': 'Product News', 'about': ''}, {'id': 'safety', 'name': 'Safety', 'about': ''}]})
+            return send(200, {'ok': True, 'topics': [{'id': 'product-news', 'name': 'Product news', 'about': ''}, {'id': 'safety', 'name': 'Safety', 'about': ''}]})
         if url.endswith('/internal/v1/blog/letter-next'):
             return send(200, {'ok': True, 'posts': [] if state == 'blog-empty' else [{'slug': 'how-yuhshi-keeps-calls-safe', 'title': 'How YuhShi keeps calls safe', 'queuedAt': '2026-12-16T08:00:00.000Z'}]})
         if url.endswith('/internal/v1/blog/posts') and route.request.method == 'GET':
             return send(200, {'ok': True, 'me': 'usr_me', 'posts': [] if state == 'blog-empty' else [
-                {'id': 'bpo_1', 'title': 'Videos Now Fill the Whole Screen, Edge to Edge, on Every Phone', 'status': 'review', 'author': 'Ama from YuhShi', 'authorId': 'usr_ama', 'submittedBy': 'usr_ama', 'updatedAt': '2026-12-17T08:00:00.000Z', 'publishAt': None, 'live': False},
+                {'id': 'bpo_1', 'title': 'Videos now fill the whole screen, edge to edge, on every phone', 'status': 'review', 'author': 'Ama from YuhShi', 'authorId': 'usr_ama', 'submittedBy': 'usr_ama', 'updatedAt': '2026-12-17T08:00:00.000Z', 'publishAt': None, 'live': False},
                 {'id': 'bpo_2', 'title': 'How YuhShi keeps calls safe', 'status': 'published', 'author': 'Kofi', 'authorId': 'usr_me', 'submittedBy': 'usr_me', 'updatedAt': '2026-12-16T08:00:00.000Z', 'publishAt': '2026-12-16T08:00:00.000Z', 'live': True},
             ]})
         if '/internal/v1/blog/posts/' in url and route.request.method == 'GET':
-            return send(200, {'ok': True, 'steps': [], 'versions': 3, 'post': {'id': 'bpo_1', 'slug': 'videos-now-fill-the-whole-screen', 'status': 'review', 'title': 'Videos Now Fill the Whole Screen, Edge to Edge, on Every Phone', 'summary': 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', 'words': '## What Changes\n\nVideos now fill the screen.\n\n- A swipe works from anywhere', 'inShort': [], 'cover': {'id': 'pic_01ABC', 'alt': 'A phone playing a video edge to edge'}, 'topics': ['product-news'], 'author': {'id': 'usr_ama', 'name': 'Ama from YuhShi'}, 'submittedBy': 'usr_ama', 'publishAt': None, 'embargoUntil': None, 'correction': None, 'live': False, 'letter': True, 'checks': []}})
+            return send(200, {'ok': True, 'steps': [], 'versions': 3, 'post': {'id': 'bpo_1', 'slug': 'videos-now-fill-the-whole-screen', 'status': 'review', 'title': 'Videos now fill the whole screen, edge to edge, on every phone', 'summary': 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', 'words': '## What changes\n\nVideos now fill the screen.\n\n- A swipe works from anywhere', 'inShort': [], 'cover': {'id': 'pic_01ABC', 'alt': 'A phone playing a video edge to edge'}, 'topics': ['product-news'], 'author': {'id': 'usr_ama', 'name': 'Ama from YuhShi'}, 'submittedBy': 'usr_ama', 'publishAt': None, 'embargoUntil': None, 'correction': None, 'live': False, 'letter': True, 'checks': []}})
         if '/internal/v1/feedback/ratings' in url:
             return send(200, {'ok': True, 'ratings': [] if state == 'feedback-empty' else [
                 {'service': 'discover', 'n': 214, 'average': 4.2, 'splits': {'country': {'NG': {'n': 88, 'average': 4.4}, 'GH': {'n': 41, 'average': 3.9}}, 'language': {'en': {'n': 150, 'average': 4.1}}, 'device': {}, 'plan': {}}},

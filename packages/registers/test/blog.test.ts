@@ -15,14 +15,15 @@ describe('YuhBlog words (B25)', () => {
     expect(readingMinutes('word '.repeat(660))).toBe(3);
   });
 
-  it('checks a post in plain words: Title Case, spelling, Yuh names, alt text, heading order', () => {
-    const ok = { title: 'Videos Now Fill the Whole Screen', summary: 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', words: '## What Changes\n\nIt works.', cover: { id: 'pic_1', alt: 'A phone playing a video' }, topics: ['product-news'] };
+  it('checks a post in plain words: sentence case, spelling, Yuh names, alt text, heading order', () => {
+    const ok = { title: 'Videos now fill the whole screen', summary: 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', words: '## What changes\n\nIt works.', cover: { id: 'pic_1', alt: 'A phone playing a video' }, topics: ['product-news'] };
     expect(postChecks(ok).filter((c) => c.blocks)).toEqual([]);
     const ids = (p: Partial<typeof ok>) => postChecks({ ...ok, ...p }).map((c) => c.id);
-    expect(ids({ title: 'Videos now fill the whole screen' })).toContain('title-case');
+    expect(ids({ title: 'Videos Now Fill the Whole Screen' })).toContain('sentence-case');
+    expect(ids({ words: '## What Changes\n\nIt works.' })).toContain('heading-case-what-changes');
     expect(ids({ words: 'Yuhshi is here.' })).toContain('spelling');
     expect(ids({ words: 'Try Yuhhop today.' })).toContain('yuh-names');
-    expect(ids({ words: '### Too Deep\n\nx' })).toContain('heading-order-too-deep');
+    expect(ids({ words: '### Too deep\n\nx' })).toContain('heading-order-too-deep');
     expect(ids({ words: '![x](picture:pic_9)' })).toContain('alt-pic_9');
     expect(ids({ words: '![x](picture:pic_9)' })).not.toContain('links');
     expect(ids({ topics: ['a', 'b', 'c', 'd'] })).toContain('topics-max');

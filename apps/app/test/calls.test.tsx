@@ -48,11 +48,11 @@ describe('YuhCheck', () => {
     const onChoice = vi.fn();
     await withApp(<CallCheck kind="hop" since={ago(125)} deferred={false} onChoice={onChoice} />);
     const pill = await screen.findByTestId('yuhcheck');
-    expect(screen.getByTestId('yuhcheck-stage').textContent).toBe('Warming Up · 2 min');
+    expect(screen.getByTestId('yuhcheck-stage').textContent).toBe('Warming up · 2 min');
     expect(pill.textContent).toContain('Still going well?');
     fireEvent.click(screen.getByTestId('yuhcheck-no'));
     const choices = screen.getByTestId('yuhcheck-choices');
-    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual(['Next', 'Change Topic', 'Take a Break']);
+    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual(['Next', 'Change topic', 'Take a break']);
     fireEvent.click(screen.getByTestId('yuhcheck-next'));
     expect(onChoice).toHaveBeenCalledWith('next');
     expect(screen.queryByTestId('yuhcheck')).toBeNull();
@@ -61,10 +61,10 @@ describe('YuhCheck', () => {
   it('in YuhGo, Next becomes Keep going; Change topic shows a topic card with Another and Done', async () => {
     await withApp(<CallCheck kind="go" since={ago(125)} deferred={false} onChoice={() => undefined} />);
     fireEvent.click(await screen.findByTestId('yuhcheck-no'));
-    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keep Going', 'Change Topic', 'Take a Break']);
+    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keep going', 'Change topic', 'Take a break']);
     fireEvent.click(screen.getByTestId('yuhcheck-change-topic'));
     const first = screen.getByTestId('yuhcheck-card-text').textContent;
-    expect(screen.getByTestId('yuhcheck-card').textContent).toContain('Try This Topic');
+    expect(screen.getByTestId('yuhcheck-card').textContent).toContain('Try this topic');
     fireEvent.click(screen.getByTestId('yuhcheck-card-another'));
     expect(screen.getByTestId('yuhcheck-card-text').textContent).not.toBe(first);
     fireEvent.click(screen.getByTestId('yuhcheck-card-done'));
@@ -77,7 +77,7 @@ describe('YuhCheck', () => {
     await withApp(<CallCheck kind="go" since={ago(60 * 60 + 5)} deferred={false} onChoice={onChoice} />);
     expect((await screen.findByTestId('yuhcheck-stage')).textContent).toBe('Marathon · 60 min');
     fireEvent.click(screen.getByTestId('yuhcheck-no'));
-    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Wrap Up in 5 Minutes', 'End']);
+    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Wrap up in 5 minutes', 'End']);
     fireEvent.click(screen.getByTestId('yuhcheck-wrap-up'));
     expect(onChoice).toHaveBeenCalledWith('wrap-up');
   });
@@ -88,14 +88,14 @@ describe('YuhCheck', () => {
     cleanup();
     await withApp(<CallCheck kind="go" since={ago(7 * 60 + 20)} deferred={false} onChoice={() => undefined} />);
     // The 2-minute one was missed while waiting: only the newest, 7 minutes, shows, and only once.
-    expect((await screen.findByTestId('yuhcheck-stage')).textContent).toBe('Getting Into It · 7 min');
+    expect((await screen.findByTestId('yuhcheck-stage')).textContent).toBe('Getting into it · 7 min');
     expect(screen.getAllByTestId('yuhcheck')).toHaveLength(1);
   });
 
   it('goes by itself after 10 seconds unanswered, without a sound', () => {
     vi.useFakeTimers();
     const gone = vi.fn();
-    render(<YuhCheckPill stage="Warming Up · 2 min" question="Still going well?" yes="Yes" no="No" choices={[]} seconds={10} onYes={() => undefined} onChoice={() => undefined} onTimeout={gone} />);
+    render(<YuhCheckPill stage="Warming up · 2 min" question="Still going well?" yes="Yes" no="No" choices={[]} seconds={10} onYes={() => undefined} onChoice={() => undefined} onTimeout={gone} />);
     act(() => void vi.advanceTimersByTime(9_900));
     expect(gone).not.toHaveBeenCalled();
     act(() => void vi.advanceTimersByTime(200));

@@ -9,30 +9,30 @@
  "roots": {
   "rule": "Cultures and heritage, shared by the people they belong to (Community Guidelines: no stereotypes; sacred things only with the community's consent). Each area plays the videos on its YuhTopics, from everywhere or one place.",
   "areas": [
-   { "id": "traditions", "label": { "en": "Traditions and Customs" }, "topics": ["Our Traditions", "Traditions"] },
+   { "id": "traditions", "label": { "en": "Traditions and customs" }, "topics": ["Our Traditions", "Traditions"] },
    { "id": "food", "label": { "en": "Food" }, "topics": ["Street Food", "What We Eat", "Food"] },
    { "id": "music", "label": { "en": "Music" }, "topics": ["Traditional Music", "Music From My Home", "Music"] },
    { "id": "dance", "label": { "en": "Dance" }, "topics": ["Dance"] },
    { "id": "clothing", "label": { "en": "Clothing" }, "topics": ["Clothing"] },
-   { "id": "arts", "label": { "en": "Arts and Crafts" }, "topics": ["Arts and Crafts"] },
-   { "id": "festivals", "label": { "en": "Festivals and Celebrations" }, "topics": ["Festivals", "Celebrations"] },
+   { "id": "arts", "label": { "en": "Arts and crafts" }, "topics": ["Arts and crafts"] },
+   { "id": "festivals", "label": { "en": "Festivals and celebrations" }, "topics": ["Festivals", "Celebrations"] },
    { "id": "history", "label": { "en": "History" }, "topics": ["History"] },
-   { "id": "identity", "label": { "en": "Cultural Identity" }, "topics": ["Cultural Identity"] },
-   { "id": "everyday", "label": { "en": "Everyday Culture" }, "topics": ["A Day in My Country", "Everyday Culture"] }
+   { "id": "identity", "label": { "en": "Cultural identity" }, "topics": ["Cultural identity"] },
+   { "id": "everyday", "label": { "en": "Everyday culture" }, "topics": ["A Day in My Country", "Everyday culture"] }
   ]
  },
  "daily": {
   "rule": "Everyday life around the world: genuine ordinary days, not only tourism, landmarks or special occasions. Each area plays the videos on its YuhTopics, from everywhere or one place.",
   "areas": [
-   { "id": "mornings", "label": { "en": "Morning Routines" }, "topics": ["Morning Rituals", "Morning Across Borders"] },
-   { "id": "meals", "label": { "en": "Food and Meals" }, "topics": ["What We Eat", "Street Food"] },
-   { "id": "school-work", "label": { "en": "School and Work" }, "topics": ["School Life Around the World", "Work"] },
+   { "id": "mornings", "label": { "en": "Morning routines" }, "topics": ["Morning Rituals", "Morning Across Borders"] },
+   { "id": "meals", "label": { "en": "Food and meals" }, "topics": ["What We Eat", "Street Food"] },
+   { "id": "school-work", "label": { "en": "School and work" }, "topics": ["School Life Around the World", "Work"] },
    { "id": "neighbourhoods", "label": { "en": "Neighbourhoods" }, "topics": ["My Neighbourhood", "Hometown"] },
-   { "id": "family", "label": { "en": "Family Life" }, "topics": ["Family Life", "Family"] },
+   { "id": "family", "label": { "en": "Family life" }, "topics": ["Family life", "Family"] },
    { "id": "recreation", "label": { "en": "Recreation" }, "topics": ["Recreation", "Hobbies"] },
-   { "id": "local-traditions", "label": { "en": "Local Traditions" }, "topics": ["Our Traditions"] },
-   { "id": "responsibilities", "label": { "en": "Daily Responsibilities" }, "topics": ["Daily Responsibilities", "Chores"] },
-   { "id": "activities", "label": { "en": "Everyday Activities" }, "topics": ["A Day in My Country", "Everyday Activities"] }
+   { "id": "local-traditions", "label": { "en": "Local traditions" }, "topics": ["Our Traditions"] },
+   { "id": "responsibilities", "label": { "en": "Daily responsibilities" }, "topics": ["Daily responsibilities", "Chores"] },
+   { "id": "activities", "label": { "en": "Everyday activities" }, "topics": ["A Day in My Country", "Everyday activities"] }
   ]
  },
  "lingo": {

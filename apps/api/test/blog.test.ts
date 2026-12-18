@@ -83,9 +83,9 @@ const post = (t: string, url: string, payload: Record<string, unknown> = {}) => 
 
 
 const put = (t: string, url: string, payload: Record<string, unknown>) => app.inject({ method: 'PUT', url, headers: auth(t), payload });
-const WORDS = '## What Changes\n\nVideos now fill the screen, edge to edge.\n\n- A swipe works from anywhere\n- A tap answers at once\n\n> Built for every phone.\n\nRead more on [Help](/help).';
-async function ready(writer: string, title = 'Videos Now Fill the Whole Screen') {
-  await post(writer, '/internal/v1/blog/topics', { name: 'Product News' });
+const WORDS = '## What changes\n\nVideos now fill the screen, edge to edge.\n\n- A swipe works from anywhere\n- A tap answers at once\n\n> Built for every phone.\n\nRead more on [Help](/help).';
+async function ready(writer: string, title = 'Videos now fill the whole screen') {
+  await post(writer, '/internal/v1/blog/topics', { name: 'Product news' });
   const p = (await post(writer, '/internal/v1/blog/posts', { title, authorName: 'Ama from YuhShi' })).json().post;
   await put(writer, `/internal/v1/blog/posts/${p.id}`, { title, summary: 'Every video on YuhShi now fills the screen, and a swipe moves on from anywhere on it.', words: WORDS, cover: { id: 'pic_01ABC', alt: 'A phone playing a video edge to edge' }, topics: ['product-news'] });
   return p.id as string;
@@ -99,7 +99,7 @@ describe('YuhBlog (B25)', () => {
     const p = (await post(ama.sessionToken, '/internal/v1/blog/posts', { title: 'new post', authorName: 'Ama' })).json().post;
     expect(p.status).toBe('draft');
     const ids = p.checks.map((c: { id: string }) => c.id);
-    expect(ids).toEqual(expect.arrayContaining(['title-length', 'title-case', 'summary-length', 'cover', 'topics', 'words']));
+    expect(ids).toEqual(expect.arrayContaining(['title-length', 'sentence-case', 'summary-length', 'cover', 'topics', 'words']));
     expect((await post(ama.sessionToken, `/internal/v1/blog/posts/${p.id}/submit`)).statusCode).toBe(422);
   });
 
@@ -113,7 +113,7 @@ describe('YuhBlog (B25)', () => {
     const done = (await post(kofi.sessionToken, `/internal/v1/blog/posts/${id}/approve`)).json().post;
     expect(done).toMatchObject({ status: 'published', approvedBy: kofi.userId, slug: 'videos-now-fill-the-whole-screen' });
     const pub = (await app.inject({ url: '/v1/public/blog/posts/videos-now-fill-the-whole-screen' })).json();
-    expect(pub.post).toMatchObject({ title: 'Videos Now Fill the Whole Screen', author: 'Ama from YuhShi', topics: ['product-news'], minutes: 1, correction: null });
+    expect(pub.post).toMatchObject({ title: 'Videos now fill the whole screen', author: 'Ama from YuhShi', topics: ['product-news'], minutes: 1, correction: null });
     expect(JSON.stringify(pub)).not.toContain(ama.userId);
     expect((await app.inject({ url: '/v1/public/blog' })).json().posts).toHaveLength(1);
   });
@@ -162,7 +162,7 @@ describe('YuhBlog (B25)', () => {
     const kofi = await staffer('kofi@example.com');
     const id = await ready(ama.sessionToken);
     const { path } = (await post(ama.sessionToken, `/internal/v1/blog/posts/${id}/preview`)).json();
-    expect((await app.inject({ url: `/v1/public${path}` })).json().post.title).toBe('Videos Now Fill the Whole Screen');
+    expect((await app.inject({ url: `/v1/public${path}` })).json().post.title).toBe('Videos now fill the whole screen');
     clock = new Date(clock.getTime() + 73 * 3_600_000);
     expect((await app.inject({ url: `/v1/public${path}` })).statusCode).toBe(404);
     await post(ama.sessionToken, `/internal/v1/blog/posts/${id}/submit`);

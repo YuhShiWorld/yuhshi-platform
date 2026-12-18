@@ -2456,7 +2456,7 @@ export const ar: Pack = {
   "video.creatorSearch.yarns": "YuhYarns {name}",
   "video.creatorSearchSpoken": "شاهد {words}",
   "blog.fromYuhShi": "من YuhShi",
-  "blog.fromYuhShiClose": "إخفاء من YuhShi",
+  "blog.fromYuhShiClose": "إخفاء هذه البطاقة",
   "blog.fromYuhBlog": "من YuhBlog",
   "menu.search": "ابحث في هذه القائمة",
   "menu.none": "لا شيء يطابق “{query}”. جرّب كلمات أخرى.",
