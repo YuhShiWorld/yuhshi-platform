@@ -259,9 +259,14 @@ describe('rule "storage" (Cookies Framework, L15)', () => {
 
 describe('rule "navigation" (Navigation Framework, L16)', () => {
   const byId = new Map(navigation.screens.map((s) => [s.id, s]));
-  it('has exactly the bottom bar tabs (owner, 2026-12-08: Discover · World · ＋ · Keep Ups · Profile), each with a tab home', () => {
+  it('has exactly the bottom bar tabs (HOME, owner 2026-12-19: YuhHome · YuhWorld · ＋ · Keep ups · Profile), each with a tab home', () => {
     expect(navigation.tabs).toEqual(['discover', 'world', 'keepups', 'profile']);
-    for (const t of navigation.tabs) expect(byId.get(`tab.${t}`)?.kind).toBe('tab-home');
+    // The first tab keeps its code name; its home is YuhHome, and YuhVids (the viewer) opens on it.
+    const home = (t: string) => (t === 'discover' ? 'tab.home' : `tab.${t}`);
+    for (const t of navigation.tabs) expect(byId.get(home(t))?.kind).toBe('tab-home');
+    expect(byId.get('tab.home')?.title.en).toBe('YuhHome');
+    expect(byId.get('tab.discover')?.parent).toBe('tab.home');
+    expect(byId.get('tab.world')?.title.en).toBe('YuhWorld');
   });
   it('sends moved addresses (Home became World) to a screen that exists, one step', () => {
     const paths = new Set(navigation.screens.map((s) => (s as { path?: string }).path).filter(Boolean));

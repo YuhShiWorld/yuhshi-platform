@@ -6,8 +6,9 @@
 import { navigation } from '@yuhshi/registers';
 
 /**
- * The bottom bar (owner, 2026-12-08, YuhShi 2.0): Discover, World, the ＋ Start a menu (an action, not a tab),
- * Keep Ups and Profile. The register's rule test holds the tabs to exactly these.
+ * The bottom bar (HOME, owner 2026-12-19, LOCKED): YuhHome, YuhWorld, the ＋ Start a menu (an action, not a tab),
+ * Keep ups and Profile. The first tab keeps its code name `discover`; its home is YuhHome (`tab.home`) and the video
+ * viewer, YuhVids, opens on it (`tab.discover`). The register's rule test holds the tabs to exactly these.
  */
 export type Tab = 'discover' | 'world' | 'keepups' | 'profile';
 export const TABS = navigation.tabs as readonly Tab[];
@@ -34,7 +35,8 @@ export function screen(id: string): AppScreen {
   return s;
 }
 
-export const tabHome = (tab: Tab) => `tab.${tab}`;
+/** A tab's home screen: YuhHome for the first tab (HOME), `tab.<tab>` for the others. */
+export const tabHome = (tab: Tab) => (tab === 'discover' ? 'tab.home' : `tab.${tab}`);
 
 export interface NavState {
   tab: Tab;
@@ -88,7 +90,7 @@ export function switchTab(state: NavState, tab: Tab): NavState {
   return { ...state, tab };
 }
 
-/** Addresses that moved (Home became World): an old link or bookmark still lands in the right place. */
+/** Addresses that moved (YuhPassport went into World): an old link or bookmark still lands in the right place. */
 const MOVED: ReadonlyMap<string, string> = new Map((navigation.moved as ReadonlyArray<{ from: string; to: string }>).map((m) => [m.from, m.to]));
 
 /** The screen for an address, or null for an address the app does not have ("not found", never a blank page). */

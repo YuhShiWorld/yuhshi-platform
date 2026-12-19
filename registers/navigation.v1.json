@@ -61,14 +61,34 @@
  },
  "screens": [
   {
-   "id": "tab.discover",
+   "id": "tab.home",
    "kind": "tab-home",
    "tab": "discover",
    "parent": null,
    "title": {
-    "en": "YuhVids"
+    "en": "YuhHome"
    },
    "back": "none",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll",
+    "filters"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/home"
+  },
+  {
+   "id": "tab.discover",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.home",
+   "title": {
+    "en": "YuhVids"
+   },
+   "back": "pop",
    "needs": [
     "sign-in"
    ],
@@ -81,10 +101,67 @@
    "path": "/discover"
   },
   {
+   "id": "home.live",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.home",
+   "title": {
+    "en": "YuhLive"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/live"
+  },
+  {
+   "id": "home.save",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.home",
+   "title": {
+    "en": "YuhSave"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/home/save"
+  },
+  {
+   "id": "home.lessons",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.home",
+   "title": {
+    "en": "YuhLessons"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/home/lessons"
+  },
+  {
    "id": "discover.market",
    "kind": "screen",
    "tab": "discover",
-   "parent": "tab.discover",
+   "parent": "tab.home",
    "title": {
     "en": "YuhMarket"
    },
@@ -102,8 +179,8 @@
   {
    "id": "discover.exchanges",
    "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
+   "tab": "world",
+   "parent": "tab.world",
    "title": {
     "en": "YuhExchanges"
    },
@@ -121,8 +198,8 @@
   {
    "id": "discover.exchange",
    "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
+   "tab": "world",
+   "parent": "tab.world",
    "title": {
     "en": "Start an exchange"
    },
@@ -178,8 +255,8 @@
   {
    "id": "discover.meet",
    "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
+   "tab": "world",
+   "parent": "tab.world",
    "title": {
     "en": "YuhMeet"
    },
@@ -197,7 +274,7 @@
   {
    "id": "discover.meet-profile",
    "kind": "screen",
-   "tab": "discover",
+   "tab": "world",
    "parent": "discover.meet",
    "title": {
     "en": "Your YuhMeet profile"
@@ -314,7 +391,7 @@
    "tab": "world",
    "parent": null,
    "title": {
-    "en": "World"
+    "en": "YuhWorld"
    },
    "back": "none",
    "needs": [
@@ -1452,11 +1529,6 @@
  },
  "tabsNote": "Owner, 2026-12-08 (YuhShi 2.0, \"B agreed\"), replacing the 3 December bar: Discover, World, the ＋ Start a menu (an action, not a tab), Keep Ups and Profile. Discover stays Discover; while a set plays, End set sits at the end of the video's progress line (owner, 2026-12-18). World holds Your YuhShi exchanges, YuhPassport, the 195 country pages, missions and the Language Bridge; Keep Ups holds YuhGo invites and calls, messages and the people you keep up with. Dots, never numbers.",
  "moved": [
-  {
-   "from": "/home",
-   "to": "/world",
-   "why": "Home became World (owner, 2026-12-08)."
-  },
   {
    "from": "/passport",
    "to": "/world/passport",

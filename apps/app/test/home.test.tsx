@@ -1,0 +1,173 @@
+/**
+ * HOME (owner, 2026-12-19, LOCKED: "Lock this as HOME"): YuhHome, the first tab. What it decides (who is new, the order of
+ * the page, what each chip asks for) and what it shows: only real things, a row that fails says so, an empty row is left
+ * out, Meet someone now at the top for someone new and at the end for everyone else, and "…" saying why a video shows.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { App } from '../src/App';
+import { CHIPS, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget } from '../src/home';
+import { fakeApi, fakeDevice } from './fakes';
+
+afterEach(cleanup);
+
+describe('what YuhHome decides', () => {
+  const now = new Date('2026-12-19T10:00:00.000Z');
+  it('counts someone as new for 7 days or while keeping up with fewer than 5, never a teen account', () => {
+    expect(isNewPerson({ joinedAt: '2026-12-15T10:00:00.000Z', keepUps: 12, now, teen: false })).toBe(true);
+    expect(isNewPerson({ joinedAt: '2026-11-01T10:00:00.000Z', keepUps: 4, now, teen: false })).toBe(true);
+    expect(isNewPerson({ joinedAt: '2026-11-01T10:00:00.000Z', keepUps: 5, now, teen: false })).toBe(false);
+    expect(isNewPerson({ joinedAt: '2026-12-18T10:00:00.000Z', keepUps: 0, now, teen: true })).toBe(false);
+    // Not known yet: not new until the Keep ups say so.
+    expect(isNewPerson({ joinedAt: null, keepUps: null, now, teen: false })).toBe(false);
+  });
+
+  it('orders the page as locked, with Meet someone now at the top for someone new and at the end otherwise', () => {
+    expect(blocksFor({ newPerson: false, offline: false })).toEqual(['yarns', 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'meet-end', 'end']);
+    expect(blocksFor({ newPerson: true, offline: false })).toEqual(['yarns', 'meet-top', 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'end']);
+    // Offline: what is on the phone first, nothing that needs a connection.
+    expect(blocksFor({ newPerson: true, offline: true })).toEqual(['yarns', 'save', 'finish', 'glints', 'vista', 'learn', 'end']);
+  });
+
+  it('asks the server for each row by shape or call, and the chips filter every video row', () => {
+    expect(rowQuery('drops', 'for-you', 'NG')).toBe('format=glints&source=any&kind=fresh');
+    expect(rowQuery('glints', 'for-you', 'NG')).toBe('format=glints&shape=vertical&kind=fresh');
+    expect(rowQuery('vista', 'country', 'NG')).toBe('format=glints&shape=wide&kind=country&country=NG');
+    expect(rowQuery('glints', 'food', 'NG')).toContain('kind=topic&topics=Food%2CStreet%20food');
+    expect(CHIPS[0]).toBe('for-you');
+    expect(CHIPS.at(-1)).toBe('country');
+  });
+
+  it('works out the part of the day, the clocks, the phrase of the day and the times', () => {
+    expect([dayPart(6), dayPart(13), dayPart(19), dayPart(23)]).toEqual(['morning', 'afternoon', 'evening', 'night']);
+    expect(timeIn('Africa/Lagos', now, 'en')?.hour).toBe(11);
+    expect(timeIn('Not/AZone', now, 'en')).toBeNull();
+    expect(clockPlaces('NG', ['GH', 'NG', null, 'BR', 'xx', 'IN', 'MX', 'KE', 'JP'])).toEqual(['NG', 'GH', 'BR', 'IN', 'MX', 'KE']);
+    expect(phraseOfTheDay(['a', 'b', 'c'], now)).toBe(phraseOfTheDay(['a', 'b', 'c'], new Date('2026-12-19T23:00:00.000Z')));
+    expect(phraseOfTheDay([], now)).toBeNull();
+    expect(minutesUntil('2026-12-19T10:20:00.000Z', now)).toBe(20);
+    expect(minutesUntil('2026-12-19T09:00:00.000Z', now)).toBeNull();
+    expect(finishCandidate({ a: { s: 40, at: now.getTime() - 3_600_000 }, b: { s: 90, at: now.getTime() - 60_000 }, c: { s: 10, at: now.getTime() - 2 * 86_400_000 } }, now.getTime())).toEqual({ id: 'b', s: 90 });
+    expect(topicTarget('Street food')).toBe('topic:streetfood');
+    expect(hasNewer(['v1', 'v2'], ['v3', 'v1'])).toBe(true);
+    expect(hasNewer(['v1', 'v2'], ['v1', 'v2'])).toBe(false);
+  });
+
+  it('keeps one card label size and three card sizes in the tokens, and floats the tiles on YuhHome', () => {
+    const tokens = readFileSync(join(import.meta.dirname, '..', '..', '..', 'packages', 'tokens', 'src', 'layout.ts'), 'utf8');
+    expect(tokens).toMatch(/home: \{ tall: \{ width: 140, height: 236 \}, wide: \{ width: 280, height: 158 \}, yarn: \{ width: 94, height: 164 \}/);
+    expect(tokens).toMatch(/tile: 66, tileRadius: 22, tileGap: 6/);
+    const shell = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Shell.tsx'), 'utf8');
+    expect(shell).toMatch(/<TabBar tabs=\{TABS\} active=\{state\.tab\} onChoose=\{chooseTab\} onCreate=\{\(\) => setStarting\(true\)\} dots=\{dots\} floating away=\{barAway\}/);
+  });
+});
+
+const card = (id: string, extra: Record<string, unknown> = {}) => ({
+  id, format: 'glints', seconds: 41, aspect: 0.5625, title: `Video ${id}`, description: null, country: 'GH', language: 'en',
+  creator: { userId: `usr_${id}`, username: `who.${id.toLowerCase()}`, displayName: `Maker ${id}`, country: 'GH' },
+  copies: { main: { bytes: 1, height: 720 }, small: null }, comments: 'everyone', topic: 'Street food', hashtags: [], ...extra,
+});
+
+async function home(opts: { keeping?: number; sets?: 'ok' | 'empty' | 'fail' } = {}) {
+  const api = fakeApi();
+  api.signedIn = true;
+  api.keeping = Array.from({ length: opts.keeping ?? 6 }, (_, i) => ({ userId: `usr_k${i}`, displayName: `Friend ${i}`, username: `friend.${i}`, country: 'NG' }));
+  const handle = api.handle.bind(api);
+  api.handle = async (url, init) => {
+    const u = new URL(url);
+    const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    if (u.pathname === '/v1/videos/sets') {
+      api.calls.push({ path: u.pathname + u.search, method: 'GET', body: null } as never);
+      if (opts.sets === 'fail') return json(503, { ok: false, code: 'unavailable', message: 'Try again soon.' });
+      const q = u.search;
+      const items = opts.sets === 'empty' ? [] : q.includes('source=any') ? [card('D1', { source: { kind: 'yuhgo', countries: ['MX', 'KE'], dropCode: null } })] : q.includes('shape=wide') ? [card('W1', { aspect: 1.78, seconds: 754 }), card('W2', { aspect: 1.78 })] : [card('G1'), card('G2')];
+      return json(200, { ok: true, set: { format: 'glints', kind: 'fresh', size: 20, countries: 2, complete: false, items } });
+    }
+    if (u.pathname === '/v1/pub/live') return json(200, { ok: true, live: [{ id: 'pub_1', title: 'Kente weaving', startedAt: '2026-12-19T09:00:00.000Z', keepingUp: true, host: { userId: 'usr_h', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH' } }] });
+    if (u.pathname === '/v1/videos/hide') {
+      api.calls.push({ path: u.pathname, method: 'POST', body: JSON.parse(String(init?.body ?? '{}')) } as never);
+      return json(200, { ok: true });
+    }
+    return handle(url, init);
+  };
+  const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+  render(<App platform={device} />);
+  await screen.findByTestId('home');
+  return { api, device };
+}
+
+describe('YuhHome', () => {
+  it('opens first with the logo, the chips, YuhYarns and the families in order, each with its words and All …', async () => {
+    const { device } = await home();
+    expect(device.pathNow).toBe('/home');
+    expect(screen.getByTestId('home-top')).toBeTruthy();
+    expect(screen.getByTestId('home-chip-for-you').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('home-yarn-add')).toBeTruthy();
+    expect(await screen.findByTestId('home-yarn-usr_k0')).toBeTruthy();
+    await screen.findByTestId('home-card-G1');
+    for (const [id, words] of [
+      ['live', 'Live now, from around the world'],
+      ['drops', 'Calls everyone chose to share'],
+      ['glints', 'Quick moments from everyday life'],
+      ['vista', 'Stories, journeys and shows in full'],
+      ['learn', 'Lessons and courses from everywhere'],
+    ] as const) expect(screen.getByTestId(`home-${id}-all`).getAttribute('aria-label')).toContain(words);
+    const order = ['home-yarns', 'home-live', 'home-world', 'home-drops', 'home-glints', 'home-vista', 'home-learn', 'home-meet-end', 'home-end'].map((id) => screen.getByTestId(id));
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // A drop says its call and both countries; no public numbers anywhere.
+    expect(screen.getByTestId('home-card-D1').getAttribute('aria-label')).toContain('YuhGo');
+    expect(screen.getByTestId('home').textContent).not.toMatch(/\b\d+ (views|likes|watching)\b/);
+    expect(screen.getByText("You're all caught up")).toBeTruthy();
+  });
+
+  it('puts Meet someone now under YuhYarns for someone new, with the age check promised first', async () => {
+    await home({ keeping: 1 });
+    const top = await screen.findByTestId('home-meet-new');
+    expect(top.textContent).toContain('Your first YuhHop starts with the age check');
+    expect(screen.queryByTestId('home-meet-end')).toBeNull();
+    expect(screen.getByTestId('home-yarns').compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says Couldn\'t load with Try again where a row fails, and leaves an empty row out', async () => {
+    await home({ sets: 'fail' });
+    expect(await screen.findByTestId('home-glints-problem')).toBeTruthy();
+    expect(screen.getByTestId('home-glints-retry')).toBeTruthy();
+    cleanup();
+    await home({ sets: 'empty' });
+    await waitFor(() => expect(screen.queryByTestId('home-glints-loading')).toBeNull());
+    expect(screen.queryByTestId('home-glints')).toBeNull();
+    expect(screen.queryByTestId('home-vista')).toBeNull();
+  });
+
+  it('filters the video rows by a chip, and opens a family or a video in YuhVids', async () => {
+    const { api, device } = await home();
+    await screen.findByTestId('home-card-G1');
+    fireEvent.click(screen.getByTestId('home-chip-food'));
+    await waitFor(() => expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('shape=vertical'))).toBe(true));
+    fireEvent.click(await screen.findByTestId('home-glints-all'));
+    await waitFor(() => expect(device.pathNow).toBe('/discover'));
+    expect(await screen.findByTestId('viewer-back')).toBeTruthy();
+  });
+
+  it('says why a video is shown, and Not interested hides it', async () => {
+    const { api } = await home();
+    fireEvent.click(await screen.findByTestId('home-more-W1'));
+    expect(await screen.findByText("It's new, from around the world. New creators get a fair chance too.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId('home-not-interested'));
+    await waitFor(() => expect(api.calls.some((c) => c.path === '/v1/videos/hide' && (c.body as { target?: string })?.target === 'W1')).toBe(true));
+    await waitFor(() => expect(screen.queryByTestId('home-card-W1')).toBeNull());
+  });
+
+  it('opens YuhLive, YuhSave and YuhLessons full screen with the family chips', async () => {
+    const { device } = await home();
+    fireEvent.click(await screen.findByTestId('home-live-all'));
+    await screen.findByTestId('screen-home.live');
+    expect(device.pathNow).toBe('/home/live');
+    expect((await screen.findByTestId('family-live', {}, { timeout: 5000 })).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByTestId('family-lessons'));
+    expect(await screen.findByText('YuhLearn opens soon')).toBeTruthy();
+    expect(device.pathNow).toBe('/home/lessons');
+  });
+});

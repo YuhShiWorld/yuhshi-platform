@@ -111,6 +111,8 @@ const P = video.posting;
 /** Long videos sent in pieces (registers/video.v1.json posting.pieces; YuhSagas up to 2 GB). */
 const PIECES = (P as unknown as { pieces: { singleUpToBytes: number; pieceBytes: number; retries: number; keepHours: number } }).pieces;
 const DAY = 24 * 3600_000;
+/** See fewer from this YuhTopic (HOME, 2026-12-19): a topic hidden as `topic:` and its words without case or spaces. */
+const TOPIC_TARGET = /^topic:[\p{L}\p{N}#_-]{1,40}$/u;
 const OPEN = P.formatsOpen as readonly string[];
 const VISIBILITY = video.visibility.options as readonly Visibility[];
 const COMMENTS = video.comments.options as readonly CommentSetting[];
@@ -1103,7 +1105,8 @@ export function postsModule(ctx: AppContext) {
       // NEW UPDATE (owner, 2026-12-18): Discover's two sections, Glints (upright and square) and Watch (wide), and the
       // kind label's tap (more cut from the same kind of call). Unknown values are ignored, never an error.
       const shape = req.query.shape === 'vertical' || req.query.shape === 'wide' ? String(req.query.shape) : null;
-      const source = ['yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo'].includes(String(req.query.source)) ? String(req.query.source) : null;
+      // 'any' is every video cut from a call that its people chose to share: YuhHome's YuhDrops row (HOME, 2026-12-19).
+      const source = ['yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo', 'any'].includes(String(req.query.source)) ? String(req.query.source) : null;
       // A section (Glints or YuhVista) holds YuhGlints and YuhSagas alike, chosen by shape (NEW UPDATE, owner 2026-12-18).
       const formatsIn = format === 'glints' && shape ? ['glints', 'sagas'] : [format];
       const S = video.sets;
@@ -1113,7 +1116,7 @@ export function postsModule(ctx: AppContext) {
         `SELECT v.*${seen ? ', w.at AS seen_at' : ''} FROM video_posts v${seen ? ' JOIN video_views w ON w.video_id = v.id AND w.user_id = $2' : ''}
           WHERE v.status = 'posted' AND v.format = ANY($1::text[]) AND v.owner_id <> $2 AND v.visibility <> 'only-me'
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $2))
-            AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $2 AND (h.target = v.id OR h.target = v.owner_id))
+            AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $2 AND (h.target = v.id OR h.target = v.owner_id OR h.target = 'topic:' || lower(regexp_replace(coalesce(v.topic, ''), '\\s+', '', 'g'))))
             ${seen ? '' : 'AND NOT EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $2 AND w.video_id = v.id)'}
             AND ($3::text IS NULL OR v.country = $3)
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
@@ -1125,7 +1128,7 @@ export function postsModule(ctx: AppContext) {
             -- YuhSpotlight: only videos whose creator said yes, public, until they take them out.
             AND ($8::boolean = false OR (v.visibility = 'everyone' AND EXISTS (SELECT 1 FROM spotlight s WHERE s.video_id = v.id AND s.answer = 'yes' AND s.removed_at IS NULL)))
             AND ($10::text IS NULL OR (v.card IS NULL AND ($10 = 'wide') = (v.width::numeric / NULLIF(v.height, 0) >= $11)) OR (v.card IS NOT NULL AND $10 = 'vertical'))
-            AND ($12::text IS NULL OR v.source->>'kind' = $12)
+            AND ($12::text IS NULL OR ($12 = 'any' AND v.source IS NOT NULL) OR v.source->>'kind' = $12)
           ORDER BY ${seen ? 'w.at ASC' : 'v.posted_at DESC'} LIMIT 400`,
         [formatsIn, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? [], shape, (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom, source],
       );
@@ -1246,7 +1249,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const target = String(req.body?.target ?? '');
-      if (!(isId(target, 'video') || isId(target, 'user')) || target === userId) return fail(reply, 'invalid', 'Choose a video or a person.', { field: 'target' });
+      if (!(isId(target, 'video') || isId(target, 'user') || TOPIC_TARGET.test(target)) || target === userId) return fail(reply, 'invalid', 'Choose a video or a person.', { field: 'target' });
       await ctx.db.query('INSERT INTO video_hidden (user_id, target, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, target, ctx.now().toISOString()]);
       return reply.send({ ok: true });
     });
@@ -1255,7 +1258,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const target = String(req.body?.target ?? '');
-      if (!(isId(target, 'video') || isId(target, 'user'))) return fail(reply, 'invalid', 'Choose a video or a person.', { field: 'target' });
+      if (!(isId(target, 'video') || isId(target, 'user') || TOPIC_TARGET.test(target))) return fail(reply, 'invalid', 'Choose a video or a person.', { field: 'target' });
       await ctx.db.query('DELETE FROM video_hidden WHERE user_id = $1 AND target = $2', [userId, target]);
       return reply.send({ ok: true });
     });

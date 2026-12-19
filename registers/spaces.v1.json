@@ -119,7 +119,7 @@
     "pollMs": 4000
   },
   "rooms": {
-    "rule": "Drop-in live rooms on YuhShi's own group server (the one G-YuhGo and event rooms use): hosts and above open one; members come and go; whoever opened it and the space's moderators are on stage when they come in; up to stageMax on camera and microphone; everyone else only listens and watches, raises a hand, and goes on stage after an invitation and their own yes. Never recorded and never made public (MVP2: private sessions and rooms never automatically become public). A room closes when its opener or a moderator closes it, or when nobody has been in it for quietMinutes.",
+    "rule": "Drop-in live rooms on YuhShi's own group server (the one G-YuhGo and YuhEvents use): hosts and above open one; members come and go; whoever opened it and the space's moderators are on stage when they come in; up to stageMax on camera and microphone; everyone else only listens and watches, raises a hand, and goes on stage after an invitation and their own yes. Never recorded and never made public (MVP2: private sessions and rooms never automatically become public). A room closes when its opener or a moderator closes it, or when nobody has been in it for quietMinutes.",
     "stageMax": 10,
     "openPerSpace": 3,
     "titleMax": 60,

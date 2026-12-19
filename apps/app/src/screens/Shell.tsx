@@ -1,5 +1,5 @@
 /**
- * The signed-in app: the four tabs and the ＋ (Discover · World · ＋ · Keep Ups · Profile) with a history each, Back that always has somewhere to go, the Android
+ * The signed-in app: the four tabs and the ＋ (YuhHome · YuhWorld · ＋ · Keep ups · Profile, HOME 2026-12-19) with a history each, Back that always has somewhere to go, the Android
  * back button, and on the web an address for every screen (reload, share and the browser's Back all work).
  */
 import { IncomingCalls } from '../calls/Incoming';
@@ -17,11 +17,12 @@ import { back as goBack, current, initialNav, keepsPlace, navForPath, open, plac
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
 import { Create } from '../create/camera/Create';
-import { appOpened, onCreateRequest, requestWatch } from '../viewer-bus';
+import { appOpened, onCreateRequest, onWatchOpen, requestWatch } from '../viewer-bus';
 import { useLaterOffline } from '../later-offline';
 import { chosenPlace } from '../world-bus';
 import { VideoEditorHost } from '../create/video/host';
-import { BarOverVideo, BarPlain, BarVideo, ConnectionBanner, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
+import { BarOverVideo, BarPlain, BarVideo, ConnectionBanner, HomeBar, LargeTitleContext, Padded, TabBar, TopBar, useWide } from '../components/Chrome';
+import { YuhHome } from './Home';
 import { setImmersive } from '../mood';
 import { useTabDots } from '../dots';
 import { useKeyboardOpen, useWritingBarShown } from '../typing';
@@ -43,6 +44,10 @@ const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.Yuhsh
 const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
 const MiniPlayer = lazy(() => import('./Discover').then((m) => ({ default: m.MiniPlayer })));
+// YuhHome's families, full screen (HOME): YuhLive, YuhSave and YuhLessons; the video families open YuhVids.
+const LiveFamily = lazy(() => import('./HomeFamilies').then((m) => ({ default: m.LiveFamily })));
+const SaveFamily = lazy(() => import('./HomeFamilies').then((m) => ({ default: m.SaveFamily })));
+const LessonsFamily = lazy(() => import('./HomeFamilies').then((m) => ({ default: m.LessonsFamily })));
 const KeepUps = lazy(() => import('./KeepUps').then((m) => ({ default: m.KeepUps })));
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })));
 const YarnArchive = lazy(() => import('./YarnArchive').then((m) => ({ default: m.YarnArchive })));
@@ -102,7 +107,7 @@ const Username = lazy(() => import('./Username').then((m) => ({ default: m.Usern
 export interface Navigate {
   open(id: string): void;
   back(): void;
-  /** Goes to another tab's home, e.g. Discover from Keep Ups. */
+  /** Goes to another tab where it was (YuhWorld from Keep ups); the tab you are on stays as it is. */
   switchTo(tab: Tab): void;
   /** Opens Search (the search circle at the top right of the main screens and the viewer). */
   search(): void;
@@ -111,7 +116,11 @@ export interface Navigate {
 }
 
 const TITLE_KEYS: Record<string, WordKey> = {
-  'tab.discover': 'tabs.discover',
+  'tab.home': 'tabs.discover',
+  'tab.discover': 'home.vids',
+  'home.live': 'home.live',
+  'home.save': 'home.save',
+  'home.lessons': 'home.lessons',
   'discover.market': 'discover.market',
   'discover.exchanges': 'discover.section.exchanges',
   'discover.exchange': 'exchanges.start',
@@ -217,6 +226,12 @@ function body(id: string, nav: Navigate): ReactNode {
       return <HostEvent nav={nav} />;
     case 'discover.market':
       return <Market />;
+    case 'home.live':
+      return <LiveFamily nav={nav} />;
+    case 'home.save':
+      return <SaveFamily nav={nav} />;
+    case 'home.lessons':
+      return <LessonsFamily nav={nav} />;
     case 'world.now':
       return <Now nav={nav} />;
     case 'world.yuhshi':
@@ -334,8 +349,8 @@ export function Shell() {
     // Continue where you left off: only when YuhShi opens at its start, never over a link or typed address.
     const path = platform.location.path();
     const atStart = path === '/' || path.startsWith('/signin') || path.startsWith('/signup');
-    // Opening YuhShi, signing in or signing up lands on Discover (owner, 2026-12-03 and 2026-12-08), unless the person was
-    // somewhere else a moment ago.
+    // Opening YuhShi, signing in or signing up lands on YuhHome (HOME, owner 2026-12-19), unless the person was somewhere
+    // else a moment ago.
     return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) ?? initialNav('discover') : null) ?? navForPath(path) ?? initialNav('discover');
   });
   const [jumping, setJumping] = useState(false);
@@ -367,8 +382,16 @@ export function Shell() {
   const openJump = useCallback(() => setJumping(true), []);
   useJumpKeys(openJump);
   const visited = useRef(new Set<Tab>([state.tab]));
-  // Discover is the immersive mood: the status bar and the browser's theme colour follow it (decision 15).
-  const watching = state.tab === 'discover' && !notFound;
+  // YuhVids, the video viewer, is the immersive mood: the status bar and the browser's theme colour follow it (decision 15).
+  const discoverTop = state.stacks.discover[state.stacks.discover.length - 1];
+  const viewerOn = state.tab === 'discover' && discoverTop === 'tab.discover' && !notFound;
+  const homeOn = state.tab === 'discover' && discoverTop === 'tab.home' && !notFound;
+  // YuhHome's tiles slide away while scrolling down and come back on the way up (HOME).
+  const [barAway, setBarAway] = useState(false);
+  useEffect(() => {
+    if (!homeOn) setBarAway(false);
+  }, [homeOn]);
+  const watching = viewerOn;
   useEffect(() => {
     setImmersive(watching);
     return () => setImmersive(false);
@@ -419,7 +442,10 @@ export function Shell() {
       replaceNext.current = true;
       setState((old) => goBack(old) ?? old);
     },
-    switchTo: (t) => chooseTab(t),
+    switchTo: (t) => {
+      setNotFound(false);
+      setState((old) => (old.tab === t ? old : { ...old, tab: t }));
+    },
     search: () => setJumping(true),
     feedback: (start = 'suggest', prefill) => {
       setFeedbackPrefill(prefill ?? null);
@@ -448,6 +474,19 @@ export function Shell() {
   useEffect(() => {
     setLanguageSettingsOpener(() => setState((old) => open(old, 'settings.language')));
     return () => setLanguageSettingsOpener(null);
+  }, []);
+
+  // A set asked for anywhere (Keep ups, a country, YuhHome's rows) opens YuhVids on YuhHome's tab (HOME).
+  useEffect(() => {
+    onWatchOpen(() => {
+      setNotFound(false);
+      setState((old) => {
+        const st = old.stacks.discover;
+        if (st[st.length - 1] === 'tab.discover') return { ...old, tab: 'discover' };
+        return open({ ...old, tab: 'discover' }, 'tab.discover');
+      });
+    });
+    return () => onWatchOpen(null);
   }, []);
 
   // ＋ Create opened from elsewhere on a chosen mode.
@@ -491,13 +530,22 @@ export function Shell() {
     const title = screenTitle(w, id);
     const backTo = parentId ? w.t('common.backTo', { screen: screenTitle(w, parentId) }) : null;
     const visible = tab === state.tab && !notFound;
-    // Discover is the video viewer itself: full screen, its own top with the Drops · Glints switch and the search circle.
+    // YuhVids is the video viewer itself: full screen, its own top with Back to YuhHome, the Drops · Glints · YuhVista
+    // switch and the search circle.
     if (id === 'tab.discover') {
       return (
         <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
           <Suspense fallback={<LoadingScreen />}>
-            <DiscoverHome nav={nav} active={visible} />
+            <DiscoverHome nav={nav} active={visible} onBack={parentId ? nav.back : undefined} />
           </Suspense>
+        </View>
+      );
+    }
+    // YuhHome (HOME, owner 2026-12-19, LOCKED): its own top with the logo, Market, the bell and search.
+    if (id === 'tab.home') {
+      return (
+        <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
+          <YuhHome nav={nav} active={visible} />
         </View>
       );
     }
@@ -535,29 +583,32 @@ export function Shell() {
   }
 
   // The mini player (YouTube's): above the bottom bar on phones, floating at the bottom corner on wide screens.
-  const showMini = Boolean(mini) && !(state.tab === 'discover' && state.stacks.discover.length <= 1) && !editing && !starting && !typing && !writing;
+  const showMini = Boolean(mini) && !viewerOn && !editing && !starting && !typing && !writing;
   const miniPlayer = (
     <Suspense fallback={null}>
       <MiniPlayer
         floating={wide}
         onOpen={() => {
-          setState((old) => ({ ...old, tab: 'discover', stacks: { ...old.stacks, discover: [old.stacks.discover[0] ?? 'tab.discover'] } }));
+          setState((old) => ({ ...old, tab: 'discover', stacks: { ...old.stacks, discover: ['tab.home', 'tab.discover'] } }));
         }}
       />
     </Suspense>
   );
   // On Discover's videos the bottom bar lies over the picture and passes through (owner, 2026-12-18).
-  const overVideo = !wide && !plainBar && videoStages > 0 && state.tab === 'discover' && !notFound && (state.stacks.discover?.length ?? 1) <= 1;
+  const overVideo = !wide && !plainBar && videoStages > 0 && viewerOn;
+  // On YuhHome the tiles float over the page, which runs behind and between them (HOME).
+  const floating = !wide && homeOn && !editing && !starting;
   return (
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
-    <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: state.tab === 'discover' && !notFound ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing || starting || ((typing || writing) && !wide) || overVideo || (plainBar && !wide && state.tab === 'discover') ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+    <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: viewerOn ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
+      {editing || starting || ((typing || writing) && !wide) || overVideo || floating || (plainBar && !wide && viewerOn) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
       {/* The mini player sits right above the bottom bar on every other tab and screen (YouTube's). */}
       {!wide && showMini ? miniPlayer : null}
       <BarPlain.Provider value={setPlainBar}>
       <BarVideo.Provider value={setVideoOn}>
       <BarOverVideo.Provider value={overVideo && !editing && !starting ? barHeight : 0}>
+      <HomeBar.Provider value={{ room: floating ? barHeight : 0, setAway: setBarAway }}>
       <View style={{ flex: 1 }} accessibilityRole="main" role="main">
         {/* While Search is open, the screens under it are hidden from screen readers. */}
         <View style={{ flex: 1 }} aria-hidden={jumping || undefined}>
@@ -594,7 +645,6 @@ export function Shell() {
               setJumping(false);
               setNotFound(false);
               requestWatch({ kind: 'country', country: c });
-              chooseTab('discover');
             }}
             onGo={(id) => {
               setJumping(false);
@@ -606,6 +656,8 @@ export function Shell() {
         ) : null}
       </View>
       {editing || starting || ((typing || writing) && !wide) || !overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} overVideo onHeight={setBarHeight} />}
+      {floating && !((typing || writing) && !wide) ? <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} floating away={barAway} onHeight={setBarHeight} /> : null}
+      </HomeBar.Provider>
       </BarOverVideo.Provider>
       </BarVideo.Provider>
       </BarPlain.Provider>

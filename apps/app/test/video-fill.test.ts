@@ -56,7 +56,7 @@ describe("a wide video's page is YouTube's structure in YuhShi's style (NEW UPDA
     expect(discover).toMatch(/if \(page\) return;/);
     expect(discover).toMatch(/if \(page && vertical\) return false;/);
     const shell = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Shell.tsx'), 'utf8');
-    expect(shell).toMatch(/\(plainBar && !wide && state\.tab === 'discover'\) \? null : <TabBar/);
+    expect(shell).toMatch(/\(plainBar && !wide && viewerOn\) \? null : <TabBar/);
   });
   it('fills the screen itself where the browser refuses its own full screen, turned on an upright phone', () => {
     expect(discover).toMatch(/setOwn\(true\);\s*setFull\(true\);/);

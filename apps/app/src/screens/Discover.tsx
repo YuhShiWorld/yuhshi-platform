@@ -48,6 +48,7 @@ import { addDownload, bytesUsed, downloadsSupported, listDownloads, readDownload
 import { canMeet } from './Yuhshi';
 import { TabHome } from './TabHome';
 import type { Navigate } from './Shell';
+import { StillImage } from '../components/Still';
 import { requestCreate, requestWatch, peekPreparedPost, releasePreparedPost, setViewer, takeSaverTip, useWatchRequests, type WatchRequest } from '../viewer-bus';
 import { addTags, HashtagNotice, HashtagsField, withTopic, type Tag } from '../components/Hashtags';
 import { TopicPicker } from '../components/Topics';
@@ -165,7 +166,7 @@ type StripPerson = { userId: string; displayName: string | null; username: strin
  * the top included. The set still ends and nothing plays on by itself; while it plays, Discover in the bar becomes
  * End Set.
  */
-export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }) {
+export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: boolean; onBack?: () => void }) {
   const cinema = useCinema();
   const { w, session, snap, country, prefs, setPrefs } = useApp();
   const { edge } = useSpacing();
@@ -290,6 +291,21 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   useWatchRequests(
     useCallback(
       (r: WatchRequest) => {
+        // From YuhHome (HOME, owner 2026-12-19): All YuhDrops, All YuhGlints or All YuhVista opens that side; a card plays
+        // its row from that video, and nothing already on its way replaces it.
+        if (r.kind === 'side') {
+          ++latest.current;
+          chooseSide(r.side);
+          setPlace(EMPTY_PLACE);
+          return;
+        }
+        if (r.kind === 'play') {
+          ++latest.current;
+          chooseSide(r.side);
+          const items = r.items as unknown as Item[];
+          update({ busy: false, problem: null, set: { format: 'glints', kind: 'fresh', size: items.length, items, countries: new Set(items.map((x) => x.country)).size || 1, complete: true }, at: Math.max(0, Math.min(r.at, items.length - 1)) });
+          return;
+        }
         chooseSide('glints');
         if (r.kind === 'mine') void loadMine(r.id);
         else if (r.kind === 'list') void loadList(r.userId, r.list);
@@ -308,7 +324,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
           void load('country', { where: r.country });
         }
       },
-      [chooseSide, load, loadMine, loadList],
+      [chooseSide, load, loadMine, loadList, update],
     ),
   );
 
@@ -338,6 +354,7 @@ export function DiscoverHome({ nav, active }: { nav: Navigate; active: boolean }
   const topFor = (lead?: ReactNode) => (
     <DiscoverTop
       lead={lead}
+      onBack={onBack}
       side={side}
       onSide={chooseSide}
       onMarket={() => nav.open('discover.market')}
@@ -545,7 +562,7 @@ function WatchFeed({ onPlay, onGlints }: { onPlay: (items: Item[], at: number) =
  * (over a playing video on short screens or with very large text): one row, the switch beside the title and no strip,
  * so the video keeps its room; the strip is back when the set ends, and the same people are in Keep Ups.
  */
-function DiscoverTop({ lead = null, side, onSide, onMarket, onSection, onSearch, onBell, people, onYourYarn, onPerson, compact = false, playing = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSection?: (id: string) => void; onSearch: () => void; onBell?: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; playing?: boolean; me?: string | null; lead?: ReactNode }) {
+function DiscoverTop({ lead = null, onBack, side, onSide, onMarket, onSection, onSearch, onBell, people, onYourYarn, onPerson, compact = false, playing = false, me = null }: { side: Side; onSide: (s: Side) => void; onMarket: () => void; onSection?: (id: string) => void; onSearch: () => void; onBell?: () => void; people: StripPerson[] | null; onYourYarn: () => void; onPerson: (p: StripPerson) => void; compact?: boolean; playing?: boolean; me?: string | null; lead?: ReactNode; onBack?: () => void }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
@@ -583,12 +600,14 @@ function DiscoverTop({ lead = null, side, onSide, onMarket, onSection, onSearch,
   return (
     <View style={{ paddingTop: insets.top + space.sm, gap: space.sm }} testID="viewer-top">
       <View style={{ paddingHorizontal: edge, flexDirection: 'row', flexWrap: playing ? 'nowrap' : 'wrap', alignItems: playing ? 'flex-start' : 'center', columnGap: space.sm, rowGap: space.xs }}>
+        {/* YuhVids opens from YuhHome (HOME, owner 2026-12-19): Back to YuhHome first, plain white over a playing video. */}
+        {onBack ? (playing ? <RailButton icon="back" size={iconSize.md} accessibilityLabel={w.t('common.backTo', { screen: w.t('tabs.discover') })} onPress={onBack} testID="viewer-back" /> : <GlassButton icon="back" size={touchTarget.min} accessibilityLabel={w.t('common.backTo', { screen: w.t('tabs.discover') })} onPress={onBack} testID="viewer-back" />) : null}
         {/* Over a playing video the title is only for screen readers; the video's kind takes its place at the start. */}
         {playing ? (
-          <View accessible accessibilityRole="header" accessibilityLabel={w.t('tabs.discover')} style={hiddenBox} testID="viewer-title" />
+          <View accessible accessibilityRole="header" accessibilityLabel={w.t('home.vids')} style={hiddenBox} testID="viewer-title" />
         ) : (
           <Text variant="heading.section" color={cinema.ink} accessibilityRole="header" style={{ flexGrow: 1, flexShrink: 1 }} testID="viewer-title">
-            {w.t('tabs.discover')}
+            {w.t('home.vids')}
           </Text>
         )}
         {playing && lead ? <View style={{ flex: 1, minWidth: 0, paddingTop: space.xxs }}>{lead}</View> : null}
@@ -2540,27 +2559,6 @@ export function fillFor(aspect: number, stage: { width: number; height: number }
  * The video's still under Data Saver (owner 2026-12-03: a picture of the video, not a dark screen, before choosing to
  * spend the data). A few KB; decorative, since the Play button says what it is and how big.
  */
-function StillImage({ id, cover = false, blur, thumb = false }: { id: string; cover?: boolean; blur?: number; thumb?: boolean }) {
-  const { platform } = useApp();
-  const [token, setToken] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (platform.kind === 'native') void platform.session.get().then(setToken);
-  }, [platform]);
-  if (failed) return null;
-  return (
-    <Image
-      source={{ uri: `${platform.apiBase}/v1/videos/${id}/${thumb ? 'thumbnail' : 'still'}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }}
-      resizeMode={cover ? 'cover' : 'contain'}
-      blurRadius={blur}
-      onError={() => setFailed(true)}
-      accessible={false}
-      aria-hidden
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }}
-      testID={`still-image-${id}`}
-    />
-  );
-}
 
 /**
  * "How did this land?" (owner, 2026-12-09): the five quick picks, then More reactions opens the four groups. Every
@@ -3993,7 +3991,7 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
 }
 
 /** Downloaded for later, on Discover: watch offline, remove; tidied by the 30-day rule and against YuhShi when online. */
-function Downloaded() {
+export function Downloaded() {
   const { w, session, snap } = useApp();
   const [list, setList] = useState<Download[]>([]);
   const [watching, setWatching] = useState<string | null>(null);

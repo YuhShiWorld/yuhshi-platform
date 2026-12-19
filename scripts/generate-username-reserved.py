@@ -32,7 +32,9 @@ PLANS = ["solo", "home", "org", "addon", "lite", "pass", "fam", "life", "free", 
          "yuhshisolo", "yuhshihome", "yuhshiorg", "yuhshiaddon", "yuhshilite"]
 RETIRED = ["yuhshiboost", "yuhshioffice", "plusfamily", "yuhshiads"] + [n["name"] for n in _names["retired"]]
 CORE = ["yuh", "world", "discover", "phrasebook", "profile", "passport", "exchange", "exchanges", "stamps",
-        "passportfriends", "welcomecircle", "missions", "yuhshiday"]
+        "passportfriends", "welcomecircle", "missions", "yuhshiday",
+        # Singular and plural forms people would type for a Yuh name (YuhSaga, YuhTurns; YuhHome, YuhWorld).
+        "yuhsaga", "yuhturns", "yuhevents", "yuhworlds", "yuhhomes"]
 LYNK = ["lynk", "lynkchat", "lynkomnilite"]
 STAFF = ["admin", "administrator", "support", "security", "help", "official", "staff", "billing", "legal",
          "privacy", "safety", "api", "pay", "explore", "moderator", "moderators", "verified", "team", "root",

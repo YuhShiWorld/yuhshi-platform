@@ -64,42 +64,45 @@ describe('World helpers', () => {
   });
 });
 
-async function signedIn(setup: (api: ReturnType<typeof fakeApi>) => void, tab?: 'World' | 'Keep ups') {
+async function signedIn(setup: (api: ReturnType<typeof fakeApi>) => void, tab?: 'YuhWorld' | 'Keep ups', path = '/') {
   const api = fakeApi();
   api.signedIn = true;
   setup(api);
-  const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+  const device = fakeDevice(api, { path, prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
   render(<App platform={device} />);
   await screen.findByTestId('tab-bar');
   if (tab) fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${tab}`) }));
   return { api, device };
 }
 
-describe('the bottom bar (owner, 2026-12-08)', () => {
-  it('reads YuhVids · World · ＋ · Keep Ups · Profile in that order, opening on YuhVids', async () => {
+describe('the bottom bar (HOME, owner 2026-12-19)', () => {
+  it('reads YuhHome · YuhWorld · ＋ · Keep ups · Profile in that order as floating tiles, opening on YuhHome', async () => {
     const { device } = await signedIn(() => undefined);
     const names = screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label') ?? t.textContent);
-    expect(names.filter((n) => ['YuhVids', 'World', 'Keep ups', 'Profile'].includes(n ?? ''))).toEqual(['YuhVids', 'World', 'Keep ups', 'Profile']);
+    expect(names.filter((n) => ['YuhHome', 'YuhWorld', 'Keep ups', 'Profile'].includes(n ?? ''))).toEqual(['YuhHome', 'YuhWorld', 'Keep ups', 'Profile']);
+    expect(screen.getByTestId('tab-bar').getAttribute('data-over')).toBe('tiles');
     const order = screen.getByTestId('tab-bar').querySelectorAll('[data-testid^="tab-"]');
     expect([...order].map((e) => e.getAttribute('data-testid')).filter((id) => id !== 'tab-bar' && !id!.startsWith('tab-dot'))).toEqual(['tab-discover', 'tab-world', 'tab-create', 'tab-keepups', 'tab-profile']);
-    expect(device.pathNow).toBe('/discover');
+    expect(device.pathNow).toBe('/home');
+    expect(await screen.findByTestId('home')).toBeTruthy();
   });
 
   it('puts a dot on World when it is your turn, said with the tab name and never as a number', async () => {
     await signedIn((api) => {
       api.exchanges = [exchange('x1', { next: 'try', partner: person('Tunde', 'NG') })];
     });
-    expect(await screen.findByRole('tab', { name: 'World. Your YuhTurn in a YuhShi' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'YuhWorld. Your YuhTurn in a YuhShi' })).toBeTruthy();
     expect(screen.getByTestId('tab-dot-world').textContent).toBe('');
   });
 
-  it('sends an old Home link to World', async () => {
+  it('opens /home on YuhHome, and an old YuhVids link on the viewer with Back to YuhHome', async () => {
     const api = fakeApi();
     api.signedIn = true;
-    const device = fakeDevice(api, { path: '/home', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    const device = fakeDevice(api, { path: '/discover', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
     render(<App platform={device} />);
-    await screen.findByTestId('world');
-    await waitFor(() => expect(device.pathNow).toBe('/world'));
+    fireEvent.click(await screen.findByTestId('viewer-back'));
+    await screen.findByTestId('home');
+    await waitFor(() => expect(device.pathNow).toBe('/home'));
   });
 });
 
@@ -111,7 +114,7 @@ describe('World', () => {
         { country: 'NG', kind: 'exchange', awardedAt: '2026-11-01T10:00:00.000Z' },
         { country: 'PH', kind: 'exchange', awardedAt: '2026-12-02T10:00:00.000Z' },
       ];
-    }, 'World');
+    }, 'YuhWorld');
     await screen.findByTestId('world');
     expect(screen.getByTestId('home-greeting').textContent).toMatch(/^Good (morning|afternoon|evening), Ama$/);
     // Exchanges moved to Discover (MVP2): World keeps a short link, marked when one waits for you.
@@ -128,14 +131,14 @@ describe('World', () => {
   });
 
   it('says what comes next when nothing is there yet, without inventing anything', async () => {
-    await signedIn(() => undefined, 'World');
+    await signedIn(() => undefined, 'YuhWorld');
     expect(await screen.findByTestId('home-passport-empty')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Waiting for you')).toBeNull());
     expect(screen.getByTestId('open-exchanges').textContent).not.toContain('Waiting for you');
   });
 
   it('lists all 248 countries and territories and finds one, whose YuhAtlas page plays its everyday life in Discover', async () => {
-    const { api, device } = await signedIn(() => undefined, 'World');
+    const { api, device } = await signedIn(() => undefined, 'YuhWorld');
     fireEvent.click(await screen.findByTestId('open-countries'));
     await screen.findByTestId('countries');
     expect(device.pathNow).toBe('/world/countries');
@@ -153,7 +156,7 @@ describe('World', () => {
   });
 
   it('shows the greeting as the heading and the bar title only once the greeting scrolls away (decision 11)', async () => {
-    await signedIn(() => undefined, 'World');
+    await signedIn(() => undefined, 'YuhWorld');
     await screen.findByTestId('home-passport-empty');
     const title = () => getComputedStyle(screen.getByTestId('screen-title')).opacity;
     await waitFor(() => expect(title()).toBe('0'));
@@ -190,7 +193,7 @@ describe('Discover top (owner, 2026-12-08)', () => {
   it('opens on Glints while no drops exist in the country, and Drops still says honestly there are none (owner, 2026-12-10)', async () => {
     await signedIn((api) => {
       api.keeping = [{ userId: 'usr_m', displayName: 'Maria', username: 'maria.salvador' }];
-    });
+    }, undefined, '/discover');
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 3' }).getAttribute('aria-selected')).toBe('true'));
     expect(screen.queryByTestId('drops-empty')).toBeNull();
     expect(screen.getByRole('button', { name: 'Post your YuhYarn' })).toBeTruthy();
@@ -203,21 +206,22 @@ describe('Discover top (owner, 2026-12-08)', () => {
   it('opens on Drops once drops exist, and remembers Glints once chosen', async () => {
     const { device } = await signedIn((api) => {
       api.dropsAvailable = true;
-    });
+    }, undefined, '/discover');
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Drops, 1 of 3' }).getAttribute('aria-selected')).toBe('true'));
     fireEvent.click(screen.getByTestId('side-glints'));
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Glints, 2 of 3' }).getAttribute('aria-selected')).toBe('true'));
     await waitFor(() => expect(device.prefsMap.get('yuh_prefs') ?? '').toContain('"discoverSide":"glints"'));
   });
 
-  it('opens YuhMarket with an honest placeholder and Back to Discover', async () => {
-    const { device } = await signedIn(() => undefined);
-    fireEvent.click(await screen.findByTestId('discover-market'));
-    expect(await screen.findByText('YuhMarket opens soon')).toBeTruthy();
+  it('opens YuhMarket with an honest placeholder and Back to YuhHome', async () => {
+    // The test window has no width, so YuhHome draws its smallest top (the emblem, the bell and search; YuhMarket is in
+    // Search and YuhVids there): the address opens it the same way.
+    const { device } = await signedIn(() => undefined, undefined, '/market');
+    expect(await screen.findByText('YuhMarket opens soon', {}, { timeout: 5000 })).toBeTruthy();
     expect(device.pathNow).toBe('/market');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to YuhVids' }));
-    await waitFor(() => expect(device.pathNow).toBe('/discover'));
-  });
+    fireEvent.click(screen.getByRole('button', { name: 'Back to YuhHome' }));
+    await waitFor(() => expect(device.pathNow).toBe('/home'));
+  }, 15000);
 });
 
 describe('status bar mood (decision 15)', () => {

@@ -165,7 +165,7 @@ export function SignUp() {
     if (r.ok) {
       // The address changes first: the tabs open on the address they find, and /welcome is not one of theirs.
       // Signing up lands on Watch, playing (owner, 2026-12-03).
-      platform.location.replace('/discover');
+      platform.location.replace('/home');
       await session.refreshMe();
       return;
     }

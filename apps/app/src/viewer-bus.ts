@@ -5,7 +5,9 @@
  */
 import { useEffect, useState } from 'react';
 
-export type WatchRequest = { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string } | { kind: 'yarns'; userId: string } | { kind: 'topic'; topics: string[]; country?: string } | { kind: 'spotlight' } | { kind: 'list'; userId: string; list: string } | { kind: 'video'; id: string } | { kind: 'from'; userId: string; shape: 'vertical' | 'wide' };
+/** A video as the viewer plays it (Discover's Item); kept loose here so this small file never pulls in the viewer. */
+type AnyItem = { id: string } & Record<string, unknown>;
+export type WatchRequest = { kind: 'side'; side: 'drops' | 'glints' | 'watch' } | { kind: 'play'; items: AnyItem[]; at: number; side: 'glints' | 'watch' } | { kind: 'keep-up' } | { kind: 'country'; country: string } | { kind: 'mine'; id: string } | { kind: 'yarns'; userId: string } | { kind: 'topic'; topics: string[]; country?: string } | { kind: 'spotlight' } | { kind: 'list'; userId: string; list: string } | { kind: 'video'; id: string } | { kind: 'from'; userId: string; shape: 'vertical' | 'wide' };
 
 type State = { playing: boolean };
 let state: State = { playing: false };
@@ -41,9 +43,19 @@ export function useViewerPlaying(): boolean {
   return state.playing;
 }
 
+/**
+ * HOME (owner, 2026-12-19): the viewer is a screen on YuhHome's tab, so a request also asks the app to open it. The
+ * app shell listens once; the request is kept until the viewer is open to take it.
+ */
+let opener: (() => void) | null = null;
+export function onWatchOpen(l: (() => void) | null): void {
+  opener = l;
+}
+
 /** Asks the viewer for a set; it is kept until the viewer is open to take it. */
 export function requestWatch(r: WatchRequest): void {
   pending = r;
+  opener?.();
   requestListeners.forEach((l) => l(r));
 }
 
