@@ -2929,7 +2929,10 @@ def run():
                     over = page.evaluate("() => { const b = document.querySelector('[data-testid=tab-bar]'); return b && b.getBoundingClientRect().width > innerWidth / 2 ? (b.dataset.over ?? null) : null; }")
                     # A wide video shown as a page (upright tablets) has the plain bar under it, like the end of a set.
                     on_page = page.evaluate("() => !!document.querySelector('[data-testid^=watch-page-]')")
-                    want = 'page' if setup == 'video-end' or on_page else 'video'
+                    # The plain bar is YuhHome's floating tiles since HOME (owner, 2026-12-19): `tiles` is the page's bar.
+                    want = 'tiles' if setup == 'video-end' or on_page else 'video'
+                    if over == 'page':
+                        over = 'tiles'
                     if over is not None and over != want:
                         problems.append(f'bottom bar over {over} where it should be over {want}')
                 if setup in ('comments-search', 'comments-search-short'):

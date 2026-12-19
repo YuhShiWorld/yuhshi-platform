@@ -344,7 +344,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           ) : null}
         </View>
         {compact ? null : (
-          <Text variant={tiles ? 'meta.timestamp' : 'label.navigation'} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" numberOfLines={tiles ? 2 : 1} style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }] : tiles ? [{ fontWeight: on ? '800' : '600' }] : undefined}>
+          <Text variant={tiles ? 'meta.timestamp' : 'label.navigation'} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" numberOfLines={tiles ? 2 : undefined} style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }] : tiles ? [{ fontWeight: on ? '800' : '600' }] : undefined}>
             {label}
           </Text>
         )}
