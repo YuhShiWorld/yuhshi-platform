@@ -550,6 +550,8 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect(mine.headers['content-type']).toBe('image/jpeg');
     expect(mine.rawPayload.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
     expect((await myVideos(ama.sessionToken))[0]!.still.bytes).toBe(mine.rawPayload.length);
+    // Its own colour goes with it, for cards before the picture loads (HOME).
+    expect((await myVideos(ama.sessionToken))[0]!.still.tint).toMatch(/^#[0-9a-f]{6}$/);
     expect((await still(kofi.sessionToken)).statusCode).toBe(404);
     await app.jobs.checkVideoPosts();
     await db.query("UPDATE video_posts SET status = 'posted' WHERE id = $1", [id]);

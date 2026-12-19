@@ -244,7 +244,7 @@
   },
   {
    "id": "events",
-   "rule": "YuhEvents (MVP2; owner 2026-12-16: \"Event room\", \"Free events first\", \"Any adult, 100; Extras 1,000\"; registers/events.v1.json): online events only. Any age-checked adult hosts for free, for up to 100 people (YuhAddon Event Extras raises it to 1,000 once billing is connected); paid tickets wait for billing. Times are kept exactly and shown in each reader's own time zone. Reminders a day and 10 minutes before; a changed time or a cancellation tells everyone going. The event room runs on YuhShi's own group server: the host and up to 9 speakers on stage, every picture the same size; the audience only watches and listens, can raise a hand, and goes on stage only after the host invites and they say yes. Keep ups only is the default audience. No public numbers. Report and Block always on screen. apps/api/test/events.test.ts, packages/registers/test/events.test.ts, apps/app/test/events.test.tsx and the L20 event states refuse anything else."
+   "rule": "YuhEvents (MVP2; owner 2026-12-16: \"Event room\", \"Free events first\", \"Any adult, 100; Extras 1,000\"; registers/events.v1.json): online events only. Any age-checked adult hosts for free, for up to 100 people (YuhAddon Event Extras raises it to 1,000 once billing is connected); paid tickets wait for billing. Times are kept exactly and shown in each reader's own time zone. Reminders a day and 10 minutes before; a changed time or a cancellation tells everyone going. The YuhEvent runs on YuhShi's own group server: the host and up to 9 speakers on stage, every picture the same size; the audience only watches and listens, can raise a hand, and goes on stage only after the host invites and they say yes. Keep ups only is the default audience. No public numbers. Report and Block always on screen. apps/api/test/events.test.ts, packages/registers/test/events.test.ts, apps/app/test/events.test.tsx and the L20 event states refuse anything else."
   },
   {
    "id": "points",
@@ -300,7 +300,7 @@
   },
   {
    "id": "live-captions",
-   "rule": "Live captions in calls (Language Bridge W9; registers/calls.v1.json liveCaptions): in YuhHop, YuhGo, G-YuhGo, event rooms and YuhSpace rooms each phone turns its own person's speech into words on the phone itself (on-device speech only) and sends only the words: straight to the other phone in two-person calls, through the room's own server to everyone in a room (never kept). Each phone shows them in its person's language when it can translate on the device, otherwise in the speaker's own words and says so. In event and YuhSpace rooms only people on stage are captioned. Nothing is kept, recorded or used as evidence; a phone that can't do speech on the device says so; captions never push pictures or tools off the screen. Test: apps/app/test/live-captions.test.ts."
+   "rule": "Live captions in calls (Language Bridge W9; registers/calls.v1.json liveCaptions): in YuhHop, YuhGo, G-YuhGo, YuhEvents and YuhSpace rooms each phone turns its own person's speech into words on the phone itself (on-device speech only) and sends only the words: straight to the other phone in two-person calls, through the room's own server to everyone in a room (never kept). Each phone shows them in its person's language when it can translate on the device, otherwise in the speaker's own words and says so. In event and YuhSpace rooms only people on stage are captioned. Nothing is kept, recorded or used as evidence; a phone that can't do speech on the device says so; captions never push pictures or tools off the screen. Test: apps/app/test/live-captions.test.ts."
   },
   {
    "id": "yuhevents-public",
@@ -337,6 +337,10 @@
   {
    "id": "yuhstudio",
    "rule": "YuhStudio (owner, 2026-12-18): every video, live or uploaded, passes through YuhStudio before anyone sees it: YuhEdit (the editor, once YuhCut), the category, words, thumbnail, audience, checks and posting; YuhComment and YuhTurn videos through Quick YuhStudio. Thumbnails: Automatic (best frame by thumbnailScore, made and scanned on the server), A moment (suggested frames) or Your photo (photo kind thumbnail, checked like every picture), through the one ThumbnailPicker, changeable later from Your videos. registers/video.v1.json studio."
+  },
+  {
+   "id": "home",
+   "rule": "HOME (owner, 2026-12-19, LOCKED: \"Lock this as HOME\"; claude/patches/build-brief-2026-12-19-home.md): YuhHome is the first tab and home page (tab.home; the tab keeps its code name discover) and YuhVids, the viewer, opens on it (tab.discover, /discover). The bar is YuhHome, YuhWorld, ＋, Keep ups and Profile as floating tiles on every screen with a bottom bar (parts.navBar.tile), a side rail on wide screens, see-through over a playing video, gone while typing and where a writing bar replaces it; on YuhHome the tiles float over the page and slide away while it scrolls down. YuhHome shows only real things: the logo with YuhMarket, the bell and search; topic chips that filter every video row; YuhYarns first; the families YuhLive, YuhDrops, YuhGlints, YuhVista, YuhSave and YuhLearn, each with its description and \"All …\" (the whole heading opens the family full screen); Your YuhTurn and Finish watching only when there is something; YuhWorld today with the phrase of the day and the clocks; Meet someone now under YuhYarns for someone new (first 7 days or fewer than 5 Keep ups, never teen accounts) and at the end for everyone else; You're all caught up, never an endless feed. Three card sizes and one card label size (parts.home); a row with nothing in it is left out, a row that fails says Couldn't load · Try again in place, offline puts YuhSave first. No public numbers anywhere on it (rule 31)."
   },
   {
    "id": "yuhsagas",

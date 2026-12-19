@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# YuhShi's room server (registers/hosting.v1.json "rooms"; G-YuhGo, event rooms, YuhSpace rooms, YuhPub): LiveKit
+# YuhShi's room server (registers/hosting.v1.json "rooms"; G-YuhGo, YuhEvents, YuhSpace rooms, YuhPub): LiveKit
 # (Apache-2.0) behind Caddy (Apache-2.0), which gets and renews the certificate for wss:// by itself once the DNS record
 # points here. Runs at every boot of the machine; the keys are read from Secret Manager each time, never written into
 # the machine's settings. LiveKit's own TURN stays off: YuhShi's relay (coturn) is separate.

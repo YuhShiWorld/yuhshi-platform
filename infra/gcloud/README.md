@@ -24,7 +24,7 @@ account is set up. What runs where: `registers/hosting.v1.json`.
   room server and the relay on Compute Engine, keys in Secret Manager made once and never printed).
 - Live deploys only when started by hand (Actions › Deploy to Google Cloud › live). The API refuses to start on live
   until real partners are connected (L4), so nothing reaches people early.
-- The room server opens G-YuhGo, event rooms, YuhSpace rooms and YuhPub; the relay opens YuhHop and YuhGo calls.
+- The room server opens G-YuhGo, YuhEvents, YuhSpace rooms and YuhPub; the relay opens YuhHop and YuhGo calls.
 
 ## Files
 

@@ -254,6 +254,8 @@ describe('usernames (Username and Handle Framework)', () => {
     expect(reserved.statusCode).toBe(422);
     const me = (await app.inject({ url: '/v1/me', headers: auth(ama.sessionToken) })).json();
     expect(me).toMatchObject({ username: 'ama.travels', ageChecked: false });
+    // HOME: when the account started, so YuhHome knows someone is new for their first 7 days.
+    expect(Number.isFinite(Date.parse(me.joinedAt))).toBe(true);
   });
 
   it('allows one change every 30 days, a new member’s free change, a 24-hour undo, and keeps old names for their owner', async () => {

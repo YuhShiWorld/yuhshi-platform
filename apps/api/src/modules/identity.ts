@@ -220,7 +220,7 @@ export function identityModule(ctx: AppContext) {
             countryNext: day(me.country ? nextChange(isoOf(me.country_changed_at), EDITS.country.everyDays, now) : null),
           }
         : null;
-      return reply.send({ ok: true, userId, username: me?.name ?? null, displayName: me?.display_name ?? null, displayNameScript: me?.display_name_script ?? null, pronunciation: Boolean(me?.pronunciation_key), namesSet: Boolean(me?.real_name && me?.display_name), ageChecked: Boolean(me?.age_checked_at), country: me?.country ?? null, languages: me?.languages ?? [], signupComplete: Boolean(me?.signup_completed_at), changes });
+      return reply.send({ ok: true, userId, username: me?.name ?? null, displayName: me?.display_name ?? null, displayNameScript: me?.display_name_script ?? null, pronunciation: Boolean(me?.pronunciation_key), namesSet: Boolean(me?.real_name && me?.display_name), ageChecked: Boolean(me?.age_checked_at), country: me?.country ?? null, languages: me?.languages ?? [], signupComplete: Boolean(me?.signup_completed_at), joinedAt: me ? new Date(me.signup_completed_at ?? me.created_at).toISOString() : null, changes });
     });
   };
 }

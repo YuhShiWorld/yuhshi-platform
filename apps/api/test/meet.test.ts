@@ -241,6 +241,16 @@ describe('YuhSpotlight', () => {
     expect(await ids('&shape=vertical')).toEqual([upright, square].sort());
     expect(await ids('&shape=wide')).toEqual([wide]);
     expect(await ids('&source=yuhgo')).toEqual([wide]);
+    // YuhHome's YuhDrops (HOME, 2026-12-19): every video cut from a call, whatever its kind.
+    const hop = await put(720, 1280, { kind: 'yuhhop', countries: ['NG', 'BR'], dropCode: null });
+    expect(await ids('&source=any')).toEqual([wide, hop].sort());
+    // See fewer from this YuhTopic: a hidden topic leaves the person's sets, without case or spaces.
+    await db.query("UPDATE video_posts SET topic = 'Street Food' WHERE id = $1", [upright]);
+    expect((await app.inject({ method: 'POST', url: '/v1/videos/hide', headers: auth(ama.sessionToken), payload: { target: 'topic:streetfood' } })).statusCode).toBe(200);
+    expect(await ids('&shape=vertical')).toEqual([square, hop].sort());
+    expect((await app.inject({ method: 'POST', url: '/v1/videos/hide', headers: auth(ama.sessionToken), payload: { target: 'topic:<b>' } })).statusCode).toBe(422);
+    expect((await app.inject({ method: 'POST', url: '/v1/videos/unhide', headers: auth(ama.sessionToken), payload: { target: 'topic:streetfood' } })).statusCode).toBe(200);
+    expect(await db.query("SELECT 1 FROM video_hidden WHERE target = 'topic:streetfood'")).toEqual([]);
     // An unknown shape is ignored, never an error.
     expect((await app.inject({ url: '/v1/videos/sets?format=glints&kind=fresh&shape=other', headers: auth(ama.sessionToken) })).statusCode).toBe(200);
     const one = (await app.inject({ url: '/v1/videos/sets?format=glints&kind=fresh&shape=wide', headers: auth(ama.sessionToken) })).json().set.items[0];

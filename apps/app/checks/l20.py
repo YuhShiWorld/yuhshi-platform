@@ -226,7 +226,7 @@ class FakeApi:
             return body(200, {'ok': True, 'username': json.loads(req.post_data or '{}').get('username'), 'changed': True})
         if path == '/v1/exchanges' and self.picture == 'home-new':
             return body(200, {'ok': True, 'exchanges': []})
-        if path == '/v1/me/keep-up' and self.picture == 'home-new':
+        if path == '/v1/me/keep-up' and (self.picture == 'home-new' or getattr(self, 'setup', None) == 'home-newperson'):
             return body(200, {'ok': True, 'withYou': 0, 'keepingUpWith': []})
         if path == '/v1/exchanges':
             p = lambda name, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + name, 'displayName': user[0], 'username': user[1], 'country': country}
@@ -265,6 +265,9 @@ class FakeApi:
                 {'id': 'vid_Y9', 'format': 'yarns', 'title': 'Harmattan morning in Kano, the dust and the light', 'seconds': 58, 'postedAt': '2026-12-07T08:00:00.000Z'},
                 {'id': 'vid_Y8', 'format': 'yarns', 'title': None, 'seconds': 140, 'postedAt': '2026-12-05T18:00:00.000Z'},
             ]})
+        if path in ('/v1/videos/sets', '/v1/pub/live', '/v1/events') and getattr(self, 'setup', None) == 'home-errors':
+            # YuhHome (HOME): a family that fails says so in place, with Try again.
+            return body(503, {'ok': False, 'code': 'unavailable', 'message': 'Try again soon.'})
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
@@ -283,6 +286,17 @@ class FakeApi:
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
                     y('Y1', 'How my grandmother makes ogbono soup', ('Chioma Mercy', 'chiomamercy'), 'NG'),
                 ]}})
+            q_ = urlparse(route.request.url).query or ''
+            if (self.setup or '').startswith('home') and 'source=any' in q_:
+                # YuhHome's YuhDrops: videos cut from calls their people chose to share.
+                return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [
+                    {**item('V2', 'Day of the Dead, explained to Wanjiru in Nairobi', ('Sofía Ramírez', 'sofia.r'), 'MX'), 'source': {'kind': 'yuhgo', 'countries': ['MX', 'KE'], 'dropCode': 'm4x8wdzk'}},
+                    {**item('V4', None, ('Kofi Boateng', 'kofi.b'), 'GH'), 'source': {'kind': 'g-yuhgo', 'countries': ['GH', 'NG', 'BR'], 'dropCode': None}}]}})
+            if (self.setup or '').startswith('home') and 'shape=wide' in q_:
+                # YuhHome's YuhVista: wide videos.
+                return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [
+                    {**item('V5', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754, 'topic': 'Street food'},
+                    {**item('V6', 'A remarkably long YuhSaga title about kente weaving and the many families who keep it alive', ('Someone with a remarkably long display name indeed', 'someone.with.a.long.username'), 'PH'), 'format': 'sagas', 'aspect': 1.778, 'seconds': 2710}]}})
             if self.setup == 'watch-feed' and 'shape=vertical' in (urlparse(route.request.url).query or ''):
                 # The row of Glints inside Watch.
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [item('V7', 'Kente weaving in Bonwire', ('Ama Owusu', 'ama.o'), 'GH'), item('V8', None, ('Priya', 'priya.k'), 'IN')]}})
@@ -486,7 +500,7 @@ class FakeApi:
             if path.endswith('/room') or path.endswith('/enter') or path.endswith('/start'):
                 return body(200, {'ok': True, 'room': room, 'event': e})
             if path.endswith('/pass'):
-                return body(503, {'ok': False, 'code': 'unavailable', 'message': 'Event rooms are not open yet.'})
+                return body(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhEvents are not open yet.'})
             return body(200, {'ok': True, 'event': e, 'room': room})
         if (path == '/v1/go/rooms' or path.startswith('/v1/go/rooms/')) or (path == '/v1/now/call' and (self.setup or '').startswith('group-')):
             # G-YuhGo (registers/calls.v1.json gyuhgo): one room; who is in it depends on the state being checked.
@@ -640,6 +654,10 @@ class FakeApi:
                     'watchers': [dict(kofi_, invited=False), {'userId': 'usr_go3', 'username': 'priya.r', 'displayName': 'Priya Raman', 'country': 'IN', 'invited': True}] if hosting else None,
                     'counts': {'watching': 37, 'minutesLeft': 4, 'warn': True} if hosting else None}
             return body(200, {'ok': True, 'pub': view})
+        if path == '/v1/me/keep-up' and (getattr(self, 'setup', None) or '').startswith('home'):
+            # YuhHome for someone settled in: keeping up with 6 (5 or more), so Meet someone now sits at the end.
+            mk_ = lambda i, n, u, c: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VK' + i, 'displayName': n, 'username': u, 'country': c}
+            return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [mk_('1', 'Ana Souza', 'ana.souza', 'BR'), mk_('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'PH'), mk_('3', 'Kofi Boateng', 'kofi.b', 'GH'), mk_('4', 'Priya', 'priya.k', 'IN'), mk_('5', 'Sofía Ramírez', 'sofia.r', 'MX'), mk_('6', 'Chioma Mercy', 'chiomamercy', 'NG')]})
         if path == '/v1/me/keep-up':
             return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}]})
         if path == '/v1/me/video-history':
@@ -786,6 +804,17 @@ STATES = [
     ('security-two-step-on', '/settings/security', 'full', 'two-step-section'),
     ('profile-reminder', '/profile', 'reminder', None),
     ('world-reminder', '/world', 'reminder', None),
+    # HOME (owner, 2026-12-19, LOCKED): YuhHome, its states and its families full screen.
+    ('home', '/home', True, 'home'),
+    ('home-new-person', '/home', True, 'home-newperson'),
+    ('home-scrolled', '/home', True, 'home-scroll'),
+    ('home-end', '/home', True, 'home-end'),
+    ('home-why', '/home', True, 'home-why'),
+    ('home-errors', '/home', True, 'home-errors'),
+    ('home-offline', '/home', True, 'offline'),
+    ('home-live', '/home/live', True, None),
+    ('home-save', '/home/save', True, None),
+    ('home-lessons', '/home/lessons', True, None),
     ('world', '/world', True, None),
     ('profile', '/profile', True, None),
     ('settings', '/settings', True, None),
@@ -1605,6 +1634,18 @@ def run():
                 if setup == 'scroll-end':
                     page.evaluate("document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 10) d.scrollTop = d.scrollHeight; })")
                     page.wait_for_timeout(300)
+                if setup in ('home-scroll', 'home-end'):
+                    # YuhHome folds its top and slides the tiles away going down; at the end, You're all caught up.
+                    page.get_by_test_id('home-scroll').wait_for()
+                    page.wait_for_timeout(600)
+                    for y in (300, 700, 1100) if setup == 'home-scroll' else (99999,):
+                        page.evaluate(f"(() => {{ const s = document.querySelector('[data-testid=home-scroll]'); s.scrollTop = {y}; s.dispatchEvent(new Event('scroll')); }})()")
+                        page.wait_for_timeout(150)
+                    page.wait_for_timeout(400)
+                if setup == 'home-why':
+                    page.locator('[data-testid^="home-more-"]').first.click()
+                    page.get_by_test_id('home-not-interested').wait_for()
+                    page.wait_for_timeout(400)
                 if setup in ('report', 'report-send'):
                     page.get_by_test_id('report-username').fill('@kofi.b')
                     page.get_by_test_id('report-why').click()
@@ -2888,7 +2929,10 @@ def run():
                     over = page.evaluate("() => { const b = document.querySelector('[data-testid=tab-bar]'); return b && b.getBoundingClientRect().width > innerWidth / 2 ? (b.dataset.over ?? null) : null; }")
                     # A wide video shown as a page (upright tablets) has the plain bar under it, like the end of a set.
                     on_page = page.evaluate("() => !!document.querySelector('[data-testid^=watch-page-]')")
-                    want = 'page' if setup == 'video-end' or on_page else 'video'
+                    # The plain bar is YuhHome's floating tiles since HOME (owner, 2026-12-19): `tiles` is the page's bar.
+                    want = 'tiles' if setup == 'video-end' or on_page else 'video'
+                    if over == 'page':
+                        over = 'tiles'
                     if over is not None and over != want:
                         problems.append(f'bottom bar over {over} where it should be over {want}')
                 if setup in ('comments-search', 'comments-search-short'):

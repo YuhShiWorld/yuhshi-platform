@@ -2,12 +2,12 @@
  * The frame around every signed-in screen: top bar with Back (48 px, says where it goes), the tab bar
  * (bottom on phones, a side rail on wide screens), the honest sync status and the connection banner.
  */
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { PixelRatio, Platform as RNPlatform, Pressable, View, useWindowDimensions } from 'react-native';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, PixelRatio, Platform as RNPlatform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, brand, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
-import { Banner, cardLift, CreateMark, useOnVideoShadow, GlassButton, RailButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll, useKeyboardOpen } from '@yuhshi/ui';
+import { Banner, cardLift, CreateMark, move, useOnVideoShadow, GlassButton, RailButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll, useKeyboardOpen } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { useUnread } from '../dots';
@@ -224,7 +224,13 @@ export function Bell({ unread, onPress, glass = false, onVideo = false }: { unre
   );
 }
 
-const TAB_ICONS: Record<Tab, IconName> = { discover: 'discover', world: 'world', keepups: 'friends', profile: 'profile' };
+const TAB_ICONS: Record<Tab, IconName> = { discover: 'home', world: 'world', keepups: 'friends', profile: 'profile' };
+
+/**
+ * YuhHome's floating tiles (HOME, owner 2026-12-19): how much room they take at the foot of the page (so the last row
+ * is never under them), and the page telling them to slide away while it scrolls down.
+ */
+export const HomeBar = createContext<{ room: number; setAway: (away: boolean) => void }>({ room: 0, setAway: () => {} });
 
 /**
  * The bottom bar (owner, 2026-12-08, YuhShi 2.0): Discover · World · ＋ · Keep Ups · Profile. While a set plays,
@@ -246,7 +252,7 @@ export const BarPlain = createContext<(plain: boolean) => void>(() => {});
  */
 export const BarVideo = createContext<(on: boolean) => void>(() => {});
 
-export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, onHeight }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; onHeight?: (h: number) => void }) {
+export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, floating = false, away = false, onHeight }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; floating?: boolean; away?: boolean; onHeight?: (h: number) => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const wide = useWide();
@@ -260,6 +266,22 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
   const slots = tabs.length + 1;
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
   const compact = !wide && (width / slots < space.giant || PixelRatio.getFontScale() > 1.6);
+  // Pinterest's tiles on phones and tablets (HOME, owner 2026-12-19): each tab its own rounded tile, icon over word,
+  // with the page showing between them; over a video the bar stays see-through (rule 37), on wide screens a side rail.
+  const tiles = !wide && !overVideo;
+  const inset = Math.min(parts.navBar.inset, edge);
+  // The tiles share the width: never wider than the token, and narrower on the smallest screens and at 200% text so the
+  // bar never scrolls sideways (each tile stays the whole of its share, its touch area included).
+  const tileSize = Math.min(parts.navBar.tile, Math.floor((width - inset * 2 - parts.navBar.tileGap * (slots - 1)) / slots));
+  const reduced = useReducedMotion();
+  const slide = useRef(new Animated.Value(0)).current;
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!floating) return;
+    const to = away ? height + space.lg : 0;
+    if (reduced) slide.setValue(to);
+    else Animated.timing(slide, { toValue: to, ...move(away ? 'out' : 'in'), useNativeDriver: RNPlatform.OS !== 'web' }).start();
+  }, [away, floating, height, reduced, slide]);
   const item = (t: Tab) => {
     // Discover stays Discover while a set plays (owner, 2026-12-18): End set sits at the end of the progress line.
     const on = t === active;
@@ -274,19 +296,41 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
         accessibilityLabel={dot ? `${label}. ${dot}` : label}
         onPress={() => onChoose(t)}
         testID={`tab-${t}`}
-        style={({ pressed }) => ({
-          flex: wide ? undefined : 1,
-          minHeight: touchTarget.comfortable + space.md,
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: space.xxs,
-          paddingVertical: space.xs,
-          paddingHorizontal: space.xxs,
-          minWidth: 0,
-          backgroundColor: pressed ? (overVideo ? cinema.glass : colors.background.secondary) : 'transparent',
-        })}
+        style={({ pressed }) =>
+          tiles
+            ? {
+                width: tileSize,
+                minHeight: tileSize,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: space.xxs,
+                paddingVertical: space.xs,
+                paddingHorizontal: space.xxs,
+                borderRadius: parts.navBar.tileRadius,
+                borderWidth: borderWidth.hairline,
+                borderColor: colors.border.subtle,
+                backgroundColor: pressed ? colors.background.secondary : colors.background.card,
+                transform: [{ scale: pressed && !reduced ? 0.94 : 1 }],
+                shadowColor: cinema.background,
+                shadowOpacity: 0.16,
+                shadowRadius: space.lg,
+                shadowOffset: { width: 0, height: space.xs },
+                elevation: 4,
+              }
+            : {
+                flex: wide ? undefined : 1,
+                minHeight: touchTarget.comfortable + space.md,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: space.xxs,
+                paddingVertical: space.xs,
+                paddingHorizontal: space.xxs,
+                minWidth: 0,
+                backgroundColor: pressed ? (overVideo ? cinema.glass : colors.background.secondary) : 'transparent',
+              }
+        }
       >
-        <View style={[{ paddingHorizontal: compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on && !overVideo ? colors.background.secondary : 'transparent' }, overVideo ? videoShadow.icon : null]}>
+        <View style={[{ paddingHorizontal: tiles ? 0 : compact ? space.xs : space.md, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: on && !overVideo && !tiles ? colors.background.secondary : 'transparent' }, overVideo ? videoShadow.icon : null]}>
           {/* Over a video the chosen tab is plain bold white, with no glass behind it (NEW UPDATE, owner 2026-12-18). */}
           <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} bold={overVideo} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} />
           {dot ? (
@@ -300,7 +344,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           ) : null}
         </View>
         {compact ? null : (
-          <Text variant="label.navigation" color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }] : undefined}>
+          <Text variant={tiles ? 'meta.timestamp' : 'label.navigation'} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" numberOfLines={tiles ? 2 : undefined} style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }] : tiles ? [{ fontWeight: on ? '800' : '600' }] : undefined}>
             {label}
           </Text>
         )}
@@ -314,22 +358,44 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
       accessibilityLabel={w.t('tabs.createLong')}
       onPress={onCreate}
       testID="tab-create"
-      style={{ flex: wide ? undefined : 1, minHeight: touchTarget.comfortable + space.md, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, paddingHorizontal: space.xxs, minWidth: 0, width: wide ? parts.navBar.createWidth + space.lg : undefined, alignSelf: wide ? 'center' : undefined }}
+      style={({ pressed }) =>
+        tiles
+          ? { width: tileSize, minHeight: tileSize, alignItems: 'center', justifyContent: 'center', borderRadius: parts.navBar.tileRadius, borderWidth: borderWidth.hairline, borderColor: colors.border.subtle, backgroundColor: colors.background.card, transform: [{ scale: pressed && !reduced ? 0.94 : 1 }], shadowColor: cinema.background, shadowOpacity: 0.16, shadowRadius: space.lg, shadowOffset: { width: 0, height: space.xs }, elevation: 4 }
+          : { flex: wide ? undefined : 1, minHeight: touchTarget.comfortable + space.md, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, paddingHorizontal: space.xxs, minWidth: 0, width: wide ? parts.navBar.createWidth + space.lg : undefined, alignSelf: wide ? 'center' : undefined }
+      }
     >
-      {({ pressed }) => <CreateMark pressed={pressed} width={parts.navBar.createWidth} height={parts.navBar.createHeight} />}
+      {({ pressed }) => <CreateMark pressed={pressed} width={tiles ? Math.min(parts.navBar.createWidth, tileSize - space.md) : parts.navBar.createWidth} height={parts.navBar.createHeight} />}
     </Pressable>
   );
   const order = [...tabs.slice(0, 2).map(item), create, ...tabs.slice(2).map(item)];
   if (typing && !wide) return null;
   return (
-    <View
+    <Animated.View
       accessibilityRole="tablist"
       accessibilityLabel={w.t('tabs.label')}
       testID="tab-bar"
-      onLayout={onHeight ? (e) => onHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
-      {...({ dataSet: { over: overVideo ? 'video' : 'page' } } as object)}
+      onLayout={(e) => {
+        const h = Math.round(e.nativeEvent.layout.height);
+        setHeight(h);
+        onHeight?.(h);
+      }}
+      {...({ dataSet: { over: overVideo ? 'video' : tiles ? 'tiles' : 'page', away: floating && away ? 'yes' : 'no' } } as object)}
       style={
-        overVideo && !wide
+        tiles
+          ? {
+              // The tiles sit in a clear strip: the page shows between them. On YuhHome the strip floats over the page
+              // and slides away while it scrolls down (HOME).
+              flexDirection: 'row',
+              justifyContent: 'center',
+              alignItems: 'flex-end',
+              gap: parts.navBar.tileGap,
+              paddingHorizontal: inset,
+              paddingTop: space.xs,
+              paddingBottom: insets.bottom + inset,
+              backgroundColor: 'transparent',
+              ...(floating ? { position: 'absolute' as const, start: 0, end: 0, bottom: 0, zIndex: 3, transform: [{ translateY: slide }] } : {}),
+            }
+          : overVideo && !wide
           ? {
               // Over a video (Discover) the bar passes through like the ＋ camera's mode row (owner, 2026-12-18:
               // "Bottom bar should be pass through like this with the icon color adjusted to match accordingly"): no
@@ -346,27 +412,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
               minHeight: parts.navBar.minHeight,
               backgroundColor: 'transparent',
             }
-          : wide
-          ? { width: space.giant + space.huge, paddingTop: insets.top + space.lg, gap: space.xs, borderEndWidth: borderWidth.hairline, borderEndColor: colors.border.subtle, backgroundColor: colors.background.canvas }
-          : {
-              // Premium Fusion: a floating bar inset from the edges (the compact edge on small screens), solid so it
-              // stays readable and fast on every phone.
-              flexDirection: 'row',
-              alignItems: 'center',
-              marginHorizontal: Math.min(parts.navBar.inset, edge),
-              marginBottom: insets.bottom + Math.min(parts.navBar.inset, edge),
-              minHeight: parts.navBar.minHeight,
-              borderRadius: parts.navBar.radius,
-              borderWidth: borderWidth.hairline,
-              borderColor: colors.border.subtle,
-              backgroundColor: colors.background.card,
-              overflow: 'hidden',
-              shadowColor: cinema.background,
-              shadowOpacity: 0.12,
-              shadowRadius: space.xl,
-              shadowOffset: { width: 0, height: space.sm },
-              elevation: 6,
-            }
+          : { width: space.giant + space.huge, paddingTop: insets.top + space.lg, gap: space.xs, borderEndWidth: borderWidth.hairline, borderEndColor: colors.border.subtle, backgroundColor: colors.background.canvas }
       }
     >
       {wide ? (
@@ -375,7 +421,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
         </View>
       ) : null}
       {order}
-    </View>
+    </Animated.View>
   );
 }
 

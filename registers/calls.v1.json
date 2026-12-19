@@ -231,7 +231,7 @@
       "hop",
       "go"
     ],
-    "groupCalls": "G-YuhGo and event rooms adapt on their own server (LiveKit lowers quality per person), so they never need this switch."
+    "groupCalls": "G-YuhGo and YuhEvents adapt on their own server (LiveKit lowers quality per person), so they never need this switch."
   },
   "liveCaptions": {
     "source": "Language Bridge W9 (registers/now.v1.json subtitles); built 2026-12-18 for the owner's \"Finished this completely\"",
@@ -239,11 +239,11 @@
       "YuhHop",
       "YuhGo",
       "G-YuhGo",
-      "event rooms",
+      "YuhEvents",
       "YuhSpace rooms"
     ],
     "speech": "Each phone turns its own person's speech into words on the phone itself (on-device speech recognition only). A phone or browser that can't do this on the device says so and shows the other person's words if their phone can; sound never goes to a server for captions.",
-    "send": "Only the words go. In two-person calls they go straight to the other phone over the call's own channel; in G-YuhGo, event and YuhSpace rooms they go to everyone in the room through YuhShi's own room server, as the sound does, and are never kept there",
+    "send": "Only the words go. In two-person calls they go straight to the other phone over the call's own channel; in G-YuhGo, YuhEvents and YuhSpace rooms they go to everyone in the room through YuhShi's own room server, as the sound does, and are never kept there",
     "translate": "Shown at once in the speaker's language, then in the reader's own language when the phone can translate on the device; otherwise they stay in the speaker's words and the line says so",
     "default": "Follows Settings › Videos › Captions; the Captions tile turns them on or off for the call",
     "micOff": "While your microphone is off nothing of yours is captioned",

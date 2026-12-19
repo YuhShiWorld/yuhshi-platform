@@ -450,7 +450,7 @@ export function eventsModule(ctx: AppContext) {
       const r = await inRoom(req.params.id, m.id, reply);
       if (!r) return reply;
       const s = await roomServer(ctx);
-      if (!s) return fail(reply, 'unavailable', 'Event rooms are not open yet. Try again soon.');
+      if (!s) return fail(reply, 'unavailable', 'YuhEvents are not open yet. Try again soon.');
       const name = (await people(ctx.db, [m.id], ctx.now())).get(m.id)?.displayName ?? undefined;
       const speaks = r.me.on_stage || r.ev.host_id === m.id;
       const pass = roomPass({ key: s.key, secret: s.secret, identity: m.id, name, room: roomOf(r.ev.id), grants: { roomJoin: true, canPublish: speaks, canSubscribe: true, canPublishData: speaks }, now: ctx.now(), minutes: NOW.calls.relayCredentialMinutes });

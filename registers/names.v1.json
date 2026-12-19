@@ -828,6 +828,54 @@
    "mark": null
   },
   {
+   "name": "YuhHome",
+   "kind": "service",
+   "plainWord": "Home",
+   "description": "The home page and first tab: YuhYarns, then the video families in rows to scroll, what is live and what is new.",
+   "spoken": {
+    "respelling": "You-Home",
+    "ipa": "/ˈjuː.həʊm/"
+   },
+   "mark": "home",
+   "note": "HOME, owner 2026-12-19 (LOCKED): \"Lock this as HOME\"; takes the YuhVids tab."
+  },
+  {
+   "name": "YuhWorld",
+   "kind": "service",
+   "plainWord": "World",
+   "description": "People and places: YuhMeet, YuhExchanges, YuhAtlas, YuhEvents, YuhSpace and the Language Bridge.",
+   "spoken": {
+    "respelling": "You-World",
+    "ipa": "/ˈjuː.wɜːld/"
+   },
+   "mark": "world",
+   "note": "Owner, 2026-12-18: \"World is YuhWorld\"."
+  },
+  {
+   "name": "YuhLive",
+   "kind": "service",
+   "plainWord": "Live",
+   "description": "Who is live now and what starts soon: YuhPubs and YuhEvents.",
+   "spoken": {
+    "respelling": "You-Live",
+    "ipa": "/ˈjuː.laɪv/"
+   },
+   "mark": "live",
+   "note": "Owner, 2026-12-19: the live family on YuhHome, beside YuhLive Support."
+  },
+  {
+   "name": "YuhEvent",
+   "kind": "service",
+   "plainWord": "Event",
+   "description": "One live online event, hosted in YuhEvents: the host and up to 9 speakers on stage, everyone else watching and listening.",
+   "spoken": {
+    "respelling": "You-Event",
+    "ipa": "/ˈjuː.ɪ.vɛnt/"
+   },
+   "mark": "events",
+   "note": "Owner, 2026-12-19: \"I already rename Event room as YuhEvent\"."
+  },
+  {
    "name": "YuhVids",
    "kind": "service",
    "plainWord": "Videos",

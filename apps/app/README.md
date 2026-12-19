@@ -815,3 +815,18 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Phishing or malware pages | Readers | Shorteners are refused so the real site is always shown; tapping opens the system browser, never inside YuhShi; a known-bad-sites list waits for a partner (named in the register) |
 | Abuse by sound now that voice notes are gone | Members | Sound comes only as a chosen file, checked by the copyright check and kept with the message; nothing recorded on the spot |
 | Big cards crowding a live picture | YuhPub viewers | YuhPub chat shows only the compact card; the writing bar shows the compact card while the keyboard is up |
+
+## Safety risk assessment (S1): HOME, YuhHome as the first tab (owner, 2026-12-19, LOCKED)
+
+- **What changed:** YuhHome is the home page and first tab, with YuhYarns, topic chips and the families YuhLive, YuhDrops, YuhGlints, YuhVista, YuhSave and YuhLearn in rows; YuhVids, the viewer, opens from it. The bar is floating tiles (YuhHome, YuhWorld, ＋, Keep ups, Profile) on every screen. Meet someone now sits under YuhYarns for someone new and at the end for everyone else. Each card's "…" says why it is shown, with Not interested, See fewer from this YuhTopic and Report. "Event room" is now YuhEvent everywhere people read it.
+- **Data:** nothing new is collected. The app reads when the account was finished (`joinedAt`, already kept) and how many people the person keeps up with, both only to decide whether Meet someone now goes at the top; a hidden YuhTopic is kept like a hidden video or person (`video_hidden`, target `topic:…`), seen by no one else. Finish watching reads the device's own resume record only.
+
+| Risk | Who | How it is handled |
+|---|---|---|
+| New people pushed into calls with strangers | New members | Meet someone now is a choice, never automatic; the first YuhHop goes through the age check and a short screen on how YuhHop keeps people safe; only age-checked people who chose to be shown in YuhMeet appear; never anyone blocked either way |
+| Teens put first in front of strangers | Teens | Teen accounts never see Meet someone now at the top (`isNewPerson` teen false), and YuhHop stays behind the age check |
+| Popularity pressure on the home page | Everyone | No public numbers anywhere on YuhHome (rule 31): no views, likes or watcher counts on cards, YuhLive or YuhEvents; New voice and the fair chance give new creators room |
+| Endless scrolling | Everyone | The page ends with You're all caught up and New set; new videos come as a pill, never by moving the page; no autoplay on cards |
+| A feed people can't steer | Everyone | Every card says why it is shown and offers Not interested, See fewer from this YuhTopic and Report one tap away |
+| Live content reaching the wrong people | Everyone | YuhLive shows only YuhPubs and YuhEvents the person may see (`maySeePub`, event audience rules), never across a block; Report stays on every live stage |
+| Offline or failed rows looking empty or broken | Everyone | A row with nothing is left out; a failed row says Couldn't load · Try again; offline says so and shows what is on the phone |

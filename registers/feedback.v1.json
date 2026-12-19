@@ -32,7 +32,7 @@
  "kindWords": true,
  "lite": "text only",
  "services": [
-  { "id": "discover", "name": "YuhVids", "screens": ["tab.discover", "discover.post", "discover.mine"] },
+  { "id": "discover", "name": "YuhVids", "screens": ["tab.home", "tab.discover", "home.live", "home.save", "home.lessons", "discover.post", "discover.mine"] },
   { "id": "yuhmarket", "name": "YuhMarket", "screens": ["discover.market"] },
   { "id": "exchanges", "name": "Exchanges", "screens": ["discover.exchanges", "discover.exchange", "discover.invites"] },
   { "id": "yuhmeet", "name": "YuhMeet", "screens": ["discover.connect", "discover.meet", "discover.meet-profile", "discover.interests"] },

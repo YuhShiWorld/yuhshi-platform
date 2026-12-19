@@ -26,10 +26,12 @@ export interface Me {
   pronunciation?: boolean;
   /** The next allowed changes (owner, 2026-12-09): shown before renaming. Dates are YYYY-MM-DD; null is "now". */
   changes?: { displayNameNext: string | null; usernameNext: string | null; usernameFree: boolean; usernameUndo: { from: string; until: string } | null; countryNext: string | null } | null;
+  /** When the account was finished (HOME: someone counts as new for 7 days). */
+  joinedAt?: string | null;
 }
 
-type MeData = { userId: string; username: string | null; displayName: string | null; ageChecked: boolean; country?: string | null; languages?: string[]; signupComplete?: boolean; displayNameScript?: string | null; pronunciation?: boolean; changes?: Me['changes'] };
-const meFrom = (d: MeData): Me => ({ userId: d.userId, username: d.username, displayName: d.displayName, ageChecked: d.ageChecked, country: d.country ?? null, languages: d.languages ?? [], signupComplete: d.signupComplete !== false, displayNameScript: d.displayNameScript ?? null, pronunciation: d.pronunciation === true, changes: d.changes ?? null });
+type MeData = { userId: string; username: string | null; displayName: string | null; ageChecked: boolean; country?: string | null; languages?: string[]; signupComplete?: boolean; displayNameScript?: string | null; pronunciation?: boolean; changes?: Me['changes']; joinedAt?: string | null };
+const meFrom = (d: MeData): Me => ({ userId: d.userId, username: d.username, displayName: d.displayName, ageChecked: d.ageChecked, country: d.country ?? null, languages: d.languages ?? [], signupComplete: d.signupComplete !== false, displayNameScript: d.displayNameScript ?? null, pronunciation: d.pronunciation === true, changes: d.changes ?? null, joinedAt: d.joinedAt ?? null });
 
 export type SessionStatus = 'starting' | 'signed-out' | 'signed-in';
 

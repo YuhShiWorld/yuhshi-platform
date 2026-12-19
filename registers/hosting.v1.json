@@ -50,7 +50,7 @@
     },
     {
       "id": "rooms",
-      "what": "YuhShi's room server for G-YuhGo, event rooms, YuhSpace rooms and YuhPub (LiveKit, Apache-2.0)",
+      "what": "YuhShi's room server for G-YuhGo, YuhEvents, YuhSpace rooms and YuhPub (LiveKit, Apache-2.0)",
       "runsOn": "Compute Engine",
       "machine": "e2-standard-2",
       "host": "rooms.yuhshi.com",
