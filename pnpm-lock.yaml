@@ -234,8 +234,8 @@ importers:
         specifier: ^6.2.19
         version: 6.3.1
       libphonenumber-js:
-        specifier: 1.13.18
-        version: 1.13.18
+        specifier: 1.13.19
+        version: 1.13.19
       tsx:
         specifier: 4.23.16
         version: 4.23.16
@@ -343,8 +343,8 @@ importers:
         specifier: ~58.0.14
         version: 58.0.14(expo@58.1.4)(react-native@0.89.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       libphonenumber-js:
-        specifier: 1.13.18
-        version: 1.13.18
+        specifier: 1.13.19
+        version: 1.13.19
       livekit-client:
         specifier: 2.26.3
         version: 2.26.3(@types/dom-mediacapture-record@1.0.22)
@@ -3545,8 +3545,8 @@ packages:
     resolution: {integrity: sha512-qsda+H8jTaUaN/x5vzW2rzc+8Rw4TAQ/4KjB46IwK5VH+IlVeeeje/EoZRpiXvIqjFgK84QffqPztGI3VBLG1A==}
     engines: {node: '>=6'}
 
-  libphonenumber-js@1.13.18:
-    resolution: {integrity: sha512-2Llz3WJHYERXg0S23G9oSK2FX2eVDwjJlNiCaujI7CPedP44tFfChBv6f63hzuHQJnkIXoMOxQZ0M+XmEKjc3Q==}
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
 
   light-my-request@6.8.1:
     resolution: {integrity: sha512-20biUK0HAIPG9BZOK3/4s8uVAkAoi1+qW55lciHZCR0puTWipBgyMPEUjqXDWLjsZeqfO6DGsuwW5eyfsTGtyg==}
@@ -7727,7 +7727,7 @@ snapshots:
 
   leven@3.1.0: {}
 
-  libphonenumber-js@1.13.18: {}
+  libphonenumber-js@1.13.19: {}
 
   light-my-request@6.8.1:
     dependencies:
