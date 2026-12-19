@@ -109,3 +109,41 @@ export function topicTarget(topic: string): string | null {
 export function hasNewer(shown: readonly string[], fresh: readonly string[]): boolean {
   return fresh.length > 0 && fresh.slice(0, 3).some((id) => !shown.includes(id));
 }
+
+/**
+ * The YuhYarns rows (YuhHome and YuhVids): one card per person with a YuhYarn up now, each showing their newest
+ * YuhYarn. People with one you haven't watched come first (a Fusion ring), then those you have (a grey ring), each
+ * newest first. Someone without one is left out, so a tap never opens an empty set (owner, 2026-12-19).
+ */
+export function yarnPeople<T extends { creator?: { userId: string } | null; postedAt?: string | null; seen?: boolean }>(items: readonly T[]): Array<T & { seen: boolean }> {
+  const newest = new Map<string, T>();
+  const fresh = new Set<string>();
+  for (const it of items) {
+    const id = it.creator?.userId;
+    if (!id) continue;
+    if (!it.seen) fresh.add(id);
+    const was = newest.get(id);
+    if (!was || (it.postedAt ?? '') > (was.postedAt ?? '')) newest.set(id, it);
+  }
+  return [...newest.values()]
+    .map((it) => ({ ...it, seen: !fresh.has(it.creator!.userId) }))
+    .sort((a, b) => Number(a.seen) - Number(b.seen) || (b.postedAt ?? '').localeCompare(a.postedAt ?? ''));
+}
+
+/** Where both YuhYarns rows ask: the YuhYarns up now from the people you keep up with. */
+export const YARNS_NOW = '/v1/videos/sets?kind=keep-up&format=yarns';
+
+/**
+ * A greeting in a language you speak besides the app's own (the agreed YuhHome design: "Good evening, Ama · Ẹ kú alẹ́
+ * in Yoruba"): the first of your languages with everyday greetings in the culture notes register, or null.
+ */
+export function greetingIn(greetings: { parts: readonly string[]; byLanguage: Readonly<Record<string, readonly string[]>> }, languages: readonly string[] | undefined, appLang: string, part: DayPart): { lang: string; words: string } | null {
+  const at = greetings.parts.indexOf(part);
+  for (const l of languages ?? []) {
+    const code = l.split('-')[0]!;
+    if (code === appLang.split('-')[0]) continue;
+    const words = greetings.byLanguage[code]?.[at];
+    if (words) return { lang: code, words };
+  }
+  return null;
+}

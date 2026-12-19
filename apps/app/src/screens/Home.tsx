@@ -12,21 +12,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
 import { countryPack, places } from '@yuhshi/registers';
 import { cultureNotes } from '@yuhshi/registers/translation';
-import { borderWidth, brand, cinemaDark, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
+import { video as VIDEO } from '@yuhshi/registers/video';
+import { borderWidth, brand, cinemaDark, fusion, iconSize, neutral, parts, radius, space, textCards, touchTarget, type TextCardId } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { Avatar, Button, Flag, GlassButton, Icon, Logo, OnVideo, PassThroughScrims, Skeleton, Text, KeyboardScroll, move, pressStyle, threadHue, useOnVideoShadow, useSpacing, useTheme, useReducedMotion, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Bell, HomeBar } from '../components/Chrome';
 import { useUnread } from '../dots';
 import { AppSheet } from '../components/AppSheet';
-import { StillImage } from '../components/Still';
+import { PictureImage, StillImage } from '../components/Still';
 import { requestCreate, requestWatch } from '../viewer-bus';
 import { watchPub, type PubLive } from '../calls/pub';
 import { readPositions } from '../resume';
 import { downloadsSupported, listDownloads, type Download } from '../downloads';
 import { choosePlace } from '../world-bus';
 import { PREVIEW } from '../settings';
-import { CHIPS, SOON_MINUTES, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, type ChipId } from '../home';
+import { CHIPS, SOON_MINUTES, YARNS_NOW, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, greetingIn, type ChipId } from '../home';
 import type { Navigate } from './Shell';
 
 /** A video as the rows show it (the viewer's Item; only what a card needs is read here). */
@@ -46,15 +47,20 @@ type Card = {
   captions?: { tracks: Array<{ lang: string }> } | null;
   translations?: Record<string, { title: string | null }>;
   source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[] } | null;
+  signed?: boolean;
+  newVoice?: boolean;
 } & Record<string, unknown>;
 type Row<T> = { items: T[] | null; problem: boolean };
 const EMPTY: Row<never> = { items: null, problem: false };
 type Person = { userId: string; displayName: string | null; username: string | null; country?: string | null };
 type MeetPerson = Person & { languages: string[]; interests: string[] };
-type EventView = { id: string; title: string; startsAt: string; live: boolean; ended: boolean; cancelled: boolean; youAreGoing: boolean; host: Person | null; place: string | null };
-type Exchange = { id: string; status: string; next: string | null; partner: Person | null; prompt: string | null; country: string | null };
+type EventView = { id: string; title: string; startsAt: string; live: boolean; ended: boolean; cancelled: boolean; youAreGoing: boolean; host: Person | null; place: string | null; cover?: boolean; picture?: boolean };
+type Exchange = { id: string; status: string; next: string | null; partner: Person | null; prompt: string | null; country: string | null; turns?: Array<{ by: string; words: string | null }> };
 type Finish = { item: Card; s: number };
 type Why = { item: Card; row: 'drops' | 'glints' | 'vista' | 'save' } | null;
+
+/** YuhLearn opens when YuhLessons can be posted (registers/video.v1.json posting.formatsOpen). */
+const LEARN_OPEN = (VIDEO as unknown as { posting: { formatsOpen: string[] } }).posting.formatsOpen.includes('lessons');
 
 const SOURCE_NAMES = { yuhhop: 'YuhHop', yuhpub: 'YuhPub', yuhgo: 'YuhGo', 'g-yuhgo': 'G-YuhGo' } as const;
 
@@ -74,6 +80,8 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
   const me = snap.me;
   const [chip, setChip] = useState<ChipId>('for-you');
   const [people, setPeople] = useState<Person[] | null>(null);
+  const [yarns, setYarns] = useState<Card[] | null>(null);
+  const [lessons, setLessons] = useState<Card[]>([]);
   const [rows, setRows] = useState<{ drops: Row<Card>; glints: Row<Card>; vista: Row<Card> }>({ drops: EMPTY, glints: EMPTY, vista: EMPTY });
   const [live, setLive] = useState<Row<{ kind: 'pub'; pub: PubLive } | { kind: 'event'; ev: EventView }>>(EMPTY);
   const [save, setSave] = useState<Row<Card>>(EMPTY);
@@ -123,6 +131,9 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
     const set = <T,>(f: (v: T) => void) => (v: T) => alive && f(v);
     if (!offline) {
       void session.api.get<{ keepingUpWith: Person[] }>('/v1/me/keep-up').then((r) => set(setPeople)(r.ok ? r.data.keepingUpWith : []));
+      void session.api.get<{ set: { items: Card[] } }>(YARNS_NOW).then((r) => set(setYarns)(r.ok ? yarnPeople(r.data.set.items) : []));
+      // YuhLearn: YuhLessons as soon as there are any (none can be posted until YuhLearn opens).
+      void session.api.get<{ set: { items: Card[] } }>(`/v1/videos/sets?format=lessons&kind=fresh`).then((r) => set(setLessons)(r.ok ? r.data.set.items : []));
       void session.api.get<{ exchanges: Exchange[] }>('/v1/exchanges').then((r) => set(setTurn)(r.ok ? (r.data.exchanges.find((x) => x.status === 'active' && x.next && x.partner) ?? null) : null));
       void Promise.all([session.api.get<{ live: PubLive[] }>('/v1/pub/live'), session.api.get<{ events: EventView[] }>('/v1/events')]).then(([p, e]) => {
         if (!alive) return;
@@ -219,7 +230,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
   const block = (b: string): ReactNode => {
     switch (b) {
       case 'yarns':
-        return <Yarns key={b} people={people} me={me?.displayName ?? me?.username ?? null} />;
+        return <Yarns key={b} yarns={yarns} me={me?.displayName ?? me?.username ?? null} />;
       case 'meet-top':
         return <MeetTop key={b} nav={nav} people={meetPeople} asked={asked} onHello={async (p) => {
           const ok = await session.queue('exchange.requested', newId('exchange'), { matching: 'yuhmeet', to: p.userId, length: 'classic' }, 'essential');
@@ -227,14 +238,14 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
         }} />;
       case 'turn':
         return turn ? (
-          <Widget key={b} icon="exchange" title={w.t('home.turnWith', { name: turn.partner?.displayName ?? (turn.partner?.username ? `@${turn.partner.username}` : w.t('video.someone')) })} detail={[turn.partner?.country ? w.country(turn.partner.country) : null, turn.prompt].filter(Boolean).join(' · ')} flag={turn.partner?.country ?? null} action={w.t('home.open')} onPress={() => nav.open('world.yuhshi')} testID="home-turn" />
+          <Widget key={b} icon="exchange" title={w.t('home.turnWith', { name: turn.partner?.displayName ?? (turn.partner?.username ? `@${turn.partner.username}` : w.t('video.someone')) })} detail={[turn.partner?.country ? w.country(turn.partner.country) : null, sharedBy(turn) ?? (turn.prompt ? w.t(`yuhshi.prompt.${turn.prompt}` as WordKey) : null)].filter(Boolean).join(' · ')} flag={turn.partner?.country ?? null} action={w.t('home.open')} onPress={() => nav.open('world.yuhshi')} testID="home-turn" />
         ) : null;
       case 'live':
         return live.items && !live.items.length && !live.problem ? null : (
           <Family key={b} id="live" name="YuhLive" about={w.t('home.liveAbout')} all={w.t('home.allLive')} onAll={() => nav.open('home.live')} problem={live.problem} onRetry={() => setRound((n) => n + 1)} loading={live.items === null && !live.problem} tall>
             {(live.items ?? []).map((l) =>
               l.kind === 'pub' ? (
-                <LiveCard key={l.pub.id} title={l.pub.host.displayName ?? (l.pub.host.username ? `@${l.pub.host.username}` : w.t('video.someone'))} sub="YuhPub" badge={w.t('home.liveBadge')} hue={threadHue(l.pub.host.userId)} flag={l.pub.host.country} onPress={() => watchPub(l.pub.id)} testID={`home-live-${l.pub.id}`} />
+                <LiveCard key={l.pub.id} title={l.pub.host.displayName ?? (l.pub.host.username ? `@${l.pub.host.username}` : w.t('video.someone'))} sub="YuhPub" badge={w.t('home.liveBadge')} hue={threadHue(l.pub.host.userId)} flag={l.pub.host.country} picture={l.pub.picture ? `/v1/pub/${l.pub.id}/picture?w=360&r=${round}` : null} onPress={() => watchPub(l.pub.id)} testID={`home-live-${l.pub.id}`} />
               ) : (
                 <LiveCard
                   key={l.ev.id}
@@ -244,6 +255,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
                   soon={!l.ev.live}
                   hue={threadHue(l.ev.host?.userId ?? l.ev.id)}
                   flag={l.ev.place}
+                  picture={l.ev.live && l.ev.picture ? `/v1/events/${l.ev.id}/picture?w=360&r=${round}` : l.ev.cover ? `/v1/events/${l.ev.id}/cover?w=360` : null}
                   remind={l.ev.live ? undefined : { on: reminded[l.ev.id] ?? l.ev.youAreGoing, press: async () => {
                     setReminded((o) => ({ ...o, [l.ev.id]: true }));
                     const r = await session.api.post(`/v1/events/${l.ev.id}/going`, { on: true });
@@ -258,10 +270,10 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
         );
       case 'finish':
         return finish ? (
-          <Widget key={b} icon="play" title={w.t('home.finish')} detail={w.t('home.finishLeft', { time: clock(Math.max(0, finish.item.seconds - finish.s)), title: titleOf(w, finish.item) })} progress={finish.s / Math.max(1, finish.item.seconds)} still={finish.item} action={w.t('home.play')} onPress={() => playRow([finish.item], 0, sideOf(finish.item))} testID="home-finish" />
+          <Widget key={b} icon="play" title={w.t('home.finish')} detail={w.t('home.finishLeft', { time: clock(Math.max(0, finish.item.seconds - finish.s)), title: titleOf(w, finish.item) })} progress={finish.s / Math.max(1, finish.item.seconds)} still={finish.item} action={w.t('home.play')} actionIcon="play" onPress={() => playRow([finish.item], 0, sideOf(finish.item))} testID="home-finish" />
         ) : null;
       case 'world':
-        return <WorldToday key={b} nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} />;
+        return <WorldToday key={b} nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} languages={me?.languages} />;
       case 'drops':
       case 'glints':
       case 'vista': {
@@ -293,24 +305,25 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
         }
         if (save.items && !save.items.length && !save.problem) return null;
         const ready = new Set(saved.map((d) => d.id));
+        const at = readPositions(platform.prefs.get('yuh_resume'), Date.now());
         return (
           <Family key={b} id="save" name="YuhSave" about={w.t('home.saveAbout')} all={w.t('home.allSave')} onAll={() => nav.open('home.save')} problem={save.problem} onRetry={() => setRound((n) => n + 1)} loading={save.items === null && !save.problem}>
             {(save.items ?? []).map((it, k) => (
-              <WideCard key={it.id} item={it} ready={ready.has(it.id)} onPress={() => playRow(save.items!, k, sideOf(it))} onMore={() => setWhy({ item: it, row: 'save' })} />
+              <WideCard key={it.id} item={it} ready={ready.has(it.id)} at={at[it.id]?.s} onPress={() => playRow(save.items!, k, sideOf(it))} onMore={() => setWhy({ item: it, row: 'save' })} />
             ))}
           </Family>
         );
       }
       case 'learn':
         return (
-          <Family key={b} id="learn" name="YuhLearn" about={w.t('home.learnAbout')} all={w.t('home.allLessons')} onAll={() => nav.open('home.lessons')} problem={false} onRetry={() => {}} loading={false} soon={w.t('home.openingSoon')}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('home.lessons')}. ${w.t('home.openingSoon')}`} onPress={() => nav.open('home.lessons')} style={({ pressed }) => [{ width: parts.home.wide.width, height: parts.home.wide.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: colors.brand.cardFill, alignItems: 'flex-start', justifyContent: 'flex-end', padding: space.md, gap: space.xs }, pressStyle(pressed, reduced)]} testID="home-learn-soon">
+          <Family key={b} id="learn" name="YuhLearn" about={w.t('home.learnAbout')} all={w.t('home.allLessons')} onAll={() => nav.open('home.lessons')} problem={false} onRetry={() => {}} loading={false} soon={LEARN_OPEN ? undefined : w.t('home.openingSoon')}>
+            {lessons.length ? lessons.map((it, k) => <WideCard key={it.id} item={it} onPress={() => playRow(lessons, k, 'watch')} onMore={() => setWhy({ item: it, row: 'vista' })} />) : <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('home.lessons')}. ${w.t('home.openingSoon')}`} onPress={() => nav.open('home.lessons')} style={({ pressed }) => [{ width: parts.home.wide.width, height: parts.home.wide.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: colors.brand.cardFill, alignItems: 'flex-start', justifyContent: 'flex-end', padding: space.md, gap: space.xs }, pressStyle(pressed, reduced)]} testID="home-learn-soon">
               <View style={{ borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xxs, backgroundColor: colors.background.card }}>
                 <Text variant="meta.footnote" style={{ fontWeight: '700' }}>{w.t('home.openingSoon')}</Text>
               </View>
               <Text variant="heading.card" color={neutral.white}>{w.t('home.lessons')}</Text>
               <Edge />
-            </Pressable>
+            </Pressable>}
           </Family>
         );
       case 'meet-end':
@@ -417,6 +430,25 @@ function tintOf(item: Card, fallback: string): string {
   return t && /^#[0-9a-f]{6}$/i.test(t) ? t : item.creator ? threadHue(item.creator.userId) : fallback;
 }
 
+/** What the other person shared last in a YuhShi (the agreed design: "what they shared"), on one short line. */
+function sharedBy(x: Exchange): string | null {
+  const theirs = [...(x.turns ?? [])].reverse().find((t) => t.by === 'them' && t.words?.trim());
+  const words = theirs?.words?.trim().split(/\n/)[0] ?? null;
+  return words ? (words.length > 60 ? `${words.slice(0, 59).trimEnd()}…` : words) : null;
+}
+
+/** A text YuhYarn's own card colour and ink (the brand palette, AA for its words). */
+function cardOf(item: Card): { fill: string; ink: string } {
+  const id = (item.card as { card?: string } | undefined)?.card;
+  return id && id in textCards ? textCards[id as TextCardId] : textCards.spirit;
+}
+
+/** The YuhViews mineral everyone may see (rule 31), or null below 5. */
+function mineralOf(item: Card): string | null {
+  const m = (item.engagement as { mineral?: string | null } | undefined)?.mineral;
+  return typeof m === 'string' && /^[a-z]+$/.test(m) ? m : null;
+}
+
 /** "4:40" from seconds. */
 function clock(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
@@ -518,6 +550,11 @@ function Family({ id, name, about, all, onAll, problem, onRetry, loading, tall =
         <Pressable accessibilityRole="link" accessibilityLabel={`${name}. ${about}. ${all}${soon ? `. ${soon}` : ''}`} onPress={onAll} style={({ pressed }) => [{ paddingHorizontal: edge, minHeight: touchTarget.min, gap: space.xxs }, pressStyle(pressed, reduced)]} testID={`home-${id}-all`}>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.sm, flexWrap: 'wrap' }}>
             <Text variant="heading.section" style={{ flexShrink: 1 }}>{name}</Text>
+            {soon ? (
+              <View style={{ borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xxs, backgroundColor: colors.background.secondary }} testID={`home-${id}-soon-chip`}>
+                <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '600' }}>{soon}</Text>
+              </View>
+            ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs, marginStart: 'auto' }}>
               <Text variant="body.secondary" color={colors.brand.text} style={{ fontWeight: '600' }}>{all}</Text>
               <Icon name="forward" size={iconSize.sm} color={colors.brand.text} />
@@ -579,9 +616,22 @@ function Pill({ children, live = false, icon }: { children: string; live?: boole
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs, alignSelf: 'flex-start', borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xxs, backgroundColor: live ? colors.pulse.fill : cinemaDark.glass }}>
+      {live && !icon ? <View aria-hidden style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: neutral.white }} /> : null}
       {icon ? <Icon name={icon} size={iconSize.xs} color={neutral.white} /> : null}
       <Text variant="meta.timestamp" color={neutral.white} style={{ fontWeight: '700' }}>{children}</Text>
     </View>
+  );
+}
+
+/** What helps you watch (the agreed design): captions in your language, Sign language, New voice for new creators. */
+function Helps({ item, captioned }: { item: Card; captioned: boolean | undefined }) {
+  const { w } = useApp();
+  return (
+    <>
+      {captioned ? <Pill icon="captions">{languageName(w.lang, w.lang)}</Pill> : null}
+      {item.signed ? <Pill icon="sign-language">{w.t('home.signed')}</Pill> : null}
+      {item.newVoice ? <Pill>{w.t('home.newVoice')}</Pill> : null}
+    </>
   );
 }
 
@@ -602,11 +652,35 @@ function TallCard({ item, drop = false, onPress, onMore }: { item: Card; drop?: 
         <PassThroughScrims />
       </OnVideo>
       <View style={{ flex: 1, padding: space.sm, justifyContent: 'space-between', gap: space.sm }}>
-        <View style={{ gap: space.xxs }}>
-          <KindTag name={kind} flags={drop ? item.source?.countries : item.country ? [item.country] : []} />
-          {captioned ? <Pill icon="captions">{w.t('home.captions')}</Pill> : null}
-        </View>
-        <OnPic bold lines={2} size="label.control">{who}</OnPic>
+        {drop ? (
+          <View style={{ gap: space.xxs }}>
+            <KindTag name={kind} flags={item.source?.countries ?? []} />
+            {captioned ? <Pill icon="captions">{languageName(w.lang, w.lang)}</Pill> : null}
+          </View>
+        ) : (
+          // YuhGlints (the agreed design): who made it at the top start, with their country, and the captions beside.
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.xs }}>
+            <View aria-hidden>
+              <View style={{ borderRadius: radius.full, borderWidth: 2, borderColor: neutral.white }}>
+                <Avatar name={nameOf(w, item.creator)} size={26} hue={threadHue(item.creator?.userId)} />
+              </View>
+              {item.country ? (
+                <View style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs }}>
+                  <Flag code={item.country} size={iconSize.xs} ring={threadHue(item.creator?.userId)} />
+                </View>
+              ) : null}
+            </View>
+            <Helps item={item} captioned={captioned} />
+          </View>
+        )}
+        {drop ? (
+          <OnPic bold lines={2} size="label.control">{who}</OnPic>
+        ) : (
+          <View style={{ gap: space.xxs }}>
+            {item.title ? <OnPic bold lines={2} size="label.control">{titleOf(w, item)}</OnPic> : null}
+            <OnPic bold={!item.title} lines={1}>{who}</OnPic>
+          </View>
+        )}
       </View>
       <Edge />
     </Pressable>
@@ -614,7 +688,7 @@ function TallCard({ item, drop = false, onPress, onMore }: { item: Card; drop?: 
 }
 
 /** Wide cards (YuhVista, YuhSave): 280 × 158, then the creator's picture, the title and the quiet line under it. */
-function WideCard({ item, onPress, onMore, ready = false }: { item: Card; onPress: () => void; onMore?: () => void; ready?: boolean }) {
+function WideCard({ item, onPress, onMore, ready = false, at }: { item: Card; onPress: () => void; onMore?: () => void; ready?: boolean; at?: number }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -631,13 +705,20 @@ function WideCard({ item, onPress, onMore, ready = false }: { item: Card; onPres
       </OnVideo>
         <View style={{ flex: 1, padding: space.sm, justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, flexWrap: 'wrap' }}>
-            {ready ? <Pill icon="download">{w.t('home.ready')}</Pill> : <KindTag name={kind} />}
+            {ready ? <Pill icon="saved-locally">{w.t('home.ready')}</Pill> : <KindTag name={kind} />}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
-            {captioned ? <Pill icon="captions">{w.t('home.captions')}</Pill> : <View />}
-            <Pill>{clock(item.seconds)}</Pill>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xxs, flexShrink: 1 }}>
+              <Helps item={item} captioned={captioned} />
+            </View>
+            <Pill>{at !== undefined && at > 0 ? w.t('home.left', { time: clock(Math.max(0, item.seconds - at)) }) : clock(item.seconds)}</Pill>
           </View>
         </View>
+        {at !== undefined && at > 0 ? (
+          <View aria-hidden style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: 3, backgroundColor: cinemaDark.glass }}>
+            <View style={{ width: `${Math.round(Math.min(1, at / Math.max(1, item.seconds)) * 100)}%`, height: 3, backgroundColor: brand.pulse }} />
+          </View>
+        ) : null}
         <Edge />
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
@@ -646,7 +727,7 @@ function WideCard({ item, onPress, onMore, ready = false }: { item: Card; onPres
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
           <Text variant="body.secondary" numberOfLines={2} style={{ fontWeight: '700' }}>{titleOf(w, item)}</Text>
-          <Text variant="meta.footnote" tone="secondary" numberOfLines={1}>{[nameOf(w, item.creator), item.postedAt ? w.ago(item.postedAt).short : null].filter(Boolean).join(' · ')}</Text>
+          <Text variant="meta.footnote" tone="secondary" numberOfLines={1}>{[nameOf(w, item.creator), mineralOf(item) ? w.t(`engagement.mineral.${mineralOf(item)}` as WordKey) : null, item.postedAt ? w.ago(item.postedAt).short : null].filter(Boolean).join(' · ')}</Text>
         </View>
         {onMore ? (
           <Pressable accessibilityRole="button" accessibilityLabel={w.t('home.why')} onPress={onMore} hitSlop={space.sm} style={{ width: touchTarget.min, height: touchTarget.min, alignItems: 'center', justifyContent: 'center', marginTop: -space.sm, marginEnd: -space.sm }} testID={`home-more-${item.id}`}>
@@ -659,14 +740,18 @@ function WideCard({ item, onPress, onMore, ready = false }: { item: Card; onPres
 }
 
 /** YuhLive cards: who is live or what starts soon, in the person's own colour; Remind me for what starts soon. */
-function LiveCard({ title, sub, badge, soon = false, hue, flag, remind, onPress, testID }: { title: string; sub: string; badge: string; soon?: boolean; hue: string; flag: string | null; remind?: { on: boolean; press: () => void }; onPress: () => void; testID: string }) {
+function LiveCard({ title, sub, badge, soon = false, hue, flag, picture, remind, onPress, testID }: { title: string; sub: string; badge: string; soon?: boolean; hue: string; flag: string | null; picture?: string | null; remind?: { on: boolean; press: () => void }; onPress: () => void; testID: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const big = PixelRatio.getFontScale() > 1.6;
   const width = big ? parts.home.tall.width * 1.4 : parts.home.tall.width;
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [picture]);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${badge}. ${title}. ${sub}`} onPress={onPress} style={({ pressed }) => [{ width, minHeight: parts.home.tall.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: hue }, pressStyle(pressed, reduced)]} testID={testID}>
+      {/* The live picture (the host's camera, checked) or the YuhEvent's cover; else the host's colour and initials. */}
+      {picture && !failed ? <PictureImage path={picture} testID={`${testID}-picture`} onFail={() => setFailed(true)} /> : null}
       <OnVideo>
         <PassThroughScrims />
       </OnVideo>
@@ -676,7 +761,7 @@ function LiveCard({ title, sub, badge, soon = false, hue, flag, remind, onPress,
           {flag ? <Flag code={flag} size={parts.home.label} /> : null}
         </View>
         <View style={{ alignItems: 'center' }} aria-hidden>
-          <Avatar name={title} size={56} hue={hue} />
+          {picture && !failed ? null : <Avatar name={title} size={56} hue={hue} />}
         </View>
         <View style={{ gap: space.xs }}>
           <OnPic bold lines={2} size="label.control">{title}</OnPic>
@@ -695,36 +780,51 @@ function LiveCard({ title, sub, badge, soon = false, hue, flag, remind, onPress,
 }
 
 /** A one-line widget with one button (Your YuhTurn, Finish watching), shown only when there is something to show. */
-function Widget({ icon, title, detail, flag, action, onPress, progress, still, testID }: { icon: IconName; title: string; detail: string; flag?: string | null; action: string; onPress: () => void; progress?: number; still?: Card; testID: string }) {
+function Widget({ icon, title, detail, flag, action, actionIcon, onPress, progress, still, testID }: { icon: IconName; title: string; detail: string; flag?: string | null; action: string; actionIcon?: IconName; onPress: () => void; progress?: number; still?: Card; testID: string }) {
   const { colors } = useTheme();
   const { edge } = useSpacing();
   return (
     <Rise testID={testID}>
       <View style={{ marginHorizontal: edge, marginTop: space.lg, borderRadius: parts.home.cardRadius, backgroundColor: colors.background.card, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
-        <View style={{ width: touchTarget.min, height: touchTarget.min, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background.secondary }} aria-hidden>
-          {still && (still.still || still.thumb) ? <StillImage id={still.id} cover thumb={!!still.thumb} /> : <Icon name={icon} size={iconSize.md} color={colors.brand.text} />}
-        </View>
+        {still ? (
+          // Finish watching (the agreed design): the video's picture, its progress along its foot.
+          <View style={{ width: touchTarget.min * 1.75, aspectRatio: 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: tintOf(still, colors.background.secondary) }} aria-hidden>
+            {still.still || still.thumb ? <StillImage id={still.id} cover thumb={!!still.thumb} /> : null}
+            {progress !== undefined ? (
+              <View style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: 3, backgroundColor: cinemaDark.glass }}>
+                <View style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`, height: 3, backgroundColor: brand.pulse }} />
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={{ width: touchTarget.min, height: touchTarget.min, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background.secondary }} aria-hidden>
+            <Icon name={icon} size={iconSize.md} color={colors.brand.text} />
+          </View>
+        )}
         <View style={{ flex: 1, minWidth: 160, gap: space.xxs }}>
           <Text variant="body.primary" style={{ fontWeight: '700' }}>{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             {flag ? <Flag code={flag} size={iconSize.sm} /> : null}
             <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1 }}>{detail}</Text>
           </View>
-          {progress !== undefined ? (
-            <View style={{ height: 3, borderRadius: radius.full, backgroundColor: colors.background.secondary, overflow: 'hidden', marginTop: space.xxs }} aria-hidden>
-              <View style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`, height: 3, backgroundColor: colors.brand.bright }} />
-            </View>
-          ) : null}
+
         </View>
-        <Button size="sm" label={action} onPress={onPress} testID={`${testID}-action`} />
+        {actionIcon ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={action} onPress={onPress} style={({ pressed }) => [{ minWidth: touchTarget.min * 1.5, height: touchTarget.min, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand.fill }, pressStyle(pressed, false)]} testID={`${testID}-action`}>
+            <Icon name={actionIcon} size={iconSize.sm} color={neutral.white} />
+          </Pressable>
+        ) : (
+          <Button size="sm" label={action} onPress={onPress} testID={`${testID}-action`} />
+        )}
         <Edge />
       </View>
     </Rise>
   );
 }
 
-/** YuhYarns first, like Facebook's stories in YuhShi's own design: Add a YuhYarn, then the people you keep up with. */
-function Yarns({ people, me }: { people: Person[] | null; me: string | null }) {
+/** YuhYarns first, like Facebook's stories in YuhShi's own design: Add a YuhYarn, then the people you keep up with
+ * who have one up now, each on the picture of their newest (a text YuhYarn on its own colour). */
+function Yarns({ yarns, me }: { yarns: Card[] | null; me: string | null }) {
   const { w } = useApp();
   const { colors, scheme } = useTheme();
   const { edge } = useSpacing();
@@ -748,15 +848,24 @@ function Yarns({ people, me }: { people: Person[] | null; me: string | null }) {
           <Text variant="meta.footnote" align="center" style={{ fontWeight: '700' }}>{w.t('home.addYarn')}</Text>
         </View>
       </Pressable>
-      {(people ?? []).map((p) => {
+      {(yarns ?? []).map((y) => {
+        const p = y.creator!;
         const name = nameOf(w, p);
         return (
-          <Pressable key={p.userId} accessibilityRole="button" accessibilityLabel={w.t('discover.yarnOf', { name })} onPress={() => requestWatch({ kind: 'yarns', userId: p.userId })} style={({ pressed }) => [{ ...size, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: threadHue(p.userId), padding: space.xs, justifyContent: 'space-between' }, pressStyle(pressed, reduced)]} testID={`home-yarn-${p.userId}`}>
+          <Pressable key={p.userId} accessibilityRole="button" accessibilityLabel={w.t('discover.yarnOf', { name })} onPress={() => requestWatch({ kind: 'yarns', userId: p.userId })} style={({ pressed }) => [{ ...size, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: tintOf(y, threadHue(p.userId)), padding: space.xs, justifyContent: 'space-between' }, pressStyle(pressed, reduced)]} testID={`home-yarn-${p.userId}`}>
+            {y.still || y.thumb ? <StillImage id={y.id} cover thumb={!!y.thumb} /> : null}
+            {typeof (y.card as { words?: unknown } | undefined)?.words === 'string' ? (
+              // A text YuhYarn: its own words on its colour (the agreed design).
+              <View aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, padding: space.sm, justifyContent: 'center', backgroundColor: cardOf(y).fill }}>
+                <Text variant="meta.footnote" color={cardOf(y).ink} numberOfLines={5} style={{ fontWeight: '700' }}>{(y.card as { words: string }).words}</Text>
+              </View>
+            ) : null}
             <OnVideo>
         <PassThroughScrims />
       </OnVideo>
             <View aria-hidden style={{ alignSelf: 'flex-start' }}>
-              <View style={{ borderRadius: radius.full, padding: 2, borderWidth: 2, borderColor: brand.human }}>
+              {/* A new YuhYarn: the Fusion ring (indigo into teal); one you have watched: grey (the agreed design). */}
+              <View style={{ borderRadius: radius.full, padding: 2, borderWidth: 2, ...(y.seen ? { borderColor: neutral.borderGrey } : { borderTopColor: fusion.indigo, borderStartColor: fusion.indigo, borderBottomColor: fusion.teal, borderEndColor: fusion.teal }) }} testID={`home-yarn-ring-${y.seen ? 'seen' : 'new'}`}>
                 <Avatar name={name} size={32} hue={threadHue(p.userId)} />
               </View>
               {p.country ? (
@@ -766,6 +875,7 @@ function Yarns({ people, me }: { people: Person[] | null; me: string | null }) {
               ) : null}
             </View>
             <OnPic bold lines={2}>{name}</OnPic>
+            <Edge />
           </Pressable>
         );
       })}
@@ -774,7 +884,7 @@ function Yarns({ people, me }: { people: Person[] | null; me: string | null }) {
 }
 
 /** YuhWorld today: a greeting on this device's clock, the phrase of the day, and the clocks of the page's places. */
-function WorldToday({ nav, now, clocks, name }: { nav: Navigate; now: Date; clocks: string[]; name: string | null }) {
+function WorldToday({ nav, now, clocks, name, languages }: { nav: Navigate; now: Date; clocks: string[]; name: string | null; languages?: string[] }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const { edge } = useSpacing();
@@ -782,6 +892,7 @@ function WorldToday({ nav, now, clocks, name }: { nav: Navigate; now: Date; cloc
   const part = dayPart(now.getHours());
   const note = phraseOfTheDay(cultureNotes.notes as ReadonlyArray<{ id: string; place: string; langs: string[]; phrases: string[] }>, now);
   const phrase = note ? note.phrases[0]!.replace(/^./, (c) => c.toUpperCase()) : null;
+  const other = greetingIn((cultureNotes as unknown as { greetings: Parameters<typeof greetingIn>[0] }).greetings, languages, w.lang, part);
   const speak = Platform.OS === 'web' && typeof globalThis !== 'undefined' && 'speechSynthesis' in globalThis;
   return (
     <Rise testID="home-world">
@@ -794,7 +905,7 @@ function WorldToday({ nav, now, clocks, name }: { nav: Navigate; now: Date; cloc
               <Icon name="forward" size={iconSize.sm} color={colors.brand.text} />
             </View>
           </View>
-          <Text variant="body.secondary" tone="secondary" style={{ fontWeight: '600' }}>{name ? w.t(`home.greeting.${part}` as WordKey, { name }) : w.t(`home.greetingPlain.${part}` as WordKey)}</Text>
+          <Text variant="body.secondary" tone="secondary" style={{ fontWeight: '600' }}>{name ? w.t(`home.greeting.${part}` as WordKey, { name }) : w.t(`home.greetingPlain.${part}` as WordKey)}{other ? ` · ${w.t('home.greetingIn', { words: other.words, language: languageName(w.lang, other.lang) })}` : ''}</Text>
         </Pressable>
         {note && phrase ? (
           <View style={{ marginHorizontal: edge, borderRadius: parts.home.cardRadius, backgroundColor: colors.background.card, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }} testID="home-phrase">

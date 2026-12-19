@@ -5,15 +5,21 @@
  * only the host sees how many are going and how many came.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { pickedOk } from '@yuhshi/registers/media';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { events as E, type EventAudience } from '@yuhshi/registers/events';
-import { space } from '@yuhshi/tokens';
+import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { PictureImage } from '../components/Still';
+import { editPhoto } from '../create/host';
+import { watchChooser } from '../pick-file';
 import { languageOptions, placeOptions } from '../lists';
 import { languageName } from '../components/HopChoices';
 import type { Navigate } from './Shell';
@@ -41,6 +47,8 @@ export type EventView = {
   ended: boolean;
   removed: boolean;
   counts: { going: number; attended: number; capacity: number } | null;
+  /** A cover chosen by the host (owner, 2026-12-19); only whether there is one. */
+  cover?: boolean;
 };
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
@@ -180,6 +188,45 @@ export function EventPage({ nav }: { nav: Navigate }) {
     return () => clearInterval(t);
   }, [load]);
 
+  // The cover (owner, 2026-12-19): one wide picture, checked like every picture, shown on the page and YuhLive cards.
+  const [coverAt, setCoverAt] = useState(0);
+  const chooseCover = async () => {
+    if (!ev) return;
+    setProblem(null);
+    const stop = Platform.OS === 'web' ? watchChooser(() => setProblem(w.t('comments.filesBlocked'))) : () => {};
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+    stop();
+    const a = picked.canceled ? null : picked.assets[0];
+    if (!a) return;
+    const named = { type: a.mimeType ?? null, name: a.fileName ?? a.uri.split('?')[0]!.split('/').pop() ?? null };
+    if ((a.mimeType || a.fileName) && !pickedOk('photo', named)) return setProblem(w.t('turn.photoWrongType'));
+    const big = Math.max(a.width, a.height);
+    let start: { uri: string };
+    try {
+      start = big > 2048 || /hei[cf]/i.test(`${named.type ?? ''} ${named.name ?? ''}`) ? await manipulateAsync(a.uri, big > 2048 ? [{ resize: a.width >= a.height ? { width: 2048 } : { height: 2048 } }] : [], { compress: 0.92, format: SaveFormat.JPEG }) : { uri: a.uri };
+    } catch {
+      return setProblem(w.t('turn.photoWrongType'));
+    }
+    const edited = await editPhoto(start.uri, 'thumbnailWide');
+    if (!edited) return;
+    setBusy('cover');
+    const r = await session.api.post<{ status: 'shown' | 'held' | 'checking' | 'refused'; reason?: string }>(`/v1/events/${ev.id}/cover`, { data: edited });
+    setBusy(null);
+    if (!r.ok) return say(r);
+    if (r.data.status === 'refused') return setProblem(w.t(`turn.refused.${r.data.reason === 'contact-details' || r.data.reason === 'payment-details' ? r.data.reason : 'other'}` as WordKey));
+    if (r.data.status !== 'shown') setProblem(w.t('thumbnail.checking'));
+    setCoverAt((n) => n + 1);
+    load();
+  };
+  const removeCover = async () => {
+    if (!ev) return;
+    setBusy('cover');
+    const r = await session.api.del(`/v1/events/${ev.id}/cover`);
+    setBusy(null);
+    say(r);
+    setCoverAt((n) => n + 1);
+    load();
+  };
   const say = (r: { ok: boolean; kind?: string; message?: string | null }) => setProblem(r.ok ? null : r.kind === 'offline' ? w.t('events.offline') : (r.message ?? w.t('common.somethingWrong')));
   const going = async (on: boolean) => {
     if (!ev) return;
@@ -229,6 +276,11 @@ export function EventPage({ nav }: { nav: Navigate }) {
     <Page testID="screen-world.event">
       <Padded>
         <View style={{ gap: space.sm, paddingTop: space.md }}>
+          {ev.cover ? (
+            <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: parts.home.cardRadius, overflow: 'hidden' }} testID="event-cover">
+              <PictureImage path={`/v1/events/${ev.id}/cover?w=720&v=${coverAt}`} />
+            </View>
+          ) : null}
           <Text variant="heading.section" {...AUTO_DIR} testID="event-title">{ev.title}</Text>
           <Text variant="body.primary" testID="event-when">{ev.live ? w.t('events.liveNow') : when}</Text>
           <Text variant="meta.footnote" tone="secondary" testID="event-zone">{w.t('events.yourTime', { zone: zoneName(), minutes: ev.minutes })}</Text>
@@ -242,6 +294,8 @@ export function EventPage({ nav }: { nav: Navigate }) {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                   <Button size="sm" variant="secondary" icon="edit" label={w.t('events.change')} onPress={() => { editing = ev; inSpace = ev.spaceId; nav.open('world.event-new'); }} testID="event-change" />
                   <Button size="sm" variant="secondary" icon="close" label={w.t('events.cancel')} onPress={() => setSheet('cancel')} testID="event-cancel" />
+                  <Button size="sm" variant="secondary" icon="photo" label={w.t(ev.cover ? 'events.coverChange' : 'events.coverAdd')} loading={busy === 'cover'} onPress={() => void chooseCover()} testID="event-cover-choose" />
+                  {ev.cover ? <Button size="sm" variant="secondary" icon="delete" label={w.t('events.coverRemove')} onPress={() => void removeCover()} testID="event-cover-remove" /> : null}
                 </View>
               )}
             </View>

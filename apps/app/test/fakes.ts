@@ -348,6 +348,9 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/spotlight' && method === 'GET') return json(200, { ok: true, available: api.spotlight });
       if (p === '/v1/me/keep-up' && method === 'GET') return json(200, { ok: true, keepingUpWith: api.keeping, withYou: api.withYou });
+      // The YuhYarns rows: one YuhYarn up now from each person kept up with (YuhHome and YuhVids, owner 2026-12-19).
+      if (p === '/v1/videos/sets' && u.searchParams.get('kind') === 'keep-up' && u.searchParams.get('format') === 'yarns' && !u.searchParams.get('creator'))
+        return json(200, { ok: true, set: { format: 'yarns', kind: 'keep-up', size: 20, countries: 1, complete: false, items: api.keeping.map((k, i) => ({ id: `vid_yarn_${i}`, format: 'yarns', seconds: 20, aspect: 0.5625, title: null, description: null, country: null, language: 'en', creator: { ...k, country: (k as { country?: string | null }).country ?? null }, copies: { main: { bytes: 1, height: 720 }, small: null }, comments: 'everyone', postedAt: `2026-12-19T0${Math.min(9, i)}:00:00.000Z`, hashtags: [] })) } });
       if (p === '/v1/me/lock-key') return json(200, { ok: true, key: Buffer.alloc(32, 9).toString('base64url') });
       if (/^\/v1\/videos\/[^/]+\/taking-part$/.test(p)) return json(200, { ok: true, taking: api.takingPart.includes(String(u.searchParams.get('username') ?? '').replace(/^@/, '').toLowerCase()) });
       if (p === '/v1/me/lists' || /^\/v1\/people\/[^/]+\/lists$/.test(p)) {

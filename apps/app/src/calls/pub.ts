@@ -20,7 +20,7 @@ export type PubView = {
   counts: { watching: number; minutesLeft: number | null; warn: boolean } | null;
 };
 export type PubLine = { id: string; userId: string; name: string | null; isHost: boolean; words: string; at: string };
-export type PubLive = { id: string; title: string | null; startedAt: string; keepingUp: boolean; host: PubPerson };
+export type PubLive = { id: string; title: string | null; startedAt: string; keepingUp: boolean; host: PubPerson; picture?: boolean };
 export type PubMe = { plan: 'ok' | 'needs-plus'; ageChecked: boolean; minutesLeft: number; live: string | null; roomsOpen: boolean };
 
 type Listener = (id: string | null) => void;

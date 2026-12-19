@@ -104,6 +104,18 @@ describe('the bottom bar (HOME, owner 2026-12-19)', () => {
     await screen.findByTestId('home');
     await waitFor(() => expect(device.pathNow).toBe('/home'));
   });
+
+  it('opens Notifications over YuhHome from its bell, and Back goes back to YuhHome, not Profile (owner, 2026-12-19)', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    const device = fakeDevice(api, { path: '/home', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+    render(<App platform={device} />);
+    const top = await screen.findByTestId('home-top');
+    fireEvent.click(within(top).getByTestId('open-notifications'));
+    await waitFor(() => expect(device.pathNow).toBe('/notifications'));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to YuhHome' }));
+    await waitFor(() => expect(device.pathNow).toBe('/home'));
+  }, 15000);
 });
 
 describe('World', () => {

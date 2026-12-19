@@ -244,6 +244,39 @@ describe('YuhSpotlight', () => {
     // YuhHome's YuhDrops (HOME, 2026-12-19): every video cut from a call, whatever its kind.
     const hop = await put(720, 1280, { kind: 'yuhhop', countries: ['NG', 'BR'], dropCode: null });
     expect(await ids('&source=any')).toEqual([wide, hop].sort());
+    // YuhHome's YuhLearn row may ask for YuhLessons before YuhLearn opens: none yet, so the row says Opening soon.
+    const lessons = await app.inject({ url: '/v1/videos/sets?format=lessons&kind=fresh', headers: auth(ama.sessionToken) });
+    expect(lessons.statusCode).toBe(200);
+    expect(lessons.json().set.items).toEqual([]);
+    // Cards say what helps you watch (the agreed YuhHome design): Sign language when the creator marks it, and New
+    // voice for a creator's first 5 videos, for 30 days.
+    await db.query('UPDATE video_posts SET signed = true WHERE id = $1', [upright]);
+    const items = async () => (await app.inject({ url: '/v1/videos/sets?format=glints&kind=fresh&shape=vertical', headers: auth(ama.sessionToken) })).json().set.items as { id: string; signed: boolean; newVoice: boolean }[];
+    expect((await items()).find((i) => i.id === upright)).toMatchObject({ signed: true, newVoice: true });
+    for (let n = 0; n < 5; n++) {
+      await db.query(
+        `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, seconds, width, height, copies, created_at, posted_at)
+         VALUES ($1, $2, 'glints', 'posted', 'only-me', 'everyone', 10, 720, 1280, '{"main":{"bytes":1000,"width":720,"height":1280}}', $3, $3)`,
+        [newId('video'), kofi.userId, new Date(clock.getTime() - (n + 1) * 86_400_000).toISOString()],
+      );
+    }
+    expect((await items()).find((i) => i.id === upright)).toMatchObject({ signed: true, newVoice: false });
+    // The YuhYarns rows keep a YuhYarn you watched, marked seen (a grey ring), next to new ones.
+    await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [ama.userId, kofi.userId, clock.toISOString()]);
+    const yarn = async () => {
+      const id = newId('video');
+      await db.query(
+        `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, seconds, width, height, copies, created_at, posted_at)
+         VALUES ($1, $2, 'yarns', 'posted', 'everyone', 'everyone', 10, 720, 1280, '{"main":{"bytes":1000,"width":720,"height":1280}}', $3, $3)`,
+        [id, kofi.userId, clock.toISOString()],
+      );
+      return id;
+    };
+    const [y1, y2] = [await yarn(), await yarn()];
+    await db.query('INSERT INTO video_views (user_id, video_id, at) VALUES ($1, $2, $3)', [ama.userId, y1, clock.toISOString()]);
+    const row = (await app.inject({ url: '/v1/videos/sets?kind=keep-up&format=yarns', headers: auth(ama.sessionToken) })).json().set.items as { id: string; seen?: boolean }[];
+    expect(row.find((i) => i.id === y2)?.seen).toBeUndefined();
+    expect(row.find((i) => i.id === y1)?.seen).toBe(true);
     // See fewer from this YuhTopic: a hidden topic leaves the person's sets, without case or spaces.
     await db.query("UPDATE video_posts SET topic = 'Street Food' WHERE id = $1", [upright]);
     expect((await app.inject({ method: 'POST', url: '/v1/videos/hide', headers: auth(ama.sessionToken), payload: { target: 'topic:streetfood' } })).statusCode).toBe(200);

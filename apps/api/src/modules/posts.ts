@@ -92,6 +92,10 @@ export type Post = {
   music: boolean;
   captions: Captions | null;
   saveable: boolean;
+  /** In sign language, marked by the creator (registers/video.v1.json signLanguage). */
+  signed?: boolean;
+  /** Among its creator's first videos, recently (registers/video.v1.json newVoice); only in sets. */
+  new_voice?: boolean;
   /** A text YuhYarn: the words and the colour card; null for a video (it has no file, so `copies` is empty). */
   card?: TextCard | null;
 };
@@ -114,6 +118,8 @@ const DAY = 24 * 3600_000;
 /** See fewer from this YuhTopic (HOME, 2026-12-19): a topic hidden as `topic:` and its words without case or spaces. */
 const TOPIC_TARGET = /^topic:[\p{L}\p{N}#_-]{1,40}$/u;
 const OPEN = P.formatsOpen as readonly string[];
+/** New voice: a video among its creator's first few, for a while after posting (registers/video.v1.json newVoice). */
+const NEW_VOICE = (video as unknown as { newVoice: { firstVideos: number; days: number } }).newVoice;
 const VISIBILITY = video.visibility.options as readonly Visibility[];
 const COMMENTS = video.comments.options as readonly CommentSetting[];
 const REACTIONS = video.reactions.kinds as readonly string[];
@@ -392,9 +398,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const except = exceptFrom(payload.except, userId);
     if (except === null) return no('invalid', 'Choose people to leave out from the list.');
     await tx.query(
-      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags, code, except_ids, thumbnail)
-       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
-      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify(thumbnail)],
+      `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags, code, except_ids, thumbnail, signed)
+       VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)`,
+      [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify(thumbnail), payload.signed === true],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     return { payload: { format, visibility } };
@@ -715,6 +721,9 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     source: v.source ?? null,
     // Save to phone: others may save only when the creator allows it (off by default).
     saveable: v.saveable === true,
+    // Cards say what helps you watch (the agreed YuhHome design): sign language, and New voice for new creators.
+    signed: v.signed === true,
+    newVoice: v.new_voice === true,
     postedAt: iso(v.posted_at),
     ...(mine ? { mine } : {}),
   };
@@ -1085,7 +1094,9 @@ export function postsModule(ctx: AppContext) {
         if (!one || one.status !== 'posted' || one.owner_id === userId || yarnGone || !(await maySee(ctx.db, userId, one))) return fail(reply, 'notFound', 'This video isn’t available.');
       }
       const format = one ? one.format : String(req.query.format ?? 'glints');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      // YuhLessons can be read before YuhLearn opens (YuhHome's YuhLearn row, owner 2026-12-19): none can be posted
+      // until then, so the set is empty and the row says Opening soon; the first ones show the moment it opens.
+      if (!OPEN.includes(format) && format !== 'lessons') return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
       const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight', 'one'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
       // One person's videos can be narrowed to a YuhTopic too (the creator's search chips, owner 2026-12-17).
@@ -1115,7 +1126,9 @@ export function postsModule(ctx: AppContext) {
       const size = one ? 1 : (S.size as Record<string, number>)[format]!;
       // seen: false leaves out what the viewer watched; true finds only that (the Similar line's fallback).
       const find = (seen: boolean) => ctx.db.query<Post & { seen_at?: string }>(
-        `SELECT v.*${seen ? ', w.at AS seen_at' : ''} FROM video_posts v${seen ? ' JOIN video_views w ON w.video_id = v.id AND w.user_id = $2' : ''}
+        `SELECT v.*${seen ? ', w.at AS seen_at' : ''},
+            (v.posted_at > $13 AND (SELECT count(*) FROM video_posts p2 WHERE p2.owner_id = v.owner_id AND p2.status = 'posted' AND p2.posted_at < v.posted_at) < ${NEW_VOICE.firstVideos}) AS new_voice
+          FROM video_posts v${seen ? ' JOIN video_views w ON w.video_id = v.id AND w.user_id = $2' : ''}
           WHERE v.status = 'posted' AND v.format = ANY($1::text[]) AND v.owner_id <> $2 AND v.visibility <> 'only-me'
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $2))
             AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $2 AND (h.target = v.id OR h.target = v.owner_id OR h.target = 'topic:' || lower(regexp_replace(coalesce(v.topic, ''), '\\s+', '', 'g'))))
@@ -1132,7 +1145,7 @@ export function postsModule(ctx: AppContext) {
             AND ($10::text IS NULL OR (v.card IS NULL AND ($10 = 'wide') = (v.width::numeric / NULLIF(v.height, 0) >= $11)) OR (v.card IS NOT NULL AND $10 = 'vertical'))
             AND ($12::text IS NULL OR ($12 = 'any' AND v.source IS NOT NULL) OR v.source->>'kind' = $12)
           ORDER BY ${seen ? 'w.at ASC' : 'v.posted_at DESC'} LIMIT 400`,
-        [formatsIn, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? [], shape, (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom, source],
+        [formatsIn, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? [], shape, (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom, source, new Date(ctx.now().getTime() - NEW_VOICE.days * 86_400_000).toISOString()],
       );
       const rows = one ? [] : await find(false);
       const connected = new Map<string, boolean>();
@@ -1178,10 +1191,17 @@ export function postsModule(ctx: AppContext) {
       }
       // Similar videos: when too few are new, similar videos already watched fill the set, the longest ago first, so the
       // Similar line never comes back empty while similar videos exist (owner, 2026-12-18). Every other rule still holds.
-      if (kind === 'topic' && picked.length < size) {
+      // The YuhYarns rows keep YuhYarns already watched too, marked seen (a grey ring, the agreed YuhHome design), so a
+      // person stays in the row for the day their YuhYarn is up.
+      const yarnRow = kind === 'keep-up' && format === 'yarns' && creator === null;
+      const alreadySeen = new Set<string>();
+      if ((kind === 'topic' || yarnRow) && picked.length < size) {
         for (const v of await mayWatch(await find(true))) {
           if (picked.length >= size) break;
-          if (fits(v)) take(v);
+          if (fits(v)) {
+            take(v);
+            alreadySeen.add(v.id);
+          }
         }
       }
       const who = await people(ctx.db, [...new Set(picked.map((v) => v.owner_id))], ctx.now());
@@ -1201,7 +1221,7 @@ export function postsModule(ctx: AppContext) {
           kind,
           size,
           links: await linkable(ctx.db, userId, picked.flatMap((v) => [v.title, v.description, v.card?.words ?? null])),
-          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id), listed: listed.has(v.id) }), translations: translations.get(v.id) ?? {}, engagement: shownLevels(levels.get(v.id), v.comments === 'off') })),
+          items: (await withCodes(ctx.db, picked)).map((v) => ({ ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id), listed: listed.has(v.id) }), ...(alreadySeen.has(v.id) ? { seen: true } : {}), translations: translations.get(v.id) ?? {}, engagement: shownLevels(levels.get(v.id), v.comments === 'off') })),
           countries,
           // Honest when there isn't a full set: never padded with videos already seen.
           complete: picked.length >= size,
@@ -1380,15 +1400,15 @@ export function postsModule(ctx: AppContext) {
     });
 
     // The creator's comment and request settings for a video (who may see it is a logged change: video.visibility_changed).
-    app.post<{ Params: { id: string }; Body: { comments?: unknown; holdComments?: unknown; openToRequests?: unknown; saveable?: unknown } }>('/v1/me/videos/:id/settings', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { comments?: unknown; holdComments?: unknown; openToRequests?: unknown; saveable?: unknown; signed?: unknown } }>('/v1/me/videos/:id/settings', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || v.owner_id !== userId || v.status === 'deleted') return fail(reply, 'notFound', 'This video isn’t available.');
       const b = req.body ?? {};
       if (b.comments !== undefined && !COMMENTS.includes(b.comments as CommentSetting)) return fail(reply, 'invalid', 'Choose who can write YuhComments.', { field: 'comments' });
-      for (const k of ['holdComments', 'openToRequests', 'saveable'] as const) if (b[k] !== undefined && typeof b[k] !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: k });
-      await ctx.db.query('UPDATE video_posts SET comments = COALESCE($2, comments), hold_comments = COALESCE($3, hold_comments), open_to_requests = COALESCE($4, open_to_requests), saveable = COALESCE($5, saveable) WHERE id = $1', [v.id, b.comments ?? null, b.holdComments ?? null, b.openToRequests ?? null, b.saveable ?? null]);
+      for (const k of ['holdComments', 'openToRequests', 'saveable', 'signed'] as const) if (b[k] !== undefined && typeof b[k] !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.', { field: k });
+      await ctx.db.query('UPDATE video_posts SET comments = COALESCE($2, comments), hold_comments = COALESCE($3, hold_comments), open_to_requests = COALESCE($4, open_to_requests), saveable = COALESCE($5, saveable), signed = COALESCE($6, signed) WHERE id = $1', [v.id, b.comments ?? null, b.holdComments ?? null, b.openToRequests ?? null, b.saveable ?? null, b.signed ?? null]);
       return reply.send({ ok: true });
     });
 

@@ -147,7 +147,7 @@ export async function rescanPhotos(ctx: AppContext): Promise<{ scanned: number; 
  * Every member picture comes in here (L26; Image Upload Criteria Framework): type from the bytes, nothing hidden or
  * moving, size and shape, a clean rebuild, then YuhShi's own scan before anyone else sees it.
  */
-export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, reply: FastifyReply, userId: string, kind: Kind, data: unknown, exchangeId: string | null = null, videoId: string | null = null) {
+export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, reply: FastifyReply, userId: string, kind: Kind, data: unknown, exchangeId: string | null = null, videoId: string | null = null, liveId: string | null = null) {
   if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
   if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding pictures is paused while a person reviews your account.');
   const raw = Uint8Array.from(Buffer.from(data, 'base64'));
@@ -184,12 +184,12 @@ export async function uploadPicture(ctx: AppContext, scanner: ImageScanner, repl
   // The upload as received is kept privately only until the scan decides (exact fingerprints, evidence).
   await ctx.files.put(pendingKey(userId, id), raw, seen.type);
   // Only one profile or cover photo waits at a time: an earlier one still checking or held is replaced.
-  if (!exchangeId && !videoId) for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
+  if (!exchangeId && !videoId && !liveId) for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status IN ('checking', 'held', 'refused')", [userId, kind])) {
     await removePhoto(ctx, old);
   }
   const sizes = rebuilt.sizes.map((x) => x.width).join(',');
   const bytes = rebuilt.sizes.reduce((n, x) => n + x.bytes.length, 0);
-  await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, sizes, bytes, created_at, exchange_id, video_id) VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9)", [id, userId, kind, prefix, sizes, bytes, now.toISOString(), exchangeId, videoId]);
+  await ctx.db.query("INSERT INTO profile_photos (id, user_id, kind, status, file_key, sizes, bytes, created_at, exchange_id, video_id, live_id) VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10)", [id, userId, kind, prefix, sizes, bytes, now.toISOString(), exchangeId, videoId, liveId]);
 
   const out = await scanAndDecide(ctx, scanner, { id, user_id: userId, kind, file_key: prefix, sizes }, { original: raw, pixels: rebuilt.upright });
   if (out.status === 'refused') return reply.send({ ok: true, id, status: 'refused', reason: out.reason, rule: out.rule });

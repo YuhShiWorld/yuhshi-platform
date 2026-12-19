@@ -217,6 +217,46 @@ function notice(body: unknown, secret = 'test-rooms-secret', key = 'test-rooms-k
   return { raw, authorization: `Bearer ${head}.${claims}.${sig}` };
 }
 
+describe('the live picture (owner, 2026-12-19: YuhHome filled like the agreed design)', () => {
+  const still = async (w = 360, h = 640) => {
+    const { encodeJpeg } = await import('@yuhshi/scan');
+    const data = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) data.set([(i % w) % 255, Math.floor(i / w) % 255, 120, 255], i * 4);
+    return Buffer.from(await encodeJpeg({ width: w, height: h, data })).toString('base64');
+  };
+  it('takes stills only from the host while live, shows the newest checked one to people who may watch, and clears them at the end', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const efua = await person('efua@example.com', 'efua.a', 'GH');
+    await db.query("UPDATE users SET pass_plan = 'plus' WHERE id = $1", [ama.userId]);
+    for (const [a, b] of [[kofi, ama], [ama, kofi]] as const) await keepUp(a.userId, b.userId);
+    const id = (await post(ama.sessionToken, '/v1/pub', { audience: 'keepups' })).json().pub.id as string;
+    expect((await get(kofi.sessionToken, '/v1/pub/live')).json().live[0]).toMatchObject({ id, picture: false });
+    expect((await get(kofi.sessionToken, `/v1/pub/${id}/picture`)).statusCode).toBe(404);
+    // Only the host sends one.
+    expect((await post(kofi.sessionToken, `/v1/pub/${id}/picture`, { data: await still() })).statusCode).toBe(404);
+    expect((await post(ama.sessionToken, `/v1/pub/${id}/picture`, { data: await still() })).json()).toMatchObject({ ok: true, status: 'shown' });
+    tick(0.5);
+    expect((await post(ama.sessionToken, `/v1/pub/${id}/picture`, { data: await still(640, 360) })).json()).toMatchObject({ ok: true, status: 'shown' });
+    // Only the newest is kept.
+    expect((await db.query("SELECT id FROM profile_photos WHERE live_id = $1 AND kind = 'live'", [id])).length).toBe(1);
+    expect((await get(kofi.sessionToken, '/v1/pub/live')).json().live[0]).toMatchObject({ picture: true });
+    const pic = await get(kofi.sessionToken, `/v1/pub/${id}/picture?w=360`);
+    expect(pic.statusCode).toBe(200);
+    expect(pic.headers['content-type']).toBe('image/webp');
+    // Someone who may not watch never gets it.
+    expect((await get(efua.sessionToken, `/v1/pub/${id}/picture`)).statusCode).toBe(404);
+    // A still that fails the scan is never shown.
+    images.set(['contact-details']);
+    expect((await post(ama.sessionToken, `/v1/pub/${id}/picture`, { data: await still() })).json()).toMatchObject({ status: 'refused' });
+    expect((await get(kofi.sessionToken, `/v1/pub/${id}/picture`)).statusCode).toBe(200);
+    // Ending takes every still away.
+    expect((await post(ama.sessionToken, `/v1/pub/${id}/leave`)).statusCode).toBe(200);
+    expect((await db.query("SELECT id FROM profile_photos WHERE live_id = $1", [id])).length).toBe(0);
+    expect((await post(ama.sessionToken, `/v1/pub/${id}/picture`, { data: await still() })).statusCode).toBe(409);
+  });
+});
+
 describe('YuhPub replays (registers/pub.v1.json replay)', () => {
   it('records when the host joins, stops at the end, takes only signed notices, checks the file and keeps it 30 days for the host', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'plus' });

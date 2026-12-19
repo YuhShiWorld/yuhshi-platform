@@ -1874,5 +1874,13 @@
   "waitsFor": [
    "the phone apps' own pictures of the suggested frames (they list the moments by time until their device builds)"
   ]
+ },
+ "newVoice": {
+  "firstVideos": 5,
+  "days": 30,
+  "rule": "New voice (owner, 2026-12-19: YuhHome filled like the agreed design; the fair chance for new creators, so new people are seen, not only the popular): a video among its creator's first 5 posted videos is marked New voice on cards for 30 days after it was posted. Worked out by the server from posting dates only; never a number."
+ },
+ "signLanguage": {
+  "rule": "Sign language (owner, 2026-12-19: the agreed design): the creator marks a video as being in sign language in YuhStudio (or later in Your videos › Manage); cards then say Sign language, like a video turn marked as sign language in a YuhShi (registers/exchanges.v1.json)."
  }
 }

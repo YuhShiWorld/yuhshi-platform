@@ -182,6 +182,39 @@ describe('YuhEvents', () => {
     expect((await act(kofi.sessionToken, id, 'going')).statusCode).toBe(409);
   });
 
+  it('a cover from the host, checked and seen by everyone who can see the event; the live picture only while live (owner, 2026-12-19)', async () => {
+    const { encodeJpeg } = await import('@yuhshi/scan');
+    const pic = async (w: number, h: number) => {
+      const data = new Uint8Array(w * h * 4);
+      for (let i = 0; i < w * h; i++) data.set([(i % w) % 255, Math.floor(i / w) % 255, 90, 255], i * 4);
+      return Buffer.from(await encodeJpeg({ width: w, height: h, data })).toString('base64');
+    };
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const id = (await host(ama.sessionToken, { ...night, startsAt: later(60) })).json().event.id;
+    expect((await get(kofi.sessionToken, id)).json().event).toMatchObject({ cover: false, picture: false });
+    expect((await act(kofi.sessionToken, id, 'cover', { data: await pic(640, 360) })).statusCode).toBe(403);
+    expect((await act(ama.sessionToken, id, 'cover', { data: await pic(640, 360) })).json()).toMatchObject({ ok: true, status: 'shown' });
+    expect((await act(ama.sessionToken, id, 'cover', { data: await pic(1280, 720) })).json()).toMatchObject({ ok: true, status: 'shown' });
+    expect((await db.query("SELECT id FROM profile_photos WHERE live_id = $1 AND kind = 'event'", [id])).length).toBe(1);
+    expect((await get(kofi.sessionToken, id)).json().event.cover).toBe(true);
+    const cover = await app.inject({ method: 'GET', url: `/v1/events/${id}/cover?w=360`, headers: auth(kofi.sessionToken) });
+    expect(cover.statusCode).toBe(200);
+    expect(cover.headers['content-type']).toBe('image/webp');
+    // Not live yet: no live picture taken.
+    expect((await act(ama.sessionToken, id, 'picture', { data: await pic(360, 640) })).statusCode).toBe(409);
+    clock = new Date(clock.getTime() + 60 * 60_000);
+    expect((await act(ama.sessionToken, id, 'start')).statusCode).toBe(200);
+    expect((await act(ama.sessionToken, id, 'picture', { data: await pic(360, 640) })).json()).toMatchObject({ ok: true, status: 'shown' });
+    expect((await get(kofi.sessionToken, id)).json().event).toMatchObject({ live: true, picture: true });
+    expect((await app.inject({ method: 'GET', url: `/v1/events/${id}/picture`, headers: auth(kofi.sessionToken) })).statusCode).toBe(200);
+    // Ending clears the live stills; Remove takes the cover away.
+    expect((await act(ama.sessionToken, id, 'end')).statusCode).toBe(200);
+    expect((await db.query("SELECT id FROM profile_photos WHERE live_id = $1 AND kind = 'live'", [id])).length).toBe(0);
+    expect((await app.inject({ method: 'DELETE', url: `/v1/events/${id}/cover`, headers: auth(ama.sessionToken) })).statusCode).toBe(200);
+    expect((await get(kofi.sessionToken, id)).json().event.cover).toBe(false);
+  });
+
   it('going, a day and 10 minutes before reminders (each once), opening the room and coming in', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH');
     const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');

@@ -200,6 +200,51 @@
         "image/jpeg",
         "image/webp"
       ]
+    },
+    "live": {
+      "who": "the host of a YuhPub or YuhEvent while it is live: the host's app sends a still of its own camera every 30 seconds, so YuhLive cards show the live picture (owner, 2026-12-19: YuhHome filled like the agreed design)",
+      "shape": "the camera's own shape, upright to wide",
+      "aspect": "9:16",
+      "maxWideAspect": 1.7778,
+      "minSidePx": 240,
+      "maxSidePx": 720,
+      "maxSidePxLite": 480,
+      "maxBytes": 204800,
+      "kept": [
+        360,
+        720
+      ],
+      "count": 1,
+      "everySeconds": 30,
+      "placeholder": "the host's colour and initials until the first still is rebuilt and scanned; only the newest shown still is kept, and every one is removed when the live ends",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "waitsFor": "the iPhone and Android apps send their stills with their device builds; the web app sends them now"
+    },
+    "event": {
+      "who": "the host of a YuhEvent, choosing its cover (owner, 2026-12-19: YuhHome filled like the agreed design)",
+      "shape": "wide",
+      "aspect": "16:9",
+      "maxWideAspect": 1.7778,
+      "minSidePx": 320,
+      "maxSidePx": 1920,
+      "maxSidePxLite": 720,
+      "maxBytes": 409600,
+      "kept": [
+        360,
+        720,
+        1280
+      ],
+      "count": 1,
+      "placeholder": "the host's colour and initials until YuhShi's own scan decides; then seen by everyone who can see the event",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
     }
   },
   "visibility": {

@@ -1936,6 +1936,18 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE video_posts ADD COLUMN thumbnail jsonb;
     `,
   },
+  {
+    // YuhLive cards show the live picture (owner, 2026-12-19: YuhHome filled like the agreed design): the host's app
+    // sends a still of its own camera while a YuhPub or YuhEvent is live, checked like every picture and kept only
+    // while it is the newest; a YuhEvent can carry a cover chosen by its host (kept the same way, by the event's id).
+    id: '070_live_pictures_and_event_covers',
+    sql: `
+      ALTER TABLE profile_photos ADD COLUMN live_id text;
+      CREATE INDEX profile_photos_live ON profile_photos (live_id, created_at) WHERE live_id IS NOT NULL;
+      ALTER TABLE video_posts ADD COLUMN signed boolean NOT NULL DEFAULT false;
+      CREATE INDEX video_posts_owner_posted ON video_posts (owner_id, posted_at) WHERE status = 'posted';
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

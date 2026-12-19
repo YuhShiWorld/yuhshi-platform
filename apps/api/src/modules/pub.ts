@@ -17,6 +17,7 @@ import { sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
 import { checkSound, soundSections } from './rights';
 import { scanVideo } from './videos';
+import { livePicture, pruneLive, sendLivePicture, sendPicture, sweepLiveStills } from '../live-pictures';
 
 /**
  * YuhPub, Public Live (registers/pub.v1.json; built under rule 47 so it works the moment YuhShi's room server is on).
@@ -76,6 +77,7 @@ async function watchingNow(db: Pick<Db, 'query'>, s: Stream, now: Date): Promise
 }
 
 export function pubModule(ctx: AppContext) {
+  const pictureScanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
   return async function (app: FastifyInstance) {
     const db = ctx.db;
     async function who(req: Parameters<typeof requireSession>[2], reply: FastifyReply): Promise<Member | null> {
@@ -114,6 +116,8 @@ export function pubModule(ctx: AppContext) {
       await db.query('UPDATE pub_people SET left_at = $2 WHERE stream_id = $1 AND left_at IS NULL', [s.id, t]);
       if (done[0]!.replay_egress) await egressCall(ctx, 'StopEgress', { egress_id: done[0]!.replay_egress }, roomOf(s.id));
       await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(s.id) });
+      // The live stills go with it (held ones stay for the safety team).
+      await pruneLive(ctx, s.id, true);
     }
 
     async function view(s: Stream, m: Member) {
@@ -204,10 +208,29 @@ export function pubModule(ctx: AppContext) {
       for (const s of rows) {
         if (s.host_id === m.id || !(await maySeePub(db, s, m))) continue;
         const host = (await people(db, [s.host_id], ctx.now())).get(s.host_id);
-        out.push({ id: s.id, title: s.title, startedAt: iso(s.started_at), keepingUp: keeping.has(s.host_id), host: { userId: s.host_id, username: host?.username ?? null, displayName: host?.displayName ?? null, country: host?.country ?? null } });
+        out.push({ id: s.id, title: s.title, startedAt: iso(s.started_at), keepingUp: keeping.has(s.host_id), picture: Boolean(await livePicture(ctx, s.id)), host: { userId: s.host_id, username: host?.username ?? null, displayName: host?.displayName ?? null, country: host?.country ?? null } });
       }
       out.sort((a, b) => Number(b.keepingUp) - Number(a.keepingUp));
       return reply.send({ ok: true, live: out.slice(0, 50) });
+    });
+
+    // The live picture (owner, 2026-12-19): the host's app sends a still of its camera while live; YuhLive cards show
+    // the newest one that passed YuhShi's own scan, to the people who may watch.
+    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/pub/:id/picture', { bodyLimit: 400 * 1024 }, async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await getStream(db, req.params.id);
+      if (!s || s.host_id !== m.id) return fail(reply, 'notFound', 'This YuhPub is not available.');
+      if (s.ended_at) return fail(reply, 'conflict', 'This YuhPub has ended.');
+      return sendLivePicture(ctx, pictureScanner, reply, m.id, s.id, req.body?.data);
+    });
+    app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/pub/:id/picture', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await seeable(req.params.id, m, reply);
+      if (!s) return reply;
+      const sent = s.ended_at ? null : await sendPicture(ctx, reply, await livePicture(ctx, s.id), Number(req.query.w));
+      return sent ?? fail(reply, 'notFound', 'There is no picture yet.');
     });
 
     // One YuhPub: watching it says you are here (every few seconds), and the host's look counts the minutes.
@@ -571,6 +594,8 @@ export async function sweepPubs(ctx: AppContext): Promise<{ ended: number }> {
   for (const r of rows) {
     await ctx.db.query("UPDATE pub_streams SET ended_at = $2, end_reason = 'host-away' WHERE id = $1 AND ended_at IS NULL", [r.id, ctx.now().toISOString()]);
     await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(r.id) });
+    await pruneLive(ctx, r.id, true);
   }
+  await sweepLiveStills(ctx);
   return { ended: rows.length };
 }

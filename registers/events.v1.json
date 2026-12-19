@@ -36,5 +36,6 @@
     "structuredData": "schema.org Event, online (VirtualLocation), with the host as organizer",
     "listMax": 60,
     "cacheSeconds": 60
-  }
+  },
+  "pictures": "A YuhEvent's host can add one cover (photo kind event, checked like every picture, seen by everyone who can see the event; Change cover and Remove cover on the event's page). While it is live, the host's app sends a still of the camera every 30 seconds, like a YuhPub's live picture, removed when it ends or is cancelled (owner, 2026-12-19)."
 }
