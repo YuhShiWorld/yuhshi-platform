@@ -74,5 +74,88 @@
     "faire la bise"
    ]
   }
- ]
+ ],
+ "greetings": {
+  "rule": "YuhWorld today greets you in a language you speak besides the app's own (owner, 2026-12-19: the agreed YuhHome design, \"Good evening, Ama · Ẹ kú alẹ́ in Yoruba\"): the greeting for the part of the day on your device, in the first of your languages listed here. The greetings are common everyday words, kept as written in their own script; a language not listed simply shows no second greeting.",
+  "parts": [
+   "morning",
+   "afternoon",
+   "evening",
+   "night"
+  ],
+  "byLanguage": {
+   "yo": [
+    "Ẹ káàárọ̀",
+    "Ẹ káàsán",
+    "Ẹ kú alẹ́",
+    "Ó dàárọ̀"
+   ],
+   "sw": [
+    "Habari za asubuhi",
+    "Habari za mchana",
+    "Habari za jioni",
+    "Usiku mwema"
+   ],
+   "ha": [
+    "Ina kwana",
+    "Ina wuni",
+    "Barka da yamma",
+    "Sai da safe"
+   ],
+   "ig": [
+    "Ụtụtụ ọma",
+    "Ehihie ọma",
+    "Mgbede ọma",
+    "Ka chi foo"
+   ],
+   "tw": [
+    "Maakye",
+    "Maaha",
+    "Maadwo",
+    "Da yie"
+   ],
+   "fr": [
+    "Bonjour",
+    "Bon après-midi",
+    "Bonsoir",
+    "Bonne nuit"
+   ],
+   "es": [
+    "Buenos días",
+    "Buenas tardes",
+    "Buenas noches",
+    "Buenas noches"
+   ],
+   "pt": [
+    "Bom dia",
+    "Boa tarde",
+    "Boa noite",
+    "Boa noite"
+   ],
+   "de": [
+    "Guten Morgen",
+    "Guten Tag",
+    "Guten Abend",
+    "Gute Nacht"
+   ],
+   "it": [
+    "Buongiorno",
+    "Buon pomeriggio",
+    "Buonasera",
+    "Buonanotte"
+   ],
+   "ar": [
+    "صباح الخير",
+    "مساء الخير",
+    "مساء الخير",
+    "تصبح على خير"
+   ],
+   "en": [
+    "Good morning",
+    "Good afternoon",
+    "Good evening",
+    "Good night"
+   ]
+  }
+ }
 }

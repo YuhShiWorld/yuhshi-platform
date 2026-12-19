@@ -27,7 +27,7 @@ import { readPositions } from '../resume';
 import { downloadsSupported, listDownloads, type Download } from '../downloads';
 import { choosePlace } from '../world-bus';
 import { PREVIEW } from '../settings';
-import { CHIPS, SOON_MINUTES, YARNS_NOW, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, type ChipId } from '../home';
+import { CHIPS, SOON_MINUTES, YARNS_NOW, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, greetingIn, type ChipId } from '../home';
 import type { Navigate } from './Shell';
 
 /** A video as the rows show it (the viewer's Item; only what a card needs is read here). */
@@ -273,7 +273,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
           <Widget key={b} icon="play" title={w.t('home.finish')} detail={w.t('home.finishLeft', { time: clock(Math.max(0, finish.item.seconds - finish.s)), title: titleOf(w, finish.item) })} progress={finish.s / Math.max(1, finish.item.seconds)} still={finish.item} action={w.t('home.play')} actionIcon="play" onPress={() => playRow([finish.item], 0, sideOf(finish.item))} testID="home-finish" />
         ) : null;
       case 'world':
-        return <WorldToday key={b} nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} />;
+        return <WorldToday key={b} nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} languages={me?.languages} />;
       case 'drops':
       case 'glints':
       case 'vista': {
@@ -550,6 +550,11 @@ function Family({ id, name, about, all, onAll, problem, onRetry, loading, tall =
         <Pressable accessibilityRole="link" accessibilityLabel={`${name}. ${about}. ${all}${soon ? `. ${soon}` : ''}`} onPress={onAll} style={({ pressed }) => [{ paddingHorizontal: edge, minHeight: touchTarget.min, gap: space.xxs }, pressStyle(pressed, reduced)]} testID={`home-${id}-all`}>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.sm, flexWrap: 'wrap' }}>
             <Text variant="heading.section" style={{ flexShrink: 1 }}>{name}</Text>
+            {soon ? (
+              <View style={{ borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xxs, backgroundColor: colors.background.secondary }} testID={`home-${id}-soon-chip`}>
+                <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '600' }}>{soon}</Text>
+              </View>
+            ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs, marginStart: 'auto' }}>
               <Text variant="body.secondary" color={colors.brand.text} style={{ fontWeight: '600' }}>{all}</Text>
               <Icon name="forward" size={iconSize.sm} color={colors.brand.text} />
@@ -623,7 +628,7 @@ function Helps({ item, captioned }: { item: Card; captioned: boolean | undefined
   const { w } = useApp();
   return (
     <>
-      {captioned ? <Pill icon="captions">{w.t('home.captions')}</Pill> : null}
+      {captioned ? <Pill icon="captions">{languageName(w.lang, w.lang)}</Pill> : null}
       {item.signed ? <Pill icon="sign-language">{w.t('home.signed')}</Pill> : null}
       {item.newVoice ? <Pill>{w.t('home.newVoice')}</Pill> : null}
     </>
@@ -650,7 +655,7 @@ function TallCard({ item, drop = false, onPress, onMore }: { item: Card; drop?: 
         {drop ? (
           <View style={{ gap: space.xxs }}>
             <KindTag name={kind} flags={item.source?.countries ?? []} />
-            {captioned ? <Pill icon="captions">{w.t('home.captions')}</Pill> : null}
+            {captioned ? <Pill icon="captions">{languageName(w.lang, w.lang)}</Pill> : null}
           </View>
         ) : (
           // YuhGlints (the agreed design): who made it at the top start, with their country, and the captions beside.
@@ -700,7 +705,7 @@ function WideCard({ item, onPress, onMore, ready = false, at }: { item: Card; on
       </OnVideo>
         <View style={{ flex: 1, padding: space.sm, justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, flexWrap: 'wrap' }}>
-            {ready ? <Pill icon="download">{w.t('home.ready')}</Pill> : <KindTag name={kind} />}
+            {ready ? <Pill icon="saved-locally">{w.t('home.ready')}</Pill> : <KindTag name={kind} />}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xxs, flexShrink: 1 }}>
@@ -879,7 +884,7 @@ function Yarns({ yarns, me }: { yarns: Card[] | null; me: string | null }) {
 }
 
 /** YuhWorld today: a greeting on this device's clock, the phrase of the day, and the clocks of the page's places. */
-function WorldToday({ nav, now, clocks, name }: { nav: Navigate; now: Date; clocks: string[]; name: string | null }) {
+function WorldToday({ nav, now, clocks, name, languages }: { nav: Navigate; now: Date; clocks: string[]; name: string | null; languages?: string[] }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const { edge } = useSpacing();
@@ -887,6 +892,7 @@ function WorldToday({ nav, now, clocks, name }: { nav: Navigate; now: Date; cloc
   const part = dayPart(now.getHours());
   const note = phraseOfTheDay(cultureNotes.notes as ReadonlyArray<{ id: string; place: string; langs: string[]; phrases: string[] }>, now);
   const phrase = note ? note.phrases[0]!.replace(/^./, (c) => c.toUpperCase()) : null;
+  const other = greetingIn((cultureNotes as unknown as { greetings: Parameters<typeof greetingIn>[0] }).greetings, languages, w.lang, part);
   const speak = Platform.OS === 'web' && typeof globalThis !== 'undefined' && 'speechSynthesis' in globalThis;
   return (
     <Rise testID="home-world">
@@ -899,7 +905,7 @@ function WorldToday({ nav, now, clocks, name }: { nav: Navigate; now: Date; cloc
               <Icon name="forward" size={iconSize.sm} color={colors.brand.text} />
             </View>
           </View>
-          <Text variant="body.secondary" tone="secondary" style={{ fontWeight: '600' }}>{name ? w.t(`home.greeting.${part}` as WordKey, { name }) : w.t(`home.greetingPlain.${part}` as WordKey)}</Text>
+          <Text variant="body.secondary" tone="secondary" style={{ fontWeight: '600' }}>{name ? w.t(`home.greeting.${part}` as WordKey, { name }) : w.t(`home.greetingPlain.${part}` as WordKey)}{other ? ` · ${w.t('home.greetingIn', { words: other.words, language: languageName(w.lang, other.lang) })}` : ''}</Text>
         </Pressable>
         {note && phrase ? (
           <View style={{ marginHorizontal: edge, borderRadius: parts.home.cardRadius, backgroundColor: colors.background.card, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }} testID="home-phrase">

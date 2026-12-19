@@ -8,12 +8,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { App } from '../src/App';
-import { CHIPS, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople } from '../src/home';
+import { CHIPS, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, greetingIn } from '../src/home';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(cleanup);
 
 describe('what YuhHome decides', () => {
+  it('greets in a language you speak besides the app\'s own, for the part of the day (the agreed design)', () => {
+    const g = { parts: ['morning', 'afternoon', 'evening', 'night'], byLanguage: { yo: ['Ẹ káàárọ̀', 'Ẹ káàsán', 'Ẹ kú alẹ́', 'Ó dàárọ̀'], en: ['Good morning', 'Good afternoon', 'Good evening', 'Good night'] } };
+    expect(greetingIn(g, ['en', 'yo'], 'en', 'evening')).toEqual({ lang: 'yo', words: 'Ẹ kú alẹ́' });
+    expect(greetingIn(g, ['en', 'xx'], 'en', 'evening')).toBeNull();
+    expect(greetingIn(g, ['yo-NG'], 'en', 'morning')).toEqual({ lang: 'yo', words: 'Ẹ káàárọ̀' });
+  });
   it('shows one YuhYarns card per person with one up now, newest first, on their newest (owner, 2026-12-19)', () => {
     const y = (id: string, who: string, at: string) => ({ id, creator: { userId: who }, postedAt: at });
     expect(yarnPeople([y('a1', 'ana', '2026-12-19T08:00'), y('k1', 'kofi', '2026-12-19T09:00'), y('a2', 'ana', '2026-12-19T10:00'), { id: 'x', creator: null, postedAt: null }]).map((v) => v.id)).toEqual(['a2', 'k1']);
@@ -114,6 +120,7 @@ describe('YuhHome', () => {
     expect(g1.textContent).toContain('Maker G1');
     expect(await screen.findByTestId('home-card-L1')).toBeTruthy();
     expect(screen.queryByTestId('home-learn-soon')).toBeNull();
+    expect(screen.getByTestId('home-learn-soon-chip') ?? null).toBeTruthy();
   });
 
   it('keeps the host\'s initials while there is no live picture, and Opening soon while there are no YuhLessons', async () => {

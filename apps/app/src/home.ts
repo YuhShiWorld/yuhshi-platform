@@ -132,3 +132,18 @@ export function yarnPeople<T extends { creator?: { userId: string } | null; post
 
 /** Where both YuhYarns rows ask: the YuhYarns up now from the people you keep up with. */
 export const YARNS_NOW = '/v1/videos/sets?kind=keep-up&format=yarns';
+
+/**
+ * A greeting in a language you speak besides the app's own (the agreed YuhHome design: "Good evening, Ama · Ẹ kú alẹ́
+ * in Yoruba"): the first of your languages with everyday greetings in the culture notes register, or null.
+ */
+export function greetingIn(greetings: { parts: readonly string[]; byLanguage: Readonly<Record<string, readonly string[]>> }, languages: readonly string[] | undefined, appLang: string, part: DayPart): { lang: string; words: string } | null {
+  const at = greetings.parts.indexOf(part);
+  for (const l of languages ?? []) {
+    const code = l.split('-')[0]!;
+    if (code === appLang.split('-')[0]) continue;
+    const words = greetings.byLanguage[code]?.[at];
+    if (words) return { lang: code, words };
+  }
+  return null;
+}

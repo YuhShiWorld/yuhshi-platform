@@ -3857,6 +3857,7 @@ export const ar: Pack = {
   "home.turnWith": "دورك YuhTurn مع {name}",
   "home.finish": "أكمل المشاهدة",
   "home.finishLeft": "بقي {time} · {title}",
+  "home.greetingIn": "{words} بلغة {language}",
   "video.signed": "بلغة الإشارة",
   "video.signedHint": "تقول البطاقات لغة الإشارة، ليجده من يستخدمونها.",
   "home.signed": "لغة الإشارة",

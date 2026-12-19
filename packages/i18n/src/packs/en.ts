@@ -3661,6 +3661,7 @@ export const en = {
   "home.turnWith": "Your YuhTurn with {name}",
   "home.finish": "Finish watching",
   "home.finishLeft": "{time} left · {title}",
+  "home.greetingIn": "{words} in {language}",
   "video.signed": "In sign language",
   "video.signedHint": "Cards say Sign language, so people who sign can find it.",
   "home.signed": "Sign language",
