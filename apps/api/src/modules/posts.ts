@@ -14,7 +14,7 @@ import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { bestThumbnailTime, intake, intakeFile, joinClips, longRunMs, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
+import { bestThumbnailTime, intake, intakeFile, joinClips, longRunMs, pictureTint, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
 import { decode, sizeFor } from '@yuhshi/scan';
 import { sizeKey, uploadPicture, widths } from './photos';
 import { copyKey, putPath, saveTo, serveStored, sizeOf } from '../large-files';
@@ -52,7 +52,7 @@ type Op = { type: string; subject: string; payload: Record<string, unknown>; opI
 type Visibility = 'everyone' | 'connected' | 'only-me';
 type CommentSetting = 'everyone' | 'connected' | 'off';
 type Copy = { key: string; bytes: number; width: number; height: number; type: VideoType };
-type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number }; thumb?: { key: string; bytes: number; at: number } };
+type Copies = { main: Copy; small?: Copy; still?: { key: string; bytes: number; tint?: string | null }; thumb?: { key: string; bytes: number; at: number } };
 /** The thumbnail chosen in YuhStudio (NEW UPDATE, owner 2026-12-18): automatic, a frame of the video, or the creator's own photo. */
 type Thumbnail = { kind: 'auto' } | { kind: 'frame'; at: number } | { kind: 'photo'; id: string };
 export type Post = {
@@ -383,7 +383,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const copy = (u: Up): Copy => ({ key: u.storage_key, bytes: Number(u.bytes), width: u.width, height: u.height, type: u.content_type });
     // The still made when the main copy was sent (if it could be made) goes with the post and is removed with it.
     const still = await ctx.files.get(`${main.storage_key}.still`);
-    const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length } } : {}) };
+    // Its own colour goes with it, so cards show the picture's colour before the picture loads (HOME).
+    const tint = still ? await pictureTint(still.bytes) : null;
+    const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length, tint } } : {}) };
     const thumbnail = await thumbnailFrom(tx, userId, payload.thumbnail, main.seconds);
     if (!thumbnail) return no('invalid', 'Choose the thumbnail again: automatic, a frame of the video or your own photo.');
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
@@ -699,7 +701,7 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     // A text YuhYarn: the words and the colour card, drawn by the app (nothing to download).
     card: v.card ?? null,
     // Data Saver shows this still (a few KB) before the video plays.
-    still: v.copies.still ? { bytes: v.copies.still.bytes } : null,
+    still: v.copies.still ? { bytes: v.copies.still.bytes, tint: v.copies.still.tint ?? null } : null,
     // A thumbnail to show on cards (YuhStudio): the creator's photo once checked, or the frame; else the still.
     thumb: !!v.copies.thumb || v.thumbnail?.kind === 'photo',
     comments: v.comments,

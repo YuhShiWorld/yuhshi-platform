@@ -39,7 +39,7 @@ type Card = {
   description: string | null;
   country: string | null;
   creator: { userId: string; username: string | null; displayName: string | null; country: string | null } | null;
-  still?: { bytes: number } | null;
+  still?: { bytes: number; tint?: string | null } | null;
   thumb?: boolean;
   topic?: string | null;
   postedAt?: string | null;
@@ -411,6 +411,12 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
 
 }
 
+/** A card's colour before its picture loads: the picture's own (from the server), else the creator's colour (HOME). */
+function tintOf(item: Card, fallback: string): string {
+  const t = item.still?.tint;
+  return t && /^#[0-9a-f]{6}$/i.test(t) ? t : item.creator ? threadHue(item.creator.userId) : fallback;
+}
+
 /** "4:40" from seconds. */
 function clock(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
@@ -590,7 +596,7 @@ function TallCard({ item, drop = false, onPress, onMore }: { item: Card; drop?: 
   const who = drop && item.source ? item.title ?? nameOf(w, item.creator) : nameOf(w, item.creator);
   const width = big ? parts.home.tall.width * 1.4 : parts.home.tall.width;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${kind}. ${titleOf(w, item)}. ${nameOf(w, item.creator)}`} onPress={onPress} onLongPress={onMore} accessibilityActions={[{ name: 'more', label: w.t('home.why') }]} onAccessibilityAction={onMore} style={({ pressed }) => [{ width, minHeight: parts.home.tall.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: item.creator ? threadHue(item.creator.userId) : colors.background.secondary }, pressStyle(pressed, reduced)]} testID={`home-card-${item.id}`}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${kind}. ${titleOf(w, item)}. ${nameOf(w, item.creator)}`} onPress={onPress} onLongPress={onMore} accessibilityActions={[{ name: 'more', label: w.t('home.why') }]} onAccessibilityAction={onMore} style={({ pressed }) => [{ width, minHeight: parts.home.tall.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: tintOf(item, colors.background.secondary) }, pressStyle(pressed, reduced)]} testID={`home-card-${item.id}`}>
       {item.still || item.thumb ? <StillImage id={item.id} cover thumb={!!item.thumb} /> : null}
       <OnVideo>
         <PassThroughScrims />
@@ -618,7 +624,7 @@ function WideCard({ item, onPress, onMore, ready = false }: { item: Card; onPres
   const captioned = item.captions?.tracks.some((t) => t.lang.split('-')[0] === w.lang);
   return (
     <View style={{ width, gap: space.xs }} testID={`home-card-${item.id}`}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${kind}. ${titleOf(w, item)}. ${nameOf(w, item.creator)}${ready ? `. ${w.t('home.ready')}` : ''}`} onPress={onPress} style={({ pressed }) => [{ width, height: (width * parts.home.wide.height) / parts.home.wide.width, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: item.creator ? threadHue(item.creator.userId) : colors.background.secondary }, pressStyle(pressed, reduced)]} testID={`home-card-${item.id}-picture`}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${kind}. ${titleOf(w, item)}. ${nameOf(w, item.creator)}${ready ? `. ${w.t('home.ready')}` : ''}`} onPress={onPress} style={({ pressed }) => [{ width, height: (width * parts.home.wide.height) / parts.home.wide.width, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: tintOf(item, colors.background.secondary) }, pressStyle(pressed, reduced)]} testID={`home-card-${item.id}-picture`}>
         {item.still || item.thumb ? <StillImage id={item.id} cover thumb={!!item.thumb} /> : null}
         <OnVideo>
         <PassThroughScrims />

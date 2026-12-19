@@ -160,6 +160,25 @@ export async function stillFrameFile(src: string, type: VideoType, info: { width
   }
 }
 
+/**
+ * A picture's own colour (HOME, owner 2026-12-19): the still shrunk to one pixel, as "#rrggbb", so a card shows the
+ * picture's colour before the picture loads. Null where FFmpeg can't read it.
+ */
+export async function pictureTint(jpeg: Uint8Array): Promise<string | null> {
+  const dir = await mkdtemp(join(tmpdir(), 'yuhshi-tint-'));
+  try {
+    const src = join(dir, 'in.jpg');
+    await writeFile(src, jpeg, { mode: 0o600 });
+    const out = await run(FFMPEG, ['-nostdin', ...SAFE_IN, '-f', 'image2', '-c:v', 'mjpeg', '-i', src, '-vf', 'scale=1:1:flags=area', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], 1024);
+    if (out.length < 3) return null;
+    return '#' + [out[0]!, out[1]!, out[2]!].map((n) => n.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 /** The time of the best frame for an automatic thumbnail, from a video on disk. */
 export async function bestThumbnailTime(src: string, type: VideoType, info: { seconds: number }): Promise<number> {
   let best = { at: Math.min(1, info.seconds / 3), score: -1 };
