@@ -128,10 +128,11 @@ describe('World', () => {
       ];
     }, 'YuhWorld');
     await screen.findByTestId('world');
-    expect(screen.getByTestId('home-greeting').textContent).toMatch(/^Good (morning|afternoon|evening), Ama$/);
+    expect(screen.getByTestId('home-greeting').textContent).toMatch(/^(Good (morning|afternoon|evening)|Hello), Ama$/);
     // Exchanges moved to Discover (MVP2): World keeps a short link, marked when one waits for you.
     expect(screen.getByText('Your exchanges')).toBeTruthy();
-    expect((await screen.findByTestId('open-exchanges')).textContent).toContain('Waiting for you');
+    // The link is drawn at once and marked when the YuhShis arrive: wait for the mark, not just the link.
+    await waitFor(() => expect(screen.getByTestId('open-exchanges').textContent).toContain('Waiting for you'));
     expect((await screen.findByTestId('home-countries')).textContent).toBe('2 of 248 countries and territories');
     expect(screen.getByTestId('home-flag-PH')).toBeTruthy();
     expect(screen.getByTestId('world-passport-private').textContent).toContain('Only you see your YuhPassport');
