@@ -4,7 +4,7 @@
  * keep up with; Discover opens with the Drops · Glints switch, YuhMarket, search and the YuhYarns strip.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../src/App';
 import { partOfDay, passportCountries, waitingFor } from '../src/screens/World';
 import { findCountries } from '../src/screens/Countries';
@@ -174,10 +174,11 @@ describe('Keep ups', () => {
       api.withYou = 12;
     }, 'Keep ups');
     // The Keep ups tab loads when first opened; on a busy CI machine that takes longer than the default second.
-    await screen.findByTestId('keepups', {}, { timeout: 5000 });
+    const keepups = await screen.findByTestId('keepups', {}, { timeout: 5000 });
     expect(screen.getByText('Live calls and invites')).toBeTruthy();
     expect(screen.getByText('Messages')).toBeTruthy();
-    expect(await screen.findByText('Maria')).toBeTruthy();
+    // YuhHome stays open under its tab and shows Maria's YuhYarn too: look inside Keep ups only.
+    expect(await within(keepups).findByText('Maria')).toBeTruthy();
     expect(screen.getByTestId('yarns-usr_m').textContent).toContain('See Maria’s YuhYarns');
     expect(screen.getByTestId('keepups-with-you').textContent).toContain('12 people keep up with you. Only you see this.');
   });

@@ -148,7 +148,7 @@ describe('YuhHome', () => {
     await waitFor(() => expect(api.calls.some((c) => c.path.includes('kind=topic') && c.path.includes('shape=vertical'))).toBe(true));
     fireEvent.click(await screen.findByTestId('home-glints-all'));
     await waitFor(() => expect(device.pathNow).toBe('/discover'));
-    expect(await screen.findByTestId('viewer-back')).toBeTruthy();
+    expect(await screen.findByTestId('screen-tab.discover')).toBeTruthy();
   });
 
   it('says why a video is shown, and Not interested hides it', async () => {

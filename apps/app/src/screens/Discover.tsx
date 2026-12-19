@@ -598,10 +598,12 @@ function DiscoverTop({ lead = null, onBack, side, onSide, onMarket, onSection, o
     </View>
   );
   return (
-    <View style={{ paddingTop: insets.top + space.sm, gap: space.sm }} testID="viewer-top">
-      <View style={{ paddingHorizontal: edge, flexDirection: 'row', flexWrap: playing ? 'nowrap' : 'wrap', alignItems: playing ? 'flex-start' : 'center', columnGap: space.sm, rowGap: space.xs }}>
-        {/* YuhVids opens from YuhHome (HOME, owner 2026-12-19): Back to YuhHome first, plain white over a playing video. */}
-        {onBack ? (playing ? <RailButton icon="back" size={iconSize.md} accessibilityLabel={w.t('common.backTo', { screen: w.t('tabs.discover') })} onPress={onBack} testID="viewer-back" /> : <GlassButton icon="back" size={touchTarget.min} accessibilityLabel={w.t('common.backTo', { screen: w.t('tabs.discover') })} onPress={onBack} testID="viewer-back" />) : null}
+    // Only its buttons take a touch: the gaps between them pass through to what lies under (the wide page's own tools).
+    <View pointerEvents="box-none" style={{ paddingTop: insets.top + space.sm, gap: space.sm }} testID="viewer-top">
+      <View pointerEvents="box-none" style={{ paddingHorizontal: edge, flexDirection: 'row', flexWrap: playing ? 'nowrap' : 'wrap', alignItems: playing ? 'flex-start' : 'center', columnGap: space.sm, rowGap: space.xs }}>
+        {/* YuhVids opens from YuhHome (HOME, owner 2026-12-19): Back to YuhHome first. While a video plays the bar's
+            YuhHome tile, the wide page's own down arrow and the system's Back take you there, so the video keeps its top. */}
+        {onBack && !playing ? <GlassButton icon="back" size={touchTarget.min} accessibilityLabel={w.t('common.backTo', { screen: w.t('tabs.discover') })} onPress={onBack} testID="viewer-back" /> : null}
         {/* Over a playing video the title is only for screen readers; the video's kind takes its place at the start. */}
         {playing ? (
           <View accessible accessibilityRole="header" accessibilityLabel={w.t('home.vids')} style={hiddenBox} testID="viewer-title" />
@@ -610,9 +612,9 @@ function DiscoverTop({ lead = null, onBack, side, onSide, onMarket, onSection, o
             {w.t('home.vids')}
           </Text>
         )}
-        {playing && lead ? <View style={{ flex: 1, minWidth: 0, paddingTop: space.xxs }}>{lead}</View> : null}
+        {playing && lead ? <View pointerEvents="box-none" style={{ flex: 1, minWidth: 0, paddingTop: space.xxs }}>{lead}</View> : null}
         {compact && !playing ? switcher : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: 'auto' }}>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: 'auto' }}>
           {/* The smallest screens (very large text, zoom) keep the kind's chip whole while a video plays: Market sits at the end of the strip, as when no set plays. */}
           {smallest && (playing || !compact) ? null : market}
           {onBell ? <Bell glass={!playing} onVideo={playing} unread={unread > 0} onPress={onBell} /> : null}
