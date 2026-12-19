@@ -1040,6 +1040,7 @@
    "kind": "screen",
    "tab": "profile",
    "parent": "tab.profile",
+   "over": "Opens over the screen it was opened from, in that tab, and Back returns there (owner, 2026-12-19: from YuhHome, Back goes back to YuhHome, not Profile). Its own tab is Profile for a link straight to it.",
    "title": {
     "en": "Notifications"
    },

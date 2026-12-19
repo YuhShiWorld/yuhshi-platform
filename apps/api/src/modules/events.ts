@@ -13,6 +13,8 @@ import { clearBetween, notify } from './notifications';
 import { people } from './posts';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
 import { roleIn } from './spaces';
+import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
+import { livePicture, pruneLive, sendLivePicture, sendPicture } from '../live-pictures';
 
 /**
  * YuhEvents (MVP2, owner 2026-12-16: "Event room", "Free events first", "Any adult, 100; Extras 1,000";
@@ -109,6 +111,9 @@ async function eventView(ctx: AppContext, ev: Ev, userId: string) {
     ended: Boolean(ev.ended_at) || (!ev.cancelled_at && now > endsBy({ startsAt, minutes: ev.minutes })),
     removed: Boolean(me?.removed_at),
     counts: youAreHost ? { going, attended, capacity: capacityFor(ev.extras) } : null,
+    // Its cover (chosen by the host) and, while live, the live picture (owner, 2026-12-19): only whether there is one.
+    cover: Boolean(await livePicture(ctx, ev.id, 'event', youAreHost)),
+    picture: isLive(ev, now) ? Boolean(await livePicture(ctx, ev.id)) : false,
   };
 }
 
@@ -142,6 +147,7 @@ async function roomView(ctx: AppContext, ev: Ev, userId: string) {
 }
 
 export function eventsModule(ctx: AppContext) {
+  const pictureScanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
   return async (app: FastifyInstance) => {
     async function who(req: Parameters<typeof requireSession>[2], reply: FastifyReply): Promise<Member | null> {
       const s = await requireSession(ctx.db, ctx.now(), req, reply);
@@ -357,6 +363,8 @@ export function eventsModule(ctx: AppContext) {
       await ctx.db.query('UPDATE yuh_events SET cancelled_at = $2, ended_at = coalesce(ended_at, CASE WHEN started_at IS NOT NULL THEN $2::timestamptz END) WHERE id = $1', [ev.id, ctx.now().toISOString()]);
       await tellGoing(ev, 'event-changed');
       if (ev.started_at) await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(ev.id) });
+      await pruneLive(ctx, ev.id, true);
+      await pruneLive(ctx, ev.id, true, 'event');
       return reply.send({ ok: true });
     });
 
@@ -534,6 +542,50 @@ export function eventsModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
 
+    // The cover (owner, 2026-12-19): the host chooses one picture, checked like every picture, seen by everyone who
+    // can see the event; a new one replaces it, and Remove takes it away.
+    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/events/:id/cover', { bodyLimit: 600 * 1024 }, async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await hosting(req.params.id, m.id, reply);
+      if (!ev) return reply;
+      if (ev.cancelled_at || ev.ended_at) return fail(reply, 'conflict', 'This event can no longer be changed.');
+      return sendLivePicture(ctx, pictureScanner, reply, m.id, ev.id, req.body?.data, 'event');
+    });
+    app.delete<{ Params: { id: string } }>('/v1/events/:id/cover', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await hosting(req.params.id, m.id, reply);
+      if (!ev) return reply;
+      await pruneLive(ctx, ev.id, true, 'event');
+      return reply.send({ ok: true });
+    });
+    app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/events/:id/cover', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await seeable(req.params.id, m.id, reply);
+      if (!ev) return reply;
+      const sent = await sendPicture(ctx, reply, await livePicture(ctx, ev.id, 'event', ev.host_id === m.id), Number(req.query.w));
+      return sent ?? fail(reply, 'notFound', 'There is no cover.');
+    });
+    // The live picture: the host's app sends a still of its camera while the event is live.
+    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/events/:id/picture', { bodyLimit: 400 * 1024 }, async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await hosting(req.params.id, m.id, reply);
+      if (!ev) return reply;
+      if (!isLive(ev, ctx.now())) return fail(reply, 'conflict', 'This event is not live.');
+      return sendLivePicture(ctx, pictureScanner, reply, m.id, ev.id, req.body?.data);
+    });
+    app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/events/:id/picture', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await seeable(req.params.id, m.id, reply);
+      if (!ev) return reply;
+      const sent = isLive(ev, ctx.now()) ? await sendPicture(ctx, reply, await livePicture(ctx, ev.id), Number(req.query.w)) : null;
+      return sent ?? fail(reply, 'notFound', 'There is no picture yet.');
+    });
+
     // The host ends the event for everyone.
     app.post<{ Params: { id: string } }>('/v1/events/:id/end', async (req, reply) => {
       const m = await who(req, reply);
@@ -544,6 +596,7 @@ export function eventsModule(ctx: AppContext) {
       await ctx.db.query('UPDATE yuh_events SET ended_at = coalesce(ended_at, $2) WHERE id = $1', [ev.id, t]);
       await ctx.db.query('UPDATE yuh_event_people SET left_at = coalesce(left_at, $2), invited_at = NULL, hand_at = NULL WHERE event_id = $1 AND joined_at IS NOT NULL', [ev.id, t]);
       await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(ev.id) });
+      await pruneLive(ctx, ev.id, true);
       return reply.send({ ok: true });
     });
 

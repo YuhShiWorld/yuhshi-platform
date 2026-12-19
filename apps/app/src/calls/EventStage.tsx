@@ -20,6 +20,7 @@ import { PREVIEW } from '../settings';
 import { calls as CALLS_REG } from '@yuhshi/registers/calls';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
+import { useLiveStill } from './live-still';
 import { SelfCameraOff, VideoTile } from '../screens/Now';
 import { tileLayout } from './GroupStage';
 const CAPTIONS = CALLS_REG.liveCaptions;
@@ -83,6 +84,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     done.current(how);
   };
   const onStage = Boolean(room?.youOnStage);
+  // The live picture for YuhLive cards: a YuhEvent's host sends a still of their camera while live (owner, 2026-12-19).
+  useLiveStill(local, kind === 'room' ? null : `${at}/picture`, Boolean(room?.youAreHost && room.live && camOn));
   const nameOf = (p: Pick<StagePerson, 'displayName' | 'username'> | undefined | null) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
 
   const speaker = room?.stage.find((p) => !p.isYou);

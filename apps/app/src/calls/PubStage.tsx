@@ -23,6 +23,7 @@ import { Picker } from '../components/Picker';
 import { PREVIEW } from '../settings';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
+import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
 import { SelfCameraOff, VideoTile } from '../screens/Now';
 
@@ -66,6 +67,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
   const [serverOff, setServerOff] = useState(false);
+  // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
+  useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
   const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [line, setLine] = useState<PubLine | null>(null);

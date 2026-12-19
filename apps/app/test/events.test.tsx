@@ -69,6 +69,25 @@ describe('YuhEvents', () => {
     expect(screen.getByTestId('event-counts').textContent).toContain('Only you see this');
   });
 
+  it('the host can add a cover, and the page shows it once there is one (owner, 2026-12-19)', async () => {
+    await openEvents((a) => {
+      a.events = [event({ youAreHost: true, host: ama, counts: { going: 0, attended: 0, capacity: 100 } })];
+    });
+    fireEvent.click(await screen.findByTestId('event-yev_1'));
+    expect((await screen.findByTestId('event-cover-choose')).textContent).toContain('Add a cover');
+    expect(screen.queryByTestId('event-cover')).toBeNull();
+    expect(screen.queryByTestId('event-cover-remove')).toBeNull();
+    cleanup();
+    window.history.replaceState(null, '', '/');
+    await openEvents((a) => {
+      a.events = [event({ youAreHost: true, cover: true, counts: { going: 0, attended: 0, capacity: 100 } })];
+    });
+    fireEvent.click(await screen.findByTestId('event-yev_1'));
+    expect(await screen.findByTestId('event-cover')).toBeTruthy();
+    expect(screen.getByTestId('event-cover-choose').textContent).toContain('Change cover');
+    expect(screen.getByTestId('event-cover-remove')).toBeTruthy();
+  });
+
   it('in the room the audience only listens; a raised hand and a yes put you on stage', async () => {
     const api = await openEvents((a) => {
       a.events = [event({ live: true, youAreGoing: true })];

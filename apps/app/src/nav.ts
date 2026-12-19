@@ -21,12 +21,14 @@ export interface AppScreen {
   title: string;
   back: string;
   needs: readonly string[];
+  /** Opens over the screen it was opened from, in that tab, so Back returns there (Notifications). */
+  over: boolean;
 }
 
 export const SCREENS: ReadonlyMap<string, AppScreen> = new Map(
-  (navigation.screens as ReadonlyArray<{ id: string; tab: string | null; parent: string | null; path?: string; title: Record<string, string>; back: string; needs: readonly string[] }>)
+  (navigation.screens as ReadonlyArray<{ id: string; tab: string | null; parent: string | null; path?: string; title: Record<string, string>; back: string; needs: readonly string[]; over?: string }>)
     .filter((s) => s.path)
-    .map((s) => [s.id, { id: s.id, tab: s.tab as Tab | null, parent: s.parent, path: s.path!, title: s.title.en!, back: s.back, needs: s.needs }]),
+    .map((s) => [s.id, { id: s.id, tab: s.tab as Tab | null, parent: s.parent, path: s.path!, title: s.title.en!, back: s.back, needs: s.needs, over: !!s.over }]),
 );
 
 export function screen(id: string): AppScreen {
@@ -66,6 +68,13 @@ export function chainTo(id: string): string[] {
 /** Opens a screen in its own tab, keeping what is already open above its parent. */
 export function open(state: NavState, id: string): NavState {
   const s = screen(id);
+  if (s.over) {
+    // Opens over where it was opened from, in that tab; open again from deeper in the same stack, it moves up to there.
+    const here = state.stacks[state.tab];
+    const at = here.lastIndexOf(id);
+    const next = at >= 0 ? here.slice(0, at + 1) : [...here, id];
+    return { ...state, stacks: { ...state.stacks, [state.tab]: next.length > navigation.historyPerTab ? [next[0]!, ...next.slice(next.length - navigation.historyPerTab + 1)] : next } };
+  }
   const tab = s.tab ?? state.tab;
   const stack = state.stacks[tab];
   let next: string[];

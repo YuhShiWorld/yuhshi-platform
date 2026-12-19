@@ -65,6 +65,7 @@ import { blocking, type SoundSection } from '@yuhshi/registers/rights';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../resume';
 import { ScrubPreview, timeOf, useVideoSource, Warm } from '../video-ahead';
 import { buzz } from '../haptics';
+import { YARNS_NOW, yarnPeople } from '../home';
 
 /**
  * YuhGlints and YuhYarns in Discover (Master Blueprint L28; registers/video.v1.json). Videos come in sets that end:
@@ -282,10 +283,11 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
     void load('fresh');
   }, [active, side, country, offline, place.set, place.busy, place.problem, load]);
 
-  // The YuhYarns strip: the people you keep up with (their own stories arrive with YuhYarns, build step 1b).
+  // The YuhYarns strip: the people you keep up with who have a YuhYarn up now, newest first, the same as YuhHome's row
+  // (owner, 2026-12-19), so a tap never opens an empty set.
   useEffect(() => {
     if (!active || strip || offline) return;
-    void session.api.get<{ keepingUpWith: StripPerson[] }>('/v1/me/keep-up').then((r) => setStrip(r.ok ? r.data.keepingUpWith : []));
+    void session.api.get<{ set: { items: Array<{ creator: StripPerson | null; postedAt?: string | null }> } }>(YARNS_NOW).then((r) => setStrip(r.ok ? yarnPeople(r.data.set.items).map((y) => y.creator!) : []));
   }, [active, strip, offline, session]);
 
   useWatchRequests(
@@ -2857,6 +2859,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [music, setMusic] = useState(prepared?.music === true);
   const [captions, setCaptions] = useState<Captions | null>(null);
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
+  // Sign language (the agreed YuhHome design): cards say so, so people who sign can find it.
+  const [signed, setSigned] = useState(false);
   const [writing, setWriting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // The copyright check (registers/rights.v1.json): sections of the sent video's sound that match a registered song.
@@ -3012,7 +3016,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
+      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
       'essential',
     );
     setBusy(false);
@@ -3224,6 +3228,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
             <Padded>
               <View style={{ paddingVertical: space.md }}>
                 <Check flush label={w.t('video.letSave')} hint={w.t('video.letSaveHint')} checked={saveable} onChange={setSaveable} testID="post-saveable" />
+                {card ? null : <Check flush label={w.t('video.signed')} hint={w.t('video.signedHint')} checked={signed} onChange={setSigned} testID="post-signed" />}
               </View>
             </Padded>
           </Section>
@@ -3247,7 +3252,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   );
 }
 
-type Mine = Item & { saveable?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; spotlight?: 'asked' | 'yes' | 'no' | 'out' | null; reactions: { total: number; kinds: Record<string, number> } | null };
+type Mine = Item & { saveable?: boolean; signed?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; spotlight?: 'asked' | 'yes' | 'no' | 'out' | null; reactions: { total: number; kinds: Record<string, number> } | null };
 
 /**
  * In My videos, the creator's own numbers beside what everyone else sees (owner, 2026-12-11): the YuhViews mineral
@@ -3653,6 +3658,7 @@ function ShareOutSheet({ id, seconds, captions, credit, own, open, onClose }: { 
 function MineSave({ v }: { v: Mine }) {
   const { w, session, snap, platform } = useApp();
   const [saveable, setSaveable] = useState(v.saveable === true);
+  const [signed, setSigned] = useState(v.signed === true);
   const [note, setNote] = useState<string | null>(null);
   return (
     <View style={{ gap: space.sm }}>
@@ -3673,6 +3679,24 @@ function MineSave({ v }: { v: Mine }) {
         }}
         testID={`mine-saveable-${v.id}`}
       />
+      {v.card ? null : (
+        <Check
+          flush
+          label={w.t('video.signed')}
+          hint={w.t('video.signedHint')}
+          checked={signed}
+          onChange={async (on) => {
+            setSigned(on);
+            setNote(null);
+            const r = await session.api.post(`/v1/me/videos/${v.id}/settings`, { signed: on });
+            if (!r.ok) {
+              setSigned(!on);
+              setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+            }
+          }}
+          testID={`mine-signed-${v.id}`}
+        />
+      )}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );

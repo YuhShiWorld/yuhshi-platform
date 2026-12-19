@@ -277,6 +277,18 @@ class FakeApi:
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'topic', 'size': 12, 'countries': 0, 'complete': False, 'items': []}})
             if yarns:
                 y = lambda i, title, who, country: {**item(i, title, who, country), 'format': 'yarns', 'seconds': 120, 'captions': None, 'saveable': False}
+                q_y = urlparse(route.request.url).query or ''
+                if 'kind=keep-up' in q_y and 'creator=' not in q_y:
+                    # The YuhYarns rows (YuhHome and YuhVids, owner 2026-12-19): one YuhYarn up now from each person kept up with.
+                    if self.picture == 'home-new' or self.setup == 'home-newperson':
+                        ppl = []
+                    elif (self.setup or '').startswith('home'):
+                        mk_ = lambda i, n, u, c: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VK' + i, 'displayName': n, 'username': u, 'country': c}
+                        ppl = [mk_('1', 'Ana Souza', 'ana.souza', 'BR'), mk_('2', 'Someone with a remarkably long display name indeed', 'someone.with.a.long.username', 'PH'), mk_('3', 'Kofi Boateng', 'kofi.b', 'GH'), mk_('4', 'Priya', 'priya.k', 'IN'), mk_('5', 'Sofía Ramírez', 'sofia.r', 'MX'), mk_('6', 'Chioma Mercy', 'chiomamercy', 'NG')]
+                    else:
+                        ppl = [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Someone with a remarkably long display name indeed', 'username': 'someone.with.a.long.username', 'country': 'PH'}]
+                    return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'keep-up', 'size': 20, 'countries': 2, 'complete': False, 'items': [
+                        {**y('Y' + str(n + 1) + 'K', None, (pp['displayName'], pp['username']), pp['country']), 'creator': pp, 'postedAt': '2026-12-02T0%d:00:00.000Z' % (9 - n)} for n, pp in enumerate(ppl)]}})
                 if self.setup in ('strip-text', 'strip-text-long'):
                     # Text YuhYarns (MVP2 decision 5): words on a colour card, no file; a short one and the longest.
                     words = ('Harmattan morning in Kano: the whole street smells of fresh kosai, and the dust turns the sun silver. Who else is up this early?'

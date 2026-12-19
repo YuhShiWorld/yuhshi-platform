@@ -27,3 +27,32 @@ export function StillImage({ id, cover = false, blur, thumb = false }: { id: str
     />
   );
 }
+
+/**
+ * A checked picture from YuhShi's server behind a card: a YuhPub's or YuhEvent's live picture, or a YuhEvent's cover
+ * (owner, 2026-12-19). Nothing is drawn if it can't be fetched, so the card keeps its colour and initials.
+ */
+export function PictureImage({ path, testID, onFail }: { path: string; testID?: string; onFail?: () => void }) {
+  const { platform } = useApp();
+  const [token, setToken] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (platform.kind === 'native') void platform.session.get().then(setToken);
+  }, [platform]);
+  useEffect(() => setFailed(false), [path]);
+  if (failed) return null;
+  return (
+    <Image
+      source={{ uri: `${platform.apiBase}${path}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }}
+      resizeMode="cover"
+      onError={() => {
+        setFailed(true);
+        onFail?.();
+      }}
+      accessible={false}
+      aria-hidden
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+      testID={testID}
+    />
+  );
+}
