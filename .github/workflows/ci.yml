@@ -68,7 +68,7 @@ jobs:
           # GitHub's machine image carries outside package sources (Microsoft's) that sometimes refuse with 403, which
           # stops the whole install; Chromium needs nothing from them, so they go first (2026-12-16, rule 32).
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
-          pip install --quiet playwright==1.66.0
+          pip install --quiet playwright==1.66.1
           # A package mirror can hang on GitHub's machines (2026-12-17: WebKit sat for 25 minutes, rule 32): the package
           # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
           # three; a stopped try's package tool is ended first so the next one can start.
@@ -113,7 +113,7 @@ jobs:
       - name: ${{ matrix.browser }} for the screen checks
         run: |
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
-          pip install --quiet playwright==1.66.0
+          pip install --quiet playwright==1.66.1
           # A package mirror can hang on GitHub's machines (2026-12-17: WebKit sat for 25 minutes, rule 32): the package
           # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
           # three; a stopped try's package tool is ended first so the next one can start.
@@ -166,7 +166,7 @@ jobs:
           # GitHub's machine image carries outside package sources (Microsoft's) that sometimes refuse with 403, which
           # stops the whole install; Chromium needs nothing from them, so they go first (2026-12-16, rule 32).
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
-          pip install --quiet playwright==1.66.0
+          pip install --quiet playwright==1.66.1
           # A package mirror can hang on GitHub's machines (2026-12-17: WebKit sat for 25 minutes, rule 32): the package
           # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
           # three; a stopped try's package tool is ended first so the next one can start.
