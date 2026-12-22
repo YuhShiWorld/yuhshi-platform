@@ -399,7 +399,7 @@ export class FramePainter {
     const lh = lw / (images.dark.naturalWidth / images.dark.naturalHeight || 3.79);
     let size = Math.max(12, Math.round(lh * 0.42));
     // The block is as wide as its widest line, so a long @username stays whole inside the picture at every place
-    // (owner's saved video, 2026-12-22: "@someone.with.a.long.username" ran off the left edge). A name too wide for the
+    // (owner's saved video, 2026-12-22: a long name ran off the left edge). A name too wide for the
     // picture is drawn a little smaller instead, never cut.
     const font = (px: number) => `600 ${px}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
     ctx.font = font(size);
