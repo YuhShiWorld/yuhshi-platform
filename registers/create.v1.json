@@ -77,6 +77,8 @@
    "fadeInMs": 500,
    "insetOfWidth": 0.05,
    "insetOfHeight": 0.05,
+   "maxBlockShare": 0.86,
+   "blockWidth": "the logo or its @username line, whichever is wider, so the whole block stays inside the picture at every place; a name wider than maxBlockShare of the picture is drawn smaller, never cut (owner's saved video, 2026-12-22)",
    "never": [
     "sliding",
     "bouncing",

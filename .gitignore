@@ -8,3 +8,4 @@ packages/ui/preview/gallery.html
 next-env.d.ts.bak
 *.tsbuildinfo
 .ffmpeg/
+__pycache__/
