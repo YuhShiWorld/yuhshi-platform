@@ -224,7 +224,9 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
   ];
 
   let body: React.ReactNode;
-  if (!data) body = <Skeleton shape="list" />;
+  // Only the emoji grid and the search need the full emoji list; stickers, GIFs, Recent and Add show at once while it
+  // loads (it was holding the first sticker group back on slow phones, owner rule 35: nothing waits that needn't).
+  if (!data && (searching || tab === 'emoji')) body = <Skeleton shape="list" />;
   else if (searching) {
     const none = <Text variant="body.secondary" tone="secondary">{w.t('picker.none', { query: q })}</Text>;
     body = keyboardUp ? (
@@ -276,7 +278,7 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
         {partnerBlock}
       </View>
     );
-  } else if (tab === 'emoji') {
+  } else if (tab === 'emoji' && data) {
     const g = data.emoji.groups.find((x) => x.id === section) ?? data.emoji.groups[0]!;
     body = grid(data.drawable(g.emoji, drawsEmojiVersion).map((e) => emojiTile(data.inTone(e, tone))), w.t(`emoji.group.${g.id}` as WordKey));
   } else {

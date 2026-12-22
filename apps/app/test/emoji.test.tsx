@@ -3,6 +3,13 @@
  * Facebook's picker everywhere, every emoji family in full, YuhShi's own GIFs and free partner GIFs, no ads).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// The emoji list can be held back, to prove what shows before it arrives.
+const gate = vi.hoisted(() => ({ hold: false }));
+vi.mock('../src/components/EmojiPicker', async (orig) => {
+  const real = await orig<typeof import('../src/components/EmojiPicker')>();
+  return { ...real, loadEmoji: () => (gate.hold ? new Promise<never>(() => {}) : real.loadEmoji()) };
+});
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@yuhshi/ui';
@@ -71,6 +78,17 @@ describe('every emoji family, in full', () => {
 });
 
 describe('the picker', () => {
+  it('shows the first sticker group at once, without waiting for the emoji list to load', async () => {
+    gate.hold = true;
+    try {
+      const { stickers } = await show();
+      fireEvent.click(await screen.findByTestId('pk-passport-stamp'));
+      expect(stickers).toEqual(['passport-stamp']);
+    } finally {
+      gate.hold = false;
+    }
+  });
+
   it('opens on the first sticker group with Search, Recent, Emoji, GIFs and a tab per group, and sends a sticker on a tap', async () => {
     const { stickers, device } = await show();
     for (const t of ['search', 'recent', 'emoji', 'gifs', ...STICKER_GROUP_IDS]) expect(screen.getByTestId(`pk-tab-${t}`)).toBeTruthy();
