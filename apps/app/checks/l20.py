@@ -308,16 +308,20 @@ class FakeApi:
                 # YuhHome's YuhVista: wide videos.
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [
                     {**item('V5', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754, 'topic': 'Street food'},
-                    {**item('V6', 'A remarkably long YuhSaga title about kente weaving and the many families who keep it alive', ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze'), 'PH'), 'format': 'sagas', 'aspect': 1.778, 'seconds': 2710}]}})
+                    {**item('V6', 'Kente weaving in Bonwire and the many families who keep it alive', ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze'), 'PH'), 'format': 'sagas', 'aspect': 1.778, 'seconds': 2710}]}})
             if self.setup == 'watch-feed' and 'shape=vertical' in (urlparse(route.request.url).query or ''):
                 # The row of Glints inside Watch.
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [item('V7', 'Kente weaving in Bonwire', ('Ama Owusu', 'ama.o'), 'GH'), item('V8', None, ('Priya', 'priya.k'), 'IN')]}})
-            if self.setup in ('video-wide', 'mini-player', 'watch-feed'):
+            if self.setup in ('video-wide', 'video-wide-long', 'mini-player', 'watch-feed'):
                 # A wide video on an upright screen opens as a page (owner, 2026-12-17): video across the top, details and
                 # more videos under it. The set and the similar list answer with the same three videos.
                 wide = [{**item('V1', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754},
                         {**item('V2', 'Day of the Dead, explained to Wanjiru in Nairobi', ('Sofía Ramírez', 'sofia.r'), 'MX'), 'aspect': 1.778, 'seconds': 312},
                         item('V3', None, ('Priya', 'priya.k'), 'IN')]
+                if self.setup == 'video-wide-long':
+                    # Everything at its longest (NEW UPDATE, 2026-12-22: "The details are going off screen"): a long
+                    # title and name, three hashtags and every action; nothing may leave the screen at any size.
+                    wide[0] = {**wide[0], 'title': 'Kente weaving in Bonwire: the many families who keep the looms going from one generation to the next, and what each pattern means', 'creator': c('V1', ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze'), 'GH')}
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'items': wide}})
             return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': False, 'captionsOnByDefault': True, 'items': [
                 item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
@@ -327,7 +331,7 @@ class FakeApi:
             ]}})
         if path.startswith('/v1/videos/') and path.endswith('/still'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
-        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'mini-player'):
+        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'video-wide-long', 'mini-player'):
             return route.fulfill(status=200, content_type='video/webm', body=open(os.path.join(HERE, 'fixtures', 'wide.webm'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
@@ -427,7 +431,7 @@ class FakeApi:
             joined = st == 'kin-member'
             groups = [{'id': f'kin_{i}', 'interest': i, 'core': True, 'name': None, 'about': None, 'joined': joined and i == 'music'} for i in ints] + [
                 {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN1', 'interest': 'music', 'core': False, 'name': 'Afrobeats', 'about': 'From Lagos to the world.', 'joined': False},
-                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'core': False, 'name': 'A remarkably long group name about chess openings', 'about': None, 'joined': False}]
+                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'core': False, 'name': 'Chess openings for curious beginners', 'about': None, 'joined': False}]
             if path == '/v1/kin':
                 return body(200, {'ok': True, 'groups': groups})
             if path == '/v1/kin/proposals/mine':
@@ -440,7 +444,7 @@ class FakeApi:
             import datetime
             soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=2)).strftime('%Y-%m-%dT19:00:00.000Z')
             g = groups[1]
-            return body(200, {'ok': True, 'group': g, 'spaces': [] if st == 'kin-group' else [{'id': 'spc_1', 'name': 'Lagos Music Lovers', 'type': 'interest', 'access': 'open'}, {'id': 'spc_2', 'name': 'A remarkably long space name for drummers everywhere', 'type': 'interest', 'access': 'approval'}], 'events': [] if st == 'kin-group' else [{'id': 'yev_1', 'title': 'Drum circle', 'startsAt': soon, 'live': False}]})
+            return body(200, {'ok': True, 'group': g, 'spaces': [] if st == 'kin-group' else [{'id': 'spc_1', 'name': 'Lagos Music Lovers', 'type': 'interest', 'access': 'open'}, {'id': 'spc_2', 'name': 'Drummers everywhere, learning together', 'type': 'interest', 'access': 'approval'}], 'events': [] if st == 'kin-group' else [{'id': 'yev_1', 'title': 'Drum circle', 'startsAt': soon, 'live': False}]})
         if path == '/v1/spaces' or path.startswith('/v1/spaces/'):
             # YuhSpace (registers/spaces.v1.json): what each checked state needs.
             st = self.setup or ''
@@ -462,19 +466,19 @@ class FakeApi:
             if path.endswith('/posts'):
                 return body(200, {'ok': True, 'posts': [{'id': 'spp_1', 'author': kofi, 'body': 'Weaving night this Saturday! Bring your own loom if you have one.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'spp_2', 'author': longp, 'body': 'Does anyone know the name of the pattern with the small golden stool repeated in rows down the whole cloth?', 'at': at, 'hidden': False, 'yours': False}]})
             if path.endswith('/discussions'):
-                return body(200, {'ok': True, 'discussions': [{'id': 'dsc_1', 'title': 'Best thread for Adinkra?', 'author': kofi, 'at': at, 'lastAt': at, 'pinned': True, 'locked': False, 'hidden': False}, {'id': 'dsc_2', 'title': 'A remarkably long discussion title about the many names of kente patterns across regions', 'author': longp, 'at': at, 'lastAt': at, 'pinned': False, 'locked': True, 'hidden': False}]})
+                return body(200, {'ok': True, 'discussions': [{'id': 'dsc_1', 'title': 'Best thread for Adinkra?', 'author': kofi, 'at': at, 'lastAt': at, 'pinned': True, 'locked': False, 'hidden': False}, {'id': 'dsc_2', 'title': 'The many names of kente patterns across regions and what they mean', 'author': longp, 'at': at, 'lastAt': at, 'pinned': False, 'locked': True, 'hidden': False}]})
             if '/discussions/' in path:
                 return body(200, {'ok': True, 'discussion': {'id': 'dsc_1', 'title': 'Best thread for Adinkra?', 'body': 'I am starting my first Adinkra cloth and wonder which cotton holds the stamp best.', 'author': kofi, 'at': at, 'lastAt': at, 'pinned': True, 'locked': False, 'hidden': False, 'yours': False}, 'replies': [{'id': 'spr_1', 'author': longp, 'body': 'Cotton from Bonwire, washed twice.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'spr_2', 'author': kofi, 'body': 'Silk if you can, but it costs more.', 'at': at, 'hidden': False, 'yours': False}]})
             if path.endswith('/members'):
                 return body(200, {'ok': True, 'members': [dict(ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH'), role='founder', isYou=True), dict(kofi, role='moderator', isYou=False), dict(longp, role='member', isYou=False)]})
             if path.endswith('/channels'):
-                return body(200, {'ok': True, 'canWrite': True, 'canManage': True, 'channels': [{'id': 'chn_gen', 'name': 'General', 'general': True}, {'id': 'chn_2', 'name': 'Twi practice', 'general': False}, {'id': 'chn_3', 'name': 'A remarkably long channel name here', 'general': False}]})
+                return body(200, {'ok': True, 'canWrite': True, 'canManage': True, 'channels': [{'id': 'chn_gen', 'name': 'General', 'general': True}, {'id': 'chn_2', 'name': 'Twi practice', 'general': False}, {'id': 'chn_3', 'name': 'Kente patterns and their meanings', 'general': False}]})
             if '/channels/' in path and path.endswith('/messages'):
                 if 'after=' in route.request.url:
                     return body(200, {'ok': True, 'messages': [], 'last': None})
                 return body(200, {'ok': True, 'last': 'msg_3', 'messages': [{'id': 'msg_1', 'author': kofi, 'body': 'Akwaaba, everyone! Weaving night is on Saturday.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_2', 'author': longp, 'body': 'Does anyone have a spare shuttle I could borrow for the weekend workshop in Bonwire?', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_3', 'author': ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH'), 'body': 'Medaase!', 'at': at, 'hidden': False, 'yours': True}]})
             if path.endswith('/rooms') and route.request.method == 'GET':
-                return body(200, {'ok': True, 'canOpen': True, 'rooms': [{'id': 'srm_1', 'title': 'Evening weaving chat', 'openedAt': at, 'openedBy': kofi, 'yours': False}, {'id': 'srm_2', 'title': 'A remarkably long room name about kente patterns', 'openedAt': at, 'openedBy': longp, 'yours': False}]})
+                return body(200, {'ok': True, 'canOpen': True, 'rooms': [{'id': 'srm_1', 'title': 'Evening weaving chat', 'openedAt': at, 'openedBy': kofi, 'yours': False}, {'id': 'srm_2', 'title': 'Kente patterns, weaving and meanings', 'openedAt': at, 'openedBy': longp, 'yours': False}]})
             if '/rooms/' in path or path.endswith('/rooms'):
                 hostr = st == 'space-room-host'
                 pe = lambda p_, isHost=False, you=False: dict(p_, isHost=isHost, isYou=you)
@@ -502,7 +506,7 @@ class FakeApi:
                 e = {'id': f'yev_{i}', 'title': title, 'about': 'Learn the kente patterns with weavers from Bonwire, then try your own on paper. Bring coloured pencils.', 'topic': 'workshop', 'place': 'GH', 'language': 'en', 'startsAt': soon, 'minutes': 90, 'audience': 'public', 'host': {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'} if mine else host, 'youAreHost': mine, 'youAreGoing': st in ('event-page', 'event-room-audience', 'event-room-invited'), 'full': False, 'live': st.startswith('event-room') or st == 'event-hands', 'canOpen': mine, 'cancelled': False, 'ended': False, 'removed': False, 'counts': {'going': 37, 'attended': 0, 'capacity': 100} if mine else None}
                 e.update(extra)
                 return e
-            events = [] if st == 'events-empty' else [ev(1, 'Kente weaving night'), ev(2, 'A remarkably long event title about jollof rice, its many cousins and the friendly arguments', {'live': True, 'host': {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}})]
+            events = [] if st == 'events-empty' else [ev(1, 'Kente weaving night'), ev(2, 'Jollof rice cook-along for families, its many cousins and the friendly arguments', {'live': True, 'host': {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}})]
             if path == '/v1/events':
                 return body(200, {'ok': True, 'events': events})
             e = events[0] if events else ev(1, 'Kente weaving night')
@@ -634,7 +638,7 @@ class FakeApi:
             mk = lambda i, title, status, extra={}: dict({'id': f'pub_r{i}', 'title': title, 'startedAt': '2026-12-17T18:00:00.000Z', 'status': status, 'seconds': None, 'until': None, 'rule': None, 'sound': []}, **extra)
             items = [] if (getattr(self, 'setup', None) or '') == 'pub-replays-empty' else [
                 mk(1, 'Kente weaving live from Bonwire', 'ready', {'seconds': 2710, 'until': '2027-01-16T18:00:00.000Z', 'sound': [{'from': 80, 'to': 125}]}),
-                mk(2, 'A remarkably long YuhPub title about jollof rice and its many friendly arguments', 'checking'),
+                mk(2, 'Jollof rice and its many friendly arguments, live from three kitchens tonight', 'checking'),
                 mk(3, None, 'failed'),
                 mk(4, 'Market day', 'removed'),
                 mk(5, 'Evening chat', 'ready', {'seconds': 640, 'until': None}),
@@ -889,6 +893,8 @@ STATES = [
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
+    ('discover-wide-page-long', '/discover', True, 'video-wide-long'),
+    ('discover-sideways', '/discover', True, 'sideways'),
     # NEW UPDATE (owner, 2026-12-18): Discover's Watch section, wide videos as a list with a row of Glints.
     ('discover-watch', '/discover', True, 'watch-feed'),
     ('discover-mine-tabs', '/discover/mine', True, None),
@@ -1423,6 +1429,16 @@ PICKER_STATE = """() => {
   const r = (id) => { const e = document.querySelector(`[data-testid="${id}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.top), Math.round(q.height), Math.round(q.width), getComputedStyle(e).display]; };
   return JSON.stringify({ panel: r('comment-panel-vid_V1'), picker: r('comment-picker-vid_V1'), grid: r('comment-picker-vid_V1-grid'), tools: r('comment-attach-vid_V1'), box: r('comment-words-vid_V1'), view: [innerWidth, innerHeight], active: document.activeElement && document.activeElement.getAttribute('data-testid') });
 }"""
+
+
+def open_details(page):
+    """The title over a video opens in place first when words are left out ("… more"), then the details."""
+    title = page.get_by_test_id('video-title').first
+    title.click()
+    try:
+        page.get_by_test_id('sheet-details').wait_for(timeout=1500)
+    except Exception:
+        title.click()
 
 
 def run():
@@ -2037,7 +2053,7 @@ def run():
                     page.get_by_test_id('video-title').wait_for()
                     page.wait_for_timeout(400)
                 if setup in ('video-details', 'video-details-end', 'video-details-keeping'):
-                    page.get_by_test_id('video-title').click()
+                    open_details(page)
                     page.get_by_test_id('sheet-details').wait_for()
                     if setup == 'video-details-end':
                         page.get_by_test_id('details-about').scroll_into_view_if_needed()
@@ -2370,7 +2386,7 @@ def run():
                     page.get_by_test_id('your-words').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup in ('keepup-first-line', 'keepup-sheet', 'keepup-choice'):
-                    page.get_by_test_id('video-title').click()
+                    open_details(page)
                     page.get_by_test_id('sheet-details').wait_for()
                     page.get_by_test_id('details-keep-up').click()
                     page.get_by_test_id('keepup-first-line').wait_for()
@@ -2748,6 +2764,17 @@ def run():
                     page.get_by_test_id('watch-download-vid_V1').click()
                     page.wait_for_timeout(800)
                     page.get_by_test_id('downloads').scroll_into_view_if_needed()
+                if setup == 'sideways':
+                    # Sideways (NEW UPDATE, 2026-12-22): the line across the foot and one row of who and the title, More
+                    # like this and the reactions, all whole on the screen; the row fades only while playing.
+                    page.get_by_test_id('video-rail').first.wait_for()
+                    vp = page.viewport_size
+                    # Held sideways: as wide as the screen was tall, as tall as it was wide (480 at most, like a phone).
+                    wide_side = max(vp['width'], vp['height'])
+                    page.set_viewport_size({'width': wide_side, 'height': min(round(wide_side / 1.6), vp['width'], vp['height'], 480)})
+                    # Under 600 CSS px wide (200% text) the short-screen layout stays, with its scrolling rail.
+                    page.get_by_test_id('video-zone-sideways' if wide_side >= 600 else 'video-rail').first.wait_for()
+                    page.wait_for_timeout(500)
                 if setup == 'mini-player':
                     # The watch page on upright screens, the stage on wide ones: a wide video playing either way.
                     page.get_by_test_id('video-full-screen').first.wait_for()

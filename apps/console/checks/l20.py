@@ -138,7 +138,7 @@ def handler(state):
         if url.endswith('/internal/v1/kin/proposals') and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'kin-empty' else [
                 {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN1', 'interest': 'music', 'name': 'Afrobeats', 'about': 'From Lagos to the world: new releases, classics and dance.', 'by': 'ama.mensah', 'at': '2026-12-16T09:00:00.000Z'},
-                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'name': 'A remarkably long group name about chess openings', 'about': None, 'by': 'amara.ngozi.ada.okafor.eze', 'at': '2026-12-16T09:30:00.000Z'},
+                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'name': 'Chess openings for curious beginners', 'about': None, 'by': 'amara.ngozi.ada.okafor.eze', 'at': '2026-12-16T09:30:00.000Z'},
             ]})
         if url.endswith('/internal/v1/translation/ratings'):
             # RATING: ratings by language pair (groups under 5 hidden by the server) and the urgent queue.

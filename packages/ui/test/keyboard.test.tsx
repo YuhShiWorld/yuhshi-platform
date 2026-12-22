@@ -228,6 +228,42 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     expect(keyboardJustPutAway()).toBe(true);
   });
 
+  it("inside another app's window (never told of a keyboard) the page growing back is the keyboard put away, with no empty space (NEW UPDATE, 2026-12-22)", async () => {
+    render(
+      <ThemeProvider preference="light">
+        <TextField label="Note" testID="grow-note" />
+      </ThemeProvider>,
+    );
+    const field = screen.getByTestId('grow-note') as HTMLElement;
+    act(() => {
+      field.focus();
+      fireEvent.focus(field);
+    });
+    const full = window.innerHeight;
+    const resize = (h: number) => {
+      Object.defineProperty(window, 'innerHeight', { value: h, configurable: true, writable: true });
+      vv.height = h;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+        vv.dispatchEvent(new Event('resize'));
+      });
+    };
+    // The window itself is made shorter for the keyboard (the visible area with it), then grows back.
+    resize(full - 320);
+    expect(document.activeElement).toBe(field);
+    resize(full);
+    await waitFor(() => expect(document.activeElement).not.toBe(field));
+    expect(keyboardJustPutAway()).toBe(true);
+    // A browser bar folding (less than a keyboard) leaves the field alone.
+    act(() => {
+      field.focus();
+      fireEvent.focus(field);
+    });
+    resize(full - 40);
+    resize(full);
+    expect(document.activeElement).toBe(field);
+  });
+
   it('a section opened to write in closes with the keyboard as one unit, from the keyboard report or the field left untouched (NEW UPDATE, 2026-12-18)', async () => {
     let closed = 0;
     function Section() {

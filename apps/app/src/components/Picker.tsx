@@ -14,8 +14,8 @@
  * - Tap a sticker to send it; hold it to see it big first (`peekMs`), let go to close.
  * - Recent stickers and emoji are kept on the device only.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Image, Modal, PixelRatio, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { cinema, parts, space } from '@yuhshi/tokens';
 import { video } from '@yuhshi/registers/video';
 import { findMatches } from '@yuhshi/registers/find';
@@ -103,6 +103,10 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
   const [query, setQuery] = useState('');
   const [data, setData] = useState<Emoji | null>(null);
   const [section, setSection] = useState('smileys');
+  const [groupsAhead, setGroupsAhead] = useState<number>(P.emojiGroupsAhead);
+  const groupTops = useRef<Record<string, number>>({});
+  const gridRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [jumping, setJumping] = useState<string | null>(null);
   const [local, setLocal] = useState<Readonly<Record<string, string>> | null>(null);
   const [measured, setWidth] = useState(0);
   // Until the grid is measured, the sheet's width (the screen less its edges) sizes the tiles, so nothing waits.
@@ -140,6 +144,24 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
   const foundStickers = useMemo(() => (stickers && q ? searchStickers(q, stickerName, stickerName, moodWords) : []), [q, stickers, w]);
   const foundEmoji = useMemo(() => (data && q ? data.drawable(data.searchEmoji(q, 80, local), drawsEmojiVersion).map((e) => data.inTone(e, tone)) : []), [data, q, local, tone]);
 
+  const groupsShown = data ? data.emoji.groups.slice(0, Math.max(groupsAhead, 1)) : [];
+  // A tap on a group's icon: draw up to that group, then scroll it to the top once its place is known.
+  const jumpTo = (id: string) => {
+    if (!data) return;
+    const k = data.emoji.groups.findIndex((g) => g.id === id);
+    setSection(id);
+    setGroupsAhead((c) => Math.max(c, k + 1));
+    setJumping(id);
+  };
+  useEffect(() => {
+    if (!jumping) return;
+    const t = setTimeout(() => {
+      const y = groupTops.current[jumping];
+      if (y !== undefined) gridRef.current?.scrollTo({ y, animated: false });
+      setJumping(null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [jumping, groupsAhead]);
   const sendSticker = (id: string) => {
     buzz(8);
     setPrefs({ stickerRecent: addRecent(prefs.stickerRecent, id, P.recentMax) });
@@ -159,18 +181,29 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
   const stickerTile = (id: string) => (
     <StickerTile key={`s-${id}`} id={id} size={tile} name={stickerName(id)} onSend={() => sendSticker(id)} onPeek={(on) => setPeek(on ? id : null)} testID={`${testID}-${id}`} />
   );
-  const emojiTile = (e: string, size = tile) => (
+  // WhatsApp's size (owner, 2026-12-22): the same emoji size everywhere (groups, Recent, search), 8 across on phones and
+  // more across on wider panels; a little larger with large text.
+  const emojiPt = Math.round(P.emoji * Math.min(P.emojiGrowMax, Math.max(1, PixelRatio.getFontScale())));
+  const minCell = Math.max(P.emojiCell, Math.round(emojiPt * (P.emojiCell / P.emoji)));
+  // As many cells as fit at least `emojiCell` wide: 8 across on a phone, more on wider panels, the cells sharing the width.
+  const emojiCols = width ? Math.max(1, Math.floor(width / minCell)) : P.emojiPerRow;
+  const cell = width ? Math.floor(width / emojiCols) : minCell;
+  // Hold an emoji with skin tones to choose its tone (WhatsApp's); the choice becomes the person's one tone.
+  const [toning, setToning] = useState<{ entry: [string, string, string[]?] } | null>(null);
+  const emojiTile = (e: string, entry?: [string, string, string[]?]) => (
     <Pressable
       key={`e-${e}`}
       accessibilityRole="button"
       accessibilityLabel={w.t('comments.addEmoji', { emoji: e })}
       onPress={() => sendEmoji(e)}
-      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', borderRadius: P.tileRadius }}
+      {...(entry?.[2] ? { onLongPress: () => { buzz(8); setToning({ entry }); }, delayLongPress: P.peekMs, accessibilityActions: [{ name: 'activate' }, { name: 'longpress', label: w.t('emoji.chooseTone') }], onAccessibilityAction: (ev: { nativeEvent: { actionName: string } }) => (ev.nativeEvent.actionName === 'longpress' ? setToning({ entry }) : sendEmoji(e)) } : {})}
+      style={({ pressed }) => ({ width: cell, height: cell, alignItems: 'center', justifyContent: 'center', borderRadius: Math.round(cell / 4), backgroundColor: pressed ? colors.background.secondary : 'transparent' })}
       testID={`${testID}-e-${e}`}
     >
-      <Text variant="body.primary" style={{ fontSize: Math.round(size * P.emojiShare), lineHeight: Math.round(size * P.emojiShare * 1.3) }}>{e}</Text>
+      <Text variant="body.primary" style={{ fontSize: emojiPt, lineHeight: Math.round(emojiPt * 1.25) }}>{e}</Text>
     </Pressable>
   );
+  const emojiRow = (items: React.ReactNode[]) => <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{items}</View>;
   const gifCols = 2;
   const gifW = width ? Math.floor((width - P.gap * (gifCols - 1)) / gifCols) : 0;
   const gifTile = (g: PartnerGif) => (
@@ -234,13 +267,13 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
       <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} {...({ dataSet: { part: 'scroll-row' } } as object)} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: P.gap, alignItems: 'center' }} testID={`${testID}-results`}>
         {q && foundStickers.length + foundEmoji.length === 0 ? none : null}
         {foundStickers.map((id) => <StickerTile key={id} id={id} size={P.chip * 1.4} name={stickerName(id)} bare onSend={() => sendSticker(id)} onPeek={(on) => setPeek(on ? id : null)} testID={`${testID}-${id}`} />)}
-        {foundEmoji.map((e) => emojiTile(e, P.chip * 1.4))}
+        {foundEmoji.map((e) => emojiTile(e))}
       </ScrollView>
     ) : (
       <View style={{ gap: space.sm }} testID={`${testID}-results`}>
         {q && foundStickers.length + foundEmoji.length === 0 ? none : null}
         {foundStickers.length ? grid(foundStickers.map(stickerTile)) : null}
-        {foundEmoji.length ? grid(foundEmoji.map((e) => emojiTile(e))) : null}
+        {foundEmoji.length ? emojiRow(foundEmoji.map((e) => emojiTile(e))) : null}
         {q ? partnerBlock : null}
       </View>
     );
@@ -265,7 +298,7 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
       recentStickers.length || recentEmoji.length ? (
         <View style={{ gap: space.sm }}>
           {recentStickers.length ? grid(recentStickers.map(stickerTile)) : null}
-          {recentEmoji.length ? grid(recentEmoji.map((e) => emojiTile(e))) : null}
+          {recentEmoji.length ? emojiRow(recentEmoji.map((e) => emojiTile(e))) : null}
         </View>
       ) : (
         <Text variant="body.secondary" tone="secondary">{w.t('emoji.noRecent')}</Text>
@@ -279,8 +312,7 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
       </View>
     );
   } else if (tab === 'emoji' && data) {
-    const g = data.emoji.groups.find((x) => x.id === section) ?? data.emoji.groups[0]!;
-    body = grid(data.drawable(g.emoji, drawsEmojiVersion).map((e) => emojiTile(data.inTone(e, tone))), w.t(`emoji.group.${g.id}` as WordKey));
+    body = null; // One scrolling grid of every group, drawn below with its pinned headers.
   } else {
     const ids = GROUPS[tab] ?? [];
     body = grid([
@@ -342,16 +374,70 @@ export function Picker({ onEmoji, onSticker, onGif, onAddYours, attach, testID }
               ? GIF_FAMILIES.map(([f, g]) => chip(`gif-${f}`, w.t(`picker.gifFamily.${f}` as WordKey), family === g, () => setFamily(g), stickerTint(g)))
               : tab === 'emoji'
               ? [
-                  ...data?.emoji.groups.map((g) => chip(`section-${g.id}`, `${g.tab} ${w.t(`emoji.group.${g.id}` as WordKey)}`, section === g.id, () => setSection(g.id), stickerTint(g.id))) ?? [],
+                  // WhatsApp's row of group icons: a tap jumps to the group, the row marks the group being read.
+                  ...data?.emoji.groups.map((g) => (
+                    <Pressable
+                      key={g.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={w.t(`emoji.group.${g.id}` as WordKey)}
+                      accessibilityState={{ selected: section === g.id }}
+                      aria-selected={section === g.id}
+                      onPress={() => jumpTo(g.id)}
+                      style={{ minWidth: P.chip, height: P.chip, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: section === g.id ? colors.brand.text : 'transparent' }}
+                      testID={`${testID}-chip-section-${g.id}`}
+                    >
+                      <Text variant="body.primary" style={{ fontSize: P.groupIcon, lineHeight: Math.round(P.groupIcon * 1.25), opacity: section === g.id ? 1 : 0.6 }}>{g.tab}</Text>
+                    </Pressable>
+                  )) ?? [],
                   chip('tone', `${TONE_HAND[tone]} ${w.t(`emoji.tone.${tone}` as WordKey)}`, false, () => setPrefs({ emojiTone: ((tone + 1) % 6) as Tone }), stickerTint('tone')),
                 ]
               : stickers && tab !== 'attach'
                 ? MOODS.map(([m, g]) => chip(`mood-${m}`, w.t(`picker.mood.${m}` as WordKey), tab === g, () => setTab(g), stickerTint(g)))
                 : null}
           </ScrollView>
-          <KeyboardScroll style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} testID={`${testID}-grid`}>
-            <View style={{ gap: space.sm, paddingBottom: space.md }}>{body}</View>
-          </KeyboardScroll>
+          {toning ? (
+            // The tones of the emoji held: a tap sends that one and keeps it as the person's tone.
+            <View accessibilityRole="toolbar" accessibilityLabel={w.t('emoji.chooseTone')} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xxs, padding: space.xxs, borderRadius: P.tileRadius, backgroundColor: colors.background.secondary }} testID={`${testID}-tones`}>
+              {[toning.entry[0], ...(toning.entry[2] ?? [])].map((v, k) => (
+                <Pressable key={v} accessibilityRole="button" accessibilityLabel={w.t(`emoji.tone.${k}` as WordKey)} onPress={() => { setPrefs({ emojiTone: k as Tone }); setToning(null); sendEmoji(v); }} style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }} testID={`${testID}-tone-${k}`}>
+                  <Text variant="body.primary" style={{ fontSize: emojiPt, lineHeight: Math.round(emojiPt * 1.25) }}>{v}</Text>
+                </Pressable>
+              ))}
+              <IconButton icon="close" accessibilityLabel={w.t('common.close')} onPress={() => setToning(null)} testID={`${testID}-tones-close`} />
+            </View>
+          ) : null}
+          {tab === 'emoji' && data ? (
+            // Every group in one grid, its name pinned at the top while it scrolls (WhatsApp's); drawn a few groups at a
+            // time so the panel opens at once.
+            <KeyboardScroll
+              ref={gridRef}
+              style={{ flex: 1, minHeight: 0 }}
+              onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+              stickyHeaderIndices={groupsShown.map((_, k) => k * 2)}
+              onScroll={(e) => {
+                const n = e.nativeEvent;
+                const y = n.contentOffset.y;
+                const at = [...groupsShown].reverse().find((g) => (groupTops.current[g.id] ?? Infinity) <= y + 1);
+                if (at && at.id !== section) setSection(at.id);
+                if (y + n.layoutMeasurement.height > n.contentSize.height - cell * 4 && groupsShown.length < data.emoji.groups.length) setGroupsAhead((c) => c + 1);
+              }}
+              scrollEventThrottle={100}
+              testID={`${testID}-grid`}
+            >
+              {groupsShown.flatMap((g) => [
+                <View key={`h-${g.id}`} onLayout={(e) => { groupTops.current[g.id] = e.nativeEvent.layout.y; }} style={{ paddingVertical: space.xxs, backgroundColor: colors.background.card }} testID={`${testID}-group-${g.id}`}>
+                  <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '700' }} accessibilityRole="header">{w.t(`emoji.group.${g.id}` as WordKey)}</Text>
+                </View>,
+                <View key={`g-${g.id}`} style={{ flexDirection: 'row', flexWrap: 'wrap', paddingBottom: space.sm }}>
+                  {data.drawable(g.emoji, drawsEmojiVersion).map((e) => emojiTile(data.inTone(e, tone), e as [string, string, string[]?]))}
+                </View>,
+              ])}
+            </KeyboardScroll>
+          ) : (
+            <KeyboardScroll style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} testID={`${testID}-grid`}>
+              <View style={{ gap: space.sm, paddingBottom: space.md }}>{body}</View>
+            </KeyboardScroll>
+          )}
         </>
       )}
       {peek ? <StickerPeek id={peek} name={stickerName(peek)} onClose={() => setPeek(null)} /> : null}

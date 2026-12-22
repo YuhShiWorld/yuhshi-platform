@@ -97,6 +97,8 @@ describe('the details', () => {
     expect(screen.getByTestId('details-title').textContent).toBe('The Power of Women');
     const tags = screen.getByTestId('details-hashtags');
     for (const t of TAGS) expect(tags.textContent).toContain(`#${t}`);
+    // Hashtags sit just above the title, like YouTube's (owner, 2026-12-22).
+    expect(tags.compareDocumentPosition(screen.getByTestId('details-title')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The title never carries the hashtags.
     expect(screen.getByTestId('details-title').textContent).not.toContain('#');
     // Minimal like YouTube: one line of tags, no heading or chips (owner, 2026-12-11), still read as a list.
@@ -141,7 +143,7 @@ describe('the details', () => {
     expect(screen.getByTestId('details-yuhviews').getAttribute('aria-label')).toBe('YuhViews: Gold');
     // The date of the post stays in YuhDate, with its word (owner, 2026-12-11).
     expect(screen.getByTestId('details-yuhdate').textContent).toContain('Oct 5');
-    expect(screen.getByTestId('details-yuhdate-sub').textContent).toBe('2026 · Lasting');
+    expect(screen.getByTestId('details-yuhdate-sub').textContent).toBe('Oct 5, 2026 · Lasting');
   });
 
   it('is one minimal row of three, with no tiles or YuhComment (owner, 2026-12-11)', async () => {
@@ -150,12 +152,13 @@ describe('the details', () => {
     expect(Array.from(row.children).map((c) => c.getAttribute('data-testid'))).toEqual(['details-yuhlike', 'details-yuhviews', 'details-yuhdate']);
     expect(screen.queryByTestId('details-yuhcomment')).toBeNull();
     expect(row.textContent).not.toContain('Vibrant');
-    // Captions under each: the name, or the year with the YuhDate word.
-    expect(screen.getByTestId('details-yuhlike').textContent).toBe('TreasuredYuhLike');
-    expect(screen.getByTestId('details-yuhviews').textContent).toBe('DiamondYuhViews');
+    // The icon and the Yuh name are the main line, the level under it, smaller (owner, 2026-12-22).
+    expect(screen.getByTestId('details-yuhlike').textContent).toBe('YuhLikeTreasured');
+    expect(screen.getByTestId('details-yuhviews').textContent).toBe('YuhViewsDiamond');
+    expect(screen.getByTestId('details-yuhdate').textContent).toMatch(/^YuhDate/);
   });
 
-  it("puts the YuhShi icons before the captions: YuhLike's heart, YuhViews' eye, YuhDate's tag (owner, 2026-12-11)", async () => {
+  it("leads each column with its YuhShi icon and name: YuhLike's heart, YuhViews' eye, YuhDate's tag (owner, 2026-12-11)", async () => {
     await mount(<VideoDetails {...base} engagement={{ like: 'treasured', comment: 'vibrant', date: 'fresh', mineral: 'diamond' }} />);
     const icon = (caption: string, name: string) => screen.getByTestId(caption).querySelector(`[data-testid="icon-${name}"]`);
     expect(icon('details-yuhlike-caption', 'rail-react')).not.toBeNull();

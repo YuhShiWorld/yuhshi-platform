@@ -415,6 +415,8 @@ function PostBar({ sp, onPosted }: { sp: SpaceView; onPosted: () => void }) {
   };
   return (
     <Composer
+      draftLabel={w.t('composer.draft')}
+      foldedLabel={w.t('composer.folded')}
       label={me ? w.t('spaces.postAs', { name: me }) : w.t('spaces.writePost')}
       hint={w.t('spaces.postHint', { n: S.limits.postMax })}
       value={words}
@@ -609,7 +611,7 @@ function ItemActions({
     onDone(r.ok ? w.t('spaces.reported') : problemOf(w, r));
   };
   return (
-    <AppSheet closesWithKeyboard open title={w.t('spaces.itemTitle')} onClose={onClose} testID="space-item-sheet">
+    <AppSheet open title={w.t('spaces.itemTitle')} onClose={onClose} testID="space-item-sheet">
       <View style={{ gap: space.md }}>
         {sp.can.moderate ? (
           <Button
@@ -1504,6 +1506,8 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
   };
   return (
     <Composer
+      draftLabel={w.t('composer.draft')}
+      foldedLabel={w.t('composer.folded')}
       label={me ? w.t('spaces.chat.writeAs', { name: me }) : w.t('spaces.chat.write')}
       hint={w.t('spaces.postHint', { n: S.chat.messageMax })}
       value={words}
@@ -1752,6 +1756,8 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
   };
   return (
     <Composer
+      draftLabel={w.t('composer.draft')}
+      foldedLabel={w.t('composer.folded')}
       label={me ? w.t('comments.replyAs', { name: me }) : w.t('replies.yourReply')}
       hint={w.t('spaces.postHint', { n: S.limits.replyMax })}
       value={words}

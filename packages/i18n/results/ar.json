@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5611,
+ "words": 5618,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3688
+   "failures": 3695
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3688
+   "failures": 3695
   },
   {
    "id": 8,
@@ -2701,6 +2701,8 @@
   "7 video.react: no record of two passes for this text",
   "6 details.title: no back-translation record for this text",
   "7 details.title: no record of two passes for this text",
+  "6 details.showAll: no back-translation record for this text",
+  "7 details.showAll: no record of two passes for this text",
   "6 details.open: no back-translation record for this text",
   "7 details.open: no record of two passes for this text",
   "6 details.underFive: no back-translation record for this text",
@@ -4037,6 +4039,10 @@
   "7 replies.view.other: no record of two passes for this text",
   "6 time.justNow: no back-translation record for this text",
   "7 time.justNow: no record of two passes for this text",
+  "6 composer.draft: no back-translation record for this text",
+  "7 composer.draft: no record of two passes for this text",
+  "6 composer.folded: no back-translation record for this text",
+  "7 composer.folded: no record of two passes for this text",
   "6 comments.commentAs: no back-translation record for this text",
   "7 comments.commentAs: no record of two passes for this text",
   "6 comments.replyAs: no back-translation record for this text",
@@ -4101,6 +4107,8 @@
   "7 emoji.noRecent: no record of two passes for this text",
   "6 emoji.tone: no back-translation record for this text",
   "7 emoji.tone: no record of two passes for this text",
+  "6 emoji.chooseTone: no back-translation record for this text",
+  "7 emoji.chooseTone: no record of two passes for this text",
   "6 emoji.tone.0: no back-translation record for this text",
   "7 emoji.tone.0: no record of two passes for this text",
   "6 emoji.tone.1: no back-translation record for this text",
@@ -4917,6 +4925,10 @@
   "7 watchPage.moreHint: no record of two passes for this text",
   "6 watchPage.moreActions: no back-translation record for this text",
   "7 watchPage.moreActions: no record of two passes for this text",
+  "6 watchPage.tagHint: no back-translation record for this text",
+  "7 watchPage.tagHint: no record of two passes for this text",
+  "6 watchPage.backToTop: no back-translation record for this text",
+  "7 watchPage.backToTop: no record of two passes for this text",
   "6 watchPage.none: no back-translation record for this text",
   "7 watchPage.none: no record of two passes for this text",
   "6 watchPage.next: no back-translation record for this text",
@@ -6398,6 +6410,8 @@
   "7 keepUpSettings.roundUp: no record of two passes for this text",
   "6 keepUpSettings.where: no back-translation record for this text",
   "7 keepUpSettings.where: no record of two passes for this text",
+  "6 keepUpSettings.whereNone: no back-translation record for this text",
+  "7 keepUpSettings.whereNone: no record of two passes for this text",
   "6 keepUpSettings.where.phone: no back-translation record for this text",
   "7 keepUpSettings.where.phone: no record of two passes for this text",
   "6 keepUpSettings.where.app: no back-translation record for this text",

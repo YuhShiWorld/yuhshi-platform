@@ -722,6 +722,8 @@ export function CommentBar({ c, country = null, onPanel, onTyping, at = null }: 
   );
   return (
     <Composer
+      draftLabel={w.t('composer.draft')}
+      foldedLabel={w.t('composer.folded')}
       ref={c.bar}
       label={me ? w.t(c.replying ? 'comments.replyAs' : 'comments.commentAs', { name: me }) : c.replying ? w.t('replies.yourReply') : w.t('video.writeComment')}
       hint={w.t('video.commentHint')}
@@ -916,7 +918,6 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
   }, [typing, panelOpen, onWriting]);
   return (
     <AppSheet
-      closesWithKeyboard
       open
       title={n ? w.tn('comments.count', n) : w.t('video.commentsTitle')}
       titleAside={

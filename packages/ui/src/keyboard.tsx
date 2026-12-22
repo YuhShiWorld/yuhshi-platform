@@ -94,8 +94,16 @@ export function keyboardJustPutAway(): boolean {
   return Date.now() - putAwayAt < 600;
 }
 const putAwayListeners = new Set<() => void>();
-function keyboardPutAway() {
+// The field last put away: several signals (the page, the visible area, the field losing focus) say it once.
+let putAwayField: FieldRef | null = null;
+function oncePerField(): boolean {
+  if (Date.now() - putAwayAt < 300 && putAwayField === typingField) return false;
+  putAwayField = typingField;
   putAwayAt = Date.now();
+  return true;
+}
+function keyboardPutAway() {
+  if (!oncePerField()) return;
   leaveField();
   putAwayListeners.forEach((l) => l());
 }
@@ -146,6 +154,7 @@ function readViewport() {
   }
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   if (!vv) return set(null);
+  grewBack(vv.width, vv.height, 'viewport');
   const inset = keyboardInsetFromViewport({ innerHeight: window.innerHeight, height: vv.height, offsetTop: vv.offsetTop, scale: vv.scale });
   if (inset) lastInset = inset;
   set(inset ? Math.round(vv.offsetTop + vv.height) : null);
@@ -156,9 +165,26 @@ function typing(): boolean {
   return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable === true);
 }
 
+/**
+ * The keyboard put away where nothing says so (NEW UPDATE, 2026-12-22: "It leave an empty space"): a page shown inside
+ * another app's window (the Claude app) is made shorter for the keyboard and grows back when it goes, but is never told
+ * where a keyboard is. The page or the visible area growing back by a keyboard's height at the same width, while a field
+ * still has the focus, is the keyboard put away: the field is left, so the room and the writing bar fold with it and the
+ * section shows whole again, with no empty space.
+ */
+const lastSize: Record<'viewport' | 'window', { w: number; h: number }> = { viewport: { w: 0, h: 0 }, window: { w: 0, h: 0 } };
+function grewBack(w: number, h: number, which: 'viewport' | 'window') {
+  const last = lastSize[which];
+  lastSize[which] = { w, h };
+  // It was shorter than the page by a keyboard's height (not a browser bar folding), and grew back by as much.
+  if (!last.h || Math.abs(w - last.w) > 1 || h - last.h < K.minInset || fullHeight - last.h < K.minInset) return;
+  if (typingField && typing()) keyboardPutAway();
+}
+
 function readWindow() {
   const w = window.innerWidth;
   const h = window.innerHeight;
+  grewBack(w, h, 'window');
   // A new width (turned round), a taller page or a change while nothing is typed in is the page itself.
   if (w !== fullWidth || h >= fullHeight || !typing()) {
     fullWidth = w;
@@ -248,7 +274,7 @@ function watchKeyboard() {
       const field = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable === true);
       if (!field || (e as FocusEvent).relatedTarget || Date.now() - touchedAt < K.putAwayTouchMs) return;
       if (keyboardTop === null && !onScreenKeyboard()) return;
-      putAwayAt = Date.now();
+      if (!oncePerField()) return;
       putAwayListeners.forEach((l) => l());
     }, true);
     return;
