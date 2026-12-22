@@ -1504,7 +1504,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       )}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {/* The bottom shade only as tall as the words over it (NEW UPDATE, 2026-12-22); the full shade until they are measured. */}
-      {chrome ? <View pointerEvents="none" style={[fill, !page && zoneTall > 0 ? zoneScrim(cinema, zoneTall + barInset + parts.videoZones.scrimPad) : scrim(cinema, 'bottom')]} testID="video-scrim-bottom" /> : null}
+      {chrome ? <View pointerEvents="none" style={!page && zoneTall > 0 ? zoneScrim(cinema, zoneTall + barInset + parts.videoZones.scrimPad) : [fill, scrim(cinema, 'bottom')]} testID="video-scrim-bottom" /> : null}
       <View pointerEvents="box-none" style={fill} {...responder.panHandlers} testID="video-gestures">
       <View ref={surfaceRef} style={[fill, Platform.OS === 'web' ? (holdSurface as object) : null]} accessible={false} testID="video-surface" />
       {item.card ? (
@@ -1612,9 +1612,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               {prefs.captions ? <Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed> : null}
               <View style={{ gap: space.xxs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs }} testID="video-who">
-                  {item.country ? <Flag code={item.country} size={24} ring={cinema.ink} /> : null}
-                  <Text variant="body.primary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, rowGap: space.xxs }} testID="video-who">
+                  {item.country ? <Flag code={item.country} size={20} ring={cinema.ink} /> : null}
+                  <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
                   {item.creator && !mineVideo ? (
                     // A small glass Keep up pill beside the name (approved YuhGlint layout); the same part as in calls.
                     <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} />
@@ -1623,7 +1623,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                 {/* Under the name: one minimal line, the title or the description's start, whole words with …; a tap opens
                     the details with the hashtags, YuhLike, YuhViews, YuhDate and the full description (owner, 2026-12-11). */}
                 {item.title || item.description ? (
-                  <TitleLine key={item.id} text={item.title ?? item.description ?? ''} color={cinema.ink} style={vshadow.text} lines={parts.videoZones.captionLines} expands onPress={() => setSheet('details')} testID={item.title ? 'video-title' : 'video-description'} />
+                  <TitleLine key={item.id} text={item.title ?? item.description ?? ''} color={cinema.ink} style={vshadow.text} lines={parts.videoZones.captionLines} expands tight onPress={() => setSheet('details')} testID={item.title ? 'video-title' : 'video-description'} />
                 ) : item.hashtags?.length ? (
                   <TitleLine key={item.id} text={item.hashtags.map((t) => `#${t}`).join(' ')} color={cinema.ink} style={vshadow.text} onPress={() => setSheet('details')} testID="video-title" />
                 ) : null}
@@ -2635,8 +2635,10 @@ function keepsOwnDrag(target: unknown, vertical: boolean): boolean {
 /** Scrims keep words and controls readable over any picture (contrast guard). */
 /** The bottom shade sized to the words: `height` from the foot of the video. */
 function zoneScrim(cinema: CinemaColors, height: number): object {
-  if (Platform.OS === 'web') return { top: undefined, height, backgroundImage: cinema.scrimZoneImage };
-  return { top: undefined, height, backgroundColor: cinema.scrimBottomTint };
+  // Fixed to the foot only: never `fill` with its top cleared, which left the shade hanging from the top of the video
+  // with a hard edge across the middle (owner's screenshots, 2026-12-22).
+  const foot = { position: 'absolute' as const, start: 0, end: 0, bottom: 0, height };
+  return Platform.OS === 'web' ? { ...foot, backgroundImage: cinema.scrimZoneImage } : { ...foot, backgroundColor: cinema.scrimBottomTint };
 }
 function scrim(cinema: CinemaColors, where: 'top' | 'bottom'): object {
   if (Platform.OS === 'web') return { backgroundImage: where === 'top' ? cinema.scrimTopImage : cinema.scrimBottomImage };
