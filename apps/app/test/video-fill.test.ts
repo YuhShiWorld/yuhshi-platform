@@ -116,6 +116,9 @@ describe('minimal zones and sideways full screen (NEW UPDATE, owner 2026-12-22)'
     expect(discover).toMatch(/gap: parts\.videoZones\.railGap/);
     expect(discover).toMatch(/lines=\{parts\.videoZones\.captionLines\} expands/);
     expect(discover).toMatch(/zoneScrim\(cinema, zoneTall \+ barInset \+ parts\.videoZones\.scrimPad\)/);
+    // The fitted shade is fixed to the foot, never `fill` with its top cleared (it hung from the top with a hard edge).
+    expect(discover).toMatch(/const foot = \{ position: 'absolute' as const, start: 0, end: 0, bottom: 0, height \};/);
+    expect(discover).not.toMatch(/\[fill, !page && zoneTall/);
   });
   it('sideways: the line across the foot, then who and the title, More like this, and the reactions in one row that fades in play', () => {
     const at = discover.indexOf('testID="video-zone-sideways"');

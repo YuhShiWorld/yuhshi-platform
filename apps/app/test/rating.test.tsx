@@ -43,7 +43,10 @@ describe('Keep up settings (rule 40)', () => {
   it('"Keeping up" opens the shared settings; nothing sends a stop without Undo', () => {
     const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
     expect(keep).toMatch(/<KeepUpSettings\b/);
-    expect(keep).toMatch(/undo\.offer\([\s\S]{0,200}keep_up\.stopped/);
+    // Stopping from the video or the settings sheet is quiet (owner, 2026-12-22: "No noise"): no bar over the video;
+    // only a list of people keeps Undo in the row's place.
+    expect(keep).toMatch(/const quietStop = /);
+    expect(keep.match(/undo\.offer\(/g)?.length).toBe(1);
     const direct = all.filter(({ p, s }) => !p.endsWith('components/KeepUp.tsx') && /'keep_up\.stopped'/.test(s));
     expect(direct.map((x) => x.p)).toEqual([]);
   });
