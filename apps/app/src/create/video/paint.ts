@@ -1,3 +1,5 @@
+import { canvasFont } from '../../save/canvas-font';
+import { loadFlag } from '@yuhshi/icons/src/flags/index';
 import { brand, captionColors, fusion, parts, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
@@ -52,6 +54,34 @@ export interface MarkDraw {
   reduced: boolean;
   /** How long the video plays (without the end card): one loop of the mark takes this long. */
   seconds?: number;
+  /**
+   * What kind of video this is, for its end screen (owner, 2026-12-22: "build the end screens for all" the video
+   * types; registers/create.v1.json mark.endCard.kinds). Its YuhShi name sits in one quiet line under the Creator Label.
+   */
+  kind?: EndKind;
+  /** YuhShi Lite's end screen: everything fades in together and nothing moves, so it adds almost nothing to the file. */
+  lite?: boolean;
+}
+
+/** Every kind of video that can be saved or shared out, each with its own end screen. */
+export type EndKind = keyof typeof create.mark.endCard.kinds;
+
+/** The end screen's kind line: the kind's own Yuh name (the same in every language), and the plan's on YuhShi Lite. */
+export function endKindLine(kind: EndKind | undefined, lite: boolean): string | null {
+  const name = kind ? create.mark.endCard.kinds[kind].name : null;
+  const words = [name, lite ? create.mark.endCard.lite.name : null].filter(Boolean);
+  return words.length ? words.join(' · ') : null;
+}
+
+/** How the end screen shows countries: two flags joined by the YuhShi bridge, a plain row of flags, or none. */
+export function endFlags(kind: EndKind | undefined, codes: string[] | undefined): { how: 'bridge' | 'row'; codes: string[] } | null {
+  const K = kind ? create.mark.endCard.kinds[kind] : null;
+  const list = [...new Set((codes ?? []).map((c) => c.toUpperCase()))];
+  // A video with no kind given keeps what was always so: two countries mean a YuhShi's bridge.
+  const how = K ? K.flags : list.length >= 2 ? 'bridge' : 'none';
+  if (how === 'none' || !list.length) return null;
+  if (how === 'bridge') return list.length >= 2 ? { how: 'bridge', codes: list.slice(0, 2) } : null;
+  return { how: 'row', codes: list.slice(0, create.mark.endCard.rowMaxFlags) };
 }
 
 export type LogoImages = {
@@ -64,25 +94,29 @@ export type LogoImages = {
   picture?: HTMLImageElement;
 };
 
-/** Where the closing card's flags load from: the flag-icons 4:3 set served with the app. */
-export const FLAG_BASE = '/flags/4x3/';
-
-/** Loads the flags the closing card needs; a flag that fails to load is simply not drawn. */
-export async function loadFlags(codes: string[], base = FLAG_BASE): Promise<Record<string, HTMLImageElement>> {
+/**
+ * Loads the flags the end screen needs from YuhShi's one flag file (rule 26; `@yuhshi/icons`), each as a picture the
+ * canvas can draw. A flag that is missing or fails to load is simply not drawn. (Until 2026-12-22 this asked for
+ * /flags/4x3/*.svg, an address the app never served, so no flag was ever drawn on a saved video.)
+ */
+export async function loadFlags(codes: string[]): Promise<Record<string, HTMLImageElement>> {
   const out: Record<string, HTMLImageElement> = {};
   await Promise.all(
-    [...new Set(codes.map((c) => c.toUpperCase()))].filter((c) => /^[A-Z]{2}$/.test(c)).map(
-      (c) =>
-        new Promise<void>((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            out[c] = img;
-            resolve();
-          };
-          img.onerror = () => resolve();
-          img.src = `${base}${c.toLowerCase()}.svg`;
-        }),
-    ),
+    [...new Set(codes.map((c) => c.toUpperCase()))].filter((c) => /^[A-Z]{2}$/.test(c)).map(async (c) => {
+      const svg = await loadFlag(c).catch(() => null);
+      if (!svg) return;
+      await new Promise<void>((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          out[c] = img;
+          resolve();
+        };
+        img.onerror = () => resolve();
+        // A size the canvas can rely on in every browser (an SVG without one draws at nothing in some).
+        const sized = /\swidth=/.test(svg.slice(0, svg.indexOf('>'))) ? svg : svg.replace('<svg', '<svg width="640" height="480"');
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
+      });
+    }),
   );
   return out;
 }
@@ -308,9 +342,8 @@ export class FramePainter {
     const logoH = lw / 3.79;
     const markBlock = logoH + Math.max(12, Math.round(logoH * 0.42)) * 1.3;
     const middle = { top: h / 2 - markBlock / 2, bottom: h / 2 + markBlock / 2 };
-    const family = 'Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif';
     // The mark is as wide as the logo or its @username line, whichever is wider.
-    ctx.font = `600 ${Math.max(12, Math.round(logoH * 0.42))}px ${family}`;
+    ctx.font = canvasFont(600, Math.max(12, Math.round(logoH * 0.42)));
     const markWidth = Math.max(lw, username ? ctx.measureText(`@${username}`).width : 0);
     const base = Math.max(14, Math.round(Math.min(w, h) * 0.042));
     const rtl = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(cue.t);
@@ -320,7 +353,7 @@ export class FramePainter {
     type Row = { pieces: CaptionPiece[]; width: number };
     const widthOf = (pieces: CaptionPiece[]) => pieces.reduce((n, p) => n + ctx.measureText(p.t).width, 0);
     const layout = (size: number, max: number) => {
-      ctx.font = `600 ${size}px ${family}`;
+      ctx.font = canvasFont(600, size);
       const chars = Math.max(8, Math.floor(max / (size * parts.caption.charEm)));
       const all: Row[] = [];
       for (const pieces of captionRows(cue, chars)) {
@@ -358,7 +391,7 @@ export class FramePainter {
       L = t();
       if (L.clear) break;
     }
-    ctx.font = `600 ${L.size}px ${family}`;
+    ctx.font = canvasFont(600, L.size);
     ctx.textAlign = rtl ? 'right' : 'left';
     ctx.direction = rtl ? 'rtl' : 'ltr';
     // Pure white with a soft black shadow: the wide faint halo first, then the tight edge on top.
@@ -392,7 +425,9 @@ export class FramePainter {
     const { ctx, width: w, height: h } = this;
     // Under the logo: the @username; on a YuhShi, the two flags (asker first) joined by a small bridge, never letters
     // (owner, 2026-12-03). A video that is only the creator's carries only the @username.
-    const pair = (mark.codes?.length ?? 0) >= 2 && images.flags ? mark.codes!.slice(0, 2).map((c) => images.flags![c.toUpperCase()]) : null;
+    // Only two people's flags ride with the mark (a YuhShi, a YuhHop, a YuhGo); a row of many waits for the end screen.
+    const two = endFlags(mark.kind, mark.codes);
+    const pair = two?.how === 'bridge' && images.flags ? two.codes.map((c) => images.flags![c]) : null;
     const flagsRow = pair && pair.every(Boolean) ? (pair as HTMLImageElement[]) : null;
     const lines = [mark.username ? `@${mark.username}` : null, flagsRow ? ' ' : null].filter((l): l is string => !!l);
     const lw = logoWidth(w, h);
@@ -401,7 +436,7 @@ export class FramePainter {
     // The block is as wide as its widest line, so a long @username stays whole inside the picture at every place
     // (owner's saved video, 2026-12-22: a long name ran off the left edge). A name too wide for the
     // picture is drawn a little smaller instead, never cut.
-    const font = (px: number) => `600 ${px}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    const font = (px: number) => canvasFont(600, px);
     ctx.font = font(size);
     let nameWidth = mark.username ? ctx.measureText(`@${mark.username}`).width : 0;
     const room = w * create.mark.signature.maxBlockShare;
@@ -500,6 +535,8 @@ export class FramePainter {
     const { ctx, width: w, height: h } = this;
     const C = create.mark.endCard;
     const t = k * C.seconds;
+    // YuhShi Lite: the same end screen, fading in together with nothing moving (the same as reduced motion).
+    if (mark.lite && !mark.reduced) mark = { ...mark, reduced: true };
     const short = Math.min(w, h);
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
@@ -579,7 +616,8 @@ export class FramePainter {
     // asker's flag to the accepter's, landing with one soft ring.
     const S = closingSpacing(lh, short);
     const top = ly + lh + S.gapLogo;
-    const both = (mark.codes?.length ?? 0) >= 2 ? mark.codes!.slice(0, 2) : null;
+    const shown = endFlags(mark.kind, mark.codes);
+    const line = endKindLine(mark.kind, mark.lite === true);
     // Only the username of the person saving shows, on their own copy (owner, 2026-12-03): on a YuhShi each person's
     // saved video carries their own @username; the two people are shown only by their flags, no country names. A video
     // that is only theirs closes with the logo and their Creator Label alone (owner, 2026-12-03).
@@ -588,7 +626,25 @@ export class FramePainter {
       this.closingName(t, mark, mark.username, { cx: w / 2, top, height: S.name, maxWidth: w * 0.88, mirror: mark.rtl, ...(images.picture ? { picture: images.picture } : {}) });
       rowTop = top + S.name + S.gapName;
     }
-    if (both) this.closingBridge(t, mark, both, images.flags ?? {}, { top: rowTop, flag: S.flag, width: w });
+    // The kind line (owner, 2026-12-22): the video's own Yuh name, quiet, between the Creator Label and the flags.
+    if (line) {
+      const size = Math.max(12, S.name * 0.44);
+      const under = mark.username ? rowTop - S.gapName : top;
+      const p = mark.reduced ? Math.min(1, t / 0.5) : closingEase((t - 2.25) / 0.4);
+      if (p > 0) {
+        ctx.save();
+        ctx.globalAlpha = p * 0.9;
+        ctx.font = canvasFont(600, size);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = themes.dark.text.primary;
+        ctx.fillText(line, w / 2, under + S.kindGap + size / 2 + (mark.reduced ? 0 : (1 - p) * size * 0.4), w * 0.88);
+        ctx.restore();
+      }
+      rowTop = under + S.kindGap + size + S.gapName * 0.75;
+    }
+    if (shown?.how === 'bridge') this.closingBridge(t, mark, shown.codes, images.flags ?? {}, { top: rowTop, flag: S.flag, width: w });
+    if (shown?.how === 'row') this.closingRow(t, mark, shown.codes, images.flags ?? {}, { top: rowTop, flag: S.flag * 0.8, width: w });
     ctx.globalAlpha = 1;
     return this.canvas;
   }
@@ -606,7 +662,7 @@ export class FramePainter {
     const name = `@${username}`;
     const P = at.height;
     let size = P * 0.4;
-    const font = () => `700 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    const font = () => canvasFont(700, size);
     const inset = P * 0.11;
     const pic = P - inset * 2;
     const gap = P * 0.26;
@@ -703,7 +759,7 @@ export class FramePainter {
         ctx.fillStyle = hue;
         ctx.fillRect(-inner, -inner, inner * 2, inner * 2);
         ctx.fillStyle = mark.picture?.onHue ?? '#FFFFFF';
-        ctx.font = `700 ${inner * 0.95}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+        ctx.font = canvasFont(700, inner * 0.95);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText((mark.picture?.initials ?? username.slice(0, 1)).toUpperCase(), 0, inner * 0.06);
@@ -795,6 +851,32 @@ export class FramePainter {
    * A YuhShi: the two flags only, no country names (owner, 2026-12-03): the asker's first, the accepter's second, and
    * the YuhShi bridge between them.
    */
+  /**
+   * A plain row of flags (a G-YuhGo's countries, a YuhPub's): each drawn whole in its small card, centred, arriving one
+   * after another from the reading side; no bridge, because a bridge joins exactly two people.
+   */
+  private closingRow(t: number, mark: MarkDraw, codes: string[], flags: Record<string, HTMLImageElement>, at: { top: number; flag: number; width: number }) {
+    const { ctx } = this;
+    const have = codes.filter((c) => flags[c.toUpperCase()]);
+    if (!have.length) return;
+    let fh = at.flag;
+    const gapOf = (h: number) => h * 0.36;
+    const total = (h: number) => have.length * h * (4 / 3) + (have.length - 1) * gapOf(h);
+    if (total(fh) > at.width * 0.84) fh *= (at.width * 0.84) / total(fh);
+    const fw = fh * (4 / 3);
+    const start = at.width / 2 - total(fh) / 2 + fw / 2;
+    const order = mark.rtl ? [...have].reverse() : have;
+    order.forEach((code, i) => {
+      const n = mark.rtl ? order.length - 1 - i : i;
+      const p = mark.reduced ? Math.min(1, t / 0.5) : closingEase((t - 2.3 - n * 0.05) / 0.35);
+      if (p <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p * 1.4);
+      this.flagCard(flags[code.toUpperCase()], start + i * (fw + gapOf(fh)), at.top + at.flag / 2, fh, mark.reduced ? 1 : p);
+      ctx.restore();
+    });
+  }
+
   private closingBridge(t: number, mark: MarkDraw, codes: string[], flags: Record<string, HTMLImageElement>, at: { top: number; flag: number; width: number }) {
     const { ctx } = this;
     const w = at.width;
@@ -882,7 +964,7 @@ const closingEase = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
  */
 export function closingSpacing(lh: number, short: number) {
   const pt = short / 360;
-  return { gapLogo: space.lg * pt, name: lh * 0.66, gapName: lh * 0.45, flag: lh * 0.56 };
+  return { gapLogo: space.lg * pt, name: lh * 0.66, gapName: lh * 0.45, flag: lh * 0.56, kindGap: lh * 0.3 };
 }
 
 /** The logo's drawing size (viewBox), for placing its parts: read from the official master, so it follows the logo. */

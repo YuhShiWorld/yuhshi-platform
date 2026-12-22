@@ -64,3 +64,32 @@ describe('the Sequential Signature keeps a long @username whole (owner\'s saved 
     expect(paint).toContain('width: Math.max(lw, nameWidth)');
   });
 });
+
+describe('an end screen for every kind of video, and YuhShi Lite\'s (owner, 2026-12-22)', () => {
+  it('every posted format and every call a video can be cut from has its kind, named by its Yuh name', async () => {
+    const { create } = await import('@yuhshi/registers');
+    const { video } = await import('@yuhshi/registers/video');
+    const K = create.mark.endCard.kinds;
+    for (const f of video.formats) expect(K[f.id as keyof typeof K], f.id).toBeTruthy();
+    for (const k of ['yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo', 'turn', 'comment', 'bit'] as const) expect(K[k].name).toMatch(/^(G-)?Yuh/);
+    // Countries only as flags: a bridge joins exactly two people; more are a plain row.
+    expect([K.turn.flags, K.yuhhop.flags, K.yuhgo.flags]).toEqual(['bridge', 'bridge', 'bridge']);
+    expect([K['g-yuhgo'].flags, K.yuhpub.flags]).toEqual(['row', 'row']);
+    expect(K.glints.flags).toBe('none');
+  });
+
+  it('the kind line and the flags follow the kind; Lite adds its name and never moves', async () => {
+    const { endFlags, endKindLine } = await import('../src/create/video/paint');
+    expect(endKindLine('glints', false)).toBe('YuhGlint');
+    expect(endKindLine('yuhhop', true)).toBe('YuhHop · YuhShi Lite');
+    expect(endKindLine(undefined, false)).toBeNull();
+    expect(endFlags('glints', ['NG', 'BR'])).toBeNull();
+    expect(endFlags('turn', ['ng', 'br'])).toEqual({ how: 'bridge', codes: ['NG', 'BR'] });
+    expect(endFlags('g-yuhgo', ['NG', 'BR', 'PH', 'NG'])).toEqual({ how: 'row', codes: ['NG', 'BR', 'PH'] });
+    expect(endFlags('yuhgo', ['NG'])).toBeNull();
+    // A video saved with no kind keeps what was approved on 2026-12-03.
+    expect(endFlags(undefined, ['NG', 'BR'])?.how).toBe('bridge');
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync(`${__dirname}/../src/create/video/paint.ts`, 'utf8')).toContain('if (mark.lite && !mark.reduced) mark = { ...mark, reduced: true };');
+  });
+});

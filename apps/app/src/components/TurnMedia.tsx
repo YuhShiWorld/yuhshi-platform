@@ -15,6 +15,7 @@ import { savePhoto } from '../save/save';
 import { editPhoto } from '../create/host';
 import { editVideo } from '../create/video/host';
 import { canSaveVideo, saveVideo } from '../save/save-video';
+import type { EndKind } from '../create/video/paint';
 import { useSaveRing } from '../save/use-save-ring';
 import { secondsOf } from '../video-length';
 import { pickSoundFile, watchChooser, type ChosenSound } from '../pick-file';
@@ -375,7 +376,7 @@ export function TurnVideo({ exchangeId, video, own, canSave, username, codes, ba
       {signed}
       <TurnVideoPlayer exchangeId={exchangeId} base={base} id={video.id} loudness={video.loudness ?? null} aspect={video.aspect ?? 9 / 16} label={video.signed ? `${w.t('turn.videoLabel')}, ${w.t('turn.signed')}` : w.t('turn.videoLabel')} />
       {own && video.status === 'checking' ? <Text variant="meta.footnote" tone="secondary">{checkingOwn ?? w.t('turn.videoChecking')}</Text> : null}
-      {canSave && video.status === 'shown' && canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}${baseOf(exchangeId, base)}/video/${video.id}`} username={username ?? null} codes={codes ?? []} /> : null}
+      {canSave && video.status === 'shown' && canSaveVideo() ? <SaveVideoButton uri={`${platform.apiBase}${baseOf(exchangeId, base)}/video/${video.id}`} username={username ?? null} codes={codes ?? []} kind={base ? 'comment' : 'turn'} /> : null}
     </View>
   );
 }
@@ -405,7 +406,7 @@ function TurnVideoPlayer({ exchangeId, base, id, label, aspect, loudness }: { ex
 }
 
 /** Save to phone for a video (L27): always with the YuhShi mark and the closing; the progress is said in words. */
-export function SaveVideoButton({ uri, username, codes, testID = 'save-video', fullWidth = false }: { uri: string; username: string | null; codes: string[]; testID?: string; fullWidth?: boolean }) {
+export function SaveVideoButton({ uri, username, codes, kind, testID = 'save-video', fullWidth = false }: { uri: string; username: string | null; codes: string[]; kind?: EndKind; testID?: string; fullWidth?: boolean }) {
   const { w, lite } = useApp();
   const headers = useAuthHeaders();
   // The YuhShi Orbit ring round the Save icon, no words on screen (owner, 2026-12-10, LOCKED); a failure still says why.
@@ -434,7 +435,7 @@ export function SaveVideoButton({ uri, username, codes, testID = 'save-video', f
         {...(busy ? { accessibilityValue: { min: 0, max: 100, now: Math.round(ring.progress * 100) } } : {})}
         onPress={async () => {
           if (!busy && ring.phase === 'idle') setNote(null);
-          const r = await saver.run((signal, onProgress) => saveVideo({ uri, ...(headers ? { headers } : {}), username, codes, rtl: w.dir === 'rtl', lite, onProgress, signal }));
+          const r = await saver.run((signal, onProgress) => saveVideo({ uri, ...(headers ? { headers } : {}), username, codes, ...(kind ? { kind } : {}), rtl: w.dir === 'rtl', lite, onProgress, signal }));
           if (r === null || r === 'saved') return;
           setNote(w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'));
         }}
