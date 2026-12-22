@@ -74,6 +74,6 @@ describe('writing and posting a text YuhYarn', () => {
     expect(directionOf('Who is up early?')).toBe('ltr');
     expect(directionOf('«مرحبا» hi')).toBe('rtl');
     expect(breakable('@some.one_x hi. Ok')).toBe('@some.\u200Bone_\u200Bx hi. Ok');
-    expect(wordsHeight(breakable('@someone.with.a.long.username'), 120, 16, 1.4)).toBeLessThan(Infinity);
+    expect(wordsHeight(breakable('@amara.ngozi.ada.okafor.eze'), 120, 16, 1.4)).toBeLessThan(Infinity);
   });
 });

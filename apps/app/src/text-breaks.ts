@@ -1,6 +1,6 @@
 /**
  * Long names break only at full stops or underscores (rule 13): an invisible break chance after each one that has more
- * letters after it, so "@someone.with.a.long.username" wraps between its parts, never inside one.
+ * letters after it, so "@amara.ngozi.ada.okafor.eze" wraps between its parts, never inside one.
  */
 export const breakable = (words: string): string => words.replace(/([._])(?=[^\s._])/gu, '$1\u200B');
 
