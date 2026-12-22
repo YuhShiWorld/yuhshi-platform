@@ -634,9 +634,11 @@ export class FramePainter {
       const bh = size * L.tagHeight;
       const bw = tw + size * L.tagPadX * 2;
       const bx = lx + lw + lh * L.gapOfLogoHeight;
-      const by = ly + lh * (L.place === 'superscript' ? L.superTop : L.subTop);
       const br = bh * L.tagCorner;
       const line = Math.max(1.5, bh * L.tagLine);
+      // Aligned (owner, 2026-12-22: "Make sure it aligns top or bottom"): a superscript tag's top edge is level with
+      // the top of the wordmark's letters; a subscript tag's bottom edge sits on their baseline.
+      const by = L.place === 'superscript' ? ly + lh * L.wordTop + line / 2 : ly + lh * L.wordBottom - bh - line / 2;
       const tag = () => {
         ctx.beginPath();
         ctx.moveTo(bx + br, by);
