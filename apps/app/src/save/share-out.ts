@@ -1,3 +1,4 @@
+import type { EndKind } from '../create/video/paint';
 import { create } from '@yuhshi/registers';
 import { fitFor, partsFor, platforms, shapeSize, type Platform, type ShapeId } from '@yuhshi/registers/platforms';
 import type { Captions } from '@yuhshi/registers/video';
@@ -23,6 +24,8 @@ export interface ShareOutRequest {
   viewerLang: string;
   rtl: boolean;
   lite: boolean;
+  /** The kind of video, for its end screen; a part of a longer video shared on its own closes as a YuhBit. */
+  kind?: EndKind;
   onProgress?: (k: number) => void;
 }
 
@@ -59,7 +62,7 @@ export async function shareOut(req: ShareOutRequest): Promise<ShareOutResult> {
         out,
         layout,
         captions: burn ? { track: burn.tracks[0]!, bottom: platforms.safeZones[shape].bottom, offset: part.start } : null,
-        mark: { username: req.username, rtl: req.rtl, reduced, address: true },
+        mark: { username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}) },
         onProgress: (k) => req.onProgress?.((i + k) / parts.length),
       });
       if (typeof made === 'string') return { state: made === 'unsupported' ? 'unsupported' : 'failed', parts: 0 };
