@@ -1526,7 +1526,15 @@ def run():
                     })();""")
                 if (setup or '').startswith('now'):
                     page.route('**/demo-video.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
+                NOW.update(name=name, width=width, scheme=scheme, lang=lang, zoom=zoom, recent=recent, errors=errors, page=page)
                 page.goto(base + path)
+                # A page that never drew (seen once in WebKit on CI: the first control of a state never came) is loaded
+                # again once, and said so, rather than failing 30 seconds later with nothing to go on (rule 32).
+                try:
+                    page.wait_for_function("() => { const r = document.getElementById('root'); return !!r && r.childElementCount > 0 && r.innerText.trim().length > 0; }", timeout=15000)
+                except Exception:
+                    print(f'L20 page did not draw, loading again: {name} {width} {scheme} {lang} x{zoom}; console: {recent}; errors: {errors[-5:]}', flush=True)
+                    page.goto(base + path)
                 page.wait_for_timeout(900)
                 if setup == 'offline':
                     ctx.set_offline(True)
@@ -3119,7 +3127,20 @@ def run():
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 
-run()
+# Where the run is, so a step that stops says which state and size it was in and what the page last said (rule 32).
+NOW = {}
+try:
+    run()
+except Exception:
+    if NOW:
+        print(f"L20 stopped in: {NOW['name']} {NOW['width']} {NOW['scheme']} {NOW['lang']} x{NOW['zoom']}; console: {NOW['recent']}; errors: {NOW['errors'][-5:]}", flush=True)
+        try:
+            os.makedirs(OUT, exist_ok=True)
+            NOW['page'].screenshot(path=os.path.join(OUT, f"stopped-{NOW['name']}-{NOW['width']}-{NOW['scheme']}-{NOW['lang']}-x{NOW['zoom']}.png"))
+            print('L20 page text:', NOW['page'].evaluate("() => document.body.innerText.slice(0, 400)"), flush=True)
+        except Exception as e:
+            print('L20 could not picture the page:', e, flush=True)
+    raise
 
 if __name__ == '__main__' and os.environ.get('L20_CI'):
     failing = [r for r in json.load(open(os.path.join(OUT, 'report.json'))) if 'state' in r]
