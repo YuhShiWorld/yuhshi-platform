@@ -113,17 +113,24 @@
    "rowMaxFlags": 10,
    "lite": {
     "name": "YuhShi Lite",
-    "what": "On YuhShi Lite the end screen is the same picture with nothing moving: the logo, the Creator Label, the kind line and the flags fade in together over half a second and hold, with the same audio logo. A still picture adds almost nothing to the file, which is what Lite is for. Lite is said on the logo itself: a small Lite beside the wordmark in Fusion light (owner, 2026-12-22: \"a beautifully designed superscript style of YuhShi ... or subscript depending on which fits best\"); the logo is never redrawn or moved, and the kind line stays the kind alone.",
+    "what": "On YuhShi Lite the end screen is the same picture with nothing moving: the logo, the Creator Label, the kind line and the flags fade in together over half a second and hold, with the same audio logo. A still picture adds almost nothing to the file, which is what Lite is for. Lite is said on the logo itself: a small dark Lite tag beside the wordmark, edged in Fusion light (owner, 2026-12-22: \"a beautifully designed superscript style of YuhShi ... or subscript depending on which fits best\"); the logo is never redrawn or moved, and the kind line stays the kind alone.",
     "seconds": 3,
     "motion": "fade only, the same as reduced motion",
     "word": {
      "text": "Lite",
-     "place": "superscript",
-     "sizeOfLogoHeight": 0.3,
-     "gapOfLogoHeight": 0.07,
-     "superBaseline": 0.42,
-     "subBaseline": 0.8,
-     "colours": "Fusion light: violet to teal to amber (Horizon)"
+     "place": "subscript",
+     "approved": "owner, 2026-12-23: the tag at the wordmark's foot, its bottom edge on the letters' baseline (\"the one on the right\")",
+     "sizeOfLogoHeight": 0.24,
+     "gapOfLogoHeight": 0.13,
+     "wordTop": 0.1826,
+     "wordBottom": 0.754,
+     "align": "superscript: the tag's top edge level with the top of the wordmark's letters; subscript: its bottom edge on their baseline (owner, 2026-12-22: \"Make sure it aligns top or bottom\")",
+     "tagHeight": 1.7,
+     "tagPadX": 0.62,
+     "tagCorner": 0.3,
+     "tagLine": 0.075,
+     "tagFill": "#14162A",
+     "colours": "a dark tag with rounded corners, a bold white Lite, edged in Fusion light (violet to teal to amber) like the Creator Label (owner, 2026-12-22: \"Get idea for the Lite from here ... Just the Lite\")"
     }
    }
   },

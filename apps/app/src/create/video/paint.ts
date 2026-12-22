@@ -546,7 +546,15 @@ export class FramePainter {
     const lw = short * 0.66;
     const unit = lw / LOGO_W;
     const lh = LOGO_H * unit;
-    const lx = (w - lw) / 2;
+    // On YuhShi Lite the logo and its Lite tag are centred together, so the tag never crowds the edge.
+    let liteRoom = 0;
+    if (mark.lite) {
+      const L = create.mark.endCard.lite.word;
+      const size = lh * L.sizeOfLogoHeight;
+      ctx.font = canvasFont(700, size);
+      liteRoom = lh * L.gapOfLogoHeight + ctx.measureText(L.text).width + size * L.tagPadX * 2;
+    }
+    const lx = (w - lw - liteRoom) / 2;
     // The logo keeps its approved place; the creator's lines sit under it by closingSpacing.
     const ly = h / 2 - lh * 1.15;
     const ease = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
@@ -615,22 +623,45 @@ export class FramePainter {
     // subscript depending on which fits best"): a small Lite set beside the wordmark in Fusion light (violet to teal to
     // amber), part of the lockup so it breathes with the logo. The logo itself is never redrawn or moved.
     if (mark.lite) {
+      // The Lite tag (owner, 2026-12-22: "Get idea for the Lite from here ... Just the Lite"): a small dark tag with
+      // rounded corners and a bold white Lite, edged in Fusion light like the Creator Label, at the wordmark's foot (approved 2026-12-23).
       const L = C.lite.word;
       const size = lh * L.sizeOfLogoHeight;
       ctx.save();
       ctx.globalAlpha = Math.min(1, t / 0.5);
       ctx.font = canvasFont(700, size);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      const tx = lx + lw + lh * L.gapOfLogoHeight;
-      const ty = ly + lh * (L.place === 'superscript' ? L.superBaseline : L.subBaseline);
       const tw = ctx.measureText(L.text).width;
-      const g = ctx.createLinearGradient(tx, 0, tx + tw, 0);
+      const bh = size * L.tagHeight;
+      const bw = tw + size * L.tagPadX * 2;
+      const bx = lx + lw + lh * L.gapOfLogoHeight;
+      const br = bh * L.tagCorner;
+      const line = Math.max(1.5, bh * L.tagLine);
+      // Aligned (owner, 2026-12-22: "Make sure it aligns top or bottom"): a superscript tag's top edge is level with
+      // the top of the wordmark's letters; a subscript tag's bottom edge sits on their baseline.
+      const by = L.place === 'superscript' ? ly + lh * L.wordTop + line / 2 : ly + lh * L.wordBottom - bh - line / 2;
+      const tag = () => {
+        ctx.beginPath();
+        ctx.moveTo(bx + br, by);
+        ctx.arcTo(bx + bw, by, bx + bw, by + bh, br);
+        ctx.arcTo(bx + bw, by + bh, bx, by + bh, br);
+        ctx.arcTo(bx, by + bh, bx, by, br);
+        ctx.arcTo(bx, by, bx + bw, by, br);
+        ctx.closePath();
+      };
+      tag();
+      ctx.fillStyle = L.tagFill;
+      ctx.fill();
+      const g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
       g.addColorStop(0, fusion.violet);
       g.addColorStop(0.55, fusion.teal);
       g.addColorStop(1, brand.horizon);
-      ctx.fillStyle = g;
-      ctx.fillText(L.text, tx, ty);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = line;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(L.text, bx + bw / 2, by + bh / 2 + size * 0.04);
       ctx.restore();
     }
     ctx.restore();
