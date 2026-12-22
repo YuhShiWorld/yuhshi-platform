@@ -615,22 +615,43 @@ export class FramePainter {
     // subscript depending on which fits best"): a small Lite set beside the wordmark in Fusion light (violet to teal to
     // amber), part of the lockup so it breathes with the logo. The logo itself is never redrawn or moved.
     if (mark.lite) {
+      // The Lite tag (owner, 2026-12-22: "Get idea for the Lite from here ... Just the Lite"): a small dark tag with
+      // rounded corners and a bold white Lite, edged in Fusion light like the Creator Label, set as a superscript.
       const L = C.lite.word;
       const size = lh * L.sizeOfLogoHeight;
       ctx.save();
       ctx.globalAlpha = Math.min(1, t / 0.5);
       ctx.font = canvasFont(700, size);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      const tx = lx + lw + lh * L.gapOfLogoHeight;
-      const ty = ly + lh * (L.place === 'superscript' ? L.superBaseline : L.subBaseline);
       const tw = ctx.measureText(L.text).width;
-      const g = ctx.createLinearGradient(tx, 0, tx + tw, 0);
+      const bh = size * L.tagHeight;
+      const bw = tw + size * L.tagPadX * 2;
+      const bx = lx + lw + lh * L.gapOfLogoHeight;
+      const by = ly + lh * (L.place === 'superscript' ? L.superTop : L.subTop);
+      const br = bh * L.tagCorner;
+      const line = Math.max(1.5, bh * L.tagLine);
+      const tag = () => {
+        ctx.beginPath();
+        ctx.moveTo(bx + br, by);
+        ctx.arcTo(bx + bw, by, bx + bw, by + bh, br);
+        ctx.arcTo(bx + bw, by + bh, bx, by + bh, br);
+        ctx.arcTo(bx, by + bh, bx, by, br);
+        ctx.arcTo(bx, by, bx + bw, by, br);
+        ctx.closePath();
+      };
+      tag();
+      ctx.fillStyle = L.tagFill;
+      ctx.fill();
+      const g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
       g.addColorStop(0, fusion.violet);
       g.addColorStop(0.55, fusion.teal);
       g.addColorStop(1, brand.horizon);
-      ctx.fillStyle = g;
-      ctx.fillText(L.text, tx, ty);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = line;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(L.text, bx + bw / 2, by + bh / 2 + size * 0.04);
       ctx.restore();
     }
     ctx.restore();

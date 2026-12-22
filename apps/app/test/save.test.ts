@@ -86,6 +86,8 @@ describe('an end screen for every kind of video, and YuhShi Lite\'s (owner, 2026
     expect(endKindLine('yuhhop', true)).toBe('YuhHop');
     expect(create.mark.endCard.lite.word.text).toBe('Lite');
     expect(['superscript', 'subscript']).toContain(create.mark.endCard.lite.word.place);
+    // The Lite tag: a dark tag, white word, Fusion edge; never a colour fill.
+    expect(create.mark.endCard.lite.word.tagFill).toBe('#14162A');
     expect(endKindLine(undefined, false)).toBeNull();
     expect(endFlags('glints', ['NG', 'BR'])).toBeNull();
     expect(endFlags('turn', ['ng', 'br'])).toEqual({ how: 'bridge', codes: ['NG', 'BR'] });
