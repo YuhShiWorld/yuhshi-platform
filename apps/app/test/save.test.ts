@@ -53,3 +53,14 @@ describe('the closing card (owner 2026-12-02)', () => {
     expect(p.viewBox.width).toBeCloseTo(1222.07, 1);
   });
 });
+
+describe('the Sequential Signature keeps a long @username whole (owner\'s saved video, 2026-12-22)', () => {
+  it('sizes the block by its widest line and leaves room inside the insets at every place', async () => {
+    const { create } = await import('@yuhshi/registers');
+    const S = create.mark.signature;
+    expect(S.maxBlockShare + 2 * S.insetOfWidth).toBeLessThanOrEqual(1);
+    const { readFileSync } = await import('node:fs');
+    const paint = readFileSync(`${__dirname}/../src/create/video/paint.ts`, 'utf8');
+    expect(paint).toContain('width: Math.max(lw, nameWidth)');
+  });
+});

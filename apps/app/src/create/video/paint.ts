@@ -397,8 +397,20 @@ export class FramePainter {
     const lines = [mark.username ? `@${mark.username}` : null, flagsRow ? ' ' : null].filter((l): l is string => !!l);
     const lw = logoWidth(w, h);
     const lh = lw / (images.dark.naturalWidth / images.dark.naturalHeight || 3.79);
-    const size = Math.max(12, Math.round(lh * 0.42));
-    const block = { width: lw, height: lh + lines.length * size * 1.3 };
+    let size = Math.max(12, Math.round(lh * 0.42));
+    // The block is as wide as its widest line, so a long @username stays whole inside the picture at every place
+    // (owner's saved video, 2026-12-22: "@someone.with.a.long.username" ran off the left edge). A name too wide for the
+    // picture is drawn a little smaller instead, never cut.
+    const font = (px: number) => `600 ${px}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    ctx.font = font(size);
+    let nameWidth = mark.username ? ctx.measureText(`@${mark.username}`).width : 0;
+    const room = w * create.mark.signature.maxBlockShare;
+    if (nameWidth > room) {
+      size = Math.max(10, Math.floor((size * room) / nameWidth));
+      ctx.font = font(size);
+      nameWidth = ctx.measureText(`@${mark.username}`).width;
+    }
+    const block = { width: Math.max(lw, nameWidth), height: lh + lines.length * size * 1.3 };
     const pose = signaturePose(t, { width: w, height: h, block, seconds: mark.seconds ?? 0 });
     const top = pose.y - block.height / 2;
     // The logo and name colours follow the picture under the logo, read about once a second; a margin on either side
@@ -428,7 +440,7 @@ export class FramePainter {
     ctx.shadowColor = theme.background.main;
     ctx.shadowBlur = Math.round(lh * 0.25);
     ctx.drawImage(img, pose.x - lw / 2, top, lw, lh);
-    ctx.font = `600 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
+    ctx.font = font(size);
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.text.primary;
     ctx.shadowBlur = Math.round(size * 0.5);
