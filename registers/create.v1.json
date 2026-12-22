@@ -118,7 +118,8 @@
     "motion": "fade only, the same as reduced motion",
     "word": {
      "text": "Lite",
-     "place": "superscript",
+     "place": "subscript",
+     "approved": "owner, 2026-12-23: the tag at the wordmark's foot, its bottom edge on the letters' baseline (\"the one on the right\")",
      "sizeOfLogoHeight": 0.24,
      "gapOfLogoHeight": 0.13,
      "wordTop": 0.1826,

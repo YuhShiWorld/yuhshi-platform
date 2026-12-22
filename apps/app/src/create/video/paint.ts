@@ -624,7 +624,7 @@ export class FramePainter {
     // amber), part of the lockup so it breathes with the logo. The logo itself is never redrawn or moved.
     if (mark.lite) {
       // The Lite tag (owner, 2026-12-22: "Get idea for the Lite from here ... Just the Lite"): a small dark tag with
-      // rounded corners and a bold white Lite, edged in Fusion light like the Creator Label, set as a superscript.
+      // rounded corners and a bold white Lite, edged in Fusion light like the Creator Label, at the wordmark's foot (approved 2026-12-23).
       const L = C.lite.word;
       const size = lh * L.sizeOfLogoHeight;
       ctx.save();
