@@ -1,3 +1,4 @@
+import { canvasFont } from './canvas-font';
 import { create } from '@yuhshi/registers';
 import { textCards, typography, type TextCardId } from '@yuhshi/tokens';
 import { breakable, directionOf } from '../text-breaks';
@@ -66,14 +67,14 @@ export async function drawCard(ctx: CanvasRenderingContext2D, value: { words: st
   let chosen = steps[steps.length - 1]!;
   let lines: string[] = [];
   for (const t of steps) {
-    ctx.font = `${t.fontWeight} ${Math.round(t.fontSize * k)}px Figtree, "Noto Sans", sans-serif`;
+    ctx.font = canvasFont(t.fontWeight, Math.round(t.fontSize * k));
     lines = wrap(ctx, breakable(value.words), roomW);
     chosen = t;
     if (lines.length * t.fontSize * k * t.lineHeight <= roomH) break;
   }
   const size = Math.round(chosen.fontSize * k);
   const lineH = size * chosen.lineHeight;
-  ctx.font = `${chosen.fontWeight} ${size}px Figtree, "Noto Sans", sans-serif`;
+  ctx.font = canvasFont(chosen.fontWeight, size);
   ctx.fillStyle = c.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -148,7 +149,7 @@ export async function savePhoto(req: SaveRequest): Promise<SaveResult> {
       ctx.shadowBlur = Math.round(L.logo.height * 0.2);
       ctx.drawImage(await picture(corner.svg), L.logo.x, L.logo.y, L.logo.width, L.logo.height);
       if (req.username) {
-        ctx.font = `600 ${L.text.size}px Figtree, "Noto Sans", sans-serif`;
+        ctx.font = canvasFont(600, L.text.size);
         ctx.textAlign = L.text.align;
         ctx.fillStyle = corner.ink;
         ctx.fillText(`@${req.username}`, L.text.x, L.text.y);

@@ -51,6 +51,80 @@
     "rights": "before launch: a signed release from the woman who voices \"You-She\", assigning all rights to CruxOmni Group; if any part came from an AI voice tool, its terms must allow commercial use as a brand sound",
     "status": "LOCKED as final by the owner, 2026-12-03: changing the audio logo needs the owner's approval",
     "level": "Even volume (registers/video.v1.json loudness.closing): measured to ITU-R BS.1770-4, 2 LU under the video after its turn-down, between -26 and -17 LUFS (its mastered level); -17 LUFS after a video with no sound"
+   },
+   "kindsRule": "Every kind of video has its own end screen (owner, 2026-12-22: \"build the end screens for all based on what we already established plus those of YuhShi Lite\"). All share the approved closing: the logo assembling itself with the audio logo, then the saver's Creator Label. Under the label one quiet line says the video's own Yuh name (the same in every language, never a count). Countries show only as flags: two people's joined by the YuhShi bridge (asker first), more as a plain row, none on a video that is only the creator's. The Sequential Signature before it is unchanged.",
+   "kinds": {
+    "glints": {
+     "name": "YuhGlint",
+     "flags": "none",
+     "what": "a short video: the logo, the Creator Label, the line YuhGlint"
+    },
+    "yarns": {
+     "name": "YuhYarn",
+     "flags": "none",
+     "what": "a story video: the same, the line YuhYarn (a text YuhYarn saves as a picture and has no end screen)"
+    },
+    "sagas": {
+     "name": "YuhSaga",
+     "flags": "none",
+     "what": "a long video: the same, the line YuhSaga"
+    },
+    "lessons": {
+     "name": "YuhLesson",
+     "flags": "none",
+     "what": "a video lesson: the same, the line YuhLesson (saving waits for YuhLearn's own rule; the end screen is ready)"
+    },
+    "bit": {
+     "name": "YuhBit",
+     "flags": "none",
+     "what": "one part of a longer video shared out on its own: the same, the line YuhBit"
+    },
+    "turn": {
+     "name": "YuhShi",
+     "flags": "bridge",
+     "what": "a video in a YuhShi turn: the line YuhShi, then the two flags joined by the YuhShi bridge, the person who asked first (as approved 2026-12-03)"
+    },
+    "comment": {
+     "name": "YuhComment",
+     "flags": "none",
+     "what": "a video in a YuhComment: the line YuhComment"
+    },
+    "yuhhop": {
+     "name": "YuhHop",
+     "flags": "bridge",
+     "what": "a YuhDrop from a YuhHop: the line YuhHop and the two countries' flags joined by the bridge"
+    },
+    "yuhgo": {
+     "name": "YuhGo",
+     "flags": "bridge",
+     "what": "a YuhDrop from a YuhGo: the line YuhGo and the two people's flags joined by the bridge"
+    },
+    "g-yuhgo": {
+     "name": "G-YuhGo",
+     "flags": "row",
+     "what": "a YuhDrop from a G-YuhGo: the line G-YuhGo and a plain row of the countries' flags, each once"
+    },
+    "yuhpub": {
+     "name": "YuhPub",
+     "flags": "row",
+     "what": "a YuhDrop from a YuhPub or a YuhPub replay: the line YuhPub and the flags of the people on screen, each once"
+    }
+   },
+   "rowMaxFlags": 10,
+   "lite": {
+    "name": "YuhShi Lite",
+    "what": "On YuhShi Lite the end screen is the same picture with nothing moving: the logo, the Creator Label, the kind line and the flags fade in together over half a second and hold, with the same audio logo. A still picture adds almost nothing to the file, which is what Lite is for. Lite is said on the logo itself: a small Lite beside the wordmark in Fusion light (owner, 2026-12-22: \"a beautifully designed superscript style of YuhShi ... or subscript depending on which fits best\"); the logo is never redrawn or moved, and the kind line stays the kind alone.",
+    "seconds": 3,
+    "motion": "fade only, the same as reduced motion",
+    "word": {
+     "text": "Lite",
+     "place": "superscript",
+     "sizeOfLogoHeight": 0.3,
+     "gapOfLogoHeight": 0.07,
+     "superBaseline": 0.42,
+     "subBaseline": 0.8,
+     "colours": "Fusion light: violet to teal to amber (Horizon)"
+    }
    }
   },
   "logo": {

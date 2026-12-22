@@ -1327,7 +1327,7 @@
   "creator": "Creators save their own videos from Your videos at any time, posted or still being checked.",
   "others": "Viewers may save a video only when its creator ticked \"Let people save this video\"; off by default, chosen when posting and changeable at any time in Your videos.",
   "saveableByDefault": false,
-  "mark": "Always the YuhShi mark (full logo by the Sequential Signature, then the 3-second closing with the audio logo) with the creator's @username, never off on videos; drawn on the phone at save time (L22, L27).",
+  "mark": "Always the YuhShi mark (full logo by the Sequential Signature, then the 3-second closing with the audio logo and the end screen of its kind, registers/create.v1.json mark.endCard.kinds) with the creator's @username, never off on videos; drawn on the phone at save time (L22, L27).",
   "file": "A fresh MP4 painted frame by frame on the phone, so no location, device, account or tracking data is in it.",
   "never": [
    "blocked people",
