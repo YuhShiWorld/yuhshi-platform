@@ -47,6 +47,18 @@ describe('Keep up settings (rule 40)', () => {
     const direct = all.filter(({ p, s }) => !p.endsWith('components/KeepUp.tsx') && /'keep_up\.stopped'/.test(s));
     expect(direct.map((x) => x.p)).toEqual([]);
   });
+  it('is light (owner, 2026-12-22): a one-line summary, groups that open in place, and Stop as a full-width danger button always on screen', () => {
+    const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
+    expect(keep).toMatch(/footer=\{value \? <KeepUpStop /);
+    const ui = readFileSync(join(import.meta.dirname, '..', '..', '..', 'packages', 'ui', 'src', 'components', 'KeepUpSettings.tsx'), 'utf8');
+    expect(ui).toMatch(/variant="destructive"/);
+    expect(ui).toMatch(/fullWidth/);
+    expect(ui).toMatch(/testID=\{`\$\{testID\}-summary`\}/);
+    // No two-row segmented controls under the title: each group is one line that opens in place.
+    expect(ui).not.toMatch(/<Segmented\b/);
+    expect(ui).toMatch(/<Choice flush layout="full" order=\{\{ fixed: 'scale' \}\}/);
+    expect(ui).toMatch(/onChange\(v\); close\(\);/);
+  });
   it('a new Keep up keeps its starting setting and says so once', () => {
     const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
     expect(keep).toMatch(/newKeepUp\('person'\)/);

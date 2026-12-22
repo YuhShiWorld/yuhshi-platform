@@ -558,6 +558,8 @@ function TurnComposer(p: {
       {p.video ? <Check flush label={w.t('turn.markSigned')} checked={p.signed} onChange={p.setSigned} testID={`signed-new-${x.id}`} /> : null}
       {p.photo || p.video ? <Check flush label={w.t(p.video && !p.photo ? 'save.letThemVideo' : 'save.letThem', { name: p.who })} checked={p.saveOk} onChange={p.setSaveOk} testID={`save-ok-new-${x.id}`} /> : null}
       <Composer
+        draftLabel={w.t('composer.draft')}
+        foldedLabel={w.t('composer.folded')}
         ref={words as never}
         label={me ? w.t('turns.writeAs', { name: me }) : w.t('yuhshi.words')}
         hint={w.t('yuhshi.wordsHintShort', { n: exchanges.turns.textMaxChars })}

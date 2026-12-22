@@ -30,37 +30,49 @@ export function shortLine(words: readonly string[], n: number): string {
 }
 
 /**
- * One line over the video (the title, or the description's start): measured with hidden copies, so the shown words
- * always fit one line at any width and text size. One very long word may take a second line rather than be cut.
+ * The title over the video (the title, or the description's start): measured with hidden copies, so the shown words
+ * always fit `lines` lines at any width and text size. One very long word may take another line rather than be cut.
+ * Over a playing video it is two lines with "… more" (NEW UPDATE, 2026-12-22, Facebook's Reels): the first tap opens
+ * the whole caption in place, the next opens the details. With nothing left out, a tap opens the details at once.
  */
-export function TitleLine({ text, color, variant = 'body.secondary', style, onPress, testID = 'video-title' }: { text: string; color: string; variant?: Variant; style?: object; onPress: () => void; testID?: string }) {
+export function TitleLine({ text, color, variant = 'body.secondary', style, onPress, lines = 1, expands = false, testID = 'video-title' }: { text: string; color: string; variant?: Variant; style?: object; onPress: () => void; lines?: number; expands?: boolean; testID?: string }) {
   const { w } = useApp();
   const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
   const [width, setWidth] = useState(0);
   const [line, setLine] = useState(0);
+  const [open, setOpen] = useState(false);
+  const more = expands ? w.t('watchPage.moreShort') : null;
   // Binary search over how many words fit, trying them all first: `lo` fits (or is the one word that must show),
   // `hi` is the fewest known not to fit.
   const fresh = () => ({ lo: 1, hi: words.length + 1, done: words.length <= 1 });
   const [search, setSearch] = useState(fresh);
-  useEffect(() => setSearch(fresh()), [words, width, line]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setSearch(fresh()), [words, width, line, lines]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setOpen(false), [text]);
   const trying = search.done ? null : search.hi === words.length + 1 ? words.length : Math.floor((search.lo + search.hi) / 2);
   const measured = (e: LayoutChangeEvent) => {
     if (search.done || !line || trying === null) return;
-    const fits = e.nativeEvent.layout.height <= line * 1.5;
+    const fits = e.nativeEvent.layout.height <= line * (lines + 0.5);
     setSearch((s) => {
       const lo = fits ? Math.max(s.lo, trying) : s.lo;
       const hi = fits ? s.hi : Math.min(s.hi, trying);
       return { lo, hi, done: lo === words.length || hi - lo <= 1 };
     });
   };
-  const shown = search.done ? shortLine(words, search.lo) : text;
+  const cut = search.done && search.lo < words.length;
+  const words$ = (n: number) => {
+    const short = shortLine(words, n);
+    // "… more" in bold where words are left out (the "…" stays part of the words).
+    return more && n < words.length ? <>{short} <Text variant={variant} color={color} style={[style, { fontWeight: '700' }]}>{more}</Text></> : short;
+  };
+  const shown = open ? text : search.done ? words$(search.lo) : text;
   const hide = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true };
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={text}
-      accessibilityHint={w.t('details.open')}
-      onPress={onPress}
+      accessibilityHint={expands && cut && !open ? w.t('details.showAll') : w.t('details.open')}
+      accessibilityState={expands && cut ? { expanded: open } : undefined}
+      onPress={() => (expands && cut && !open ? setOpen(true) : onPress())}
       onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
       style={({ pressed }) => ({ alignSelf: 'stretch', minHeight: touchTarget.min - space.md, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
       testID={testID}
@@ -72,7 +84,7 @@ export function TitleLine({ text, color, variant = 'body.secondary', style, onPr
       </View>
       {trying !== null && width ? (
         <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, top: 0, opacity: 0 }} {...hide}>
-          <Text key={trying} variant={variant} style={style} onLayout={measured}>{shortLine(words, trying)}</Text>
+          <Text key={trying} variant={variant} style={style} onLayout={measured}>{words$(trying)}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -133,22 +145,21 @@ function Stat({ top, caption, label, onPress, testID }: { top: ReactNode; captio
   );
 }
 
-/** The small caption text under a column: its name, or the year before the YuhDate word. */
+/** The small caption text under a column: its detail, or the year before the YuhDate word. */
 function Caption({ children, testID }: { children: ReactNode; testID?: string }) {
   return <Text variant="meta.footnote" tone="secondary" align="center" testID={testID}>{children}</Text>;
 }
 
 /**
- * A caption with its YuhShi icon in the system's colour before it: YuhLike's heart, YuhViews' eye and YuhDate's tag
- * (owner, 2026-12-11: "Refine this two icons ... and use for YuhViews and YuhDate"). The icon is decorative; the
- * column says its name aloud.
+ * A column's main line (owner, 2026-12-22: "icon then name should be the main while the details are under"): its YuhShi
+ * icon in the system's colour and its Yuh name, the same size in all three columns so they read as one even row.
  */
-function IconCaption({ icon, color, children, testID }: { icon: IconName; color: string; children: ReactNode; testID: string }) {
+function StatName({ icon, color, name, testID }: { icon: IconName; color: string; name: string; testID: string }) {
   const { fontScale } = useWindowDimensions();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.xxs }} testID={testID}>
-      <Icon name={icon} size={Math.round(iconSize.xs * fontScale)} color={color} />
-      {children}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.xs }} testID={testID}>
+      <Icon name={icon} size={Math.round(iconSize.sm * fontScale)} color={color} />
+      <Text variant="body.secondary" align="center" style={{ fontWeight: '700' }}>{name}</Text>
     </View>
   );
 }
@@ -175,7 +186,7 @@ export function VideoDetails(p: VideoDetailsProps) {
   // Totals only from 5 (registers/video.v1.json analytics.totalsFrom), so nobody can be picked out; the server already holds back smaller ones.
   const count = (n: number | null | undefined) => (n && n >= video.analytics.totalsFrom ? w.number(n, { notation: 'compact', maximumFractionDigits: 1 }) : w.t('details.underFive'));
   const spoken = (t: string) => w.t('hashtags.spoken', { name: p.topic && hashtagOf(p.topic) === t ? topicName(p.topic) : t });
-  const date = p.postedAt ? { day: w.date(p.postedAt, { day: 'numeric', month: 'short' }), year: w.date(p.postedAt, { year: 'numeric' }), full: w.date(p.postedAt, { dateStyle: 'long' }) } : null;
+  const date = p.postedAt ? { day: w.date(p.postedAt, { day: 'numeric', month: 'short' }), year: w.date(p.postedAt, { year: 'numeric' }), short: w.date(p.postedAt, { day: 'numeric', month: 'short', year: 'numeric' }), full: w.date(p.postedAt, { dateStyle: 'long' }) } : null;
   const caps = (p.captions?.tracks ?? []).map((t) => languageLabel(t.lang, w.lang));
   const keeper = useKeepUpToggle();
   const keep = () => {
@@ -187,7 +198,8 @@ export function VideoDetails(p: VideoDetailsProps) {
   const said = (kind: WordKind, id: string | null) => (id ? w.t(`engagement.${kind}.${id}` as never) : w.t('engagement.notYet'));
   const spokenLine = (name: string, words: string, more?: string) => [w.t('engagement.spoken', { name, word: words }), more].filter(Boolean).join('. ');
   const mineral = e?.mineral ? w.t(`engagement.mineral.${e.mineral}` as never) : w.t('engagement.notYet');
-  const big = (text: string, testID: string) => <Text variant="body.primary" align="center" style={{ fontWeight: '700' }} testID={testID}>{text}</Text>;
+  // The detail under each column's name: smaller, in the same size in every column.
+  const big = (text: string, testID: string) => <Text variant="meta.footnote" align="center" style={{ fontWeight: '600' }} testID={testID}>{text}</Text>;
   // The YuhDate word in the caption: its colour and weight rise with its strength, as the other words do.
   const dateWord = (() => {
     if (!date) return null;
@@ -210,27 +222,27 @@ export function VideoDetails(p: VideoDetailsProps) {
     : {
         top: e?.mineral ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs }} testID="details-yuhviews-level">
-            <Mineral id={e.mineral} size={iconSize.sm} testID="details-yuhviews-level-mineral" />
-            <Text variant="body.primary" align="center" style={{ fontWeight: '700' }}>{mineral}</Text>
+            <Mineral id={e.mineral} size={iconSize.xs} testID="details-yuhviews-level-mineral" />
+            <Text variant="meta.footnote" align="center" style={{ fontWeight: '600' }}>{mineral}</Text>
           </View>
         ) : (
-          <Text variant="body.primary" align="center" tone="secondary" testID="details-yuhviews-level">{mineral}</Text>
+          <Text variant="meta.footnote" align="center" tone="secondary" testID="details-yuhviews-level">{mineral}</Text>
         ),
         label: spokenLine('YuhViews', mineral),
       };
   return (
     <View style={{ gap: space.lg }} testID="video-details">
-      {p.title ? <Text variant="heading.section" accessibilityRole="header" testID="details-title">{p.title}</Text> : null}
-
       {p.hashtags.length ? (
-        // Minimal like YouTube (owner, 2026-12-11: "The hashtag section minimal too"): one coloured line of tags right
-        // under the title, no heading or chips. Still its own section, never mixed into the title's words, at most 5.
-        <View accessibilityRole="list" accessibilityLabel={w.t('hashtags.label')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: space.xxs, marginTop: -space.sm }} testID="details-hashtags">
+        // Hashtags in their one place, one small coloured line just above the title like YouTube's (owner, 2026-12-22;
+        // before, under it): no heading or chips, never mixed into the title's words, at most 5.
+        <View accessibilityRole="list" accessibilityLabel={w.t('hashtags.label')} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: space.xxs, marginBottom: -space.md }} testID="details-hashtags">
           {p.hashtags.map((t) => (
-            <Text key={t} variant="body.primary" color={colors.brand.text} accessibilityLabel={spoken(t)} style={{ fontWeight: '600' }} testID={`details-hashtag-${t}`}>{`#${t}`}</Text>
+            <Text key={t} variant="meta.footnote" color={colors.brand.text} accessibilityLabel={spoken(t)} style={{ fontWeight: '600' }} testID={`details-hashtag-${t}`}>{`#${t}`}</Text>
           ))}
         </View>
       ) : null}
+      {/* The whole title, at YouTube's size (a card heading, one step under a section). */}
+      {p.title ? <Text variant="heading.card" accessibilityRole="header" testID="details-title">{p.title}</Text> : null}
 
       {p.creator ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }} testID="details-creator">
@@ -257,19 +269,19 @@ export function VideoDetails(p: VideoDetailsProps) {
       {p.searches && p.searches.length > 0 ? <SearchChips chips={p.searches} label={w.t('video.creatorSearches')} testID="details-searches" /> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }} testID="details-stats">
-        <Stat top={like.top} caption={<IconCaption icon="rail-react" color={colors.pulse.text} testID="details-yuhlike-caption"><Caption>YuhLike</Caption></IconCaption>} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
-        <Stat top={views.top} caption={<IconCaption icon="yuh-views" color={colors.orbit.text} testID="details-yuhviews-caption"><Caption>YuhViews</Caption></IconCaption>} label={views.label} testID="details-yuhviews" />
+        <Stat top={<StatName icon="rail-react" color={colors.pulse.text} name="YuhLike" testID="details-yuhlike-caption" />} caption={like.top} label={like.label} onPress={own ? undefined : p.onReact} testID="details-yuhlike" />
+        <Stat top={<StatName icon="yuh-views" color={colors.orbit.text} name="YuhViews" testID="details-yuhviews-caption" />} caption={views.top} label={views.label} testID="details-yuhviews" />
         <Stat
-          top={big(date?.day ?? w.t('details.notPosted'), 'details-yuhdate-value')}
+          top={<StatName icon="yuh-date" color={colors.horizon.text} name="YuhDate" testID="details-yuhdate-caption" />}
           caption={
-            <IconCaption icon="yuh-date" color={colors.horizon.text} testID="details-yuhdate-caption">
-              {date ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }} testID="details-yuhdate-sub">
-                  <Caption>{`${date.year} · `}</Caption>
-                  {dateWord}
-                </View>
-              ) : <Caption>YuhDate</Caption>}
-            </IconCaption>
+            date ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }} testID="details-yuhdate-sub">
+                <Caption testID="details-yuhdate-value">{`${date.short} · `}</Caption>
+                {dateWord}
+              </View>
+            ) : (
+              <Caption testID="details-yuhdate-value">{w.t('details.notPosted')}</Caption>
+            )
           }
           label={spokenLine('YuhDate', date?.full ?? w.t('details.notPosted'), date ? said('YuhDate', e?.date ?? null) : undefined)}
           testID="details-yuhdate"

@@ -32,12 +32,20 @@ describe('the wide page strip (L12, 2026-12-18)', () => {
 describe("a wide video's page is YouTube's structure in YuhShi's style (NEW UPDATE, owner 2026-12-18)", () => {
   const discover = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Discover.tsx'), 'utf8');
   const page = discover.slice(discover.indexOf('function WatchPageBelow'), discover.indexOf("/** The wide video's Keep up:"));
-  it('reads kind, title, one quiet line, one row of picture, Keep up and icons, the YuhComments card, the chips, then the next videos', () => {
-    const order = ['watch-page-kind', 'watch-page-title', 'watch-page-line', 'watch-page-who', 'watch-page-actions', 'page-comments', 'watch-page-chips', 'watch-page-list'].map((id) => page.indexOf(`testID="${id}"`));
+  it('reads kind, hashtags, title, one quiet line, the creator and Keep up, the action bar, the YuhComments card, the chips, then the next videos', () => {
+    const order = ['watch-page-kind', 'watch-page-hashtags', 'watch-page-title', 'watch-page-line', 'watch-page-who', 'watch-page-actions', 'page-comments', 'watch-page-chips', 'watch-page-list'].map((id) => page.indexOf(`testID="${id}"`));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // One row that scrolls sideways at 200% text, never a second line.
-    expect(page).toMatch(/<ScrollView horizontal[^>]*testID="watch-page-who"/);
+    // Nothing off the screen (owner, 2026-12-22): no sideways row; the actions share the width as one bar.
+    expect(page).not.toMatch(/<ScrollView horizontal[^>]*testID="watch-page-who"/);
+    expect(page).toMatch(/<PageAction icon="rail-react"/);
+    // The title is two lines, then the details (YouTube's); hashtags are one small line above it, not chips.
+    expect(page).toMatch(/numberOfLines=\{2\} testID="watch-page-title-words"/);
+    expect(page).not.toMatch(/label: t === item.topic \? topicName\(t\) : `#\$\{t\}`/);
+    // The list goes on as you scroll: no Previous or Next buttons; Back to top once a screen down.
+    expect(page).not.toMatch(/watch-page-previous|watch-page-next/);
+    expect(page).toMatch(/void growList\(\)/);
+    expect(page).toContain('<BackToTop');
     // The YuhComments card cycles the top few, with dots; YouTube's Top.
     expect(page).toMatch(/comments\?order=top/);
     expect(page).toContain('testID="page-comments-dots"');
@@ -94,7 +102,36 @@ describe('End set on the progress line, Discover on its own (owner, 2026-12-18)'
     const discover = readFileSync(join(__dirname, '../src/screens/Discover.tsx'), 'utf8');
     expect(chrome).not.toMatch(/tabs\.endSet|endViewerSet|tab-end-set/);
     expect(discover).toContain('testID="video-end-set"');
-    // Every progress line (the stage, the wide page and the one under the controls circle) carries it at its end.
-    expect(discover.match(/\{lineEnd\}/g)?.length).toBe(3);
+    // Every progress line (the stage upright and sideways, the wide page and the one under the controls circle) carries it at its end.
+    expect(discover.match(/\{lineEnd\}/g)?.length).toBe(4);
   });
 });
+
+describe('minimal zones and sideways full screen (NEW UPDATE, owner 2026-12-22)', () => {
+  const discover = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Discover.tsx'), 'utf8');
+  it('one setting drives every player: a short rail with no gaps, a packed words zone and a shade only as tall as the words', () => {
+    expect(parts.rail.icon).toBe(28);
+    expect(parts.videoZones.railGap).toBe(0);
+    expect(parts.videoZones.captionLines).toBe(2);
+    expect(discover).toMatch(/gap: parts\.videoZones\.railGap/);
+    expect(discover).toMatch(/lines=\{parts\.videoZones\.captionLines\} expands/);
+    expect(discover).toMatch(/zoneScrim\(cinema, zoneTall \+ barInset \+ parts\.videoZones\.scrimPad\)/);
+  });
+  it('sideways: the line across the foot, then who and the title, More like this, and the reactions in one row that fades in play', () => {
+    const at = discover.indexOf('testID="video-zone-sideways"');
+    expect(at).toBeGreaterThan(0);
+    const zone = discover.slice(at, discover.indexOf(') : (', at));
+    const order = ['<Progress', 'testID="video-sideways-row"', 'testID="video-sideways-who"', '<SimilarLine', '{rail}'].map((x) => zone.indexOf(x));
+    expect(order.every((x) => x > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(zone).toMatch(/fadeStyle\(sideTools\)/);
+    expect(discover).toMatch(/flexDirection: sideways \? 'row' : 'column'/);
+    expect(parts.videoZones.sidewaysFadeMs).toBe(3000);
+  });
+  it('the kind label is a step smaller, on the line of Market, the bell and search, with a full touch area', () => {
+    expect(discover).toMatch(/const variant = compact \? 'body\.primary' : 'heading\.card';/);
+    expect(discover).toMatch(/minHeight: touchTarget\.min, justifyContent: 'center' \}\)\}\s*testID="video-kind-word"/);
+    expect(discover).toMatch(/flexWrap: playing \? 'nowrap' : 'wrap', alignItems: 'center'/);
+  });
+});
+

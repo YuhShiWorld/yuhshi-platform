@@ -164,7 +164,7 @@ export function KinGroupPage({ nav }: { nav: Navigate }) {
           </Text>
         </Padded>
       )}
-      <AppSheet closesWithKeyboard open={item !== null} title={w.t('spaces.itemTitle')} onClose={() => setItem(null)} testID="kin-item-sheet">
+      <AppSheet open={item !== null} title={w.t('spaces.itemTitle')} onClose={() => setItem(null)} testID="kin-item-sheet">
         <View style={{ gap: space.md }}>
           {item?.yours ? (
             <Button fullWidth variant="destructive" icon="delete" label={w.t('kin.delete')} onPress={() => void remove()} testID="kin-item-delete" />
@@ -200,6 +200,8 @@ function KinBar({ group }: { group: KinGroup }) {
   };
   return (
     <Composer
+      draftLabel={w.t('composer.draft')}
+      foldedLabel={w.t('composer.folded')}
       label={me ? w.t('spaces.postAs', { name: me }) : w.t('spaces.writePost')}
       hint={w.t('spaces.postHint', { n: K.posts.max })}
       value={words}

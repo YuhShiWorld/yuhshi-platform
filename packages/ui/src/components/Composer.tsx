@@ -25,7 +25,7 @@
  * keyboard starts (`KeyboardRoom`), also where the page is never told about the keyboard (`useKeyboardTop`).
  */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
 import { parts, radius, space, typography } from '@yuhshi/tokens';
 import { useSpacing } from '../spacing';
 import { useTheme } from '../theme';
@@ -105,6 +105,12 @@ export interface ComposerProps {
   panelTestID?: string;
   /** A short status under the bar ("Sent", "Needs a connection"). */
   note?: string | null;
+  /**
+   * Said under the resting bar when it keeps unsent words ("Draft"; NEW UPDATE, 2026-12-22), and read out when the
+   * keyboard is put away and the bar folds (`foldedLabel`, "Writing bar closed").
+   */
+  draftLabel?: string;
+  foldedLabel?: string;
   /** Which @handles reach someone; those show in indigo while typing. */
   mentions?: (handle: string) => boolean;
   maxLength?: number;
@@ -140,7 +146,7 @@ export interface ComposerHandle {
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
-  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID, avatar, above, link, quick, collapsible = false, active = false },
+  { label, hint, value, onChangeText, onSend, sendLabel, replying, tools, attached, panel, onPanelClose, panelCloseLabel, panelTestID, note, draftLabel, foldedLabel, mentions, maxLength, canSend, onKeyPress, testID, sendTestID, replyingTestID, cancelTestID, avatar, above, link, quick, collapsible = false, active = false },
   ref,
 ) {
   const { colors } = useTheme();
@@ -300,6 +306,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               // linger a moment so a tap on them still lands.
               const away = keyboardJustPutAway();
               setLingering(!away);
+              // Screen readers hear that the bar folded with the keyboard; the words stay as a draft.
+              if (away && foldedLabel) AccessibilityInfo.announceForAccessibility(foldedLabel);
               if (!away) linger.current = setTimeout(() => setLingering(false), C.toolsLingerMs);
               reveal.blur(box);
             }}
@@ -322,6 +330,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         </View>
       ) : null}
       {note && !panelSearch ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+      {!note && draftLabel && !focused && !lingering && !open && value.trim().length > 0 ? <Text variant="meta.footnote" tone="secondary" testID={`${testID}-draft`}>{draftLabel}</Text> : null}
       {panel ? (
         <ComposerPanel onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
           {panel}

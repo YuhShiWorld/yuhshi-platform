@@ -227,6 +227,17 @@ export const parts = {
   yuhCheck: { radius: radius.lg, paddingBlock: space.sm, paddingInline: space.md, gap: space.xs, maxWidth: 420, wordsMin: 160, timeLine: 2 },
   passThrough: { pillRadius: radius.full, pillPaddingInline: space.sm, pillPaddingBlock: space.xxs, pillGap: space.xs, tile: 48, tileRadius: radius.md, gap: space.sm, barMinHeight: touchTarget.min },
   camera: { record: 76, recordInner: 60, ring: 4, panelRadius: radius.xl, panelMaxWidth: 520, columnRatio: 9 / 16, modeGap: space.lg, countdown: 120 },
+  /**
+   * The zones over a playing video, minimal like Facebook's Reels (owner, 2026-12-22: "Make the zones minimal ... This
+   * should be applicable through YuhShi ecosystem"), one setting for every player: the rail's icons `rail.icon` with no
+   * gap between their 44-point touch areas, sitting low just above the words; the words zone (name and Keep up, the
+   * caption on `captionLines` lines with "… more", the line, More like this) packed with `gap` between its parts; the
+   * words take at most `infoShare` of the stage's height (`infoShareShort` on short screens), so the zones scale with the
+   * screen; the bottom shade reaches only `scrimPad` above them. Sideways (a stage under `sidewaysBelow` high and at least
+   * `sidewaysFrom` times as wide: full screen on its side, phones held sideways) the words, More like this and the
+   * reactions share one row under the line, fading `sidewaysFadeMs` into play and back with a tap.
+   */
+  videoZones: { gap: space.xs, railGap: 0, rowGap: space.sm, captionLines: 2, infoShare: 0.38, infoShareShort: 0.3, scrimPad: space.xl, sidewaysFrom: 1.3, sidewaysBelow: 600, sidewaysTagFrom: 900, sidewaysSimilarFrom: 600, sidewaysWordsMin: 200, similarFromTall: 300, sidewaysFadeMs: 3000 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
   rail: {
     button: 52,
@@ -236,7 +247,7 @@ export const parts = {
      * Icon-only actions over the video (owner, 2026-12-03, like the TikTok rail): solid white icons, no circle and no
      * word, with a soft Universe shadow so they stay clear over bright pictures. The word is still read out.
      */
-    icon: 32,
+    icon: 28,
     iconShadow: 'drop-shadow(0px 1px 2px rgba(23, 25, 42, 0.65)) drop-shadow(0px 0px 6px rgba(23, 25, 42, 0.35))',
     /** Over a bright picture the shadow grows (NEW UPDATE, owner 2026-12-18), so plain white stays readable. */
     iconShadowStrong: 'drop-shadow(0px 1px 2px rgba(23, 25, 42, 0.85)) drop-shadow(0px 0px 8px rgba(23, 25, 42, 0.6))',
@@ -389,15 +400,22 @@ export const parts = {
    * strip shorter than `overlayMin` points (times the text size) keeps its line across the whole foot, its buttons at the
    * top corner and its kind under the picture (200% text, small phones), so nothing overlaps. On touch screens the
    * kind and buttons fade `toolsMs` after the start or a tap while it plays, leaving only the line (YouTube's). In dark theme the video's colours glow `glowBelow` points past the strip.
+   * Under the video (NEW UPDATE, 2026-12-22): up to `hashtagsShown` hashtags in one small line above a two-line title;
+   * the actions share the width as one bar with their names under them from `actionWordsFrom` points wide; the list
+   * goes on `listSize` at a time as you scroll, with no Previous or Next buttons.
    */
-  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, thumbWidth: 144, wordsMin: 150, overlayMin: 168, toolsMs: 2500, glowBelow: 160, commentsShown: 3, commentsEveryMs: 5000, shelfTall: 120, shelfWide: 220, moreWithin: 600 },
+  watchPage: { wideFrom: 1.15, maxAspect: 2.4, listSize: 10, hashtagsShown: 3, actionWordsFrom: 360, thumbWidth: 144, wordsMin: 150, overlayMin: 168, toolsMs: 2500, glowBelow: 160, commentsShown: 3, commentsEveryMs: 5000, shelfTall: 120, shelfWide: 220, moreWithin: 600 },
   /**
    * The emoji and sticker picker (owner, 2026-12-17, Facebook's): tabs across the top (Search, Recent, Emoji, a tab per
    * sticker group), mood chips that scroll sideways, a grid of `columns` rounded tiles on soft tints with the name
    * under the art, and a pop-up `deskWidth` × `deskHeight` above the bar on computers. Holding a sticker shows it
-   * `peek` large after `peekMs`.
+   * `peek` large after `peekMs`. Emoji are WhatsApp's size (owner, 2026-12-22: "It should follow the WhatsApp sizing
+   * across the different categories"): `emoji` points in cells at least `emojiCell` wide, `emojiPerRow` across on phones
+   * and more across on wider panels at the same size, the same in every group, Recent and search; they grow with the
+   * text size up to `emojiGrowMax`. All groups scroll as one grid under a row of group icons (`groupIcon`), headers
+   * pinned, drawn `emojiGroupsAhead` groups at a time. Stickers and GIFs keep their grid of `columns`.
    */
-  picker: { columns: 4, gap: 10, tileRadius: 20, artShare: 0.58, tab: 48, tabHeight: 40, tabRadius: 14, chip: 40, chipPaddingInline: 18, deskWidth: 388, deskHeight: 420, tallShare: 0.78, peekMs: 380, peek: 260, popShadow: '0 12px 40px rgba(11, 12, 26, 0.35)', peekRadius: 40, recentMax: 24, emojiShare: 0.55, nameSize: 10, nameLine: 13, tabArt: 30, tabArtRadius: 9, tabIcon: 22, chipIcon: 18 },
+  picker: { columns: 4, gap: 10, tileRadius: 20, artShare: 0.58, tab: 48, tabHeight: 40, tabRadius: 14, chip: 40, chipPaddingInline: 18, deskWidth: 388, deskHeight: 420, tallShare: 0.78, peekMs: 380, peek: 260, popShadow: '0 12px 40px rgba(11, 12, 26, 0.35)', peekRadius: 40, recentMax: 24, emojiShare: 0.55, emoji: 32, emojiCell: 44, emojiPerRow: 8, emojiGrowMax: 1.2, emojiGroupsAhead: 2, groupIcon: 22, nameSize: 10, nameLine: 13, tabArt: 30, tabArtRadius: 9, tabIcon: 22, chipIcon: 18 },
   /**
    * YuhShi's own animated stickers (owner, 2026-12-17: "no GIF partner"): each sticker moves in a short loop by its
    * group (a wave, a beat, a bounce …), half a `cycleMs` out and back, then rests `restMs`. With reduced motion it plays

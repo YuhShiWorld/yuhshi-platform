@@ -92,6 +92,8 @@ export const cinemaDark = {
   /** Scrims over the top and bottom of a video (web); phones use the plain tints below them. */
   scrimTopImage: 'linear-gradient(180deg, rgba(23, 25, 42, 0.55) 0%, rgba(23, 25, 42, 0) 22%)',
   scrimBottomImage: 'linear-gradient(0deg, rgba(23, 25, 42, 0.88) 0%, rgba(23, 25, 42, 0.53) 22%, rgba(23, 25, 42, 0) 48%)',
+  /** The bottom shade sized to the words over a playing video (NEW UPDATE, 2026-12-22): only as tall as they are. */
+  scrimZoneImage: 'linear-gradient(0deg, rgba(23, 25, 42, 0.88) 0%, rgba(23, 25, 42, 0.6) 45%, rgba(23, 25, 42, 0) 100%)',
   scrimTopTint: 'rgba(23, 25, 42, 0.33)',
   scrimBottomTint: 'rgba(23, 25, 42, 0.6)',
   /** The Fusion midpoint as a soft light (radial menu centre). */
@@ -125,6 +127,7 @@ export const cinemaLight: CinemaColors = {
   pulseGlass: 'rgba(255, 112, 94, 0.14)',
   scrimTopImage: 'linear-gradient(180deg, rgba(246, 247, 251, 0.9) 0%, rgba(246, 247, 251, 0) 24%)',
   scrimBottomImage: 'linear-gradient(0deg, rgba(246, 247, 251, 0.96) 0%, rgba(246, 247, 251, 0.82) 24%, rgba(246, 247, 251, 0) 50%)',
+  scrimZoneImage: 'linear-gradient(0deg, rgba(246, 247, 251, 0.96) 0%, rgba(246, 247, 251, 0.82) 45%, rgba(246, 247, 251, 0) 100%)',
   scrimTopTint: 'rgba(246, 247, 251, 0.7)',
   scrimBottomTint: 'rgba(246, 247, 251, 0.86)',
   glow: 'rgba(120, 96, 232, 0.3)',

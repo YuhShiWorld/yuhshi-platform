@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
 import { kindsFor, newKeepUp, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
 import { space } from '@yuhshi/tokens';
-import { Button, KeepUpSettings, PassThroughPill, Text, useTheme, type KeepUpValue } from '@yuhshi/ui';
+import { Button, KeepUpSettings, KeepUpStop, PassThroughPill, Text, useTheme, type KeepUpValue } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -88,6 +88,7 @@ export function KeepUpSettingsHost() {
     roundUp: w.t('keepUpSettings.roundUp'),
     where: w.t('keepUpSettings.where'),
     whereNames: { phone: w.t('keepUpSettings.where.phone'), app: w.t('keepUpSettings.where.app'), letter: w.t('keepUpSettings.where.letter') },
+    whereNone: w.t('keepUpSettings.whereNone'),
     liveThrough: w.t('keepUpSettings.liveThrough'),
     liveThroughHint: w.t('keepUpSettings.liveThroughHint'),
     pause: w.t('keepUpSettings.pause'),
@@ -96,10 +97,26 @@ export function KeepUpSettingsHost() {
     resume: w.t('keepUpSettings.resume'),
     stop: w.t('keepUpSettings.stop'),
   };
+  // Stopping acts at once and offers Undo for 5 seconds (`edits.deleting.undoSeconds`).
+  const stop = () => {
+    const o = open;
+    if (!o) return;
+    setOpen(null);
+    if (o.stop) return o.stop();
+    o.hide();
+    undo.offer(w.t('video.stoppedKeepingUp', { name: o.name }), () => void session.queue('keep_up.stopped', me, { creator: o.targetId }, 'essential'), o.restore);
+  };
   return (
     <>
       {/* Mounted only while open, so it lands above a sheet that is already open (details, a person's card). */}
-      {open ? <AppSheet open title={w.t('keepUpSettings.title', { name: open.name })} onClose={() => setOpen(null)} testID="keepup-sheet">
+      {open ? <AppSheet
+        open
+        title={w.t('keepUpSettings.title', { name: open.name })}
+        onClose={() => setOpen(null)}
+        // Stop keeping up is always whole on the screen, a full-width danger button in the footer (owner, 2026-12-22).
+        footer={value ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : undefined}
+        testID="keepup-sheet"
+      >
         {value ? (
           <KeepUpSettings
             value={value as KeepUpValue}
@@ -107,13 +124,6 @@ export function KeepUpSettingsHost() {
             words={words}
             onPause={(d) => save(open, { ...value, pausedUntil: new Date(Date.now() + d * 86_400_000).toISOString() })}
             onResume={() => save(open, { ...value, pausedUntil: null })}
-            onStop={() => {
-              const o = open;
-              setOpen(null);
-              if (o.stop) return o.stop();
-              o.hide();
-              undo.offer(w.t('video.stoppedKeepingUp', { name: o.name }), () => void session.queue('keep_up.stopped', me, { creator: o.targetId }, 'essential'), o.restore);
-            }}
             liveThroughAllowed
           />
         ) : null}

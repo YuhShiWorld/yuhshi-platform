@@ -424,6 +424,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
           {!gone && pub ? (
             <View style={{ paddingHorizontal: edge, paddingBottom: insets.bottom + space.xs }}>
               <Composer
+                draftLabel={w.t('composer.draft')}
+                foldedLabel={w.t('composer.folded')}
                 label={w.t('pub.chatAs', { name: pub.youAreHost ? nameOf(pub.host) : (snap.me?.displayName ?? w.t('group.you')) })}
                 value={words}
                 onChangeText={setWords}

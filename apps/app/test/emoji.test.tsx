@@ -1,3 +1,4 @@
+import { parts } from '@yuhshi/tokens';
 /**
  * The one emoji, sticker and GIF picker (owner, 2026-12-11: "Every single emoji ... should be available"; 2026-12-17:
  * Facebook's picker everywhere, every emoji family in full, YuhShi's own GIFs and free partner GIFs, no ads).
@@ -129,7 +130,20 @@ describe('the picker', () => {
     expect(MOODS.every(([, g]) => STICKER_GROUP_IDS.includes(g))).toBe(true);
   });
 
-  it('shows emoji by section, 4 across, in the skin tone chosen', async () => {
+  it("draws emoji at WhatsApp's size (owner, 2026-12-22): 32 points in cells at least 44 wide, 8 across on phones", async () => {
+    expect(parts.picker.emoji).toBe(32);
+    expect(parts.picker.emojiCell).toBe(44);
+    expect(parts.picker.emojiPerRow).toBe(8);
+    await show({ stickers: false });
+    fireEvent.click(screen.getByTestId('pk-tab-emoji'));
+    const tile = await screen.findByTestId('pk-e-😂');
+    expect((tile.querySelector('div[dir], div') as HTMLElement | null) ?? tile).toBeTruthy();
+    expect(getComputedStyle(tile.firstElementChild as HTMLElement).fontSize).toBe('32px');
+    // Every group in one scrolling grid, under a row of group icons.
+    expect(screen.getByTestId('pk-group-smileys')).toBeTruthy();
+  });
+
+  it('shows emoji by group, jumping from the group icons, in the skin tone chosen', async () => {
     const { picked, device } = await show({ stickers: false });
     fireEvent.click(screen.getByTestId('pk-tab-emoji'));
     fireEvent.click(await screen.findByTestId('pk-e-😂'));
