@@ -1098,7 +1098,6 @@ STATES = [
     ('discover-details-keeping', '/discover', True, 'video-details-keeping'),
     ('discover-details-end', '/discover', True, 'video-details-end'),
     # Keep up settings (RATING, rule 40): the line after a new Keep up, the shared sheet behind "Keeping up", My choice.
-    ('discover-keepup-first-line', '/discover', True, 'keepup-first-line'),
     ('discover-keepup-sheet', '/discover', True, 'keepup-sheet'),
     ('discover-keepup-choice', '/discover', True, 'keepup-choice'),
     ('keepups-settings', '/keepups', True, 'keepup-paused'),
@@ -2385,14 +2384,12 @@ def run():
                     page.get_by_test_id('your-words').wait_for()
                     page.get_by_test_id('your-words').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
-                if setup in ('keepup-first-line', 'keepup-sheet', 'keepup-choice'):
+                if setup in ('keepup-sheet', 'keepup-choice'):
                     open_details(page)
                     page.get_by_test_id('sheet-details').wait_for()
                     page.get_by_test_id('details-keep-up').click()
-                    page.get_by_test_id('keepup-first-line').wait_for()
-                    if setup != 'keepup-first-line':
-                        page.get_by_test_id('details-keep-up').click()
-                        page.get_by_test_id('keepup-sheet').wait_for()
+                    page.get_by_test_id('details-keep-up').click()
+                    page.get_by_test_id('keepup-sheet').wait_for()
                     if setup == 'keepup-choice':
                         # My choice is the starting level: each kind with its own timing, scrolled to.
                         page.get_by_test_id('keepup-kinds').scroll_into_view_if_needed()

@@ -22,23 +22,11 @@ import { UndoBar, useUndo } from './Undo';
 /** `hide` shows it stopped at once; `restore` puts it back on Undo. The stop is sent only once Undo has passed. */
 type Open = { target: KeepUpTarget; targetId: string; name: string; hide: () => void; restore: () => void; /** Where the place has its own Undo line (in a sheet), it stops there. */ stop?: () => void };
 let host: ((o: Open | null) => void) | null = null;
-let firstLine: ((o: Open | null) => void) | null = null;
 const known = new Map<string, KeepUpSetting>();
 export function openKeepUpSettings(o: Open) {
   host?.(o);
 }
 
-/** "Live and new YuhGlints right away, the rest in a daily round-up · Change", once, where Keep up was tapped. */
-function FirstLine({ onChange, floating = false, testID = 'keepup-first-line' }: { onChange: () => void; floating?: boolean; testID?: string }) {
-  const { w } = useApp();
-  const { colors } = useTheme();
-  return (
-    <View accessibilityLiveRegion="polite" style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: space.md, backgroundColor: colors.background.secondary }, floating ? { position: 'absolute', bottom: space.xxl * 2, start: space.md, end: space.md } : null]} testID={testID}>
-      <Text variant="body.secondary" style={{ flex: 1, minWidth: 120 }}>{w.t('keepUpSettings.firstLine')}</Text>
-      <Button size="sm" variant="secondary" label={w.t('keepUpSettings.change')} onPress={onChange} testID={`${testID}-change`} />
-    </View>
-  );
-}
 
 /** Mounted once in the shell: the sheet, and the one quiet line after a new Keep up. */
 export function KeepUpSettingsHost() {
@@ -57,10 +45,8 @@ export function KeepUpSettingsHost() {
   };
   useEffect(() => {
     host = (o) => setOpen(o);
-    firstLine = (o) => setLine(o);
     return () => {
       host = null;
-      firstLine = null;
     };
   }, []);
   useEffect(() => {
@@ -135,7 +121,6 @@ export function KeepUpSettingsHost() {
         ) : null}
       </AppSheet> : null}
       <UndoBar state={undo} testID="keepup-stop-undo" />
-      {line ? <FirstLine onChange={() => { const o = line; setLine(null); setOpen(o); }} floating /> : null}
     </>
   );
 }
@@ -173,9 +158,9 @@ export function useKeepUpToggle() {
       if (on) {
         set(true);
         void session.queue('keep_up.started', me, { creator }, 'essential');
-        // The starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily; said once in place.
+        // The starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily. Keep up is quiet
+        // (owner, 2026-12-22: "No noise"): no card is shown; the setting is one tap away on Keeping up.
         void session.queue('keep_up.settings_set', me, { target: 'person', targetId: creator, setting: newKeepUp('person') }, 'essential');
-        setLine({ target: 'person', targetId: creator, name, hide, restore, stop });
         return;
       }
       // "Keeping up" opens Keep up settings; Stop keeping up is inside, with Undo.
@@ -202,7 +187,6 @@ export function useKeepUpToggle() {
 export function KeepUpUndo({ state, testID }: { state: ReturnType<typeof useKeepUpToggle>; testID: string }) {
   return (
     <>
-      {state.line ? <FirstLine onChange={state.change} /> : null}
       <UndoBar state={state.undo} testID={testID} />
     </>
   );
@@ -222,7 +206,6 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
     onChange?.(true);
     void session.queue('keep_up.started', me, { creator: userId }, 'essential');
     void session.queue('keep_up.settings_set', me, { target: 'person', targetId: userId, setting: newKeepUp('person') }, 'essential');
-    firstLine?.({ target: 'person', targetId: userId, name, hide: () => { setOwn(false); onChange?.(false); }, restore: () => { setOwn(true); onChange?.(true); } });
   };
   // The same pill as Add sound on the ＋ camera (owner, 2026-12-11), so every pass-through screen has one pill.
   return (

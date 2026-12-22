@@ -65,6 +65,7 @@ describe('Keep up settings (rule 40)', () => {
   it('a new Keep up keeps its starting setting and says so once', () => {
     const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
     expect(keep).toMatch(/newKeepUp\('person'\)/);
-    expect(keep).toMatch(/keepUpSettings\.firstLine/);
+    // Keep up is quiet (owner, 2026-12-22: "No noise"): no card is shown after it, over a video or anywhere.
+    expect(keep).not.toMatch(/FirstLine|keepUpSettings\.firstLine/);
   });
 });
