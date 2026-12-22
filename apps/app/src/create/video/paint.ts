@@ -69,8 +69,9 @@ export type EndKind = keyof typeof create.mark.endCard.kinds;
 /** The end screen's kind line: the kind's own Yuh name (the same in every language), and the plan's on YuhShi Lite. */
 export function endKindLine(kind: EndKind | undefined, lite: boolean): string | null {
   const name = kind ? create.mark.endCard.kinds[kind].name : null;
-  const words = [name, lite ? create.mark.endCard.lite.name : null].filter(Boolean);
-  return words.length ? words.join(' · ') : null;
+  // Lite is said on the logo itself (the small Lite beside the wordmark), never in this line.
+  void lite;
+  return name;
 }
 
 /** How the end screen shows countries: two flags joined by the YuhShi bridge, a plain row of flags, or none. */
@@ -610,6 +611,28 @@ export class FramePainter {
       ctx.restore();
     }
     part(images.parts.dot, span(1.6, 0.35), { x: 0, y: -260, tilt: 0, scale: 0.5 }, { x: 1169, y: 75 });
+    // YuhShi Lite (owner, 2026-12-22: "Lite should be a beautifully designed superscript style of YuhShi ... or
+    // subscript depending on which fits best"): a small Lite set beside the wordmark in Fusion light (violet to teal to
+    // amber), part of the lockup so it breathes with the logo. The logo itself is never redrawn or moved.
+    if (mark.lite) {
+      const L = C.lite.word;
+      const size = lh * L.sizeOfLogoHeight;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t / 0.5);
+      ctx.font = canvasFont(700, size);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      const tx = lx + lw + lh * L.gapOfLogoHeight;
+      const ty = ly + lh * (L.place === 'superscript' ? L.superBaseline : L.subBaseline);
+      const tw = ctx.measureText(L.text).width;
+      const g = ctx.createLinearGradient(tx, 0, tx + tw, 0);
+      g.addColorStop(0, fusion.violet);
+      g.addColorStop(0.55, fusion.teal);
+      g.addColorStop(1, brand.horizon);
+      ctx.fillStyle = g;
+      ctx.fillText(L.text, tx, ty);
+      ctx.restore();
+    }
     ctx.restore();
     // Under the logo (owner, 2026-12-03): the saver's Creator Label (profile picture and @username); on a YuhShi, the
     // two flags joined by the YuhShi bridge: a dotted amber arc that a coral spark (the i-dot's coral) crosses from the

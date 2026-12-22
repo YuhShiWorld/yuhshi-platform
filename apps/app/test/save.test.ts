@@ -78,10 +78,14 @@ describe('an end screen for every kind of video, and YuhShi Lite\'s (owner, 2026
     expect(K.glints.flags).toBe('none');
   });
 
-  it('the kind line and the flags follow the kind; Lite adds its name and never moves', async () => {
+  it('the kind line and the flags follow the kind; Lite is said on the logo and never moves', async () => {
     const { endFlags, endKindLine } = await import('../src/create/video/paint');
+    const { create } = await import('@yuhshi/registers');
     expect(endKindLine('glints', false)).toBe('YuhGlint');
-    expect(endKindLine('yuhhop', true)).toBe('YuhHop · YuhShi Lite');
+    // Lite is said on the logo (a small superscript Lite beside the wordmark), never in the kind line.
+    expect(endKindLine('yuhhop', true)).toBe('YuhHop');
+    expect(create.mark.endCard.lite.word.text).toBe('Lite');
+    expect(['superscript', 'subscript']).toContain(create.mark.endCard.lite.word.place);
     expect(endKindLine(undefined, false)).toBeNull();
     expect(endFlags('glints', ['NG', 'BR'])).toBeNull();
     expect(endFlags('turn', ['ng', 'br'])).toEqual({ how: 'bridge', codes: ['NG', 'BR'] });
