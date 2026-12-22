@@ -18,7 +18,7 @@ os.makedirs(OUT, exist_ok=True)
 
 QUEUE = [
     {'id': 'rpt_1', 'queue': 'urgent', 'reason': 'self-harm', 'subjectKind': 'person', 'subjectId': 'usr_1', 'note': 'She wrote that she would not be here tomorrow. Please look quickly.', 'reportedAt': '2026-12-01T09:00:00.000Z', 'overdue': True,
-     'person': {'userId': 'usr_1', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'username': 'chukwuemeka.adaeze.okonkwo', 'earlierDecisions': 0}},
+     'person': {'userId': 'usr_1', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'earlierDecisions': 0}},
     {'id': 'rpt_2', 'queue': 'standard', 'reason': 'scam', 'subjectKind': 'message', 'subjectId': 'msg_1', 'note': None, 'reportedAt': '2026-12-01T08:00:00.000Z', 'overdue': False,
      'person': {'userId': 'usr_2', 'displayName': 'Kofi', 'username': 'kofi.b', 'earlierDecisions': 2}},
 ]
@@ -74,7 +74,7 @@ VIDEOS = [
     {'id': 'vid_2', 'format': 'yarns', 'seconds': 170, 'aspect': 1.778, 'title': None, 'description': None, 'country': 'BR', 'visibility': 'everyone', 'why': 'first-public', 'rule': None, 'submittedAt': '2026-12-02T09:00:00.000Z'},
     {'id': 'vid_3', 'format': 'glints', 'seconds': 12, 'aspect': 0.563, 'title': 'Frevo', 'description': None, 'country': 'BR', 'visibility': 'connected', 'why': 'look-again', 'rule': 'no-sexual-content', 'submittedAt': '2026-12-01T09:00:00.000Z'},
     # A text YuhYarn: its words on a card, no video (the longest words, a long handle and line breaks).
-    {'id': 'vid_4', 'format': 'yarns', 'seconds': 30, 'aspect': 0.5625, 'title': None, 'description': None, 'country': 'GH', 'visibility': 'everyone', 'why': 'first-public', 'rule': None, 'submittedAt': '2026-12-02T10:00:00.000Z', 'card': {'card': 'pulse', 'words': 'Good morning, Accra!\nThanks @chukwuemeka.adaeze.okonkwo for the internationalisation tips. ' * 3}},
+    {'id': 'vid_4', 'format': 'yarns', 'seconds': 30, 'aspect': 0.5625, 'title': None, 'description': None, 'country': 'GH', 'visibility': 'everyone', 'why': 'first-public', 'rule': None, 'submittedAt': '2026-12-02T10:00:00.000Z', 'card': {'card': 'pulse', 'words': 'Good morning, Accra!\nThanks @amara.ngozi.ada.okafor.eze for the internationalisation tips. ' * 3}},
 ]
 
 
@@ -133,12 +133,12 @@ def handler(state):
             # Held YuhGifts (owner 2026-12-16): a gift circle and a room gift with a long name.
             return send(200, {'ok': True, 'items': [] if state == 'gifts-empty' else [
                 {'sendId': 'gsd_01JD3Z8K7Q2M4N5P6R7S8TGFT1', 'gift': 'wingmedal', 'from': 'kofi.b', 'to': ['ama.mensah'], 'place': 'post', 'placeId': 'vid_1', 'points': 350, 'at': '2026-12-16T09:00:00.000Z', 'signals': ['circle']},
-                {'sendId': 'gsd_01JD3Z8K7Q2M4N5P6R7S8TGFT2', 'gift': 'worldlet', 'from': 'chukwuemeka.adaeze.okonkwo', 'to': ['ama.mensah', 'priya.raman.from.chennai.india'], 'place': 'group-call', 'placeId': 'rom_1', 'points': 49990, 'at': '2026-12-16T09:30:00.000Z', 'signals': ['circle', 'spike']},
+                {'sendId': 'gsd_01JD3Z8K7Q2M4N5P6R7S8TGFT2', 'gift': 'worldlet', 'from': 'amara.ngozi.ada.okafor.eze', 'to': ['ama.mensah', 'priya.raman.from.chennai.india'], 'place': 'group-call', 'placeId': 'rom_1', 'points': 49990, 'at': '2026-12-16T09:30:00.000Z', 'signals': ['circle', 'spike']},
             ]})
         if url.endswith('/internal/v1/kin/proposals') and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'kin-empty' else [
                 {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN1', 'interest': 'music', 'name': 'Afrobeats', 'about': 'From Lagos to the world: new releases, classics and dance.', 'by': 'ama.mensah', 'at': '2026-12-16T09:00:00.000Z'},
-                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'name': 'A remarkably long group name about chess openings', 'about': None, 'by': 'chukwuemeka.adaeze.okonkwo', 'at': '2026-12-16T09:30:00.000Z'},
+                {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'name': 'A remarkably long group name about chess openings', 'about': None, 'by': 'amara.ngozi.ada.okafor.eze', 'at': '2026-12-16T09:30:00.000Z'},
             ]})
         if url.endswith('/internal/v1/translation/ratings'):
             # RATING: ratings by language pair (groups under 5 hidden by the server) and the urgent queue.
@@ -153,7 +153,7 @@ def handler(state):
             # YuhSpotlight (MVP2): what staff chose, with each creator's answer.
             return send(200, {'ok': True, 'items': [] if state == 'spotlight-empty' else [
                 {'videoId': 'vid_01JD3Z8K7Q2M4N5P6R7S8TSPT1', 'title': 'Akwaaba: how we welcome guests in Kumasi', 'creator': 'ama.mensah', 'reason': 'A warm, clear look at a welcome custom, explained by someone who lives it.', 'askedAt': '2026-12-15T10:00:00.000Z', 'state': 'yes'},
-                {'videoId': 'vid_01JD3Z8K7Q2M4N5P6R7S8TSPT2', 'title': None, 'creator': 'chukwuemeka.adaeze.okonkwo', 'reason': 'Teaches three greetings in Yorùbá with the tones shown slowly.', 'askedAt': '2026-12-16T08:00:00.000Z', 'state': 'asked'},
+                {'videoId': 'vid_01JD3Z8K7Q2M4N5P6R7S8TSPT2', 'title': None, 'creator': 'amara.ngozi.ada.okafor.eze', 'reason': 'Teaches three greetings in Yorùbá with the tones shown slowly.', 'askedAt': '2026-12-16T08:00:00.000Z', 'state': 'asked'},
                 {'videoId': 'vid_01JD3Z8K7Q2M4N5P6R7S8TSPT3', 'title': 'Market day', 'creator': 'kofi.b', 'reason': 'Everyday life on a busy street.', 'askedAt': '2026-12-14T08:00:00.000Z', 'state': 'out'},
             ]})
         if url.endswith('/internal/v1/spotlight'):

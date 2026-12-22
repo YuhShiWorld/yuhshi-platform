@@ -208,7 +208,7 @@ class FakeApi:
         if path == '/v1/me/recovery' and req.method == 'GET':
             return body(200, {'ok': True, 'requests': [{'id': 'rcv_2', 'method': 'passport-friends', 'status': 'waiting', 'askedAt': '2026-12-02T09:00:00.000Z', 'readyAt': None}] if self.security == 'full' else []})
         if path == '/v1/me/recovery-asks':
-            return body(200, {'ok': True, 'asks': [{'id': 'rcv_3', 'person': {'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'username': 'chukwuemeka.adaeze.okonkwo'}, 'approvedByYou': False}] if self.security == 'full' else []})
+            return body(200, {'ok': True, 'asks': [{'id': 'rcv_3', 'person': {'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze'}, 'approvedByYou': False}] if self.security == 'full' else []})
         if path == '/v1/me/recovery-friends':
             return body(200, {'ok': True, 'friends': []})
         if path == '/v1/me/recovery-codes':
@@ -233,7 +233,7 @@ class FakeApi:
             base = {'length': 'classic', 'matching': 'explore-unknown', 'prompt': None, 'dueAt': '2026-12-05T10:00:00.000Z', 'turns': [], 'next': None, 'keepInTouch': {'mine': False, 'mutual': False}}
             return body(200, {'ok': True, 'exchanges': [
                 {**base, 'id': 'xch_1', 'status': 'asked', 'role': 'invited', 'matching': 'passport-friends', 'partner': p('A1', ('Ana Souza', 'ana.souza'), 'BR')},
-                {**base, 'id': 'xch_2', 'status': 'active', 'role': 'partner', 'prompt': 'insight', 'next': 'try', 'partner': p('A2', ('Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo'), 'PH'),
+                {**base, 'id': 'xch_2', 'status': 'active', 'role': 'partner', 'prompt': 'insight', 'next': 'try', 'partner': p('A2', ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze'), 'PH'),
                  'turns': [{'by': 'them', 'step': 'share', 'words': 'In Manila we say "Mabuhay" to welcome people. It means long live, and you hear it at airports, weddings and family parties.', 'card': None, 'at': '2026-12-02T08:00:00.000Z', 'photo': {'id': 'pho_2', 'status': 'checking'}, 'voice': {'id': 'med_2'}, 'video': {'id': 'med_3', 'status': 'checking', 'seconds': 41, 'aspect': 0.563, 'signed': True}}]},
                 {**base, 'id': 'xch_3', 'status': 'active', 'role': 'asker', 'length': 'quick', 'partner': p('A3', ('Priya', 'priya.k'), 'IN'),
                  'turns': [{'by': 'me', 'step': 'share', 'words': 'Ẹ káàárọ̀ means good morning in Yorùbá.', 'card': None, 'at': '2026-12-02T08:00:00.000Z', 'video': {'id': 'med_4', 'status': 'shown', 'seconds': 4, 'aspect': 0.563, 'signed': False}, 'opened': False, 'editSeconds': 600, 'editsLeft': 5, 'removable': True}]},
@@ -248,7 +248,7 @@ class FakeApi:
             return body(200, {'ok': True, 'unavailable': ['vid_gone1', 'vid_gone2'],
                               'list': {'id': path.rsplit('/', 1)[1], 'kind': 'own', 'name': 'Sunday cooking from every corner', 'visibility': 'public', 'sort': 'newest', 'mine': True, 'link': 'https://yuhshi.com/@ama.mensah/lists/k7m2p9qa'},
                               'items': [
-                                  {'id': 'vid_L1', 'format': 'glints', 'title': 'Sunday jollof at my grandmother’s house in Ibadan', 'seconds': 48, 'creator': {'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'username': 'chukwuemeka.adaeze.okonkwo'}},
+                                  {'id': 'vid_L1', 'format': 'glints', 'title': 'Sunday jollof at my grandmother’s house in Ibadan', 'seconds': 48, 'creator': {'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze'}},
                                   {'id': 'vid_L2', 'format': 'yarns', 'title': None, 'seconds': 140, 'creator': {'displayName': 'Kofi Boateng', 'username': 'kofi.b'}},
                               ]})
         if path == '/v1/me/lists' or re.match(r'^/v1/people/[^/]+/lists$', path):
@@ -284,15 +284,15 @@ class FakeApi:
                         ppl = []
                     elif (self.setup or '').startswith('home'):
                         mk_ = lambda i, n, u, c: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VK' + i, 'displayName': n, 'username': u, 'country': c}
-                        ppl = [mk_('1', 'Ana Souza', 'ana.souza', 'BR'), mk_('2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo', 'PH'), mk_('3', 'Kofi Boateng', 'kofi.b', 'GH'), mk_('4', 'Priya', 'priya.k', 'IN'), mk_('5', 'Sofía Ramírez', 'sofia.r', 'MX'), mk_('6', 'Chioma Mercy', 'chiomamercy', 'NG')]
+                        ppl = [mk_('1', 'Ana Souza', 'ana.souza', 'BR'), mk_('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'PH'), mk_('3', 'Kofi Boateng', 'kofi.b', 'GH'), mk_('4', 'Priya', 'priya.k', 'IN'), mk_('5', 'Sofía Ramírez', 'sofia.r', 'MX'), mk_('6', 'Chioma Mercy', 'chiomamercy', 'NG')]
                     else:
-                        ppl = [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'username': 'chukwuemeka.adaeze.okonkwo', 'country': 'PH'}]
+                        ppl = [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'PH'}]
                     return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'keep-up', 'size': 20, 'countries': 2, 'complete': False, 'items': [
                         {**y('Y' + str(n + 1) + 'K', None, (pp['displayName'], pp['username']), pp['country']), 'creator': pp, 'postedAt': '2026-12-02T0%d:00:00.000Z' % (9 - n)} for n, pp in enumerate(ppl)]}})
                 if self.setup in ('strip-text', 'strip-text-long'):
                     # Text YuhYarns (MVP2 decision 5): words on a colour card, no file; a short one and the longest.
                     words = ('Harmattan morning in Kano: the whole street smells of fresh kosai, and the dust turns the sun silver. Who else is up this early?'
-                             if self.setup == 'strip-text' else ('Long words like internationalisation and @chukwuemeka.adaeze.okonkwo still fit. ' * 7)[:500].strip())
+                             if self.setup == 'strip-text' else ('Long words like internationalisation and @amara.ngozi.ada.okafor.eze still fit. ' * 7)[:500].strip())
                     t = {**y('Y1', None, ('Chioma Mercy', 'chiomamercy'), 'NG'), 'seconds': 8, 'still': None, 'copies': {'main': {'bytes': 0, 'height': 0}, 'small': None}, 'loudness': None, 'saveable': True, 'card': {'words': words, 'card': 'fusion' if self.setup == 'strip-text' else 'horizon'}, 'link': 'https://yuhshi.com/yarn/k3v9tqzm', 'code': 'k3v9tqzm'}
                     return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 1, 'complete': False, 'items': [t]}})
                 return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'fresh', 'size': 8, 'countries': 2, 'complete': False, 'items': [
@@ -308,7 +308,7 @@ class FakeApi:
                 # YuhHome's YuhVista: wide videos.
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [
                     {**item('V5', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754, 'topic': 'Street food'},
-                    {**item('V6', 'A remarkably long YuhSaga title about kente weaving and the many families who keep it alive', ('Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo'), 'PH'), 'format': 'sagas', 'aspect': 1.778, 'seconds': 2710}]}})
+                    {**item('V6', 'A remarkably long YuhSaga title about kente weaving and the many families who keep it alive', ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze'), 'PH'), 'format': 'sagas', 'aspect': 1.778, 'seconds': 2710}]}})
             if self.setup == 'watch-feed' and 'shape=vertical' in (urlparse(route.request.url).query or ''):
                 # The row of Glints inside Watch.
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [item('V7', 'Kente weaving in Bonwire', ('Ama Owusu', 'ama.o'), 'GH'), item('V8', None, ('Priya', 'priya.k'), 'IN')]}})
@@ -320,7 +320,7 @@ class FakeApi:
                         item('V3', None, ('Priya', 'priya.k'), 'IN')]
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'items': wide}})
             return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 3, 'complete': False, 'end': {'words': 'Set finished', 'choices': []}, 'autoAdvance': False, 'startsMuted': False, 'captionsOnByDefault': True, 'items': [
-                item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
+                item('V1', 'Sunday jollof at my grandmother’s house in Ibadan, from the pot to the table', ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze'), 'NG', 'Smoky party jollof cooked over firewood. The bottom of the pot is the best part.'),
                 # A longer glint in 2 YuhBits, cut from a YuhGo (approved YuhGlint layout).
                 {**item('V2', 'Day of the Dead, explained to Wanjiru in Nairobi', ('Sofía Ramírez', 'sofia.r'), 'MX'), 'seconds': 150, 'bits': [{'start': 0, 'end': 90}, {'start': 90, 'end': 150}], 'source': {'kind': 'yuhgo', 'countries': ['MX', 'KE'], 'dropCode': 'm4x8wdzk'}},
                 item('V3', None, ('Priya', 'priya.k'), 'IN'),
@@ -367,7 +367,7 @@ class FakeApi:
                 # A thread (owner, 2026-12-09): Ana, who doesn't keep up with Kofi, replies to him; a removed top comment keeps its reply.
                 {'id': 'cmt_3', 'words': '@kofi.b we call it kanzo, and yes, we fight over it too.', 'status': 'shown', 'at': '2026-12-02T09:20:00.000Z', 'person': {'userId': 'usr_x3', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'mine': False, 'parentId': 'cmt_1', 'replyTo': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}},
                 {'id': 'cmt_4', 'words': '', 'status': 'removed', 'at': '2026-12-02T09:30:00.000Z', 'person': None, 'mine': False, 'parentId': None, 'replyTo': None},
-                {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'username': 'chukwuemeka.adaeze.okonkwo', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
+                {'id': 'cmt_5', 'words': 'Agreed, it is the best part.', 'status': 'shown', 'at': '2026-12-02T09:40:00.000Z', 'person': {'userId': 'usr_x4', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'PH'}, 'mine': False, 'parentId': 'cmt_4', 'replyTo': None},
                 # Private reactions on comments (owner, 2026-12-11; L23): the writer sees a total and kinds from 5, never who.
                 {'id': 'cmt_6', 'words': 'We add a little palm oil at the end. Full recipe: example.org/jollof-rice' if self.setup == 'comment-link' else 'We add a little palm oil at the end.', 'status': 'shown', 'at': '2026-12-02T09:50:00.000Z', 'person': {'userId': USER, 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'NG'}, 'mine': True, 'editSeconds': 0, 'editsLeft': 0, 'reactions': {'total': 6, 'kinds': {'thank-you': 3, 'learned-something': 2, 'want-to-try': 1}}},
                 # A sticker and a video still being checked (owner, 2026-12-11): others see "on its way", never the video.
@@ -382,7 +382,7 @@ class FakeApi:
         if path.startswith('/v1/videos/') and path.endswith('/taking-part'):
             # Report from a video (owner, 2026-12-11): its creator and the people with comments showing take part.
             who = (parse_qs(urlparse(route.request.url).query).get('username') or [''])[0].lstrip('@').lower()
-            return body(200, {'ok': True, 'taking': who in ('chukwuemeka.adaeze.okonkwo', 'kofi.b', 'ana.souza')})
+            return body(200, {'ok': True, 'taking': who in ('amara.ngozi.ada.okafor.eze', 'kofi.b', 'ana.souza')})
         if path == '/v1/videos/available':
             return body(200, {'ok': True, 'available': json.loads(req.post_data or '{}').get('ids', [])})
         if path.startswith('/v1/videos/'):
@@ -408,7 +408,7 @@ class FakeApi:
             return body(200, {'ok': True, 'keepingUp': False, 'self': False, 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}})
         if path == '/v1/go/people':
             st = self.setup or ''
-            people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'chukwuemeka.adaeze.okonkwo', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'country': 'BR'}]
+            people = [] if st == 'go-nobody' else [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}]
             return body(200, {'ok': True, 'people': people})
         if path == '/v1/me/points':
             # YuhWallet (registers/points.v1.json): earned points, the week, how to earn and what changed.
@@ -433,7 +433,7 @@ class FakeApi:
             if path == '/v1/kin/proposals/mine':
                 return body(200, {'ok': True, 'proposals': [{'id': 'kin_p1', 'interest': 'food', 'name': 'Spices of the world', 'state': 'waiting', 'reason': None}, {'id': 'kin_p2', 'interest': 'food', 'name': 'Buy gold', 'state': 'declined', 'reason': 'Selling is not what YuhKin is for.'}]})
             kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
-            longp = {'userId': 'usr_go2', 'username': 'chukwuemeka.adaeze.okonkwo', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'country': 'BR'}
+            longp = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}
             at = '2026-12-16T09:00:00.000Z'
             if path.endswith('/posts'):
                 return body(200, {'ok': True, 'posts': [] if st == 'kin-group' else [{'id': 'kpo_1', 'author': kofi, 'body': 'Highlife or Afrobeats? Tell me your favourite song from home.', 'at': at, 'yours': False}, {'id': 'kpo_2', 'author': longp, 'body': 'Samba school starts in February. Anyone want to learn the surdo with me online?', 'at': at, 'yours': False}]})
@@ -446,7 +446,7 @@ class FakeApi:
             st = self.setup or ''
             ppl = lambda uid, name, user, country: {'userId': uid, 'username': user, 'displayName': name, 'country': country}
             kofi = ppl('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH')
-            longp = ppl('usr_go2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo', 'BR')
+            longp = ppl('usr_go2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'BR')
             visitor = st in ('space-visitor', 'space-join-rules')
             role = None if visitor else 'founder'
             yes = not visitor
@@ -502,12 +502,12 @@ class FakeApi:
                 e = {'id': f'yev_{i}', 'title': title, 'about': 'Learn the kente patterns with weavers from Bonwire, then try your own on paper. Bring coloured pencils.', 'topic': 'workshop', 'place': 'GH', 'language': 'en', 'startsAt': soon, 'minutes': 90, 'audience': 'public', 'host': {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'} if mine else host, 'youAreHost': mine, 'youAreGoing': st in ('event-page', 'event-room-audience', 'event-room-invited'), 'full': False, 'live': st.startswith('event-room') or st == 'event-hands', 'canOpen': mine, 'cancelled': False, 'ended': False, 'removed': False, 'counts': {'going': 37, 'attended': 0, 'capacity': 100} if mine else None}
                 e.update(extra)
                 return e
-            events = [] if st == 'events-empty' else [ev(1, 'Kente weaving night'), ev(2, 'A remarkably long event title about jollof rice, its many cousins and the friendly arguments', {'live': True, 'host': {'userId': 'usr_go2', 'username': 'chukwuemeka.adaeze.okonkwo', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'country': 'BR'}})]
+            events = [] if st == 'events-empty' else [ev(1, 'Kente weaving night'), ev(2, 'A remarkably long event title about jollof rice, its many cousins and the friendly arguments', {'live': True, 'host': {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}})]
             if path == '/v1/events':
                 return body(200, {'ok': True, 'events': events})
             e = events[0] if events else ev(1, 'Kente weaving night')
             person = lambda uid, name, user, country, isHost=False, you=False: {'userId': uid, 'username': user, 'displayName': name, 'country': country, 'isHost': isHost, 'isYou': you}
-            stage = [person('usr_1' if mine else 'usr_go1', 'Ama Mensah' if mine else 'Kofi Boateng', 'ama.mensah' if mine else 'kofi.b', 'GH', True, mine), person('usr_go2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo', 'BR'), person('usr_go3', 'Priya Raman', 'priya.r', 'IN')]
+            stage = [person('usr_1' if mine else 'usr_go1', 'Ama Mensah' if mine else 'Kofi Boateng', 'ama.mensah' if mine else 'kofi.b', 'GH', True, mine), person('usr_go2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'BR'), person('usr_go3', 'Priya Raman', 'priya.r', 'IN')]
             room = {'eventId': 'yev_1', 'title': e['title'], 'live': True, 'youAreHost': mine, 'youInRoom': True, 'youOnStage': mine, 'yourHand': False, 'youInvited': st == 'event-room-invited', 'stage': stage, 'hands': [person('usr_h1', 'Lars Nilsson', 'lars.n', 'SE'), person('usr_h2', 'Amina Yusuf', 'amina.y', 'NG')] if mine else [], 'inRoom': 41 if mine else None}
             if path.endswith('/room') or path.endswith('/enter') or path.endswith('/start'):
                 return body(200, {'ok': True, 'room': room, 'event': e})
@@ -521,12 +521,12 @@ class FakeApi:
                 return {'userId': uid, 'username': user, 'displayName': name, 'country': country, 'state': state, 'onBreak': brk, 'isHost': host, 'isYou': you}
             me = person('usr_1', 'Ama Mensah', 'ama.mensah', 'GH', host=True, you=True)
             if st == 'group-ringing':
-                people = [me, person('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH', 'ringing'), person('usr_go2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo', 'BR', 'ringing')]
+                people = [me, person('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH', 'ringing'), person('usr_go2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'BR', 'ringing')]
             elif st == 'group-ten':
-                names = [('Kofi Boateng', 'GH'), ('Ana Souza', 'BR'), ('Priya Raman', 'IN'), ('Wanjiru Kamau', 'KE'), ('Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'BR'), ('Lars Nilsson', 'SE'), ('Amina Yusuf', 'NG'), ('Hiro Tanaka', 'JP'), ('Lucía Pérez', 'MX')]
+                names = [('Kofi Boateng', 'GH'), ('Ana Souza', 'BR'), ('Priya Raman', 'IN'), ('Wanjiru Kamau', 'KE'), ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'BR'), ('Lars Nilsson', 'SE'), ('Amina Yusuf', 'NG'), ('Hiro Tanaka', 'JP'), ('Lucía Pérez', 'MX')]
                 people = [me] + [person(f'usr_g{i}', n, n.lower().replace(' ', '.')[:24], c) for i, (n, c) in enumerate(names)]
             else:
-                people = [me, person('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH'), person('usr_go2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo', 'BR', brk=True), person('usr_go3', 'Priya Raman', 'priya.r', 'IN', 'ringing')]
+                people = [me, person('usr_go1', 'Kofi Boateng', 'kofi.b', 'GH'), person('usr_go2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'BR', brk=True), person('usr_go3', 'Priya Raman', 'priya.r', 'IN', 'ringing')]
             gifts = [{'sendId': 'gsd_9', 'gift': 'heartglow', 'from': 'usr_go1', 'to': ['usr_1'], 'room': True, 'at': '2026-12-16T10:00:06.000Z'}] if st == 'group-gift-moment' else []
             room = {'gifts': gifts, 'id': 'rom_g1', 'kind': 'group', 'startedAt': '2026-12-16T10:00:00.000Z', 'youAreHost': True, 'yourState': 'in', 'answeredAt': None if st == 'group-ringing' else '2026-12-16T10:00:05.000Z', 'youJoinedAt': '2026-12-16T10:00:00.000Z', 'youBreak': False, 'wrapUntil': None, 'videoSecondsLeft': 3600, 'people': people, 'ended': None}
             if path == '/v1/now/call':
@@ -582,16 +582,16 @@ class FakeApi:
         if path == '/v1/me/mentions':
             # The mention rule while writing: someone nobody keeps up with can't be named (registers/video.v1.json).
             names = [n.lower() for n in (json.loads(req.post_data or '{}').get('names') or [])]
-            return body(200, {'ok': True, 'names': [n for n in names if n != 'chukwuemeka.adaeze.okonkwo'], 'cannot': [n for n in names if n == 'chukwuemeka.adaeze.okonkwo']})
+            return body(200, {'ok': True, 'names': [n for n in names if n != 'amara.ngozi.ada.okafor.eze'], 'cannot': [n for n in names if n == 'amara.ngozi.ada.okafor.eze']})
         if path == '/v1/notifications':
             if self.picture == 'home-new':
                 return body(200, {'ok': True, 'unread': 0, 'items': []})
             who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
             return body(200, {'ok': True, 'unread': 5, 'items': [
                 {'id': 'ntf_7', 'kind': 'mention', 'subject': 'vid_V1', 'at': '2026-12-09T09:40:00.000Z', 'unread': True, 'others': 0, 'link': {'videoId': 'vid_V1'}, 'person': who('1', 'Ana Souza', 'ana.souza')},
-                {'id': 'ntf_6', 'kind': 'missed-call', 'subject': 'cal_go9', 'at': '2026-12-09T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': who('4', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo')},
+                {'id': 'ntf_6', 'kind': 'missed-call', 'subject': 'cal_go9', 'at': '2026-12-09T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': who('4', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze')},
                 {'id': 'ntf_1', 'kind': 'reply', 'subject': 'cmt_3', 'at': '2026-12-09T09:20:00.000Z', 'unread': True, 'others': 2, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_3'}, 'person': who('1', 'Ana Souza', 'ana.souza')},
-                {'id': 'ntf_2', 'kind': 'turn', 'subject': 'xch_2', 'at': '2026-12-09T08:00:00.000Z', 'unread': True, 'others': 0, 'link': {'exchangeId': 'xch_2'}, 'person': who('2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo')},
+                {'id': 'ntf_2', 'kind': 'turn', 'subject': 'xch_2', 'at': '2026-12-09T08:00:00.000Z', 'unread': True, 'others': 0, 'link': {'exchangeId': 'xch_2'}, 'person': who('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze')},
                 {'id': 'ntf_3', 'kind': 'comments-waiting', 'subject': 'vid_M2', 'at': '2026-12-08T18:00:00.000Z', 'unread': True, 'others': 0, 'link': {'videoId': 'vid_M2'}, 'person': None},
                 {'id': 'ntf_4', 'kind': 'stamp', 'subject': 'xch_4:ZA', 'at': '2026-12-01T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'exchangeId': 'xch_4', 'country': 'ZA'}, 'person': None},
                 {'id': 'ntf_5', 'kind': 'mention', 'subject': 'cmt_9', 'at': '2026-11-30T09:00:00.000Z', 'unread': False, 'others': 0, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_9'}, 'person': who('3', 'Kofi Boateng', 'kofi.b')},
@@ -642,14 +642,14 @@ class FakeApi:
             return body(200, {'ok': True, 'replays': items})
         if path == '/v1/pub/live':
             kofi_ = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
-            longp_ = {'userId': 'usr_go2', 'username': 'chukwuemeka.adaeze.okonkwo', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'country': 'BR'}
+            longp_ = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}
             return body(200, {'ok': True, 'live': [{'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'startedAt': '2026-12-18T10:00:00.000Z', 'keepingUp': True, 'host': kofi_}, {'id': 'pub_2', 'title': None, 'startedAt': '2026-12-18T10:00:00.000Z', 'keepingUp': True, 'host': longp_}]})
         if path.startswith('/v1/pub/'):
             st = getattr(self, 'setup', None) or ''
             hosting = st in ('pub-host', 'pub-people')
             me_ = {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'}
             kofi_ = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
-            longp_ = {'userId': 'usr_go2', 'username': 'chukwuemeka.adaeze.okonkwo', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'country': 'BR'}
+            longp_ = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}
             if path.endswith('/chat'):
                 if route.request.method == 'POST':
                     return body(200, {'ok': True, 'id': 'pch_9'})
@@ -669,9 +669,9 @@ class FakeApi:
         if path == '/v1/me/keep-up' and (getattr(self, 'setup', None) or '').startswith('home'):
             # YuhHome for someone settled in: keeping up with 6 (5 or more), so Meet someone now sits at the end.
             mk_ = lambda i, n, u, c: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VK' + i, 'displayName': n, 'username': u, 'country': c}
-            return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [mk_('1', 'Ana Souza', 'ana.souza', 'BR'), mk_('2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo', 'PH'), mk_('3', 'Kofi Boateng', 'kofi.b', 'GH'), mk_('4', 'Priya', 'priya.k', 'IN'), mk_('5', 'Sofía Ramírez', 'sofia.r', 'MX'), mk_('6', 'Chioma Mercy', 'chiomamercy', 'NG')]})
+            return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [mk_('1', 'Ana Souza', 'ana.souza', 'BR'), mk_('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'PH'), mk_('3', 'Kofi Boateng', 'kofi.b', 'GH'), mk_('4', 'Priya', 'priya.k', 'IN'), mk_('5', 'Sofía Ramírez', 'sofia.r', 'MX'), mk_('6', 'Chioma Mercy', 'chiomamercy', 'NG')]})
         if path == '/v1/me/keep-up':
-            return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'username': 'chukwuemeka.adaeze.okonkwo', 'country': 'PH'}]})
+            return body(200, {'ok': True, 'withYou': 12, 'keepingUpWith': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'PH'}]})
         if path == '/v1/me/video-history':
             return body(200, {'ok': True, 'paused': False, 'days': 90, 'items': [{'id': 'vid_H1', 'format': 'glints', 'seconds': 30, 'aspect': 0.563, 'title': 'Frevo dancers in Recife', 'creator': {'userId': 'usr_x', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, 'copies': {'main': {'bytes': 1, 'height': 720}, 'small': None}}]})
         if path.startswith('/v1/exchanges/') and path.endswith('/video'):
@@ -684,7 +684,7 @@ class FakeApi:
             p2 = lambda i, n, u, c, langs, ints, intro: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8TMEET' + i, 'displayName': n, 'username': u, 'country': c, 'languages': langs, 'interests': ints, 'intro': intro}
             return body(200, {'ok': True, 'youAreShown': True, 'people': [] if self.picture == 'home-new' else [
                 p2('1', 'Ana Souza', 'ana.souza', 'BR', ['pt', 'en'], ['food', 'music'], 'I cook moqueca on Sundays and love learning Yorùbá greetings.'),
-                p2('2', 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'chukwuemeka.adaeze.okonkwo', 'PH', ['tl', 'en'], ['languages', 'learning', 'culture', 'technology', 'arts', 'sports'], None),
+                p2('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'PH', ['tl', 'en'], ['languages', 'learning', 'culture', 'technology', 'arts', 'sports'], None),
                 p2('3', 'Kwame', 'kwame.a', 'NG', ['en'], [], 'Lagos-born, learning Spanish one word at a time.'),
             ]})
         if path == '/v1/me/meet':
@@ -722,7 +722,7 @@ class FakeApi:
         if path == '/v1/blocks':
             return body(200, {'ok': True, 'blocked': [
                 {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0X', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'blockedAt': '2026-11-30T10:00:00.000Z'},
-                {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0Y', 'displayName': 'Oluwaseun Chukwuemeka Adaeze Okonkwo-Bello', 'username': 'chukwuemeka.adaeze.okonkwo', 'blockedAt': '2026-11-29T10:00:00.000Z'},
+                {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0Y', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'blockedAt': '2026-11-29T10:00:00.000Z'},
             ]})
         if path == '/v1/reports':
             return body(200, {'ok': True, 'reports': [
@@ -1534,7 +1534,7 @@ def run():
                 if setup == 'password':
                     page.get_by_test_id('continue-password').click()
                     page.wait_for_timeout(300)
-                    page.get_by_test_id('password-who').fill('chukwuemeka.adaeze.okonkwo')
+                    page.get_by_test_id('password-who').fill('amara.ngozi.ada.okafor.eze')
                     page.get_by_test_id('password').fill('wrong password here')
                     page.get_by_test_id('password-continue').click()
                     page.wait_for_timeout(400)
@@ -1888,7 +1888,7 @@ def run():
                         page.wait_for_timeout(300)
                         page.get_by_test_id('create-text' if page.get_by_test_id('create-text').count() else 'create-text-nocamera').click()
                         page.get_by_test_id('text-yarn-words').wait_for()
-                        page.get_by_test_id('text-yarn-words').fill('Harmattan morning in Kano with @chukwuemeka.adaeze.okonkwo' if setup == 'create-text-mention' else 'Harmattan morning in Kano: the street smells of fresh kosai.' if setup != 'create-text-long' else ('Long words like internationalisation still fit on the card. ' * 9)[:500].strip())
+                        page.get_by_test_id('text-yarn-words').fill('Harmattan morning in Kano with @amara.ngozi.ada.okafor.eze' if setup == 'create-text-mention' else 'Harmattan morning in Kano: the street smells of fresh kosai.' if setup != 'create-text-long' else ('Long words like internationalisation still fit on the card. ' * 9)[:500].strip())
                         page.get_by_test_id('text-yarn-colour-human' if setup != 'create-text-long' else 'text-yarn-colour-universe').click()
                         page.wait_for_timeout(300)
                         if setup == 'create-text-mention':
