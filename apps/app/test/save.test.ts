@@ -82,10 +82,15 @@ describe('an end screen for every kind of video, and YuhShi Lite\'s (owner, 2026
     const { endFlags, endKindLine } = await import('../src/create/video/paint');
     const { create } = await import('@yuhshi/registers');
     expect(endKindLine('glints', false)).toBe('YuhGlint');
-    // Lite is said on the logo (a small superscript Lite beside the wordmark), never in the kind line.
+    // Lite is said on the logo (a small Lite tag beside the wordmark), never in the kind line.
     expect(endKindLine('yuhhop', true)).toBe('YuhHop');
     expect(create.mark.endCard.lite.word.text).toBe('Lite');
-    expect(['superscript', 'subscript']).toContain(create.mark.endCard.lite.word.place);
+    // Owner approved (2026-12-23): at the wordmark's foot, bottom edge on the baseline.
+    expect(create.mark.endCard.lite.word.place).toBe('subscript');
+    // The Lite tag: a dark tag, white word, Fusion edge; never a colour fill.
+    expect(create.mark.endCard.lite.word.tagFill).toBe('#14162A');
+    // Aligned with the wordmark: top edge to the letters' top, or bottom edge to their baseline.
+    expect(create.mark.endCard.lite.word.wordTop).toBeLessThan(create.mark.endCard.lite.word.wordBottom);
     expect(endKindLine(undefined, false)).toBeNull();
     expect(endFlags('glints', ['NG', 'BR'])).toBeNull();
     expect(endFlags('turn', ['ng', 'br'])).toEqual({ how: 'bridge', codes: ['NG', 'BR'] });
