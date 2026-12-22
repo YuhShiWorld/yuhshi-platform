@@ -35,7 +35,7 @@ export function shortLine(words: readonly string[], n: number): string {
  * Over a playing video it is two lines with "… more" (NEW UPDATE, 2026-12-22, Facebook's Reels): the first tap opens
  * the whole caption in place, the next opens the details. With nothing left out, a tap opens the details at once.
  */
-export function TitleLine({ text, color, variant = 'body.secondary', style, onPress, lines = 1, expands = false, testID = 'video-title' }: { text: string; color: string; variant?: Variant; style?: object; onPress: () => void; lines?: number; expands?: boolean; testID?: string }) {
+export function TitleLine({ text, color, variant = 'body.secondary', style, onPress, lines = 1, expands = false, tight = false, testID = 'video-title' }: { text: string; color: string; variant?: Variant; style?: object; onPress: () => void; lines?: number; expands?: boolean; /** Over a video: only as tall as its words, the touch area reaching past them. */ tight?: boolean; testID?: string }) {
   const { w } = useApp();
   const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
   const [width, setWidth] = useState(0);
@@ -74,7 +74,8 @@ export function TitleLine({ text, color, variant = 'body.secondary', style, onPr
       accessibilityState={expands && cut ? { expanded: open } : undefined}
       onPress={() => (expands && cut && !open ? setOpen(true) : onPress())}
       onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
-      style={({ pressed }) => ({ alignSelf: 'stretch', minHeight: touchTarget.min - space.md, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+      hitSlop={tight ? space.sm : undefined}
+      style={({ pressed }) => ({ alignSelf: 'stretch', minHeight: tight ? 0 : touchTarget.min - space.md, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
       testID={testID}
     >
       <Text variant={variant} color={color} style={[style, { opacity: !search.done && line ? 0 : 1 }]} testID={`${testID}-text`}>{shown}</Text>

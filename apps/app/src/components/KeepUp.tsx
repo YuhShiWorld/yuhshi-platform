@@ -5,7 +5,7 @@
  * the other person; a block ends it.
  */
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
 import { kindsFor, newKeepUp, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
 import { space } from '@yuhshi/tokens';
@@ -49,6 +49,12 @@ export function KeepUpSettingsHost() {
   const [value, setValue] = useState<KeepUpSetting | null>(null);
   const me = snap.me?.userId ?? '';
   const undo = useUndo(edits.deleting.undoSeconds);
+  // Stopping is quiet, like Facebook's unfollow (owner, 2026-12-22: "without the white background shading ... No noise"):
+  // it applies at once with no bar; the button is back to Keep up, and a tap on it keeps up again. Screen readers hear it.
+  const quietStop = (name: string, creator: string) => {
+    void session.queue('keep_up.stopped', me, { creator }, 'essential');
+    AccessibilityInfo.announceForAccessibility(w.t('video.stoppedKeepingUp', { name }));
+  };
   useEffect(() => {
     host = (o) => setOpen(o);
     firstLine = (o) => setLine(o);
@@ -97,14 +103,14 @@ export function KeepUpSettingsHost() {
     resume: w.t('keepUpSettings.resume'),
     stop: w.t('keepUpSettings.stop'),
   };
-  // Stopping acts at once and offers Undo for 5 seconds (`edits.deleting.undoSeconds`).
+  // Stopping acts at once, quietly.
   const stop = () => {
     const o = open;
     if (!o) return;
     setOpen(null);
     if (o.stop) return o.stop();
     o.hide();
-    undo.offer(w.t('video.stoppedKeepingUp', { name: o.name }), () => void session.queue('keep_up.stopped', me, { creator: o.targetId }, 'essential'), o.restore);
+    quietStop(o.name, o.targetId);
   };
   return (
     <>
@@ -149,6 +155,12 @@ export function useKeepUpToggle() {
     return () => clearTimeout(t);
   }, [line]);
   const me = snap.me?.userId ?? '';
+  // Stopping is quiet, like Facebook's unfollow (owner, 2026-12-22: "without the white background shading ... No noise"):
+  // it applies at once with no bar; the button is back to Keep up, and a tap on it keeps up again. Screen readers hear it.
+  const quietStop = (name: string, creator: string) => {
+    void session.queue('keep_up.stopped', me, { creator }, 'essential');
+    AccessibilityInfo.announceForAccessibility(w.t('video.stoppedKeepingUp', { name }));
+  };
   return {
     /** `set` shows the new state; on Undo it is called again with the old one. */
     toggle: (creator: string, name: string, on: boolean, set: (on: boolean) => void) => {
@@ -156,7 +168,7 @@ export function useKeepUpToggle() {
       const restore = () => set(true);
       const stop = () => {
         hide();
-        undo.offer(w.t('video.stoppedKeepingUp', { name }), () => void session.queue('keep_up.stopped', me, { creator }, 'essential'), restore);
+        quietStop(name, creator);
       };
       if (on) {
         set(true);
@@ -173,6 +185,7 @@ export function useKeepUpToggle() {
     /** An explicit "Stop keeping up" (a list of the people you keep up with): stops at once in place, with Undo. */
     stop: (creator: string, name: string, set: (on: boolean) => void) => {
       set(false);
+      // In a list the person leaves the list, so the row's own place keeps Undo (a page, never over a video).
       undo.offer(w.t('video.stoppedKeepingUp', { name }), () => void session.queue('keep_up.stopped', me, { creator }, 'essential'), () => set(true));
     },
     undo,
