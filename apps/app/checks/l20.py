@@ -1528,13 +1528,6 @@ def run():
                     page.route('**/demo-video.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
                 NOW.update(name=name, width=width, scheme=scheme, lang=lang, zoom=zoom, recent=recent, errors=errors, page=page)
                 page.goto(base + path)
-                # A page that never drew (seen once in WebKit on CI: the first control of a state never came) is loaded
-                # again once, and said so, rather than failing 30 seconds later with nothing to go on (rule 32).
-                try:
-                    page.wait_for_function("() => { const r = document.getElementById('root'); return !!r && r.childElementCount > 0 && r.innerText.trim().length > 0; }", timeout=15000)
-                except Exception:
-                    print(f'L20 page did not draw, loading again: {name} {width} {scheme} {lang} x{zoom}; console: {recent}; errors: {errors[-5:]}', flush=True)
-                    page.goto(base + path)
                 page.wait_for_timeout(900)
                 if setup == 'offline':
                     ctx.set_offline(True)
