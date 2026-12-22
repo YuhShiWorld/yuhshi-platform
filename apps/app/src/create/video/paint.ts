@@ -546,7 +546,15 @@ export class FramePainter {
     const lw = short * 0.66;
     const unit = lw / LOGO_W;
     const lh = LOGO_H * unit;
-    const lx = (w - lw) / 2;
+    // On YuhShi Lite the logo and its Lite tag are centred together, so the tag never crowds the edge.
+    let liteRoom = 0;
+    if (mark.lite) {
+      const L = create.mark.endCard.lite.word;
+      const size = lh * L.sizeOfLogoHeight;
+      ctx.font = canvasFont(700, size);
+      liteRoom = lh * L.gapOfLogoHeight + ctx.measureText(L.text).width + size * L.tagPadX * 2;
+    }
+    const lx = (w - lw - liteRoom) / 2;
     // The logo keeps its approved place; the creator's lines sit under it by closingSpacing.
     const ly = h / 2 - lh * 1.15;
     const ease = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
