@@ -163,8 +163,6 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
     // Delete my account and Download my data (registers/leave.v1.json; owner approved, 2026-12-23).
     id: 'm1_005_leaving',
     sql: `
-      -- Holds the names of people who left, so nobody finds or takes them. It can never sign in.
-      INSERT INTO users (id, created_at, frozen_at) VALUES ('usr_00000000000000000000000000', now(), now());
       CREATE TABLE account_leaving (
         user_id text PRIMARY KEY REFERENCES users (id),
         asked_at timestamptz NOT NULL,

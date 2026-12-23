@@ -51,6 +51,8 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
       seller: (await tx.query("UPDATE market_sellers SET paused_at = $2, paused_reason = 'leaving' WHERE user_id = $1 AND paused_at IS NULL RETURNING user_id", [me, at])).length > 0,
     };
     await tx.query("UPDATE video_posts SET visibility = 'only-me' WHERE owner_id = $1", [me]);
+    // Made the first time somebody leaves, frozen: it can never sign in.
+    await tx.query('INSERT INTO users (id, created_at, frozen_at) VALUES ($1, $2, $2) ON CONFLICT (id) DO NOTHING', [AWAY, at]);
     await tx.query('UPDATE usernames SET owner_id = $2, status = \'previous\' WHERE owner_id = $1', [me, AWAY]);
     await tx.query('UPDATE users SET display_name = NULL, country = NULL, meet_visible = false WHERE id = $1', [me]);
     await tx.query("UPDATE profile_pictures SET use = 'initials', cover_use = 'none' WHERE user_id = $1", [me]);
