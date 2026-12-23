@@ -20,7 +20,7 @@ type StepId = (typeof STEPS)[number];
 const MAX = 440;
 
 export function SignUp() {
-  const { w, session, snap, platform } = useApp();
+  const { w, session, snap, platform, lite } = useApp();
   const offline = snap.connection === 'offline';
   const [at, setAt] = useState(0);
   const step: StepId = STEPS[at]!;
@@ -203,7 +203,7 @@ export function SignUp() {
       <Page testID={`signup-${step}`}>
         <Padded>
           <View style={{ width: '100%', maxWidth: MAX, alignSelf: 'center', gap: space.lg }}>
-            {at === 0 ? <Logo surface="splash" height={space.xxl} /> : null}
+            {at === 0 ? <Logo surface="splash" height={space.xxl} lite={lite} /> : null}
             <Text variant="meta.footnote" tone="secondary">{w.t('signUp.stepOf', { n: String(at + 1), total: String(STEPS.length) })}</Text>
             <Text variant="heading.screen" accessibilityRole="header">{w.t(titles[step])}</Text>
             {offline ? <Banner tone="info" icon="offline" message={w.t('signIn.needsConnection')} /> : null}

@@ -113,7 +113,7 @@
    "rowMaxFlags": 10,
    "lite": {
     "name": "YuhShi Lite",
-    "what": "On YuhShi Lite the end screen is the same picture with nothing moving: the logo, the Creator Label, the kind line and the flags fade in together over half a second and hold, with the same audio logo. A still picture adds almost nothing to the file, which is what Lite is for. Lite is said on the logo itself: a small dark Lite tag beside the wordmark, edged in Fusion light (owner, 2026-12-22: \"a beautifully designed superscript style of YuhShi ... or subscript depending on which fits best\"); the logo is never redrawn or moved, and the kind line stays the kind alone.",
+    "what": "On YuhShi Lite the end screen is the same picture with nothing moving: the logo, the Creator Label, the kind line and the flags fade in together over half a second and hold, with the same audio logo. A still picture adds almost nothing to the file, which is what Lite is for. Lite is said on the logo itself: a small Lite tag beside the wordmark, no background, only its border in Fusion light (owner, 2026-12-22: \"a beautifully designed superscript style of YuhShi ... or subscript depending on which fits best\"); the logo is never redrawn or moved, and the kind line stays the kind alone.",
     "seconds": 3,
     "motion": "fade only, the same as reduced motion",
     "word": {
@@ -125,12 +125,14 @@
      "wordTop": 0.1826,
      "wordBottom": 0.754,
      "align": "superscript: the tag's top edge level with the top of the wordmark's letters; subscript: its bottom edge on their baseline (owner, 2026-12-22: \"Make sure it aligns top or bottom\")",
+     "markGrow": 1.25,
+     "markGrowWhy": "beside the small moving mark the tag's word is a quarter larger, so it stays readable",
      "tagHeight": 1.7,
      "tagPadX": 0.62,
      "tagCorner": 0.3,
      "tagLine": 0.075,
-     "tagFill": "#14162A",
-     "colours": "a dark tag with rounded corners, a bold white Lite, edged in Fusion light (violet to teal to amber) like the Creator Label (owner, 2026-12-22: \"Get idea for the Lite from here ... Just the Lite\")"
+     "tagFill": "none",
+     "colours": "a tag with rounded corners and no background, only its border in Fusion light (violet to teal to amber) like the Creator Label, and a bold Lite in the colour of the wordmark beside it (owner, 2026-12-22: \"Get idea for the Lite from here ... Just the Lite\"; 2026-12-23: \"The Lite should not have any background. It should have only the enclosed border\")"
     }
    }
   },
