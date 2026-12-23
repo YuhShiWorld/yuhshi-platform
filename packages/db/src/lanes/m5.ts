@@ -79,4 +79,19 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pay_seller_credits_user ON pay_seller_credits (user_id, status);
     `,
   },
+  {
+    id: 'm5_002_family',
+    sql: `
+      -- YuhPass Fam: the person who pays and up to 4 more, each asked first and free to leave. One family at a time.
+      CREATE TABLE pay_family (
+        owner_id    text        NOT NULL REFERENCES users (id),
+        member_id   text        NOT NULL REFERENCES users (id),
+        state       text        NOT NULL CHECK (state IN ('invited', 'in')),
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (owner_id, member_id),
+        CHECK (owner_id <> member_id)
+      );
+      CREATE UNIQUE INDEX pay_family_one ON pay_family (member_id) WHERE state = 'in';
+    `,
+  },
 ];

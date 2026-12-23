@@ -27,6 +27,8 @@ export type Price = {
   creditMinor?: number;
   extraDays?: number;
   founders?: boolean;
+  /** The plan they already have: the new period starts when the running one ends. */
+  startsAt?: string | null;
   /** Payments are open in this person's country. */
   open?: boolean;
   /** Test mode: no money moves. */

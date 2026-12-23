@@ -48,6 +48,7 @@
   { "id": "keepups", "name": "Keep Ups", "screens": ["tab.keepups"] },
   { "id": "profile", "name": "Profile", "screens": ["tab.profile", "profile.yarns", "profile.replays", "profile.names", "profile.username", "profile.picture", "profile.cover", "profile.avatar"] },
   { "id": "yuhwallet", "name": "YuhWallet", "screens": ["profile.wallet"] },
+  { "id": "yuhpass", "name": "YuhPass", "screens": ["profile.plans"] },
   { "id": "account", "name": "Sign-in and account", "screens": ["signin", "signin.check-email", "settings.security", "settings.age-check", "settings.sign-out"] },
   { "id": "settings", "name": "Settings", "screens": ["settings", "settings.language", "settings.display", "settings.video", "settings.notifications", "settings.storage", "settings.feedback"] },
   { "id": "notifications", "name": "Notifications", "screens": ["notifications"] },

@@ -136,6 +136,7 @@ export function billingModule(ctx: AppContext) {
       const { kind, id } = req.query;
       if (!isPayKind(kind) || !id) return fail(reply, 'invalid', 'Say what you would like to buy.');
       // A plan counts as theirs only when it is the very one they have; other things when they hold a paid order.
+      // Having it already doesn't stop a plan from being bought again: that adds time after the running period.
       const owned = kind === 'plan' ? (await doors.planOf(userId)) === id.split(':')[0] : kind === 'hours' || kind === 'gift' ? false : await doors.owns(userId, kind, id);
       const p = await price(ctx, kind, id, userId);
       if (!p.ok) return owned ? reply.send({ ok: true, owned: true, kind, id, note: p.message }) : fail(reply, p.code, p.message);
@@ -149,7 +150,7 @@ export function billingModule(ctx: AppContext) {
         amountMinor: p.priced.amountMinor,
         currency: 'USD',
         // What came off for the plan they are on, so the smaller price explains itself.
-        ...(kind === 'plan' ? { period: d.period, fullMinor: d.price, creditMinor: d.credit, extraDays: d.extraDays, founders: d.founders === true } : {}),
+        ...(kind === 'plan' ? { period: d.period, fullMinor: d.price, creditMinor: d.credit, extraDays: d.extraDays, founders: d.founders === true, startsAt: d.startsAt ?? null } : {}),
         open: moneyOpen(ctx, await countryOf(userId)),
         test: ctx.environment === 'test',
         missing: await contactsMissing(ctx.db, userId),

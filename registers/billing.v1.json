@@ -8,7 +8,11 @@
   "order": ["free", "plus", "pro", "max", "fam", "life"],
   "periods": ["monthly", "yearly"],
   "ids": "tier:period for plus, pro, max and fam (for example plus:yearly); life is paid once",
-  "upgrade": "Moving up, or from monthly to yearly, starts the new period now. The unused part of what was paid for the running period comes off the price; anything left over becomes extra days. Moving down waits for the end of the period.",
+  "upgrade": "Moving up starts the new period now. The unused part of what was paid for the running period comes off the price; anything left over becomes extra days. Moving down waits for the end of the period.",
+  "sameAgain": "The same plan again, monthly or yearly, adds its period after the one that is running, so nothing paid is ever lost. Not when more than aheadDays are already paid.",
+  "aheadDays": 400,
+  "ends": "A plan ends with its period and nothing is charged again by itself until saved payment methods are connected; then YuhPass Free, with everything the person made kept.",
+  "family": { "seats": 5, "what": "YuhPass Fam: the person who pays and up to 4 more. They ask people who keep up with them too; each says yes themselves, sees nothing about the payer's payments, and can leave at any time. The monthly bonus YuhPoints (5,000) and YuhPub hours belong to the family and are the payer's to use; the others have every Max feature. When the plan ends, each goes back to a plan of their own that is still running, or to YuhPass Free." },
   "smallestChargeCents": 50,
   "smallestChargeNote": "Where the unused part leaves less than this to pay, nothing is charged: payment partners refuse smaller payments."
  },
@@ -22,5 +26,7 @@
  },
  "needs": ["confirmed email and phone", "no recovery in the last 24 hours", "money open in the buyer's country"],
  "testMode": "Until the owner's payment accounts exist every payment runs in the partner's test mode and no money moves. Live payments also need the country open and money allowed there (registers/countries.v1.json).",
- "waitsFor": ["The owner's payment accounts (Stripe, dLocal, Flutterwave, Razorpay): real charges", "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
+ "waitsFor": [
+  "Saved payment methods with the payment partners: renewing a plan by itself",
+  "The owner's payment accounts (Stripe, dLocal, Flutterwave, Razorpay): real charges", "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
 }

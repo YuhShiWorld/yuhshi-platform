@@ -180,6 +180,7 @@ function Checkout({ ask, onClose, onSecurity }: { ask: Ask & { orderId?: string 
           <Text variant="body.secondary" tone="secondary" testID="pay-for">
             {price.period === 'monthly' ? w.t('pay.month') : price.period === 'yearly' ? w.t('pay.year') : w.t('pay.once')}
           </Text>
+          {price.startsAt ? <Text variant="body.secondary" testID="pay-starts">{w.t('pay.startsAt', { date: w.date(price.startsAt) })}</Text> : null}
           {price.founders ? (
             <Text variant="body.secondary" testID="pay-founders">{w.t('pay.founders')}</Text>
           ) : null}

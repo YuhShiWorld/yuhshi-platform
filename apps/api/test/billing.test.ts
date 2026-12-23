@@ -57,6 +57,11 @@ const order = async (u: Who, kind: string, id: string, seenMinor?: number, key =
   return app.inject({ method: 'POST', url: '/v1/pay/orders', headers: u.h, payload: { kind, id, key, seenMinor: seen } });
 };
 const look = async (u: Who, orderId: string) => (await app.inject({ url: `/v1/pay/orders/${orderId}`, headers: u.h })).json();
+/** Long after: people are still signed in. */
+async function later(at: string) {
+  clock = new Date(at);
+  await db.query('UPDATE sessions SET expires_at = $1', [new Date(clock.getTime() + 86_400_000).toISOString()]);
+}
 const refOf = async (orderId: string) => (await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [orderId]))[0]!.partner_ref;
 async function bought(u: Who, kind: string, id: string) {
   const o = (await order(u, kind, id)).json();
@@ -211,10 +216,9 @@ describe('plans', () => {
     expect(await plan(u)).toBe('max');
   });
 
-  it('never sells what someone already has, or a step down', async () => {
+  it('never sells a step down, or anything after Life', async () => {
     const u = await member('a@example.com');
     await bought(u, 'plan', 'max:monthly');
-    expect(await price(u, 'plan', 'max:monthly')).toMatchObject({ owned: true, note: 'You already have YuhPass Max.' });
     expect((await app.inject({ url: '/v1/pay/price?kind=plan&id=plus:monthly', headers: u.h })).statusCode).toBe(409);
     expect((await price(u, 'plan', 'fam:monthly')).title).toBe('YuhPass Fam');
     await bought(u, 'plan', 'life');
@@ -222,6 +226,23 @@ describe('plans', () => {
     clock = new Date('2036-12-01T10:00:00.000Z');
     await sweepPlans(ctx());
     expect(await plan(u)).toBe('life');
+  });
+
+  it('the same plan again adds its time after the running period, and nothing is lost', async () => {
+    const u = await member('a@example.com');
+    await bought(u, 'plan', 'plus:monthly');
+    clock = new Date('2026-12-20T10:00:00.000Z');
+    expect(await price(u, 'plan', 'plus:yearly')).toMatchObject({ owned: true, amountMinor: 7999, creditMinor: 0, startsAt: '2027-01-01T10:00:00.000Z' });
+    await bought(u, 'plan', 'plus:yearly');
+    const p = (await db.query<{ started_at: string; ends_at: string; paid_minor: number }>('SELECT started_at, ends_at, paid_minor FROM pay_plans'))[0]!;
+    expect(new Date(p.ends_at).toISOString()).toBe('2028-01-01T10:00:00.000Z');
+    expect(p.paid_minor).toBe(999 + 7999);
+    await later('2027-06-01T10:00:00.000Z');
+    await sweepPlans(ctx());
+    expect(await plan(u)).toBe('plus');
+    // Two years ahead is enough: more can be added later.
+    await bought(u, 'plan', 'plus:yearly');
+    expect((await price(u, 'plan', 'plus:yearly')).note).toContain('already paid well ahead');
   });
 
   it('two plans paid at once: the second goes to a person, never lost and never given twice', async () => {
@@ -300,5 +321,84 @@ describe('what other people sell', () => {
     expect(await sweepOrders(ctx())).toEqual({ checked: 1, problems: 0 });
     expect((await look(u, o.orderId)).status).toBe('paid');
     expect(delivered).toHaveLength(1);
+  });
+});
+
+describe('the Plans screen and YuhPass Fam', () => {
+  const plans = async (u: Who) => (await app.inject({ url: '/v1/pay/plans', headers: u.h })).json();
+  const invite = (u: Who, to: Who) => app.inject({ method: 'POST', url: '/v1/me/family/invite', headers: u.h, payload: { userId: to.userId } });
+  const answer = (u: Who, from: Who, yes: boolean) => app.inject({ method: 'POST', url: '/v1/me/family/answer', headers: u.h, payload: { ownerId: from.userId, yes } });
+  const mutual = async (a: Who, b: Who) => {
+    for (const [x, y] of [[a, b], [b, a]] as const) await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [x.userId, y.userId, clock.toISOString()]);
+  };
+
+  it('says every plan’s price for this person, and until when theirs runs', async () => {
+    const u = await member('a@example.com', 'RW');
+    const free = await plans(u);
+    expect(free).toMatchObject({ plan: 'free', endsAt: null, family: null, familyOf: null, invites: [], open: true });
+    expect(free.items.map((i: { id: string }) => i.id)).toEqual(['plus:monthly', 'plus:yearly', 'pro:monthly', 'pro:yearly', 'max:monthly', 'max:yearly', 'fam:monthly', 'fam:yearly', 'life']);
+    expect(free.pubHours).toEqual({ plus: 1.5, pro: 4.5, max: 6, fam: 6, life: 1.5 });
+    await bought(u, 'plan', 'pro:monthly');
+    const pro = await plans(u);
+    expect(pro).toMatchObject({ plan: 'pro', endsAt: '2027-01-01T10:00:00.000Z' });
+    expect(pro.items[0].note).toContain('already includes');
+    expect(pro.items[2]).toMatchObject({ extend: true });
+  });
+
+  it('a family is asked first, holds five, shares one bonus, and each goes back to their own plan', async () => {
+    const [payer, kofi, ana, b, c, d] = [await member('p@example.com'), await member('k@example.com'), await member('an@example.com'), await member('b@example.com'), await member('c@example.com'), await member('d@example.com')];
+    for (const x of [kofi!, ana!, b!, c!]) await mutual(payer!, x);
+    expect((await invite(payer!, kofi!)).statusCode).toBe(403);
+    await bought(payer!, 'plan', 'fam:monthly');
+    await bought(kofi!, 'plan', 'plus:yearly');
+    expect((await invite(payer!, d!)).statusCode).toBe(403);
+    expect((await invite(payer!, kofi!)).statusCode).toBe(200);
+    expect(await plan(kofi!)).toBe('plus');
+    expect((await plans(kofi!)).invites).toHaveLength(1);
+    expect((await db.query<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = $1', [kofi!.userId])).map((n) => n.kind)).toEqual(['family-invite']);
+    expect((await answer(kofi!, payer!, true)).json().joined).toBe(true);
+    expect(await plan(kofi!)).toBe('fam');
+    const seen = await plans(kofi!);
+    expect(seen).toMatchObject({ plan: 'fam', endsAt: null, family: null });
+    expect(seen.familyOf.userId).toBe(payer!.userId);
+    // One monthly bonus for the family: the payer's.
+    const points = async (u: Who) => Number((await db.query<{ n: string }>("SELECT coalesce(sum(amount), 0) AS n FROM points_ledger WHERE user_id = $1 AND rule = 'plan-bonus-fam'", [u.userId]))[0]!.n);
+    await app.jobs.sweepPlanPoints();
+    expect(await points(payer!)).toBe(5000);
+    expect(await points(kofi!)).toBe(0);
+    for (const x of [ana!, b!, c!]) expect((await invite(payer!, x)).statusCode).toBe(200);
+    await mutual(payer!, d!);
+    expect((await invite(payer!, d!)).json().message).toContain('5 people');
+    expect((await answer(ana!, payer!, false)).json().joined).toBe(false);
+    await answer(b!, payer!, true);
+    await answer(c!, payer!, true);
+    // Someone in a family can't ask others into it.
+    await mutual(kofi!, d!);
+    expect((await invite(kofi!, d!)).statusCode).toBe(403);
+    // Leaving, being taken out, and the end of the plan.
+    await app.inject({ method: 'DELETE', url: '/v1/me/family/me', headers: b!.h });
+    expect(await plan(b!)).toBe('free');
+    expect((await price(payer!, 'plan', 'life')).message).toContain('Take them out first');
+    await app.inject({ method: 'DELETE', url: `/v1/me/family/${c!.userId}`, headers: payer!.h });
+    expect(await plan(c!)).toBe('free');
+    clock = new Date('2027-01-02T10:00:00.000Z');
+    await sweepPlans(ctx());
+    expect(await plan(payer!)).toBe('free');
+    expect(await plan(kofi!)).toBe('plus');
+    expect(await db.query('SELECT 1 FROM pay_family')).toHaveLength(0);
+  });
+
+  it('an own plan that ends inside a family changes nothing until they leave', async () => {
+    const [payer, kofi] = [await member('p@example.com'), await member('k@example.com')];
+    await mutual(payer!, kofi!);
+    await bought(payer!, 'plan', 'fam:yearly');
+    await bought(kofi!, 'plan', 'plus:monthly');
+    await invite(payer!, kofi!);
+    await answer(kofi!, payer!, true);
+    await later('2027-02-01T10:00:00.000Z');
+    await sweepPlans(ctx());
+    expect(await plan(kofi!)).toBe('fam');
+    await app.inject({ method: 'DELETE', url: '/v1/me/family/me', headers: kofi!.h });
+    expect(await plan(kofi!)).toBe('free');
   });
 });

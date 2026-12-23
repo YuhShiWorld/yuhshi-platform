@@ -151,12 +151,11 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
           </Padded>
         </Section>
       ) : null}
-      {/* YuhAddon YuhPub Hours, for plans that can go live with YuhPub (registers/billing.v1.json). */}
-      {planIncludes(data.plan, 'plus') ? (
-        <Section title={w.t('wallet.extrasTitle')}>
-          <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" />
-        </Section>
-      ) : null}
+      {/* The plan, and what can be added to it (registers/billing.v1.json). YuhPub Hours only where the plan has YuhPub. */}
+      <Section>
+        <Row icon="wallet" title={w.t('plans.rowTitle')} detail={(planNames.pass as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
+        {planIncludes(data.plan, 'plus') ? <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" /> : null}
+      </Section>
       <Section title={w.t('wallet.howTitle')}>
         {data.schedule.map((r) => (
           <Row

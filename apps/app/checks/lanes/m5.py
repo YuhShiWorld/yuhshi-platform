@@ -20,7 +20,40 @@ STATES = [
     ('m5-pay-paid', '/profile/wallet?order=ord_1', True, 'm5-pay-paid'),
     ('m5-pay-failed', '/profile/wallet?order=ord_1', True, 'm5-pay-failed'),
     ('m5-pay-person', '/profile/wallet?order=ord_1', True, 'm5-pay-person'),
+    # Plans, and YuhPass Fam.
+    ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
+    ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
+    ('m5-plans-invited', '/profile/plans', True, 'm5-plans-invited'),
+    ('m5-plans-fam', '/profile/plans', True, 'm5-plans-fam'),
+    ('m5-plans-ask', '/profile/plans', True, 'm5-plans-ask'),
+    ('m5-plans-out', '/profile/plans', True, 'm5-plans-out'),
+    ('m5-plans-member', '/profile/plans', True, 'm5-plans-member'),
+    ('m5-plans-life', '/profile/plans', True, 'm5-plans-life'),
+    ('m5-plans-error', '/profile/plans', True, 'm5-plans-error'),
 ]
+
+KOFI = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+ADAEZE = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze', 'country': 'NG'}
+LENA = {'userId': 'usr_go3', 'username': 'lena.k', 'displayName': 'Lena Kowalska', 'country': 'PL'}
+
+
+def plans(st):
+    prices = {'plus:monthly': 999, 'plus:yearly': 7999, 'pro:monthly': 2499, 'pro:yearly': 19999, 'max:monthly': 3499, 'max:yearly': 27999, 'fam:monthly': 4999, 'fam:yearly': 39999, 'life': 49900}
+    fam = st in ('m5-plans-fam', 'm5-plans-ask', 'm5-plans-out')
+    items = []
+    for i, c in prices.items():
+        tier, _, period = i.partition(':')
+        x = {'id': i, 'tier': tier, 'period': period or 'once', 'fullMinor': c, 'amountMinor': c, 'extend': fam and tier == 'fam', 'founders': i == 'life'}
+        if (fam or st == 'm5-plans-member') and tier in ('plus', 'pro', 'max'):
+            x.pop('amountMinor')
+            x['note'] = 'Your plan already includes everything in YuhPass %s. You can move to it when your plan ends.' % tier.title()
+        items.append(x)
+    return {'ok': True, 'plan': 'fam' if fam or st == 'm5-plans-member' else 'life' if st == 'm5-plans-life' else 'free',
+            'endsAt': '2027-01-17T10:00:00.000Z' if fam else None, 'familyOf': ADAEZE if st == 'm5-plans-member' else None,
+            'family': {'seats': 5, 'people': [{**KOFI, 'state': 'in'}, {**ADAEZE, 'state': 'invited'}]} if fam else None,
+            'invites': [ADAEZE] if st == 'm5-plans-invited' else [], 'currency': 'USD', 'items': items,
+            'pubHours': {'plus': 10, 'pro': 30, 'max': 40, 'fam': 40, 'life': 10}, 'open': True, 'test': True}
+
 
 
 def answer(api, method, path, req):
@@ -29,6 +62,12 @@ def answer(api, method, path, req):
         return None
     if path == '/v1/me/points':
         return 200, {'ok': True, 'plan': 'plus', 'giftChoice': 'points', 'cashOut': {'minimumPoints': None, 'pointsPer10Usd': None, 'open': False, 'thisMonth': None}, 'canEarn': True, 'spending': 5250, 'cashable': 0, 'pointsPerUsd': 1000, 'week': {'days': 2, 'needed': 3, 'earned': False}, 'schedule': [{'id': 'daily-visit', 'points': 10, 'per': 'day'}], 'history': [{'id': 'pts_1', 'amount': 500, 'source': 'bonus', 'rule': 'plan-bonus-plus', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}]}
+    if path == '/v1/pay/plans':
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-plans-error' else (200, plans(st))
+    if path == '/v1/me/orders':
+        return 200, {'ok': True, 'items': [{'orderId': 'ord_9', 'kind': 'plan', 'id': 'fam:monthly', 'title': 'YuhPass Fam', 'amountMinor': 4999, 'currency': 'USD', 'status': 'paid', 'next': None, 'test': True, 'at': '2026-12-17T10:00:00.000Z', 'paidAt': '2026-12-17T10:02:00.000Z'}] if st == 'm5-plans-fam' else []}
+    if path == '/v1/go/people':
+        return 200, {'ok': True, 'people': [KOFI, ADAEZE, LENA]}
     if path == '/v1/pay/price':
         p = {'ok': True, 'owned': False, 'kind': 'hours', 'id': 'liveHours', 'title': 'YuhAddon YuhPub Hours', 'amountMinor': 899, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
         if st == 'm5-pay-credit':
@@ -54,6 +93,18 @@ def answer(api, method, path, req):
 def prepare(page, setup):
     if setup == 'm5-wallet-extras':
         page.get_by_test_id('wallet-hours').scroll_into_view_if_needed()
+        return
+    if setup.startswith('m5-plans'):
+        page.get_by_test_id('plans-problem' if setup == 'm5-plans-error' else 'plans-now').wait_for()
+        if setup == 'm5-plans-yearly':
+            page.get_by_test_id('plans-period-yearly').click()
+        if setup == 'm5-plans-ask':
+            page.get_by_test_id('plans-ask').click()
+            page.get_by_test_id('plans-ask-usr_go3').wait_for()
+        if setup == 'm5-plans-out':
+            page.get_by_test_id('plans-member-usr_go2').click()
+            page.get_by_test_id('plans-sure').wait_for()
+        page.wait_for_timeout(400)
         return
     if '?' in dict((s[0], s[1]) for s in STATES)[setup]:
         page.get_by_test_id('checkout').wait_for()

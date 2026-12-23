@@ -50,7 +50,9 @@ export async function grantPlanPoints(db: Db, userId: string, plan: string, now:
     const done = await db.query('INSERT INTO points_ledger (id, user_id, amount, source, rule, ref, at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING RETURNING id', [newId('points'), userId, amount, source, rule, ref, now.toISOString()]);
     if (done.length) given += amount;
   };
-  if (allowance) await write(allowance.bonusPoints, 'bonus', `plan-bonus-${plan}`, month(now));
+  // YuhPass Fam's bonus is one for the whole family (owner, 2026-12-08: "Fam 5,000 shared"): the person who pays gets it.
+  const shares = plan === 'fam' && (await db.query("SELECT 1 FROM pay_family WHERE member_id = $1 AND state = 'in'", [userId])).length > 0;
+  if (allowance && !shares) await write(allowance.bonusPoints, 'bonus', `plan-bonus-${plan}`, month(now));
   if (plan === 'life') await write(P.lifeWelcome, 'welcome', 'life-welcome', 'once');
   return given;
 }
