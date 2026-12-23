@@ -17,7 +17,7 @@ import { calls as CALLS_REG } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
@@ -28,6 +28,7 @@ import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
 import { SelfCameraOff, VideoTile } from '../screens/Now';
+import { sendBlock, sendReport as sendCallReport } from './keep-safety';
 
 const CAPTIONS = CALLS_REG.liveCaptions;
 const POLL = NOW.calls.signalPollMs;
@@ -74,6 +75,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [serverOff, setServerOff] = useState(false);
   // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
   useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
+  const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [line, setLine] = useState<PubLine | null>(null);
@@ -246,6 +248,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     setLine(l);
     setReason(null);
     setAlsoBlock(false);
+    setNotSent(null);
     setSheet(s);
   };
   // Your line shows at once with its sign: Waiting, then Sent, or Not sent (a tap tries again). A line the rules refuse
@@ -280,18 +283,20 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const report = async () => {
     if (!reason) return;
     setBusy(true);
-    const r = await post('report', { target, reason, alsoBlock, line: line?.id ?? null, frames: (target && frames.current[target]) ?? [] });
+    const r = await sendCallReport(session, `${at}/report`, target, { target, reason, alsoBlock, line: line?.id ?? null, frames: (target && frames.current[target]) ?? [] });
     setBusy(false);
-    if (r.ok || r.kind === 'offline') {
+    if (!r.ok) setNotSent(r.message ?? w.t('common.somethingWrong'));
+    else {
       setSheet(null);
       if (alsoBlock || target === pub?.host.userId) finish('report');
     }
   };
   const block = async () => {
     setBusy(true);
-    const r = await post('block', { target });
+    const r = await sendBlock(session, `${at}/block`, target, { target });
     setBusy(false);
-    if (r.ok || r.kind === 'offline') {
+    if (!r.ok) setNotSent(r.message ?? w.t('common.somethingWrong'));
+    else {
       setSheet(null);
       if (!pub?.youAreHost) finish('block');
     }
@@ -503,6 +508,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             {pub?.youAreHost && line ? <Button fullWidth variant="secondary" icon="delete" label={w.t('pub.removeLine')} onPress={() => void removeLine(line)} testID="pub-remove-line" /> : null}
             {pub?.youAreHost && targetPerson && targetPerson.userId !== pub.host.userId ? <Button fullWidth variant="secondary" icon="close" label={w.t('pub.takeOut')} onPress={() => { setSheet(null); void post('remove', { userId: targetPerson.userId }); }} testID="pub-take-out" /> : null}
             <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target, line)} testID="pub-person-report" />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={busy} onPress={() => void block()} testID="pub-person-block" />
           </View>
         </AppSheet>
@@ -513,6 +519,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             <Text variant="body.secondary" tone="secondary">{w.tn('group.evidenceNote', EVIDENCE)}</Text>
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || !target} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
@@ -521,6 +528,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
           <View style={{ gap: space.md }}>
             {!target && others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="pub-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.t('pub.blockNote')}</Text>
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>

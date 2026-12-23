@@ -874,3 +874,10 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Being watched | People leaving someone, or avoiding them | Only between people who keep up with each other, never across a block; switching Read on again never tells about earlier messages; what someone is doing is never stored. |
 | A group knowing who has not read | Members of a YuhSpace | "Read by" one name and "others", never how many and never who has not; only among people who share Read; only the writer sees it. |
 | Signs that can't be told apart | People with low vision or colour blindness, screen reader users | Each state has its own shape and is read aloud in words; everything is still with reduced motion. |
+## Safety risk assessment (S1): reports and blocks from calls with no connection (M, 2026-12-23)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| A report made as the connection drops is lost, while the screen says it was sent | Anyone reporting someone in a YuhHop, YuhGo, G-YuhGo, YuhPub, YuhEvent or YuhSpace room | It is kept on the device with the last seconds of the picture and tried again every few seconds, also after YuhShi was closed; if the call is gone it goes as a report about the person. The words say it is still on the device. |
+| A block that never arrives | The same people | It joins what waits to be sent, like a block made anywhere else. |
+| A refused report looks sent | The same people | The reason shows over the button and the sheet stays open. |
