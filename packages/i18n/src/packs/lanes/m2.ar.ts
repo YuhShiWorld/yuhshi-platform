@@ -18,4 +18,8 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   'yuhcheck.waiting': 'في انتظار الاتصال',
   'yuhcheck.wrapRead': 'الاختتام: بقيت دقيقة واحدة.',
   'yuhcheck.wrapEnded': 'انتهى وقت الاختتام. لا شيء ينتهي من تلقاء نفسه.',
+  // YuhHop's on-phone nudity check (registers/now.v1.json safety.onPhoneNudityCheck).
+  "nudity.cantStart": "لا يستطيع هذا المتصفح تشغيل فحص الأمان في YuhHop، لذلك لا يمكن بدء YuhHop هنا. جرّب Chrome أو Edge أو Firefox أو Safari.",
+  "nudity.blurred": "طمسنا هذه المكالمة وأوقفنا كاميرتك. أبلغ عمّا رأيته إن أردت؛ تنتهي المكالمة عند إغلاق هذا.",
+  "nudity.ended": "انتهت المكالمة. طُمست الصورتان.",
 };
