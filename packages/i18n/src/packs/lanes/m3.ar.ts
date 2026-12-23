@@ -879,6 +879,7 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'work.f.about': "عن الخدمة",
   'work.f.aboutHint': "ما يحصل عليه الناس، وكيف تعمل، وما تحتاجه منهم.",
   'work.f.languages': "اللغات التي تعمل بها",
+  'work.f.addLanguage': "أضف لغة",
   'work.f.pictures': "أمثلة على عملك",
   'work.f.picturesHint': "حتى 5 صور لأعمال صنعتها.",
   'work.f.from': "أدنى سعر معتاد بالدولار الأمريكي",

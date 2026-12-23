@@ -72,7 +72,7 @@ export function WorkHome({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.lg }}>
               {found.items.length ? (
                 <View accessibilityRole="list" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: P.gap }} testID="work-items">
-                  {found.items.map((c) => <WorkCardView key={c.id} card={c} width={cell || undefined} onAsk={() => askFor(nav, c.id)} onView={() => openService(nav, c.id)} />)}
+                  {found.items.map((c) => <WorkCardView key={c.id} card={c} width={cell || undefined} stacked={columns === 3} onAsk={() => askFor(nav, c.id)} onView={() => openService(nav, c.id)} />)}
                 </View>
               ) : (
                 <View style={{ gap: space.sm }} testID="work-empty">

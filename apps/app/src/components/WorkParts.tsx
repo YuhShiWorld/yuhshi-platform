@@ -2,7 +2,7 @@
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
-import { Avatar, Button, Card, Icon, IconButton, Text, threadHue, useTheme } from '@yuhshi/ui';
+import { Avatar, Button, Card, IconButton, Text, threadHue, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { isolate } from '../market';
 import { saveFile } from '../save/save-file';
@@ -23,7 +23,7 @@ export function PersonLine({ person, detail, size = parts.work.avatar }: { perso
   );
 }
 
-export function WorkCardView({ card, width, onAsk, onView }: { card: WorkCard; width?: number; onAsk: () => void; onView: () => void }) {
+export function WorkCardView({ card, width, stacked = false, onAsk, onView }: { card: WorkCard; width?: number; /** Three across: the two buttons one above the other, each as wide as the card. */ stacked?: boolean; onAsk: () => void; onView: () => void }) {
   const { w } = useApp();
   const name = personName(w, card.person);
   return (
@@ -31,10 +31,13 @@ export function WorkCardView({ card, width, onAsk, onView }: { card: WorkCard; w
       <Card style={{ flexGrow: 1 }}>
         <View style={{ gap: space.md, flexGrow: 1 }}>
           <PersonLine person={card.person} detail={underName(w, card)} />
-          <Text variant="body.primary" numberOfLines={2} style={{ flexGrow: 1 }} {...({ dir: 'auto' } as object)}>{`${isolate(card.title)}. ${isolate(card.line)}`}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {card.mine ? null : <Button size="sm" label={w.t('work.askQuote')} accessibilityLabel={w.t('work.askQuoteFrom', { name })} onPress={onAsk} testID={`work-ask-${card.id}`} />}
-            <Button size="sm" variant="secondary" label={w.t('work.view')} accessibilityLabel={w.t('work.viewName', { title: isolate(card.title), name })} onPress={onView} testID={`work-view-${card.id}`} />
+          {/* Two lines, as approved; View beside it opens the whole text. */}
+          <View style={{ flexGrow: 1 }} {...({ dataSet: { part: 'read-more' } } as object)}>
+            <Text variant="body.primary" numberOfLines={2} {...({ dir: 'auto' } as object)}>{`${isolate(card.title)}. ${isolate(card.line)}`}</Text>
+          </View>
+          <View style={{ flexDirection: stacked ? 'column' : 'row', flexWrap: stacked ? 'nowrap' : 'wrap', gap: space.sm }}>
+            {card.mine ? null : <Button size="sm" fullWidth={stacked} label={w.t('work.askQuote')} accessibilityLabel={w.t('work.askQuoteFrom', { name })} onPress={onAsk} testID={`work-ask-${card.id}`} />}
+            <Button size="sm" fullWidth={stacked} variant="secondary" label={w.t('work.view')} accessibilityLabel={w.t('work.viewName', { title: isolate(card.title), name })} onPress={onView} testID={`work-view-${card.id}`} />
           </View>
         </View>
       </Card>
@@ -45,11 +48,9 @@ export function WorkCardView({ card, width, onAsk, onView }: { card: WorkCard; w
 /** A file inside the work: its name and size, and Download; the one who added it can take it out before it is handed over. */
 export function FileLine({ jobId, file, onRemove, onProblem }: { jobId: string; file: WorkFile; onRemove?: () => void; onProblem: (words: string) => void }) {
   const { w, platform } = useApp();
-  const { colors } = useTheme();
   const headers = useMediaHeaders();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID={`work-file-${file.id}`}>
-      <Icon name="text" color={colors.text.secondary} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(file.name)}</Text>
         <Text variant="meta.footnote" tone="secondary">{w.size(file.bytes)}</Text>

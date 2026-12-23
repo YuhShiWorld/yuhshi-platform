@@ -23,5 +23,5 @@ export const m3Parts = {
    * YuhWork (approved layout, 2026-12-08): the person's picture on a card and on the service page; cards 1 across on
    * phones, 2 from `twoFrom` and 3 from `threeFrom`; an example picture's height; how wide a message may be.
    */
-  work: { avatar: 48, avatarLarge: 64, gap: 12, twoFrom: 560, threeFrom: 860, picture: 200, thumb: 108, message: 0.86 },
+  work: { avatar: 48, avatarLarge: 64, gap: 12, twoFrom: 560, threeFrom: 660, picture: 200, thumb: 108, message: 0.86 },
 } as const;

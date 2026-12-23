@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { work as W, workFileTypes } from '@yuhshi/registers/work';
 import { market as M } from '@yuhshi/registers/market';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Composer, IconButton, Row, Skeleton, Text, TextField, useInputKind } from '@yuhshi/ui';
+import { Banner, Button, Card, Composer, IconButton, Row, Skeleton, Text, TextField, useInputKind, useSpacing } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { Picker } from '../components/Picker';
@@ -17,7 +17,7 @@ import { FileLine, NoteView, PersonLine } from '../components/WorkParts';
 import { useApp } from '../context';
 import { isolate, money, openOrder } from '../market';
 import { pickItemFile, sendInPieces } from '../market-upload';
-import { chosenJob, kindWords, personName, stageState, stateOf, workProblem, type WorkJob as Job, type WorkStage } from '../work';
+import { chosenJob, kindWords, shortPersonName, stageState, stateOf, workProblem, type WorkJob as Job, type WorkStage } from '../work';
 import { useWritingBar } from '../typing';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
@@ -304,11 +304,15 @@ function TalkBar({ job, onSent }: { job: Job; onSent: (j: Job) => void }) {
     setWords((now) => now || said);
     setNote(workProblem(w, r));
   };
+  // The lifted bar reaches one step past its room on both sides; where the page's own edge is smaller than that (very
+  // large text), this keeps it inside the screen.
+  const { edge } = useSpacing();
   return (
+    <View style={{ paddingHorizontal: Math.max(0, space.md - edge) }}>
     <Composer
       draftLabel={w.t('composer.draft')}
       foldedLabel={w.t('composer.folded')}
-      label={w.t('work.write', { name: personName(w, job.other) })}
+      label={w.t('work.write', { name: shortPersonName(w, job.other) })}
       hint={w.t('work.writeHint')}
       value={words}
       onChangeText={setWords}
@@ -323,5 +327,6 @@ function TalkBar({ job, onSent }: { job: Job; onSent: (j: Job) => void }) {
       testID="work-talk-bar"
       sendTestID="work-talk-send"
     />
+    </View>
   );
 }

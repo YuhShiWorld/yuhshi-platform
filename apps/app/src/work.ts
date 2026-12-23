@@ -51,6 +51,8 @@ export function openOffer(nav: Navigate, id: string | null): void {
 
 export const kindWords = (w: Words, id: string) => w.t(`work.cat.${id}` as WordKey);
 export const personName = (w: Words, p: WorkPerson | null | undefined) => isolate(p?.displayName ?? (p?.username ? `@${breakable(p.username)}` : w.t('video.someone')));
+/** The first part of a name, for a bar with little room. */
+export const shortPersonName = (w: Words, p: WorkPerson | null | undefined) => isolate(p?.displayName?.split(' ')[0] ?? (p?.username ? `@${breakable(p.username)}` : w.t('video.someone')));
 /** "Translation · Ghana · Verified", as on the approved card. */
 export const underName = (w: Words, c: Pick<WorkCard, 'category' | 'person' | 'verified'>) => [kindWords(w, c.category), c.person?.country ? w.country(c.person.country) : null, c.verified ? w.t('work.verified') : null].filter(Boolean).join(' · ');
 export const workProblem = (w: Words, r: { ok: boolean; kind?: string; code?: string | undefined; message?: string | null }) => (r.ok ? null : r.code === 'ageCheckNeeded' ? w.t('work.ageFirst') : problemWords(w, r));

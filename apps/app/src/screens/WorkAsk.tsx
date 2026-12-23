@@ -51,7 +51,10 @@ export function WorkAsk({ nav }: { nav: Navigate }) {
             <Text variant="heading.card" {...({ dir: 'auto' } as object)}>{isolate(s.title)}</Text>
           </View>
           <TextField label={w.t('work.brief')} hint={w.t('work.briefHint')} value={brief} onChangeText={setBrief} multiline counter maxLength={W.ask.briefMax} error={err('brief')} testID="work-ask-brief" />
-          <Choice order={{ fixed: 'amounts' }} label={w.t('work.when')} value={days} onChange={setDays} options={[{ value: 'any', label: w.t('work.whenAny') }, ...W.ask.wantedDays.map((d) => ({ value: String(d), label: w.t('work.within', { n: w.number(d) }) }))]} layout="menu" testID="work-ask-when" />
+          <View style={{ gap: space.xs }}>
+            <Text variant="label.control" aria-hidden>{w.t('work.when')}</Text>
+            <Choice flush order={{ fixed: 'amounts' }} label={w.t('work.when')} value={days} onChange={setDays} options={[{ value: 'any', label: w.t('work.whenAny') }, ...W.ask.wantedDays.map((d) => ({ value: String(d), label: w.t('work.within', { n: w.number(d) }) }))]} layout="menu" testID="work-ask-when" />
+          </View>
           <TextField label={w.t('work.budget')} hint={w.t('work.budgetHint')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" maxLength={10} error={err('budget')} testID="work-ask-budget" />
           {problem && !['brief', 'budget'].includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} {...(problem.age ? { action: { label: w.t('market.checkAge'), onPress: () => nav.open('settings.age-check') } } : {})} testID="work-ask-problem" /> : null}
           <View style={{ gap: space.sm }}>

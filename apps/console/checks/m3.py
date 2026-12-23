@@ -52,9 +52,24 @@ LISTED = [
     {'id': 'app_4', 'code': 'a7m2p9q4', 'name': 'Shop Books', 'line': 'Your YuhMarket sales in one tidy sheet', 'kind': 'connected-app', 'by': 'kofi.sounds', 'running': False, 'off': True, 'pick': False, 'own': False, 'reasons': []},
 ]
 REVIEWS = [{'id': 'arv_1', 'stars': 1, 'words': 'Rude words about the person who made it.', 'name': 'PhraseQuest', 'reason': 'harassment'}]
+service = {'about': 'I draw a logo from the meaning of your name, with three first ideas to choose from and two rounds of changes.', 'languages': ['en', 'fr'], 'from': 4000, 'days': 7, 'country': 'GH', 'own': False, 'isUpdate': False, 'pictures': []}
+SERVICES = [
+    {**service, 'id': 'wsv_1', 'code': 'w7m2p9q1', 'category': 'design', 'title': 'Logos with a story behind them, for bakeries, bands and brave ideas', 'by': LONG, 'pictures': [{'id': 'pho_1', 'status': 'shown'}, {'id': 'pho_2', 'status': 'held'}], 'isUpdate': True},
+    {**service, 'id': 'wsv_2', 'code': 'w7m2p9q2', 'category': 'research', 'title': 'What to know before you open a shop in Accra', 'by': 'kofi.sounds', 'from': None, 'days': None},
+    {**service, 'id': 'wsv_3', 'code': 'w7m2p9q3', 'category': 'writing', 'title': 'Wedding speeches', 'by': 'ama.mensah', 'own': True},
+]
+SERVED = [
+    {'id': 'wsv_1', 'code': 'w7m2p9q1', 'title': SERVICES[0]['title'], 'category': 'design', 'by': LONG, 'shown': True, 'takenDown': False, 'own': False, 'reasons': ['scam']},
+    {'id': 'wsv_4', 'code': 'w7m2p9q4', 'title': 'Posters', 'category': 'design', 'by': 'kofi.sounds', 'shown': False, 'takenDown': True, 'own': False, 'reasons': []},
+]
+JOBS = [{'id': 'wjb_1', 'title': 'Logos with a story', 'problem': True, 'reasons': []}, {'id': 'wjb_2', 'title': 'Subtitles in five languages', 'problem': False, 'reasons': ['harassment']}]
+JOB = {'id': 'wjb_1', 'title': 'Logos with a story', 'brief': 'A logo for my bakery in Kigali: warm colours, a loaf in it.', 'quoteNote': None, 'briefFiles': [{'id': 'fil_1', 'name': 'The shop front, seen from the other side of the road.jpg', 'bytes': 840000}], 'stages': [
+    {'id': 'wst_1', 'n': 1, 'title': 'First ideas', 'what': 'Three sketches', 'amount': 5000, 'days': 4, 'revisions': 1, 'number': 'YS-7K2M9QXA', 'step': 'in-dispute', 'dueAt': '2026-12-22T10:00:00.000Z', 'late': True, 'deliveries': [{'id': 'wdl_1', 'n': 1, 'words': 'Here are the ideas.', 'changes': 'Could the loaf be rounder?', 'at': '2026-12-21T10:00:00.000Z', 'files': [{'id': 'fil_2', 'name': 'Three ideas.pdf', 'bytes': 2400000}]}]}],
+    'notes': [{'id': 'n1', 'by': 'buyer', 'event': 'asked', 'words': '', 'at': '2026-12-19T10:00:00.000Z'}, {'id': 'n2', 'by': 'seller', 'event': None, 'words': 'Lovely. Is the loaf a real one you bake?', 'at': '2026-12-19T11:00:00.000Z'}]}
 STATES = [('m3-market', 'YuhMarket', None), ('m3-market-empty', 'YuhMarket', 'empty'), ('m3-market-error', 'YuhMarket', 'error'), ('m3-market-refused', 'YuhMarket', 'refused'),
           ('m3-market-safety', 'YuhMarket safety', None), ('m3-market-safety-empty', 'YuhMarket safety', 'empty'), ('m3-market-safety-find', 'YuhMarket safety', 'find'),
-          ('m3-store', 'YuhStore', None), ('m3-store-empty', 'YuhStore', 'empty'), ('m3-store-error', 'YuhStore', 'error'), ('m3-store-try', 'YuhStore', 'try'), ('m3-store-safety', 'YuhStore safety', None), ('m3-store-safety-find', 'YuhStore safety', 'find')]
+          ('m3-store', 'YuhStore', None), ('m3-store-empty', 'YuhStore', 'empty'), ('m3-store-error', 'YuhStore', 'error'), ('m3-store-try', 'YuhStore', 'try'), ('m3-store-safety', 'YuhStore safety', None), ('m3-store-safety-find', 'YuhStore safety', 'find'),
+          ('m3-work', 'YuhWork', None), ('m3-work-empty', 'YuhWork', 'empty'), ('m3-work-error', 'YuhWork', 'error'), ('m3-work-safety', 'YuhWork safety', 'look'), ('m3-work-safety-find', 'YuhWork safety', 'find')]
 
 
 def handler(state):
@@ -65,16 +80,20 @@ def handler(state):
             route.fulfill(status=status, content_type='application/json', body=json.dumps(body))
         if '/whoami' in url:
             return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']})
-        if '/preview/' in url or '/picture?' in url:
+        if '/preview/' in url or '/picture?' in url or '/picture/' in url:
             return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="orange"/></svg>')
         if url.endswith('/try'):
             return route.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><title>PhraseQuest</title><body style="font:18px system-ui;background:#EEF0FF;padding:20px"><h1>PhraseQuest</h1><p>What does “Medaase” mean?</p>')
-        if '/internal/v1/market' not in url and '/internal/v1/store' not in url:
+        if '/internal/v1/market' not in url and '/internal/v1/store' not in url and '/internal/v1/work' not in url:
             return send(200, {'ok': True, 'items': [], 'reports': [], 'appeals': []})
         if method == 'POST':
             return send(409, {'ok': False, 'code': 'conflict', 'message': 'A preview is still being checked. Try again in a minute.'})
         if state == 'error':
             return send(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi could not be reached. Nothing was changed; try again in a moment.'})
+        if '/internal/v1/work' in url:
+            if '/jobs/' in url:
+                return send(200, {'ok': True, 'job': JOB})
+            return send(200, {'ok': True, 'items': [] if state == 'empty' or '?q=' in url else SERVICES if url.endswith('/services') else SERVED, 'jobs': [] if state == 'empty' else JOBS})
         if '/internal/v1/store' in url:
             return send(200, {'ok': True, 'items': [] if state == 'empty' or '?q=' in url else APPS if url.endswith('/apps') else LISTED, 'reviews': REVIEWS})
         rows = [] if state == 'empty' or '?q=' in url else ITEMS if url.endswith('/listings') else SELLERS if url.endswith('/sellers') else PROBLEMS if url.endswith('/problems') else FOUND
@@ -107,6 +126,9 @@ with sync_playwright() as p:
             if state == 'try':
                 page.get_by_role('button', name='Try the app').first.click()
                 page.wait_for_timeout(300)
+            if state == 'look':
+                page.get_by_role('button', name='Open the work').first.click()
+                page.get_by_role('heading', name='Messages').wait_for()
             if state == 'find':
                 page.get_by_role('searchbox').fill('@nobody.here')
                 page.get_by_role('button', name='Find').click()

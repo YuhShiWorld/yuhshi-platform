@@ -175,13 +175,15 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
           <Text variant="body.secondary" tone="secondary" testID="work-edit-state">{s ? stateWords(w, s) : w.t('work.editIntro')}</Text>
           {s?.reason && (s.state === 'declined' || s.takenDown) ? <Banner tone="warning" icon="failed" message={w.t('market.putRight', { why: isolate(s.reason) })} testID="work-edit-reason" /> : null}
           <View style={{ gap: space.xs }}>
-            <Choice label={w.t('work.f.kind')} value={f.category} onChange={(c) => set({ category: c })} options={W.categories.map((c) => ({ value: c.id, label: kindWords(w, c.id), keywords: `${c.label.en} ${c.search.join(' ')}` }))} layout="menu" testID="work-edit-kind" />
+            <Text variant="label.control" aria-hidden>{w.t('work.f.kind')}</Text>
+            <Choice flush label={w.t('work.f.kind')} value={f.category} onChange={(c) => set({ category: c })} options={W.categories.map((c) => ({ value: c.id, label: kindWords(w, c.id), keywords: `${c.label.en} ${c.search.join(' ')}` }))} layout="menu" testID="work-edit-kind" />
             {err('category') ? <Text variant="meta.footnote" color={colors.state.error.text}>{err('category')}</Text> : null}
           </View>
           <TextField label={w.t('work.f.title')} hint={w.t('work.f.titleHint')} value={f.title} onChangeText={(t) => set({ title: t })} maxLength={L.titleMax} counter error={err('title')} testID="work-edit-title" />
           <TextField label={w.t('work.f.about')} hint={w.t('work.f.aboutHint')} value={f.about} onChangeText={(t) => set({ about: t })} multiline counter maxLength={L.aboutMax} error={err('about')} testID="work-edit-about" />
           <View style={{ gap: space.sm }}>
-            <Choice label={w.t('work.f.languages')} value={null} onChange={(c) => set({ languages: f.languages.includes(c) ? f.languages : [...f.languages, c].slice(0, L.maxLanguages) })} options={languageOptions(w.lang, f.languages)} layout="menu" search={{ label: w.t('market.addLanguage'), empty: (query) => w.t('country.noResults', { query }) }} testID="work-edit-language" />
+            <Text variant="label.control" aria-hidden>{w.t('work.f.languages')}</Text>
+            <Choice flush label={w.t('work.f.addLanguage')} value={null} onChange={(c) => set({ languages: f.languages.includes(c) ? f.languages : [...f.languages, c].slice(0, L.maxLanguages) })} options={languageOptions(w.lang, f.languages)} layout="menu" search={{ label: w.t('work.f.addLanguage'), empty: (query) => w.t('country.noResults', { query }) }} testID="work-edit-language" />
             {f.languages.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {f.languages.map((c) => <Button key={c} size="sm" variant="secondary" icon="close" label={languageLabel(c, w.lang)} accessibilityLabel={w.t('market.removeName', { name: languageLabel(c, w.lang) })} onPress={() => set({ languages: f.languages.filter((x) => x !== c) })} testID={`work-edit-language-${c}`} />)}

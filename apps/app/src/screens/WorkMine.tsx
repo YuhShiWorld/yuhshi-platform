@@ -36,7 +36,7 @@ export function WorkMine({ nav }: { nav: Navigate }) {
       {rows?.length ? (
         <Section>
           {rows.map((j) => (
-            <Row key={j.id} icon={j.state === 'done' ? 'check' : j.state === 'closed' ? 'close' : j.late || j.step === 'in-dispute' ? 'report' : 'services'} title={isolate(j.title)} detail={`${j.isNew ? `${w.t('work.new')} · ` : ''}${stateOf(w, j)} · ${personName(w, j.other)} · ${w.ago(j.movedAt).short}`} onPress={() => openWork(nav, j.id)} testID={`work-job-${j.id}`} />
+            <Row key={j.id} icon={j.state === 'done' ? 'check' : j.state === 'closed' ? 'close' : j.step === 'in-dispute' ? 'report' : j.late ? 'timer' : 'services'} title={isolate(j.title)} detail={`${j.isNew ? `${w.t('work.new')} · ` : ''}${stateOf(w, j)} · ${personName(w, j.other)} · ${w.ago(j.movedAt).short}`} onPress={() => openWork(nav, j.id)} testID={`work-job-${j.id}`} />
           ))}
         </Section>
       ) : null}
