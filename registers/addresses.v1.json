@@ -148,13 +148,13 @@
   {
    "id": "yuhlessons",
    "path": "/lessons",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "courses",
    "path": "/courses",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -585,13 +585,13 @@
    {
     "id": "course",
     "path": "/courses/{name}-{code}",
-    "status": "planned",
+    "status": "live",
     "structuredData": "Course"
    },
    {
     "id": "course-lesson",
     "path": "/courses/{course}/{name}-{code}",
-    "status": "planned",
+    "status": "live",
     "opens": "inside the course, with progress and the next lesson"
    },
    {
@@ -602,7 +602,7 @@
    {
     "id": "lesson",
     "path": "/lessons/{name}-{code}",
-    "status": "planned",
+    "status": "live",
     "joinsCourse": "the old link opens it inside the course with \"Part of …\""
    },
    {

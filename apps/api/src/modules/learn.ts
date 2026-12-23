@@ -13,6 +13,7 @@ import { serveStored } from '../large-files';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { award } from './points';
+import { isSearchable, setSearchable } from './learn-public';
 import { maySee, offPlatform, offPlatformWords, people, postFor, withCodes, type Post } from './posts';
 import { blockedEitherWay } from './safety';
 
@@ -31,7 +32,7 @@ type Lesson = { video_id: string; subject: string; level: string; outcomes: stri
 type Progress = { user_id: string; lesson_id: string; at: number; watched: Watched; finished_steps: number[]; finished_at: string | Date | null; updated_at: string | Date };
 export type Course = {
   id: string; code: string; teacher_id: string; title: string; about: string | null; subject: string; level: string; language: string | null; outcomes: string[];
-  audience: 'everyone' | 'connected'; price_cents: number | null; preview_id: string | null; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; approvals: string[]; reason: string | null;
+  audience: 'everyone' | 'connected'; price_cents: number | null; preview_id: string | null; searchable: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; approvals: string[]; reason: string | null;
   opened_at: string | Date | null; created_at: string | Date; updated_at: string | Date; deleted_at: string | Date | null;
 };
 type Access = 'teacher' | 'free' | 'course' | 'preview' | null;
@@ -243,6 +244,7 @@ export function learnModule(ctx: AppContext) {
         captionTracks: v.captions,
         loudness: { integrated: v.loudness?.integrated ?? null, gainDb: playbackGainDb(v.loudness?.integrated ?? null), shortTerm: v.music ? null : (v.loudness?.shortTerm ?? null), stepSeconds: v.loudness?.stepSeconds ?? 0.5, music: v.music },
         visibility: own ? v.visibility : null,
+        searchable: own ? isSearchable(v) : null,
         // A paid lesson's link opens its course page for people who don't have it (addresses register).
         link: shareLink('lesson', { code: v.code!, title: v.title }),
         keepingUp: own ? false : (await db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [userId, v.owner_id])).length > 0,
@@ -317,6 +319,10 @@ export function learnModule(ctx: AppContext) {
         next.steps = steps;
       }
       await db.query('UPDATE learn_lessons SET subject = $2, level = $3, outcomes = $4, chapters = $5, steps = $6, updated_at = $7 WHERE video_id = $1', [v.id, next.subject, next.level, JSON.stringify(next.outcomes), JSON.stringify(next.chapters), JSON.stringify(next.steps), ctx.now().toISOString()]);
+      if (typeof b.searchable === 'boolean') {
+        await setSearchable(db, 'video_posts', v.id, b.searchable);
+        Object.assign(v, { searchable: b.searchable });
+      }
       return reply.send({ ok: true, lesson: await lessonView(v, await lessonOf(db, v, ctx.now()), 'teacher', userId) });
     });
 
@@ -527,6 +533,7 @@ export function learnModule(ctx: AppContext) {
         youTeach: own,
         status: own ? c.status : c.status === 'open' ? 'open' : 'closed',
         reason: own ? c.reason : null,
+        searchable: own ? c.searchable : null,
         previewId: c.preview_id,
         lessonCount: lessons.length,
         seconds: lessons.reduce((n, x) => n + x.seconds, 0),
@@ -576,7 +583,7 @@ export function learnModule(ctx: AppContext) {
     /** Checks what a teacher typed; the clean values, or an answered problem. */
     async function courseFields(b: Record<string, unknown>, userId: string, was: Course | null, reply: FastifyReply) {
       const no = (field: string, message: string) => (fail(reply, 'invalid', message, { field }), null);
-      const out = { title: was?.title ?? '', about: was?.about ?? null, subject: was?.subject ?? '', level: was?.level ?? 'any', language: was?.language ?? null, outcomes: was?.outcomes ?? [], audience: was?.audience ?? 'everyone', price_cents: was?.price_cents ?? null, preview_id: was?.preview_id ?? null, lessons: null as string[] | null };
+      const out = { title: was?.title ?? '', about: was?.about ?? null, subject: was?.subject ?? '', level: was?.level ?? 'any', language: was?.language ?? null, outcomes: was?.outcomes ?? [], audience: was?.audience ?? 'everyone', price_cents: was?.price_cents ?? null, preview_id: was?.preview_id ?? null, searchable: was?.searchable ?? false, lessons: null as string[] | null };
       if (!was || b.title !== undefined) {
         out.title = tidy(b.title);
         if (out.title.length < 3 || long(out.title, C.titleMaxChars)) return no('title', `Give the YuhCourse a title of 3 to ${C.titleMaxChars} characters.`);
@@ -619,6 +626,7 @@ export function learnModule(ctx: AppContext) {
         if (ids.some((id) => !mine.has(id))) return no('lessons', 'Choose your own YuhLessons.');
         out.lessons = ids;
       }
+      if (typeof b.searchable === 'boolean') out.searchable = b.searchable;
       if (b.previewId !== undefined) out.preview_id = b.previewId === null ? null : String(b.previewId);
       const inIt = out.lessons ?? (was ? (await lessonsIn(was.id)).map((v) => v.id) : []);
       if (out.preview_id && !inIt.includes(out.preview_id)) {
@@ -648,6 +656,7 @@ export function learnModule(ctx: AppContext) {
       await db.transaction(async (tx) => {
         await tx.query('INSERT INTO learn_courses (id, code, teacher_id, title, about, subject, level, language, outcomes, audience, price_cents, preview_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)', [id, code, userId, f.title, f.about, f.subject, f.level, f.language, JSON.stringify(f.outcomes), f.audience, f.price_cents, f.preview_id, t]);
         if (f.lessons) await setLessons(tx, id, f.lessons);
+        await setSearchable(tx, 'learn_courses', id, f.searchable);
       });
       return reply.send({ ok: true, course: await courseView((await courseOf(db, id))!, userId, true) });
     });
@@ -673,6 +682,7 @@ export function learnModule(ctx: AppContext) {
       await db.transaction(async (tx) => {
         await tx.query('UPDATE learn_courses SET title = $2, about = $3, subject = $4, level = $5, language = $6, outcomes = $7, audience = $8, price_cents = $9, preview_id = $10, updated_at = $11 WHERE id = $1', [c.id, f.title, f.about, f.subject, f.level, f.language, JSON.stringify(f.outcomes), f.audience, f.price_cents, f.preview_id, ctx.now().toISOString()]);
         if (f.lessons) await setLessons(tx, c.id, f.lessons);
+        await setSearchable(tx, 'learn_courses', c.id, f.searchable);
         if (again || (c.status === 'review' && moved)) await tx.query("UPDATE learn_courses SET status = 'review', approvals = '{}' WHERE id = $1", [c.id]);
         if (live && f.price_cents) await keepForCourse(tx, c.id, f.preview_id, userId);
         // Someone who had finished has more to finish once a lesson is added.

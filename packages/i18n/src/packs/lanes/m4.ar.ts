@@ -302,4 +302,6 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "explore.stopPaidSure": "تُلغى كل الأوقات القادمة. ويرى ذلك من حجزوا ويستردون كل ما دفعوه.",
   "market.way.course": "YuhCourse",
   "market.way.place": "مكان واحد",
+  "learn.public": "أظهره على yuhshi.com",
+  "learn.publicHint": "يجده أي شخص في القوائم العامة هناك وفي محركات البحث. ويعمل الرابط في الحالتين.",
 };

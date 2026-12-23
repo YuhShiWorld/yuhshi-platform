@@ -162,4 +162,9 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX learn_enrolments_order ON learn_enrolments (order_id) WHERE order_id IS NOT NULL;
     `,
   },
+  {
+    // Whether a YuhCourse is in the public lists on yuhshi.com and in search engines (YuhLessons use the video's own).
+    id: 'm4_005_public',
+    sql: `ALTER TABLE learn_courses ADD COLUMN searchable boolean NOT NULL DEFAULT false;`,
+  },
 ];

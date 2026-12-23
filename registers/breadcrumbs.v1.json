@@ -10,7 +10,9 @@
   "privacy-choices": "home",
   "feedback": "home",
   "yuhletter": "home",
-  "yuhevents": "home"
+  "yuhevents": "home",
+  "yuhlessons": "home",
+  "courses": "home"
  },
  "labels": {
   "home": {
@@ -39,6 +41,12 @@
   },
   "yuhevents": {
    "en": "YuhEvents"
+  },
+  "yuhlessons": {
+   "en": "YuhLessons"
+  },
+  "courses": {
+   "en": "YuhCourses"
   }
  }
 }

@@ -27,12 +27,14 @@ STATES = [
     ('m4-lesson-asking', LEARN, True, 'm4-lesson-asking'),
     ('m4-lesson-ratings', LEARN, True, 'm4-lesson-ratings'),
     ('m4-lesson-details', LEARN, True, 'm4-lesson-details'),
+    ('m4-lesson-public', LEARN, True, 'm4-lesson-public'),
     ('m4-course', LEARN, True, 'm4-course'),
     ('m4-course-paid', LEARN, True, 'm4-course-paid'),
     ('m4-course-checkout', LEARN, True, 'm4-course-checkout'),
     ('m4-course-bought', LEARN, True, 'm4-course-bought'),
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
+    ('m4-course-public', LEARN, True, 'm4-course-public'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
 
@@ -129,7 +131,7 @@ def answer(api, method, path, req):
         # Before the page's own pictures are ready (`pictures`): an answer that is no picture, so nothing is drawn.
         if path.endswith('/still'):
             return 200, {}
-        mine = st in ('m4-learn-teaching', 'm4-lesson-details', 'm4-course-mine', 'm4-course-details')
+        mine = st in ('m4-learn-teaching', 'm4-lesson-details', 'm4-lesson-public', 'm4-course-mine', 'm4-course-details', 'm4-course-public')
         if path == '/v1/learn/lessons':
             return 200, {'ok': True, 'lessons': lessons(mine) if st.startswith('m4-') and st != 'm4-learn-empty' else []}
         if path == '/v1/learn/courses':
@@ -270,22 +272,26 @@ def prepare(page, setup):
         lesson_page()
         tid('lesson-ratings').click()
         tid('rate-stars').wait_for()
-    elif setup == 'm4-lesson-details':
+    elif setup in ('m4-lesson-details', 'm4-lesson-public'):
         lesson_page()
         tid('lesson-edit').click()
         tid('edit-step-2-from').wait_for()
-    elif setup in ('m4-course', *PAID, 'm4-course-mine', 'm4-course-details'):
+    elif setup in ('m4-course', *PAID, 'm4-course-mine', 'm4-course-details', 'm4-course-public'):
         tid('learn-view-courses').click()
         tid('course-crs_1').click()
         tid('course-title').wait_for()
         if setup == 'm4-course-checkout':
             tid('course-buy').click()
             tid('pay-go').wait_for()
-        if setup == 'm4-course-details':
+        if setup in ('m4-course-details', 'm4-course-public'):
             tid('course-edit').click()
             tid('course-lesson-1').wait_for()
     else:
         tid('lesson-vid_l1').first.wait_for()
+    if setup.endswith('-public'):
+        box = tid('lesson-public' if setup == 'm4-lesson-public' else 'course-public')
+        box.scroll_into_view_if_needed()
+        box.click()
     page.wait_for_timeout(300)
 
 
@@ -305,6 +311,6 @@ def check(page, name):
         out.append('a guest sees how many booked')
     # No public counts anywhere in YuhLearn (rule 31).
     words = page.evaluate("() => document.querySelector('#root').innerText")
-    if name not in ('m4-lesson-details',) and re.search(r'\d+ (learners|views|people have finished)', words):
+    if name not in ('m4-lesson-details', 'm4-lesson-public') and re.search(r'\d+ (learners|views|people have finished)', words):
         out.append('a public count shows in YuhLearn')
     return out

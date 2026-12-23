@@ -9,7 +9,7 @@ import { creatorShares } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { clockOf, learn as L, lessonRules, secondsFrom, stepProblem, stepsMost, type Step } from '@yuhshi/registers/learn';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, IconButton, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, IconButton, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions } from '../lists';
@@ -32,6 +32,12 @@ function OutcomesField({ value, onChange, error }: { value: string[]; onChange: 
   );
 }
 
+/** Whether people without YuhShi find it: off until the teacher turns it on (registers/learn.v1.json publicPages). */
+function PublicField({ value, onChange, testID }: { value: boolean; onChange: (v: boolean) => void; testID: string }) {
+  const { w } = useApp();
+  return <Check label={w.t('learn.public')} hint={w.t('learn.publicHint')} checked={value} onChange={onChange} testID={testID} flush />;
+}
+
 export function LessonEdit({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const id = useMemo(chosenLesson, []);
@@ -39,6 +45,7 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
   const [problem, setProblem] = useState<Problem>(null);
   const [subject, setSubject] = useState('');
   const [level, setLevel] = useState('any');
+  const [onSite, setOnSite] = useState(false);
   const [outcomes, setOutcomes] = useState<string[]>([]);
   const [chapters, setChapters] = useState<Array<{ title: string; at: string }>>([]);
   // The cuts as the teacher types them: where each YuhStep after the first starts.
@@ -53,6 +60,7 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
       setL(v);
       setSubject(v.subject);
       setLevel(v.level);
+      setOnSite(v.searchable === true);
       setOutcomes(v.outcomes);
       setChapters(v.chapters.map((c) => ({ title: c.title, at: clockOf(c.at) })));
       setSteps(v.stepList.map((s) => ({ title: s.title ?? '', from: clockOf(s.from) })));
@@ -81,7 +89,7 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
     if (list.some((c) => c.at === null || !c.title.trim())) return setProblem({ field: 'chapters', message: w.t('learn.chapterTime') });
     setBusy(true);
     setProblem(null);
-    const r = await session.api.put(`/v1/learn/lessons/${l.id}`, { subject, level, outcomes, chapters: list, ...(l.stepList.length > 1 ? { steps: next } : {}) });
+    const r = await session.api.put(`/v1/learn/lessons/${l.id}`, { subject, level, outcomes, chapters: list, searchable: onSite, ...(l.stepList.length > 1 ? { steps: next } : {}) });
     setBusy(false);
     if (r.ok) return nav.back();
     setProblem(said(r));
@@ -129,6 +137,7 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
           {chapters.length ? <Button size="sm" variant="secondary" icon="delete" label={w.t('learn.chapterRemove')} onPress={() => setChapters(chapters.slice(0, -1))} testID="edit-chapter-remove" /> : null}
         </View>
       </Padded>
+      {l.visibility === 'everyone' ? <Padded><PublicField value={onSite} onChange={setOnSite} testID="lesson-public" /></Padded> : null}
       <Section>
         <Row icon="video" title={w.t('learn.videoWords')} detail={w.t('learn.videoWordsHint')} onPress={() => nav.open('discover.mine')} testID="lesson-edit-video" />
       </Section>
@@ -146,6 +155,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
   const [language, setLanguage] = useState(was ? (was.language ?? NONE) : w.lang);
   const [outcomes, setOutcomes] = useState<string[]>(was?.outcomes ?? []);
   const [audience, setAudience] = useState<'everyone' | 'connected'>(was?.audience ?? 'everyone');
+  const [onSite, setOnSite] = useState(was?.searchable === true);
   const [paid, setPaid] = useState<'free' | 'paid'>(was?.priceCents ? 'paid' : 'free');
   const [price, setPrice] = useState(was?.priceCents ? String(was.priceCents / 100) : '');
   const priceHint = w.t('learn.priceHint', { from: L.course.paid.minCents / 100, to: L.course.paid.maxCents / 100, share: w.number(creatorShares.market.learnThroughYuhshi, { style: 'percent' }) });
@@ -171,7 +181,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
     if (paid === 'paid' && (!price.trim() || !Number.isFinite(cents))) return setProblem({ field: 'priceCents', message: priceHint });
     setBusy(true);
     setProblem(null);
-    const body = { title, about, subject, level, language: language === NONE ? null : language, outcomes, audience, priceCents: cents, lessons: chosen, previewId: paid === 'paid' && preview !== NONE && chosen.includes(preview) ? preview : null };
+    const body = { title, about, subject, level, language: language === NONE ? null : language, outcomes, audience, searchable: onSite && audience === 'everyone', priceCents: cents, lessons: chosen, previewId: paid === 'paid' && preview !== NONE && chosen.includes(preview) ? preview : null };
     const r = was ? await session.api.put<{ course: CourseView }>(`/v1/learn/courses/${was.id}`, body) : await session.api.post<{ course: CourseView }>('/v1/learn/courses', body);
     setBusy(false);
     if (!r.ok) return setProblem({ field: r.field, message: r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')) });
@@ -222,6 +232,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
       ) : null}
       <Padded>
         <Choice order={{ fixed: 'scale' }} label={w.t('events.whoSees')} value={audience} onChange={setAudience} options={(['everyone', 'connected'] as const).map((v) => ({ value: v, label: w.t(`video.visibility.${v}` as WordKey) }))} flush testID="course-audience" />
+        {audience === 'everyone' ? <PublicField value={onSite} onChange={setOnSite} testID="course-public" /> : null}
         <Choice order={{ fixed: 'pairs' }} label={w.t('learn.price')} value={paid} onChange={setPaid} options={[{ value: 'free', label: w.t('learn.free') }, { value: 'paid', label: w.t('learn.paid') }]} flush testID="course-paid" />
         {paid === 'paid' ? (
           <>

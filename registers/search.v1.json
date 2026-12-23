@@ -118,6 +118,26 @@
      "description": "Public online events hosted by people on YuhShi, shown in your own time zone. Going is free with a YuhShi account."
     }
    }
+  },
+  "yuhlessons": {
+   "index": true,
+   "structuredData": ["ItemList", "BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhLessons: short lessons from people around the world",
+     "description": "Lessons taught by people on YuhShi: languages, crafts, cooking, music and more. Watching is free with a YuhShi account."
+    }
+   }
+  },
+  "courses": {
+   "index": true,
+   "structuredData": ["ItemList", "BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhCourses: learn step by step from people around the world",
+     "description": "Courses of 3 or more YuhLessons, taught by people on YuhShi in the language they live in, at your own pace."
+    }
+   }
   }
  }
 }

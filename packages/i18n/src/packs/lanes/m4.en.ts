@@ -288,4 +288,6 @@ export const m4En = {
   "explore.stopPaidSure": "Every time ahead is cancelled. The people who booked see it and get all their money back.",
   "market.way.course": "YuhCourse",
   "market.way.place": "One place",
+  "learn.public": "Show it on yuhshi.com",
+  "learn.publicHint": "Anyone can find it in the public lists there and in search engines. Its link works either way.",
 } as const;
