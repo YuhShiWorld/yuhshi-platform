@@ -9,7 +9,8 @@
     "web": "expo start --web",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "build": "expo export --platform web --output-dir dist --clear"
+    "build": "expo export --platform web --output-dir dist --clear",
+    "postinstall": "node scripts/copy-ort.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
@@ -47,6 +48,7 @@
     "livekit-client": "2.26.3",
     "mp4-muxer": "5.2.2",
     "mp4box": "2.6.0",
+    "onnxruntime-web": "1.31.1",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
