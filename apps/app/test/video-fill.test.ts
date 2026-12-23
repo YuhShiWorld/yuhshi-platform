@@ -153,7 +153,7 @@ describe('scrubbing and fading (owner, 2026-12-23)', () => {
     expect(src).toContain("const sideTools = !sideways || toolsShown || (reader && Platform.OS !== 'web');");
     expect(src).toContain('fadeStyle(pageTools), pageTools ? null : away]');
     expect(src).toContain('fadeStyle(sideTools), sideTools ? null : away]');
-    expect(src).toContain('if (toolsAway.current) return;');
+    expect(src).toContain('if (toolsAway.current) {');
   });
 });
 
