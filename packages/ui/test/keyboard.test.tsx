@@ -4,6 +4,7 @@
  * field being typed in is never hidden by the on-screen keyboard, whether the device makes the page shorter (Android,
  * Chrome) or draws the keyboard over it (iOS, Safari, in-app browsers).
  */
+import { writingIn } from '../src/gesture';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -612,6 +613,32 @@ describe('rule "keyboard" across the ecosystem', () => {
     // The field's own focus tells the areas first, so the place kept is the one before any move.
     expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group\);/);
     expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
+  });
+
+  it('gives the section back exactly as it was: the resting bar is one line even with unsent words, and typing is never "keyboard use" (owner, 2026-12-23)', () => {
+    const c = read('packages/ui/src/components/Composer.tsx');
+    // At rest: no tools row, no label above, the words on one line with the Draft note beside them.
+    expect(c).toMatch(/const resting = !!collapsible && !focused && !lingering && !open && !active && !replying;\s*const started = !resting;/);
+    expect(c).not.toMatch(/const started = [^;]*value\.length > 0/);
+    expect(c).toMatch(/maxHeight: lineHeight \* \(resting \? 1 : C\.maxLines\)/);
+    expect(c).toMatch(/restingDraft && draftLabel && !note \? <Text[^>]*-draft/);
+    // A phone's own keyboard sends Space, Enter and arrows: in a box they are writing, so no no-touch button appears.
+    expect(writingIn({ tagName: 'TEXTAREA' })).toBe(true);
+    expect(writingIn({ tagName: 'INPUT', type: 'text' })).toBe(true);
+    expect(writingIn({ tagName: 'INPUT', type: 'checkbox' })).toBe(false);
+    expect(writingIn({ tagName: 'DIV', isContentEditable: true })).toBe(true);
+    expect(writingIn({ tagName: 'BUTTON' })).toBe(false);
+    expect(read('packages/ui/src/gesture.ts')).toMatch(/if \(writingIn\(e\.target\) && e\.key !== 'Tab' && e\.key !== 'Escape'\) return;/);
+  });
+
+  it('never cuts a writing bar lifted over the keyboard\'s place: it folds the quick row, then the label, then sits lower (owner, 2026-12-23)', () => {
+    const c = read('packages/ui/src/components/Composer.tsx');
+    expect(c).toMatch(/const showQuick = !!quick && focused && touchInput && !open && tight < 1;/);
+    expect(c).toMatch(/where === 'above' && !resting && tight < 2/);
+    expect(c).toMatch(/slotBottom - \(liftTop - parts\.keyboard\.dock\) - drop/);
+    // Measured once settled, never in the middle of a move, and with a margin so it cannot flicker.
+    expect(c).toMatch(/setTimeout\(look, C\.fitCheckMs\), setTimeout\(look, C\.fitCheckMs \+ motion\.maxShift\)/);
+    expect(c).toMatch(/const spare = \(level: 0 \| 1 \| 2\) => \(level < tight \? space\.sm : 0\);/);
   });
 
   it('every button can come up with the field just above it', () => {

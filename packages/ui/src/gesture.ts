@@ -51,6 +51,16 @@ export function showsGestureButtons(d: InputKind): boolean {
   return d.finePointer && !d.coarsePointer;
 }
 
+/** Is this where words are typed (a text box, a text area, an editable part)? */
+export function writingIn(target: unknown): boolean {
+  const el = target as { tagName?: string; isContentEditable?: boolean; type?: string } | null;
+  if (!el || typeof el.tagName !== 'string') return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName.toUpperCase();
+  if (tag === 'TEXTAREA') return true;
+  return tag === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range', 'file', 'color'].includes(String(el.type ?? 'text'));
+}
+
 let lastInput: 'pointer' | 'keyboard' = 'pointer';
 const inputListeners = new Set<() => void>();
 let watching = false;
@@ -65,6 +75,11 @@ function watchInput() {
   document.addEventListener(
     'keydown',
     (e) => {
+      // Words typed into a box are writing, not finding one's way by keys: a phone's own keyboard sends Space, Enter
+      // and the arrows too, and counting them brought the Close button and the other no-touch buttons onto a phone
+      // after a comment was typed, so the section no longer stood as it did before (owner, 2026-12-23). Tab and
+      // Escape still count there: no on-screen keyboard sends them.
+      if (writingIn(e.target) && e.key !== 'Tab' && e.key !== 'Escape') return;
       if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) set('keyboard');
     },
     true,

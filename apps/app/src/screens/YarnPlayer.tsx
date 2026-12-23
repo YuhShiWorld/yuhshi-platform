@@ -25,7 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { cinemaFor, iconSize, motion, neutral, parts, radius, space, stage, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, keyboardHeight, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
 import { CardFill, TextCardWords } from '../components/TextCard';
@@ -160,6 +160,14 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   // Where to start a YuhYarn chosen by a tap on its segment (0 to 1), until its player is here.
   const seekTo = useRef<number | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // YuhComments here keep the same room as under a video (owner's screenshot, 2026-12-23: the writing box cut at the
+  // top of the sheet): while typing or with the picker open the sheet starts higher, by the one comments setting,
+  // so the bar, its tools and the list all fit above the keyboard.
+  const [talkState, setTalkState] = useState<'reading' | 'typing' | 'panel'>('reading');
+  useEffect(() => { if (sheet !== 'talk') setTalkState('reading'); }, [sheet]);
+  const talkShare = talkState === 'panel' ? parts.commentsStage.panel : talkState === 'typing' ? parts.commentsStage.typing : parts.commentsStage.share;
+  const talkRoom = talkState === 'typing' ? Math.max(1, win.height - keyboardHeight()) : win.height;
+  const talkTop = win.width < parts.commentsStage.wideFrom && win.height > win.width ? Math.max(Math.round(win.height * parts.commentsStage.panel), Math.round(talkRoom * talkShare)) : undefined;
   const [shown, setShown] = useState(false);
   const [go, setGo] = useState(false);
   const [prompt, setPrompt] = useState<PromptCue | null>(null);
@@ -791,7 +799,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         {ahead.map((y) => <Warm key={y.id} id={y.id} copy={playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy} />)}
       </View>
 
-      {sheet === 'talk' ? <TalkSheet videoId={item.id} mine={mine} level={item.engagement?.comment ?? null} people={item.totals?.commentPeople ?? null} onClose={() => setSheet(null)} onWriting={() => undefined} country={item.country} at={null} searches={[]} /> : null}
+      {sheet === 'talk' ? <TalkSheet videoId={item.id} mine={mine} level={item.engagement?.comment ?? null} people={item.totals?.commentPeople ?? null} onClose={() => setSheet(null)} topLine={talkTop} onWriting={setTalkState} country={item.country} at={null} searches={[]} /> : null}
       {sheet === 'react' ? (
         <BottomSheet title={w.t('video.reactTitle')} onClose={() => setSheet(null)} testID="yarn-sheet-react">
           <ReactionPicker chosen={reaction} onPick={react} />
