@@ -7,10 +7,12 @@ import { billing as B, isCartKind, isPayKind, sellerPart, type CartKind, type Pa
 import { appOrigin, requireSession, requireUser } from '../auth';
 import { endPlans, NeedsAPerson } from '../billing-plans';
 import { CantGive, entitlements, paidHandlers, post, priceSource, type PaidOrder, type Priced } from '../entitlements';
-import { contactsMissing, requireBothContacts, requireNotRestricted } from '../sign-in';
+import { contactsMissing, requireBothContacts, requireConfirmed, requireNotRestricted } from '../sign-in';
 import { fail, type AppContext } from '../server';
 import { DOLLARS, inLocal, localMoney, type LocalMoney } from '../rates';
 import { chargeOf, giveBack } from '../refunds';
+import { chargeWay, isOver, keepWay, noteTime, renewalsOf, sweepRenewals, untilOf, waysOf, type PriceNow, type RenewWith, type Renewal } from '../renewals';
+import { sendReceipts } from '../pay-mail';
 import { featureOn } from '../switches';
 import { people } from './posts';
 import { activeLimit, blockedEitherWay } from './safety';
@@ -28,10 +30,10 @@ type OrderRow = {
   id: string; user_id: string; kind: PayKind; item_id: string; title: string; amount_minor: number; currency: string; country: string | null;
   seller_id: string | null; seller_minor: number; details: Record<string, unknown> | string; status: string; environment: string;
   partner: string | null; partner_ref: string | null; next_url: string | null; created_at: string | Date; paid_at: string | Date | null; qty: number; bundle_id: string | null; note: string | null; note_why: string | null; option: string | null; tax_minor: number;
-  charge_minor: number | string | null; charge_currency: string | null;
+  charge_minor: number | string | null; charge_currency: string | null; period: string | null; lang: string | null; by_itself: boolean;
 };
 type BundleRow = Pick<OrderRow, 'id' | 'user_id' | 'amount_minor' | 'currency' | 'status' | 'environment' | 'partner' | 'partner_ref' | 'next_url' | 'created_at' | 'paid_at' | 'charge_minor' | 'charge_currency'> & { charged_minor: number | null; took_minor: number | string | null };
-const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency';
+const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency, period, lang, by_itself';
 const BUNDLE = 'id, user_id, amount_minor, charged_minor, currency, status, environment, partner, partner_ref, next_url, created_at, paid_at, charge_minor, charge_currency, took_minor';
 /** Things people sell each other: bought once each, after the age check. */
 const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app'];
@@ -67,11 +69,14 @@ export type NotFor = 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooM
 export type Quote = { ok: true; priced: Priced; unitMinor: number; amountMinor: number; sellerMinor: number; maxQty: number } | { ok: false; why: NotFor; code: ErrorCode; message: string };
 
 /** What `qty` of a thing costs this person now, or why they can't buy it. The only place a price is ever worked out. */
-export async function quote(ctx: AppContext, kind: PayKind, id: string, buyerId: string, opts: { qty?: number; cart?: boolean } = {}): Promise<Quote> {
+export async function quote(ctx: AppContext, kind: PayKind, id: string, buyerId: string, opts: { qty?: number; cart?: boolean; renewing?: boolean } = {}): Promise<Quote> {
   const no = (why: NotFor, code: ErrorCode, message: string): Quote => ({ ok: false, why, code, message });
   const source = priceSource(kind);
   if (!source) return no('notYet', 'notOpenYet', 'This can’t be bought yet.');
-  if (FROM_MEMBERS.includes(kind) && (await entitlements(ctx).owns(buyerId, kind, id))) return no('owned', 'conflict', 'You already have this.');
+  const owned = FROM_MEMBERS.includes(kind) && (await entitlements(ctx).owns(buyerId, kind, id));
+  // What is paid for a time can be paid again when it ends soon (by hand, or by itself): the new time comes after it.
+  const again = owned && (opts.renewing || (await endsSoon(ctx, buyerId, kind, id)));
+  if (owned && !again) return no('owned', 'conflict', 'You already have this.');
   const p = await source(ctx, id, buyerId);
   if ('refuse' in p) return no(p.why ?? 'refused', p.code ?? 'forbidden', p.refuse);
   if (!Number.isSafeInteger(p.amountMinor) || p.amountMinor < 0) throw new Error(`${kind} ${id}: the price must be whole cents`);
@@ -90,6 +95,29 @@ export async function quote(ctx: AppContext, kind: PayKind, id: string, buyerId:
   return { ok: true, priced: p, unitMinor: p.amountMinor, amountMinor, sellerMinor: p.sellerShare === undefined ? 0 : sellerPart(amountMinor, p.sellerShare), maxQty };
 }
 
+async function endsSoon(ctx: AppContext, userId: string, kind: string, id: string): Promise<boolean> {
+  const r = (await renewalsOf(ctx.db, userId, ctx.now())).find((x) => x.kind === kind && x.item_id === id);
+  return !!r && new Date(r.ends_at).getTime() - ctx.now().getTime() <= B.renewals.tellDaysBefore[r.period] * 24 * HOUR;
+}
+/** What renewing something costs its owner now, or null when it can't be renewed any more. */
+export const renewalPrice = (ctx: AppContext): PriceNow => async (r: Renewal) => {
+  const q = await quote(ctx, r.kind, r.item_id, r.user_id, { renewing: true });
+  if (!q.ok || q.amountMinor <= 0 || (r.kind === 'plan' && q.priced.details?.extend !== true)) return null;
+  const p = q.priced;
+  return { amountMinor: q.amountMinor, sellerId: p.sellerId ?? null, sellerShare: p.sellerShare ?? null, title: p.title, details: p.details ?? {}, option: p.option ?? null, taxMinor: p.taxMinor ?? 0 };
+};
+const renewWith = (ctx: AppContext): RenewWith => ({
+  priceNow: renewalPrice(ctx),
+  check: async (id) => checkOrder(ctx, (await ctx.db.query<OrderRow>(`SELECT ${COLUMNS} FROM pay_orders WHERE id = $1`, [id]))[0]!),
+  moneyOpen: (country) => moneyOpen(ctx, country),
+  stopped: async (userId) => {
+    const s = await activeLimit(ctx.db, userId, ctx.now());
+    return !!s && s.outcome !== 'limit';
+  },
+});
+export const sweepRenewing = (ctx: AppContext) => sweepRenewals(ctx, renewWith(ctx));
+export const sweepReceipts = (ctx: AppContext) => sendReceipts(ctx);
+
 /** What is still needed from this person before they can pay for these kinds of things. */
 export async function missingFor(db: Db, userId: string, kinds: readonly PayKind[]): Promise<Array<'age' | 'email' | 'phone'>> {
   const age = kinds.some((k) => FROM_MEMBERS.includes(k)) && !(await db.query<{ at: unknown }>('SELECT age_checked_at AS at FROM users WHERE id = $1', [userId]))[0]?.at;
@@ -98,6 +126,12 @@ export async function missingFor(db: Db, userId: string, kinds: readonly PayKind
 
 /** The price in US dollars beside a price in another currency, so nobody wonders where it comes from. */
 export const inDollars = (m: LocalMoney, cents: number) => (m.currency === DOLLARS.currency || cents === 0 ? {} : { usdMinor: cents });
+
+/** How long one payment lasts, for what can renew by itself; null for what is bought once. */
+const renewsEach = (p: Priced, kind: PayKind): 'monthly' | 'yearly' | null => {
+  const each = kind === 'plan' ? p.details?.period : p.renews ? (p.period ?? 'monthly') : null;
+  return each === 'monthly' || each === 'yearly' ? each : null;
+};
 
 const moneyAt = (currency: string) => (account: string, minor: number) => ({ account, amount: money(minor, currency) });
 
@@ -114,7 +148,7 @@ async function settle(ctx: AppContext, orderId: string, held = false): Promise<v
       // One person's payments are settled one after the other, so two plans can't cross.
       await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [o.user_id]);
       // Bought twice at the same moment (from a second phone): the second payment is given back.
-      if (FROM_MEMBERS.includes(o.kind) && (await entitlements(ctx, tx).owns(o.user_id, o.kind, o.item_id))) throw new CantGive('You already have this.', 'owned');
+      if (!o.period && FROM_MEMBERS.includes(o.kind) && (await entitlements(ctx, tx).owns(o.user_id, o.kind, o.item_id))) throw new CantGive('You already have this.', 'owned');
       await tx.query("UPDATE pay_orders SET status = 'paid', paid_at = $2 WHERE id = $1", [o.id, now.toISOString()]);
       if (o.amount_minor > 0) {
         const at = moneyAt(o.currency);
@@ -125,12 +159,15 @@ async function settle(ctx: AppContext, orderId: string, held = false): Promise<v
           ...(fee > 0 ? [at(accountName('yuhshi', o.seller_id ? 'fees' : `sales-${o.kind}`), -fee)] : []),
         ], now);
       }
-      await tx.query('INSERT INTO pay_owned (order_id, user_id, kind, item_id, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (order_id) DO NOTHING', [o.id, o.user_id, o.kind, o.item_id, now.toISOString()]);
+      const until = o.kind !== 'plan' && (o.period === 'monthly' || o.period === 'yearly') ? await untilOf(tx, o, o.period, now) : null;
+      await tx.query('INSERT INTO pay_owned (order_id, user_id, kind, item_id, at, until) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (order_id) DO NOTHING', [o.id, o.user_id, o.kind, o.item_id, now.toISOString(), until?.toISOString() ?? null]);
       const order: PaidOrder = {
         orderId: o.id, userId: o.user_id, kind: o.kind, id: o.item_id, qty: o.qty, amountMinor: o.amount_minor, currency: o.currency, sellerId: o.seller_id, sellerMinor: o.seller_minor,
         details: typeof o.details === 'string' ? (JSON.parse(o.details) as Record<string, unknown>) : o.details, paidAt: now,
+        ...(until ? { until } : {}),
       };
       for (const handler of paidHandlers(o.kind)) await handler({ ctx, tx, order });
+      await noteTime(tx, o, until);
       // Bought is out of YuhCart, however it was bought.
       await tx.query("UPDATE pay_cart_items SET state = 'gone', changed_at = $4 WHERE user_id = $1 AND kind = $2 AND item_id = $3", [o.user_id, o.kind, o.item_id, now.toISOString()]);
     });
@@ -172,7 +209,11 @@ async function standing(ctx: AppContext, o: Asked): Promise<'paid' | 'held' | 'a
 export async function checkOrder(ctx: AppContext, o: Asked): Promise<void> {
   if (o.status === 'refunding') return giveBack(ctx, o.id);
   const s = await standing(ctx, o);
-  if (s === 'paid') return settle(ctx, o.id);
+  if (s === 'paid') {
+    await settle(ctx, o.id);
+    // Kept only after everything is given; when the partner is slow with it, the clock does it.
+    return keepWay(ctx, renewalPrice(ctx), o.id).catch(() => undefined);
+  }
   // Single orders are never only held.
   if (s === 'attention' || s === 'held') await ctx.db.query("UPDATE pay_orders SET status = 'needs-attention', paid_at = $2 WHERE id = $1 AND status IN ('waiting', 'expired', 'failed')", [o.id, ctx.now().toISOString()]);
   else if (s) await ctx.db.query("UPDATE pay_orders SET status = $2 WHERE id = $1 AND status = 'waiting'", [o.id, s]);
@@ -302,6 +343,18 @@ export function billingModule(ctx: AppContext) {
     const u = (await ctx.db.query<{ email: string | null; name: string | null }>('SELECT email, display_name AS name FROM users WHERE id = $1', [userId]))[0];
     return u?.email ? { buyer: { email: u.email, name: u.name ?? '' } } : {};
   };
+  /** What the buyer chose about their way to pay: one they kept, keeping this one, renewing with it. */
+  type Choices = { wayId?: unknown; keep?: unknown; renew?: unknown; lang?: unknown };
+  const LANG = (v: unknown) => (typeof v === 'string' && /^[a-z]{2,3}$/.test(v) ? v : 'en');
+  /** Their kept way, only once they confirmed it is them: a phone left open must not be able to spend. */
+  const wayFor = async (session: { userId: string; sessionId: string }, body: Choices, reply: FastifyReply): Promise<string | null | false> => {
+    if (body.wayId === undefined || body.wayId === null) return null;
+    const w = (await waysOf(ctx.db, session.userId)).find((x) => x.id === body.wayId);
+    if (!w || isOver(w.expires, ctx.now())) return void (await fail(reply, 'conflict', 'This way to pay can’t be used any more. Choose another.', { field: 'way' })), false;
+    return (await requireConfirmed(ctx.db, ctx.now(), session.sessionId, reply)) ? w.id : false;
+  };
+  const wayView = (w: { id: string; brand: string | null; last4: string | null; expires: string | null }) => ({ id: w.id, brand: w.brand, last4: w.last4, expires: w.expires });
+  const usable = async (userId: string) => (await waysOf(ctx.db, userId)).filter((w) => !isOver(w.expires, ctx.now())).map(wayView);
   const countryOf = async (userId: string) => (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
 
   return async (app: FastifyInstance) => {
@@ -338,6 +391,10 @@ export function billingModule(ctx: AppContext) {
         ...inDollars(m, p.priced.amountMinor),
         // What came off for the plan they are on, so the smaller price explains itself.
         ...(kind === 'plan' ? { period: d.period, fullMinor: inLocal(full, m), creditMinor: full - credit === p.priced.amountMinor ? inLocal(full, m) - amountMinor : inLocal(credit, m), extraDays: d.extraDays, founders: d.founders === true, startsAt: d.startsAt ?? null } : {}),
+        // Kept ways to pay, whether this one could be kept, and how long one payment lasts for what can renew.
+        ways: amountMinor ? await usable(userId) : [],
+        canKeep: amountMinor > 0 && !!country && (await ctx.providers.payments.canSave(country)),
+        ...(renewsEach(p.priced, kind) ? { renews: renewsEach(p.priced, kind), eachMinor: kind === 'plan' ? inLocal(full, m) : amountMinor } : {}),
         open: moneyOpen(ctx, country),
         test: ctx.environment === 'test',
         missing: await missingFor(ctx.db, userId, [kind]),
@@ -349,13 +406,13 @@ export function billingModule(ctx: AppContext) {
      * Start paying. Body: kind, id, key (made on the device, the same for every try of one purchase) and seenMinor, the
      * price that was on the button: if it has changed since, nothing starts and the new price is shown instead.
      */
-    app.post<{ Body: { kind?: unknown; id?: unknown; items?: unknown; key?: unknown; seenMinor?: unknown; seenCurrency?: unknown } }>('/v1/pay/orders', async (req, reply) => {
+    app.post<{ Body: { kind?: unknown; id?: unknown; items?: unknown; key?: unknown; seenMinor?: unknown; seenCurrency?: unknown } & Choices }>('/v1/pay/orders', async (req, reply) => {
       const session = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!session) return reply;
       const userId = session.userId;
       const now = ctx.now();
       const { kind, id, key } = req.body ?? {};
-      if (req.body?.items !== undefined) return startSeveral(userId, req.body, reply);
+      if (req.body?.items !== undefined) return startSeveral(session, req.body, reply);
       if (!isPayKind(kind) || typeof id !== 'string' || !id || id.length > 200) return fail(reply, 'invalid', 'Say what you would like to buy.');
       if (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key)) return fail(reply, 'invalid', 'Something in the request is not right. Try again.', { field: 'key' });
       const before = (await ctx.db.query<OrderRow>(`SELECT ${COLUMNS} FROM pay_orders WHERE user_id = $1 AND client_key = $2`, [userId, key]))[0];
@@ -373,15 +430,20 @@ export function billingModule(ctx: AppContext) {
       if (!before && (await paused(userId))) return fail(reply, 'rateLimited', PAUSED, { field: 'paused', retryAfter: 3600 });
       if (!before && (await tooMany(userId))) return fail(reply, 'rateLimited', 'That’s a lot of payments in one hour. Try again later.', { retryAfter: 3600 });
 
+      const wayId = await wayFor(session, req.body ?? {}, reply);
+      if (wayId === false) return reply;
+      const renews = renewsEach(p.priced, kind);
+      const renew = req.body?.renew === true && !!renews;
+      const keep = !wayId && charge > 0 && (renew || req.body?.keep === true) && !!country && (await ctx.providers.payments.canSave(country));
       // A payment that never reached the partner keeps its price: at another price it is another purchase.
       if (before && (before.amount_minor !== p.priced.amountMinor || chargeOf(before).minor !== charge || chargeOf(before).currency !== m.currency)) return fail(reply, 'conflict', PRICE, { field: 'price' });
       // A second tap with the same key finds the first one's order instead of making another.
       const made = before
         ? before
         : (await ctx.db.query<OrderRow>(
-            `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, option, tax_minor, charge_minor, charge_currency)
-             VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16, $17, $18) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${COLUMNS}`,
-            [newId('order', now.getTime()), userId, kind, id, p.priced.title, p.priced.amountMinor, country, p.priced.sellerId ?? null, p.sellerMinor, JSON.stringify(p.priced.details ?? {}), ctx.environment, p.priced.amountMinor > 0 ? ctx.providers.payments.name : null, key, now.toISOString(), p.priced.option ?? null, p.priced.taxMinor ?? 0, charge, m.currency],
+            `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, option, tax_minor, charge_minor, charge_currency, period, lang, keep_way, renew, way_id)
+             VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${COLUMNS}`,
+            [newId('order', now.getTime()), userId, kind, id, p.priced.title, p.priced.amountMinor, country, p.priced.sellerId ?? null, p.sellerMinor, JSON.stringify(p.priced.details ?? {}), ctx.environment, p.priced.amountMinor > 0 ? ctx.providers.payments.name : null, key, now.toISOString(), p.priced.option ?? null, p.priced.taxMinor ?? 0, charge, m.currency, renews, LANG(req.body?.lang), keep || (wayId && renew) ? 'want' : null, renew && (keep || !!wayId), wayId],
           ))[0];
       if (!made) return fail(reply, 'conflict', 'This payment is already starting. Wait a moment.');
       if (made.amount_minor === 0) {
@@ -390,13 +452,21 @@ export function billingModule(ctx: AppContext) {
       }
       let intent: PaymentIntent;
       try {
-        intent = await ctx.providers.payments.createIntent({ idempotencyKey: made.id, amount: chargeOf(made), description: made.title, country: country ?? '', returnUrl: RETURN(made.id), ...(await buyerOf(userId)) });
+        intent = wayId
+          ? await chargeWay(ctx, { id: made.id, userId, wayId, amount: chargeOf(made), title: made.title, country: country ?? '' })
+          : await ctx.providers.payments.createIntent({ idempotencyKey: made.id, amount: chargeOf(made), description: made.title, country: country ?? '', returnUrl: RETURN(made.id), ...(keep ? { save: true } : {}), ...(await buyerOf(userId)) });
       } catch (err) {
         // Nothing was charged; the order stays, so trying again with the same key carries on with it.
         app.log.warn({ cause: String(err) }, 'payment not started');
         return fail(reply, 'unavailable', 'The payment partner isn’t answering right now. Nothing was charged. Try again in a moment.');
       }
+      if (wayId && intent.status === 'failed') {
+        await ctx.db.query("UPDATE pay_orders SET status = 'failed', partner_ref = $2 WHERE id = $1 AND status = 'waiting'", [made.id, intent.ref || null]);
+        return reply.send({ ok: true, ...view((await mine(ctx.db, userId, made.id))!) });
+      }
       await ctx.db.query('UPDATE pay_orders SET partner_ref = $2, next_url = $3 WHERE id = $1', [made.id, intent.ref, intent.next?.kind === 'redirect' ? intent.next.url : null]);
+      // A kept way has no page to go to: how it went is asked at once.
+      if (wayId) await checkOrder(ctx, (await mine(ctx.db, userId, made.id))!).catch((err: unknown) => app.log.warn({ cause: String(err) }, 'payment not checked'));
       return reply.send({ ok: true, ...view((await mine(ctx.db, userId, made.id))!), prompt: intent.next?.kind === 'prompt-sent' });
     });
 
@@ -411,7 +481,8 @@ export function billingModule(ctx: AppContext) {
       return null;
     }
     /** Several things, one payment: one order each. The body's `items` in place of `kind` and `id`; the same rules. */
-    async function startSeveral(userId: string, body: { items?: unknown; key?: unknown; seenMinor?: unknown; seenCurrency?: unknown }, reply: FastifyReply) {
+    async function startSeveral(session: { userId: string; sessionId: string }, body: { items?: unknown; key?: unknown; seenMinor?: unknown; seenCurrency?: unknown } & Choices, reply: FastifyReply) {
+      const userId = session.userId;
       const now = ctx.now();
       const items = cartItems(body.items);
       if (!items) return fail(reply, 'invalid', 'Say what you would like to buy.');
@@ -444,20 +515,23 @@ export function billingModule(ctx: AppContext) {
       const going = before ? null : await sameGoing(userId, items, total, now);
       if (going) return reply.send({ ok: true, ...(await bundleView(going)) });
       if (!before && (await tooMany(userId))) return fail(reply, 'rateLimited', 'That’s a lot of payments in one hour. Try again later.', { retryAfter: 3600 });
+      const wayId = await wayFor(session, body, reply);
+      if (wayId === false) return reply;
+      const keep = !wayId && charge > 0 && body.keep === true && !!country && (await ctx.providers.payments.canSave(country));
       const made =
         before ??
         (await ctx.db.transaction(async (tx) => {
           const b = (await tx.query<BundleRow>(
-            `INSERT INTO pay_bundles (id, user_id, amount_minor, currency, status, environment, partner, client_key, created_at, charge_minor, charge_currency) VALUES ($1, $2, $3, 'USD', 'waiting', $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${BUNDLE}`,
-            [newId('payment', now.getTime()), userId, total, ctx.environment, total > 0 ? ctx.providers.payments.name : null, body.key, now.toISOString(), charge, m.currency],
+            `INSERT INTO pay_bundles (id, user_id, amount_minor, currency, status, environment, partner, client_key, created_at, charge_minor, charge_currency, way_id) VALUES ($1, $2, $3, 'USD', 'waiting', $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${BUNDLE}`,
+            [newId('payment', now.getTime()), userId, total, ctx.environment, total > 0 ? ctx.providers.payments.name : null, body.key, now.toISOString(), charge, m.currency, wayId],
           ))[0];
           if (!b) return null;
           for (const [n, x] of quotes.entries()) {
             const { item, q } = x;
             await tx.query(
-              `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, qty, bundle_id, option, tax_minor, charge_minor, charge_currency)
-               VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
-              [newId('order', now.getTime() + n), userId, item.kind, item.id, q.priced.title, q.amountMinor, country, q.priced.sellerId ?? null, q.sellerMinor, JSON.stringify(q.priced.details ?? {}), ctx.environment, b.partner, `${b.id}:${n}`, now.toISOString(), item.qty, b.id, q.priced.option ?? null, (q.priced.taxMinor ?? 0) * item.qty, chargeEach(x), m.currency],
+              `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, qty, bundle_id, option, tax_minor, charge_minor, charge_currency, lang, keep_way)
+               VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
+              [newId('order', now.getTime() + n), userId, item.kind, item.id, q.priced.title, q.amountMinor, country, q.priced.sellerId ?? null, q.sellerMinor, JSON.stringify(q.priced.details ?? {}), ctx.environment, b.partner, `${b.id}:${n}`, now.toISOString(), item.qty, b.id, q.priced.option ?? null, (q.priced.taxMinor ?? 0) * item.qty, chargeEach(x), m.currency, LANG(body.lang), keep && n === 0 ? 'want' : null],
             );
           }
           return b;
@@ -470,12 +544,21 @@ export function billingModule(ctx: AppContext) {
       }
       let intent: PaymentIntent;
       try {
-        intent = await ctx.providers.payments.createIntent({ idempotencyKey: made.id, amount: chargeOf(made), description: items.length === 1 ? quotes[0]!.q.priced.title : `YuhCart (${items.length})`, country: country ?? '', returnUrl: RETURN(made.id), hold: true, ...(await buyerOf(userId)) });
+        intent = wayId
+          ? await chargeWay(ctx, { id: made.id, userId, wayId, amount: chargeOf(made), title: `YuhCart (${items.length})`, country: country ?? '', hold: true })
+          : await ctx.providers.payments.createIntent({ ...(keep ? { save: true } : {}), idempotencyKey: made.id, amount: chargeOf(made), description: items.length === 1 ? quotes[0]!.q.priced.title : `YuhCart (${items.length})`, country: country ?? '', returnUrl: RETURN(made.id), hold: true, ...(await buyerOf(userId)) });
       } catch (err) {
         app.log.warn({ cause: String(err) }, 'payment not started');
         return fail(reply, 'unavailable', 'The payment partner isn’t answering right now. Nothing was charged. Try again in a moment.');
       }
+      if (wayId && intent.status === 'failed') {
+        await ctx.db.query("UPDATE pay_bundles SET status = 'failed', partner_ref = $2 WHERE id = $1 AND status = 'waiting'", [made.id, intent.ref || null]);
+        await ctx.db.query("UPDATE pay_orders SET status = 'failed' WHERE bundle_id = $1 AND status = 'waiting'", [made.id]);
+        return reply.send({ ok: true, ...(await fresh()) });
+      }
       await ctx.db.query('UPDATE pay_bundles SET partner_ref = $2, next_url = $3 WHERE id = $1', [made.id, intent.ref, intent.next?.kind === 'redirect' ? intent.next.url : null]);
+      // A kept way has no page to go to: how it went is asked at once.
+      if (wayId) await checkBundle(ctx, (await bundleOf(userId, made.id))!).catch((err: unknown) => app.log.warn({ cause: String(err) }, 'payment not checked'));
       return reply.send({ ok: true, ...(await fresh()), prompt: intent.next?.kind === 'prompt-sent' });
     }
 

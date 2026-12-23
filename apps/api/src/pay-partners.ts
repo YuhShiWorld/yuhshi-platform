@@ -10,6 +10,8 @@ import { connectors } from '@yuhshi/registers/partners';
 
 export const PAY_PARTNERS = ['stripe', 'flutterwave', 'dlocal', 'razorpay'] as const;
 /** Partners that promise the same refund, asked twice with one key, is only ever given once. */
+/** Partners whose page can keep a way to pay for later. */
+const SAVES = new Set<string>(['stripe', 'flutterwave']);
 const SAFE_REPEATS = new Set<string>(['stripe', 'razorpay']);
 
 export async function payPartner(p: PartnerContext, id: string): Promise<PaymentPartner | null> {
@@ -35,6 +37,7 @@ export function partnerPayments(p: PartnerContext): PaymentsProvider {
     async createIntent(input) {
       let last: unknown = null;
       for (const id of input.country ? await payingIn(p, input.country) : []) {
+        if (input.save && !SAVES.has(id)) continue;
         const partner = await payPartner(p, id);
         if (!partner) continue;
         try {
@@ -48,6 +51,10 @@ export function partnerPayments(p: PartnerContext): PaymentsProvider {
     },
     getIntent: async (ref) => (await of(ref)).getIntent(ref),
     take: async (i) => (await of(i.ref)).take(i),
+    canSave: async (country) => !!country && (await payingIn(p, country)).some((id) => SAVES.has(id)),
+    savedFrom: async (ref) => (await of(ref)).savedFrom(ref),
+    chargeSaved: async (i) => (await of(`${i.partner}:`)).chargeSaved(i),
+    forgetSaved: async (partner, token) => (await of(`${partner}:`)).forgetSaved(partner, token),
     refund: async (i) => (await of(i.ref)).refund(i),
     refundStatus: async (ref) => (await of(ref)).refundStatus(ref),
     repeatsRefundsSafely: (ref) => SAFE_REPEATS.has(ref.split(':')[0]!),

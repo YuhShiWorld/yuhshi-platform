@@ -1661,6 +1661,25 @@
    "status": "live",
    "path": "/profile/receipts"
   },
+   {
+   "id": "profile.paying",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Paying"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/paying"
+  },
   {
    "id": "profile.plans",
    "kind": "screen",

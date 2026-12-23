@@ -223,4 +223,66 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pay_looks_payment ON pay_looks (payment_id);
     `,
   },
+  {
+    id: 'm5_007_renewals',
+    sql: `
+      -- Ways to pay a person asked to keep. YuhShi has the partner's key to it, sealed, and what its owner knows it by;
+      -- never a card number.
+      CREATE TABLE pay_ways (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        partner     text        NOT NULL,
+        sealed      text,
+        brand       text,
+        last4       text,
+        expires     text,
+        added_at    timestamptz NOT NULL,
+        removed_at  timestamptz
+      );
+      CREATE INDEX pay_ways_user ON pay_ways (user_id) WHERE removed_at IS NULL;
+      -- What runs for a paid time, and whether it renews by itself: only ever because its owner switched it on.
+      CREATE TABLE pay_renewals (
+        user_id          text        NOT NULL REFERENCES users (id),
+        kind             text        NOT NULL,
+        item_id          text        NOT NULL,
+        title            text        NOT NULL,
+        period           text        NOT NULL CHECK (period IN ('monthly', 'yearly')),
+        ends_at          timestamptz NOT NULL,
+        is_on            boolean     NOT NULL DEFAULT false,
+        way_id           text        REFERENCES pay_ways (id),
+        lang             text        NOT NULL DEFAULT 'en',
+        -- What its owner was told it will cost, and from when it may be charged. Exactly this is charged, or less.
+        price_minor      integer,
+        charge_minor     bigint,
+        charge_currency  text,
+        told_at          timestamptz,
+        charge_from      timestamptz,
+        tries            integer     NOT NULL DEFAULT 0,
+        tried_at         timestamptz,
+        order_id         text        REFERENCES pay_orders (id),
+        problem          text        CHECK (problem IN ('declined', 'gone')),
+        PRIMARY KEY (user_id, kind, item_id)
+      );
+      CREATE INDEX pay_renewals_ends ON pay_renewals (ends_at);
+      ALTER TABLE pay_orders ADD COLUMN period text;
+      -- The buyer asked: keep this way to pay ('want', then 'done' or 'no'), and renew by itself with it.
+      ALTER TABLE pay_orders ADD COLUMN keep_way text;
+      ALTER TABLE pay_orders ADD COLUMN renew boolean NOT NULL DEFAULT false;
+      ALTER TABLE pay_orders ADD COLUMN lang text;
+      -- Charged by the clock to a kept way, or by its owner with one.
+      ALTER TABLE pay_orders ADD COLUMN by_itself boolean NOT NULL DEFAULT false;
+      ALTER TABLE pay_orders ADD COLUMN way_id text;
+      -- When its owner was told it renewed.
+      ALTER TABLE pay_orders ADD COLUMN said_at timestamptz;
+      ALTER TABLE pay_bundles ADD COLUMN way_id text;
+      -- A thing that is paid for a time is someone's until then.
+      ALTER TABLE pay_owned ADD COLUMN until timestamptz;
+      -- The receipt by email, once.
+      ALTER TABLE pay_orders ADD COLUMN receipt_at timestamptz;
+      ALTER TABLE pay_bundles ADD COLUMN receipt_at timestamptz;
+      -- Receipts by email start now: what was bought before is not sent.
+      UPDATE pay_orders SET receipt_at = created_at;
+      UPDATE pay_bundles SET receipt_at = created_at;
+    `,
+  },
 ];

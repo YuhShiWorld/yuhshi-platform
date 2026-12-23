@@ -27,6 +27,17 @@ STATES = [
     ('m5-cart-local', '/profile/cart', True, 'm5-cart-local'),
     ('m5-cart-pay-local', '/profile/cart', True, 'm5-cart-pay-local'),
     ('m5-receipts-one-local', '/profile/receipts', True, 'm5-receipts-one-local'),
+    # Kept ways to pay, and what renews by itself.
+    ('m5-pay-renew', '/profile/plans', True, 'm5-pay-renew'),
+    ('m5-pay-ways', '/profile/plans', True, 'm5-pay-ways'),
+    ('m5-pay-ways-local', '/profile/plans', True, 'm5-pay-ways-local'),
+    ('m5-paying', '/profile/paying', True, 'm5-paying'),
+    ('m5-paying-local', '/profile/paying', True, 'm5-paying-local'),
+    ('m5-paying-start', '/profile/paying', True, 'm5-paying-start'),
+    ('m5-paying-remove', '/profile/paying', True, 'm5-paying-remove'),
+    ('m5-paying-stopped', '/profile/paying', True, 'm5-paying-stopped'),
+    ('m5-paying-empty', '/profile/paying', True, 'm5-paying-empty'),
+    ('m5-paying-error', '/profile/paying', True, 'm5-paying-error'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -119,6 +130,18 @@ def plans(st):
 
 
 
+WAYS = [{'id': 'pwy_1', 'brand': 'Mastercard', 'last4': '4242', 'expires': '2030-04', 'over': False}, {'id': 'pwy_2', 'brand': 'Visa', 'last4': '1881', 'expires': '2028-11', 'over': False}]
+
+
+def paying(st):
+    if st == 'm5-paying-empty':
+        return {'ok': True, 'ways': [], 'renewals': []}
+    one = {'kind': 'plan', 'id': 'pro:monthly', 'title': 'YuhPass Pro', 'period': 'monthly', 'endsAt': '2027-01-17T10:00:00.000Z', 'on': st != 'm5-paying-stopped', 'wayId': 'pwy_1', 'problem': None, 'amountMinor': 2499, 'currency': 'USD', 'chargeAt': '2027-01-14T10:00:00.000Z', 'going': False}
+    off = {**one, 'kind': 'app', 'id': 'app_1', 'title': 'Kinyarwanda every day, flash cards with sound', 'on': False, 'wayId': None, 'amountMinor': 399}
+    return {'ok': True, 'ways': WAYS + [{'id': 'pwy_3', 'brand': None, 'last4': None, 'expires': '2026-10', 'over': True}],
+            'renewals': [one, off, {**off, 'id': 'lst_7', 'kind': 'listing', 'title': 'Afrobeats loops, a new pack every month', 'problem': 'declined'}, {**off, 'id': 'lst_8', 'kind': 'listing', 'title': 'Harmattan colour sets', 'problem': 'gone', 'amountMinor': None}, {**one, 'id': 'lst_9', 'kind': 'listing', 'title': 'Drum breaks', 'going': True}]}
+
+
 LOCAL = '-local'
 
 
@@ -159,6 +182,10 @@ def said(st, method, path):
         return 200, cart(st, [i for i in cart_items(st) if i['state'] == 'in'])
     if path == '/v1/pay/orders' and method == 'POST' and st == 'm5-cart-paused':
         return 429, {'ok': False, 'code': 'rateLimited', 'field': 'paused', 'message': 'Several payments didn’t go through, so paying is paused for an hour. Try again later, or ask for help.'}
+    if path == '/v1/me/paying':
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-paying-error' else (200, paying(st))
+    if path == '/v1/me/paying/renewals':
+        return 200, paying('m5-paying-stopped')
     if path == '/v1/me/receipts':
         return 200, {'ok': True, 'receipts': [] if st == 'm5-receipts-empty' else [
             {'id': 'pay_1', 'at': '2026-12-23T10:05:00.000Z', 'currency': 'USD', 'test': True, 'amountMinor': 2999, 'backMinor': 1000, 'items': RECEIPT},
@@ -184,6 +211,8 @@ def said(st, method, path):
         p = {'ok': True, 'owned': False, 'kind': 'hours', 'id': 'liveHours', 'title': 'YuhAddon YuhPub Hours', 'amountMinor': 899, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
         if st == 'm5-pay-credit':
             p.update(title='YuhPass Max', amountMinor=0, period='monthly', fullMinor=3499, creditMinor=3499, extraDays=146)
+        if st in ('m5-pay-renew', 'm5-pay-ways'):
+            p.update(title='YuhPass Pro', amountMinor=2499, period='monthly', renews='monthly', eachMinor=2499, canKeep=True, ways=WAYS if st == 'm5-pay-ways' else [])
         if st == 'm5-pay-founders':
             p.update(title='YuhPass Life', amountMinor=49900, period='once', founders=True, test=False)
         if st == 'm5-pay-closed':
@@ -235,6 +264,26 @@ def prepare(page, setup):
             page.get_by_test_id('pay-problem').wait_for()
         page.wait_for_timeout(400)
         return
+    if setup.startswith('m5-paying'):
+        page.get_by_test_id({'m5-paying-empty': 'paying-none', 'm5-paying-error': 'paying-problem'}.get(setup, 'paying-plan-pro:monthly')).wait_for()
+        if setup == 'm5-paying-start':
+            page.get_by_test_id('paying-start-app_1').click()
+            page.get_by_test_id('paying-start-yes').wait_for()
+        if setup == 'm5-paying-remove':
+            page.get_by_test_id('paying-way-pwy_1').click()
+            page.get_by_test_id('paying-remove-stops').wait_for()
+        if setup == 'm5-paying-stopped':
+            page.get_by_test_id('paying-start-pro:monthly').click()
+            page.get_by_test_id('paying-start-no').click()
+        page.wait_for_timeout(500)
+        return
+    if setup in ('m5-pay-renew', 'm5-pay-ways'):
+        page.get_by_test_id('plan-pro:monthly').get_by_role('button').click()
+        page.get_by_test_id('pay-renew').wait_for()
+        if setup == 'm5-pay-renew':
+            page.get_by_test_id('pay-renew').click()
+        page.wait_for_timeout(400)
+        return
     if setup.startswith('m5-plans'):
         page.get_by_test_id('plans-problem' if setup == 'm5-plans-error' else 'plans-now').wait_for()
         if setup == 'm5-plans-yearly':
@@ -261,7 +310,7 @@ def prepare(page, setup):
 
 # The button that says what happens next is always whole on the screen, however large the text.
 FOOT = """() => {
-  const b = [...document.querySelectorAll('[data-testid=checkout] [role=button]')].filter((x) => /^pay-/.test(x.dataset.testid || ''));
+  const b = [...document.querySelectorAll('[data-testid=checkout] [role=button]')].filter((x) => /^pay-(?!renew|keep|ways)/.test(x.dataset.testid || ''));
   if (!b.length) return ['the checkout has no button'];
   const r = b[b.length - 1].getBoundingClientRect();
   return r.top < 0 || r.bottom > innerHeight + 1 ? ['the checkout button is not whole on the screen'] : [];

@@ -146,6 +146,26 @@
    "id": "family-invite",
    "default": true,
    "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
+  },
+  {
+   "id": "renews-soon",
+   "default": true,
+   "what": "Something you switched on to renew by itself is charged soon (the email always comes)"
+  },
+  {
+   "id": "ends-soon",
+   "default": true,
+   "what": "A plan or app of yours ends soon and doesn't renew, said once"
+  },
+  {
+   "id": "renewed",
+   "default": true,
+   "what": "Something you switched on renewed by itself"
+  },
+  {
+   "id": "renew-failed",
+   "default": true,
+   "what": "Something couldn't renew by itself, so nothing was charged and it ends on its day"
   }
  ],
  "never": [

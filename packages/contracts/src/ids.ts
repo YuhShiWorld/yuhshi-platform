@@ -24,6 +24,8 @@ export const idPrefixes = {
   listing: 'lst',
   order: 'ord',
   payment: 'pay',
+  /** A way to pay someone asked to keep (build session M5). */
+  payWay: 'pwy',
   payout: 'pyo',
   ledgerEntry: 'led',
   event: 'evt',

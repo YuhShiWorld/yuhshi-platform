@@ -38,6 +38,8 @@ export type Priced = {
   maxQty?: number;
   /** It renews (a monthly pack, a subscription): bought on its own, never through YuhCart. */
   renews?: boolean;
+  /** For what renews: how long one payment lasts. A month when left out. */
+  period?: 'monthly' | 'yearly';
   /** Kept with the order and handed to `onPaid`. */
   details?: Record<string, unknown>;
 };
@@ -68,6 +70,8 @@ export type PaidOrder = {
   sellerMinor: number;
   details: Record<string, unknown>;
   paidAt: Date;
+  /** For what renews: paid until then, the time that was still left included. The same at every renewal. */
+  until?: Date;
 };
 /** `tx` is the payment's transaction: everything written with it is kept together with the payment, or not at all. */
 export type PaidHandler = (e: { ctx: AppContext; tx: Db; order: PaidOrder }) => Promise<void>;
@@ -137,7 +141,7 @@ export function entitlements(ctx: Pick<AppContext, 'db' | 'now'>, db: Db = ctx.d
      */
     async owns(userId, kind, id) {
       if (kind === 'plan') return planIncludes(await planOf(userId), id.split(':')[0]!);
-      return (await db.query('SELECT 1 FROM pay_owned WHERE user_id = $1 AND kind = $2 AND item_id = $3 AND removed_at IS NULL LIMIT 1', [userId, kind, id])).length > 0;
+      return (await db.query('SELECT 1 FROM pay_owned WHERE user_id = $1 AND kind = $2 AND item_id = $3 AND removed_at IS NULL AND (until IS NULL OR until > $4) LIMIT 1', [userId, kind, id, ctx.now().toISOString()])).length > 0;
     },
     /**
      * The buyer has received what they bought (they tapped Received, or the review window ended without a problem:

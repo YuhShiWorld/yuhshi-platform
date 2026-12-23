@@ -11,7 +11,7 @@
   "upgrade": "Moving up starts the new period now. The unused part of what was paid for the running period comes off the price; anything left over becomes extra days. Moving down waits for the end of the period.",
   "sameAgain": "The same plan again, monthly or yearly, adds its period after the one that is running, so nothing paid is ever lost. Not when more than aheadDays are already paid.",
   "aheadDays": 400,
-  "ends": "A plan ends with its period and nothing is charged again by itself until saved payment methods are connected; then YuhPass Free, with everything the person made kept.",
+  "ends": "A plan ends with its period and nothing is charged again, unless its owner switched on Renew by itself (renewals); then YuhPass Free, with everything the person made kept.",
   "family": { "seats": 5, "what": "YuhPass Fam: the person who pays and up to 4 more. They ask people who keep up with them too; each says yes themselves, sees nothing about the payer's payments, and can leave at any time. The monthly bonus YuhPoints (5,000) and YuhPub hours belong to the family and are the payer's to use; the others have every Max feature. When the plan ends, each goes back to a plan of their own that is still running, or to YuhPass Free." },
   "smallestChargeCents": 50,
   "smallestChargeNote": "Where the unused part leaves less than this to pay, nothing is charged: payment partners refuse smaller payments."
@@ -38,6 +38,22 @@
   "none": "Without a rate younger than goodForHours, prices are shown and charged in US dollars; never at a guessed or old rate.",
   "doubt": "A rate that moved more than doubtShare while the last one is still good isn't believed until the last one is too old."
  },
+ "renewals": {
+  "decided": "Session M5, 2026-12-23, from the build split (saved methods, renewals) and the rules already locked: nothing ticked beforehand, no pressure, stopping is one tap.",
+  "what": "A plan, a monthly app or a monthly pack renews by itself only when its owner switched that on. It is off at every purchase until they do.",
+  "tellDaysBefore": { "monthly": 7, "yearly": 30 },
+  "endsDaysBefore": 7,
+  "tellHow": "By email always, and in YuhShi: what, how much in their own money, when, from which card, and how to stop.",
+  "chargeDaysBefore": [3, 1],
+  "atLeastDaysAfterTelling": 3,
+  "charge": "Exactly what they were told, or less if the price went down. Charged before the end, so nothing stops in between; the new time starts when the old one ends.",
+  "failed": "Tried twice, a day or more apart. Then the owner is told, nothing more is charged, and it ends on its day with everything they made kept.",
+  "change": "Moving to another plan or period switches it off, because that is another price.",
+  "waysMax": 5,
+  "ways": "Kept by the payment partner. YuhShi keeps the partner's key to it, sealed, with the brand, the last four digits and the month it ends. Removing one deletes both.",
+  "partners": "Stripe and Flutterwave. With dLocal and Razorpay people pay each time and are reminded once before it ends."
+ },
+ "receipts": { "email": "One for each payment, to the account's email, in the buyer's language; the same receipt stays in YuhWallet (owner, 2026-12-03)." },
  "refunds": {
   "how": "Given back at the partner that took the payment, in the same currency and the same amount that was charged. The partner is asked once, and then how it is going, until it says it is done.",
   "answerMinutes": 10,
@@ -62,7 +78,6 @@
  "needs": ["the age check, for everything another member sells", "confirmed email and phone", "no recovery in the last 24 hours", "money open in the buyer's country"],
  "testMode": "Until the owner's payment accounts exist every payment runs in the partner's test mode and no money moves. Live payments also need the country open and money allowed there (registers/countries.v1.json).",
  "waitsFor": [
-  "Saved payment methods with the payment partners: renewing a plan by itself",
   "The owner's payment accounts (Stripe, dLocal, Flutterwave, Razorpay), pasted and switched on per country on the Connections page: everything for charging, own currencies, notices and refunds is built and starts with them. dLocal's sandbox shows whether a payer's document number is needed in some countries",
   "Download your data and Delete account, when they are built: cartData() and clearCart() in apps/api/src/modules/cart.ts are ready for them", "Support cases, when they are built: staff see a cart only inside one the person opened, and every look is logged", "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
 }
