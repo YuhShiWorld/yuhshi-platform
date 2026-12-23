@@ -101,13 +101,13 @@ export function dropLabel(d: DropSummary, from: string, countryName: (code: stri
 type Listener = (id: string) => void;
 let host: Listener | null = null;
 let waiting: string | null = null;
-
+/** Opens a drop over everything. Asked before the app's drop host is ready, it opens as soon as it is. */
 /** Opens a drop in YuhVids. Asked before YuhVids is ready, it opens as soon as it is. */
 export function openDrop(id: string): void {
   if (host) host(id);
   else waiting = id;
 }
-/** Listened to once, by YuhVids. */
+/** Listened to once, by the drop host (calls/DropHost.tsx), which is always there. */
 export function onDropRequest(l: Listener): () => void {
   host = l;
   if (waiting) {

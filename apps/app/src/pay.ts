@@ -39,6 +39,8 @@ export type Price = {
   /** Test mode: no money moves. */
   test?: boolean;
   missing?: Missing[];
+  /** Too small for any payment partner on its own: paid together with something else in YuhCart. */
+  small?: boolean;
   note?: string;
 };
 /** What someone still has to do before they can pay. */
@@ -55,9 +57,14 @@ export type PricedItem = {
   unitMinor?: number;
   amountMinor?: number;
   maxQty?: number;
-  problem?: { why: 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused'; message: string };
+  /** An event's time. */
+  when?: string;
+  /** The price of one and the time when they last looked, if either has changed since: shown once. */
+  wasMinor?: number;
+  wasWhen?: string;
+  problem?: { why: 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused' | 'gone' | 'soldOut' | 'country' | 'cancelled'; message: string };
 };
-export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; open: boolean; test: boolean; missing: Missing[] };
+export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean };
 export type PayOrder = {
   orderId: string;
   kind: PayKind;
@@ -67,11 +74,12 @@ export type PayOrder = {
   title: string | null;
   amountMinor: number;
   currency: string;
-  status: 'waiting' | 'paid' | 'failed' | 'expired' | 'needs-attention' | 'refunding' | 'refunded';
+  status: 'waiting' | 'paid' | 'failed' | 'expired' | 'needs-attention' | 'refunding' | 'refunded' | 'released';
   next: string | null;
   test: boolean;
-  /** Why it was given back. */
+  /** Why it was given back or never charged: `why` in the app's own words, else `note` in the server's. */
   note?: string;
+  why?: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven';
   paidAt?: string | null;
   items?: PayOrder[];
   /** false: the partner didn't answer this time. */

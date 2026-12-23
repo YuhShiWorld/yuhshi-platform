@@ -5,14 +5,39 @@ answer(api, method, path, req): what the pretend server says, as (status, data),
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
 import datetime
+import os
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # YuhCheck improvements (owner, 2026-12-23): the host's own check-in in YuhPub and in an event room, with No open.
 # Each borrows l20.py's room for that host (`LIKE`) and changes only the clock, so the check-in is due as it opens.
 STATES = [
     ('m2-yuhcheck-pub-host', '/keepups', True, 'm2-yuhcheck-pub-host'),
     ('m2-yuhcheck-event-host', '/world/events', True, 'm2-yuhcheck-event-host'),
+    # YuhDrop (open build list B8, B9): the Drops side, a drop playing, the starter's offer, someone else's ask, and a
+    # YuhGo that records.
+    ('m2-drops-side', '/discover', True, 'm2-drops-side'),
+    ('m2-drop-player', '/discover', True, 'm2-drop-player'),
+    ('m2-drop-cut', '/discover', True, 'm2-drop-cut'),
+    ('m2-drop-offer', '/discover', True, 'm2-drop-offer'),
+    ('m2-drop-ask', '/discover', True, 'm2-drop-ask'),
+    ('m2-call-recording', '/discover', True, 'm2-call-recording'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host'}
+LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call'}
+DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
+
+_AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
+_KOFI = {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b'}
+_AMARA = {'userId': 'usr_go2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze'}
+_DROPS = [
+    {'id': 'drp_1', 'code': 'k1', 'kind': 'yuhgo', 'countries': ['GH', 'JP'], 'title': 'Cooking jollof and onigiri together', 'starter': _KOFI, 'still': None, 'seconds': 312, 'parts': 2, 'available': True, 'reason': None, 'live': True, 'you': None},
+    {'id': 'drp_2', 'code': 'k2', 'kind': 'g-yuhgo', 'countries': ['BR', 'IN', 'KE'], 'title': None, 'starter': _AMARA, 'still': None, 'seconds': 1840, 'parts': 4, 'available': True, 'reason': None, 'live': True, 'you': None},
+    {'id': 'drp_3', 'code': 'k3', 'kind': 'yuhpub', 'countries': ['GH'], 'title': 'Kente weaving live from Bonwire', 'starter': _AMA, 'still': None, 'seconds': 2400, 'parts': 2, 'available': True, 'reason': None, 'live': True, 'you': {'answer': 'starter', 'starter': True, 'call': 'pub_1', 'clear': True, 'cover': True}},
+]
+_PLAN = {'seconds': 30, 'people': [
+    {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'clear': True, 'heard': True, 'offsetMs': 0, 'seconds': 30, 'width': 720, 'height': 1280, 'file': '/m2-drop-sample.mp4'},
+    {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'JP', 'clear': False, 'heard': False, 'offsetMs': 1200, 'seconds': 28, 'width': None, 'height': None, 'file': '/m2-drop-sample.mp4'},
+]}
 
 
 def _iso(t):
@@ -26,6 +51,29 @@ def answer(api, method, path, req):
         mine = api.m2_setup = api.setup
         api.setup = LIKE[mine]
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
+    if mine is None and getattr(api, 'setup', None) in DROP_SETUPS:
+        mine = api.m2_setup = api.setup
+        api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
+    if mine in DROP_SETUPS:
+        if path == '/v1/drops/available':
+            return (200, {'available': True})
+        if path == '/v1/drops' and method == 'GET':
+            return (200, {'drops': _DROPS})
+        if path == '/v1/drops/asks':
+            ask = dict(_DROPS[0], you={'answer': 'asked', 'starter': False, 'call': 'cal_go9', 'clear': False, 'cover': False})
+            return (200, {'drops': [ask] if mine == 'm2-drop-ask' else []})
+        for d in _DROPS:
+            if path == f"/v1/drops/{d['id']}":
+                return (200, d)
+            if path == f"/v1/drops/{d['id']}/plan":
+                return (200, _PLAN)
+        if method == 'POST' and path == '/v1/drops':
+            return (200, {'id': 'drp_9', 'code': 'k9'})
+    if mine not in DROP_SETUPS and method == 'GET' and path in ('/v1/drops', '/v1/drops/asks'):
+        # Every other state: nobody has dropped anything yet, so the Drops side is empty and there is nothing to answer.
+        return (200, {'drops': []})
+    if mine == 'm2-call-recording' and path == '/v1/drops/recording':
+        return (200, {'recording': {'since': _iso(api.m2_t0), 'stopped': None, 'byYou': True}, 'youWant': False, 'otherWants': False, 'now': _iso(datetime.datetime.now(datetime.timezone.utc))})
     if mine == 'm2-yuhcheck-pub-host' and path.startswith('/v1/pub/pub_1') and not path.endswith('/chat') and not path.endswith('/pass'):
         # Live for 30 minutes in the preview's quick time (20 times faster): due a moment after the room opens. The
         # 5-minute warning is off, so the check-in is the only notice (never two at once).
@@ -47,7 +95,75 @@ def answer(api, method, path, req):
     return None
 
 
+# The starter's phone keeps a recording of a YuhGo that has just ended (what drop-record.ts keeps, in its own store).
+KEEP_ONE = r"""
+() => new Promise((done) => {
+  const req = indexedDB.open('yuh-drops', 1);
+  req.onupgradeneeded = () => req.result.createObjectStore('kept', { keyPath: 'key' });
+  req.onsuccess = () => {
+    const tx = req.result.transaction('kept', 'readwrite');
+    tx.objectStore('kept').put({ key: 'yuhgo:cal_go1', kind: 'yuhgo', ref: 'cal_go1', clear: new Blob([new Uint8Array(4096)], { type: 'video/webm' }), cover: new Blob([new Uint8Array(512)], { type: 'video/webm' }), type: 'video/webm', atMs: 0, seconds: 312, starter: true, keptAt: Date.now() });
+    tx.oncomplete = () => done(true);
+  };
+})
+"""
+
+
 def prepare(page, setup):
+    if setup in ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut'):
+        # YuhVids opens on the side it remembers: these states remember Drops.
+        page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true, discoverSide: 'drops', autoNext: false }));")
+        # Each person's picture in a drop is the file their own phone sent; here, the checks' sample clip.
+        page.route('**/m2-drop-sample.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
+        page.reload()
+    if setup == 'm2-drops-side':
+        page.get_by_test_id('drops-list').wait_for()
+        page.get_by_test_id('drop-card-drp_3').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm2-drop-player':
+        page.get_by_test_id('drop-card-drp_1').wait_for()
+        page.get_by_test_id('drop-card-drp_1').click()
+        page.get_by_test_id('drop-tile-1').wait_for()
+        page.wait_for_timeout(800)
+        return
+    if setup == 'm2-drop-cut':
+        # Ama started this one, so she can cut from it.
+        page.get_by_test_id('drop-card-drp_3').wait_for()
+        page.get_by_test_id('drop-card-drp_3').click()
+        page.get_by_test_id('drop-cut').click()
+        page.get_by_test_id('drop-cut-sheet').wait_for()
+        page.wait_for_timeout(600)
+        return
+    if setup == 'm2-drop-offer':
+        page.evaluate(KEEP_ONE)
+        page.reload()
+        page.get_by_test_id('drop-offer').wait_for(timeout=15000)
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm2-drop-ask':
+        page.get_by_test_id('drop-ask').wait_for(timeout=15000)
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm2-call-recording':
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        # Long lists drop down (l20.py's open_menu): open the choice first when it is a drop-down.
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if page.get_by_test_id('create-live-way-menu').count():
+            page.get_by_test_id('create-live-way-menu').first.click()
+            page.get_by_test_id('create-live-way').get_by_role('radio').first.or_(page.get_by_role('radio').first).first.wait_for()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
+        page.get_by_test_id('create-live-people').click()
+        page.get_by_test_id('create-people').wait_for()
+        page.get_by_test_id('go-call-usr_go1').click()
+        page.get_by_test_id('now-call').wait_for()
+        page.get_by_test_id('call-toggles').wait_for(timeout=8000)
+        page.get_by_test_id('call-recording').wait_for(timeout=10000)
+        page.wait_for_timeout(500)
+        return
     if setup == 'm2-yuhcheck-pub-host':
         page.get_by_test_id('keepups-pub-pub_1').click()
         page.get_by_test_id('pub-room').wait_for()
@@ -104,6 +220,11 @@ CHOICES = r"""
 
 
 def check(page, name):
+    if name == 'm2-call-recording':
+        # Everyone sees it records; the Stop tile sits with the call's own tools.
+        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"call-recording\"]') && !!document.querySelector('[data-testid=\"call-record\"]')") else ['the call does not say it records, or Stop recording is missing']
+    if name == 'm2-drop-player':
+        return [] if page.evaluate("() => (document.querySelector('[data-testid=\"drop-tile-1\"]')?.getAttribute('aria-label') ?? '').startsWith('Blurred') || document.documentElement.dir === 'rtl'") else ['a person who has not said yes is not shown as blurred']
     if name == 'm2-yuhcheck-pub-host':
         return page.evaluate(CHOICES, 'end-live')
     if name == 'm2-yuhcheck-event-host':

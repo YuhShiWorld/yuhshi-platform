@@ -1,0 +1,10 @@
+{
+ "id": "switches",
+ "version": 1,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5: every place in the list with a switch per feature. Switching on needs a second staff member, switching off works at once, and every step is logged. claude/patches/build-brief-2026-12-23-yuhcart.md section 11 for YuhCart's two.",
+ "rule": "A feature with a switch is asked for on YuhShi's server with featureOn(), never on the phone. Off everywhere wins over a place. Switching on asks a second staff member, who can't be the one who asked; switching off is at once, because it is how a problem is stopped. In test mode one person is enough.",
+ "role": "connections",
+ "features": [
+  { "id": "yuhcart", "name": "YuhCart", "what": "Paying for several things together. Off: what people put in YuhCart stays, and each thing can still be bought on its own.", "places": true, "on": true }
+ ]
+}

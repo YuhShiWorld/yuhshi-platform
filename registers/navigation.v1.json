@@ -1928,6 +1928,25 @@
    "path": "/profile/cart"
   },
   {
+   "id": "profile.receipts",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Receipts"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/receipts"
+  },
+  {
    "id": "profile.plans",
    "kind": "screen",
    "tab": "profile",

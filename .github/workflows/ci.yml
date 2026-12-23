@@ -105,6 +105,9 @@ jobs:
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
         run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/8 python3 apps/app/checks/l20.py /tmp/l20-app
+      - name: The seal round mini apps (YuhStore)
+        if: matrix.part == 1
+        run: L20_CI=1 python3 apps/app/checks/m3_frame.py /tmp/l20-app
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7
@@ -165,7 +168,7 @@ jobs:
         # run before the remaining states are checked; only then is the whole run tried once more. A crash in the second
         # run, or any problem the checks find, fails as before.
         run: |
-          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=m3-market,m3-item,m3-item-sound,m3-edit,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
+          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=m3-market,m3-item,m3-item-sound,m3-edit,m3-store,m3-store-app,m3-store-ask,m3-store-connected,m5-cart,m5-cart-reasons,m5-receipts-one,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
           run && exit 0
           grep -q 'L20 page crashed' /tmp/l20-run.log || exit 1
           echo "The browser's page process crashed; checking every state again once."
