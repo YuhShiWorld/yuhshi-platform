@@ -26,12 +26,12 @@ describe('YuhCheck (MVP2 6.6, owner 2026-12-16)', () => {
 
   it('YuhHop keeps Next; in YuhGo Next becomes Keep going; unbuilt choices stay hidden', () => {
     const two = checkpointAt('hop', 2)!;
-    expect(choicesFor('hop', two)).toEqual(['next', 'change-topic', 'take-break']);
-    expect(choicesFor('go', two)).toEqual(['keep-going', 'change-topic', 'take-break']);
+    expect(choicesFor('hop', two)).toEqual(['next', 'change-topic', 'take-break', 'end', 'block', 'report']);
+    expect(choicesFor('go', two)).toEqual(['keep-going', 'change-topic', 'take-break', 'end', 'block', 'report']);
     const thirty = checkpointAt('go', 30)!;
-    expect(choicesFor('go', thirty)).toEqual(['keep-going', 'take-break']);
-    expect(choicesFor('go', thirty, new Set(['yuhdrop-end']))).toEqual(['keep-going', 'yuhdrop-end', 'take-break']);
-    expect(choicesFor('go', checkpointAt('go', 90)!)).toEqual(['wrap-up', 'end']);
+    expect(choicesFor('go', thirty)).toEqual(['keep-going', 'take-break', 'end', 'block', 'report']);
+    expect(choicesFor('go', thirty, new Set(['yuhdrop-end']))).toEqual(['keep-going', 'yuhdrop-end', 'take-break', 'end', 'block', 'report']);
+    expect(choicesFor('go', checkpointAt('go', 90)!)).toEqual(['wrap-up', 'end', 'block', 'report']);
   });
 
   it('offers Wrap Up in 5 Minutes at 60 minutes and every 30 after (owner, 2026-12-16), never earlier', () => {
@@ -76,10 +76,10 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
   });
 
   it('gives the host and each member their own check-ins; members never get a second Leave', () => {
-    expect(choicesFor('group-host', checkpointAt('group-host', 5)!)).toEqual(['change-topic', 'start-game', 'end-room']);
-    expect(choicesFor('group-host', checkpointAt('group-host', 90)!)).toEqual(['wrap-up', 'end-room', 'pass-host-leave']);
-    expect(choicesFor('group-member', checkpointAt('group-member', 15)!)).toEqual(['leave', 'mute-stay', 'change-topic']);
-    expect(choicesFor('group-member', checkpointAt('group-member', 30)!)).toEqual(['leave', 'take-break']);
+    expect(choicesFor('group-host', checkpointAt('group-host', 5)!)).toEqual(['change-topic', 'start-game', 'end-room', 'leave', 'report']);
+    expect(choicesFor('group-host', checkpointAt('group-host', 90)!)).toEqual(['wrap-up', 'end-room', 'pass-host-leave', 'leave', 'report']);
+    expect(choicesFor('group-member', checkpointAt('group-member', 15)!)).toEqual(['mute-stay', 'change-topic', 'leave', 'report']);
+    expect(choicesFor('group-member', checkpointAt('group-member', 30)!)).toEqual(['take-break', 'leave', 'report']);
     expect(checkpointAt('group-member', 60)).toBeNull();
   });
 });

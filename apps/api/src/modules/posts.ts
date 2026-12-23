@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { repliesFromPost } from './yarn-replies';
 import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
@@ -323,7 +324,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!isId(subject, 'video')) return no('invalid', 'This video has no valid ID.');
     if (await postFor(tx, subject)) return no('conflict', 'This video is already posted.');
     const format = String(payload.format ?? '');
-    if (!OPEN.includes(format)) return no('invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints, YuhYarns or YuhSagas.');
+    if (!OPEN.includes(format)) return no('invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.');
     const visibility = payload.visibility as Visibility;
     // No default: the person chooses who sees it before posting (Video Framework, visibility).
     if (!VISIBILITY.includes(visibility)) return no('invalid', 'Choose who can see this video.');
@@ -369,7 +370,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
          VALUES ($1, $2, 'yarns', 'checking', $3, $4, $5, false, NULL, NULL, $6, $7, $8, 1080, 1920, '{}', $9, NULL, false, NULL, $10, $11, $12, $13, $14, $15)`,
         [subject, userId, visibility, comments, payload.holdComments === true, language, country, seconds, now.toISOString(), payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify({ words, card })],
       );
-      await yarnExtras(tx, subject, userId, payload);
+      await yarnExtras(tx, subject, userId, payload, now);
       const v = (await postFor(tx, subject))!;
       if (visibility === 'everyone' && (await reviewedPublic(tx, userId)) < video.publishing.firstPublicReviewedByPerson) await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [subject]);
       else await post(tx, v, now);
@@ -407,7 +408,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify(thumbnail), payload.signed === true],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
-    if (format === 'yarns') await yarnExtras(tx, subject, userId, payload);
+    if (format === 'yarns') await yarnExtras(tx, subject, userId, payload, now);
     return { payload: { format, visibility } };
   }
 
@@ -484,6 +485,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if ((await tx.query('SELECT 1 FROM video_comments WHERE id = $1', [subject])).length) return no('conflict', 'This comment is already sent.');
     const v = typeof payload.video === 'string' ? await postFor(tx, payload.video) : null;
     if (!v || !(await maySee(tx, userId, v))) return no('notFound', 'This video isn’t available.');
+    // Answers to a YuhYarn are private, in YuhChat (owner, 2026-12-23): an older app can't write a public one either.
+    if (v.format === 'yarns') return no('forbidden', 'Replies to YuhYarns are private now. Reply from the YuhYarn itself.');
     const own = v.owner_id === userId;
     if (!(await commentsOpen(tx, userId, v))) return no('forbidden', 'YuhComments are closed on this video.');
     const words = typeof payload.words === 'string' ? payload.words.trim() : '';
@@ -700,7 +703,7 @@ const YARNS = (video as unknown as { yarns: { place: { maxChars: number }; colle
  * details), whether people may reply with a YuhYarn of their own, and the YuhYarn this one replies to (only where its
  * creator allows it and may be seen by the writer; otherwise the reply is posted as an ordinary YuhYarn).
  */
-async function yarnExtras(tx: Db, id: string, userId: string, payload: Record<string, unknown>): Promise<void> {
+async function yarnExtras(tx: Db, id: string, userId: string, payload: Record<string, unknown>, now: Date): Promise<void> {
   const raw = typeof payload.place === 'string' ? payload.place.replace(/\s+/g, ' ').trim().slice(0, YARNS.place.maxChars) : '';
   const place = raw && !labelsForText(raw).length ? raw : null;
   let replyTo: string | null = null;
@@ -709,6 +712,8 @@ async function yarnExtras(tx: Db, id: string, userId: string, payload: Record<st
     if (to && to.format === 'yarns' && to.status === 'posted' && to.reply_yarn === true && to.owner_id !== userId && (await maySee(tx, userId, to))) replyTo = to.id;
   }
   await tx.query('UPDATE video_posts SET place = $2, reply_yarn = $3, reply_to = $4 WHERE id = $1', [id, place, payload.replyYarn === true, replyTo]);
+  // Who can reply and the Ask sticker, chosen before posting: kept with the post itself, so they wait offline with it.
+  await repliesFromPost(tx, id, userId, payload, now);
 }
 
 export function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean; listed?: boolean }) {
@@ -771,7 +776,7 @@ export function postsModule(ctx: AppContext) {
       // A clip of a camera recording (＋ Create, owner 2026-12-09): checked like any upload but may be short; it is
       // joined with the others before posting (/v1/videos/uploads/join).
       const copy = req.query.copy === 'small' ? 'small' : req.query.copy === 'part' ? 'part' : 'main';
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
       if (!me?.real_name || !me.display_name) return fail(reply, 'forbidden', 'Add your real name and the name people will see before posting videos.');
       if (!me.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before posting videos. It takes a minute.');
@@ -831,7 +836,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.query.format ?? '');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const refused = await mayUpload(userId);
       if (refused) return fail(reply, 'forbidden', refused);
       const f = videoFormat(format);
@@ -866,7 +871,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.body?.format ?? '');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const refused = await mayUpload(userId);
       if (refused) return fail(reply, 'forbidden', refused);
       const f = videoFormat(format);
@@ -927,7 +932,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.body?.format ?? '');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const ids = Array.isArray(req.body?.uploads) ? (req.body!.uploads as unknown[]).map(String) : [];
       if (ids.length < 1 || ids.length > 50 || new Set(ids).size !== ids.length) return fail(reply, 'invalid', 'Send the clips to join, in order.', { field: 'uploads' });
       const rows = await ctx.db.query<{ id: string; storage_key: string; content_type: string }>(
@@ -1123,9 +1128,7 @@ export function postsModule(ctx: AppContext) {
         if (!one || one.status !== 'posted' || one.owner_id === userId || yarnGone || !(await maySee(ctx.db, userId, one))) return fail(reply, 'notFound', 'This video isn’t available.');
       }
       const format = one ? one.format : String(req.query.format ?? 'glints');
-      // YuhLessons can be read before YuhLearn opens (YuhHome's YuhLearn row, owner 2026-12-19): none can be posted
-      // until then, so the set is empty and the row says Opening soon; the first ones show the moment it opens.
-      if (!OPEN.includes(format) && format !== 'lessons') return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight', 'one'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
       // One person's videos can be narrowed to a YuhTopic too (the creator's search chips, owner 2026-12-17).

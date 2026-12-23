@@ -298,6 +298,8 @@ export const parts = {
    * word is never smaller than `minWord` so it stays readable beside a small header logo. The same values draw the
    * tag on saved videos (`registers/create.v1.json` `mark.endCard.lite.word`).
    */
+  /** All of YuhShi (owner, 2026-12-23): the tiles in Search. `across` by room: very little, a phone, wide. */
+  places: { tile: 128, art: 48, gap: space.sm, across: { small: 2, phone: 3, wide: 5 }, smallBelow: 330, largeText: 1.4 },
   liteTag: { text: 'Lite', word: 0.24, minWord: 10, gap: 0.13, wordTop: 0.1826, wordBottom: 0.754, height: 1.7, padX: 0.62, corner: 0.3, line: 0.075, minLine: 1.5, fill: 'none' },
   playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
   /**

@@ -22,6 +22,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./partners": "./src/partners.ts",
+    "./chat": "./src/chat.ts",
+    "./assist": "./src/assist.ts",
+    "./letter": "./src/letter.ts",
     "./gifts": "./src/gifts.ts",
     "./scan": "./src/scan.ts",
     "./video": "./src/video.ts",
@@ -51,6 +54,10 @@
     "./name-words": "./src/name-words.ts",
     "./rights": "./src/rights.ts",
     "./pub": "./src/pub.ts",
-    "./link-previews": "./src/link-previews.ts"
+    "./link-previews": "./src/link-previews.ts",
+    "./all-places": "./src/all-places.ts",
+    "./billing": "./src/billing.ts",
+    "./learn": "./src/learn.ts",
+    "./explore": "./src/explore.ts"
   }
 }

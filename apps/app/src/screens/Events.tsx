@@ -24,6 +24,7 @@ import { watchChooser } from '../pick-file';
 import { languageOptions, placeOptions } from '../lists';
 import { languageName } from '../components/HopChoices';
 import type { Navigate } from './Shell';
+import { reportedKey } from '../calls/keep-safety';
 
 
 export type EventView = {
@@ -350,7 +351,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
           title={ev.title}
           onDone={(how) => {
             setInRoom(false);
-            const said: Record<typeof how, WordKey | null> = { left: null, ended: 'events.endedNow', report: 'now.reported', block: 'now.blocked', removed: 'events.removed' };
+            const said: Record<typeof how, WordKey | null> = { left: null, ended: 'events.endedNow', report: reportedKey(), block: 'now.blocked', removed: 'events.removed' };
             const key = said[how];
             setProblem(key ? w.t(key) : null);
             load();
@@ -430,7 +431,7 @@ export function HostEvent({ nav }: { nav: Navigate }) {
           <Choice order={{ fixed: 'dates' }} label={w.t('events.field.day')} value={day} onChange={setDay} options={days} layout="menu" flush testID="host-day" />
           <Choice order={{ fixed: 'dates' }} label={w.t('events.field.time')} value={time} onChange={setTime} options={times} layout="menu" flush testID="host-time" />
           <Text variant="meta.footnote" tone="secondary">{w.t('events.field.timeHint', { zone: zoneName() })}</Text>
-          <Choice order={{ fixed: 'amounts' }} label={w.t('events.field.length')} value={minutes} onChange={setMinutes} options={E.minutes.map((m) => ({ value: String(m), label: m < 60 ? w.t('events.minutes', { n: m }) : w.t('events.hours', { n: w.number(m / 60) }) }))} layout="menu" flush testID="host-length" />
+          <Choice order={{ fixed: 'amounts' }} label={w.t('events.field.length')} value={minutes} onChange={setMinutes} options={E.minutes.map((m) => ({ value: String(m), label: m < 60 ? w.t('events.minutes', { n: m }) : w.tn('events.hours', m / 60) }))} layout="menu" flush testID="host-length" />
           <Choice first={[NONE]} label={w.t('events.about.place')} value={place} onChange={setPlace} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-place" />
           <Choice first={[NONE]} label={w.t('events.about.language')} value={language} onChange={setLanguage} options={languages} layout="menu" search={{ label: w.t('events.languageSearch'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-language" />
           {spaceId ? (

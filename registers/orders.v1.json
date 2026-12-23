@@ -205,5 +205,13 @@
   "checkFeePaidBy": "yuhshi",
   "sellerPaysForChecks": false
  },
+ "number": { "prefix": "YS", "letters": 8, "alphabet": "23456789ABCDEFGHJKMNPQRSTVWXYZ" },
+ "problems": {
+  "kinds": ["not-delivered", "not-as-described", "does-not-open", "did-not-happen"],
+  "noteMax": 1000,
+  "sellerFixDays": 3,
+  "then": "a reviewer decides; an appeal goes to a different reviewer"
+ },
+ "newSellers": { "openOrders": 10, "until": 5, "what": "a new seller can have up to 10 orders open at a time until 5 orders have been received" },
  "reviewWindowsApproved": "owner D2, 2026-12-01; the lawyer may lengthen per country pack"
 }

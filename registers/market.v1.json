@@ -164,6 +164,30 @@
   "sacredNeedsConsent": true,
   "stereotypesAllowed": false
  },
+ "listing": {
+  "titleMin": 3, "titleMax": 80, "aboutMax": 2000, "sampleMax": 1200, "whatsNewMax": 300, "maxPictures": 10, "maxListings": 200,
+  "price": { "currency": "USD", "minCents": 99, "maxCents": 50000, "free": true, "why": "Prices are set in US dollars, the base currency. A payment under about a dollar costs more to take than it earns." },
+  "review": "A YuhShi staff member checks every listing before it shows, and again when its files, words or pictures change; the listing people already see stays up meanwhile. A decline always says why.",
+  "states": ["draft", "waiting", "listed", "declined", "paused", "removed"],
+  "earlierBuyers": "New versions are free for everyone who has the item, with what changed."
+ },
+ "files": {
+  "maxFiles": 10, "maxBytes": 209715200, "pieceBytes": 8388608, "keepPiecesHours": 24,
+  "types": {
+   "pages": ["pdf", "epub", "docx", "pptx", "xlsx", "csv", "txt", "md", "zip"],
+   "audio": ["mp3", "m4a", "wav", "ogg", "flac", "zip"],
+   "image": ["png", "jpg", "jpeg", "webp", "pdf", "zip"],
+   "video": ["mp4", "webm", "zip"],
+   "sample": ["otf", "ttf", "woff2", "txt", "md", "zip"]
+  },
+  "neverInside": ["exe", "msi", "bat", "cmd", "com", "scr", "pif", "vbs", "ps1", "jar", "apk", "aab", "ipa", "dmg", "pkg", "deb", "rpm", "docm", "xlsm", "pptm", "lnk", "reg", "hta"],
+  "read": "The type is read from the file's own bytes, never its name. A zip's list of names is read: locked zips and programs inside are refused.",
+  "sentAs": "a download, never opened by YuhShi's server for the buyer, only to people who have the item"
+ },
+ "sellersFirst": "Free items need the age check and the seller rules read. Items with a price also need the seller checks of registers/orders.v1.json before they show.",
+ "keeps": { "file": "digitalFiles", "licence": "digitalFiles", "subscription": "monthlyPacks", "from": "creatorShares.market in @yuhshi/contracts" },
+ "placePrices": "A seller sets one price in US dollars. Each buyer sees and pays it at their own place's price band (registers/places.v1.json, geo pricing, LOCKED 2026-12-10; owner, 2026-12-23), and the seller keeps the same share of what was really paid.",
+ "waitsFor": ["exchange rates from the payment partner, so prices show and are charged in the buyer's own currency (US dollars until then)", "payments through the one checkout (M5's pay.ts and entitlements.ts)", "the identity and payout partners for seller checks", "a malware scanning service (every file is also checked by a person until then)", "an Android build for the screenshot block"],
  "neverSold": [
   "physical goods",
   "nfts or crypto",

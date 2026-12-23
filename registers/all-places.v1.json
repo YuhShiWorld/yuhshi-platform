@@ -1,0 +1,159 @@
+{
+ "id": "all-places",
+ "version": 1,
+ "rule": "All of YuhShi (owner, 2026-12-23: \"I agree with you\"): every place people go to, in groups, with its picture and its name. It shows in Search until someone types, and opens from the first row in Profile and the last item of the side rail. A place shows only once its screen exists, so a new service appears by itself. Items inside a group are A-Z for the reader (menu-order).",
+ "source": "claude/build-log.md, 2026-12-23 DECIDED",
+ "groups": [
+  {
+   "id": "everyday",
+   "places": [
+    {
+     "screen": "tab.keepups",
+     "art": "friends"
+    },
+    {
+     "screen": "keepups.chat",
+     "art": "mail"
+    },
+    {
+     "screen": "world.now",
+     "art": "yuhhop"
+    },
+    {
+     "screen": "home.live",
+     "art": "microphone"
+    },
+    {
+     "screen": "discover.meet",
+     "art": "new-friend"
+    },
+    {
+     "screen": "home.save",
+     "art": "star-eyes"
+    },
+    {
+     "screen": "tab.discover",
+     "art": "sparkles"
+    },
+    {
+     "screen": "tab.world",
+     "art": "globe"
+    }
+   ]
+  },
+  {
+   "id": "world",
+   "places": [
+    {
+     "screen": "world.countries",
+     "art": "map"
+    },
+    {
+     "screen": "world.daily",
+     "art": "sun"
+    },
+    {
+     "screen": "discover.exchanges",
+     "art": "culture-share"
+    },
+    {
+     "screen": "discover.kin",
+     "art": "holding-hands"
+    },
+    {
+     "screen": "world.lingo",
+     "art": "language-swap"
+    },
+    {
+     "screen": "discover.missions",
+     "art": "compass"
+    },
+    {
+     "screen": "world.passport",
+     "art": "passport"
+    },
+    {
+     "screen": "world.roots",
+     "art": "leaf"
+    },
+    {
+     "screen": "world.spaces",
+     "art": "high-five"
+    }
+   ]
+  },
+  {
+   "id": "do",
+   "places": [
+    {
+     "screen": "world.events",
+     "art": "calendar"
+    },
+    {
+     "screen": "explore.home",
+     "art": "lantern"
+    },
+    {
+     "screen": "home.lessons",
+     "art": "book"
+    },
+    {
+     "screen": "discover.market",
+     "art": "gift"
+    }
+   ]
+  },
+  {
+   "id": "create",
+   "places": [
+    {
+     "screen": "profile.plans",
+     "art": "boarding-pass"
+    },
+    {
+     "screen": "discover.post",
+     "art": "pencil"
+    },
+    {
+     "screen": "profile.wallet",
+     "art": "suitcase"
+    },
+    {
+     "screen": "discover.mine",
+     "art": "notebook"
+    }
+   ]
+  },
+  {
+   "id": "help",
+   "places": [
+    {
+     "screen": "settings.safety.help",
+     "art": "headphones"
+    },
+    {
+     "screen": "settings.safety",
+     "art": "take-care"
+    },
+    {
+     "screen": "settings",
+     "art": "checklist"
+    },
+    {
+     "screen": "profile.assist",
+     "art": "idea"
+    },
+    {
+     "screen": "settings.feedback",
+     "art": "thank-you"
+    },
+    {
+     "screen": "profile.letter",
+     "art": "postcard"
+    }
+   ]
+  }
+ ],
+ "soon": {},
+ "soonRule": "Screens a build session is still adding: they may be missing from the navigation register until it is merged. Any other missing screen fails the test."
+}

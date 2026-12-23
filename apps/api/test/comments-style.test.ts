@@ -106,7 +106,7 @@ const upload = (token: string, name: string, format = 'glints', copy = 'main') =
 const text = async (token: string, words: string) => {
   const id = newId('video');
   await op(token, 'video.submitted', id, { format: 'yarns', visibility: 'connected', card: { words, card: 'spirit' } });
-  await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+  await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone', format = 'glints', card = NULL WHERE id = $1", [id]);
   return id;
 };
 async function comment(token: string, video: string, words: string, parent?: string) {

@@ -222,15 +222,16 @@
   "jobs": "the automations service (as YuhShi Day), logged in the Console, retried, staff alert after two failures",
   "waitsFor": {
    "read-aloud-server": "server voices",
-   "yuhletter-send": "YuhLetter (subscriptions, double opt-in, issue approval)",
+   "yuhletter-send": "the email partner (YuhLetter itself is built)",
    "share-out-own-accounts": "Share Out L22 accounts",
-   "yuhassist-links": "YuhAssist",
+   "yuhassist-writing": "the AI partner (drafting for staff, and Ask about this post on the site)",
    "incident": "status.yuhshi.com"
   },
   "built": {
    "translate-and-test": "on approval, every language YuhShi has words for, line by line, checked (translatePost); readers get it once their language passes the full translation testing",
    "read-aloud": "Listen on the post page with the device's own voices, 0.75× to 2× (server voices replace them when they exist)",
-   "yuhletter-next-issue": "approved posts join the next issue's list in the Console (blog_letter_queue); sending is YuhLetter's own step",
+   "yuhletter-next-issue": "approved posts join the next issue in the Console (blog_letter_queue), which makes itself; a second person approves it and YuhLetter sends it",
+   "yuhassist-links": "YuhAssist in the app links to matching posts and lists what is new",
    "from-yuhshi-card": "Discover, before a set plays, at most once every 7 days (/v1/blog/card)",
    "atlas-help-assist-links": "YuhAtlas place pages (posts naming the place) and Help (Safety posts)"
   }

@@ -654,7 +654,7 @@ export async function hasOtherStrongWay(db: Db, userId: string, except: 'passwor
 /** Removes an account whose sign-up stopped at the age gate: nothing about it is kept. */
 async function removeUnfinished(db: Db, userId: string) {
   // Each on its own: a table that does not hold this account simply has nothing to remove.
-  for (const t of ['sessions', 'trusted_devices', 'two_step_tickets', 'recovery_codes', 'recovery_friends', 'passkeys', 'lock_keys', 'outside_accounts', 'sign_in_codes']) await db.query(`DELETE FROM ${t} WHERE user_id = $1`, [userId]).catch(() => undefined);
+  for (const t of ['sessions', 'trusted_devices', 'two_step_tickets', 'recovery_codes', 'recovery_friends', 'passkeys', 'lock_keys', 'outside_accounts', 'sign_in_codes', 'letter_subscribers']) await db.query(`DELETE FROM ${t} WHERE user_id = $1`, [userId]).catch(() => undefined);
   await db.query('DELETE FROM usernames WHERE owner_id = $1', [userId]).catch(() => undefined);
   const gone = await db.query<{ id: string }>('DELETE FROM users WHERE id = $1 AND signup_completed_at IS NULL RETURNING id', [userId]).catch(() => [] as Array<{ id: string }>);
   // If something still points at the account, everything personal on it is cleared and it can never sign in.

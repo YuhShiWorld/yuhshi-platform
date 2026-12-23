@@ -19,7 +19,7 @@ export type PubView = {
   /** Only for the host: nobody else ever sees a number (rule 31). */
   counts: { watching: number; minutesLeft: number | null; warn: boolean } | null;
 };
-export type PubLine = { id: string; userId: string; name: string | null; isHost: boolean; words: string; at: string };
+export type PubLine = { id: string; userId: string; name: string | null; isHost: boolean; words: string; at: string; /** Your own line's sign: Waiting, Sent or Not sent. */ sign?: 'waiting' | 'sent' | 'failed' };
 export type PubLive = { id: string; title: string | null; startedAt: string; keepingUp: boolean; host: PubPerson; picture?: boolean };
 export type PubMe = { plan: 'ok' | 'needs-plus'; ageChecked: boolean; minutesLeft: number; live: string | null; roomsOpen: boolean };
 

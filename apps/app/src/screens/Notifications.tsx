@@ -1,6 +1,6 @@
 /**
  * Notifications (owner, 2026-12-09; registers/notifications.v1.json): replies, mentions, YuhShi turns, stamps and
- * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with a dot
+ * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with YuhShi's spark
  * and read aloud as "new". A reply opens its comments right here, so you can answer at once.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -9,22 +9,25 @@ import type { PluralKey, WordKey } from '@yuhshi/i18n';
 import { watchPub } from '../calls/pub';
 import { notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, EmptyState, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Button, Check, EmptyState, NewSpark, Row, Skeleton, Text, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { setUnread } from '../dots';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
+import { openChat } from '../chat';
+import { openExperience } from '../explore-bus';
+import { openOrder } from '../market';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
 import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string }; person: Person | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string }; person: Person | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -57,10 +60,24 @@ export function Notifications({ nav }: { nav: Navigate }) {
       requestWatch({ kind: 'video', id: n.link.videoId });
       nav.switchTo('discover');
     } else if ((n.kind === 'reply' || n.kind === 'mention') && n.link.videoId) setThread(n.link.videoId);
+    // A translation you rated low was made better: back to where you read it.
+    else if (n.kind === 'translation-improved') {
+      if (n.link.chatWith) openChat({ with: n.link.chatWith });
+      else if (n.link.videoId) setThread(n.link.videoId);
+    }
+    // YuhChat, and a reaction to your YuhYarn, which lands there.
+    else if ((n.kind === 'chat' || n.kind === 'yarn-reaction') && n.link.chatWith) openChat({ with: n.link.chatWith });
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
+    else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
+    // YuhMarket: your item was checked, something you have was updated, or an order moved on.
+    else if (n.kind === 'market-answered') nav.open('discover.market-selling');
+    else if (n.kind === 'market-update') nav.open('discover.market-library');
+    else if (n.kind === 'order-moved') openOrder(nav, n.subject);
+    // An invitation into a YuhPass Fam is answered in Plans.
+    else if (n.kind === 'family-invite') nav.open('profile.plans');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
     // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
     else if (n.kind === 'missed-call') requestCreate('live', null, 'go');
@@ -122,7 +139,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
                 icon={ICONS[n.kind]}
                 title={title}
                 detail={n.unread ? `${w.t('notifications.new')} · ${when}` : when}
-                trailing={n.unread ? <UnreadDot /> : undefined}
+                trailing={n.unread ? <NewSpark testID="unread-spark" /> : undefined}
                 onPress={() => go(n)}
                 accessibilityHint={w.t(inVideo ? 'notifications.open.mentionVideo' : (`notifications.open.${n.kind}` as WordKey))}
                 testID={`note-${n.id}`}
@@ -136,11 +153,6 @@ export function Notifications({ nav }: { nav: Navigate }) {
       ) : null}
     </Page>
   );
-}
-
-function UnreadDot() {
-  const { colors } = useTheme();
-  return <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright }} testID="unread-dot" />;
 }
 
 /** Settings › Notifications: one switch per kind; never popularity, and what never comes is said plainly. */

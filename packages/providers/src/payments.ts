@@ -27,6 +27,8 @@ export class TestPaymentsProvider implements PaymentsProvider {
   private intents = new Map<string, PaymentIntent>();
   private byKey = new Map<string, string>();
   private n = 0;
+  /** What was given back of each payment, by the refund's own key, so a repeat gives nothing twice. */
+  private backs = new Map<string, Map<string, number>>();
   async createIntent(input: { idempotencyKey: string; amount: Money; description: string; country: string; returnUrl: string }): Promise<PaymentIntent> {
     const known = this.byKey.get(input.idempotencyKey);
     if (known) return this.intents.get(known)!;
@@ -42,9 +44,18 @@ export class TestPaymentsProvider implements PaymentsProvider {
   }
   async refund(input: { idempotencyKey: string; ref: string; amount: Money }) {
     const intent = await this.getIntent(input.ref);
-    if (intent.status !== 'succeeded') return { ref: `ref-${input.idempotencyKey}`, status: 'failed' as const };
-    intent.status = 'refunded';
+    const back = this.backs.get(input.ref) ?? new Map<string, number>();
+    if (back.has(input.idempotencyKey)) return { ref: `ref-${input.idempotencyKey}`, status: 'succeeded' as const };
+    const given = [...back.values()].reduce((n, x) => n + x, 0);
+    if (intent.status !== 'succeeded' || input.amount.currency !== intent.amount.currency || given + input.amount.minor > intent.amount.minor) return { ref: `ref-${input.idempotencyKey}`, status: 'failed' as const };
+    this.backs.set(input.ref, back.set(input.idempotencyKey, input.amount.minor));
+    // A payment is refunded once all of it is back; a part leaves the rest paid.
+    if (given + input.amount.minor === intent.amount.minor) intent.status = 'refunded';
     return { ref: `ref-${input.idempotencyKey}`, status: 'succeeded' as const };
+  }
+  /** How much of a payment was given back, for tests. */
+  refunded(ref: string): number {
+    return [...(this.backs.get(ref)?.values() ?? [])].reduce((n, x) => n + x, 0);
   }
   succeed(ref: string) {
     this.intents.get(ref)!.status = 'succeeded';

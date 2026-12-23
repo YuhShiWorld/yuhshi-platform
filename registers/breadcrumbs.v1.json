@@ -9,6 +9,7 @@
   "cookies": "home",
   "privacy-choices": "home",
   "feedback": "home",
+  "yuhletter": "home",
   "yuhevents": "home"
  },
  "labels": {
@@ -32,6 +33,9 @@
   },
   "feedback": {
    "en": "YuhFeedback"
+  },
+  "yuhletter": {
+   "en": "YuhLetter"
   },
   "yuhevents": {
    "en": "YuhEvents"

@@ -1,7 +1,7 @@
 /** Rule "market": YuhMarket categories, sale ways, previews and watermarks (owner, 2026-12-08 and 2026-12-09). */
 import { describe, expect, it } from 'vitest';
 import { names, orders, universal } from '../src/index';
-import { elsewhereFor, market, marketCategories, marketCategory, previewMarked } from '../src/market';
+import { bandOf, elsewhereFor, plainDigits, priceIn, pricesIn, market, marketCategories, marketCategory, previewMarked, priceProblem, fromPrice, keptOf, orderKindOf, readSaleId, saleId, SALE_WAYS, waysFor, fileTypesFor } from '../src/market';
 
 const ids = marketCategories().map((c) => c.id);
 
@@ -68,5 +68,47 @@ describe('rule "market"', () => {
     expect(market.culture).toMatchObject({ sacredNeedsConsent: true, stereotypesAllowed: false });
     expect(market.neverSold).toEqual(expect.arrayContaining(['physical goods', 'nfts or crypto', 'gambling items', 'adult content', 'malware or hacking tools']));
     expect(orders.scope.physicalGoods).toBe(false);
+  });
+});
+
+describe('YuhMarket: ways to sell and prices (session M3)', () => {
+  it('offers each category only its own ways, and one item is never both free and priced', () => {
+    for (const c of marketCategories()) expect(waysFor(c.id).every((x) => c.kinds.includes(orderKindOf(x))), c.id).toBe(true);
+    expect(priceProblem('ebooks', {})).toBe('none');
+    expect(priceProblem('ebooks', { free: true })).toBeNull();
+    expect(priceProblem('ebooks', { free: true, once: 499 })).toBe('both');
+    expect(priceProblem('ebooks', { once: market.listing.price.minCents - 1 })).toBe('low');
+    expect(priceProblem('ebooks', { once: market.listing.price.maxCents + 1 })).toBe('high');
+    expect(priceProblem('beats', { personal: 900, commercial: 300 })).toBe('order');
+  });
+
+  it('shows the lowest price, keeps 90% for the seller (88% on monthly packs), and names a sale by item and way', () => {
+    expect(fromPrice({ personal: 299, commercial: 1199 })).toBe(299);
+    expect(fromPrice({ free: true })).toBeNull();
+    expect(keptOf(1000, 'once')).toBe(900);
+    expect(keptOf(1000, 'commercial')).toBe(900);
+    expect(keptOf(1000, 'monthly')).toBe(880);
+    for (const x of SALE_WAYS) expect(readSaleId(saleId('lst_1', x))).toEqual({ listingId: 'lst_1', way: x });
+    expect(readSaleId('lst_1:stolen')).toBeNull();
+  });
+
+  it('never takes a program as a file, in any category', () => {
+    for (const c of marketCategories()) for (const t of fileTypesFor(c.id)) expect(['exe', 'apk', 'ipa', 'dmg', 'msi', 'bat', 'sh', 'js', 'jar', 'html', 'svg'], c.id).not.toContain(t);
+  });
+
+  it('costs each buyer their own place\u2019s band and never more than the seller\u2019s price (geo pricing, LOCKED)', () => {
+    expect([bandOf('US'), bandOf(null)]).toEqual(['A', 'A']);
+    expect(pricesIn({ once: 499 }, 'A')).toEqual({ once: 499 });
+    expect(pricesIn({ free: true }, 'D')).toEqual({ free: true });
+    const { minCents, maxCents } = market.listing.price;
+    for (let c = minCents; c <= maxCents; c += 7) {
+      const [a, b, x, d] = (['A', 'B', 'C', 'D'] as const).map((k) => priceIn(c, k)) as [number, number, number, number];
+      expect(a >= b && b >= x && x >= d && d > 0, String(c)).toBe(true);
+      expect(a).toBe(c);
+    }
+  });
+
+  it('reads a price typed in any script\u2019s digits, with a point or a comma', () => {
+    for (const t of ['4.99', '4,99', '٤٫٩٩', '۴٫۹۹', '४.९९', '৪.৯৯', '๔.๙๙', '４.９９']) expect(plainDigits(t), t).toBe('4.99');
   });
 });

@@ -1,4 +1,21 @@
 /** The app screens of build session M4 (YuhLearn and YuhExplore). Only session M4 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. Load each screen with `lazy`, like Shell's. */
+import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
-export const m4: LaneScreens = {};
+const LessonPage = lazy(() => import('../screens/Learn').then((m) => ({ default: m.LessonPage })));
+const CoursePage = lazy(() => import('../screens/Learn').then((m) => ({ default: m.CoursePage })));
+const LessonEdit = lazy(() => import('../screens/LearnEdit').then((m) => ({ default: m.LessonEdit })));
+const CourseEdit = lazy(() => import('../screens/LearnEdit').then((m) => ({ default: m.CourseEdit })));
+const ExploreHome = lazy(() => import('../screens/Explore').then((m) => ({ default: m.ExploreHome })));
+const ExperiencePage = lazy(() => import('../screens/Explore').then((m) => ({ default: m.ExperiencePage })));
+const ExperienceEdit = lazy(() => import('../screens/ExploreEdit').then((m) => ({ default: m.ExperienceEdit })));
+
+export const m4: LaneScreens = {
+  'learn.lesson': { title: 'video.kind.lessons', show: (nav) => <LessonPage nav={nav} /> },
+  'learn.lesson-edit': { title: 'learn.editTitle', show: (nav) => <LessonEdit nav={nav} /> },
+  'learn.course': { title: 'learn.course', show: (nav) => <CoursePage nav={nav} /> },
+  'learn.course-edit': { title: 'learn.courseEditTitle', show: (nav) => <CourseEdit nav={nav} /> },
+  'explore.home': { title: 'explore.title', show: (nav) => <ExploreHome nav={nav} /> },
+  'explore.experience': { title: 'explore.page', show: (nav) => <ExperiencePage nav={nav} /> },
+  'explore.edit': { title: 'explore.formEdit', show: (nav) => <ExperienceEdit nav={nav} /> },
+};

@@ -1560,11 +1560,10 @@
   "formatsOpen": [
    "glints",
    "yarns",
-   "sagas"
+   "sagas",
+   "lessons"
   ],
-  "formatsLater": {
-   "lessons": "with YuhLearn (W8)"
-  },
+  "formatsLater": {},
   "titleMaxChars": 100,
   "descriptionMaxChars": 500,
   "commentMaxChars": 500,
@@ -1964,7 +1963,7 @@
     "picture with its ring, name, flag and time",
     "place chip",
     "Sound and More",
-    "Add a YuhComment, YuhLike, YuhShare"
+    "Reply to {name}, YuhLike, YuhShare; the creator: Replies and reactions, Who can reply, YuhShare"
    ],
    "opensFrom": [
     "YuhYarns strip",
@@ -2082,10 +2081,7 @@
    ]
   },
   "replyPrivately": {
-   "what": "More › Reply privately sends a YuhChat message; the bar stays YuhComments",
-   "waitsFor": [
-    "YuhChat"
-   ]
+   "what": "the bar is the private reply (owner approved, 2026-12-23): words, emoji, GIFs, stickers, a photo or a short video, 8 quick reactions and answers to Ask stickers go to the creator alone, in YuhChat (registers/chat.v1.json yarnReplies). No public YuhComments on YuhYarns; Reply privately left More."
   },
   "pause": {
    "what": "Pause a person's YuhYarns: they leave your rows until you bring them back, in the player's More and in Keep up settings; the person is never told"
@@ -2227,6 +2223,53 @@
   ],
   "waitsFor": [
    "device builds for picture-in-picture and background sound on phones"
+  ]
+ },
+ "drops": {
+  "what": "YuhDrop (open build list B8; owner, 2026-12-23: option A). A whole call kept as a drop: each person's own phone records only that person and also makes a blurred, silent copy on the phone; YuhShi's server only stores the files and never encodes (\"nothing encoded on the server\", 2026-12-08). The drop plays everyone's pictures together; each person shows clear once they say yes, blurred and muted until then.",
+  "kinds": [
+   "yuhhop",
+   "yuhpub",
+   "yuhgo",
+   "g-yuhgo"
+  ],
+  "maxPeople": 10,
+  "publishAtOnce": {
+   "yuhpub": true,
+   "yuhgo": true,
+   "g-yuhgo": true,
+   "yuhhop": false
+  },
+  "yuhhopRule": "YuhHop is between strangers: a YuhHop drop is never shown until everyone in it has said yes, and nothing from a reported call is kept or posted.",
+  "starter": "Only the person who started the call (the YuhGo caller, the G-YuhGo host, the YuhPub host; in a YuhHop either of the two) makes the drop, and only they withdraw it everywhere.",
+  "consent": {
+   "answers": [
+    "yes",
+    "removed"
+   ],
+   "askAgainAfterHours": 24,
+   "rule": "Everyone else is asked once, with a reminder after a day. Until they say yes they show blurred and muted; Remove Me keeps them blurred and muted for good and leaves their name out. Their own clear recording is served to no one before they say yes."
+  },
+  "cover": {
+   "maxSide": 240,
+   "sound": false,
+   "blur": "made on the person's own phone: the picture shrunk to 8 px across and drawn back up, then blurred, so nothing can be recovered"
+  },
+  "audiences": [
+   "public",
+   "keep-ups"
+  ],
+  "upload": {
+   "maxSeconds": 14400,
+   "maxBytes": 2147483648,
+   "askOnMobileData": true
+  },
+  "keepUndroppedDays": 30,
+  "never": [
+   "a drop from a call that was reported",
+   "a drop across a block with its starter",
+   "anyone's clear recording before they say yes",
+   "encoding on the server"
   ]
  }
 }

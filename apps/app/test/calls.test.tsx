@@ -52,7 +52,7 @@ describe('YuhCheck', () => {
     expect(pill.textContent).toContain('Still going well?');
     fireEvent.click(screen.getByTestId('yuhcheck-no'));
     const choices = screen.getByTestId('yuhcheck-choices');
-    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual(['Next', 'Change topic', 'Take a break']);
+    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual(['Next', 'Change topic', 'Take a break', 'End', 'Block', 'Report']);
     fireEvent.click(screen.getByTestId('yuhcheck-next'));
     expect(onChoice).toHaveBeenCalledWith('next');
     expect(screen.queryByTestId('yuhcheck')).toBeNull();
@@ -61,7 +61,7 @@ describe('YuhCheck', () => {
   it('in YuhGo, Next becomes Keep going; Change topic shows a topic card with Another and Done', async () => {
     await withApp(<CallCheck kind="go" since={ago(125)} deferred={false} onChoice={() => undefined} />);
     fireEvent.click(await screen.findByTestId('yuhcheck-no'));
-    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keep going', 'Change topic', 'Take a break']);
+    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keep going', 'Change topic', 'Take a break', 'End', 'Block', 'Report']);
     fireEvent.click(screen.getByTestId('yuhcheck-change-topic'));
     const first = screen.getByTestId('yuhcheck-card-text').textContent;
     expect(screen.getByTestId('yuhcheck-card').textContent).toContain('Try this topic');
@@ -77,7 +77,7 @@ describe('YuhCheck', () => {
     await withApp(<CallCheck kind="go" since={ago(60 * 60 + 5)} deferred={false} onChoice={onChoice} />);
     expect((await screen.findByTestId('yuhcheck-stage')).textContent).toBe('Marathon · 60 min');
     fireEvent.click(screen.getByTestId('yuhcheck-no'));
-    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Wrap up in 5 minutes', 'End']);
+    expect(within(screen.getByTestId('yuhcheck-choices')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Wrap up in 5 minutes', 'End', 'Block', 'Report']);
     fireEvent.click(screen.getByTestId('yuhcheck-wrap-up'));
     expect(onChoice).toHaveBeenCalledWith('wrap-up');
   });

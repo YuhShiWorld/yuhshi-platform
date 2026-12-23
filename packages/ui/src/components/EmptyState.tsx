@@ -33,7 +33,8 @@ export function EmptyState({ kind, icon, title, body, action, testID }: EmptySta
       </View>
       <Text variant="heading.section" align="center">{title}</Text>
       <Text variant="body.secondary" tone="secondary" align="center">{body}</Text>
-      {action ? <Button label={action.label} onPress={action.onPress} variant="secondary" /> : null}
+      {/* In its own box, so the button stands in the middle like the words above it. */}
+      {action ? <View><Button label={action.label} onPress={action.onPress} variant="secondary" /></View> : null}
     </View>
   );
 }

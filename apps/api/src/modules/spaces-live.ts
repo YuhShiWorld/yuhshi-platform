@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { signChoices } from './chat-signs';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { reportReason, safety } from '@yuhshi/registers';
@@ -17,7 +18,8 @@ import { blockedWith, cleanText, getSpace, roleIn, type Space } from './spaces';
  *
  * Chat: every space has General; moderators add up to 10 topic channels. Members write as they post (contributors and
  * above in read-only spaces); guests read. Newest at the bottom, fetched after a cursor; your own messages can be
- * deleted, moderators hide. Blocked people never see each other's messages. No read receipts, no counts.
+ * deleted, moderators hide. Blocked people never see each other's messages. No counts; your own
+ * newest message says who has read it (message signs, 2026-12-23), only among people who share Read.
  *
  * Rooms: drop-in rooms on YuhShi's own group server. Hosts and above open one; members come and go. Whoever opened it
  * and the space's moderators run it and are on stage when they come in; up to 10 on stage; everyone else only watches
@@ -141,6 +143,19 @@ export function spacesLiveModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
 
+    /** Who has read your newest message here: one name and whether there are others, never how many. Null when unread. */
+    async function readBy(channelId: string, me: string, blocked: ReadonlySet<string>): Promise<{ message: string; name: string | null; others: boolean } | null> {
+      const mine = (await ctx.db.query<{ id: string; created_at: string | Date }>('SELECT id, created_at FROM yuh_space_messages WHERE channel_id = $1 AND author_id = $2 AND deleted_at IS NULL AND hidden_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1', [channelId, me]))[0];
+      if (!mine || !(await signChoices(ctx.db, [me])).get(me)!.read) return null;
+      const seen = (await ctx.db.query<{ user_id: string }>('SELECT user_id FROM yuh_space_channel_seen WHERE channel_id = $1 AND user_id <> $2 AND seen_at >= $3 ORDER BY seen_at LIMIT 50', [channelId, me, iso(mine.created_at)])).map((r) => r.user_id).filter((id) => !blocked.has(id));
+      if (!seen.length) return null;
+      const share = await signChoices(ctx.db, seen);
+      const who = seen.filter((id) => share.get(id)!.read);
+      if (!who.length) return null;
+      const p = (await people(ctx.db, [who[0]!], ctx.now())).get(who[0]!);
+      return { message: mine.id, name: p?.displayName ?? (p?.username ? `@${p.username}` : null), others: who.length > 1 };
+    }
+
     // Messages: the newest page, or everything after a message you have (the app asks every few seconds).
     app.get<{ Params: { id: string; cid: string }; Querystring: { after?: string } }>('/v1/spaces/:id/channels/:cid/messages', async (req, reply) => {
       const m = await who(req, reply);
@@ -157,8 +172,11 @@ export function spacesLiveModule(ctx: AppContext) {
       const blocked = await blockedWith(ctx.db, m.id);
       const list = rows.filter((x) => !blocked.has(x.author_id));
       const found = await people(ctx.db, [...new Set(list.map((x) => x.author_id))], ctx.now());
+      // Read by (registers/chat.v1.json signs): having the channel open is reading it. A phone asks only while looked at.
+      if ((await signChoices(ctx.db, [m.id])).get(m.id)!.read) await ctx.db.query('INSERT INTO yuh_space_channel_seen (channel_id, user_id, seen_at) VALUES ($1, $2, $3) ON CONFLICT (channel_id, user_id) DO UPDATE SET seen_at = $3', [c.id, m.id, ctx.now().toISOString()]);
       return reply.send({
         ok: true,
+        readBy: await readBy(c.id, m.id, blocked),
         channel: { id: c.id, name: c.name, general: c.general },
         // The cursor moves past blocked people's messages too, so they are never fetched again.
         last: rows.at(-1)?.id ?? null,

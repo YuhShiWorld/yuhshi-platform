@@ -22,6 +22,7 @@ import { Bell, HomeBar } from '../components/Chrome';
 import { useUnread } from '../dots';
 import { AppSheet } from '../components/AppSheet';
 import { PictureImage, StillImage } from '../components/Still';
+import { openLesson } from '../learn-bus';
 import { requestCreate, requestWatch } from '../viewer-bus';
 import { watchPub, type PubLive } from '../calls/pub';
 import { readPositions } from '../resume';
@@ -34,7 +35,7 @@ import type { Navigate } from './Shell';
 /** A video as the rows show it (the viewer's Item; only what a card needs is read here). */
 type Card = {
   id: string;
-  format: 'glints' | 'yarns' | 'sagas';
+  format: 'glints' | 'yarns' | 'sagas' | 'lessons';
   seconds: number;
   aspect: number;
   title: string | null;
@@ -318,7 +319,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
       case 'learn':
         return (
           <Family key={b} id="learn" name="YuhLearn" about={w.t('home.learnAbout')} all={w.t('home.allLessons')} onAll={() => nav.open('home.lessons')} problem={false} onRetry={() => {}} loading={false} soon={LEARN_OPEN ? undefined : w.t('home.openingSoon')}>
-            {lessons.length ? lessons.map((it, k) => <WideCard key={it.id} item={it} onPress={() => playRow(lessons, k, 'watch')} onMore={() => setWhy({ item: it, row: 'vista' })} />) : <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('home.lessons')}. ${w.t('home.openingSoon')}`} onPress={() => nav.open('home.lessons')} style={({ pressed }) => [{ width: parts.home.wide.width, height: parts.home.wide.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: colors.brand.cardFill, alignItems: 'flex-start', justifyContent: 'flex-end', padding: space.md, gap: space.xs }, pressStyle(pressed, reduced)]} testID="home-learn-soon">
+            {lessons.length ? lessons.map((it) => <WideCard key={it.id} item={it} onPress={() => openLesson(nav, it.id)} onMore={() => setWhy({ item: it, row: 'vista' })} />) : <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('home.lessons')}. ${w.t('home.openingSoon')}`} onPress={() => nav.open('home.lessons')} style={({ pressed }) => [{ width: parts.home.wide.width, height: parts.home.wide.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: colors.brand.cardFill, alignItems: 'flex-start', justifyContent: 'flex-end', padding: space.md, gap: space.xs }, pressStyle(pressed, reduced)]} testID="home-learn-soon">
               <View style={{ borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xxs, backgroundColor: colors.background.card }}>
                 <Text variant="meta.footnote" style={{ fontWeight: '700' }}>{w.t('home.openingSoon')}</Text>
               </View>

@@ -12,6 +12,7 @@ import { useApp } from '../context';
 import { Page, Section, useLargeTitle } from '../components/Chrome';
 import { useExchanges, type ExchangeView } from './Yuhshi';
 import { exchangeArea } from './DiscoverSections';
+import { openExplore } from '../explore-bus';
 import type { Navigate } from './Shell';
 
 type Stamp = { country: string; kind: string; awardedAt: string };
@@ -86,6 +87,7 @@ export function World({ nav }: { nav: Navigate }) {
         <Row icon="play" title={w.t('world.section.daily')} detail={w.t('world.dailyHint')} onPress={() => nav.open('world.daily')} testID="open-daily" />
         <Row icon="friends" title={w.t('world.section.space')} detail={w.t('world.spaceHint')} onPress={() => nav.open('world.spaces')} testID="open-spaces" />
         <Row icon="events" title={w.t('world.section.events')} detail={w.t('world.eventsHint')} onPress={() => nav.open('world.events')} testID="open-events" />
+        <Row icon="map" title={w.t('explore.title')} detail={w.t('explore.about')} onPress={() => openExplore(nav)} testID="open-explore" />
         {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
         <View testID="world-missions">
           <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />

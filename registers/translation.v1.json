@@ -13,7 +13,7 @@
  "creators": { "ownTranslation": "Translated by the creator", "dontTranslate": true, "keepWords": true, "seeLanguagesShownIn": "privately, never counts" },
  "prompts": { "atMostEveryDays": 7, "never": ["videos", "calls", "live", "payments"], "quietHours": true, "lineNeverPopsUp": true },
  "rewards": false,
- "retranslate": { "lowRatingsFrom": 5, "mustPassTesting": true, "notify": "translation-improved" },
+ "retranslate": { "lowRatingsFrom": 5, "inAChatFrom": 1, "mustPassTesting": true, "notify": "translation-improved" },
  "onDeviceFirst": true,
  "keyboard": { "toggle": "t" },
  "showBoth": true
