@@ -92,6 +92,9 @@ export type Post = {
   music: boolean;
   captions: Captions | null;
   saveable: boolean;
+  place?: string | null;
+  reply_yarn?: boolean;
+  reply_to?: string | null;
   /** In sign language, marked by the creator (registers/video.v1.json signLanguage). */
   signed?: boolean;
   /** Among its creator's first videos, recently (registers/video.v1.json newVoice); only in sets. */
@@ -366,6 +369,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
          VALUES ($1, $2, 'yarns', 'checking', $3, $4, $5, false, NULL, NULL, $6, $7, $8, 1080, 1920, '{}', $9, NULL, false, NULL, $10, $11, $12, $13, $14, $15)`,
         [subject, userId, visibility, comments, payload.holdComments === true, language, country, seconds, now.toISOString(), payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify({ words, card })],
       );
+      await yarnExtras(tx, subject, userId, payload);
       const v = (await postFor(tx, subject))!;
       if (visibility === 'everyone' && (await reviewedPublic(tx, userId)) < video.publishing.firstPublicReviewedByPerson) await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [subject]);
       else await post(tx, v, now);
@@ -403,6 +407,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify(thumbnail), payload.signed === true],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
+    if (format === 'yarns') await yarnExtras(tx, subject, userId, payload);
     return { payload: { format, visibility } };
   }
 
@@ -687,6 +692,25 @@ async function translationsFor(db: Db, ids: string[]): Promise<Map<string, Recor
   return out;
 }
 
+/** The YuhYarn player's settings (registers/video.v1.json yarns). */
+const YARNS = (video as unknown as { yarns: { place: { maxChars: number }; collections: { max: number; nameMaxChars: number; itemsMax: number } } }).yarns;
+
+/**
+ * What only a YuhYarn carries (owner, 2026-12-23): a place the creator chooses to share (plain words, never contact
+ * details), whether people may reply with a YuhYarn of their own, and the YuhYarn this one replies to (only where its
+ * creator allows it and may be seen by the writer; otherwise the reply is posted as an ordinary YuhYarn).
+ */
+async function yarnExtras(tx: Db, id: string, userId: string, payload: Record<string, unknown>): Promise<void> {
+  const raw = typeof payload.place === 'string' ? payload.place.replace(/\s+/g, ' ').trim().slice(0, YARNS.place.maxChars) : '';
+  const place = raw && !labelsForText(raw).length ? raw : null;
+  let replyTo: string | null = null;
+  if (typeof payload.replyTo === 'string' && isId(payload.replyTo, 'video')) {
+    const to = await postFor(tx, payload.replyTo);
+    if (to && to.format === 'yarns' && to.status === 'posted' && to.reply_yarn === true && to.owner_id !== userId && (await maySee(tx, userId, to))) replyTo = to.id;
+  }
+  await tx.query('UPDATE video_posts SET place = $2, reply_yarn = $3, reply_to = $4 WHERE id = $1', [id, place, payload.replyYarn === true, replyTo]);
+}
+
 export function item(v: Post, creator: Person | undefined, mine?: { reaction: string | null; keepingUp: boolean; listed?: boolean }) {
   return {
     id: v.id,
@@ -721,6 +745,11 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     source: v.source ?? null,
     // Save to phone: others may save only when the creator allows it (off by default).
     saveable: v.saveable === true,
+    // The YuhYarn player (owner, 2026-12-23): a place only when the creator shares it; replying with a YuhYarn only
+    // where they allow it; the YuhYarn this one replies to.
+    place: v.place ?? null,
+    replyable: v.format === 'yarns' && v.reply_yarn === true,
+    replyTo: v.reply_to ?? null,
     // Cards say what helps you watch (the agreed YuhHome design): sign language, and New voice for new creators.
     signed: v.signed === true,
     newVoice: v.new_voice === true,
@@ -1231,6 +1260,141 @@ export function postsModule(ctx: AppContext) {
           captionsOnByDefault: S.captionsOnByDefault,
         },
       });
+    });
+
+    // The YuhYarn player (owner, 2026-12-23): the YuhYarns up now, person by person, by time only: no ranking. From
+    // the people you keep up with (never one you paused), or one person's (`user`), a Profile collection's
+    // (`collection`, kept past 24 hours by its creator) or the one a link names (`one`). Each says whether you have
+    // watched it; nobody else ever learns that, and the creator gets only their own private total.
+    app.get<{ Querystring: { user?: string; one?: string; collection?: string } }>('/v1/yarns', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const q = req.query;
+      const since = new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString();
+      let user: string | null = q.user && isId(q.user, 'user') ? q.user : null;
+      let collection: string | null = null;
+      if (q.collection && isId(q.collection, 'savedList')) {
+        const c = (await ctx.db.query<{ id: string; owner_id: string }>('SELECT id, owner_id FROM yarn_collections WHERE id = $1 AND deleted_at IS NULL', [q.collection]))[0];
+        if (!c) return fail(reply, 'notFound', 'This collection isn’t available.');
+        collection = c.id;
+        user = c.owner_id;
+      }
+      if (q.one && isId(q.one, 'video')) {
+        const one = await postFor(ctx.db, q.one);
+        if (!one || one.format !== 'yarns' || one.status !== 'posted') return fail(reply, 'notFound', 'This YuhYarn isn’t available.');
+        user = one.owner_id;
+      }
+      const rows = await ctx.db.query<Post & { seen: boolean }>(
+        `SELECT v.*, EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $1 AND w.video_id = v.id) AS seen
+           FROM video_posts v
+          WHERE v.status = 'posted' AND v.format = 'yarns' AND v.visibility <> 'only-me'
+            AND ($4::text IS NOT NULL OR v.posted_at > $2)
+            AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM yarn_collection_items ci WHERE ci.collection_id = $4 AND ci.video_id = v.id))
+            AND (v.owner_id = $1 AND $3::text = $1 OR v.owner_id <> $1)
+            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $1))
+            AND NOT ($1 = ANY(v.except_ids))
+            AND ($3::text IS NOT NULL AND v.owner_id = $3
+                 OR $3::text IS NULL AND EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $1 AND k.creator_id = v.owner_id)
+                    AND NOT EXISTS (SELECT 1 FROM yarn_pauses p WHERE p.user_id = $1 AND p.creator_id = v.owner_id))
+          ORDER BY v.posted_at ASC LIMIT 400`,
+        [userId, since, user, collection],
+      );
+      const may: Array<Post & { seen: boolean }> = [];
+      const connected = new Map<string, boolean>();
+      for (const v of rows) {
+        if (v.owner_id !== userId && v.visibility === 'connected') {
+          if (!connected.has(v.owner_id)) connected.set(v.owner_id, await keepUpsOnly(ctx.db, userId, v.owner_id));
+          if (!connected.get(v.owner_id)) continue;
+        }
+        may.push(v);
+      }
+      const ids = may.map((v) => v.id);
+      const who = await people(ctx.db, [...new Set(may.map((v) => v.owner_id))], ctx.now());
+      const reactions = new Map((await ctx.db.query<{ video_id: string; kind: string }>('SELECT video_id, kind FROM video_reactions WHERE user_id = $1 AND video_id = ANY($2)', [userId, ids])).map((r) => [r.video_id, r.kind]));
+      const keeping = new Set((await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [userId])).map((r) => r.creator_id));
+      const listed = new Set((await ctx.db.query<{ video_id: string }>('SELECT DISTINCT i.video_id FROM saved_list_items i JOIN saved_lists l ON l.id = i.list_id WHERE l.owner_id = $1 AND l.deleted_at IS NULL AND i.video_id = ANY($2)', [userId, ids])).map((r) => r.video_id));
+      const translations = await translationsFor(ctx.db, ids);
+      // The creator's own private total (decision A): different people who watched, from 5, never who.
+      const mineIds = may.filter((v) => v.owner_id === userId).map((v) => v.id);
+      const watched = new Map((mineIds.length ? await ctx.db.query<{ video_id: string; n: number }>('SELECT video_id, count(DISTINCT user_id)::int AS n FROM video_views WHERE video_id = ANY($1) GROUP BY video_id', [mineIds]) : []).map((r) => [r.video_id, r.n]));
+      const paused = (await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM yarn_pauses WHERE user_id = $1', [userId])).map((r) => r.creator_id);
+      return reply.send({
+        ok: true,
+        yarns: (await withCodes(ctx.db, may)).map((v) => ({
+          ...item(v, who.get(v.owner_id), { reaction: reactions.get(v.id) ?? null, keepingUp: keeping.has(v.owner_id), listed: listed.has(v.id) }),
+          seen: (may.find((m) => m.id === v.id) as { seen: boolean }).seen === true,
+          translations: translations.get(v.id) ?? {},
+          ...(v.owner_id === userId ? { own: true, watched: (watched.get(v.id) ?? 0) >= video.analytics.totalsFrom ? watched.get(v.id) : null } : {}),
+        })),
+        links: await linkable(ctx.db, userId, may.flatMap((v) => [v.title, v.description, v.card?.words ?? null])),
+        paused,
+      });
+    });
+
+    // Pause one person's YuhYarns (linked to Keep up settings): they leave your YuhYarns rows until you bring them
+    // back; the person is never told.
+    app.post<{ Body: { creator?: unknown; on?: unknown } }>('/v1/yarns/pause', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const creator = String(req.body?.creator ?? '');
+      if (!isId(creator, 'user') || creator === userId) return fail(reply, 'invalid', 'Choose whose YuhYarns to pause.', { field: 'creator' });
+      if (req.body?.on === false) await ctx.db.query('DELETE FROM yarn_pauses WHERE user_id = $1 AND creator_id = $2', [userId, creator]);
+      else await ctx.db.query('INSERT INTO yarn_pauses (user_id, creator_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, creator, ctx.now().toISOString()]);
+      return reply.send({ ok: true, paused: req.body?.on !== false });
+    });
+
+    // Collections (decision C): YuhYarns their creator pins to their Profile, kept past 24 hours. Others see only
+    // collections with something they may watch; never a count.
+    app.get<{ Params: { id: string } }>('/v1/users/:id/yarn-collections', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const owner = req.params.id === 'me' ? userId : req.params.id;
+      if (!isId(owner, 'user')) return fail(reply, 'notFound', 'This profile isn’t available.');
+      if (owner !== userId && (await ctx.db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [userId, owner])).length) return reply.send({ ok: true, collections: [] });
+      const cols = await ctx.db.query<{ id: string; name: string }>('SELECT id, name FROM yarn_collections WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY created_at ASC', [owner]);
+      const out = [];
+      for (const c of cols) {
+        const vids = await ctx.db.query<Post>("SELECT v.* FROM yarn_collection_items ci JOIN video_posts v ON v.id = ci.video_id WHERE ci.collection_id = $1 AND v.status = 'posted' ORDER BY v.posted_at ASC", [c.id]);
+        const seeable = [];
+        for (const v of vids) if (owner === userId || (await maySee(ctx.db, userId, v))) seeable.push(v);
+        if (!seeable.length && owner !== userId) continue;
+        const cover = seeable[seeable.length - 1];
+        out.push({ id: c.id, name: c.name, cover: cover ? { id: cover.id, card: cover.card ?? null, still: !!cover.copies?.still } : null, ...(owner === userId ? { items: seeable.map((v) => v.id) } : {}) });
+      }
+      return reply.send({ ok: true, collections: out });
+    });
+    app.post<{ Body: { name?: unknown } }>('/v1/me/yarn-collections', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const name = String(req.body?.name ?? '').replace(/\s+/g, ' ').trim();
+      if (!name || [...name].length > YARNS.collections.nameMaxChars) return fail(reply, 'invalid', `Give the collection a name of up to ${YARNS.collections.nameMaxChars} characters.`, { field: 'name' });
+      if (labelsForText(name).length) return fail(reply, 'invalid', 'A collection’s name can’t hold contact or payment details.', { field: 'name' });
+      const have = (await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM yarn_collections WHERE owner_id = $1 AND deleted_at IS NULL', [userId]))[0]!.n;
+      if (have >= YARNS.collections.max) return fail(reply, 'invalid', `You can have up to ${YARNS.collections.max} collections.`);
+      const id = newId('savedList');
+      await ctx.db.query('INSERT INTO yarn_collections (id, owner_id, name, created_at) VALUES ($1, $2, $3, $4)', [id, userId, name, ctx.now().toISOString()]);
+      return reply.send({ ok: true, collection: { id, name, cover: null, items: [] } });
+    });
+    app.post<{ Params: { id: string }; Body: { video?: unknown; on?: unknown } }>('/v1/me/yarn-collections/:id/items', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const c = (await ctx.db.query<{ id: string }>('SELECT id FROM yarn_collections WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL', [req.params.id, userId]))[0];
+      const v = await postFor(ctx.db, String(req.body?.video ?? ''));
+      // Only your own posted YuhYarns, from the day they are up or from your private archive.
+      if (!c || !v || v.owner_id !== userId || v.format !== 'yarns' || v.status !== 'posted') return fail(reply, 'notFound', 'Choose one of your own YuhYarns.');
+      if (req.body?.on === false) await ctx.db.query('DELETE FROM yarn_collection_items WHERE collection_id = $1 AND video_id = $2', [c.id, v.id]);
+      else {
+        const n = (await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM yarn_collection_items WHERE collection_id = $1', [c.id]))[0]!.n;
+        if (n >= YARNS.collections.itemsMax) return fail(reply, 'invalid', `A collection holds up to ${YARNS.collections.itemsMax} YuhYarns.`);
+        await ctx.db.query('INSERT INTO yarn_collection_items (collection_id, video_id, added_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [c.id, v.id, ctx.now().toISOString()]);
+      }
+      return reply.send({ ok: true });
+    });
+    app.delete<{ Params: { id: string } }>('/v1/me/yarn-collections/:id', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      await ctx.db.query('UPDATE yarn_collections SET deleted_at = $3 WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL', [req.params.id, userId, ctx.now().toISOString()]);
+      return reply.send({ ok: true });
     });
 
     // Watched: recorded only for making sets, unless the person paused their history.

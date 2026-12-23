@@ -1882,5 +1882,153 @@
  },
  "signLanguage": {
   "rule": "Sign language (owner, 2026-12-19: the agreed design): the creator marks a video as being in sign language in YuhStudio (or later in Your videos › Manage); cards then say Sign language, like a video turn marked as sign language in a YuhShi (registers/exchanges.v1.json)."
+ },
+ "yarns": {
+  "what": "The YuhYarn player (owner, 2026-12-23: \"It should play with the progress line showing as stories do play ... a unique style for YuhShi\"): every YuhYarn opens in its own story player and nowhere else, never the YuhGlint player.",
+  "player": {
+   "parts": [
+    "progress segments with the Orbit spark",
+    "picture with its ring, name, flag and time",
+    "place chip",
+    "Sound and More",
+    "Add a YuhComment, YuhLike, YuhShare"
+   ],
+   "opensFrom": [
+    "YuhYarns strip",
+    "YuhHome",
+    "Keep ups",
+    "Profile",
+    "notifications",
+    "links",
+    "search",
+    "mentions",
+    "YuhKin and YuhSpace"
+   ],
+   "never": [
+    "the YuhGlint player's rail, video line or bottom bar",
+    "playing on into anything else",
+    "streaks",
+    "public counts",
+    "a viewer list"
+   ]
+  },
+  "rings": {
+   "new": "Fusion",
+   "watched": "grey",
+   "live": "coral: opens the Live"
+  },
+  "order": "by time only: people with unwatched YuhYarns first, oldest to newest, then watched; a person's own YuhYarns oldest to newest; no ranking",
+  "timing": {
+   "video": "its own length",
+   "textSeconds": {
+    "min": 5,
+    "max": 30,
+    "wordsPerSecond": 3,
+    "largeTextFrom": 1.3,
+    "largeTextFactor": 1.3,
+    "slowerLanguages": {
+     "what": "scripts and languages read more slowly on a screen get more time",
+     "factor": 1.25,
+     "languages": [
+      "ar",
+      "fa",
+      "ur",
+      "he",
+      "hi",
+      "bn",
+      "ta",
+      "te",
+      "th",
+      "km",
+      "my",
+      "am",
+      "zh",
+      "ja",
+      "ko"
+     ]
+    }
+   },
+   "screenReader": "never moves on by itself; Next is a button"
+  },
+  "gestures": {
+   "backShare": 0.35,
+   "holdMs": 220,
+   "swipePerson": "left or right changes person",
+   "swipeDown": "closes back to where it was opened",
+   "numbers": "parts.gesture",
+   "sheetsPause": true
+  },
+  "keys": {
+   "ArrowLeft": "back",
+   "ArrowRight": "next",
+   "Space": "pause",
+   "m": "sound",
+   "Escape": "close"
+  },
+  "end": {
+   "words": "You're up to date",
+   "choices": [
+    "Watch again",
+    "Back"
+   ]
+  },
+  "resume": "reopening a person starts at their first unwatched YuhYarn",
+  "preload": {
+   "wifi": 2,
+   "mobile": 1,
+   "dataSaver": 0
+  },
+  "offline": {
+   "what": "on Wi-Fi, new YuhYarns from Keep ups download quietly so they play with no connection; removed when they expire",
+   "onlyOn": "wifi",
+   "max": 30,
+   "never": [
+    "Data Saver",
+    "YuhShi Lite"
+   ]
+  },
+  "place": {
+   "what": "\"From {place}\" only when the creator shares it; opens that country in YuhAtlas",
+   "maxChars": 40
+  },
+  "replyWithYarn": {
+   "what": "opens the ＋ camera with their YuhYarn as a small card in yours",
+   "permission": "only when the creator allows it on that YuhYarn (off by default)",
+   "never": [
+    "across a block",
+    "teen accounts replying to adults they don't keep up with both ways"
+   ]
+  },
+  "replyPrivately": {
+   "what": "More › Reply privately sends a YuhChat message; the bar stays YuhComments",
+   "waitsFor": [
+    "YuhChat"
+   ]
+  },
+  "pause": {
+   "what": "Pause a person's YuhYarns: they leave your rows until you bring them back, in the player's More and in Keep up settings; the person is never told"
+  },
+  "collections": {
+   "what": "creators pin chosen YuhYarns to their Profile as collections, kept past 24 hours; everything else goes to the private archive",
+   "max": 20,
+   "nameMaxChars": 30,
+   "itemsMax": 50
+  },
+  "privateTotal": {
+   "what": "the creator sees only their own private total of people who watched, from 5, never names; there is no viewer list",
+   "from": 5
+  },
+  "saveToPhone": {
+   "what": "by the same rules as videos: the creator always, others only when the creator allows it, never across a block; each copy carries the Sequential Signature with the creator's @username and the 3-second closing; text YuhYarns save as the card picture with the mark; only the Orbit save ring shows, no words",
+   "sameAs": "saveToPhone"
+  },
+  "safety": {
+   "report": "one tap, in More",
+   "block": "one tap, in More",
+   "newAccounts": "first YuhYarns are checked, as for videos",
+   "sensitive": "blurred with Show",
+   "teens": "teen accounts keep their rules"
+  },
+  "decided": "owner, 2026-12-23 (preview approved; decisions A to D)"
  }
 }
