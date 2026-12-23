@@ -1,3 +1,4 @@
+import { Bridge } from '../full/Signs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
@@ -400,7 +401,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             ) : null}
             {t.by === 'me' ? (
               <View style={{ gap: space.xs }}>
-                <Text variant="meta.footnote" tone="secondary" testID={`turn-state-${x.id}-${t.step}`}>{t.opened ? w.t('turns.opened', { name: who }) : w.t('turns.notOpened', { name: who })}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Bridge state={t.opened ? 'read' : 'received'} silent /><Text variant="meta.footnote" tone="secondary" testID={`turn-state-${x.id}-${t.step}`}>{t.opened ? w.t('turns.opened', { name: who }) : w.t('turns.notOpened', { name: who })}</Text></View>
                 {removing === t.step ? (
                   <View style={{ gap: space.sm }}>
                     <Text variant="body.primary">{w.t('turns.removeSure', { name: who })}</Text>

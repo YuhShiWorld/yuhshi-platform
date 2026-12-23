@@ -2,6 +2,7 @@
  * The frame around every signed-in screen: top bar with Back (48 px, says where it goes), the tab bar
  * (bottom on phones, a side rail on wide screens), the honest sync status and the connection banner.
  */
+import { NewSpark } from '../full/Signs';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PixelRatio, Platform as RNPlatform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -219,7 +220,7 @@ export function Bell({ unread, onPress, glass = false, onVideo = false }: { unre
   return (
     <View>
       {onVideo ? <RailButton icon="notifications" size={iconSize.md} accessibilityLabel={label} onPress={onPress} testID="open-notifications" /> : glass ? <GlassButton icon="notifications" size={touchTarget.min} accessibilityLabel={label} onPress={onPress} testID="open-notifications" /> : <IconButton icon="notifications" accessibilityLabel={label} onPress={onPress} testID="open-notifications" />}
-      {unread ? <View pointerEvents="none" style={{ position: 'absolute', top: space.xs, end: space.xs, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright, borderWidth: 2, borderColor: glass || onVideo ? 'transparent' : colors.background.canvas }} testID="bell-dot" /> : null}
+      {unread ? <View pointerEvents="none" style={{ position: 'absolute', top: space.xxs, end: space.xxs }} testID="bell-dot"><NewSpark size={16} /></View> : null}
     </View>
   );
 }
@@ -334,13 +335,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           {/* Over a video the chosen tab is plain bold white, with no glass behind it (NEW UPDATE, owner 2026-12-18). */}
           <Icon name={TAB_ICONS[t]} size={iconSize.md} selected={on} bold={overVideo} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} />
           {dot ? (
-            <View
-              aria-hidden
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              testID={`tab-dot-${t}`}
-              style={{ position: 'absolute', top: space.xxs, end: compact ? space.xxs : space.sm, width: space.sm, height: space.sm, borderRadius: radius.full, backgroundColor: brand.pulse, borderWidth: borderWidth.hairline * 2, borderColor: overVideo ? cinema.background : colors.background.card }}
-            />
+            <View aria-hidden accessibilityElementsHidden pointerEvents="none" testID={`tab-dot-${t}`} style={{ position: 'absolute', top: -space.xs, end: -space.xs }}><NewSpark size={14} /></View>
           ) : null}
         </View>
         {compact ? null : (

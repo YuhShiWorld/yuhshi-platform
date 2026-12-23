@@ -1,5 +1,5 @@
 /** Preview only (branch full-preview, never merged): the places M1 to M5 build, drawn with YuhShi's own parts. */
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { gradients, iconSize, neutral, parts, radius, space, toCssGradient, touchTarget, borderWidth } from '@yuhshi/tokens';
 import { Avatar, Button, Card, Composer, Flag, Icon, IconButton, pressStyle, Segmented, Text, TextField, threadHue, useReducedMotion, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
@@ -10,16 +10,17 @@ import { Picker } from '../components/Picker';
 import { StickerArt } from '../components/StickerArt';
 import { useWritingBar } from '../typing';
 import type { Navigate } from '../screens/Shell';
+import { Bridge, DoingNow, NewSpark, SignsSheet, SIGN_WORDS, type Doing, type SignState } from './Signs';
 import { GROUPS, HUBS, PLANS, type Hub, type Shelf, type Thing, type Tint } from './data';
 
 // What is open now, and what has been said in YuhChat.
 let chosen: Thing = HUBS[0]!.shelves[0]!.items[0]!;
-export type Said = { me: boolean; text?: string; sticker?: string; yarn?: string; orig?: string };
-export interface Chat { id: string; name: string; flag: string; when: string; unread?: boolean; said: Said[] }
+export type Said = { state?: SignState; at?: string; me: boolean; text?: string; sticker?: string; yarn?: string; orig?: string };
+export interface Chat { id: string; name: string; flag: string; when: string; unread?: boolean; doing?: Doing | null; said: Said[] }
 let chats: Chat[] = [
   { id: 'kwame', name: 'Kwame Mensah', flag: 'GH', when: 'Now', unread: true, said: [{ me: false, text: 'Good morning! How is the garden?', orig: 'Maakye!' }, { me: true, text: 'Growing well, thank you' }, { me: true, yarn: 'Kwame’s YuhYarn', sticker: 'star-eyes' }, { me: false, text: 'I will save you some seeds' }] },
-  { id: 'lucia', name: 'Lucía Fernández', flag: 'MX', when: '20 min', unread: true, said: [{ me: false, text: 'Shall we practise tonight?' }] },
-  { id: 'priya', name: 'Priya Raman', flag: 'IN', when: '2 h', said: [{ me: true, text: 'I said all ten words today!' }, { me: false, sticker: 'celebrate' }] },
+  { id: 'lucia', name: 'Lucía Fernández', flag: 'MX', when: '20 min', unread: true, doing: 'video', said: [{ me: false, text: 'Shall we practise tonight?' }] },
+  { id: 'priya', name: 'Priya Raman', flag: 'IN', when: '2 h', said: [{ me: false, sticker: 'celebrate' }, { me: true, text: 'I said all ten words today!', state: 'received', at: '13:10' }] },
   { id: 'mai', name: 'Mai Nguyen', flag: 'VN', when: 'Yesterday', said: [{ me: false, text: 'The lanterns are lit. Come and see' }] },
 ];
 let openChat = 'kwame';
@@ -31,7 +32,26 @@ export function say(name: string, flag: string, m: Said) {
   chats = [{ ...had, when: 'Now', said: [...had.said, m] }, ...chats.filter((c) => c !== had)];
   openChat = had.id;
   tell();
+  travel(had.id);
 }
+const now = () => new Date().toTimeString().slice(0, 5);
+let share = { read: true, doing: true };
+let round = 0;
+const ANSWERS: Array<{ doing: Doing; said: Said }> = [{ doing: 'writing', said: { me: false, text: 'That made my day' } }, { doing: 'sticker', said: { me: false, sticker: 'hug' } }, { doing: 'writing', said: { me: false, text: 'See you soon' } }];
+const change = (id: string, f: (c: Chat) => Chat) => { chats = chats.map((c) => (c.id === id ? f(c) : c)); tell(); };
+/** The preview's own journey for a message: waiting, sent, received, read, then an answer. */
+function travel(id: string) {
+  const mark = (state: SignState) => change(id, (c) => ({ ...c, said: c.said.map((m, n) => (m.me && n === c.said.map((x) => x.me).lastIndexOf(true) ? { ...m, state, at: now() } : m)) }));
+  mark('waiting');
+  setTimeout(() => mark('sent'), 900);
+  setTimeout(() => mark('received'), 2200);
+  setTimeout(() => { if (share.read) mark('read'); }, 3800);
+  const a = ANSWERS[round++ % ANSWERS.length]!;
+  setTimeout(() => change(id, (c) => ({ ...c, doing: a.doing })), 4600);
+  setTimeout(() => change(id, (c) => ({ ...c, doing: null, unread: openChat !== id || !watching, said: [...c.said, { ...a.said, at: now() }] })), 7600);
+}
+let watching = false;
+let newFrom = -1;
 
 const art = (id: string) => id;
 /** A cover drawn from YuhShi's own sticker art on a Fusion colour. */
@@ -290,14 +310,14 @@ function ChatList({ nav }: { nav: Navigate }) {
         {all.map((c) => {
           const l = c.said[c.said.length - 1];
           return (
-            <Pressable key={c.id} accessibilityRole="button" onPress={() => { openChat = c.id; chats = chats.map((x) => (x.id === c.id ? { ...x, unread: false } : x)); tell(); nav.open('full.thread'); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md }, pressStyle(pressed, reduced)]} testID={`chat-${c.id}`}>
+            <Pressable key={c.id} accessibilityRole="button" onPress={() => { openChat = c.id; newFrom = c.unread ? c.said.length - 1 : -1; chats = chats.map((x) => (x.id === c.id ? { ...x, unread: false } : x)); tell(); nav.open('full.thread'); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md }, pressStyle(pressed, reduced)]} testID={`chat-${c.id}`}>
               <Avatar name={c.name} size={40} hue={threadHue(c.id)} />
               <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Text variant="body.primary" numberOfLines={1} style={{ fontWeight: c.unread ? '700' : '600', flexShrink: 1 }}>{c.name}</Text><Flag code={c.flag} size={iconSize.xs} /></View>
-                <Text variant="body.secondary" tone={c.unread ? 'primary' : 'secondary'} numberOfLines={1}>{`${l?.me ? 'You: ' : ''}${l?.text ?? (l?.yarn ? 'Reacted to a YuhYarn' : 'Sticker')}`}</Text>
+                {c.doing ? <DoingNow small name={c.name} id={c.id} doing={c.doing} /> : <Text variant="body.secondary" tone={c.unread ? 'primary' : 'secondary'} numberOfLines={1}>{`${l?.me ? 'You: ' : ''}${l?.text ?? (l?.yarn ? 'Reacted to a YuhYarn' : 'Sticker')}`}</Text>}
               </View>
               <Text variant="meta.timestamp" tone="secondary">{c.when}</Text>
-              {c.unread ? <View accessibilityLabel="New" style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright }} /> : null}
+              {c.unread ? <NewSpark /> : l?.me ? <Bridge state={l.state ?? 'read'} hue={threadHue(c.id)} /> : null}
             </Pressable>
           );
         })}
@@ -326,6 +346,12 @@ function Thread() {
     return () => o.disconnect();
   }, []);
   useWritingBar(inView);
+  const [signs, setSigns] = useState(false);
+  const [mine, setMine] = useState(share);
+  const [when, setWhen] = useState<number | null>(null);
+  const firstNew = useRef(newFrom).current;
+  useEffect(() => { watching = inView; }, [inView]);
+  const lastMine = c.said.map((x) => x.me).lastIndexOf(true);
   const toEnd = () => list.current?.scrollToEnd({ animated: false });
   return (
     <View ref={box} style={{ flex: 1, backgroundColor: colors.background.canvas }}>
@@ -336,15 +362,22 @@ function Thread() {
           <Text variant="meta.footnote" tone="secondary">You keep up with each other</Text>
         </View>
         {c.said.map((m, n) => (
-          <View key={n} style={{ alignSelf: m.me ? 'flex-end' : 'flex-start', alignItems: m.me ? 'flex-end' : 'flex-start', maxWidth: '82%', gap: space.xs }}>
+          <Fragment key={n}>
+          {n === firstNew ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="new-line"><View style={{ flex: 1, height: 1, backgroundColor: colors.border.subtle }} /><NewSpark size={12} /><Text variant="meta.footnote" style={{ fontWeight: '700' }}>New</Text><View style={{ flex: 1, height: 1, backgroundColor: colors.border.subtle }} /></View> : null}
+          <View style={{ alignSelf: m.me ? 'flex-end' : 'flex-start', alignItems: m.me ? 'flex-end' : 'flex-start', maxWidth: '82%', gap: space.xs }}>
             {m.yarn ? <Text variant="meta.footnote" tone="secondary">{`${m.text ? 'You replied to' : 'You reacted to'} ${m.yarn}`}</Text> : null}
             {m.yarn ? <Cover id="leaf" tint="worldFlow" height={112} width={68} size={40} /> : null}
             {m.sticker ? <StickerArt id={m.sticker} size={72} color={colors.brand.text} /> : null}
-            {m.text ? <View style={{ borderRadius: radius.xl, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: m.me ? colors.selected.fill : colors.background.card }}><Text variant="body.primary">{m.orig && orig ? m.orig : m.text}</Text></View> : null}
+            {m.text ? <Pressable accessibilityRole="button" accessibilityHint="Shows when" onPress={() => setWhen((x) => (x === n ? null : n))} style={{ borderRadius: radius.xl, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: m.me ? colors.selected.fill : colors.background.card }}><Text variant="body.primary">{m.orig && orig ? m.orig : m.text}</Text></Pressable> : null}
             {m.orig ? <Pressable onPress={() => setOrig((x) => !x)} hitSlop={space.sm}><Text variant="meta.footnote" tone="secondary">{orig ? 'Twi · See translation' : 'Translated from Twi · See original'}</Text></Pressable> : null}
+            {m.me && (n === lastMine || when === n) ? <Pressable accessibilityRole="button" onPress={() => setSigns(true)} hitSlop={space.md} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} testID="open-signs"><Text variant="meta.footnote" tone="secondary">{`${SIGN_WORDS[m.state ?? 'read'][0]}${when === n || (m.state ?? 'read') === 'read' ? ` ${m.at ?? '12:04'}` : ''}`}</Text><Bridge state={m.state ?? 'read'} hue={threadHue(c.id)} silent /></Pressable> : null}
+            {!m.me && when === n ? <Text variant="meta.footnote" tone="secondary">{m.at ?? '12:02'}</Text> : null}
           </View>
+          </Fragment>
         ))}
+        {c.doing && mine.doing ? <DoingNow name={c.name} id={c.id} doing={c.doing} /> : null}
       </ScrollView>
+      <SignsSheet open={signs} onClose={() => setSigns(false)} name={c.name} id={c.id} share={mine} setShare={(x) => { share = x; setMine(x); }} />
       <View style={{ paddingHorizontal: edge, paddingVertical: space.sm, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
         <Composer
           draftLabel={w.t('composer.draft')} foldedLabel={w.t('composer.folded')} label={`Message ${c.name.split(' ')[0]}`} hint="Private" value={words} onChangeText={setWords}

@@ -4,6 +4,7 @@
  * of their new YuhGlints), and how many keep up with you, shown only to you and only from 5. The list is private: only
  * you see it. Calls and messages say what will appear until they are built (Placeholder Framework, never invented).
  */
+import { NewSpark } from '../full/Signs';
 import { openYarns } from '../yarns';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -73,7 +74,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
       </Section>
 
       <Section title={w.t('keepups.messages')}>
-        <Row icon="text" title="YuhChat" detail="Kwame: I will save you some seeds" onPress={() => nav.open('full.chat')} testID="open-chat" />
+        <Row icon="text" title="YuhChat" detail="Kwame: I will save you some seeds" trailing={<NewSpark />} onPress={() => nav.open('full.chat')} testID="open-chat" />
       </Section>
 
       <Section title={w.t('keepups.people')} hint={w.t('keepups.hint')}>

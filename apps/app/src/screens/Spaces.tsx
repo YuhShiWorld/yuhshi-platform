@@ -6,6 +6,7 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
+import { Bridge } from '../full/Signs';
 import { HeldRoom } from '../calls/held';
 import { LinkPreviewFor, linkWhileWriting, RowLink } from '../components/LinkPreview';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
@@ -1460,6 +1461,7 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
               testID={`space-message-${x.id}`}
             />
             <RowLink words={x.body} testID={`space-message-link-${x.id}`} />
+            {(x as { yours?: boolean }).yours ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.lg, paddingBottom: space.sm }}><Bridge state="read" silent /><Text variant="meta.footnote" tone="secondary">Read by Kofi and others</Text></View> : null}
             </Fragment>
           ))}
         </Section>
