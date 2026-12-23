@@ -17,13 +17,13 @@
  * Esc. With a screen reader it never moves on by itself. It ends with "You're up to date" and never plays on into
  * anything else.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, PixelRatio, Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Modal, PanResponder, PixelRatio, Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { cinemaFor, iconSize, motion, neutral, parts, radius, space, stage, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, OnVideo, PassThroughScrims, PlayPrompt, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPrompt, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
 import { CardFill, TextCardWords } from '../components/TextCard';
@@ -443,11 +443,13 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   }, [people, place.person, place.at]);
 
   const chrome = !held;
-  const frame = { position: Platform.OS === 'web' ? 'fixed' : 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900, backgroundColor: stage.night } as object;
+  // Over the whole app, the bottom bar included: its own layer, like every full-screen stage (YuhPub, calls).
+  const frame = { flex: 1, backgroundColor: stage.night } as object;
   const closeButton = input.buttons || reader ? <RailButton icon="close" size={iconSize.md} accessibilityLabel={w.t('yarn.close')} onPress={onClose} testID="yarn-close" /> : null;
 
   if (!people || !item || !person) {
     return (
+      <YarnLayer onClose={onClose} reduced={reduced}>
       <View style={[frame, { alignItems: 'center', justifyContent: 'center', padding: edge, gap: space.md }]} accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('discover.yarns')} testID="yarn-player">
         <OnVideo>
           {problem ? (
@@ -466,11 +468,13 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           )}
         </OnVideo>
       </View>
+      </YarnLayer>
     );
   }
 
   if (ended) {
     return (
+      <YarnLayer onClose={onClose} reduced={reduced}>
       <View style={[frame, { alignItems: 'center', justifyContent: 'center', padding: edge, gap: space.md }]} accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('discover.yarns')} testID="yarn-end">
         <OnVideo>
           <YarnRing state="watched"><View style={{ width: Y.face, height: Y.face, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" color={cinema.ink} /></View></YarnRing>
@@ -482,6 +486,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           </View>
         </OnVideo>
       </View>
+      </YarnLayer>
     );
   }
 
@@ -503,6 +508,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   };
 
   return (
+    <YarnLayer onClose={onClose} reduced={reduced}>
     <View style={[frame, desk ? { flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg } : null]} accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('discover.yarns')} testID="yarn-player" {...({ dataSet: { kind: item.card ? 'text' : item.aspect >= parts.watchPage.wideFrom ? 'wide' : 'upright', held: held ? 'true' : 'false' } } as object)}>
       {desk ? <View style={{ width: Math.round(cardWidth * Y.peekScale * 0.5), alignItems: 'center' }}>{beside(-1)}</View> : null}
       {desk && input.buttons ? <RailButton icon="back" size={iconSize.md} accessibilityLabel={w.t('yarn.previous')} onPress={() => step(-1)} testID="yarn-previous" /> : null}
@@ -518,6 +524,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         )}
         <OnVideo>
           {chrome ? <PassThroughScrims /> : null}
+          {/* The top keeps its own shade of the stage's night, so the segments and the name read on a bright picture. */}
+          {chrome ? <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: Y.topShade }, Platform.OS === 'web' ? ({ backgroundImage: stage.topShadeImage } as object) : { backgroundColor: stage.topShadeTint }]} testID="yarn-top-shade" /> : null}
           <View style={fill} {...responder.panHandlers} accessible={false} testID="yarn-surface" {...(Platform.OS === 'web' ? ({ style: [fill, { touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' }] } as object) : {})} />
           {item.card ? <TextCardWords value={item.card} room={{ top: 0.18, bottom: 0.2 }} side={0.08} scroll testID="yarn-text" /> : null}
 
@@ -531,11 +539,11 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             <View pointerEvents={chrome ? 'box-none' : 'none'} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <YarnRing state={ring} testID="yarn-ring"><Avatar name={who} size={Y.face} hue={threadHue(person.userId)} /></YarnRing>
               <View style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs }}>
-                <Text variant="body.secondary" color={cinema.ink} style={{ fontWeight: '700', flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 3 }} testID="yarn-name">{who}</Text>
+                <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, parts.rail.textShadowStrong]} testID="yarn-name">{who}</Text>
                 {item.country ? <Flag code={item.country} size={iconSize.sm} ring={neutral.white} /> : null}
                 {ago ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={w.t('yarn.postedSaid', { ago })} accessibilityHint={w.t('yarn.exactHint')} onPress={exact} hitSlop={space.sm} testID="yarn-time">
-                    <Text variant="meta.footnote" color={cinema.inkSoft}>{`· ${ago}`}</Text>
+                    <Text variant="meta.footnote" color={cinema.ink} style={parts.rail.textShadowStrong}>{`· ${ago}`}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -685,5 +693,15 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         </BottomSheet>
       ) : null}
     </View>
+    </YarnLayer>
+  );
+}
+
+/** The player's own layer over the whole app (the bottom bar included), like every full-screen stage. */
+function YarnLayer({ children, onClose, reduced }: { children: ReactNode; onClose: () => void; reduced: boolean }) {
+  return (
+    <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardRoom style={{ backgroundColor: stage.night }} testID="yarn-room">{children}</KeyboardRoom>
+    </Modal>
   );
 }

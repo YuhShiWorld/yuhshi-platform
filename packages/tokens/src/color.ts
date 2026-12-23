@@ -71,7 +71,12 @@ export const dark = {
  * video, live, exchanges and the camera in the dark theme, so pictures keep their colour depth. Not a new brand colour:
  * Deep Universe (#25283A) darkened, used only as the immersive stage.
  */
-export const stage = { night: '#0E0F17' } as const;
+export const stage = {
+  night: '#0E0F17',
+  /** A shade of the stage's own night at the top of a story, so the progress segments, the name and the buttons read on any picture (the YuhYarn player). */
+  topShadeImage: 'linear-gradient(180deg, rgba(14, 15, 23, 0.62) 0%, rgba(14, 15, 23, 0.28) 55%, rgba(14, 15, 23, 0) 100%)',
+  topShadeTint: 'rgba(14, 15, 23, 0.4)',
+} as const;
 
 export const cinemaDark = {
   background: stage.night,
