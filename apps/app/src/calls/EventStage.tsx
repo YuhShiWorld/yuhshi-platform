@@ -18,11 +18,12 @@ import { Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVide
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
-import { calls as CALLS_REG } from '@yuhshi/registers/calls';
+import { calls as CALLS_REG, plannedEndOffset, type CheckChoice } from '@yuhshi/registers/calls';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
-import { SelfCameraOff, VideoTile } from '../screens/Now';
+import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
+import { CallCheck } from './CallCheck';
 import { tileLayout } from './GroupStage';
 const CAPTIONS = CALLS_REG.liveCaptions;
 
@@ -88,6 +89,20 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     done.current(how);
   };
   const onStage = Boolean(room?.youOnStage);
+  // The host's check-ins (YuhCheck improvements, owner 2026-12-23): an event room from its planned end, a YuhSpace room
+  // from 60 minutes, then every 30. Never shown to the audience or people on stage.
+  const joinedAt = useRef(Date.now()).current;
+  const [plan, setPlan] = useState<{ startsAt: string; minutes: number } | null>(null);
+  const [hostWrap, setHostWrap] = useState<string | null>(null);
+  const isHost = Boolean(room?.youAreHost);
+  useEffect(() => {
+    if (kind !== 'event' || !isHost) return;
+    let live = true;
+    void session.api.get<{ event: { startsAt: string; minutes: number } }>(`/v1/events/${eventId}`).then((r) => live && r.ok && r.data.event && setPlan({ startsAt: r.data.event.startsAt, minutes: r.data.event.minutes }));
+    return () => {
+      live = false;
+    };
+  }, [kind, isHost, eventId, session]);
   // The live picture for YuhLive cards: a YuhEvent's host sends a still of their camera while live (owner, 2026-12-19).
   useLiveStill(local, kind === 'room' ? null : `${at}/picture`, Boolean(room?.youAreHost && room.live && camOn));
   const nameOf = (p: Pick<StagePerson, 'displayName' | 'username'> | undefined | null) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
@@ -230,6 +245,10 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     await post('end');
     finish('ended');
   };
+  const hostCheck = (c: CheckChoice) => {
+    if (c === 'wrap-up') return setHostWrap(new Date(Date.now() + CALLS_REG.yuhcheck.wrapUp.minutes * 60_000).toISOString());
+    if (c === 'end-everyone') return void end();
+  };
   const openSheet = (s: typeof sheet, who: string | null) => {
     setTarget(who);
     setReason(null);
@@ -329,6 +348,19 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 ) : null}
                 {room.youAreHost && room.hands.length ? <PassThroughPill icon="friends" label={w.tn('events.handsWaiting', room.hands.length)} onPress={() => openSheet('hands', null)} testID="event-hands-note" /> : null}
               </KeyboardScroll>
+            ) : null}
+
+            {isHost && room?.live && (kind === 'room' || plan) ? (
+              <View style={{ gap: space.sm, alignItems: 'center' }} testID="event-host-check">
+                {hostWrap ? <WrapNote until={hostWrap} /> : null}
+                <CallCheck
+                  kind={kind === 'room' ? 'space-host' : 'event-host'}
+                  since={joinedAt}
+                  offsetMinutes={kind === 'event' && plan ? plannedEndOffset({ joinedAt, ...plan }) : undefined}
+                  deferred={sheet !== null || camera === 'asking' || hostWrap !== null}
+                  onChoice={hostCheck}
+                />
+              </View>
             ) : null}
 
             <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="event-stage">

@@ -23,31 +23,56 @@ export type CheckChoice =
   | 'pass-host-leave'
   | 'leave'
   | 'mute-stay'
-  | 'keep-up-host-leave';
-/** Where the checkpoints run: each call kind reads one table; YuhGo also replaces some choices. */
-export type CallKind = 'hop' | 'go' | 'group-host' | 'group-member';
+  | 'keep-up-host-leave'
+  | 'end-live'
+  | 'end-everyone'
+  | 'block'
+  | 'report';
+/**
+ * Where the checkpoints run: each call kind reads one table; YuhGo also replaces some choices. The host-only kinds
+ * (owner, 2026-12-23: YuhCheck improvements) are YuhPub, YuhEvents rooms and YuhSpace rooms; nobody else there sees one.
+ */
+export type CallKind = 'hop' | 'go' | 'group-host' | 'group-member' | 'pub-host' | 'event-host' | 'space-host';
+/** Where the table's minutes count from: the call's start, or (event rooms) the event's planned end. */
+export type CheckFrom = { offsetMinutes?: number };
 
 export type Checkpoint = { minute: number; stage: CheckStage; no: CheckChoice[] };
 
-const tableOf = (kind: CallKind): CheckTable => (kind === 'hop' || kind === 'go' ? 'one-to-one' : kind);
+export const tableOf = (kind: CallKind): CheckTable => (kind === 'hop' || kind === 'go' ? 'one-to-one' : kind);
+type Table = { points: Checkpoint[]; hostOnly?: boolean; from?: string; after?: { everyMinutes: number; stage: CheckStage; no: CheckChoice[] } };
+const table = (kind: CallKind) => callsRegister.yuhcheck.tables[tableOf(kind)] as Table;
+
+/** Whether only the host of this kind of room is ever asked (YuhPub, YuhEvents rooms, YuhSpace rooms). */
+export const hostOnly = (kind: CallKind): boolean => table(kind).hostOnly === true;
+
+/**
+ * Minutes from joining to an event's planned end (startsAt + minutes), for `offsetMinutes` in event rooms. Negative
+ * when the host joined after it; then only the later every-30 check-ins still come.
+ */
+export function plannedEndOffset(o: { joinedAt: number; startsAt: string; minutes: number }): number {
+  return Math.round((Date.parse(o.startsAt) + o.minutes * 60_000 - o.joinedAt) / 60_000);
+}
 
 /** The checkpoint at a given minute of a call, or null: the listed ones, then one every N minutes after the last. */
-export function checkpointAt(kind: CallKind, minute: number): Checkpoint | null {
-  const t = callsRegister.yuhcheck.tables[tableOf(kind)] as { points: Checkpoint[]; after?: { everyMinutes: number; stage: CheckStage; no: CheckChoice[] } };
-  const listed = t.points.find((p) => p.minute === minute);
-  if (listed) return listed;
-  const last = t.points[t.points.length - 1]!.minute;
+export function checkpointAt(kind: CallKind, minute: number, from: CheckFrom = {}): Checkpoint | null {
+  const t = table(kind);
+  const shift = from.offsetMinutes ?? 0;
+  if (minute < 1) return null;
+  const listed = t.points.find((p) => p.minute + shift === minute);
+  if (listed) return { ...listed, minute };
+  const last = t.points[t.points.length - 1]!.minute + shift;
   if (t.after && minute > last && (minute - last) % t.after.everyMinutes === 0) return { minute, stage: t.after.stage, no: t.after.no };
   return null;
 }
 
-/** Every checkpoint minute up to and including `untilMinute`, in order. */
-export function checkpointMinutes(kind: CallKind, untilMinute: number): number[] {
-  const t = callsRegister.yuhcheck.tables[tableOf(kind)] as { points: Checkpoint[]; after?: { everyMinutes: number } };
-  const out = t.points.map((p) => p.minute).filter((m) => m <= untilMinute);
-  const last = t.points[t.points.length - 1]!.minute;
+/** Every checkpoint minute up to and including `untilMinute`, in order (never before the first minute of the call). */
+export function checkpointMinutes(kind: CallKind, untilMinute: number, from: CheckFrom = {}): number[] {
+  const t = table(kind);
+  const shift = from.offsetMinutes ?? 0;
+  const out = t.points.map((p) => p.minute + shift).filter((m) => m <= untilMinute);
+  const last = t.points[t.points.length - 1]!.minute + shift;
   if (t.after) for (let m = last + t.after.everyMinutes; m <= untilMinute; m += t.after.everyMinutes) out.push(m);
-  return out;
+  return out.filter((m) => m >= 1);
 }
 
 /**
@@ -55,13 +80,24 @@ export function checkpointMinutes(kind: CallKind, untilMinute: number): number[]
  * shows (the older ones are passed over). A checkpoint is still worth showing for `answerSeconds` after its time, or,
  * when it waited for something important to finish, as soon as that is done and no newer one has come.
  */
-export function dueCheckpoint(o: { kind: CallKind; elapsedSeconds: number; handled: ReadonlySet<number>; deferred: boolean }): Checkpoint | null {
-  if (o.deferred) return null;
-  const minutes = checkpointMinutes(o.kind, Math.floor(o.elapsedSeconds / 60));
+export function dueCheckpoint(o: { kind: CallKind; elapsedSeconds: number; handled: ReadonlySet<number>; deferred: boolean; reported?: boolean } & CheckFrom): Checkpoint | null {
+  // After Report, no more check-ins in that call (owner, 2026-12-23).
+  if (o.deferred || o.reported) return null;
+  const minutes = checkpointMinutes(o.kind, Math.floor(o.elapsedSeconds / 60), o);
   const newest = minutes[minutes.length - 1];
   if (newest === undefined || o.handled.has(newest)) return null;
-  return checkpointAt(o.kind, newest);
+  return checkpointAt(o.kind, newest, o);
 }
+
+/** What a due check-in waits for (registers/calls.v1.json deferWhile): never two notices at once, never while small. */
+export type CheckWaits = Partial<Record<'sheet' | 'softStart' | 'ringing' | 'onBreak' | 'cameraAsking' | 'reporting' | 'otherNotice' | 'small' | 'background', boolean>>;
+export const checkWaits = (o: CheckWaits): boolean => Object.values(o).some(Boolean);
+
+/** Seconds to answer: longer while a screen reader is on (registers/calls.v1.json answerSecondsScreenReader). */
+export const answerSeconds = (screenReader: boolean): number => (screenReader ? callsRegister.yuhcheck.answerSecondsScreenReader : callsRegister.yuhcheck.answerSeconds);
+
+/** Whether the Wrap up countdown is read out at this many minutes left: at 1 minute and at the end only. */
+export const readWrapAt = (minutesLeft: number): boolean => (callsRegister.yuhcheck.readOut.wrapUpAtMinutes as readonly number[]).includes(minutesLeft);
 
 /**
  * The choices a "No" offers in this call: the call's replacements (YuhGo: Next becomes Keep going; G-YuhGo members:
@@ -72,10 +108,24 @@ export function choicesFor(kind: CallKind, point: Checkpoint, built: ReadonlySet
   const replace = ((callsRegister.yuhcheck.replace as Record<string, unknown>)[kind === 'go' ? 'yuhgo' : kind] ?? {}) as Partial<Record<CheckChoice, CheckChoice>>;
   const needs = callsRegister.yuhcheck.needs as Partial<Record<CheckChoice, string>>;
   const out: CheckChoice[] = [];
-  for (const c of point.no) {
+  const add = (c: CheckChoice) => {
     const choice = replace[c] ?? c;
-    if (needs[choice] && !built.has(choice)) continue;
+    if (needs[choice] && !built.has(choice)) return;
     if (!out.includes(choice)) out.push(choice);
+  };
+  for (const c of point.no) add(c);
+  // No always offers Report and Leave where the person is looking (owner, 2026-12-23): last, Report at the very end.
+  const safety = callsRegister.yuhcheck.safety;
+  const t = tableOf(kind);
+  if ((safety.tables as readonly string[]).includes(t)) {
+    const leave = (safety.leaveAs as Record<string, CheckChoice>)[t];
+    if (leave) {
+      const i = out.indexOf(replace[leave] ?? leave);
+      if (i >= 0) out.splice(i, 1);
+      add(leave);
+    }
+    if (t === 'one-to-one') for (const c of safety.oneToOneAlso as CheckChoice[]) add(c);
+    for (const c of safety.always as CheckChoice[]) add(c);
   }
   return out;
 }

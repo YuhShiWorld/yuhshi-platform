@@ -13,7 +13,7 @@ import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
-import { calls as CALLS_REG } from '@yuhshi/registers/calls';
+import { calls as CALLS_REG, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
@@ -26,7 +26,8 @@ import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
-import { SelfCameraOff, VideoTile } from '../screens/Now';
+import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
+import { CallCheck } from './CallCheck';
 
 const CAPTIONS = CALLS_REG.liveCaptions;
 const POLL = NOW.calls.signalPollMs;
@@ -71,6 +72,10 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
   const [serverOff, setServerOff] = useState(false);
+  // The host's own check-ins (YuhCheck improvements, owner 2026-12-23): Take a break and Wrap up are the host's alone.
+  const [onBreak, setOnBreak] = useState(false);
+  const [hostWrap, setHostWrap] = useState<string | null>(null);
+  const [checkShown, setCheckShown] = useState(false);
   // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
   useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
   const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block'>(null);
@@ -236,6 +241,16 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
 
   const post = (what: string, body?: Record<string, unknown>) => session.api.post<{ pub?: PubView }>(`${at}/${what}`, body);
   const apply = (r: { ok: boolean; data?: { pub?: PubView } }) => r.ok && r.data?.pub && setPub(r.data.pub);
+  const takeBreak = (on: boolean) => {
+    setOnBreak(on);
+    setMicOn(!on);
+    setCamOn(!on);
+  };
+  const hostCheck = (c: CheckChoice) => {
+    if (c === 'take-break') return takeBreak(true);
+    if (c === 'wrap-up') return setHostWrap(new Date(Date.now() + CALLS_REG.yuhcheck.wrapUp.minutes * 60_000).toISOString());
+    if (c === 'end-live') return void leave();
+  };
   const leave = async () => {
     if (!gone) await post('leave');
     finish(pub?.youAreHost ? 'ended' : 'left');
@@ -365,8 +380,19 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                   </View>
                 ) : null}
                 {pub?.counts?.warn && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.fewMinutes')} testID="pub-few-minutes" /></View> : null}
+                {pub?.youAreHost && pub.live && !gone ? (
+                  // Its own scrolling space: on the smallest screens at 200% text every choice can still be reached and
+                  // nothing spills over the tools (YuhCheck improvements, 2026-12-23).
+                  <KeyboardScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space.sm }} showsVerticalScrollIndicator={false} testID="pub-host-check">
+                    {hostWrap ? <View style={{ alignItems: 'center' }}><WrapNote until={hostWrap} /></View> : null}
+                    {onBreak ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="play" label={w.t('call.back')} detail={w.t('call.breakTitle')} onPress={() => takeBreak(false)} testID="pub-break-back" /></View> : null}
+                    {/* Host only; never two notices at once: it waits while the 5-minute warning, a break or Wrap up shows. */}
+                    <CallCheck kind="pub-host" since={Date.parse(pub.startedAt)} deferred={sheet !== null || camera === 'asking' || Boolean(pub.counts?.warn) || serverOff || onBreak || hostWrap !== null} onChoice={hostCheck} onShown={setCheckShown} />
+                  </KeyboardScroll>
+                ) : null}
                 {serverOff && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.serverOff')} testID="pub-server-off" /></View> : null}
-                {guests.length && !gone ? (
+                {/* The guests' small pictures step aside while the host's check-in needs the room (about 10 seconds). */}
+                {guests.length && !gone && !checkShown ? (
                   <View style={{ alignSelf: 'flex-end', gap: space.xs }} testID="pub-guests">{guests.map((p) => picture(p, true))}</View>
                 ) : null}
                 {gone ? (
