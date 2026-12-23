@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../src/App';
-import { addToCart, cartCount, inCart, openCart, type CartItem } from '../src/cart';
+import { AppSession } from '../src/session';
+import { addToCart, cartCount, connectCart, inCart, openCart, type CartItem } from '../src/cart';
 import { fakeApi, fakeDevice } from './fakes';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -136,6 +137,22 @@ describe('YuhCart', () => {
       expect(addToCart({ kind: 'listing', id: 'x20' })).toBe('full');
     });
     expect(cartCount()).toBe(20);
+  });
+
+  it('leaves nothing of the cart on the device at sign-out', async () => {
+    const api = fakeApi();
+    api.signedIn = true;
+    const device = fakeDevice(api, { prefs: { yuh_lang: 'en', yuh_country: 'US' } });
+    const session = new AppSession(device, { lite: () => false, mediaOnWeak: () => false });
+    connectCart(session, device);
+    await session.start();
+    addToCart({ kind: 'listing', id: 'a' });
+    const store = await device.openStore();
+    const kept = async () => (await store.all('data')).filter((x) => x.key.endsWith(':cart')).length;
+    await waitFor(async () => expect(await kept()).toBe(1));
+    await session.ended();
+    await waitFor(async () => expect(await kept()).toBe(0));
+    expect(cartCount()).toBe(0);
   });
 
   it('pays for everything that can be bought in the one checkout, and says how each went', async () => {
