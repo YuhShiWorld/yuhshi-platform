@@ -3,8 +3,9 @@ import type { Db } from '@yuhshi/db';
 import { billing as B, isCartKind, type CartKind } from '@yuhshi/registers/billing';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { inLocal, localMoney } from '../rates';
 import { featureOn } from '../switches';
-import { cartItems, missingFor, moneyOpen, quote, type NotFor } from './billing';
+import { cartItems, inDollars, missingFor, moneyOpen, quote, type NotFor } from './billing';
 import { people } from './posts';
 
 /**
@@ -34,6 +35,10 @@ function changesOf(raw: unknown, now: number): Change[] | null {
 export function cartModule(ctx: AppContext) {
   /** Each thing with today's price for this person, or why they can't buy it, and one total of what they can. */
   async function priced(userId: string, rows: ReadonlyArray<Pick<Row, 'kind' | 'item_id' | 'qty' | 'state' | 'title'> & Partial<Pick<Row, 'seen_minor' | 'seen_when'>> & { at: string | null }>) {
+    const country = (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+    const m = await localMoney(ctx.db, ctx.now(), country);
+    // What they last saw is kept in US cents, so only a changed price is ever shown as a change, never a changed rate.
+    const usdOf = new Map<string, { unit: number; amount: number }>();
     const items = [];
     for (const r of rows) {
       const q = await quote(ctx, r.kind, r.item_id, userId, { qty: r.qty, cart: true });
@@ -43,27 +48,31 @@ export function cartModule(ctx: AppContext) {
         continue;
       }
       const p = q.priced;
+      usdOf.set(`${r.kind}|${r.item_id}`, { unit: q.unitMinor, amount: q.amountMinor });
+      const unitMinor = inLocal(q.unitMinor, m);
       const seller = p.sellerId ? (await people(ctx.db, [p.sellerId], ctx.now())).get(p.sellerId) : null;
-      items.push({ ...base, title: p.title, option: p.option ?? null, picture: p.picture ?? null, seller: seller ? { username: seller.username, displayName: seller.displayName } : null, unitMinor: q.unitMinor, amountMinor: q.amountMinor, maxQty: q.maxQty,
+      items.push({ ...base, title: p.title, option: p.option ?? null, picture: p.picture ?? null, seller: seller ? { username: seller.username, displayName: seller.displayName } : null, unitMinor, amountMinor: unitMinor * r.qty, maxQty: q.maxQty,
         ...(p.when ? { when: p.when.toISOString() } : {}),
         // What changed since they last saw it, so old and new can stand side by side.
-        ...(r.seen_minor != null && r.seen_minor !== q.unitMinor ? { wasMinor: r.seen_minor } : {}),
+        ...(r.seen_minor != null && r.seen_minor !== q.unitMinor ? { wasMinor: inLocal(r.seen_minor, m) } : {}),
         ...(r.seen_when && p.when && new Date(r.seen_when).getTime() !== p.when.getTime() ? { wasWhen: new Date(r.seen_when).toISOString() } : {}) });
     }
-    const paying = items.filter((i) => i.state === 'in' && 'amountMinor' in i) as Array<{ kind: CartKind; amountMinor: number }>;
-    const country = (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+    const paying = items.filter((i) => i.state === 'in' && 'amountMinor' in i) as Array<{ kind: CartKind; id: string; amountMinor: number }>;
+    const usdMinor = paying.reduce((n, i) => n + usdOf.get(`${i.kind}|${i.id}`)!.amount, 0);
     const totalMinor = paying.reduce((n, i) => n + i.amountMinor, 0);
-    return { ok: true, items, totalMinor, small: totalMinor > 0 && totalMinor < B.orders.smallestChargeCents, together: await featureOn(ctx.db, 'yuhcart', country), currency: 'USD', open: moneyOpen(ctx, country), test: ctx.environment === 'test', missing: await missingFor(ctx.db, userId, paying.map((i) => i.kind)) };
+    const answer = { ok: true, items, totalMinor, ...inDollars(m, usdMinor), small: usdMinor > 0 && usdMinor < B.orders.smallestChargeCents, smallestMinor: inLocal(B.orders.smallestChargeCents, m), together: await featureOn(ctx.db, 'yuhcart', country), currency: m.currency, open: moneyOpen(ctx, country), test: ctx.environment === 'test', missing: await missingFor(ctx.db, userId, paying.map((i) => i.kind)) };
+    return { answer, usdOf };
   }
   /** `opened`: the person is looking at it now, so what changed has been shown and isn't shown again. */
   async function look(userId: string, opened = false) {
     const rows = await ctx.db.query<Row>("SELECT kind, item_id, qty, state, title, seen_minor, seen_when, added_at, changed_at FROM pay_cart_items WHERE user_id = $1 AND state <> 'gone' ORDER BY added_at, kind, item_id", [userId]);
-    const seen = await priced(userId, rows.map((r) => ({ ...r, at: new Date(r.changed_at).toISOString() })));
+    const { answer: seen, usdOf } = await priced(userId, rows.map((r) => ({ ...r, at: new Date(r.changed_at).toISOString() })));
     // Its name is kept, so a thing that is gone one day can still be named; and the price they saw.
     for (const [n, i] of seen.items.entries()) {
       const r = rows[n]!;
-      const p = i as { unitMinor?: number; when?: string };
-      const minor = p.unitMinor !== undefined && (opened || r.seen_minor === null) ? p.unitMinor : r.seen_minor;
+      const p = i as { when?: string };
+      const unit = usdOf.get(`${i.kind}|${i.id}`)?.unit;
+      const minor = unit !== undefined && (opened || r.seen_minor === null) ? unit : r.seen_minor;
       const when = p.when && (opened || r.seen_when === null) ? p.when : r.seen_when ? new Date(r.seen_when).toISOString() : null;
       if (i.title !== r.title || minor !== r.seen_minor || when !== (r.seen_when ? new Date(r.seen_when).toISOString() : null))
         await ctx.db.query('UPDATE pay_cart_items SET title = $4, seen_minor = $5, seen_when = $6 WHERE user_id = $1 AND kind = $2 AND item_id = $3', [userId, i.kind, i.id, i.title, minor, when]);
@@ -83,7 +92,7 @@ export function cartModule(ctx: AppContext) {
       if (!userId) return reply;
       const items = cartItems(req.body?.items);
       if (!items) return fail(reply, 'invalid', 'Say what you would like to buy.');
-      return reply.send(await priced(userId, items.map((i) => ({ kind: i.kind, item_id: i.id, qty: i.qty, state: 'in' as const, title: null, at: null }))));
+      return reply.send((await priced(userId, items.map((i) => ({ kind: i.kind, item_id: i.id, qty: i.qty, state: 'in' as const, title: null, at: null })))).answer);
     });
 
     // Changes from one device: the newest change to each thing wins, whichever phone sent it. Sending them again is safe.
