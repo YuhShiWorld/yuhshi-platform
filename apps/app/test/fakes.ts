@@ -152,6 +152,8 @@ export interface FakeApi {
   roomActions: { action: string; body: unknown }[];
   /** Build session M4 (YuhLearn, YuhExplore): what the pretend server says to its own addresses, as [status, data]. */
   m4: (method: string, path: string, body: unknown) => [number, Record<string, unknown>] | null;
+  /** Build session M2 (YuhDrop): what the pretend server says to /v1/drops…, as [status, data]; null leaves it to the rest. */
+  m2: (method: string, path: string, body: unknown) => [number, Record<string, unknown>] | null;
   /** YuhEvents: the events the app sees, the room, and what the app asked. */
   events: Record<string, unknown>[];
   eventRoom: Record<string, unknown> | null;
@@ -209,6 +211,7 @@ export function fakeApi(): FakeApi {
     room: null,
     roomInvite: null,
     roomActions: [],
+    m2: () => null,
     m4: (_m, p) => (p.split('?')[0] === '/v1/learn/lessons' ? [200, { lessons: [] }] : p.split('?')[0] === '/v1/learn/courses' ? [200, { courses: [] }] : null),
     events: [],
     eventRoom: null,
@@ -246,7 +249,8 @@ export function fakeApi(): FakeApi {
     async handle(url, init) {
       const u = new URL(url);
       const method = init?.method ?? 'GET';
-      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      // A file (an upload) is passed on as it is; everything else is JSON.
+      const body = init?.body ? (typeof init.body === 'string' ? JSON.parse(init.body) : init.body) : undefined;
       api.calls.push({ method, path: u.pathname + u.search, body });
       const p = u.pathname;
       if (p === '/v1/recover/code') {
@@ -405,6 +409,10 @@ export function fakeApi(): FakeApi {
         if (!to) return json(403, { ok: false, code: 'forbidden', message: 'You can call people who keep up with you too.' });
         api.callNow = { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
         return json(200, { ok: true, call: { id: 'nwc_go1', kind: 'go', ringing: true, youCalled: true, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...to, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true } });
+      }
+      if (p.startsWith('/v1/drops')) {
+        const said = api.m2(method, p + u.search, body);
+        if (said) return json(said[0], { ok: said[0] < 400, ...said[1] });
       }
       if (p.startsWith('/v1/learn/') || p.startsWith('/v1/explore/')) {
         const said = api.m4(method, p + u.search, body);

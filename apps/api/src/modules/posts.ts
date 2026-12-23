@@ -1096,7 +1096,11 @@ export function postsModule(ctx: AppContext) {
     app.get<{ Querystring: { country?: string } }>('/v1/drops/available', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      return reply.send({ available: false });
+      // Live drops with someone from this country in them (YuhDrop, open build list B8).
+      const country = typeof req.query.country === 'string' && /^[A-Za-z]{2}$/.test(req.query.country) ? req.query.country.toUpperCase() : null;
+      if (!country) return reply.send({ available: false });
+      const found = await ctx.db.query("SELECT 1 FROM drops d JOIN drop_people p ON p.drop_id = d.id WHERE d.status = 'live' AND p.answer <> 'removed' AND p.country = $1 LIMIT 1", [country]);
+      return reply.send({ available: found.length > 0 });
     });
 
     app.get('/v1/topics/rising', async (req, reply) => {

@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { DropsSide } from '../components/Drops';
 import { holdZone, startHoldSeek } from '../hold-seek';
 import { useWritingBar } from '../typing';
 import { ActivityIndicator, Animated, Image, PanResponder, type GestureResponderEvent, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
@@ -475,9 +476,20 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
         />
       ) : (
         // Scrolls when the words need more room than the screen has (very large text, small phones).
-        <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-          <ViewerEmpty side={side} place={place} offline={offline} onRetry={() => update({ problem: null })} onPost={() => nav.open('discover.post')} onGlints={() => chooseSide('glints')} />
-        </KeyboardScroll>
+        side === 'drops' ? (
+          // The Drops side (YuhDrop, open build list B8): the newest drops as cards; empty says so as before.
+          <DropsSide
+            empty={
+              <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+                <ViewerEmpty side={side} place={place} offline={offline} onRetry={() => update({ problem: null })} onPost={() => nav.open('discover.post')} onGlints={() => chooseSide('glints')} />
+              </KeyboardScroll>
+            }
+          />
+        ) : (
+          <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+            <ViewerEmpty side={side} place={place} offline={offline} onRetry={() => update({ problem: null })} onPost={() => nav.open('discover.post')} onGlints={() => chooseSide('glints')} />
+          </KeyboardScroll>
+        )
       )}
     </View>
   );

@@ -65,6 +65,33 @@ export async function callPeople(db: Db, kind: DropKind, ref: string, me: string
   return { ok: true, people: [me, ...rows.map((x) => x.user_id).filter((x) => x !== me)] };
 }
 
+/**
+ * Who is in a call that is still on, for recording: the starter (the YuhGo caller, the G-YuhGo or YuhPub host; in a
+ * YuhHop both are), and everyone else who is in it now (in a YuhPub only the people on screen, never the viewers).
+ */
+export async function liveCallPeople(db: Db, kind: DropKind, ref: string): Promise<{ starters: string[]; people: string[]; ended: boolean } | null> {
+  if (kind === 'yuhgo' || kind === 'yuhhop') {
+    const c = (await db.query<{ a_id: string; b_id: string; kind: string; answered_at: string | Date | null; ended_at: string | Date | null }>('SELECT a_id, b_id, kind, answered_at, ended_at FROM now_calls WHERE id = $1', [ref]))[0];
+    if (!c || c.kind !== (kind === 'yuhgo' ? 'go' : 'hop') || (kind === 'yuhgo' && !c.answered_at)) return null;
+    return { starters: kind === 'yuhgo' ? [c.a_id] : [c.a_id, c.b_id], people: [c.a_id, c.b_id], ended: Boolean(c.ended_at) };
+  }
+  if (kind === 'g-yuhgo') {
+    const r = (await db.query<{ host_id: string; ended_at: string | Date | null }>('SELECT host_id, ended_at FROM go_rooms WHERE id = $1', [ref]))[0];
+    if (!r) return null;
+    const rows = await db.query<{ user_id: string }>("SELECT user_id FROM go_room_people WHERE room_id = $1 AND joined_at IS NOT NULL AND state <> 'removed'", [ref]);
+    return { starters: [r.host_id], people: [r.host_id, ...rows.map((x) => x.user_id).filter((x) => x !== r.host_id)], ended: Boolean(r.ended_at) };
+  }
+  const st = (await db.query<{ host_id: string; ended_at: string | Date | null }>('SELECT host_id, ended_at FROM pub_streams WHERE id = $1', [ref]))[0];
+  if (!st) return null;
+  const rows = await db.query<{ user_id: string }>('SELECT user_id FROM pub_people WHERE stream_id = $1 AND on_screen AND removed_at IS NULL', [ref]);
+  return { starters: [st.host_id], people: [st.host_id, ...rows.map((x) => x.user_id).filter((x) => x !== st.host_id)], ended: Boolean(st.ended_at) };
+}
+
+type Recording = { started_at: string | Date; started_by: string; stopped_at: string | Date | null };
+async function recordingOf(db: Db, kind: DropKind, ref: string): Promise<Recording | null> {
+  return (await db.query<Recording>('SELECT started_at, started_by, stopped_at FROM drop_recordings WHERE kind = $1 AND call_ref = $2', [kind, ref]))[0] ?? null;
+}
+
 /** Whether a drop is out for others to watch: YuhHop only once both said yes; the others at once with the starter's files. */
 export function readyToShow(kind: DropKind, list: ReadonlyArray<Pick<Person, 'answer' | 'clear_key' | 'cover_key'>>): boolean {
   const starter = list.find((p) => p.answer === 'starter');
@@ -144,6 +171,60 @@ export function dropsModule(ctx: AppContext) {
       return { d, list };
     }
 
+    // Recording a call that is on (open build list B9). Everyone in it sees whether it records; each phone records only
+    // its own person. The starter turns it on and off; in a YuhHop both must tap Record together and either can stop.
+    // Once stopped it stays stopped for that call, so a drop is always one stretch of time.
+    const recordingView = async (kind: DropKind, ref: string, me: string) => {
+      const r = await recordingOf(db, kind, ref);
+      const wants = await db.query<{ user_id: string }>('SELECT user_id FROM drop_record_wants WHERE kind = $1 AND call_ref = $2', [kind, ref]);
+      return {
+        recording: r ? { since: iso(r.started_at), stopped: iso(r.stopped_at), byYou: r.started_by === me } : null,
+        youWant: wants.some((x) => x.user_id === me),
+        otherWants: wants.some((x) => x.user_id !== me),
+        now: ctx.now().toISOString(),
+      };
+    };
+    app.get<{ Querystring: { kind?: string; ref?: string } }>('/v1/drops/recording', async (req, reply) => {
+      const me = await who(req, reply);
+      if (!me) return reply;
+      const kind = req.query.kind as DropKind;
+      const ref = req.query.ref ?? '';
+      const call = D.kinds.includes(kind) && ref ? await liveCallPeople(db, kind, ref) : null;
+      if (!call || !call.people.includes(me)) return fail(reply, 'notFound', 'That call is not available.');
+      return reply.send({ ok: true, ...(await recordingView(kind, ref, me)) });
+    });
+    app.post<{ Body: { kind?: string; ref?: string; on?: boolean } }>('/v1/drops/recording', async (req, reply) => {
+      const me = await who(req, reply);
+      if (!me) return reply;
+      const kind = req.body?.kind as DropKind;
+      const ref = typeof req.body?.ref === 'string' ? req.body.ref : '';
+      const on = req.body?.on === true;
+      const call = D.kinds.includes(kind) && ref ? await liveCallPeople(db, kind, ref) : null;
+      if (!call || !call.people.includes(me)) return fail(reply, 'notFound', 'That call is not available.');
+      if (call.ended) return fail(reply, 'conflict', 'This call has ended.');
+      if ((kind === 'yuhgo' || kind === 'yuhhop') && (await db.query('SELECT 1 FROM now_evidence WHERE call_id = $1 LIMIT 1', [ref])).length) return fail(reply, 'forbidden', 'Nothing from a reported call can be kept or posted.');
+      const now = ctx.now();
+      const r = await recordingOf(db, kind, ref);
+      if (!on) {
+        // In a YuhHop either can stop; elsewhere the starter. Taking back a wish to record is always allowed.
+        await db.query('DELETE FROM drop_record_wants WHERE kind = $1 AND call_ref = $2 AND user_id = $3', [kind, ref, me]);
+        if (r && !r.stopped_at && (kind === 'yuhhop' || call.starters.includes(me))) await db.query('UPDATE drop_recordings SET stopped_at = $3 WHERE kind = $1 AND call_ref = $2 AND stopped_at IS NULL', [kind, ref, now]);
+        else if (r && !r.stopped_at) return fail(reply, 'forbidden', 'Only the person who started the call can stop recording.');
+        return reply.send({ ok: true, ...(await recordingView(kind, ref, me)) });
+      }
+      if (r?.stopped_at) return fail(reply, 'conflict', 'Recording has already stopped for this call.');
+      if (r) return reply.send({ ok: true, ...(await recordingView(kind, ref, me)) });
+      if (!call.starters.includes(me)) return fail(reply, 'forbidden', 'Only the person who started the call can record it.');
+      if (kind === 'yuhhop') {
+        // Record together: it starts only once both have tapped it.
+        await db.query('INSERT INTO drop_record_wants (kind, call_ref, user_id, at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [kind, ref, me, now]);
+        const wants = await db.query<{ user_id: string }>('SELECT user_id FROM drop_record_wants WHERE kind = $1 AND call_ref = $2', [kind, ref]);
+        if (!call.people.every((u) => wants.some((x) => x.user_id === u))) return reply.send({ ok: true, ...(await recordingView(kind, ref, me)) });
+      }
+      await db.query('INSERT INTO drop_recordings (kind, call_ref, started_at, started_by) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [kind, ref, now, me]);
+      return reply.send({ ok: true, ...(await recordingView(kind, ref, me)) });
+    });
+
     // Make a drop from a call that has ended: only its starter, never from a reported call.
     app.post<{ Body: { kind?: string; ref?: string; title?: string | null; audience?: string } }>('/v1/drops', async (req, reply) => {
       const me = await who(req, reply);
@@ -159,6 +240,8 @@ export function dropsModule(ctx: AppContext) {
         if (found.why === 'not-starter') return fail(reply, 'forbidden', 'Only the person who started the call can drop it.');
         return fail(reply, 'notFound', 'That call is not available.');
       }
+      // Only a call that was recorded, with everyone in it shown "Recording" while it was (open build list B9).
+      if (!(await recordingOf(db, kind as DropKind, ref))) return fail(reply, 'conflict', "This call wasn't recorded, so there is nothing to drop.");
       const existing = (await db.query<Drop>(`SELECT ${COLS} FROM drops WHERE kind = $1 AND call_ref = $2`, [kind, ref]))[0];
       if (existing) return reply.send({ ok: true, id: existing.id, code: existing.code });
       const t = ctx.now();
@@ -177,7 +260,8 @@ export function dropsModule(ctx: AppContext) {
 
     // Each person sends their own two files from their own phone, in pieces: the clear recording and the blurred,
     // silent copy. `at` is when their recording started, in milliseconds from the call's start.
-    app.put<{ Params: { id: string; part: string }; Querystring: { n?: string; of?: string; at?: string }; Body: Buffer }>('/v1/drops/:id/files/:part', async (req, reply) => {
+    // PUT, or POST (the app's upload sends POST).
+    app.route<{ Params: { id: string; part: string }; Querystring: { n?: string; of?: string; at?: string }; Body: Buffer }>({ method: ['PUT', 'POST'], url: '/v1/drops/:id/files/:part', handler: async (req, reply) => {
       const me = await who(req, reply);
       if (!me) return reply;
       const part = req.params.part;
@@ -224,7 +308,7 @@ export function dropsModule(ctx: AppContext) {
       } finally {
         await rm(dir, { recursive: true, force: true });
       }
-    });
+    } });
 
     // Yes, Remove Me and withdraw: each applies at once, with nothing to remake.
     app.post<{ Params: { id: string } }>('/v1/drops/:id/yes', async (req, reply) => {
@@ -355,7 +439,8 @@ export function dropsModule(ctx: AppContext) {
         reason: null,
         live: d.status === 'live',
         liveAt: iso(d.live_at),
-        you: mine ? { answer: mine.answer, sent: !!mine.sent_at, starter: mine.answer === 'starter' } : null,
+        // Only for the people in it: which call it was (their phone keeps its recording under it) and what they sent.
+        you: mine ? { answer: mine.answer, sent: !!mine.sent_at, starter: mine.answer === 'starter', call: d.call_ref, clear: !!mine.clear_key, cover: !!mine.cover_key } : null,
       };
     }
   };

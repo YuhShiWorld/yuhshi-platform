@@ -48,4 +48,27 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX drop_people_user ON drop_people (user_id, answer);
     `,
   },
+  {
+    // Recording a call for YuhDrop (open build list B8, B9). The person who started the call turns recording on and
+    // off (in a YuhHop both must tap Record together, and either can stop); while it is on, each phone records only its
+    // own person. A drop can be made only from a call that was recorded. Nothing of the call itself is kept here.
+    id: 'm2_002_drop_recording',
+    sql: `
+      CREATE TABLE drop_recordings (
+        kind        text        NOT NULL CHECK (kind IN ('yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo')),
+        call_ref    text        NOT NULL,
+        started_at  timestamptz NOT NULL,
+        started_by  text        NOT NULL REFERENCES users (id),
+        stopped_at  timestamptz,
+        PRIMARY KEY (kind, call_ref)
+      );
+      CREATE TABLE drop_record_wants (
+        kind        text        NOT NULL,
+        call_ref    text        NOT NULL,
+        user_id     text        NOT NULL REFERENCES users (id),
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (kind, call_ref, user_id)
+      );
+    `,
+  },
 ];

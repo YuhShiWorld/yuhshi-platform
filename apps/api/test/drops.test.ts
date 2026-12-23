@@ -115,9 +115,10 @@ function clip(size: string, sound: boolean): Uint8Array {
   }
 }
 const send = (t: string, id: string, part: 'clear' | 'cover', body: Uint8Array, q = '') => app.inject({ method: 'PUT', url: `/v1/drops/${id}/files/${part}${q}`, headers: { ...auth(t), 'content-type': 'application/octet-stream' }, payload: Buffer.from(body) });
-async function goCall(a: { userId: string }, b: { userId: string }, kind: 'go' | 'hop' = 'go', ended = true) {
+async function goCall(a: { userId: string }, b: { userId: string }, kind: 'go' | 'hop' = 'go', ended = true, recorded = true) {
   const id = `cal_${String(Math.floor(Math.random() * 1e12)).padStart(26, '0')}`;
   await db.query('INSERT INTO now_calls (id, a_id, b_id, started_at, answered_at, ended_at, kind) VALUES ($1, $2, $3, $4, $4, $5, $6)', [id, a.userId, b.userId, clock.toISOString(), ended ? later(10) : null, kind]);
+  if (recorded) await db.query('INSERT INTO drop_recordings (kind, call_ref, started_at, started_by) VALUES ($1, $2, $3, $4)', [kind === 'go' ? 'yuhgo' : 'yuhhop', id, clock.toISOString(), a.userId]);
   return id;
 }
 
@@ -223,5 +224,50 @@ describe('YuhDrop (registers/video.v1.json drops; option A)', () => {
     expect((await dropsSweep(ctx)).cleared).toBe(1);
     expect((await db.query<{ status: string }>('SELECT status FROM drops WHERE id = $1', [made.id]))[0]!.status).toBe('withdrawn');
     void kofi;
+  });
+
+  it('records only while the starter says so; a YuhHop records together only once both tap; a drop needs a recording', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'JP');
+    const lin = await person('lin@example.com', 'lin.wei', 'CN');
+    const go = await goCall(ama, kofi, 'go', false, false);
+    const rec = (t: string, kind: string, ref: string, on: boolean) => post(t, '/v1/drops/recording', { kind, ref, on });
+    expect((await get(lin.sessionToken, `/v1/drops/recording?kind=yuhgo&ref=${go}`)).statusCode).toBe(404);
+    expect((await rec(kofi.sessionToken, 'yuhgo', go, true)).statusCode).toBe(403);
+    const on = (await rec(ama.sessionToken, 'yuhgo', go, true)).json();
+    expect(on.recording).toMatchObject({ since: clock.toISOString(), stopped: null, byYou: true });
+    // The other person sees that it records.
+    expect((await get(kofi.sessionToken, `/v1/drops/recording?kind=yuhgo&ref=${go}`)).json().recording.byYou).toBe(false);
+    expect((await rec(kofi.sessionToken, 'yuhgo', go, false)).statusCode).toBe(403);
+    tick(3);
+    expect((await rec(ama.sessionToken, 'yuhgo', go, false)).json().recording.stopped).toBe(clock.toISOString());
+    expect((await rec(ama.sessionToken, 'yuhgo', go, true)).statusCode).toBe(409);
+
+    const hop = await goCall(ama, lin, 'hop', false, false);
+    expect((await rec(ama.sessionToken, 'yuhhop', hop, true)).json()).toMatchObject({ recording: null, youWant: true });
+    expect((await get(lin.sessionToken, `/v1/drops/recording?kind=yuhhop&ref=${hop}`)).json()).toMatchObject({ recording: null, otherWants: true });
+    expect((await rec(lin.sessionToken, 'yuhhop', hop, true)).json().recording).not.toBeNull();
+    // Either can stop a YuhHop recording.
+    expect((await rec(lin.sessionToken, 'yuhhop', hop, false)).json().recording.stopped).not.toBeNull();
+
+    // No recording, no drop.
+    const plain = await goCall(ama, kofi, 'go', true, false);
+    expect((await post(ama.sessionToken, '/v1/drops', { kind: 'yuhgo', ref: plain, audience: 'public' })).statusCode).toBe(409);
+    // Nothing records in a reported call.
+    const reported = await goCall(ama, kofi, 'go', false, false);
+    await db.query("INSERT INTO now_evidence (report_id, call_id, keys, created_at, delete_after) VALUES ('rep_2', $1, '{}', $2, $2)", [reported, clock.toISOString()]);
+    expect((await rec(ama.sessionToken, 'yuhgo', reported, true)).statusCode).toBe(403);
+  });
+
+  it('YuhVids opens on Drops once a live drop has someone from the country in it', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'JP');
+    expect((await get(kofi.sessionToken, '/v1/drops/available?country=GH')).json().available).toBe(false);
+    const made = (await post(ama.sessionToken, '/v1/drops', { kind: 'yuhgo', ref: await goCall(ama, kofi), audience: 'public' })).json();
+    await send(ama.sessionToken, made.id, 'clear', clip('360x640', true));
+    await send(ama.sessionToken, made.id, 'cover', clip('120x214', false));
+    expect((await get(kofi.sessionToken, '/v1/drops/available?country=GH')).json().available).toBe(true);
+    expect((await get(kofi.sessionToken, '/v1/drops/available?country=JP')).json().available).toBe(true);
+    expect((await get(kofi.sessionToken, '/v1/drops/available?country=CN')).json().available).toBe(false);
   });
 });
