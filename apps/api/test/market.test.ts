@@ -440,4 +440,27 @@ describe('YuhMarket: orders', () => {
     expect((await get(kofi.sessionToken, '/v1/market/library')).json().items).toEqual([]);
     expect((await get(one.sessionToken, url)).statusCode).toBe(404);
   });
+
+  it('a new seller takes up to 10 open orders until 5 have been received', async () => {
+    const { kofi, ama, id } = await sale();
+    for (let n = 1; n < 10; n++) await fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: 1000, currency: 'USD', paymentRef: `pay-more-${n}` });
+    expect(await salePrice(db, id, 'once')).toBeNull();
+    expect((await get(kofi.sessionToken, `/v1/market/items/${id}`)).json().item.sellerFull).toBe(true);
+    await db.query("UPDATE market_orders SET step = 'received' WHERE id IN (SELECT id FROM market_orders WHERE seller_id = $1 ORDER BY id LIMIT 5)", [ama.userId]);
+    expect(await salePrice(db, id, 'once')).not.toBeNull();
+  });
+
+  it('safety staff see reported items, find any by code or @username, take one down and pause its seller', async () => {
+    const { ama, kofi, one, id } = await sale();
+    expect((await get(one.sessionToken, '/internal/v1/market/items')).json().items).toEqual([]);
+    await post(kofi.sessionToken, `/v1/market/items/${id}/report`, { reason: 'scam' });
+    const [seen] = (await get(one.sessionToken, '/internal/v1/market/items')).json().items;
+    expect(seen).toMatchObject({ id, sellerId: ama.userId, onSale: true, reasons: ['scam'] });
+    for (const q of [seen.code, `@${seen.by.toUpperCase()}`]) expect((await get(one.sessionToken, `/internal/v1/market/items?q=${encodeURIComponent(q)}`)).json().items.map((x: { id: string }) => x.id), q).toContain(id);
+    expect((await get(kofi.sessionToken, '/internal/v1/market/items')).statusCode).toBe(404);
+    await post(one.sessionToken, `/internal/v1/market/listings/${id}/take-down`, { reason: 'It is a copy.' });
+    await post(one.sessionToken, `/internal/v1/market/sellers/${ama.userId}/pause`, { reason: 'Copies.' });
+    expect((await get(one.sessionToken, '/internal/v1/market/items')).json().items[0]).toMatchObject({ onSale: false, takenDown: true, sellerPaused: true });
+    expect((await get(kofi.sessionToken, '/v1/market/library')).json().items).toHaveLength(1);
+  });
 });

@@ -10,20 +10,20 @@ import { appendFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { creatorShares, isId, newId } from '@yuhshi/contracts';
+import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { languageByCode, reportReason, safety } from '@yuhshi/registers';
 import { findMatches } from '@yuhshi/registers/find';
 import { codeLength, isCode, newCode } from '@yuhshi/registers/links';
 import { media } from '@yuhshi/registers/media';
-import { elsewhereFor, fileTypesFor, fromPrice, market as M, marketCategories, marketCategory, orderKindOf, priceProblem, saleId, SALE_WAYS, type Prices, type SaleWay } from '@yuhshi/registers/market';
+import { elsewhereFor, fileTypesFor, fromPrice, keptOf, market as M, marketCategories, marketCategory, orderKindOf, priceProblem, saleId, SALE_WAYS, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { cleanRebuild, decode, encodeWebp, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { putPath, serveStored } from '../large-files';
 import { mimeOf, readItemFile, safeName } from '../market/item-files';
 import { markPicture } from '../market/mark';
-import { answerProblem, appealProblem, decideProblem, orderById, orderView, placePaidOrder, receive, reportProblem, type Moved, type Order } from '../market/orders';
+import { answerProblem, appealProblem, decideProblem, orderById, orderView, placePaidOrder, receive, reportProblem, sellerFull, type Moved, type Order } from '../market/orders';
 import { audioClip, videoClip, type Clip } from '../market/previews';
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
@@ -75,12 +75,7 @@ export async function hasItem(db: Db, userId: string, listingId: string, now: Da
 export async function salePrice(db: Db, listingId: string, way: SaleWay): Promise<{ amount: number; currency: string; title: string; sellerId: string } | null> {
   const l = (await db.query<Listing>(`SELECT l.* FROM market_listings l WHERE l.id = $1 AND ${SHOWN}`, [listingId]))[0];
   const amount = l?.live?.prices[way];
-  return l && amount !== undefined && !l.live!.prices.free ? { amount, currency: L.price.currency, title: l.live!.title, sellerId: l.owner_id } : null;
-}
-
-/** What the seller keeps of a price, by how it is sold (creatorShares; never more than 90%). */
-export function sellerGets(amount: number, way: SaleWay): number {
-  return Math.floor(amount * creatorShares.market[M.keeps[orderKindOf(way)] as 'digitalFiles' | 'monthlyPacks']);
+  return l && amount !== undefined && !l.live!.prices.free && !(await sellerFull(db, l.owner_id)) ? { amount, currency: L.price.currency, title: l.live!.title, sellerId: l.owner_id } : null;
 }
 
 /**
@@ -93,7 +88,7 @@ export async function fulfilSale(ctx: AppContext, s: { userId: string; listingId
     const l = await listingOf(tx, s.listingId);
     if (!l?.live) throw new Error('This item is not on sale');
     const terms = M.licenceTypes.find((t) => t.id === s.way)?.allows ?? null;
-    const { order } = await placePaidOrder(tx, now, { kind: orderKindOf(s.way), subjectId: l.id, buyerId: s.userId, sellerId: l.owner_id, title: l.live.title, way: s.way, terms, amount: s.amount, currency: s.currency, sellerGets: sellerGets(s.amount, s.way), paymentRef: s.paymentRef });
+    const { order } = await placePaidOrder(tx, now, { kind: orderKindOf(s.way), subjectId: l.id, buyerId: s.userId, sellerId: l.owner_id, title: l.live.title, way: s.way, terms, amount: s.amount, currency: s.currency, sellerGets: keptOf(s.amount, s.way), paymentRef: s.paymentRef });
     await tx.query(
       `INSERT INTO market_owned (user_id, listing_id, way, order_id, at, until) VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (user_id, listing_id, way) DO UPDATE SET order_id = EXCLUDED.order_id, until = EXCLUDED.until, ended_at = NULL`,
@@ -266,7 +261,7 @@ export function marketModule(ctx: AppContext) {
         ok: true,
         item: {
           ...(await cards([l]))[0]!,
-          about: v.about, languages: v.languages, offline: v.offline, sample: v.sample, free: Boolean(v.prices.free), onSale,
+          about: v.about, languages: v.languages, offline: v.offline, sample: v.sample, free: Boolean(v.prices.free), onSale, sellerFull: !v.prices.free && (await sellerFull(ctx.db, l.owner_id)),
           ways: SALE_WAYS.filter((w) => v.prices[w] !== undefined).map((w) => ({ way: w, amount: v.prices[w]!, saleId: saleId(l.id, w) })),
           pictures: v.pictures.map((id) => pics.find((p) => p.id === id)).filter((p): p is Preview => !!p).map((p) => ({ id: p.id, width: p.width!, height: p.height! })),
           clip: clip ? { kind: clip.kind, seconds: clip.seconds, width: clip.width, height: clip.height } : null,
@@ -473,7 +468,7 @@ export function marketModule(ctx: AppContext) {
         files: l.files.map((id) => files.find((f) => f.id === id)).filter((f): f is FileRow => !!f).map(name),
         clip: l.clip ? name(files.find((f) => f.id === l.clip)!) : null,
         pictures: l.pictures.map((id) => pics.find((p) => p.id === id)).filter((p): p is Preview => !!p).map((p) => ({ id: p.id, status: p.status, width: p.width, height: p.height })),
-        keeps: Object.fromEntries(SALE_WAYS.filter((w) => l.prices[w] !== undefined).map((w) => [w, sellerGets(l.prices[w]!, w)])),
+        keeps: Object.fromEntries(SALE_WAYS.filter((w) => l.prices[w] !== undefined).map((w) => [w, keptOf(l.prices[w]!, w)])),
         missing: await missing(l),
       };
     }
@@ -832,6 +827,20 @@ export function marketModule(ctx: AppContext) {
       await ctx.db.query("UPDATE market_listings SET state = 'declined', decline_reason = $2, taken_down_at = $3, updated_at = $3 WHERE id = $1", [l.id, reason, ctx.now().toISOString()]);
       await notify(ctx.db, { userId: l.owner_id, kind: 'market-answered', subject: l.id, now: ctx.now() });
       return reply.send({ ok: true });
+    });
+
+    // Safety's list: items people reported, newest first, or the ones found by code, id or the seller's @username.
+    app.get<{ Querystring: { q?: string } }>('/internal/v1/market/items', async (req, reply) => {
+      const staffId = await requireStaffRole(ctx, req, reply, 'safety');
+      if (!staffId) return reply;
+      const q = (req.query.q ?? '').trim().replace(/^@/, '').slice(0, 80);
+      const rows = q
+        ? await ctx.db.query<Listing>("SELECT l.* FROM market_listings l WHERE l.state <> 'removed' AND (l.id = $1 OR l.code = lower($1) OR l.owner_id = (SELECT owner_id FROM usernames WHERE name = lower($1))) ORDER BY l.created_at DESC LIMIT 100", [q])
+        : await ctx.db.query<Listing>("SELECT l.* FROM market_listings l JOIN (SELECT subject_id, max(created_at) AS at FROM reports WHERE subject_kind = 'market-item' AND status = 'open' GROUP BY subject_id) r ON r.subject_id = l.id ORDER BY r.at DESC LIMIT 100");
+      const by = await people(ctx.db, [...new Set(rows.map((l) => l.owner_id))], ctx.now());
+      const told = await ctx.db.query<{ subject_id: string; reason: string }>("SELECT DISTINCT subject_id, reason FROM reports WHERE subject_kind = 'market-item' AND status = 'open' AND subject_id = ANY($1)", [rows.map((l) => l.id)]);
+      const paused = await ctx.db.query<{ user_id: string }>('SELECT user_id FROM market_sellers WHERE paused_at IS NOT NULL AND user_id = ANY($1)', [rows.map((l) => l.owner_id)]);
+      return reply.send({ ok: true, items: rows.map((l) => ({ id: l.id, code: l.code, title: l.title, category: l.category, sellerId: l.owner_id, by: by.get(l.owner_id)?.username ?? null, onSale: Boolean(l.live) && !l.paused_at && !l.taken_down_at, takenDown: Boolean(l.taken_down_at), sellerPaused: paused.some((x) => x.user_id === l.owner_id), reasons: told.filter((t) => t.subject_id === l.id).map((t) => t.reason) })) });
     });
 
     // Sellers waiting: the partner's results, then two different staff members (L18). Never YuhAssist alone.

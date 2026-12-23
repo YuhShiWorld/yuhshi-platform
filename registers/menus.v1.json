@@ -445,6 +445,21 @@
    "where": "ui: components/KeepUpSettings.tsx",
    "reason": "scale",
    "note": "Everything to Nothing, then My choice; Stop keeping up last (Keep up alerts, 2026-12-23)"
+  },
+  {
+   "id": "market-report-reason",
+   "where": "app: components/MarketItemSheet.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "market-problem-kind",
+   "where": "app: screens/MarketLibrary.tsx",
+   "reason": "steps"
+  },
+  {
+   "id": "market-edit-culture",
+   "where": "app: screens/MarketSell.tsx",
+   "reason": "scale"
   }
  ],
  "notMenus": [

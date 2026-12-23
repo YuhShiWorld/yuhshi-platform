@@ -2,8 +2,8 @@
  "version": 1,
  "source": "YuhShi Cookies Framework (https://claude.ai/artifact/F1SdZzkKvxJ5NFZLPuFFh6); Master Blueprint L15. Everything YuhShi keeps on a device. Not listed means not allowed.",
  "totals": {
-  "budget": 1468006400,
-  "budgetLite": 367001600
+  "budget": 1677721600,
+  "budgetLite": 576716800
  },
  "cookieHosts": [
   "app.yuhshi.com"
@@ -317,6 +317,32 @@
    "sharedDevice": "cleared at sign-out"
   },
   {
+   "name": "yuh_market",
+   "where": "cache",
+   "platforms": [
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "market",
+   "kind": "essential",
+   "purpose": {
+    "en": "A YuhMarket file or preview you chose to download, for the moment it takes to hand it to your phone. Only ever one file."
+   },
+   "keepsFor": "until the next file you download, or until the phone clears its cache",
+   "sizeBudget": 209715200,
+   "sizeBudgetLite": 209715200,
+   "clearedWhen": [
+    "next-file",
+    "clear-space"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "only inside YuhShi's own cache; removed with the next file"
+  },
+  {
    "name": "yuh_video_downloads",
    "where": "offline-database",
    "platforms": [
@@ -600,6 +626,15 @@
   {
    "date": "2026-12-23",
    "items": [
+    "yuh_market"
+   ],
+   "change": {
+    "en": "Added: on phones, the one YuhMarket file or preview you chose to download, kept only while it is handed to your phone."
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "items": [
     "yuh_prefs"
    ],
    "change": {
@@ -736,5 +771,5 @@
   "cookie": "ends when the browser closes (no Max-Age)",
   "remembered": "nothing: no last-used way in; settings and waiting work handled as at any shared-phone sign-out"
  },
- "totalsNote": "Downloads for later (yuh_video_downloads, added 2026-12-02) raised the totals by their own budget: they use space only when a person chooses to download, and are removed after 30 days unopened."
+ "totalsNote": "Downloads for later (yuh_video_downloads, added 2026-12-02) raised the totals by their own budget: they use space only when a person chooses to download, and are removed after 30 days unopened. YuhMarket downloads on phones (yuh_market, added 2026-12-23) did the same: one file of up to 200 MB for the moment it takes to hand it over."
 }

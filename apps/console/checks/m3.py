@@ -1,0 +1,105 @@
+"""Screen checks of build session M3's Console tabs (YuhMarket and YuhMarket safety), with l20.py's own page check and the
+same sizes. l20.py belongs to session M5, so these live here until M joins them. Run like l20.py:
+
+    pnpm --filter @yuhshi/console build && npx next start -p 3199   (in apps/console)
+    python3 checks/m3.py [out-dir]
+"""
+import json
+import os
+import sys
+
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-m3'
+os.makedirs(OUT, exist_ok=True)
+# The app's own page check, taken the way l20.py takes it.
+with open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')) as f:
+    CHECK = f.read().split('CHECK = r"""')[1].split('"""')[0]
+
+LONG = 'amara.ngozi.ada.okafor.eze'
+FILE = {'id': 'fil_1', 'name': 'The night market of Onitsha, the complete illustrated edition.epub', 'bytes': 24000000, 'ext': 'epub', 'clip': None}
+SOUND = {'id': 'fil_2', 'name': 'Amapiano beat pack.zip', 'bytes': 81000000, 'ext': 'zip', 'clip': {'kind': 'audio', 'status': 'shown', 'seconds': 30}}
+base = {'about': 'A graphic story in six parts about one night in the biggest market in Onitsha, told by the people who sell there.', 'languages': ['en', 'ig'], 'sample': None, 'culture': None, 'whatsNew': None, 'clip': None, 'pictures': [], 'country': 'NG', 'own': False, 'cultureRules': False, 'isUpdate': False}
+ITEMS = [
+    {**base, 'id': 'lst_1', 'code': 'k7m2p9q1', 'category': 'comics', 'title': 'The night market of Onitsha: a graphic story in six parts', 'prices': {'once': 499}, 'files': [FILE], 'pictures': [{'id': 'pho_1', 'status': 'shown'}, {'id': 'pho_2', 'status': 'held'}], 'by': LONG, 'isUpdate': True, 'whatsNew': 'Part six is here.'},
+    {**base, 'id': 'lst_2', 'code': 'k7m2p9q2', 'category': 'beats', 'title': 'Amapiano beat pack', 'prices': {'personal': 299, 'commercial': 1199, 'extended': 3599}, 'files': [SOUND], 'by': 'kofi.sounds', 'country': 'GH'},
+    {**base, 'id': 'lst_3', 'code': 'k7m2p9q3', 'category': 'festival-guides', 'title': 'A first-timer’s guide to Durbar', 'prices': {'free': True}, 'files': [FILE], 'by': 'adaeze.makes', 'culture': 'advisor', 'cultureRules': True},
+    {**base, 'id': 'lst_4', 'code': 'k7m2p9q4', 'category': 'slides', 'title': 'Clean pitch slides', 'prices': {'once': 999}, 'files': [FILE], 'by': 'ama.mensah', 'own': True},
+]
+SELLERS = [
+    {'userId': 'usr_1', 'username': LONG, 'country': 'ZA', 'askedAt': '2026-12-20T10:00:00.000Z', 'identity': True, 'payout': True, 'firstDone': True, 'firstByYou': False, 'own': False},
+    {'userId': 'usr_2', 'username': 'kofi.sounds', 'country': 'GH', 'askedAt': '2026-12-21T10:00:00.000Z', 'identity': True, 'payout': False, 'firstDone': False, 'firstByYou': False, 'own': False},
+]
+FOUND = [
+    {'id': 'lst_1', 'code': 'k7m2p9q1', 'title': ITEMS[0]['title'], 'category': 'comics', 'sellerId': 'usr_1', 'by': LONG, 'onSale': True, 'takenDown': False, 'sellerPaused': False, 'reasons': ['scam']},
+    {'id': 'lst_2', 'code': 'k7m2p9q2', 'title': 'Amapiano beat pack', 'category': 'beats', 'sellerId': 'usr_2', 'by': 'kofi.sounds', 'onSale': False, 'takenDown': True, 'sellerPaused': True, 'reasons': []},
+]
+problem = {'kind': 'not-as-described', 'note': 'Parts four and five are the same file.', 'at': '2026-12-21T10:00:00.000Z', 'answer': 'Sorry! Part five is fixed in the new version.', 'decision': None, 'decisionNote': None, 'appealed': False}
+PROBLEMS = [
+    {'id': 'ord_1', 'number': 'YS-7K2M9QXA', 'title': ITEMS[0]['title'], 'amount': 499, 'currency': 'USD', 'at': '2026-12-20T10:00:00.000Z', 'appealNote': None, 'decidedByYou': False, 'problem': problem},
+    {'id': 'ord_2', 'number': 'YS-Q4RT8WZN', 'title': 'Amapiano beat pack', 'amount': 1199, 'currency': 'USD', 'at': '2026-12-18T10:00:00.000Z', 'appealNote': 'The files still don’t open on my phone.', 'decidedByYou': True, 'problem': {**problem, 'kind': 'does-not-open', 'answer': None, 'decision': 'seller', 'decisionNote': 'The files open on three devices.', 'appealed': True}},
+]
+STATES = [('m3-market', 'YuhMarket', None), ('m3-market-empty', 'YuhMarket', 'empty'), ('m3-market-error', 'YuhMarket', 'error'), ('m3-market-refused', 'YuhMarket', 'refused'),
+          ('m3-market-safety', 'YuhMarket safety', None), ('m3-market-safety-empty', 'YuhMarket safety', 'empty'), ('m3-market-safety-find', 'YuhMarket safety', 'find')]
+
+
+def handler(state):
+    def handle(route):
+        url, method = route.request.url, route.request.method
+
+        def send(status, body):
+            route.fulfill(status=status, content_type='application/json', body=json.dumps(body))
+        if '/whoami' in url:
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']})
+        if '/preview/' in url:
+            return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="orange"/></svg>')
+        if '/internal/v1/market' not in url:
+            return send(200, {'ok': True, 'items': [], 'reports': [], 'appeals': []})
+        if method == 'POST':
+            return send(409, {'ok': False, 'code': 'conflict', 'message': 'A preview is still being checked. Try again in a minute.'})
+        if state == 'error':
+            return send(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi could not be reached. Nothing was changed; try again in a moment.'})
+        rows = [] if state == 'empty' or '?q=' in url else ITEMS if url.endswith('/listings') else SELLERS if url.endswith('/sellers') else PROBLEMS if url.endswith('/problems') else FOUND
+        return send(200, {'ok': True, 'items': rows})
+    return handle
+
+
+report = []
+with sync_playwright() as p:
+    browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
+    combos = [(w, s, 'ltr', 1) for w in (360, 390, 768, 1280) for s in ('light', 'dark')] + [(360, 'light', 'rtl', 1), (1280, 'dark', 'rtl', 1)] + [(w, 'light', 'ltr', 2) for w in (360, 768)]
+    if os.environ.get('L20_CI'):
+        combos = [(360, 'light', 'ltr', 1), (360, 'light', 'ltr', 2), (390, 'dark', 'rtl', 1), (1280, 'dark', 'ltr', 1)]
+    for width, scheme, d, zoom in combos:
+        for name, tab, state in STATES:
+            ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
+            page = ctx.new_page()
+            errors = []
+            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.route('**/internal/v1/**', handler(state))
+            page.goto(BASE)
+            page.get_by_role('tab', name=tab, exact=True).click()
+            page.wait_for_timeout(400)
+            if d == 'rtl':
+                page.evaluate("document.documentElement.dir = 'rtl'")
+            if state == 'refused':
+                page.get_by_role('button', name='Approve', exact=True).first.click()
+                page.get_by_role('alert').first.wait_for()
+            if state == 'find':
+                page.get_by_label('Find by item code or @username').fill('@nobody.here')
+                page.get_by_role('button', name='Find').click()
+                page.wait_for_timeout(300)
+            problems = page.evaluate(CHECK.replace('#root *', 'body *'))
+            tag = f'{name}-{width}-{scheme}-{d}' + (f'-x{zoom}' if zoom != 1 else '')
+            page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
+            errs = [e for e in errors if 'Failed to load resource' not in e]
+            if problems or errs:
+                report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
+            ctx.close()
+    browser.close()
+with open(os.path.join(OUT, 'report.json'), 'w') as f:
+    json.dump(report, f, indent=1)
+print(json.dumps(report, indent=1))
+sys.exit(1 if report else 0)

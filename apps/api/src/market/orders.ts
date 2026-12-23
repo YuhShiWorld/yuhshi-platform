@@ -75,6 +75,12 @@ export async function placePaidOrder(tx: Db, now: Date, o: { kind: string; subje
   return { order: (await orderById(tx, id))!, isNew: true };
 }
 
+/** A new seller takes up to 10 open orders at a time until 5 of theirs have been received (orders.v1.json newSellers). */
+export async function sellerFull(db: Db, sellerId: string): Promise<boolean> {
+  const n = (await db.query<{ open: string | number; done: string | number }>("SELECT count(*) FILTER (WHERE step NOT IN ('received', 'paid-out', 'refunded', 'cancelled')) AS open, count(*) FILTER (WHERE step IN ('received', 'paid-out')) AS done FROM market_orders WHERE seller_id = $1", [sellerId]))[0]!;
+  return Number(n.done) < O.newSellers.until && Number(n.open) >= O.newSellers.openOrders;
+}
+
 export type Moved = { ok: true } | { ok: false; code: 'notFound' | 'conflict' | 'invalid'; message: string; field?: string };
 const no = (code: 'notFound' | 'conflict' | 'invalid', message: string, field?: string): Moved => ({ ok: false, code, message, ...(field ? { field } : {}) });
 

@@ -1,5 +1,6 @@
 // YuhMarket categories, sale ways, previews and watermarks (owner, 2026-12-08 and 2026-12-09). Its own entry point so
 // the app's first download stays small: market screens load it when they open.
+import { creatorShares } from '@yuhshi/contracts';
 import marketRegister from '../../../registers/market.v1.json';
 
 export const market = marketRegister;
@@ -83,6 +84,11 @@ export const saleId = (listingId: string, way: SaleWay): string => `${listingId}
 export function readSaleId(id: string): { listingId: string; way: SaleWay } | null {
   const [listingId, way, more] = id.split(':');
   return listingId && way && more === undefined && (SALE_WAYS as readonly string[]).includes(way) ? { listingId, way: way as SaleWay } : null;
+}
+
+/** What the seller keeps of a price, by how it is sold (creatorShares, never more than 90%). The server decides; the app shows the same sum. */
+export function keptOf(amount: number, way: SaleWay): number {
+  return Math.floor(amount * creatorShares.market[marketRegister.keeps[orderKindOf(way)] as 'digitalFiles' | 'monthlyPacks']);
 }
 
 /** Endings a category's files may have. */
