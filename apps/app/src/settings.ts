@@ -37,6 +37,10 @@ export interface Prefs {
    * player's own mute, and remembered until the person turns sound back on. Otherwise every video plays with sound.
    */
   videoMuted?: boolean;
+  /** The floating player (owner, 2026-12-23): its remembered size and place on this device, separately for upright and wide videos. */
+  floating?: Partial<Record<'upright' | 'wide', { width: number; side: 'start' | 'end'; down: number }>>;
+  /** Float when I leave YuhShi (on unless switched off in Settings › Videos). */
+  floatOnLeave?: boolean;
   /** Replay and play next (owner, 2026-12-23; rule "auto-next"): on unless the person turns it off in Settings › Videos. */
   autoNext?: boolean;
   /** Captions on videos (on by default; off from More while watching or in Settings › Videos). */

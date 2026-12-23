@@ -103,7 +103,9 @@ type Item = { key: string; icon: IconName; label: string; name: string; selected
  * centre; slide to one and let go, or let go first and tap. Speed: tap to step, hold for every speed. No Close
  * button: tap outside, Esc, Back, or it fades by itself after 5 s untouched.
  */
-export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none', aimRef, firstTime, onHintSeen, onAct }: {
+export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'none', aimRef, firstTime, onHintSeen, onAct, onSmall }: {
+  /** The small player button opens YuhShi's floating player (owner, 2026-12-23). */
+  onSmall?: () => void;
   handle: Handle;
   solid: boolean;
   onClose: () => void;
@@ -169,7 +171,7 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
     { key: 'even', icon: 'settings', label: w.t('video.evenVolume'), name: w.t('video.evenVolumeSwitch'), selected: prefs.evenVolume, act: () => setPrefs({ evenVolume: !prefs.evenVolume }) },
     { key: 'lock', icon: 'lock', label: w.t('video.controls.lock'), name: w.t('video.controls.lockLong'), act: onLock },
     ...(captions !== 'none' ? [{ key: 'captions', icon: 'captions' as IconName, label: w.t('captions.short'), name: prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn'), selected: prefs.captions, act: () => setPrefs({ captions: !prefs.captions }) }] : []),
-    ...(pip ? [{ key: 'pip', icon: 'picture-in-picture' as IconName, label: w.t('video.controls.pip'), name: w.t('video.controls.pipLong'), act: () => void handle.view?.startPictureInPicture().catch(() => undefined) }] : []),
+    ...(pip || onSmall ? [{ key: 'pip', icon: 'picture-in-picture' as IconName, label: w.t('video.controls.pip'), name: w.t('video.controls.pipLong'), act: () => (onSmall ? onSmall() : void handle.view?.startPictureInPicture().catch(() => undefined)) }] : []),
   ];
   const togglePlay = () => {
     if (s.playing) p.pause();

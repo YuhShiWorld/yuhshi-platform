@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5685,
+ "words": 5694,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3762
+   "failures": 3771
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3762
+   "failures": 3771
   },
   {
    "id": 8,
@@ -7810,6 +7810,24 @@
   "7 yarn.collectionRemove: no record of two passes for this text",
   "6 yarn.collectionsHint: no back-translation record for this text",
   "7 yarn.collectionsHint: no record of two passes for this text",
+  "6 float.small: no back-translation record for this text",
+  "7 float.small: no record of two passes for this text",
+  "6 float.opened: no back-translation record for this text",
+  "7 float.opened: no record of two passes for this text",
+  "6 float.back: no back-translation record for this text",
+  "7 float.back: no record of two passes for this text",
+  "6 float.handle: no back-translation record for this text",
+  "7 float.handle: no record of two passes for this text",
+  "6 float.bigger: no back-translation record for this text",
+  "7 float.bigger: no record of two passes for this text",
+  "6 float.smaller: no back-translation record for this text",
+  "7 float.smaller: no record of two passes for this text",
+  "6 float.title: no back-translation record for this text",
+  "7 float.title: no record of two passes for this text",
+  "6 float.hint: no back-translation record for this text",
+  "7 float.hint: no record of two passes for this text",
+  "6 float.switch: no back-translation record for this text",
+  "7 float.switch: no record of two passes for this text",
   "3 emoji.1f600: missing",
   "3 emoji.1f603: missing",
   "3 emoji.1f604: missing",

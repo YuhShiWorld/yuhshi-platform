@@ -2397,8 +2397,8 @@ export const en = {
   "blog.fromYuhShiClose": "Put this card away",
   "blog.fromYuhBlog": "From YuhBlog",
   "mini.label": "Playing small: {title}",
-  "mini.open": "Back to the video",
-  "mini.close": "Close the mini player",
+  "mini.open": "Back to YuhShi",
+  "mini.close": "Close the small player",
   "mini.play": "Play",
   "mini.pause": "Pause",
   "mini.untitled": "A video",
@@ -3787,6 +3787,15 @@ export const en = {
   "yarn.collectionAdd": "Add to a collection",
   "yarn.collectionRemove": "Remove collection",
   "yarn.collectionsHint": "YuhYarns you pin stay on your profile past 24 hours.",
+  "float.small": "Small player",
+  "float.opened": "Playing in the small player",
+  "float.back": "Back to YuhShi",
+  "float.handle": "Drag to make the window bigger or smaller",
+  "float.bigger": "Bigger",
+  "float.smaller": "Smaller",
+  "float.title": "Small player",
+  "float.hint": "A video you are watching carries on in a small window when you leave YuhShi, with its sound. You can move it and make it bigger.",
+  "float.switch": "Float when I leave YuhShi",
 } as const;
 
 export type WordKey = keyof typeof en;
