@@ -198,6 +198,11 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);
     await remove(tx, 'learn_courses', 'teacher_id = $1 AND NOT EXISTS (SELECT 1 FROM learn_enrolments e WHERE e.course_id = learn_courses.id AND e.user_id <> $1)', [me], files);
     await tx.query("UPDATE learn_courses SET status = 'closed', about = NULL WHERE teacher_id = $1", [me]);
+    // YuhStore and YuhWork (M, 2026-12-24): nobody finds the app or service any more; what nobody else has goes at once.
+    await tx.query("UPDATE store_apps SET state = 'removed' WHERE owner_id = $1", [me]);
+    await remove(tx, 'store_apps', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM store_installs i WHERE i.app_id = store_apps.id AND i.user_id <> $1 AND i.removed_at IS NULL)', [me], files);
+    await tx.query("UPDATE work_services SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
+    await remove(tx, 'work_services', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM work_jobs j WHERE j.service_id = work_services.id)', [me], files);
     await tx.query('UPDATE explore_experiences SET closed_at = COALESCE(closed_at, $2), about = NULL, place = NULL WHERE host_id = $1', [me, now.toISOString()]);
     await remove(tx, 'explore_experiences', 'host_id = $1 AND NOT EXISTS (SELECT 1 FROM explore_sessions s JOIN explore_people p ON p.session_id = s.id WHERE s.experience_id = explore_experiences.id AND p.user_id <> $1)', [me], files);
     for (const s of await tx.query<{ id: string }>('SELECT id FROM yuh_spaces WHERE founder_id = $1 AND deleted_at IS NULL', [me])) {

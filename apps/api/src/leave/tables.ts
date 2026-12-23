@@ -103,6 +103,16 @@ export const plans: Record<string, Plan> = {
   blog_posts: none('YuhShi’s own posts, by staff.', ['author_id', 'submitted_by', 'approved_by']), blog_helpful: none('Answers without a name.'), blog_letter_queue: none('Posts waiting for YuhLetter.'), blog_previews: none('Staff previews.', ['made_by']), blog_steps: none('Staff steps.', ['by_id']), blog_topics: none('Topics.', ['created_by']), blog_translations: none('Translations.'), blog_versions: none('Staff versions.', ['by_id']),
   letter_issues: none('YuhLetter’s issues; totals only.', ['made_by', 'submitted_by', 'approved_by']), connections: none('Partner connections.', ['updated_by']), connection_approvals: none('Partner connections.', ['requested_by', 'decided_by']),
   gifs_seen: none('GIFs checked, for everyone; the id is the partner’s GIF.', ['partner_id']), link_previews: none('Link pictures, for everyone.'), sealed_vault: none('Sealed keys.'), schema_migrations: none('Which database changes ran.'),
+
+  // Joined after M1 wrote this list (M, 2026-12-24): YuhDrop's recording, YuhStore, YuhWork, the Console's switches and payments desk.
+  drop_recordings: del('started_by', { notGiven: 'Only that a call was recording, and when.' }), drop_record_wants: del('user_id', { notGiven: 'Only that you tapped Record together.' }), drop_cuts: none('Goes with its video.'),
+  store_developers: del('user_id'), store_apps: special('owner_id', 'Taken out of YuhStore and switched off; deleted once nobody else has it.', { others: ['checked_by'], files: ['code_key'] }), store_pictures: { what: 'none', why: 'Goes with its app.', files: ['storage_key'] },
+  store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Counts how often an app asked YuhShi.' }),
+  work_sellers: del('user_id'), work_services: special('owner_id', 'Taken off YuhWork; deleted once no job was made from it.', { others: ['checked_by'] }), work_pictures: { what: 'none', why: 'Goes with its service.', files: ['storage_key'] },
+  work_jobs: shared(['buyer_id', 'seller_id']), work_stages: none('Goes with its job.'), work_notes: shared('user_id'), work_deliveries: none('Goes with its job.'), work_files: shared('owner_id', { files: ['storage_key'] }),
+  work_looks: none('Which staff member looked at a job, and when.', ['staff_id']),
+  feature_switches: none('What is switched on where.'), feature_switch_asks: none('A staff member asking to switch something on.', ['asked_by']), feature_switch_steps: none('Each step of a switch, with the staff member.', ['by_id']),
+  fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
 };
 
 /** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */
