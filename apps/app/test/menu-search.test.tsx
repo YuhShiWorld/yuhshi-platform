@@ -20,6 +20,20 @@ async function openSearch() {
   return screen.findByTestId('jump-query');
 }
 
+describe('All of YuhShi (owner, 2026-12-23)', () => {
+  it('shows every place until someone types, then search takes over', async () => {
+    const box = await openSearch();
+    expect(screen.getByTestId('all-places')).toBeTruthy();
+    expect(screen.getByTestId('place-world.countries').textContent).toContain('YuhAtlas');
+    fireEvent.change(box, { target: { value: 'atlas' } });
+    expect(screen.queryByTestId('all-places')).toBeNull();
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.click(screen.getByTestId('place-settings'));
+    expect(screen.queryByTestId('jump')).toBeNull();
+    expect((await screen.findAllByTestId('screen-title')).some((t) => t.textContent === 'Settings')).toBe(true);
+  });
+});
+
 describe('Search in plain words', () => {
   it('sets the asking words aside', () => {
     const asking = 'open, go to, where do i change, my, settings, the';

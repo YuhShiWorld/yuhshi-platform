@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { parts, space } from '@yuhshi/tokens';
-import { KeyboardGroup, Row, Text, TextField, useTheme, KeyboardScroll } from '@yuhshi/ui';
+import { KeyboardGroup, Row, Text, TextField, useTheme, KeyboardScroll, useInputKind } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { jumpTargets } from '../nav';
 import { countries } from '@yuhshi/registers';
@@ -10,7 +10,8 @@ import { findMatches, foldForSearch, SEARCH_WORDS_FROM } from '@yuhshi/registers
 import { plainWordsFor } from '@yuhshi/registers/name-words';
 import { Button } from '@yuhshi/ui';
 import { askHardToFind } from '../hard-to-find';
-import { CONTENT_MAX, Padded, TopBar } from './Chrome';
+import { AllPlaces } from './AllPlaces';
+import { CONTENT_MAX, HomeBar, Padded, TopBar } from './Chrome';
 
 /**
  * Search (owner, 2026-12-03: the search circle at the top right of every main screen and the viewer), also opened
@@ -40,6 +41,10 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  const typed = Boolean(query.trim());
+  const input = useInputKind();
+  // On YuhHome the tiles float over the page: the last places stay clear of them.
+  const bar = useContext(HomeBar);
   const all = useMemo(
     () =>
       jumpTargets()
@@ -54,7 +59,9 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
   // is searched (menu-order, improvement 6; YuhAssist uses the same path when it opens menus).
   const found = useMemo(() => {
     const by = { name: (s: (typeof all)[number]) => s.title, also: (s: (typeof all)[number]) => [s.english, s.also, s.where, ...plainWordsFor(s.title)] };
-    const direct = findMatches(all, query, by);
+    // A Yuh name found by its own word comes first ("chat" is YuhChat, before YuhHop's "video chat").
+    const own = query.trim() ? findMatches(all, query, { name: (s) => s.title.replace(/^(G-)?Yuh(?=[A-Z])/, '') }) : [];
+    const direct = [...own, ...findMatches(all, query, by).filter((s) => !own.includes(s))];
     if (direct.length || !query.trim()) return direct;
     const rest = requestWords(query, w.t('jump.askingWords'));
     if (!rest.length) return direct;
@@ -82,14 +89,14 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         setActive((a) => (found.length ? (a + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length : 0));
-      } else if (e.key === 'Enter' && found[active]) {
+      } else if (e.key === 'Enter' && typed && found[active]) {
         e.preventDefault();
         onGo(found[active]!.id);
       }
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [found, active, onGo, onClose]);
+  }, [found, active, onGo, onClose, typed]);
 
   return (
     <View
@@ -100,7 +107,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
       testID="jump"
     >
       <TopBar title={w.t('search.title')} back={{ label: w.t('common.close'), onPress: onClose }} />
-      <KeyboardScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: parts.page.edge }}>
+      <KeyboardScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: parts.page.edge + bar.room }}>
         {/* The search and its results are one group: they show under it above the keyboard (rule "keyboard"). */}
         <KeyboardGroup style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: space.md }}>
         <Padded>
@@ -110,7 +117,8 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
               hint={w.t('search.hint')}
               value={query}
               onChangeText={setQuery}
-              autoFocus
+              // On a touch screen the places show whole first; the keyboard comes with a tap in the box.
+              autoFocus={input.buttons}
               autoCorrect={false}
               autoCapitalize="none"
               accessibilityHint={w.tn('jump.count', found.length)}
@@ -128,10 +136,12 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
             ))}
           </View>
         ) : null}
-        <Padded>
+        {/* All of YuhShi, until someone types (owner, 2026-12-23). */}
+        {typed ? null : <AllPlaces titles={titles} onGo={onGo} />}
+        {typed ? <Padded>
           <Text variant="label.control" tone="secondary">{w.t('search.screens')}</Text>
-        </Padded>
-        <View accessibilityRole="list" aria-live="polite">
+        </Padded> : null}
+        {typed ? <View accessibilityRole="list" aria-live="polite">
           {found.length ? (
             found.map((s, i) => (
               <View key={s.id} style={i === active ? { backgroundColor: colors.background.secondary } : undefined}>
@@ -148,7 +158,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
               ) : null}
             </Padded>
           )}
-        </View>
+        </View> : null}
         </KeyboardGroup>
       </KeyboardScroll>
     </View>

@@ -19,6 +19,10 @@ export function Profile({ nav }: { nav: Navigate }) {
         <ProfileHeader pic={pic} onCover={() => nav.open('profile.cover')} onPicture={() => nav.open('profile.picture')} />
       </Padded>
       <SafeReminder where="card" onOpen={() => nav.open('settings.security')} />
+      {/* All of YuhShi first (owner, 2026-12-23): the same screen as Search. */}
+      <Section>
+        <Row icon="discover" title={w.t('places.title')} detail={w.t('places.rowHint')} onPress={() => nav.search()} testID="open-all" />
+      </Section>
       <Section>
         <MenuGroup>
         <Row icon="photo" title={w.t('picture.row')} detail={w.t('picture.hint')} onPress={() => nav.open('profile.picture')} testID="open-picture" />
