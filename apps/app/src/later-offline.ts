@@ -76,6 +76,64 @@ export async function keepLaterOffline(o: { session: Session; platform: Platform
   }
 }
 
+/**
+ * YuhYarns ready offline (owner, 2026-12-23; registers/video.v1.json yarns.offline): on Wi-Fi only, the new YuhYarns
+ * from your Keep ups are kept sealed inside the app so they play with no connection. Never with Data Saver or YuhShi
+ * Lite, never on mobile data. Each is removed when it expires (24 hours) or once you have watched it online.
+ */
+type OfflineYarn = LaterItem & { seen?: boolean; postedAt?: string | null };
+const YARN_OFFLINE = (video as unknown as { yarns: { offline: { max: number } }; sets: { yarnHours?: number } }).yarns.offline;
+const YARN_HOURS = 24;
+let yarnsRunning = false;
+export async function keepYarnsOffline(o: { session: Session; platform: Platform; me: string; lite: boolean; saver: boolean }): Promise<number> {
+  if (yarnsRunning || !downloadsSupported() || !o.me) return 0;
+  if (o.platform.connection() === 'offline') return 0;
+  yarnsRunning = true;
+  try {
+    const kept = await listDownloads(o.me, 'yarns');
+    const now = Date.now();
+    // Expired ones go, connection or not.
+    for (const d of kept) if (d.expiresAt && Date.parse(d.expiresAt) <= now) await removeDownload(d.id);
+    if (o.lite || o.saver || o.platform.meteredData()) return 0;
+    const r = await o.session.api.get<{ yarns: OfflineYarn[] }>('/v1/yarns');
+    if (!r.ok) return 0;
+    const wanted = r.data.yarns.filter((y) => !y.seen).slice(0, YARN_OFFLINE.max);
+    for (const d of kept) if (!wanted.some((y) => y.id === d.id)) await removeDownload(d.id);
+    const limit = DL.spaceMb.free * 1024 * 1024;
+    const sealer = await o.session.fileSealer();
+    if (!sealer) return 0;
+    let added = 0;
+    for (const item of wanted) {
+      if (kept.some((d) => d.id === item.id)) continue;
+      const pick = item.card ? { copy: 'main' as const, bytes: 0 } : copyOf(item.copies);
+      if (!pick || (await bytesUsed(o.me)) + pick.bytes > limit) continue;
+      let sealed: Uint8Array = new Uint8Array(0);
+      if (!item.card) {
+        const res = await fetch(`${o.platform.apiBase}/v1/videos/${item.id}/file?copy=${pick.copy}`, { credentials: 'same-origin' }).catch(() => null);
+        if (!res?.ok) continue;
+        const bytes = await res.arrayBuffer().catch(() => null);
+        const done = bytes ? await sealer.sealBytes(new Uint8Array(bytes)) : null;
+        if (!done) continue;
+        sealed = done;
+      }
+      const at = new Date().toISOString();
+      const who = item.creator?.displayName ?? (item.creator?.username ? `@${item.creator.username}` : '');
+      const expiresAt = new Date((item.postedAt ? Date.parse(item.postedAt) : now) + YARN_HOURS * 3_600_000).toISOString();
+      await addDownload({ id: item.id, ownerId: o.me, format: 'yarns', title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: at, openedAt: at, loudness: item.loudness ?? null, from: 'yarns', yarn: item, expiresAt }, sealed);
+      added += 1;
+    }
+    return added;
+  } finally {
+    yarnsRunning = false;
+  }
+}
+
+/** The YuhYarns kept on this phone that have not expired, for the player when there is no connection. */
+export async function offlineYarns<T>(me: string, now = Date.now()): Promise<T[]> {
+  if (!me) return [];
+  return (await listDownloads(me, 'yarns')).filter((d) => d.yarn && (!d.expiresAt || Date.parse(d.expiresAt) > now)).map((d) => d.yarn as T);
+}
+
 const nudges = new Set<() => void>();
 /** Something changed Watch later (a save or a removal): bring the offline copies in line soon. */
 export function nudgeLaterOffline(): void {
@@ -93,7 +151,9 @@ export function useLaterOffline(): void {
     const run = () => {
       if (t) clearTimeout(t);
       // A short pause gathers several quick saves into one pass, after the screen has settled.
-      t = setTimeout(() => void keepLaterOffline({ session, platform, me, lite, onMobileData: prefs.downloadsOnMobileData, on }), 2000);
+      t = setTimeout(() => {
+        void keepLaterOffline({ session, platform, me, lite, onMobileData: prefs.downloadsOnMobileData, on }).then(() => keepYarnsOffline({ session, platform, me, lite, saver: prefs.videoQuality === 'data-saver' }));
+      }, 2000);
     };
     run();
     const off = platform.onConnectionChange(run);
@@ -103,5 +163,5 @@ export function useLaterOffline(): void {
       off();
       nudges.delete(run);
     };
-  }, [session, platform, me, lite, prefs.downloadsOnMobileData, on]);
+  }, [session, platform, me, lite, prefs.downloadsOnMobileData, prefs.videoQuality, on]);
 }

@@ -355,7 +355,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       }
     }
     setBusy(false);
-    preparePost({ format, parts: blobs, type: t, seconds: s, ...(music ? { music } : {}), caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null });
+    preparePost({ format, parts: blobs, type: t, seconds: s, ...(music ? { music } : {}), caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null, ...(format === 'yarns' && start.replyTo ? { replyTo: start.replyTo } : {}) });
     onClose();
     onOpenScreen('discover.post');
   }
@@ -607,7 +607,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             label={w.t('create.next')}
             disabled={!textWords.trim() || Boolean(textMention)}
             onPress={() => {
-              preparePost({ format: 'yarns', parts: [], type: '', seconds: 0, caption: '', topic, hashtags: tags, clipIds: [], draftId: null, card: { words: textWords.trim(), card: textCard } });
+              preparePost({ format: 'yarns', parts: [], type: '', seconds: 0, caption: '', topic, hashtags: tags, clipIds: [], draftId: null, card: { words: textWords.trim(), card: textCard }, ...(start.replyTo ? { replyTo: start.replyTo } : {}) });
               onClose();
               onOpenScreen('discover.post');
             }}

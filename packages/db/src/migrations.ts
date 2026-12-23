@@ -1948,6 +1948,36 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX video_posts_owner_posted ON video_posts (owner_id, posted_at) WHERE status = 'posted';
     `,
   },
+  {
+    // The YuhYarn player (owner, 2026-12-23): a place the creator chooses to share, replying with a YuhYarn (only
+    // where the creator allows it), pausing one person's YuhYarns, and collections kept on a Profile past 24 hours.
+    id: '071_yarn_player',
+    sql: `
+      ALTER TABLE video_posts ADD COLUMN place text;
+      ALTER TABLE video_posts ADD COLUMN reply_yarn boolean NOT NULL DEFAULT false;
+      ALTER TABLE video_posts ADD COLUMN reply_to text;
+      CREATE TABLE yarn_pauses (
+        user_id text NOT NULL REFERENCES users (id),
+        creator_id text NOT NULL REFERENCES users (id),
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, creator_id)
+      );
+      CREATE TABLE yarn_collections (
+        id text PRIMARY KEY,
+        owner_id text NOT NULL REFERENCES users (id),
+        name text NOT NULL,
+        created_at timestamptz NOT NULL,
+        deleted_at timestamptz
+      );
+      CREATE INDEX yarn_collections_owner ON yarn_collections (owner_id) WHERE deleted_at IS NULL;
+      CREATE TABLE yarn_collection_items (
+        collection_id text NOT NULL REFERENCES yarn_collections (id),
+        video_id text NOT NULL REFERENCES video_posts (id),
+        added_at timestamptz NOT NULL,
+        PRIMARY KEY (collection_id, video_id)
+      );
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

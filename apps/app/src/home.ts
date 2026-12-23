@@ -6,6 +6,8 @@
 import { parts } from '@yuhshi/tokens';
 
 /** The topic chips under the logo: For you, the YuhTopics they ask for, and Your country. */
+import { yarnOrder, type YarnLike } from './yarns';
+
 export type ChipId = 'for-you' | 'food' | 'music' | 'travel' | 'languages' | 'sport' | 'fashion' | 'faith' | 'country';
 export const CHIPS: readonly ChipId[] = ['for-you', 'food', 'music', 'travel', 'languages', 'sport', 'fashion', 'faith', 'country'];
 
@@ -125,9 +127,13 @@ export function yarnPeople<T extends { creator?: { userId: string } | null; post
     const was = newest.get(id);
     if (!was || (it.postedAt ?? '') > (was.postedAt ?? '')) newest.set(id, it);
   }
+  // By time only, never ranked (owner, 2026-12-23): people with an unwatched YuhYarn first, by their oldest unwatched
+  // one, oldest to newest; then the watched, oldest to newest. The player uses the same order (`yarnOrder`).
+  const order = yarnOrder(items as readonly YarnLike[]);
+  const place = new Map(order.map((p, k) => [p.userId, k]));
   return [...newest.values()]
     .map((it) => ({ ...it, seen: !fresh.has(it.creator!.userId) }))
-    .sort((a, b) => Number(a.seen) - Number(b.seen) || (b.postedAt ?? '').localeCompare(a.postedAt ?? ''));
+    .sort((a, b) => (place.get(a.creator!.userId) ?? 0) - (place.get(b.creator!.userId) ?? 0));
 }
 
 /** Where both YuhYarns rows ask: the YuhYarns up now from the people you keep up with. */

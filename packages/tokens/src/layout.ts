@@ -240,6 +240,13 @@ export const parts = {
   /** A video's kind on a page (under a wide video, on cards' pages): a small outlined badge in Spirit, never the title's look. */
   kindBadge: { padX: space.sm, padY: space.xxs, spacing: 0.4 },
   videoZones: { gap: space.xs, railGap: 0, rowGap: space.sm, captionLines: 2, infoShare: 0.38, infoShareShort: 0.3, scrimPad: space.xl, sidewaysFrom: 1.3, sidewaysBelow: 600, sidewaysTagFrom: 900, sidewaysSimilarFrom: 600, sidewaysWordsMin: 200, similarFromTall: 300, sidewaysFadeMs: 3000 },
+  /**
+   * The YuhYarn player (owner, 2026-12-23): progress segments `segment` high and `segmentGap` apart on a white track at
+   * `trackAlpha`, the Orbit spark `spark` wide riding the playing one; the picture `face` in its ring (`ring` wide with
+   * `ringGap` inside); the place chip `chip` high; the comment pill and the two actions `pill` high. On computers the
+   * YuhYarn sits at `ratio` with a peek of the people before and after, `peekAlpha` dim and `peekScale` small.
+   */
+  yarn: { segment: 3, segmentGap: 4, trackAlpha: 0.3, spark: 11, face: 36, ring: 2, ringGap: 2, chip: 28, pill: 46, edge: 10, ratio: 9 / 16, peekAlpha: 0.35, peekScale: 0.84, deskFrom: 768, turnDegrees: 14, sparkGlow: 5, sparkSwell: 1.25, twinkleMs: 1400, wideRadius: 14, closeDrag: 0.2 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
   rail: {
     button: 52,

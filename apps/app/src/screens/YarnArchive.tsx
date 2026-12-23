@@ -8,8 +8,10 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Row, Skeleton, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
+import { YarnCollectionPicks, YarnCollections } from '../components/YarnCollections';
 
 type Archived = { id: string; title: string | null; seconds: number; postedAt: string | null };
+
 
 export function YarnArchive() {
   const { w, session } = useApp();
@@ -48,6 +50,9 @@ export function YarnArchive() {
           />
         </Padded>
       </Section>
+      <Section>
+        <Padded><YarnCollections userId="me" mine testID="yarn-archive-collections" /></Padded>
+      </Section>
       <Section title={w.t('yarns.archiveTitle')}>
         {items === null ? (
           <Padded><Skeleton shape="list" /></Padded>
@@ -58,6 +63,7 @@ export function YarnArchive() {
             asking === y.id ? (
               <Padded key={y.id}>
                 <View style={{ gap: space.sm, paddingVertical: space.sm }} testID={`yarn-archive-ask-${y.id}`}>
+                  <YarnCollectionPicks videoId={y.id} testID={`yarn-archive-collections-${y.id}`} />
                   <Text variant="body.primary">{w.t('video.deleteSure')}</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                     <Button size="sm" variant="destructive" icon="delete" label={w.t('video.delete')} onPress={async () => { await session.queue('video.deleted', y.id, {}, 'essential'); setAsking(null); setItems((l) => (l ?? []).filter((x) => x.id !== y.id)); }} testID={`yarn-archive-delete-${y.id}`} />

@@ -268,6 +268,28 @@ class FakeApi:
         if path in ('/v1/videos/sets', '/v1/pub/live', '/v1/events') and getattr(self, 'setup', None) == 'home-errors':
             # YuhHome (HOME): a family that fails says so in place, with Try again.
             return body(503, {'ok': False, 'code': 'unavailable', 'message': 'Try again soon.'})
+        if path == '/v1/yarns/pause':
+            return body(200, {'ok': True, 'paused': True})
+        if path == '/v1/yarns':
+            # The YuhYarn player: one person's YuhYarns, oldest first, with what only YuhYarns carry.
+            ana = {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}
+            long_ = {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'PH'}
+            yv = lambda i, who, posted, **more: {'id': 'vid_' + i, 'format': 'yarns', 'seconds': 12, 'aspect': 0.563, 'title': None, 'description': None, 'language': 'en', 'country': who['country'], 'creator': who, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'engagement': None, 'mine': {'reaction': None, 'keepingUp': True, 'listed': False}, 'loudness': None, 'captions': None, 'saveable': True, 'still': {'bytes': 20000}, 'postedAt': posted, 'link': 'https://yuhshi.com/yarn/' + i, 'seen': False, 'translations': {}, 'place': None, 'replyable': False, **more}
+            if self.setup in ('strip-text', 'strip-text-long'):
+                words = ('Harmattan morning in Kano: the whole street smells of fresh kosai, and the dust turns the sun silver. Who else is up this early?'
+                         if self.setup == 'strip-text' else ('Long words like internationalisation and @amara.ngozi.ada.okafor.eze still fit. ' * 7)[:500].strip())
+                ys = [yv('Y1', ana, '2026-12-02T08:00:00.000Z', seconds=8, still=None, copies={'main': {'bytes': 0, 'height': 0}, 'small': None}, card={'words': words, 'card': 'fusion' if self.setup == 'strip-text' else 'horizon'}, place='Kano')]
+            elif self.setup == 'yarn-wide':
+                ys = [yv('Y1', ana, '2026-12-02T08:00:00.000Z', aspect=1.778, place='Recife')]
+            else:
+                ys = [yv('Y1', ana, '2026-12-02T07:00:00.000Z', place='Recife', replyable=True), yv('Y2', ana, '2026-12-02T08:00:00.000Z'), yv('Y3', long_, '2026-12-02T09:00:00.000Z', place='Enugu')]
+                if 'user=' in (urlparse(route.request.url).query or ''):
+                    ys = ys[:2]
+            one = re.search(r'one=([A-Za-z0-9_]+)', urlparse(route.request.url).query or '')
+            if one:
+                # One YuhYarn (your own, from Your videos; a link or a notice): that one, with your private total.
+                ys = [{**ys[0], 'id': one.group(1), 'own': True, 'watched': 12, 'mine': {'reaction': None, 'keepingUp': False, 'listed': False}}]
+            return body(200, {'ok': True, 'yarns': ys, 'links': {}, 'paused': []})
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
             c = lambda n, user, country: {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V' + n, 'displayName': user[0], 'username': user[1], 'country': country}
@@ -287,8 +309,11 @@ class FakeApi:
                         ppl = [mk_('1', 'Ana Souza', 'ana.souza', 'BR'), mk_('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze', 'PH'), mk_('3', 'Kofi Boateng', 'kofi.b', 'GH'), mk_('4', 'Priya', 'priya.k', 'IN'), mk_('5', 'Sofía Ramírez', 'sofia.r', 'MX'), mk_('6', 'Chioma Mercy', 'chiomamercy', 'NG')]
                     else:
                         ppl = [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}, {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'PH'}]
+                        if self.setup == 'strip-rings':
+                            # One new, one watched, one live now (their picture opens the Live).
+                            ppl = [ppl[0], {**ppl[1], '_seen': True}, {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH'}]
                     return body(200, {'ok': True, 'set': {'format': 'yarns', 'kind': 'keep-up', 'size': 20, 'countries': 2, 'complete': False, 'items': [
-                        {**y('Y' + str(n + 1) + 'K', None, (pp['displayName'], pp['username']), pp['country']), 'creator': pp, 'postedAt': '2026-12-02T0%d:00:00.000Z' % (9 - n)} for n, pp in enumerate(ppl)]}})
+                        {**y('Y' + str(n + 1) + 'K', None, (pp['displayName'], pp['username']), pp['country']), 'creator': {k: v for k, v in pp.items() if k != '_seen'}, 'seen': bool(pp.get('_seen')), 'postedAt': '2026-12-02T0%d:00:00.000Z' % (9 - n)} for n, pp in enumerate(ppl)]}})
                 if self.setup in ('strip-text', 'strip-text-long'):
                     # Text YuhYarns (MVP2 decision 5): words on a colour card, no file; a short one and the longest.
                     words = ('Harmattan morning in Kano: the whole street smells of fresh kosai, and the dust turns the sun silver. Who else is up this early?'
@@ -609,7 +634,7 @@ class FakeApi:
             return body(200, {'ok': True, 'settings': {'reply': True, 'mention': True, 'turn': True, 'stamp': False, 'comments-waiting': True}})
         if path == '/v1/drops/available':
             # Drops exist only where a state shows the Drops side itself; everywhere else Discover opens on Glints.
-            return body(200, {'ok': True, 'available': self.setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long')})
+            return body(200, {'ok': True, 'available': self.setup in ('drops',) + YARN_SETUPS})
         if path == '/v1/topics/rising':
             return body(200, {'ok': True, 'rising': ['Carnival Costumes Made By Hand In Street', 'Ramadan Nights']})
         # YuhBlog (B25): the From YuhShi card in Discover, and posts on a place's page and in Help.
@@ -912,10 +937,17 @@ STATES = [
     ('discover-hidden', '/discover', True, 'video-hidden'),
     # Discover opens on Drops (owner, 2026-12-08); the other video states are on Glints.
     ('discover-drops', '/discover', True, 'drops'),
-    ('discover-yarns', '/discover', True, 'strip-person'),
+    # The YuhYarn player (owner, 2026-12-23): every YuhYarn opens in its own story player, never the YuhGlint player.
+    ('yarn-player', '/discover', True, 'strip-person'),
+    ('yarn-wide', '/discover', True, 'yarn-wide'),
+    ('yarn-held', '/discover', True, 'yarn-held'),
+    ('yarn-more', '/discover', True, 'yarn-more'),
+    ('yarn-end', '/discover', True, 'yarn-end'),
+    # The strip's rings: Fusion for new, grey for watched, coral for Live.
+    ('strip-rings', '/discover', True, 'strip-rings'),
     # Text YuhYarns (MVP2 decision 5): a short one on Fusion, and the longest (500 characters) on Amber.
-    ('discover-text-yarn', '/discover', True, 'strip-text'),
-    ('discover-text-yarn-long', '/discover', True, 'strip-text-long'),
+    ('yarn-text', '/discover', True, 'strip-text'),
+    ('yarn-text-long', '/discover', True, 'strip-text-long'),
     ('discover-market', '/market', True, None),
     ('discover-search', '/discover', True, 'search-country'),
     ('world', '/world', True, None),
@@ -1447,6 +1479,9 @@ def open_details(page):
         title.click()
 
 
+YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'yarn-held', 'yarn-more', 'yarn-end', 'strip-rings')
+
+
 def run():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
@@ -1508,7 +1543,7 @@ def run():
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':
-                    side = 'drops' if setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long') else 'watch' if setup == 'watch-feed' else 'glints'
+                    side = 'drops' if setup in ('drops',) + YARN_SETUPS else 'watch' if setup == 'watch-feed' else 'glints'
                     seen = ", lite: 'on'" if (setup or '').endswith('-lite') else ''
                     # Replay and play next is off in these checks (a video moving on by itself would change the screen under a
                     # check); its own state turns it on.
@@ -1892,14 +1927,32 @@ def run():
                         # No open video to tap (very little room): the keyboard's H does the same.
                         page.keyboard.press('h')
                     page.get_by_test_id('viewer-show').wait_for()
-                if setup in ('strip-person', 'strip-text', 'strip-text-long'):
-                    # From Drops (nothing playing, the strip is shown at every size): someone's YuhYarns play.
+                if setup in YARN_SETUPS:
+                    # From Drops (nothing playing, the strip is shown at every size): a person's YuhYarns open in the
+                    # YuhYarn player, never the YuhGlint player.
                     page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').scroll_into_view_if_needed()
-                    page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').click()
-                    page.get_by_test_id('watch-vid_Y1').wait_for()
-                    if setup != 'strip-person':
-                        page.get_by_test_id('text-yarn-card-words').wait_for()
-                    page.wait_for_timeout(600)
+                    if setup != 'strip-rings':
+                        page.get_by_test_id('yarn-usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1').click()
+                        page.get_by_test_id('yarn-card').wait_for()
+                        if setup in ('strip-text', 'strip-text-long'):
+                            page.get_by_test_id('yarn-text-words').wait_for()
+                        page.wait_for_timeout(600)
+                        card = page.get_by_test_id('yarn-card').bounding_box()
+                        if setup == 'yarn-more':
+                            page.get_by_test_id('yarn-more').click()
+                            page.get_by_test_id('yarn-sheet-more').wait_for()
+                            page.wait_for_timeout(400)
+                        if setup == 'yarn-end':
+                            # Two taps on the end side: the second YuhYarn, then "You're up to date".
+                            for _ in range(2):
+                                page.mouse.click(card['x'] + card['width'] * (0.2 if lang == 'ar' else 0.8), card['y'] + card['height'] / 2)
+                                page.wait_for_timeout(300)
+                            page.get_by_test_id('yarn-end').wait_for()
+                        if setup == 'yarn-held':
+                            # Held: everything hides and it waits, until the finger lets go (the picture is taken while held).
+                            page.mouse.move(card['x'] + card['width'] / 2, card['y'] + card['height'] / 2)
+                            page.mouse.down()
+                            page.wait_for_timeout(500)
                 if setup and setup.startswith('create-'):
                     if setup in ('create-offline', 'create-live-offline'):
                         ctx.set_offline(True)
@@ -2875,8 +2928,9 @@ def run():
                     page.get_by_test_id('share-note-vid_M2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'mine-watch':
+                    # Your own YuhYarn opens in the YuhYarn player too, never the YuhGlint player (rule "yarn-player").
                     page.get_by_test_id('mine-watch-vid_M2').click()
-                    page.get_by_test_id('watch-vid_M2').wait_for()
+                    page.get_by_test_id('yarn-card').wait_for()
                     page.wait_for_timeout(600)
                 if setup == 'mine-save':
                     page.get_by_test_id('mine-saveable-vid_M2').scroll_into_view_if_needed()
@@ -2987,6 +3041,21 @@ def run():
                         over = 'tiles'
                     if over is not None and over != want:
                         problems.append(f'bottom bar over {over} where it should be over {want}')
+                if setup in YARN_SETUPS and setup != 'strip-rings':
+                    if page.evaluate("() => !!document.querySelector('[data-testid^=watch-vid_]')"):
+                        problems.append('a YuhYarn opened in the YuhGlint player')
+                    if setup == 'yarn-held':
+                        if page.evaluate("() => getComputedStyle(document.querySelector('[data-testid=yarn-top]')).opacity") != '0':
+                            problems.append('holding did not hide the YuhYarn details')
+                        page.mouse.up()
+                    if setup == 'strip-person':
+                        segs = page.evaluate("() => [...document.querySelectorAll('[data-testid^=yarn-progress-]')].filter((e) => /-\\d+$/.test(e.dataset.testid)).length")
+                        if segs != 2:
+                            problems.append(f'expected 2 progress segments for 2 YuhYarns, found {segs}')
+                if setup == 'strip-rings':
+                    rings = page.evaluate("() => ['usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'usr_go1'].map((u) => document.querySelector(`[data-testid=yarn-${u}] [data-ring]`)?.dataset.ring ?? null)")
+                    if rings != ['new', 'watched', 'live']:
+                        problems.append(f'strip rings should be new, watched, live in time order: {rings}')
                 if setup == 'sideways' and page.get_by_test_id('video-zone-sideways').count():
                     page.evaluate("() => document.querySelector('video')?.play?.().catch(() => undefined)")
                     row = "(() => { const e = document.querySelector('[data-testid=video-sideways-row]'); const t = document.querySelector('[data-testid=video-zone-top]'); return e && t ? [getComputedStyle(e).opacity, getComputedStyle(t).opacity] : null; })()"

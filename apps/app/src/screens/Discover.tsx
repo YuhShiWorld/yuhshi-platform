@@ -68,6 +68,9 @@ import { blocking, type SoundSection } from '@yuhshi/registers/rights';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../resume';
 import { ScrubPreview, timeOf, useVideoSource, Warm } from '../video-ahead';
 import { buzz } from '../haptics';
+import { openYarns } from '../yarns';
+import { watchPub } from '../calls/pub';
+import { yarnRingColors, type YarnRingState } from '@yuhshi/ui';
 import { YARNS_NOW, yarnPeople } from '../home';
 
 /**
@@ -152,7 +155,7 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 }
 
 // Reactions (owner, 2026-12-09): 18 from the register, each with its own icon; quick picks first, More reactions grouped.
-const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
+export const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
 type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'save' | 'more' | 'report' | 'details' | 'captions' | null;
 
 /** Discover's sides (NEW UPDATE, owner 2026-12-18): Drops, Glints (upright and square videos) and Watch (wide ones). */
@@ -160,7 +163,7 @@ type Side = 'drops' | 'glints' | 'watch';
 const SIDES: Side[] = ['drops', 'glints', 'watch'];
 type Place = { set: SetView | null; at: number; busy: boolean; problem: string | null };
 const EMPTY_PLACE: Place = { set: null, at: 0, busy: false, problem: null };
-type StripPerson = { userId: string; displayName: string | null; username: string | null };
+type StripPerson = { userId: string; displayName: string | null; username: string | null; seen?: boolean; live?: string | null };
 
 /**
  * Discover (owner, 2026-12-08, YuhShi 2.0): the first button of the bottom bar. At the top, the title with YuhMarket and
@@ -280,7 +283,16 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
 
   // Each set that starts by itself is a new round, so its first video starts afresh even if it is the same video.
   const [round, setRound] = useState(0);
-  const item = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
+  const here = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
+  // A YuhYarn never plays here, whatever set it arrived in (a list, a notice, a search, one video): it opens in the
+  // YuhYarn player and this set moves past it (rule "yarn-player").
+  const yarnHere = here?.format === 'yarns' ? here.id : null;
+  useEffect(() => {
+    if (!yarnHere || !active) return;
+    openYarns({ one: yarnHere });
+    setPlace((p) => (p.set ? { ...p, at: Math.min(p.at + 1, p.set.items.length) } : p));
+  }, [yarnHere, active]);
+  const item = yarnHere ? null : here;
   const ended = side !== 'drops' && place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
 
   // Glints open playing: the first set loads as soon as you get there.
@@ -293,7 +305,11 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
   // (owner, 2026-12-19), so a tap never opens an empty set.
   useEffect(() => {
     if (!active || strip || offline) return;
-    void session.api.get<{ set: { items: Array<{ creator: StripPerson | null; postedAt?: string | null }> } }>(YARNS_NOW).then((r) => setStrip(r.ok ? yarnPeople(r.data.set.items).map((y) => y.creator!) : []));
+    void session.api.get<{ set: { items: Array<{ creator: StripPerson | null; postedAt?: string | null }> } }>(YARNS_NOW).then(async (r) => {
+      const live = await session.api.get<{ live: Array<{ id: string; host: { userId: string } }> }>('/v1/pub/live');
+      const on = new Map(live.ok ? live.data.live.map((p) => [p.host.userId, p.id]) : []);
+      setStrip(r.ok ? yarnPeople(r.data.set.items).map((y) => ({ ...y.creator!, seen: y.seen, live: on.get(y.creator!.userId) ?? null })) : []);
+    });
   }, [active, strip, offline, session]);
 
   useWatchRequests(
@@ -318,7 +334,8 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
         if (r.kind === 'mine') void loadMine(r.id);
         else if (r.kind === 'list') void loadList(r.userId, r.list);
         else if (r.kind === 'keep-up') void load('keep-up');
-        else if (r.kind === 'yarns') void load('keep-up', { creator: r.userId, format: 'yarns' });
+        // YuhYarns never play here: they open in their own story player (rule "yarn-player").
+        else if (r.kind === 'yarns') openYarns({ user: r.userId });
         else if (r.kind === 'topic') void load('topic', { topics: r.topics, where: r.country });
         else if (r.kind === 'spotlight') void load('spotlight');
         // One video, from a notification (someone mentioned you in its words).
@@ -389,8 +406,9 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
       people={strip}
       onYourYarn={postYarn}
       onPerson={(p) => {
-        chooseSide('glints');
-        void load('keep-up', { creator: p.userId, format: 'yarns' });
+        // A live person's picture opens their Live (the coral ring); everyone else's opens the YuhYarn player.
+        if (p.live) watchPub(p.live);
+        else openYarns({ user: p.userId });
       }}
       compact={overlay && item !== null && !ended}
       playing={item !== null && !ended}
@@ -677,7 +695,7 @@ function DiscoverTop({ lead = null, onBack, side, onSide, onMarket, onSection, o
           const name = p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'));
           // Under the bubble, the first name only (a long name never cuts off); the whole name is read aloud.
           const short = p.displayName?.trim().split(/\s+/)[0] ?? name;
-          return <StoryBubble key={p.userId} face={face} named={named} name={short} label={w.t('discover.yarnOf', { name })} onPress={() => onPerson(p)} testID={`yarn-${p.userId}`} />;
+          return <StoryBubble key={p.userId} face={face} named={named} name={short} ring={p.live ? 'live' : p.seen ? 'watched' : 'new'} label={p.live ? w.t('yarn.openLive', { name }) : w.t('discover.yarnOf', { name })} onPress={() => onPerson(p)} testID={`yarn-${p.userId}`} />;
         })}
         {smallest ? <View style={{ paddingTop: (bubble - touchTarget.min) / 2 }}>{market}</View> : null}
       </ScrollView>}
@@ -695,13 +713,13 @@ const DISCOVER_SECTIONS = ['meet', 'exchanges', 'invites', 'interests', 'mission
 const RING = space.xxs + 2;
 
 /** One bubble in the YuhYarns strip: the person's initials (their picture when it arrives), a ring, and their name. */
-function StoryBubble({ face, named, name, label, add = false, initialsOf, onPress, testID }: { face: 40 | 56; named: boolean; name: string; label: string; add?: boolean; initialsOf?: string; onPress: () => void; testID: string }) {
+function StoryBubble({ face, named, name, label, add = false, ring = 'new', initialsOf, onPress, testID }: { face: 40 | 56; named: boolean; name: string; label: string; add?: boolean; /** Fusion for a new YuhYarn, grey once watched, coral for Live. */ ring?: YarnRingState; initialsOf?: string; onPress: () => void; testID: string }) {
   const cinema = useCinema();
   const size = face + RING * 2;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => ({ width: size + space.md, alignItems: 'center', gap: space.xxs, opacity: pressed ? 0.75 : 1 })}>
       {/* The button's label says it all, so the picture and the name under it are not read twice. */}
-      <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius.full, padding: space.xxs, borderWidth: 2, borderColor: add ? cinema.glassBorder : brandTeal }}>
+      <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ width: size, height: size, borderRadius: radius.full, padding: space.xxs, borderWidth: 2 }, add ? { borderColor: cinema.glassBorder } : { borderTopColor: yarnRingColors(ring).top, borderStartColor: yarnRingColors(ring).top, borderBottomColor: yarnRingColors(ring).bottom, borderEndColor: yarnRingColors(ring).bottom }]} {...({ dataSet: { ring: add ? 'add' : ring } } as object)}>
         <Avatar name={initialsOf ?? name} size={face} />
         {add ? (
           <View aria-hidden style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs, width: iconSize.sm + space.xxs, height: iconSize.sm + space.xxs, borderRadius: radius.full, backgroundColor: brand.spirit, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: cinema.background }}>
@@ -2747,14 +2765,14 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
  * sound (owner, 2026-12-03 and 2026-12-10); where the browser refuses sound before a first tap, it plays muted and
  * says so, and gets its sound back at the first tap or key anywhere.
  */
-function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void; stage: { width: number; height: number } }) {
+export function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage, localUri }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void; stage: { width: number; height: number }; /** A copy kept on this phone (a YuhYarn ready offline): played instead of the one on YuhShi. */ localUri?: string }) {
   const fit = fillFor(item.aspect, stage);
   return (
     <>
       {/* Shown whole: a soft glow of its own picture fills the rest (YuhShi's own, instead of black bars). */}
       {item.still && fit === 'contain' ? <View pointerEvents="none" style={[fill, { opacity: parts.videoFill.glowOpacity }]} testID={`glow-${item.id}`}><StillImage id={item.id} cover blur={parts.videoFill.glowBlur} /></View> : null}
       {item.still ? <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} cover={fit === 'cover'} /></View> : null}
-      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} />
+      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} localUri={localUri} />
     </>
   );
 }
@@ -2844,7 +2862,7 @@ function LikeLevel({ id }: { id: string }) {
   );
 }
 
-function ReactionPicker({ chosen, onPick }: { chosen: string | null; onPick: (k: string) => void }) {
+export function ReactionPicker({ chosen, onPick }: { chosen: string | null; onPick: (k: string) => void }) {
   const { w } = useApp();
   const quick = video.reactions.list.filter((r) => r.quick);
   const [more, setMore] = useState(() => Boolean(chosen && !quick.some((r) => r.id === chosen)));
@@ -2947,19 +2965,19 @@ function Shortcut({ icon, label, name, selected = false, disabled = false, onPre
 }
 
 /** A calm group of rows: rounded, hairline separators, a small gap between groups. */
-function RowGroup({ children, testID }: { children: ReactNode; testID?: string }) {
+export function RowGroup({ children, testID }: { children: ReactNode; testID?: string }) {
   const { colors } = useTheme();
   // Its rows are A–Z for the reader, risky ones last (rule "menu-order").
   return <View style={{ borderRadius: parts.group.radius, overflow: 'hidden', backgroundColor: colors.background.secondary, marginTop: parts.group.gap }} testID={testID}><MenuGroup>{children}</MenuGroup></View>;
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
-function TalkSheet({ videoId, mine, level, people, onClose, topLine, onWriting, country, at, searches }: { searches: readonly SearchChip[]; videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
+export function TalkSheet({ videoId, mine, level, people, onClose, topLine, onWriting, country, at, searches }: { searches: readonly SearchChip[]; videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
   const { width } = useWindowDimensions();
   return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} onWriting={onWriting} country={country} at={at} searches={searches} testID="sheet-talk" />;
 }
 
-function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {
+export function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {
   const { width } = useWindowDimensions();
   return (
     <AppSheet open layer="overlay" side={width >= 1024} sideWidth={SIDE_PANEL} title={title} onClose={onClose} footer={footer} testID={testID}>
@@ -3032,8 +3050,9 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
-  const source = useVideoSource(id, copy);
+function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle, localUri }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void; localUri?: string }) {
+  const remote = useVideoSource(id, copy);
+  const source = useMemo(() => (localUri ? { uri: localUri } : remote), [localUri, remote]);
   // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
   // The player itself never loops; replaying and moving on are decided by the rule "auto-next" (useAutoNext).
   const { prefs } = useApp();
@@ -3123,6 +3142,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [music, setMusic] = useState(prepared?.music === true);
   const [captions, setCaptions] = useState<Captions | null>(null);
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
+  // A YuhYarn's own choices (owner, 2026-12-23): the place it shows as "From …", and whether people may answer with a YuhYarn.
+  const [yarnPlace, setYarnPlace] = useState('');
+  const [yarnReply, setYarnReply] = useState(false);
+  const yarnExtra = () => ({ ...(yarnPlace.trim() ? { place: yarnPlace.trim() } : {}), ...(yarnReply ? { replyYarn: true } : {}), ...(prepared?.replyTo ? { replyTo: prepared.replyTo } : {}) });
   // Sign language (the agreed YuhHome design): cards say so, so people who sign can find it.
   const [signed, setSigned] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -3214,7 +3237,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format: 'yarns', card, visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(saveable ? { saveable: true } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
+      { format: 'yarns', card, ...yarnExtra(), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(saveable ? { saveable: true } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
@@ -3280,7 +3303,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
+      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
       'essential',
     );
     setBusy(false);
@@ -3488,6 +3511,16 @@ export function PostVideo({ nav }: { nav: Navigate }) {
             </Padded>
           </Section>
           )}
+          {format === 'yarns' || card ? (
+            <Section title={w.t('video.kind.yarns')}>
+              <Padded>
+                <View style={{ paddingVertical: space.md, gap: space.sm }}>
+                  <TextField label={w.t('yarn.place')} hint={w.t('yarn.placeHint')} value={yarnPlace} onChangeText={setYarnPlace} maxLength={(video as unknown as { yarns: { place: { maxChars: number } } }).yarns.place.maxChars} testID="post-yarn-place" />
+                  <Check flush label={w.t('yarn.allowReply')} hint={w.t('yarn.allowReplyHint')} checked={yarnReply} onChange={setYarnReply} testID="post-yarn-reply" />
+                </View>
+              </Padded>
+            </Section>
+          ) : null}
           <Section title={w.t('video.saveTitle')}>
             <Padded>
               <View style={{ paddingVertical: space.md }}>
@@ -3842,7 +3875,7 @@ function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () =
  * handed to the phone's share sheet. Your own videos, and other people's when they let people save them (owner,
  * 2026-12-03); then their @username always stays under the mark. Nothing is posted by YuhShi.
  */
-function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void }) {
+export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void }) {
   const v = { id, seconds, captions };
   const { w, session, snap, platform, lite } = useApp();
   const list = platformsFor(snap.me?.country ?? null);
