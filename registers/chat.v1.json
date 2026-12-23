@@ -72,5 +72,10 @@
   "optionsMax": 4,
   "optionMaxChars": 30,
   "rule": "One Ask sticker on a YuhYarn: a question, a poll, or Teach me a word. Answers go to the creator alone; no results are shown to anyone else."
- }
+ },
+ "holdMs": 350,
+ "searchFrom": 8,
+ "inKeepUps": 3,
+ "translateAtOnce": 20,
+ "lastWordsMax": 60
 }

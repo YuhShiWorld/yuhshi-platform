@@ -7,21 +7,162 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 
 STATES = [
     ('m1-chat', '/chat', True, None),
+    ('m1-chat-none', '/chat', True, 'm1-none'),
+    ('m1-chat-with', '/chat', True, 'm1-with'),
+    ('m1-chat-typing', '/chat', True, 'm1-typing'),
+    ('m1-chat-sheet', '/chat', True, 'm1-sheet'),
+    ('m1-chat-edit', '/chat', True, 'm1-edit'),
+    ('m1-chat-undo', '/chat', True, 'm1-undo'),
+    ('m1-chat-report', '/chat', True, 'm1-report'),
+    ('m1-chat-ended', '/chat', True, 'm1-ended'),
+    ('m1-keepups', '/keepups', True, None),
+    ('m1-yarn-reply', '/keepups', True, 'm1-yarn-reply'),
+    ('m1-yarn-reply-words', '/keepups', True, 'm1-yarn-reply-words'),
+    ('m1-yarn-sent', '/keepups', True, 'm1-yarn-sent'),
+    ('m1-yarn-off', '/keepups', True, 'm1-yarn-off'),
+    ('m1-yarn-question', '/keepups', True, 'm1-yarn-question'),
+    ('m1-yarn-poll', '/keepups', True, 'm1-yarn-poll'),
+    ('m1-yarn-own', '/keepups', True, 'm1-yarn-own'),
+    ('m1-yarn-got', '/keepups', True, 'm1-yarn-got'),
+    ('m1-yarn-who', '/keepups', True, 'm1-yarn-who'),
+    ('m1-yarn-ask', '/keepups', True, 'm1-yarn-ask'),
 ]
 
-
 KWAME = {'userId': 'usr_01HZZZZZZZZZZZZZZZZZZZZZ11', 'username': 'kwame.mensah', 'displayName': 'Kwame Mensah', 'country': 'GH'}
+ADAEZE = {'userId': 'usr_01HZZZZZZZZZZZZZZZZZZZZZ12', 'username': 'adaeze.okafor', 'displayName': 'Adaeze Okafor', 'country': 'NG'}
+LUCIA = {'userId': 'usr_01HZZZZZZZZZZZZZZZZZZZZZ13', 'username': 'lucia.torres', 'displayName': 'Lucía Torres', 'country': 'PE'}
+KOFI_YARNS = 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1'
+QUICK = [{'kind': 'sticker', 'id': i} for i in ('tears-of-joy', 'star-eyes', 'wow', 'crying', 'celebrate', 'hug', 'thank-you')] + [{'kind': 'flag', 'id': 'GH'}]
+MSG = lambda n: f'msg_01HZZZZZZZZZZZZZZZZZZZZZ{n:02d}'
+YARN = 'vid_01HZZZZZZZZZZZZZZZZZZZZZ01'
+
+
+def messages(can=True):
+    m = lambda n, mine, at, words='', **more: {'id': MSG(n), 'mine': mine, 'at': at, 'words': words, **more}
+    return {'ok': True, 'person': KWAME, 'canWrite': can, 'translates': True, 'more': False, 'messages': [
+        m(1, True, '2026-12-22T08:10:00.000Z', 'Good morning Kwame! How was the market?'),
+        m(2, False, '2026-12-22T08:14:00.000Z', 'Busy and full of colour. I found the baskets you asked about.', edited=True),
+        m(3, True, '2026-12-22T08:15:00.000Z', '', attachment={'kind': 'sticker', 'id': 'celebrate'}),
+        m(4, True, '2026-12-23T07:02:00.000Z', '', reaction={'kind': 'flag', 'id': 'GH'}, about={'kind': 'yarn', 'id': YARN, 'at': 7, 'open': True}),
+        m(5, True, '2026-12-23T07:03:00.000Z', 'So green! What did you plant here?', about={'kind': 'yarn', 'id': YARN, 'at': 7, 'open': True}),
+        m(6, False, '2026-12-23T07:09:00.000Z', 'Tomates y pimientos. Ven a verlos cuando quieras.', lang='es', replyTo={'id': MSG(5), 'mine': True, 'words': 'So green! What did you plant here?', 'removed': False, 'what': 'words'}),
+        m(7, True, '2026-12-23T07:10:00.000Z', '', removed=True),
+        m(8, True, '2026-12-23T07:12:00.000Z', 'Akwaaba', asked='Teach me a word in your language', about={'kind': 'yarn', 'id': YARN, 'at': None, 'open': False}, editSeconds=540, editsLeft=5, canRemove=True),
+    ]}
 
 
 def answer(api, method, path, req):
+    setup = getattr(api, 'setup', None) or ''
     if path == '/v1/chat/people':
-        return 200, {'ok': True, 'people': [KWAME]}
+        return 200, {'ok': True, 'people': [] if setup == 'm1-none' else [KWAME, ADAEZE, LUCIA, {**KWAME, 'userId': KOFI_YARNS, 'displayName': 'Kofi Boateng', 'username': 'kofi.b'}]}
+    if path == '/v1/chat/list':
+        last = lambda n, mine, at, words, what='words': {'id': MSG(n), 'mine': mine, 'at': at, 'removed': False, 'words': words, 'what': what}
+        return 200, {'ok': True, 'unread': setup != 'm1-none', 'chats': [] if setup == 'm1-none' else [
+            {'person': KWAME, 'unread': True, 'last': last(8, False, '2026-12-23T07:12:00.000Z', 'Tomatoes and peppers. Come and see them whenever you like, the whole garden is open this week and my sister is here too.')},
+            {'person': LUCIA, 'unread': False, 'last': last(9, True, '2026-12-22T18:00:00.000Z', '', 'reaction')},
+        ]}
+    if path.startswith('/v1/chat/with/') and method == 'GET' and '/media/' not in path:
+        return 200, messages(setup != 'm1-ended')
+    if path.startswith('/v1/chat/with/') and method == 'POST':
+        return 200, {'ok': True}
+    if path.startswith('/v1/chat/messages/') and path.endswith('/translate'):
+        return 200, {'ok': True, 'words': 'Tomatoes and peppers. Come and see them whenever you like.', 'lang': 'en', 'from': 'es'}
+    if path == '/v1/yarns' and setup.startswith('m1-yarn'):
+        who = {**KWAME, 'userId': KOFI_YARNS}
+        y = lambda i, **more: {'id': f'vid_01HZZZZZZZZZZZZZZZZZZZZZ{i}', 'format': 'yarns', 'seconds': 12, 'aspect': 0.563, 'title': None, 'description': None, 'language': 'en', 'country': 'GH', 'creator': who, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}, 'comments': 'everyone', 'postedAt': '2026-12-23T07:00:00.000Z', 'saveable': True, 'seen': False, 'link': 'https://yuhshi.com/v/abc', 'mine': {'reaction': None, 'keepingUp': True, 'listed': False}, 'captions': None, **more}
+        card = {'copies': {'main': {'bytes': 0, 'height': 0}, 'small': None}, 'seconds': 8, 'card': {'words': 'My garden this morning', 'card': 'fusion'}} if setup == 'm1-yarn-question' else {}
+        return 200, {'ok': True, 'links': {}, 'paused': [], 'yarns': [y('01', place='Accra', **card, **({'own': True, 'watched': 12} if setup in OWN else {})), y('02')]}
+    if path == '/v1/yarns/replies':
+        state = {'can': True, 'why': None, 'quick': QUICK}
+        if setup == 'm1-yarn-off':
+            state = {'can': False, 'why': 'not-both', 'quick': QUICK}
+        if setup == 'm1-yarn-question':
+            state['ask'] = {'kind': 'question', 'question': 'What should I plant next?', 'options': [], 'answer': None}
+        if setup == 'm1-yarn-poll':
+            state['ask'] = {'kind': 'poll', 'question': 'What should I plant next?', 'options': ['Tomatoes', 'Peppers', 'Sweet potatoes'], 'answer': 'Peppers'}
+        if setup in OWN:
+            state = {'can': False, 'why': 'own', 'quick': QUICK, 'setting': {'who': 'chosen' if setup == 'm1-yarn-who' else 'keepups', 'chosen': [KWAME['userId']]}, 'ask': {'kind': 'poll', 'question': 'What should I plant next?', 'options': ['Tomatoes', 'Peppers'], 'answer': None}}
+        ids = req.url.split('ids=')[-1].split('&')[0].replace('%2C', ',').split(',')
+        return 200, {'ok': True, 'replies': {i: state for i in ids}}
+    if path.startswith('/v1/yarns/') and path.endswith('/got'):
+        got = lambda p, **o: {'person': p, 'liked': None, 'reaction': None, 'replied': False, 'answer': None, 'chat': True, **o}
+        return 200, {'ok': True, 'ask': {'kind': 'poll', 'question': 'What should I plant next?', 'options': ['Tomatoes', 'Peppers']}, 'people': [
+            got(KWAME, reaction={'kind': 'sticker', 'id': 'star-eyes'}, replied=True, answer='Peppers'), got(ADAEZE, reaction={'kind': 'flag', 'id': 'GH'}), got(LUCIA, liked='inspired', chat=False)]}
     return None
 
 
+OWN = ('m1-yarn-own', 'm1-yarn-got', 'm1-yarn-who', 'm1-yarn-ask')
+
+
 def prepare(page, setup):
-    pass
+    if not setup:
+        return
+    if setup.startswith('m1-yarn'):
+        page.locator('[data-testid^=yarns-usr]').first.click()
+        page.get_by_test_id('yarn-card').wait_for()
+        page.wait_for_timeout(500)
+        if setup in ('m1-yarn-reply', 'm1-yarn-reply-words', 'm1-yarn-sent'):
+            # A second or more in, so the reply has its moment ("At 0:01").
+            page.wait_for_timeout(1400)
+            page.get_by_test_id('yarn-comment').click()
+            page.locator('[data-part=composer]').wait_for()
+            page.wait_for_timeout(400)
+        if setup == 'm1-yarn-reply-words':
+            page.get_by_test_id('yarn-reply-words').fill('So green! What did you plant here?')
+        if setup == 'm1-yarn-sent':
+            page.get_by_test_id('yarn-quick-star-eyes').click()
+            page.get_by_test_id('yarn-sent').wait_for()
+        if setup == 'm1-yarn-got':
+            page.get_by_test_id('yarn-comment').click()
+            page.get_by_test_id(f"yarn-got-{KWAME['userId']}").wait_for()
+        if setup == 'm1-yarn-who':
+            page.get_by_test_id('yarn-who-button').click()
+            page.get_by_test_id('yarn-who-choice').wait_for()
+        if setup == 'm1-yarn-ask':
+            page.get_by_test_id('yarn-more').click()
+            page.get_by_test_id('yarn-row-ask').click()
+            page.get_by_test_id('yarn-ask-sheet').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup == 'm1-none':
+        return
+    page.get_by_test_id(f"chat-row-{KWAME['userId']}").click()
+    page.get_by_test_id('chat-messages').wait_for()
+    page.wait_for_timeout(500)
+    if setup in ('m1-typing', 'm1-undo'):
+        page.get_by_test_id('chat-words').click()
+        page.get_by_test_id('chat-words').fill('I will bring my sister on Saturday')
+    if setup == 'm1-undo':
+        page.get_by_test_id('chat-send').click()
+        page.locator('[data-testid^=chat-out-]').wait_for()
+    if setup == 'm1-edit':
+        # ↑ in an empty box edits your last message.
+        page.get_by_test_id('chat-words').click()
+        page.keyboard.press('ArrowUp')
+        page.get_by_test_id('chat-edit-words').wait_for()
+    if setup in ('m1-sheet', 'm1-report'):
+        more = page.get_by_test_id(f'chat-more-{MSG(6)}')
+        if more.count():
+            more.click()
+        else:
+            page.get_by_test_id(f'chat-bubble-{MSG(6)}').click(delay=700)
+        page.get_by_test_id('chat-sheet-rows').wait_for()
+    if setup == 'm1-report':
+        page.get_by_test_id('chat-sheet-report').click()
+        page.get_by_test_id('chat-report-reason').wait_for()
+    page.wait_for_timeout(500)
 
 
 def check(page, name):
-    return []
+    out = []
+    if name in ('m1-chat-with', 'm1-chat-typing', 'm1-chat-undo'):
+        # The newest message is in sight above the bar, and nothing lies under it.
+        geo = page.evaluate("""() => { const m = [...document.querySelectorAll('[data-part=chat-message]')].pop()?.getBoundingClientRect(); const b = document.querySelector('[data-testid=chat-foot] [data-part=composer]')?.getBoundingClientRect();
+          return { last: m && Math.round(m.bottom), bar: b && Math.round(b.top), foot: b && Math.round(b.bottom), high: innerHeight }; }""")
+        if not geo['last'] or geo['last'] > geo['bar'] + 1:
+            out.append(f'the newest message is under the writing bar: {geo}')
+        if page.locator('[data-testid=tab-bar]:visible').count() and page.viewport_size['width'] < 768:
+            out.append('the bottom bar shows under a chat; the writing bar takes its place (rule 24)')
+    if name.startswith('m1-yarn') and page.get_by_text('YuhComment').count():
+        out.append('a YuhYarn still offers public YuhComments')
+    return out

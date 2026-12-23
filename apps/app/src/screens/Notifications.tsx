@@ -15,16 +15,17 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { setUnread } from '../dots';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
+import { openChat } from '../chat';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
 import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string }; person: Person | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string }; person: Person | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -57,6 +58,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
       requestWatch({ kind: 'video', id: n.link.videoId });
       nav.switchTo('discover');
     } else if ((n.kind === 'reply' || n.kind === 'mention') && n.link.videoId) setThread(n.link.videoId);
+    // YuhChat, and a reaction to your YuhYarn, which lands there.
+    else if ((n.kind === 'chat' || n.kind === 'yarn-reaction') && n.link.chatWith) openChat({ with: n.link.chatWith });
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');

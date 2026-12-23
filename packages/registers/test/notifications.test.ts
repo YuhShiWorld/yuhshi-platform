@@ -15,7 +15,9 @@ describe('notifications', () => {
     // pub-live is one person you keep up with going live (or inviting you to a private YuhPub); pub-guest is that host
     // asking you on screen. Neither ever says how many are watching.
     // translation-improved is a text you rated low, fixed and retested (RATING), never a count.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'feedback-moved']);
+    // chat is one person writing to you in YuhChat, once for each person, never how many messages; yarn-reaction is one
+    // person's private reaction to your YuhYarn (owner approved, 2026-12-23), several of theirs as one notice.
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'chat', 'yarn-reaction', 'feedback-moved']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

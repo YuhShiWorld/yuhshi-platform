@@ -45,7 +45,7 @@
   { "id": "yuhevents", "name": "YuhEvents", "screens": ["world.events", "world.event", "world.event-new"] },
   { "id": "calls", "name": "YuhHop, YuhPub, YuhGo and G-YuhGo", "screens": ["world.now"] },
   { "id": "yuhshi-turns", "name": "YuhShi", "screens": ["world.yuhshi"] },
-  { "id": "keepups", "name": "Keep Ups", "screens": ["tab.keepups", "keepups.chat"] },
+  { "id": "keepups", "name": "Keep Ups", "screens": ["tab.keepups", "keepups.chat", "keepups.chat.with"] },
   { "id": "profile", "name": "Profile", "screens": ["tab.profile", "profile.yarns", "profile.replays", "profile.names", "profile.username", "profile.picture", "profile.cover", "profile.avatar"] },
   { "id": "yuhwallet", "name": "YuhWallet", "screens": ["profile.wallet"] },
   { "id": "account", "name": "Sign-in and account", "screens": ["signin", "signin.check-email", "settings.security", "settings.age-check", "settings.sign-out"] },

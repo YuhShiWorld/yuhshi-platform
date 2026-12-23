@@ -1964,7 +1964,7 @@
     "picture with its ring, name, flag and time",
     "place chip",
     "Sound and More",
-    "Add a YuhComment, YuhLike, YuhShare"
+    "Reply to {name}, YuhLike, YuhShare; the creator: Replies and reactions, Who can reply, YuhShare"
    ],
    "opensFrom": [
     "YuhYarns strip",
@@ -2082,10 +2082,7 @@
    ]
   },
   "replyPrivately": {
-   "what": "More › Reply privately sends a YuhChat message; the bar stays YuhComments",
-   "waitsFor": [
-    "YuhChat"
-   ]
+   "what": "the bar is the private reply (owner approved, 2026-12-23): words, emoji, GIFs, stickers, a photo or a short video, 8 quick reactions and answers to Ask stickers go to the creator alone, in YuhChat (registers/chat.v1.json yarnReplies). No public YuhComments on YuhYarns; Reply privately left More."
   },
   "pause": {
    "what": "Pause a person's YuhYarns: they leave your rows until you bring them back, in the player's More and in Keep up settings; the person is never told"

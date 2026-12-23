@@ -714,6 +714,26 @@
    "path": "/chat"
   },
   {
+   "id": "keepups.chat.with",
+   "kind": "screen",
+   "tab": "keepups",
+   "parent": "keepups.chat",
+   "title": {
+    "en": "YuhChat"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in",
+    "age-check"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/chat/with"
+  },
+  {
    "id": "discover.post",
    "kind": "screen",
    "tab": "discover",

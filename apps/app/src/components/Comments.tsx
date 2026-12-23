@@ -827,7 +827,7 @@ export function CommentBar({ c, country = null, onPanel, onTyping, at = null }: 
 }
 
 /** The words on the chip of what waits to go with the comment. */
-function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
+export function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
   if (a.kind === 'sticker') return w.t('comments.stickerChip', { name: w.t(`comments.stickerName.${a.id}` as WordKey) });
   if (a.kind === 'gif') return a.title || w.t('picker.gifs');
   const time = a.seconds ? ` · ${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '';
@@ -835,11 +835,11 @@ function pendingLabel(w: ReturnType<typeof useApp>['w'], a: Pending): string {
 }
 
 
-/** A comment's photo, video, sound file, GIF or sticker; others see media only once YuhShi has shown it. */
-function AttachmentView({ videoId, a }: { videoId: string; a: Attachment }) {
+/** A comment's or chat message's photo, video, sound file, GIF or sticker; others see media only once YuhShi has shown it. */
+export function AttachmentView({ videoId, a, base: from }: { videoId: string; a: Attachment; base?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
-  const base = mediaBase(videoId);
+  const base = from ?? mediaBase(videoId);
   if (a.kind === 'sticker') {
     return (
       <View style={{ alignSelf: 'flex-start', width: C.sticker, height: C.sticker, borderRadius: parts.picker.tileRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: stickerTint(groupOfSticker(a.id)) }} testID={`comment-sticker-${a.id}`}>

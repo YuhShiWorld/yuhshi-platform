@@ -75,6 +75,21 @@
    "first": "['none']"
   },
   {
+   "id": "chat-report-reason",
+   "where": "app: components/ChatReport.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "yarn-who-choice",
+   "where": "app: components/YarnReplies.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "yarn-ask-kind",
+   "where": "app: components/YarnReplies.tsx",
+   "reason": "pairs"
+  },
+  {
    "id": "report-reason",
    "where": "app: components/Report.tsx",
    "reason": "scale"

@@ -1,2 +1,18 @@
 /** Shared part values of build session M1 (YuhChat and talking), joined into `parts` (rule 14). Only session M1 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
-export const m1Parts = {} as const;
+export const m1Parts = {
+  /** YuhChat (owner approved, 2026-12-23): bubbles, and the YuhYarn's small picture (9:16) a reply sits under. */
+  chat: {
+    bubbleRadius: 18, bubbleShare: '80%', bubbleInline: 14, bubbleBlock: 9, gap: 8, face: 40, header: 60,
+    picture: { width: 78, height: 128, radius: 12 }, sticker: 60, flag: 46, mediaMax: 260,
+  },
+  /**
+   * Replying to a YuhYarn: the dim over the picture, the 8 quick reactions (4 in a row, 60-point touch area), how a
+   * reaction flies up with its Orbit spark, the note with Undo, and the Ask sticker.
+   */
+  yarnReply: {
+    dim: 0.62, tile: 60, sticker: 54, flag: 46, flagRing: 2, columns: 4, gapRow: 14, gapColumn: 8, inline: 26,
+    fly: { size: 58, rise: 420, ms: 1250, swell: 1.25, spark: 20 },
+    note: { bottom: 76, minHeight: 44 },
+    ask: { inline: '11%', top: '36%', topOnText: '58%', radius: 22, option: 46, optionRadius: 14 },
+  },
+} as const;

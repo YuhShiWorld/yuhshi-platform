@@ -10,12 +10,15 @@
  *
  *                (the YuhYarn)
  *
- *   ( Add a YuhComment…            )  ♡  ↗
+ *   ( Reply to Adaeze…             )  ♡  ↗
  *
  * Tap the end 65% for the next one and the start 35% for the one before; hold to pause (everything hides); swipe
  * sideways to change person; swipe down to close. With a mouse, keyboard or TV: arrows, Close and the keys ← → Space M
  * Esc. With a screen reader it never moves on by itself. It ends with "You're up to date" and never plays on into
  * anything else.
+ *
+ * Replies, quick reactions and answers go to the creator alone, in YuhChat (owner approved, 2026-12-23): there are no
+ * public YuhComments on a YuhYarn, and nobody but the creator sees who sent anything.
  */
 import { buzz } from '../haptics';
 import { holdZone, startHoldSeek } from '../hold-seek';
@@ -25,7 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { cinemaFor, iconSize, motion, neutral, parts, radius, space, stage, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, keyboardHeight, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
 import { CardFill, TextCardWords } from '../components/TextCard';
@@ -49,9 +52,12 @@ import { watchPub } from '../calls/pub';
 import type { EndKind } from '../create/video/paint';
 import type { WordKey } from '@yuhshi/i18n';
 import { CaptionLanguageChoice, CaptionLines } from './captions';
-import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, TalkSheet, type Item } from './Discover';
+import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, type Item } from './Discover';
+import { AskSheet, AskSticker, GotSheet, ReactionFly, ReplyLayer, replyGuess, SentNote, useYarnReplies, WhoSheet } from '../components/YarnReplies';
+import { canChat, openChat } from '../chat';
+import { sendChat, takeBack, UNDO_MS, useOutgoing, type ChatBody, type ChatReaction } from '../chat-store';
 import { ControlsCircle, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
-import { ChatHost } from './Chat';
+import { ChatHost } from '../components/ChatHost';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
 import { firstUnwatched, onYarnRequest, openYarns, shortAgo, tapZone, textSeconds, yarnOrder, yarnQuery, yarnsAhead, yarnStep, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest } from '../yarns';
@@ -61,7 +67,7 @@ const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as c
 
 /** A YuhYarn as the player gets it: the viewer's Item with what only YuhYarns carry. */
 export type Yarn = Item & { seen: boolean; place?: string | null; replyable?: boolean; replyTo?: string | null; own?: boolean; watched?: number | null; sensitive?: boolean };
-type Sheet = 'talk' | 'react' | 'share' | 'save' | 'more' | 'report' | 'captions' | null;
+type Sheet = 'reply' | 'answer' | 'got' | 'who' | 'ask' | 'react' | 'share' | 'save' | 'more' | 'report' | 'captions' | null;
 
 /** Mounted once by the app shell; any screen opens it with `openYarns()`. */
 export function YarnHost({ nav }: { nav: Navigate }) {
@@ -96,6 +102,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const [paused, setPaused] = useState<string[]>([]);
   const [live, setLive] = useState<Record<string, string>>({});
   const [offline, setOffline] = useState(false);
+  // Where to start a YuhYarn chosen by a tap on its segment, or opened from a reply (0 to 1), until its player is here.
+  const seekTo = useRef<number | null>(null);
   const load = useCallback(async () => {
     setProblem(null);
     const r = await session.api.get<{ yarns: Yarn[]; paused: string[] }>(yarnQuery(request));
@@ -110,6 +118,9 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     const at = request.one ? Math.max(0, order[person]!.items.findIndex((y) => y.id === request.one)) : firstUnwatched(order[person]!.items);
     setPeople(order);
     setPaused(data.paused);
+    // A reply in YuhChat opens the YuhYarn at the moment it answers.
+    const opened = order[person]?.items[at];
+    if (request.at && opened?.seconds) seekTo.current = Math.min(0.98, request.at / opened.seconds);
     setPlace({ person, at });
     setEnded(false);
   }, [session, request, me]);
@@ -164,17 +175,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const aimRef = useRef<CircleAim | null>(null);
   // A YuhYarn that ended while the circle was open moves on when it closes (nothing moves on under an open circle).
   const endPending = useRef(false);
-  // Where to start a YuhYarn chosen by a tap on its segment (0 to 1), until its player is here.
-  const seekTo = useRef<number | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
-  // YuhComments here keep the same room as under a video (owner's screenshot, 2026-12-23: the writing box cut at the
-  // top of the sheet): while typing or with the picker open the sheet starts higher, by the one comments setting,
-  // so the bar, its tools and the list all fit above the keyboard.
-  const [talkState, setTalkState] = useState<'reading' | 'typing' | 'panel'>('reading');
-  useEffect(() => { if (sheet !== 'talk') setTalkState('reading'); }, [sheet]);
-  const talkShare = talkState === 'panel' ? parts.commentsStage.panel : talkState === 'typing' ? parts.commentsStage.typing : parts.commentsStage.share;
-  const talkRoom = talkState === 'typing' ? Math.max(1, win.height - keyboardHeight()) : win.height;
-  const talkTop = win.width < parts.commentsStage.wideFrom && win.height > win.width ? Math.max(Math.round(win.height * parts.commentsStage.panel), Math.round(talkRoom * talkShare)) : undefined;
   const [shown, setShown] = useState(false);
   const [go, setGo] = useState(false);
   const [prompt, setPrompt] = useState<PromptCue | null>(null);
@@ -300,6 +301,53 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     }, tick);
     return () => clearInterval(t);
   }, [item?.id, item?.card, waiting, ended, textLength, reader, step]);
+
+  // Replies, reactions and answers (registers/chat.v1.json): private to the creator, in YuhChat.
+  const allIds = useMemo(() => (people ?? []).flatMap((p) => p.items.map((y) => y.id)), [people]);
+  const { map: replyMap, change: changeReply } = useYarnReplies(allIds);
+  const replies = item ? (replyMap[item.id] ?? replyGuess(canChat(item.creator?.userId), mine, item.country)) : null;
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [answer, setAnswer] = useState('');
+  const [fly, setFly] = useState<{ key: number; reaction: ChatReaction; x: number; y: number } | null>(null);
+  const [sent, setSent] = useState<{ id: string; words: string; back?: { item: string; words: string } } | null>(null);
+  const waitingOut = useOutgoing().find((o) => o.id === sent?.id);
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [sent]);
+  // The second the YuhYarn was at when the bar was opened: it waits there, so the moment never moves.
+  const [moment, setMoment] = useState<number | null>(null);
+  const openReply = (what: 'reply' | 'answer') => {
+    // The very start is no moment: there is nothing to go back to.
+    setMoment(item && !item.card ? Math.floor(handle?.player.currentTime ?? 0) || null : null);
+    setSheet(what);
+  };
+  const closeReply = useCallback(() => setSheet((x) => (x === 'reply' || x === 'answer' ? null : x)), []);
+  const sendReply = (body: ChatBody, words: string, back?: { item: string; words: string }) => {
+    if (!item?.creator) return;
+    const id = sendChat(session, item.creator.userId, body);
+    setSent({ id, words, ...(back ? { back } : {}) });
+    announcePlayback(words);
+    setSheet(null);
+  };
+  const reactQuick = (r: ChatReaction, from: { x: number; y: number } | null) => {
+    if (!item) return;
+    buzz(12);
+    setFly({ key: Date.now(), reaction: r, x: from?.x ?? win.width / 2 - parts.yarnReply.fly.size / 2, y: from?.y ?? win.height * 0.6 });
+    sendReply({ reaction: r, about: { kind: 'yarn', id: item.id, ...(moment === null ? {} : { at: moment }) } }, w.t(snap.connection === 'offline' ? 'yarnReply.waiting' : 'yarnReply.sent', { name: first }));
+  };
+  const choosePoll = async (choice: string | null) => {
+    if (!item || !replies?.ask) return;
+    const before = replies.ask;
+    buzz(8);
+    changeReply(item.id, { ask: { ...before, answer: choice } });
+    const r = await session.api.post(`/v1/yarns/${item.id}/poll`, { choice });
+    if (!r.ok) {
+      changeReply(item.id, { ask: before });
+      say(r.kind === 'offline' ? w.t('yarnReply.cantNow') : (r.message ?? w.t('common.somethingWrong')));
+    } else if (choice) say(w.t('yarnReply.answered', { name: first }));
+  };
 
   const say = useCallback((text: string, more: { said?: string; icon?: IconName } = {}) => {
     setSeal(null);
@@ -575,6 +623,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   }, [people, place.person, place.at]);
 
   const chrome = !held;
+  const writing = sheet === 'reply' || sheet === 'answer';
   // Over the whole app, the bottom bar included: its own layer, like every full-screen stage (YuhPub, calls).
   const frame = { flex: 1, backgroundColor: stage.night } as object;
   const closeButton = input.buttons || reader ? <RailButton icon="close" size={iconSize.md} accessibilityLabel={w.t('yarn.close')} onPress={onClose} testID="yarn-close" /> : null;
@@ -659,7 +708,12 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           {/* The top keeps its own shade of the stage's night, so the segments and the name read on a bright picture. */}
           {chrome ? <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: Y.topShade }, Platform.OS === 'web' ? ({ backgroundImage: stage.topShadeImage } as object) : { backgroundColor: stage.topShadeTint }]} testID="yarn-top-shade" /> : null}
           <View style={fill} {...responder.panHandlers} accessible={false} testID="yarn-surface" {...(Platform.OS === 'web' ? ({ style: [fill, { touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' }] } as object) : {})} />
-          {item.card ? <TextCardWords value={item.card} room={{ top: 0.18, bottom: 0.2 }} side={0.08} scroll testID="yarn-text" /> : null}
+          {item.card ? <TextCardWords value={item.card} room={{ top: 0.18, bottom: replies?.ask ? 0.44 : 0.2 }} side={0.08} scroll testID="yarn-text" /> : null}
+
+          {/* The creator's Ask sticker, on the picture; it steps aside while a reply is written or everything is held. */}
+          {replies?.ask && chrome && !circle && sheet === null && !waitsForPlay && !hiddenPicture ? (
+            <AskSticker ask={replies.ask} name={first} own={mine} can={replies.can} onText={Boolean(item.card)} onAnswer={() => { setAnswer(''); openReply('answer'); }} onChoose={(o) => void choosePoll(o)} onGot={() => setSheet('got')} />
+          ) : null}
 
           {/* The top: segments, who and when, Sound and More; the place under it. Hidden while held. */}
           <View pointerEvents="box-none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: (desk ? 0 : insets.top) + Y.edge, paddingHorizontal: edge, gap: space.xs }, chrome ? null : { opacity: 0 }]} testID="yarn-top">
@@ -755,10 +809,17 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           ) : null}
 
           {/* Captions in the reader's language, straight above the bar. */}
-          <View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: (desk ? 0 : insets.bottom) + Y.edge, paddingHorizontal: edge, gap: space.sm }, chrome ? null : { opacity: 0 }]} testID="yarn-bottom">
+          <View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: (desk ? 0 : insets.bottom) + Y.edge, paddingHorizontal: edge, gap: space.sm }, chrome && !writing ? null : { opacity: 0 }]} testID="yarn-bottom">
             {prefs.captions && !item.card ? <View pointerEvents="none"><Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed></View> : null}
             <ReactionSeal cue={seal} above compact />
             <PlayPrompt cue={prompt} above />
+            {sent && !fly ? (
+              <SentNote words={sent.words} onUndo={waitingOut && (waitingOut.state === 'holding' || waitingOut.state === 'waiting') ? () => {
+                if (takeBack(session, sent.id) && sent.back) setDraft((d) => ({ ...d, [sent.back!.item]: sent.back!.words }));
+                setSent(null);
+                announcePlayback(w.t('undo.undo'));
+              } : undefined} />
+            ) : null}
             {/* A screen reader (and anyone without touch on a phone-sized window) moves with buttons, never by a clock. */}
             {reader || (input.buttons && !desk) ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -768,24 +829,31 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             ) : null}
             <View pointerEvents={chrome ? 'box-none' : 'none'} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
               {/* In very little room (small phones, zoom, very large text) the pill is its icon; the words are still read aloud. */}
-              {compact ? (
-                <>
-                  <RailButton icon="rail-comments" size={iconSize.md} disabled={item.comments === 'off'} accessibilityLabel={w.t(item.comments === 'off' ? 'yarn.commentsOff' : 'yarn.addComment')} onPress={() => setSheet('talk')} testID="yarn-comment" />
-                  <View style={{ flex: 1 }} />
-                </>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={w.t(item.comments === 'off' ? 'yarn.commentsOff' : 'yarn.addComment')}
-                  disabled={item.comments === 'off'}
-                  onPress={() => setSheet('talk')}
-                  style={({ pressed }) => ({ flex: 1, minHeight: Y.pill, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.rim, backgroundColor: cinema.glass, paddingHorizontal: space.md, paddingVertical: space.xs, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
-                  testID="yarn-comment"
-                >
-                  <Text variant="body.secondary" color={cinema.ink}>{w.t(item.comments === 'off' ? 'yarn.commentsOff' : 'yarn.addComment')}</Text>
-                </Pressable>
-              )}
+              {(() => {
+                const can = mine || replies?.can === true;
+                const words = mine ? w.t('yarnReply.got') : can ? w.t('yarnReply.to', { name: first }) : w.t(replies?.why === 'off' ? 'yarnReply.off' : 'yarnReply.onlyKeepUps');
+                const press = () => (mine ? setSheet('got') : openReply('reply'));
+                return compact && can ? (
+                  <>
+                    <RailButton icon={mine ? 'rail-comments' : 'reply'} size={iconSize.md} accessibilityLabel={words} onPress={press} testID="yarn-comment" />
+                    <View style={{ flex: 1 }} />
+                  </>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={words}
+                    disabled={!can}
+                    onPress={press}
+                    style={({ pressed }) => ({ flex: 1, minHeight: Y.pill, borderRadius: radius.full, borderWidth: 1, borderColor: can ? cinema.rim : cinema.glassBorder, backgroundColor: cinema.glass, paddingHorizontal: space.md, paddingVertical: space.xs, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
+                    testID="yarn-comment"
+                  >
+                    <Text variant="body.secondary" color={can ? cinema.ink : cinema.inkSoft}>{words}</Text>
+                  </Pressable>
+                );
+              })()}
+              {mine ? <RailButton icon="lock" size={iconSize.md} accessibilityLabel={w.t('yarnReply.who')} onPress={() => setSheet('who')} testID="yarn-who-button" /> : (
               <RailButton icon="rail-react" size={iconSize.md} selected={reaction !== null} accessibilityLabel={w.t('video.rail.react')} onPress={() => react(reaction ?? video.reactions.list[0]!.id)} onLongPress={() => setSheet('react')} longPressLabel={w.t('video.reactTitle')} testID="yarn-like" />
+              )}
               <RailButton icon="rail-share" size={iconSize.md} accessibilityLabel={w.t('video.rail.share')} onPress={share} testID="yarn-share" />
             </View>
           </View>
@@ -806,11 +874,48 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         {ahead.map((y) => <Warm key={y.id} id={y.id} copy={playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy} />)}
       </View>
 
-      {sheet === 'talk' ? <TalkSheet videoId={item.id} mine={mine} level={item.engagement?.comment ?? null} people={item.totals?.commentPeople ?? null} onClose={() => setSheet(null)} topLine={talkTop} onWriting={setTalkState} country={item.country} at={null} searches={[]} /> : null}
+      {(sheet === 'reply' || sheet === 'answer') && item.creator && replies ? (
+        <ReplyLayer
+          creator={{ userId: item.creator.userId, name: who, country: item.country ?? null }}
+          quick={replies.quick}
+          at={moment}
+          answering={sheet === 'answer' ? (replies.ask ?? null) : null}
+          words={sheet === 'answer' ? answer : (draft[item.id] ?? '')}
+          onWords={(x) => (sheet === 'answer' ? setAnswer(x) : setDraft((d) => ({ ...d, [item.id]: typeof x === 'string' ? x : x(d[item.id] ?? '') })))}
+          onReact={reactQuick}
+          onSend={({ words, attachment, at }) => {
+            const answering = sheet === 'answer';
+            sendReply(
+              { ...(words ? { words } : {}), ...(attachment ? { attachment } : {}), about: { kind: 'yarn', id: item.id, ...(at === null ? {} : { at }), ...(answering ? { answer: true } : {}) } },
+              answering ? w.t('yarnReply.answered', { name: first }) : w.t(snap.connection === 'offline' ? 'yarnReply.waiting' : 'yarnReply.sent', { name: first }),
+              answering ? undefined : { item: item.id, words },
+            );
+            if (!answering) setDraft((d) => ({ ...d, [item.id]: '' }));
+          }}
+          onClose={closeReply}
+          foot={desk ? 0 : insets.bottom}
+        />
+      ) : null}
+      {fly ? <ReactionFly cue={fly} onDone={() => setFly(null)} /> : null}
+      {sheet === 'got' ? (
+        <BottomSheet title={w.t('yarnReply.gotTitle')} onClose={() => setSheet(null)} testID="yarn-sheet-got">
+          <GotSheet videoId={item.id} onChat={(id) => { setSheet(null); onClose(); openChat({ with: id }); }} />
+        </BottomSheet>
+      ) : null}
+      {sheet === 'who' ? (
+        <BottomSheet title={w.t('yarnReply.whoTitle')} onClose={() => setSheet(null)} testID="yarn-sheet-who">
+          <WhoSheet videoId={item.id} setting={replies?.setting ?? { who: 'keepups', chosen: [] }} onSaved={(setting) => { changeReply(item.id, { setting }); setSheet(null); say(w.t('yarnReply.whoSaved')); }} />
+        </BottomSheet>
+      ) : null}
+      {sheet === 'ask' ? (
+        <BottomSheet title={w.t('yarnReply.askTitle')} onClose={() => setSheet(null)} testID="yarn-sheet-ask">
+          <AskSheet videoId={item.id} ask={replies?.ask ?? null} onSaved={(ask) => { changeReply(item.id, { ask: ask ?? undefined }); setSheet(null); say(w.t(ask ? 'yarnReply.askSaved' : 'yarnReply.askRemoved')); }} />
+        </BottomSheet>
+      ) : null}
       {sheet === 'react' ? (
         <BottomSheet title={w.t('video.reactTitle')} onClose={() => setSheet(null)} testID="yarn-sheet-react">
           <ReactionPicker chosen={reaction} onPick={react} />
-          <Text variant="meta.footnote" tone="secondary">{w.t('video.reactPrivate', { name: who })}</Text>
+          <Text variant="meta.footnote" tone="secondary">{w.t('yarnReply.likePrivate', { name: first })}</Text>
         </BottomSheet>
       ) : null}
       {item.card ? null : <ShareOutSheet id={item.id} kind={'yarns' as EndKind} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mine} open={sheet === 'share'} onClose={() => setSheet(null)} />}
@@ -833,7 +938,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             <Row icon="share" title={w.t('yarn.copyLink')} onPress={() => void copyLink()} testID="yarn-row-link" />
             {!mine && item.mine?.keepingUp && item.creator ? <Row icon="settings" title={w.t('yarn.keepUpSettings')} onPress={() => { setSheet(null); openKeepUpSettings({ target: 'person', targetId: item.creator!.userId, name: who, hide: () => undefined, restore: () => undefined }); }} testID="yarn-row-keepup" /> : null}
             {!mine && item.creator ? <Row icon="pause" title={w.t(paused.includes(item.creator.userId) ? 'yarn.resume' : 'yarn.pause', { name: first })} detail={w.t('yarn.pauseHint')} onPress={() => void pausePerson()} testID="yarn-row-pause" /> : null}
-            {!mine ? <Row icon="reply" title={w.t('yarn.replyPrivately')} detail={w.t('yarn.replyPrivatelySoon')} onPress={() => { setSheet(null); say(w.t('yarn.replyPrivatelySoonShort'), { said: w.t('yarn.replyPrivatelySoon') }); }} testID="yarn-row-private" /> : null}
+            {mine ? <Row icon="text" title={w.t('yarnReply.ask')} detail={w.t('yarnReply.askHint')} onPress={() => setSheet('ask')} testID="yarn-row-ask" /> : null}
+            {mine ? <Row icon="lock" title={w.t('yarnReply.who')} detail={w.t(`yarnReply.who.${replies?.setting?.who ?? 'keepups'}` as WordKey)} onPress={() => setSheet('who')} testID="yarn-row-who" /> : null}
             {!mine && item.replyable ? <Row icon="camera" title={w.t('yarn.replyWithYarn')} detail={w.t('yarn.replyWithYarnHint')} onPress={() => { setSheet(null); onClose(); requestCreate('yarns', null, null, { replyTo: item.id }); }} testID="yarn-row-reply-yarn" /> : null}
             {item.card ? null : <Row icon="picture-in-picture" title={w.t('float.small')} onPress={floatYarns} testID="yarn-row-small" />}
             <Row icon="download" title={w.t('lists.toPhone')} detail={!item.saveable && !mine ? w.t('lists.toPhoneOff') : w.t('lists.toPhoneHint')} onPress={() => void save()} testID="yarn-row-phone" />
