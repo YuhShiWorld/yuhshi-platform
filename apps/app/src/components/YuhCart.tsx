@@ -15,7 +15,8 @@ import { addToCart, emptyCart, putBack, refreshCart, removeFromCart, saveForLate
 import { useApp } from '../context';
 import { buy, type BuyItem } from '../pay';
 import type { Navigate } from '../screens/Shell';
-import { isolate, price as asPrice } from '../text-breaks';
+import { isolate } from '../text-breaks';
+import { asPrice } from '../price-words';
 import { AppSheet } from './AppSheet';
 import { CART_ICON } from './CartButton';
 import { problemWords } from './Checkout';

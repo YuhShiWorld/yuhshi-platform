@@ -1,7 +1,7 @@
 /** Prices in the reader's language and the buyer's money: they wrap only beside the currency, never inside the number. */
 import { describe, expect, it } from 'vitest';
 import { formatMoney } from '@yuhshi/registers';
-import { price } from '../src/text-breaks';
+import { asPrice as price } from '../src/price-words';
 
 describe('a price where there is little room', () => {
   it('may wrap between the currency and the number', () => {

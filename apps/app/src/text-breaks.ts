@@ -13,8 +13,5 @@ export const directionOf = (words: string): 'ltr' | 'rtl' => {
   return m && /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u.test(m[0]) ? 'rtl' : 'ltr';
 };
 
-/** A price as `formatMoney` writes it, able to wrap between the currency and the number where there is little room, never inside the number. */
-export const price = (t: string): string => isolate(t.replace(/[\u00a0\u202f]/gu, (gap, at: number) => (/\p{Nd}/u.test(t[at - 1] ?? '') && /\p{Nd}/u.test(t[at + 1] ?? '') ? gap : ' ')));
-
 /** Keeps a Latin name, a date or a price in its own direction inside right-to-left words (Unicode isolates). */
 export const isolate = (t: string): string => `\u2068${t}\u2069`;

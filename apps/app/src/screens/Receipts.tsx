@@ -12,7 +12,8 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import type { PayOrder } from '../pay';
-import { isolate, price as asPrice } from '../text-breaks';
+import { isolate } from '../text-breaks';
+import { asPrice } from '../price-words';
 
 type Item = PayOrder & { option: string | null; taxMinor: number; seller: { username: string | null; displayName: string | null } | null };
 export type Receipt = { id: string; at: string; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Item[] };

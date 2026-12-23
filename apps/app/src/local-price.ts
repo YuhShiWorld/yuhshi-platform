@@ -10,7 +10,7 @@ import { formatMoney } from '@yuhshi/registers';
 import { DOLLARS, inLocal, type LocalMoney } from '@yuhshi/registers/billing';
 import type { Api } from './api';
 import { useApp } from './context';
-import { price as asPrice } from './text-breaks';
+import { asPrice } from './price-words';
 
 const KEEP = 60 * 60_000;
 /** One answer for a signed-in person and their country, shared by every price on every screen. */

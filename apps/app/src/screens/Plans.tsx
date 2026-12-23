@@ -17,7 +17,8 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { buy, type PayOrder } from '../pay';
-import { isolate, price as asPrice } from '../text-breaks';
+import { isolate } from '../text-breaks';
+import { asPrice } from '../price-words';
 import type { Navigate } from './Shell';
 
 type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };
