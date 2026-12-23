@@ -58,6 +58,16 @@
    "what": "The host opened the room of an experience you booked"
   },
   {
+   "id": "day-reminder",
+   "default": true,
+   "what": "YuhShi Day is tomorrow (once, only if you asked)"
+  },
+  {
+   "id": "day-started",
+   "default": true,
+   "what": "It is YuhShi Day where you live (once a year, in the morning)"
+  },
+  {
    "id": "explore-changed",
    "default": true,
    "what": "The host moved or cancelled an experience you booked"

@@ -13,6 +13,7 @@ import { serveStored } from '../large-files';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { award } from './points';
+import { dayIsOn } from './yuhshi-day';
 import { isSearchable, setSearchable } from './learn-public';
 import { maySee, offPlatform, offPlatformWords, people, postFor, withCodes, type Post } from './posts';
 import { blockedEitherWay } from './safety';
@@ -32,7 +33,7 @@ type Lesson = { video_id: string; subject: string; level: string; outcomes: stri
 type Progress = { user_id: string; lesson_id: string; at: number; watched: Watched; finished_steps: number[]; finished_at: string | Date | null; updated_at: string | Date };
 export type Course = {
   id: string; code: string; teacher_id: string; title: string; about: string | null; subject: string; level: string; language: string | null; outcomes: string[];
-  audience: 'everyone' | 'connected'; price_cents: number | null; preview_id: string | null; searchable: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; approvals: string[]; reason: string | null;
+  audience: 'everyone' | 'connected'; price_cents: number | null; preview_id: string | null; taster_id: string | null; searchable: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; approvals: string[]; reason: string | null;
   opened_at: string | Date | null; created_at: string | Date; updated_at: string | Date; deleted_at: string | Date | null;
 };
 type Access = 'teacher' | 'free' | 'course' | 'preview' | null;
@@ -66,13 +67,15 @@ async function maySeeCourse(db: Db, userId: string, c: Course): Promise<boolean>
 }
 
 /** Why someone may watch a YuhLesson, or null: its teacher, the video's own audience, a course they have, or a free preview. */
-export async function lessonAccess(db: Db, userId: string, v: Post): Promise<Access> {
+export async function lessonAccess(db: Db, userId: string, v: Post, now: Date = new Date()): Promise<Access> {
   if (v.status === 'deleted' || v.status === 'escalated') return null;
   if (v.owner_id === userId) return 'teacher';
   if (v.status !== 'posted' || v.format !== 'lessons') return null;
   if (await maySee(db, userId, v)) return 'free';
   if ((await db.query("SELECT 1 FROM learn_course_lessons l JOIN learn_enrolments e ON e.course_id = l.course_id AND e.user_id = $1 JOIN learn_courses c ON c.id = l.course_id WHERE l.lesson_id = $2 AND c.deleted_at IS NULL LIMIT 1", [userId, v.id])).length) return 'course';
   for (const c of await db.query<Course>("SELECT * FROM learn_courses WHERE preview_id = $1 AND status = 'open' AND deleted_at IS NULL", [v.id])) if (await maySeeCourse(db, userId, c)) return 'preview';
+  // The one its teacher chose to open on YuhShi Day (registers/yuhshi-day.v1.json taster).
+  for (const c of await db.query<Course>("SELECT * FROM learn_courses WHERE taster_id = $1 AND status = 'open' AND deleted_at IS NULL", [v.id])) if ((await dayIsOn(db, userId, now, 'learn')) && (await maySeeCourse(db, userId, c))) return 'preview';
   return null;
 }
 
@@ -160,7 +163,7 @@ export function learnModule(ctx: AppContext) {
     /** A lesson this person may watch, or an answered refusal. */
     async function open(id: string, userId: string, reply: FastifyReply): Promise<{ v: Post; access: Exclude<Access, null>; l: Lesson } | null> {
       const v = await postFor(db, id);
-      const access = v && v.format === 'lessons' ? await lessonAccess(db, userId, v) : null;
+      const access = v && v.format === 'lessons' ? await lessonAccess(db, userId, v, ctx.now()) : null;
       if (!v || !access) return gone(reply);
       return { v, access, l: await lessonOf(db, v, ctx.now()) };
     }
@@ -194,7 +197,7 @@ export function learnModule(ctx: AppContext) {
         );
       const seen: Post[] = [];
       for (const v of rows) {
-        if (q.view === 'teaching' || (await lessonAccess(db, userId, v))) seen.push(v);
+        if (q.view === 'teaching' || (await lessonAccess(db, userId, v, ctx.now()))) seen.push(v);
         if (seen.length >= L.listMax) break;
       }
       return reply.send({ ok: true, lessons: await cardsOf(ctx, userId, seen) });
@@ -229,7 +232,7 @@ export function learnModule(ctx: AppContext) {
         let next: string | null = null;
         for (const id of order.slice(order.indexOf(v.id) + 1)) {
           const n = await postFor(db, id);
-          if (n && (await lessonAccess(db, userId, n))) { next = id; break; }
+          if (n && (await lessonAccess(db, userId, n, ctx.now()))) { next = id; break; }
         }
         parts.push({ id: c.id, title: c.title, next });
       }
@@ -270,7 +273,7 @@ export function learnModule(ctx: AppContext) {
       const userId = await user(req, reply);
       if (!userId) return reply;
       const v = await postFor(db, req.params.id);
-      if (!v || v.format !== 'lessons' || v.status === 'removed' || !((await lessonAccess(db, userId, v)) || (posted(v) && (await inSeenCourse(v.id, userId))))) return fail(reply, 'notFound', 'There is nothing here.');
+      if (!v || v.format !== 'lessons' || v.status === 'removed' || !((await lessonAccess(db, userId, v, ctx.now())) || (posted(v) && (await inSeenCourse(v.id, userId))))) return fail(reply, 'notFound', 'There is nothing here.');
       const file = v.copies.thumb ? await ctx.files.get(v.copies.thumb.key) : v.copies.still ? await ctx.files.get(v.copies.still.key) : null;
       if (!file) return fail(reply, 'notFound', 'There is nothing here.');
       return reply.header('content-type', 'image/jpeg').header('cache-control', 'private, max-age=3600').header('x-content-type-options', 'nosniff').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(file.bytes));
@@ -514,7 +517,7 @@ export function learnModule(ctx: AppContext) {
       const t = (await people(db, [c.teacher_id], ctx.now())).get(c.teacher_id);
       const cards = await cardsOf(ctx, userId, all);
       const lessons: Array<Card & { open: boolean; preview: boolean }> = [];
-      for (const [k, v] of all.entries()) lessons.push({ ...cards[k]!, open: Boolean(await lessonAccess(db, userId, v)), preview: c.preview_id === v.id });
+      for (const [k, v] of all.entries()) lessons.push({ ...cards[k]!, open: Boolean(await lessonAccess(db, userId, v, ctx.now())), preview: c.preview_id === v.id });
       const learners = own ? Number((await db.query<{ n: number }>('SELECT count(*)::int AS n FROM learn_enrolments WHERE course_id = $1', [c.id]))[0]?.n ?? 0) : 0;
       const finished = lessons.filter((x) => x.progress?.finished).length;
       return {
@@ -535,6 +538,7 @@ export function learnModule(ctx: AppContext) {
         reason: own ? c.reason : null,
         searchable: own ? c.searchable : null,
         previewId: c.preview_id,
+        tasterId: own ? c.taster_id : null,
         lessonCount: lessons.length,
         seconds: lessons.reduce((n, x) => n + x.seconds, 0),
         // The first lesson's picture stands for the course.
@@ -583,7 +587,7 @@ export function learnModule(ctx: AppContext) {
     /** Checks what a teacher typed; the clean values, or an answered problem. */
     async function courseFields(b: Record<string, unknown>, userId: string, was: Course | null, reply: FastifyReply) {
       const no = (field: string, message: string) => (fail(reply, 'invalid', message, { field }), null);
-      const out = { title: was?.title ?? '', about: was?.about ?? null, subject: was?.subject ?? '', level: was?.level ?? 'any', language: was?.language ?? null, outcomes: was?.outcomes ?? [], audience: was?.audience ?? 'everyone', price_cents: was?.price_cents ?? null, preview_id: was?.preview_id ?? null, searchable: was?.searchable ?? false, lessons: null as string[] | null };
+      const out = { title: was?.title ?? '', about: was?.about ?? null, subject: was?.subject ?? '', level: was?.level ?? 'any', language: was?.language ?? null, outcomes: was?.outcomes ?? [], audience: was?.audience ?? 'everyone', price_cents: was?.price_cents ?? null, preview_id: was?.preview_id ?? null, taster_id: was?.taster_id ?? null, searchable: was?.searchable ?? false, lessons: null as string[] | null };
       if (!was || b.title !== undefined) {
         out.title = tidy(b.title);
         if (out.title.length < 3 || long(out.title, C.titleMaxChars)) return no('title', `Give the YuhCourse a title of 3 to ${C.titleMaxChars} characters.`);
@@ -633,6 +637,11 @@ export function learnModule(ctx: AppContext) {
         if (b.previewId !== undefined && b.previewId !== null) return no('previewId', 'Choose the free preview from this YuhCourse’s lessons.');
         out.preview_id = null;
       }
+      if (b.tasterId !== undefined) out.taster_id = b.tasterId === null ? null : String(b.tasterId);
+      if (out.taster_id && !inIt.includes(out.taster_id)) {
+        if (b.tasterId !== undefined && b.tasterId !== null) return no('tasterId', 'Choose the YuhShi Day lesson from this YuhCourse’s lessons.');
+        out.taster_id = null;
+      }
       return out;
     }
     const setLessons = async (tx: Db, id: string, ids: string[]) => {
@@ -657,6 +666,7 @@ export function learnModule(ctx: AppContext) {
         await tx.query('INSERT INTO learn_courses (id, code, teacher_id, title, about, subject, level, language, outcomes, audience, price_cents, preview_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)', [id, code, userId, f.title, f.about, f.subject, f.level, f.language, JSON.stringify(f.outcomes), f.audience, f.price_cents, f.preview_id, t]);
         if (f.lessons) await setLessons(tx, id, f.lessons);
         await setSearchable(tx, 'learn_courses', id, f.searchable);
+        await tx.query('UPDATE learn_courses SET taster_id = $2 WHERE id = $1', [id, f.taster_id]);
       });
       return reply.send({ ok: true, course: await courseView((await courseOf(db, id))!, userId, true) });
     });
@@ -683,6 +693,7 @@ export function learnModule(ctx: AppContext) {
         await tx.query('UPDATE learn_courses SET title = $2, about = $3, subject = $4, level = $5, language = $6, outcomes = $7, audience = $8, price_cents = $9, preview_id = $10, updated_at = $11 WHERE id = $1', [c.id, f.title, f.about, f.subject, f.level, f.language, JSON.stringify(f.outcomes), f.audience, f.price_cents, f.preview_id, ctx.now().toISOString()]);
         if (f.lessons) await setLessons(tx, c.id, f.lessons);
         await setSearchable(tx, 'learn_courses', c.id, f.searchable);
+        await tx.query('UPDATE learn_courses SET taster_id = $2 WHERE id = $1', [c.id, f.taster_id]);
         if (again || (c.status === 'review' && moved)) await tx.query("UPDATE learn_courses SET status = 'review', approvals = '{}' WHERE id = $1", [c.id]);
         if (live && f.price_cents) await keepForCourse(tx, c.id, f.preview_id, userId);
         // Someone who had finished has more to finish once a lesson is added.

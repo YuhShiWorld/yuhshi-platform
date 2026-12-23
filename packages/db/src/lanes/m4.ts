@@ -167,4 +167,40 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
     id: 'm4_005_public',
     sql: `ALTER TABLE learn_courses ADD COLUMN searchable boolean NOT NULL DEFAULT false;`,
   },
+  {
+    // YuhShi Day (registers/yuhshi-day.v1.json): each person's time zone for it, whether they want the reminder, their
+    // stamps (seen only by them), and the parts staff paused for safety, every change kept.
+    id: 'm4_006_yuhshi_day',
+    sql: `
+      CREATE TABLE day_people (
+        user_id text NOT NULL REFERENCES users (id),
+        year integer NOT NULL,
+        time_zone text NOT NULL,
+        remind boolean NOT NULL DEFAULT false,
+        reminded_at timestamptz,
+        started_at timestamptz,
+        PRIMARY KEY (user_id, year)
+      );
+      CREATE TABLE day_stamps (
+        user_id text NOT NULL REFERENCES users (id),
+        year integer NOT NULL,
+        with_id text NOT NULL REFERENCES users (id),
+        yours text NOT NULL,
+        theirs text NOT NULL,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, year)
+      );
+      CREATE TABLE day_pauses (
+        id text PRIMARY KEY,
+        part text NOT NULL,
+        reason text NOT NULL,
+        by_id text NOT NULL REFERENCES users (id),
+        at timestamptz NOT NULL,
+        resumed_by text REFERENCES users (id),
+        resumed_at timestamptz
+      );
+      CREATE UNIQUE INDEX day_pauses_now ON day_pauses (part) WHERE resumed_at IS NULL;
+      ALTER TABLE learn_courses ADD COLUMN taster_id text;
+    `,
+  },
 ];
