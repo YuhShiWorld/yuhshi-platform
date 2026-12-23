@@ -409,6 +409,30 @@
   {
    "id": "signs",
    "rule": "Message signs, \"the bridge\" (owner approved, 2026-12-23; `registers/chat.v1.json` `signs`, `parts.signs`): message states, writing signs and \"new\" marks are drawn only with the parts in `packages/ui/src/components/Signs.tsx` (`Bridge`, `NewSpark`, `DoingRing`, `DoingNow`, `NewLine`). The left dot is you, the right dot is them, never mirrored; every state has its own shape and is read aloud in words; New is YuhShi's spark, never a number and never a plain dot, on the bell and the bottom bar too. YuhChat and YuhYarn replies show Waiting, Sent, Received, Read and Not sent; YuhSpace chat shows Sent and \"Read by\" one name and \"others\", never how many, only among people who share Read; YuhComments and YuhPub chat show only Waiting, Sent and Not sent. Show when I've read and Show when I'm writing or recording work both ways (Settings › Message signs). Never across a block, never stored beyond received and read."
+  },
+  {
+   "id": "yuhdrop",
+   "rule": "YuhDrop (owner, 2026-12-23: option A; `registers/video.v1.json` `drops`): a drop is created only by the person who started an ended, unreported call. Each person's own phone records only that person and makes a blurred, silent copy; the server stores the files and never encodes them. Someone's clear picture is never served before their yes; Remove Me deletes it and hides their name and country, and withdraw deletes everything. A YuhHop goes out only when both say yes; never across a block; an undropped one is deleted after 30 days. A whole drop is shown elsewhere only through `DropCard`."
+  },
+  {
+   "id": "one-checkout",
+   "rule": "Paying (`registers/billing.v1.json`): everything sold in YuhShi goes through the one checkout, `buy()` in `apps/app/src/pay.ts` (`CheckoutHost`, mounted once in the shell), and the server doors in `apps/api/src/entitlements.ts`. No screen draws its own checkout, types a price or works one out. The server works out every price; what the button says is what is charged. An order is paid only when the payment partner says so and the amount matches, and is then given, written in the double-entry ledger and handed to its seller in one transaction. A seller's part stays with the partner until the buyer has received what they bought."
+  },
+  {
+   "id": "yuhcart",
+   "rule": "YuhCart (owner, 2026-12-23): things bought together go through the one checkout. Only kinds in `registers/billing.v1.json` `cart.kinds` can be added; anything that renews, gifts and YuhWork never. Every item becomes its own order, paid to its own seller and refunded on its own. No countdowns, scarcity words, reminders or suggested add-ons in or about a cart. A cart is never shown to sellers or used for ads, insights, recommendations or YuhAssist. `addToCart` and `openCart` in `apps/app/src/cart.ts`."
+  },
+  {
+   "id": "yuhmarket",
+   "rule": "YuhMarket (`registers/market.v1.json`): previews are clean at normal size and carry the YuhShi mark and the seller's @username when zoomed or downloaded (a spoken tag in sound), always made on the server. No counts, ratings or bestsellers. No item is shown before a person approves it, and nobody decides on their own item or order. Each buyer pays the seller's price at the price level of the country on their account (owner, 2026-12-23: the geo standard), and the seller keeps the same share of what was paid. Items are shown elsewhere only through `ListingCard`."
+  },
+  {
+   "id": "yuhlearn",
+   "rule": "YuhLearn (`registers/learn.v1.json`): a YuhLesson is its video and passes every video check; the learning side never keeps a second copy. Lengths come from `registers/video.v1.json`. Stars only from people who finished, shown from 5. No streaks, no public counts. Single YuhLessons are free at launch; only whole YuhCourses are sold, at US$1 to US$500 (owner, 2026-12-23). A paid YuhCourse's lessons are only served by `/v1/learn` to people who have it, and it opens after two different staff approve it. Shown elsewhere only through `LessonCard`."
+  },
+  {
+   "id": "yuhexplore",
+   "rule": "YuhExplore (`registers/explore.v1.json`): experiences are live and online only, for up to 9 guests, so the whole group fits on the stage. A guest never sees who or how many booked. Nobody is seen or heard before saying yes. A paid place (US$1 to US$500; owner, 2026-12-23) is only given by `giveSeat` after a confirmed payment. The app promises reminders only when they can be sent."
   }
  ]
 }
