@@ -37,6 +37,8 @@ export interface Prefs {
    * player's own mute, and remembered until the person turns sound back on. Otherwise every video plays with sound.
    */
   videoMuted?: boolean;
+  /** Replay and play next (owner, 2026-12-23; rule "auto-next"): on unless the person turns it off in Settings › Videos. */
+  autoNext?: boolean;
   /** Captions on videos (on by default; off from More while watching or in Settings › Videos). */
   captions: boolean;
   /** Captions in the video's own words instead of the person's language (owner, 2026-12-11: one language at a time). */

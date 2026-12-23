@@ -14,6 +14,8 @@ import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget, typeScale } from '@yuhshi/tokens';
 import { announcePlayback, useScreenReader, useOnVideoShadow, BrightPicture, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, moveCss, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
+import { NextUp as NextIn, StillWatching, useAutoNext } from '../components/AutoNext';
+import { stillHere } from '../auto-next';
 import { AmbientGlow, applyVolume, ControlsCircle, fixedVolume, levelOf, Locked, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { useReducedMotion } from '../reduced-motion';
 import { pieceCount, sendInPieces, sendsInPieces } from '../upload-pieces';
@@ -69,8 +71,9 @@ import { buzz } from '../haptics';
 import { YARNS_NOW, yarnPeople } from '../home';
 
 /**
- * YuhGlints and YuhYarns in Discover (Master Blueprint L28; registers/video.v1.json). Videos come in sets that end:
- * never an endless feed, nothing plays next by itself, a new set only on a tap. Data Saver is the default: on mobile
+ * YuhGlints and YuhYarns in Discover (Master Blueprint L28; registers/video.v1.json). Videos come in sets. Since
+ * 2026-12-23 (owner, rule "auto-next") the next video and the next set start by themselves, and "Still watching?"
+ * pauses a video nobody is touching; before that nothing played next by itself. Data Saver is the default: on mobile
  * data a video waits for a tap with its size said. Reactions and Keep up with are private and go through the outbox,
  * so they work offline; watching and posting need a connection and say so.
  */
@@ -275,6 +278,8 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
     [session, update, w],
   );
 
+  // Each set that starts by itself is a new round, so its first video starts afresh even if it is the same video.
+  const [round, setRound] = useState(0);
   const item = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
   const ended = side !== 'drops' && place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
 
@@ -352,6 +357,23 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
     update({ at: Math.min(place.at + 1, set.items.length) });
   };
   const previous = () => update({ at: Math.max(0, place.at - 1) });
+  // Moving on by itself (owner, 2026-12-23; rule "auto-next"): the next video of the set, and after the last one the
+  // next set, which starts by itself. The video stays on screen until the new set has videos; with no connection or
+  // nothing new, the set ends on its end screen as before.
+  const autoNext = () => {
+    const set = place.set;
+    if (!set || !item) return;
+    if (place.at + 1 < set.items.length) return next();
+    void session.api.post(`/v1/videos/${item.id}/seen`);
+    const mine = ++latest.current;
+    const format = set.format === 'yarns' ? 'glints' : set.format;
+    void session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=fresh${format === 'glints' ? `&shape=${sideRef.current === 'watch' ? 'wide' : 'vertical'}` : ''}`).then((r) => {
+      if (latest.current !== mine) return;
+      if (!r.ok || !r.data.set.items.length) return update({ at: set.items.length });
+      update({ busy: false, problem: null, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
+      setRound((n) => n + 1);
+    });
+  };
   const others = Object.keys((countries as { countries: Record<string, unknown> }).countries).filter((c) => c !== country);
   const postYarn = () => requestCreate('yarns');
   const topFor = (lead?: ReactNode) => (
@@ -379,7 +401,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
 
   if (item && !ended && place.set) {
     const player = (
-      <Watch key={`${item.id}-${place.at}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onKind={(it) => void load('fresh', { format: it.format as Format, ...(it.source ? { source: it.source.kind } : {}), shape: shapeOf(it) })} onSimilar={(topics) => loadSimilar(topics, item.format as Format)} onEndSet={endSet} upNext={place.set.items.slice(place.at + 1)} onPlay={(it) => {
+      <Watch key={`${item.id}-${place.at}-${round}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onKind={(it) => void load('fresh', { format: it.format as Format, ...(it.source ? { source: it.source.kind } : {}), shape: shapeOf(it) })} onSimilar={(topics) => loadSimilar(topics, item.format as Format)} onEndSet={endSet} onAuto={autoNext} alone={place.set.items.length === 1} upNext={place.set.items.slice(place.at + 1)} onPlay={(it) => {
           // A video chosen from a wide video's list plays next in this set, and the set carries on after it.
           const set = place.set!;
           const rest = set.items.filter((x, k) => k > place.at && x.id !== it.id);
@@ -782,7 +804,7 @@ const DOUBLE_MS = 260;
  * or rewind, hold the middle for the controls circle, tap to pause or play, double tap to hide or show everything.
  * Every gesture is also a button; when everything is hidden, More (with Report) and Show stay one tap away.
  */
-function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onKind, onSimilar, onEndSet, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string, format?: Format, topics?: string[]) => void; onKind?: (it: Item) => void; onSimilar: (topics: string[]) => Promise<SimilarOutcome>; onEndSet?: () => void; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
+function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onKind, onSimilar, onEndSet, onAuto, alone = false, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string, format?: Format, topics?: string[]) => void; onKind?: (it: Item) => void; onSimilar: (topics: string[]) => Promise<SimilarOutcome>; onEndSet?: () => void; onAuto?: () => void; alone?: boolean; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
   const { edge } = useSpacing();
   // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
   const themed = useCinema();
@@ -872,6 +894,22 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const plan = playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite, reduced: platform.reducedData() });
   const who = nameOf(item.creator, w.t('video.someone'));
   const me = snap.me?.userId ?? '';
+  const reader = useScreenReader();
+  // Replay and play next (owner, 2026-12-23; rule "auto-next"): a video in a set plays once and moves on, a video on
+  // its own replays by its length first, and "Still watching?" pauses a video nobody is touching.
+  const auto = useAutoNext({
+    handle,
+    id: item.id,
+    seconds: item.seconds,
+    inSet: !alone,
+    bits: (item.bits?.length ?? 0) > 1,
+    active,
+    busy: sheet !== null || tools !== null || gift !== null,
+    // (A web page can't tell whether a screen reader is on, so only the phone apps hold back for one.)
+    off: !onAuto || prefs.autoNext === false || (reader && Platform.OS !== 'web') || lite || plan.tapFirst || Boolean(item.card) || item.format === 'yarns',
+    metered: platform.meteredData() || prefs.videoQuality === 'data-saver',
+    onNext: () => onAuto?.(),
+  });
   // Solid glass (owner, 2026-12-08): on Lite and low-end phones, and with Data Saver on, controls are tinted solid
   // instead of blurred, which costs less and reads the same.
   const solid = lite || prefs.videoQuality === 'data-saver';
@@ -994,7 +1032,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // Over a wide video's page only the line stays while it plays, like YouTube's watch page: the kind and the buttons
   // show at the start, after a tap and while paused, then fade after parts.watchPage.toolsMs. With a mouse, keyboard or
   // TV, or a screen reader, they stay.
-  const reader = useScreenReader();
   // A next video's "…" on the wide page: save it to Watch later or share its address.
   const [cardMenu, setCardMenu] = useState<Item | null>(null);
   // How bright the picture is: plain white icons and words over it get a stronger shadow (NEW UPDATE, 2026-12-18).
@@ -1480,7 +1517,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   ) : rail;
   return (
     <BrightPicture bright={bright}>
-    <View ref={frameRef} style={[{ flex: 1, backgroundColor: page ? themed.background : cinemaDark.background }, own ? ownFull(turned, win) : null]} {...(page ? ({ onMouseMove: pokeTools, onKeyDown: pokeTools, onFocus: pokeTools } as object) : sideways ? ({ onMouseMove: pokeTools, onKeyDown: pokeTools } as object) : {})} onLayout={(e) => {
+    <View ref={frameRef} style={[{ flex: 1, backgroundColor: page ? themed.background : cinemaDark.background }, own ? ownFull(turned, win) : null]} onTouchStart={stillHere} {...(page ? ({ onMouseMove: pokeTools, onKeyDown: pokeTools, onFocus: pokeTools } as object) : sideways ? ({ onMouseMove: pokeTools, onKeyDown: pokeTools } as object) : {})} onLayout={(e) => {
       setPageWidth(e.nativeEvent.layout.width);
       measureTop();
     }} testID={page ? `watch-page-${item.id}` : undefined}>
@@ -1700,6 +1737,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       {chrome && !covered ? null : <PlayPrompt cue={prompt} />}
       </OnVideo>
       </View>
+
+      {/* Replay and play next: "Next in 5" low on the video, and "Still watching?" with the video paused. */}
+      {auto.nextIn !== null ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: '24%', alignItems: 'center', paddingHorizontal: edge, zIndex: 4 }}>
+          <NextIn seconds={auto.nextIn} onCancel={auto.cancelNext} onNow={auto.playNow} />
+        </View>
+      ) : null}
+      <StillWatching open={auto.asking} onKeep={auto.keep} onStop={auto.stop} />
 
       {/* Playback feedback, symbols only (owner, 2026-12-10): never words over the video. */}
       <PlayWaiting on={active && playing.waiting && !tools && !blocked} />
@@ -2990,7 +3035,7 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
 function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
   const source = useVideoSource(id, copy);
   // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
-  // Never loops and never moves on by itself.
+  // The player itself never loops; replaying and moving on are decided by the rule "auto-next" (useAutoNext).
   const { prefs } = useApp();
   const chosenMute = prefs.videoMuted === true;
   const player = useVideoPlayer(source, (p) => {
@@ -3989,6 +4034,22 @@ export function VideoSettings() {
           testID="video-quality"
           options={video.quality.settings.map((s) => ({ value: s.id as Quality, label: w.t(`video.quality.${s.id}` as WordKey), hint: w.t(`video.quality.${s.id}.hint` as WordKey, { mb: mbPerMinute(s.id as Quality, true), wifi: mbPerMinute(s.id as Quality, false) }) }))}
         />
+      </Section>
+      <Section title={w.t('autoNext.title')} hint={w.t('autoNext.hint')}>
+        <Padded>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+            <Text variant="body.primary" style={{ flex: 1 }}>{w.t('autoNext.switch')}</Text>
+            <Switch
+              value={prefs.autoNext !== false}
+              onValueChange={(autoNext) => setPrefs({ autoNext })}
+              accessibilityLabel={w.t('autoNext.switch')}
+              accessibilityRole="switch"
+              trackColor={{ false: colors.border.control, true: colors.brand.fill }}
+              thumbColor={colors.background.card}
+              testID="auto-next"
+            />
+          </View>
+        </Padded>
       </Section>
       <Section title={w.t('video.evenVolume')} hint={w.t('video.evenVolumeHint')}>
         <Padded>
