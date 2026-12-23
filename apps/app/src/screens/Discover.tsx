@@ -13,7 +13,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, lengthProblem, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget, typeScale } from '@yuhshi/tokens';
-import { announcePlayback, ProgressSpark, useScreenReader, useOnVideoShadow, BrightPicture, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, moveCss, MenuGroup } from '@yuhshi/ui';
+import { announcePlayback, ProgressSpark, useScreenReader, useOnVideoShadow, BrightPicture, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PassThroughPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, moveCss, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { NextUp as NextIn, StillWatching, useAutoNext } from '../components/AutoNext';
 import { stillHere } from '../auto-next';
@@ -158,7 +158,7 @@ function nameOf(c: Creator | null | undefined, fallback: string): string {
 
 // Reactions (owner, 2026-12-09): 18 from the register, each with its own icon; quick picks first, More reactions grouped.
 export const REACTION_ICONS: Record<string, IconName> = Object.fromEntries(video.reactions.list.map((r) => [r.id, r.icon as IconName]));
-type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'save' | 'more' | 'report' | 'details' | 'captions' | null;
+type Sheet = 'react' | 'talk' | 'gift' | 'share' | 'save' | 'more' | 'report' | 'details' | 'captions' | 'guide' | null;
 
 /** Discover's sides (NEW UPDATE, owner 2026-12-18): Drops, Glints (upright and square videos) and Watch (wide ones). */
 type Side = 'drops' | 'glints' | 'watch';
@@ -1041,7 +1041,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   }, []);
   useEffect(() => {
     if (!tip) return;
-    const t = setTimeout(() => setTip(false), 10_000);
+    const t = setTimeout(() => setTip(false), promptMs * 3);
     return () => clearTimeout(t);
   }, [tip]);
 
@@ -1097,6 +1097,24 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const wide = !item.card && item.aspect >= parts.watchPage.wideFrom;
   const page = wide && !full && win.height > win.width;
   const input = useInputKind();
+  // Teaching the gestures never covers a video (owner, 2026-12-23: "Why is this occupying full screen and stay while
+  // video is playing?"): on the first three upright videos, one short line each for the one prompt timing, then never
+  // again. A wide video's page is not swiped, so it teaches nothing. The whole list is in More, How to watch.
+  const teach = !prefs.gestureGuideSeen && !wide && !item.card && playing.playing && !input.buttons && (Platform.OS === 'web' || !reader) && sheet === null && tools === null && !tip;
+  useEffect(() => {
+    if (!teach) return;
+    const timer = setTimeout(() => {
+      if (taughtOn === item.id) return;
+      const line = GUIDE_LINES[taught];
+      if (!line) return;
+      taughtOn = item.id;
+      taught += 1;
+      say(w.t(line.short), { said: w.t(line.full) });
+      if (taught >= GUIDE_LINES.length) setPrefs({ gestureGuideSeen: true });
+    }, promptMs);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teach, item.id]);
   // The strip: the down arrow, captions, Market, the bell and search at the top; the YuhBit's name, Full screen and End
   // set above the full-width line at the foot; the kind above the title, never on the picture. Previous and Next sit
   // under the details.
@@ -1657,12 +1675,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               </View>
             ) : null}
             {tip && !cramped && !sideways && !page ? (
-              <View style={{ marginHorizontal: edge, padding: space.md, gap: space.sm, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, maxWidth: parts.page.readingWidth, alignSelf: 'center' }} accessibilityLiveRegion="polite" testID="viewer-saver-tip">
-                <Text variant="body.secondary" color={cinema.ink}>{w.t('viewer.saverTip')}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                  <Button size="sm" label={w.t('viewer.saverTurnOn')} onPress={() => { setPrefs({ videoQuality: 'data-saver' }); setTip(false); say(w.t('viewer.saverOn')); }} testID="viewer-saver-on" />
-                  <Button size="sm" variant="secondary" label={w.t('viewer.saverNotNow')} onPress={() => setTip(false)} testID="viewer-saver-later" />
-                </View>
+              // One line that leaves by itself, like every notice over a video (owner, 2026-12-23: "very minimal").
+              <View style={{ alignItems: 'center', marginHorizontal: edge }} testID="viewer-saver-tip">
+                <PassThroughPill icon="storage" label={w.t('viewer.saverTurnOnLong')} accessibilityLabel={w.t('viewer.saverTip')} onPress={() => { setPrefs({ videoQuality: 'data-saver' }); setTip(false); say(w.t('viewer.saverOn')); }} testID="viewer-saver-on" />
               </View>
             ) : null}
             {/* A browser that starts a video muted (NEW UPDATE, owner 2026-12-18): no button on the screen. The sound-off
@@ -1796,9 +1811,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       {chrome && tip && cramped && !covered && !page ? (
         // Very little room: the Data Saver tip floats over the video for its few seconds instead of pushing the details away.
         <View pointerEvents="box-none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.xs, marginHorizontal: edge, padding: space.sm, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} accessibilityLiveRegion="polite" testID="viewer-saver-tip">
-            <Button size="sm" label={w.t('viewer.saverTurnOnLong')} onPress={() => { setPrefs({ videoQuality: 'data-saver' }); setTip(false); say(w.t('viewer.saverOn')); }} testID="viewer-saver-on" />
-            <RailButton size={iconSize.md} icon="close" accessibilityLabel={w.t('viewer.saverNotNow')} onPress={() => setTip(false)} testID="viewer-saver-later" />
+          <View style={{ alignItems: 'center', marginHorizontal: edge }} testID="viewer-saver-tip">
+            <PassThroughPill icon="storage" label={w.t('viewer.saverTurnOnLong')} accessibilityLabel={w.t('viewer.saverTip')} onPress={() => { setPrefs({ videoQuality: 'data-saver' }); setTip(false); say(w.t('viewer.saverOn')); }} testID="viewer-saver-on" />
           </View>
         </View>
       ) : null}
@@ -1869,8 +1883,6 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           }}
         />
       ) : null}
-      {prefs.gestureGuideSeen ? null : <GestureGuide onDone={() => setPrefs({ gestureGuideSeen: true })} />}
-
       {sheet === 'react' ? (
         <BottomSheet title={w.t('video.reactTitle')} onClose={() => setSheet(null)} testID="sheet-react">
           {item.engagement?.like ? <LikeLevel id={item.engagement.like} /> : null}
@@ -1955,6 +1967,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           {prefs.captions ? <CaptionLanguageChoice captions={item.captions} testID="captions-language-page" /> : null}
         </BottomSheet>
       ) : null}
+      {sheet === 'guide' ? (
+        <BottomSheet title={w.t('viewer.hint.title')} onClose={() => setSheet(null)} testID="sheet-guide">
+          <HowToWatch wide={wide} />
+        </BottomSheet>
+      ) : null}
       {sheet === 'more' ? (
         // More (owner, 2026-12-10): the shared swipe sheet, minimal: four round shortcuts, then two calm groups; every
         // answer shows in its own row, never a pop-up.
@@ -1993,6 +2010,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                 testID="video-copy-link"
               />
             ) : null}
+            {input.buttons ? null : <Row icon="idea" title={w.t('viewer.hint.title')} onPress={() => setSheet('guide')} testID="video-how-to-watch" />}
             {item.creator && !mineVideo ? (
               // More › More from @username (approved YuhGlint layout): a set of this person's videos that you may see.
               <Row icon="profile" title={w.t('video.moreFrom', { name: item.creator.username ? handleText(item.creator.username) : who })} onPress={() => { setSheet(null); onMoreFrom(item.creator!.userId); }} testID="video-more-from" />
@@ -2735,32 +2753,33 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
   );
 }
 
-/** The first time the viewer opens: how the gestures work, in four lines. Also under "What's this?". */
-function GestureGuide({ onDone }: { onDone: () => void }) {
-  const cinema = useCinema();
+/** The three gestures taught while watching, one short line on each of the first three upright videos. */
+const GUIDE_LINES: readonly { short: WordKey; full: WordKey }[] = [
+  { short: 'viewer.hint.short.next', full: 'viewer.hint.swipeUp' },
+  { short: 'viewer.hint.short.hold', full: 'viewer.hint.hold' },
+  { short: 'viewer.hint.short.hide', full: 'viewer.hint.tap' },
+];
+let taught = 0;
+let taughtOn: string | null = null;
+
+/** How to watch, in a sheet from More: only the gestures that work on this video. */
+function HowToWatch({ wide }: { wide: boolean }) {
   const { w } = useApp();
-  const { edge } = useSpacing();
+  const { colors } = useTheme();
   const lines: [IconName, WordKey][] = [
-    ['expand', 'viewer.hint.swipeUp'],
-    ['forward', 'viewer.hint.swipeSide'],
+    ...(wide ? [] : ([['expand', 'viewer.hint.swipeUp'], ['forward', 'viewer.hint.swipeSide']] as [IconName, WordKey][])),
     ['speed', 'viewer.hint.hold'],
     ['play', 'viewer.hint.tap'],
     ['sound', 'viewer.hint.volume'],
   ];
   return (
-    <View style={[fill, { backgroundColor: cinema.veil, justifyContent: 'center', padding: edge }]} accessibilityViewIsModal testID="viewer-guide">
-      <KeyboardScroll contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-        <View style={{ alignSelf: 'center', width: '100%', maxWidth: parts.page.readingWidth, borderRadius: parts.card.radius, padding: parts.card.padding, gap: space.md, backgroundColor: cinema.glassSolid }}>
-          <Text variant="heading.card" color={cinema.ink} accessibilityRole="header">{w.t('viewer.hint.title')}</Text>
-          {lines.map(([icon, key]) => (
-            <View key={key} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-              <Icon name={icon} color={cinema.ink} />
-              <Text variant="body.primary" color={cinema.ink} style={{ flex: 1 }}>{w.t(key)}</Text>
-            </View>
-          ))}
-          <Button fullWidth label={w.t('viewer.hint.ok')} onPress={onDone} testID="viewer-guide-ok" />
+    <View style={{ gap: space.lg }}>
+      {lines.map(([icon, key]) => (
+        <View key={key} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
+          <Icon name={icon} color={colors.text.secondary} />
+          <Text variant="body.primary" style={{ flex: 1 }}>{w.t(key)}</Text>
         </View>
-      </KeyboardScroll>
+      ))}
     </View>
   );
 }

@@ -375,10 +375,13 @@ export function useBarLift(field: FieldRef): number | null {
 
 /**
  * A touch that lands where the keyboard was expected proves it is not there (a keyboard takes its own touches): the
- * field is left at once, so a floating bar folds back and the section is whole.
+ * field is left at once, so a floating bar folds back and the section is whole. A touch on the bar itself never counts.
  */
 function touchUnderKeyboard(e: Event) {
   if (!barTyping()) return;
+  // On a very short window the bar itself sits lower than that line (`drop`): a touch on its own camera, ＋ or Send is a
+  // tap on that button, never the keyboard put away (it folded the bar before the finger lifted, so nothing happened).
+  if ((e.target as Element | null)?.closest?.('[data-part="composer"]')) return;
   const top = coverTop();
   const y = (e as PointerEvent).clientY;
   if (top !== null && typeof y === 'number' && y > top) keyboardPutAway();
