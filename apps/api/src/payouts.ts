@@ -49,11 +49,12 @@ export const partnerCalled = async (ctx: AppContext, id: string): Promise<Payout
 
 export const payeeOf = async (db: Db, userId: string): Promise<Payee | null> => (await db.query<Payee>('SELECT * FROM pay_payees WHERE user_id = $1', [userId]))[0] ?? null;
 
-/** Money ready to be sent, in US cents: from sales, and YuhPoints cashed out. */
-export async function readyMoney(db: Db, userId: string): Promise<{ sales: number; points: number }> {
+/** Money ready to be sent, in US cents: from sales, YuhPoints cashed out, and YuhGifts that arrive as cash. */
+export async function readyMoney(db: Db, userId: string): Promise<{ sales: number; points: number; gifts: number }> {
   const [s] = await db.query<{ n: number | string }>("SELECT coalesce(sum(amount_minor), 0) AS n FROM pay_seller_credits WHERE user_id = $1 AND status = 'ready' AND currency = 'USD'", [userId]);
   const [p] = await db.query<{ n: number | string }>("SELECT coalesce(sum(amount_minor), 0) AS n FROM points_payouts WHERE user_id = $1 AND status = 'requested'", [userId]);
-  return { sales: Number(s!.n), points: Number(p!.n) };
+  const [g] = await db.query<{ n: number | string }>("SELECT coalesce(sum(cash_minor), 0) AS n FROM gifts_given WHERE recipient_id = $1 AND cash_status = 'ready'", [userId]);
+  return { sales: Number(s!.n), points: Number(p!.n), gifts: Number(g!.n) };
 }
 
 /** From how much one payout a month is free, in US cents (registers/gifts.v1.json). */
@@ -90,7 +91,7 @@ export async function startPayout(ctx: AppContext, payee: Payee, q: Quote, x: { 
     if (same) return same;
     if ((await tx.query("SELECT 1 FROM pay_payouts WHERE user_id = $1 AND status IN ('looking', 'sending')", [payee.user_id])).length) return 'changed';
     const ready = await readyMoney(tx, payee.user_id);
-    if (ready.sales + ready.points !== q.usdMinor) return 'changed';
+    if (ready.sales + ready.points + ready.gifts !== q.usdMinor) return 'changed';
     // A person looks at the first one to these details, and at large ones.
     const before = (await tx.query("SELECT 1 FROM pay_payouts WHERE user_id = $1 AND status = 'sent' AND created_at > $2", [payee.user_id, new Date(payee.set_at).toISOString()])).length > 0;
     const look = !before || q.usdMinor > P.lookAboveUsd * 100;
@@ -98,10 +99,11 @@ export async function startPayout(ctx: AppContext, payee: Payee, q: Quote, x: { 
     const [row] = await tx.query<Payout>(
       `INSERT INTO pay_payouts (id, user_id, client_key, partner, country, usd_minor, fee_minor, sales_minor, send_minor, send_currency, free, status, next_at, lang, place, last4, created_at, environment)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $13, $17) RETURNING *`,
-      [id, payee.user_id, x.key, payee.partner, payee.country, q.usdMinor, q.feeMinor, ready.sales, q.send.minor, q.send.currency, q.free, look ? 'looking' : 'sending', now.toISOString(), x.lang, payee.place, payee.last4, ctx.environment],
+      [id, payee.user_id, x.key, payee.partner, payee.country, q.usdMinor, q.feeMinor, ready.sales + ready.gifts, q.send.minor, q.send.currency, q.free, look ? 'looking' : 'sending', now.toISOString(), x.lang, payee.place, payee.last4, ctx.environment],
     );
     // From now on this money can't be taken back or sent a second time.
     await tx.query("UPDATE pay_seller_credits SET status = 'paying', payout_id = $2 WHERE user_id = $1 AND status = 'ready' AND currency = 'USD'", [payee.user_id, id]);
+    await tx.query("UPDATE gifts_given SET cash_status = 'paying', payout_id = $2 WHERE recipient_id = $1 AND cash_status = 'ready'", [payee.user_id, id]);
     await tx.query("UPDATE points_payouts SET status = 'paying', payout_id = $2 WHERE user_id = $1 AND status = 'requested'", [payee.user_id, id]);
     return row!;
   });
@@ -114,6 +116,7 @@ export async function endPayout(ctx: AppContext, p: Payout, status: 'failed' | '
     if (!moved.length) return false;
     await tx.query("UPDATE pay_seller_credits SET status = 'ready', payout_id = NULL WHERE payout_id = $1", [p.id]);
     await tx.query("UPDATE points_payouts SET status = 'requested', payout_id = NULL WHERE payout_id = $1", [p.id]);
+    await tx.query("UPDATE gifts_given SET cash_status = 'ready', payout_id = NULL WHERE payout_id = $1", [p.id]);
     if (why === 'details') await tx.query('UPDATE pay_payees SET problem = true WHERE user_id = $1', [p.user_id]);
     await more?.(tx);
     return true;
@@ -129,6 +132,7 @@ async function finish(ctx: AppContext, p: Payout): Promise<void> {
     if (!moved.length) return false;
     await tx.query("UPDATE pay_seller_credits SET status = 'paid' WHERE payout_id = $1", [p.id]);
     await tx.query("UPDATE points_payouts SET status = 'paid' WHERE payout_id = $1", [p.id]);
+    await tx.query("UPDATE gifts_given SET cash_status = 'paid' WHERE payout_id = $1", [p.id]);
     const at = (account: string, minor: number): LedgerLine[] => (minor ? [{ account, amount: money(minor, 'USD') }] : []);
     const ours = p.free ? p.fee_minor : 0;
     await post(tx, `${p.id}:sent`, null, [

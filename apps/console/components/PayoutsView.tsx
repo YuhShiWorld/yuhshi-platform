@@ -11,7 +11,7 @@ import { breakable } from './CasesView';
  */
 type Item = {
   id: string; person: string | null; realName: string | null; nameChecked: boolean; country: string; partner: string; usdMinor: number; pointsMinor: number; sendMinor: number; sendCurrency: string; place: string | null; last4: string | null;
-  at: string; detailsAt: string | null; why: 'first' | 'large' | 'funds' | 'refused' | 'keys' | 'slow'; partnerRef: string | null; sales: number; buyers: number; firstSale: string | null; canAct: boolean;
+  at: string; detailsAt: string | null; why: 'first' | 'large' | 'funds' | 'refused' | 'keys' | 'slow'; partnerRef: string | null; sales: number; buyers: number; gifts?: number; givers?: number; giftsMinor?: number; firstSale: string | null; canAct: boolean;
 };
 type Loaded = { items: Item[]; steps: Array<{ id: string; did: 'send' | 'stop'; by: string | null; note: string; at: string }> };
 const WHY = {
@@ -110,6 +110,7 @@ function PayoutCard({ item: i, onChange, announce }: { item: Item; onChange: (d:
         <p className="muted">{`${i.place && i.last4 ? `${i.place}, ending in ${i.last4}` : 'Their account'}, with ${PARTNER[i.partner] ?? 'the partner'}. ${i.nameChecked ? 'The bank says it is in their name.' : 'The partner can’t say whose account it is.'}`}</p>
         <p className="muted">
           {i.sales ? `From ${count(i.sales, 'sale', 'sales')} to ${count(i.buyers, 'buyer', 'buyers')}${i.firstSale ? `, the first on ${day(i.firstSale)}` : ''}.` : ''}
+          {i.gifts ? ` ${formatMoney(i.giftsMinor ?? 0, 'USD', 'en')} of it from ${count(i.gifts, 'gift', 'gifts')} by ${count(i.givers ?? 0, 'person', 'people')}.` : ''}
           {i.pointsMinor ? ` ${formatMoney(i.pointsMinor, 'USD', 'en')} of it is YuhPoints cashed out.` : ''}
           {` YuhShi’s number ends in ${end(i.id)}.`}
         </p>

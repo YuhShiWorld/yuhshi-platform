@@ -45,7 +45,7 @@ export function gettingPaidModule(ctx: AppContext) {
       const payee = await fresh(await payeeOf(ctx.db, userId));
       const partner = payee ? await partnerCalled(ctx, payee.partner) : u.country ? await partnerIn(ctx, u.country) : null;
       const ready = await readyMoney(ctx.db, userId);
-      const total = ready.sales + ready.points;
+      const total = ready.sales + ready.points + ready.gifts;
       const m = await localMoney(ctx.db, ctx.now(), payee?.country ?? u.country);
       const page = partner?.setUp === 'page';
       // On the partner's own page they also say who they are; elsewhere the identity partner asks.
@@ -68,7 +68,7 @@ export function gettingPaidModule(ctx: AppContext) {
         identity,
         identityHere: page || (!!check && (!check.available || (await check.available(u.country)))),
         payee: payee ? { place: payee.place, kind: payee.kind, last4: payee.last4, ready: payee.ready, problem: payee.problem || renamed, from: usable && usable > ctx.now() ? usable.toISOString() : null } : null,
-        ready: { usdMinor: total, salesMinor: ready.sales, pointsMinor: ready.points, localMinor: inLocal(total, m), currency: m.currency },
+        ready: { usdMinor: total, salesMinor: ready.sales, pointsMinor: ready.points, giftsMinor: ready.gifts, localMinor: inLocal(total, m), currency: m.currency },
         minimumMinor: P.minimumUsd * 100,
         held: await held(ctx, userId),
         going,
@@ -254,10 +254,10 @@ export function gettingPaidModule(ctx: AppContext) {
       const usable = from(payee, p.u);
       if (usable > ctx.now()) return fail(reply, 'restricted', `For your safety, money can go there from ${usable.toISOString()}.`);
       const ready = await readyMoney(ctx.db, p.userId);
-      if (ready.sales + ready.points < P.minimumUsd * 100) return fail(reply, 'conflict', `You can send it from US$${P.minimumUsd}.`);
+      if (ready.sales + ready.points + ready.gifts < P.minimumUsd * 100) return fail(reply, 'conflict', `You can send it from US$${P.minimumUsd}.`);
       let q;
       try {
-        q = await quote(ctx, partner, payee, ready.sales + ready.points);
+        q = await quote(ctx, partner, payee, ready.sales + ready.points + ready.gifts);
       } catch {
         return fail(reply, 'unavailable', SILENT);
       }

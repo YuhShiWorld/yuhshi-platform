@@ -49,6 +49,16 @@ STATES = [
     ('m5-payouts-problem', '/profile/getting-paid', True, 'm5-payouts-problem'),
     ('m5-payouts-closed', '/profile/getting-paid', True, 'm5-payouts-closed'),
     ('m5-payouts-error', '/profile/getting-paid', True, 'm5-payouts-error'),
+    # YuhGifts, the Gift Shop.
+    ('m5-gifts', '/profile/gifts', True, 'm5-gifts'),
+    ('m5-gifts-foot', '/profile/gifts', True, 'm5-gifts-foot'),
+    ('m5-gifts-one', '/profile/gifts', True, 'm5-gifts-one'),
+    ('m5-gifts-think', '/profile/gifts', True, 'm5-gifts-think'),
+    ('m5-gifts-back', '/profile/gifts', True, 'm5-gifts-back'),
+    ('m5-gifts-break', '/profile/gifts', True, 'm5-gifts-break'),
+    ('m5-gifts-closed', '/profile/gifts', True, 'm5-gifts-closed'),
+    ('m5-gifts-closed-one', '/profile/gifts', True, 'm5-gifts-closed-one'),
+    ('m5-gifts-error', '/profile/gifts', True, 'm5-gifts-error'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -157,7 +167,7 @@ def payouts(st):
     has = {'place': 'Bank of Kigali', 'kind': 'bank', 'last4': '4567', 'ready': True, 'problem': False, 'from': None}
     sent = lambda i, status, minor, **k: {'id': i, 'status': status, 'why': None, 'sendMinor': minor, 'sendCurrency': 'RWF', 'usdMinor': 9000, 'feeMinor': 0, 'place': 'Bank of Kigali', 'last4': '4567', 'at': '2026-12-20T10:00:00.000Z', **k}
     d = {'ok': True, 'test': True, 'open': True, 'setUp': 'form', 'needs': [], 'realName': 'Amara Ngozi Adaeze Okafor-Eze', 'identity': 'passed', 'identityHere': True, 'payee': has,
-         'ready': {'usdMinor': 24850, 'salesMinor': 22350, 'pointsMinor': 2500, 'localMinor': 347900, 'currency': 'RWF'}, 'minimumMinor': 1000, 'held': None, 'going': False,
+         'ready': {'usdMinor': 24850, 'salesMinor': 12350, 'giftsMinor': 10000, 'pointsMinor': 2500, 'localMinor': 347900, 'currency': 'RWF'}, 'minimumMinor': 1000, 'held': None, 'going': False,
          'quote': {'free': False, 'freeFromMinor': 5000, 'look': True, 'feeMinor': 86, 'sendMinor': 346696, 'sendCurrency': 'RWF'},
          'payouts': [sent('pyo_1', 'failed', 126000, why='details'), sent('pyo_2', 'sent', 98000, at='2026-12-02T10:00:00.000Z')]}
     none = {'usdMinor': 0, 'salesMinor': 0, 'pointsMinor': 0, 'localMinor': 0, 'currency': 'RWF'}
@@ -176,6 +186,19 @@ def payouts(st):
     if st == 'm5-payouts-closed':
         d.update(quote=None, payee=None, open=False, setUp=None, identity='none', payouts=[])
     return {k: v for k, v in d.items() if v is not None or k in ('payee', 'held', 'setUp', 'realName')}
+
+
+GIFT_CENTS = {'wingspark': 10, 'wishbridge': 20, 'orbitwink': 50, 'dawnorbit': 99, 'stargleam': 20, 'heartglow': 50, 'wingmedal': 99, 'gemspire': 199, 'kinlean': 50, 'wingwreath': 99, 'heartripple': 199, 'kinstellation': 499, 'fusorbit': 99, 'spectrawing': 199, 'orbiswave': 499, 'wingbloom': 999, 'wingstep': 199, 'ringburst': 499, 'orbitlift': 999, 'everhorizon': 1999, 'worldlet': 4999, 'wingalaxy': 9999}
+
+
+def gifts(st):
+    d = {'ok': True, 'test': True, 'stop': None, 'roomMinor': 10000, 'prices': {k: {'eachCents': c, 'pack': max(1, -(-500 // c))} for k, c in GIFT_CENTS.items()},
+         'mine': [{'gift': 'wingspark', 'left': 49, 'refundable': 49, 'until': '2027-01-06T10:00:00.000Z'}, {'gift': 'everhorizon', 'left': 1, 'refundable': 0, 'until': None}],
+         'thinkFirst': st == 'm5-gifts-think', 'waits': [{'id': 'worldlet:1', 'readyAt': '2026-12-25T10:00:00.000Z', 'ready': False}] if st == 'm5-gifts-think' else [],
+         'coming': [{'id': 'gvn_1', 'gift': 'kinstellation', 'from': 'amara.ngozi.ada.okafor.eze', 'readyAt': '2027-01-04T10:00:00.000Z', 'points': 4241}, {'id': 'gvn_2', 'gift': 'gemspire', 'from': 'kofi.b', 'checked': True}, {'id': 'gvn_3', 'gift': 'worldlet', 'from': 'lena.k', 'readyAt': '2027-02-20T10:00:00.000Z', 'cashMinor': 4499}]}
+    if st.startswith('m5-gifts-closed'):
+        d.update(stop='country-closed', roomMinor=0, mine=[], coming=[])
+    return d
 
 
 LOCAL = '-local'
@@ -220,6 +243,10 @@ def said(st, method, path):
         return 429, {'ok': False, 'code': 'rateLimited', 'field': 'paused', 'message': 'Several payments didn’t go through, so paying is paused for an hour. Try again later, or ask for help.'}
     if path == '/v1/me/paying':
         return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-paying-error' else (200, paying(st))
+    if path in ('/v1/gifts/shop', '/v1/gifts/waits', '/v1/gifts/refunds'):
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-gifts-error' else (200, gifts(st))
+    if path == '/v1/me/giving' and st.startswith('m5-gifts'):
+        return 200, {'ok': True, 'receiving': True, 'monthlyLimitMinor': 5000, 'pendingLimit': {'minor': 10000, 'from': '2026-12-25T10:00:00.000Z'}, 'coolingOff': st == 'm5-gifts-think', 'pausedUntil': None, 'giftChoice': 'points', 'defaultMonthlyLimitMinor': None}
     if path == '/v1/me/getting-paid':
         return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-payouts-error' else (200, payouts(st))
     if path.startswith('/v1/me/getting-paid/places'):
@@ -304,6 +331,16 @@ def prepare(page, setup):
             page.get_by_test_id('pay-go').click()
             page.get_by_test_id('pay-problem').wait_for()
         page.wait_for_timeout(400)
+        return
+    if setup.startswith('m5-gifts'):
+        page.get_by_test_id('gift-shop-problem' if setup == 'm5-gifts-error' else 'gift-wingspark').wait_for()
+        one = {'m5-gifts-one': 'gift-orbitwink', 'm5-gifts-think': 'gift-wingmedal', 'm5-gifts-closed-one': 'gift-gemspire', 'm5-gifts-back': 'gift-mine-wingspark', 'm5-gifts-break': 'gift-break', 'm5-gifts-foot': None}.get(setup)
+        if one:
+            page.get_by_test_id(one).scroll_into_view_if_needed()
+            page.get_by_test_id(one).click()
+        if setup == 'm5-gifts-foot':
+            page.get_by_test_id('gift-break').scroll_into_view_if_needed()
+        page.wait_for_timeout(700)
         return
     if setup.startswith('m5-payouts'):
         page.get_by_test_id('payouts-problem' if setup == 'm5-payouts-error' else 'payouts-ready').wait_for()

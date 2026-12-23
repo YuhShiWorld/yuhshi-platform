@@ -22,7 +22,7 @@ type Sent = { id: string; status: 'looking' | 'sending' | 'sent' | 'failed' | 's
 type Data = {
   test: boolean; open: boolean; setUp: 'page' | 'form' | null; needs: Need[]; realName: string | null; identity: 'none' | 'checking' | 'passed' | 'no-match' | 'failed'; identityHere: boolean;
   payee: { place: string | null; kind: 'bank' | 'mobile' | null; last4: string | null; ready: boolean; problem: boolean; from: string | null } | null;
-  ready: { usdMinor: number; salesMinor: number; pointsMinor: number; localMinor: number; currency: string };
+  ready: { usdMinor: number; salesMinor: number; pointsMinor: number; giftsMinor?: number; localMinor: number; currency: string };
   minimumMinor: number; held: 'recovered' | 'paused' | null; going: boolean; waits?: 'rate' | 'ask';
   quote?: { free: boolean; freeFromMinor: number; look: boolean; feeMinor: number; sendMinor: number; sendCurrency: string };
   payouts: Sent[];
@@ -107,6 +107,7 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
   };
 
   const { payee, ready, quote } = data;
+  const from = ([['payouts.ofSales', ready.salesMinor], ['payouts.ofGifts', ready.giftsMinor ?? 0], ['payouts.ofPoints', ready.pointsMinor]] as const).flatMap(([k, n]) => (n ? [w.t(k, { price: shown(n) })] : []));
   const page = data.setUp === 'page';
   const steps = data.open && !data.needs.length && (page || data.identityHere);
   const known = data.identity === 'passed';
@@ -116,7 +117,7 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
     : data.held
       ? w.t(data.held === 'paused' ? 'payouts.paused' : 'payouts.recovered')
       : ready.usdMinor === 0
-        ? w.t('payouts.nothing')
+        ? w.t('payouts.nothingYet')
         : ready.usdMinor < data.minimumMinor
           ? w.t('payouts.minimum', { price: shown(data.minimumMinor) })
           : payee?.ready && payee.from
@@ -135,7 +136,7 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
               <Text variant="body.secondary" tone="secondary">{w.t('payouts.ready')}</Text>
               <Text variant="heading.section" testID="payouts-amount">{shown(ready.usdMinor)}</Text>
               {ready.currency !== 'USD' && ready.usdMinor ? <Text variant="body.secondary" tone="secondary" testID="payouts-local">{w.t('payouts.about', { price: shown(ready.localMinor, ready.currency) })}</Text> : null}
-              {ready.salesMinor && ready.pointsMinor ? <Text variant="meta.footnote" tone="secondary">{w.t('payouts.fromSales', { sales: shown(ready.salesMinor), points: shown(ready.pointsMinor) })}</Text> : null}
+              {from.length > 1 ? <Text variant="meta.footnote" tone="secondary" testID="payouts-of">{from.join(' · ')}</Text> : null}
               {wait ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="payouts-wait">{wait}</Text> : null}
               {quote && !wait ? (
                 <Button
@@ -319,6 +320,7 @@ function Where({ open, name, has, busy, onRemove, onClose, onSaved }: { open: bo
         {problem && problem.field !== 'account' ? <Banner tone="warning" icon="failed" message={problem.words} {...(places ? {} : { action: { label: w.t('common.tryAgain'), onPress: () => void load() } })} testID="payouts-where-problem" /> : null}
         {places ? (
           <>
+            {place ? <Text variant="body.secondary">{w.t('payouts.placeLabel')}</Text> : null}
             <Choice flush layout="menu" label={w.t('payouts.placeLabel')} value={place} onChange={setPlace} options={places.map((p) => ({ value: p.id, label: p.name }))} search={search(w.t('payouts.placeSearch'))} jumpLabel={w.t('menu.jump')} testID="payouts-place" />
             {branches?.length ? <Choice flush layout="menu" label={w.t('payouts.branchLabel')} value={branch} onChange={setBranch} options={branches.map((b) => ({ value: b.id, label: b.name }))} search={search(w.t('payouts.branchSearch'))} jumpLabel={w.t('menu.jump')} testID="payouts-branch" /> : withBranch && !branches && !problem ? <Skeleton shape="record" /> : null}
             {chosen ? (

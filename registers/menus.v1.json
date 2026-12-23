@@ -614,6 +614,21 @@
    "id": "paying-ways",
    "where": "app: screens/Paying.tsx",
    "reason": "dates"
+  },
+  {
+   "id": "gift-amount",
+   "where": "app: screens/Gifts.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "gift-limit",
+   "where": "app: screens/Gifts.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "gift-break-months",
+   "where": "app: screens/Gifts.tsx",
+   "reason": "amounts"
   }
  ],
  "notMenus": [

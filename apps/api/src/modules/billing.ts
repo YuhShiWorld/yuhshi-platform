@@ -30,10 +30,10 @@ type OrderRow = {
   id: string; user_id: string; kind: PayKind; item_id: string; title: string; amount_minor: number; currency: string; country: string | null;
   seller_id: string | null; seller_minor: number; details: Record<string, unknown> | string; status: string; environment: string;
   partner: string | null; partner_ref: string | null; next_url: string | null; created_at: string | Date; paid_at: string | Date | null; qty: number; bundle_id: string | null; note: string | null; note_why: string | null; option: string | null; tax_minor: number;
-  charge_minor: number | string | null; charge_currency: string | null; period: string | null; lang: string | null; by_itself: boolean;
+  charge_minor: number | string | null; charge_currency: string | null; period: string | null; lang: string | null; by_itself: boolean; back_minor: number | string | null;
 };
 type BundleRow = Pick<OrderRow, 'id' | 'user_id' | 'amount_minor' | 'currency' | 'status' | 'environment' | 'partner' | 'partner_ref' | 'next_url' | 'created_at' | 'paid_at' | 'charge_minor' | 'charge_currency'> & { charged_minor: number | null; took_minor: number | string | null };
-const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency, period, lang, by_itself';
+const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency, period, lang, by_itself, back_minor';
 const BUNDLE = 'id, user_id, amount_minor, charged_minor, currency, status, environment, partner, partner_ref, next_url, created_at, paid_at, charge_minor, charge_currency, took_minor';
 /** Things people sell each other: bought once each, after the age check. */
 const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app'];
@@ -120,7 +120,7 @@ export const sweepReceipts = (ctx: AppContext) => sendReceipts(ctx);
 
 /** What is still needed from this person before they can pay for these kinds of things. */
 export async function missingFor(db: Db, userId: string, kinds: readonly PayKind[]): Promise<Array<'age' | 'email' | 'phone'>> {
-  const age = kinds.some((k) => FROM_MEMBERS.includes(k)) && !(await db.query<{ at: unknown }>('SELECT age_checked_at AS at FROM users WHERE id = $1', [userId]))[0]?.at;
+  const age = kinds.some((k) => k === 'gift' || FROM_MEMBERS.includes(k)) && !(await db.query<{ at: unknown }>('SELECT age_checked_at AS at FROM users WHERE id = $1', [userId]))[0]?.at;
   return [...(age ? (['age'] as const) : []), ...(await contactsMissing(db, userId))];
 }
 
@@ -599,7 +599,7 @@ export function billingModule(ctx: AppContext) {
         const r = receipts.get(id) ?? { id, at: iso(o.paid_at ?? o.created_at), currency: chargeOf(o).currency, test: o.environment === 'test', amountMinor: 0, backMinor: 0, items: [] };
         receipts.set(id, r);
         if (o.status !== 'released') r.amountMinor += chargeOf(o).minor;
-        if (o.status === 'refunded' || o.status === 'refunding') r.backMinor += chargeOf(o).minor;
+        if (o.status === 'refunded' || o.status === 'refunding') r.backMinor += o.back_minor == null ? chargeOf(o).minor : Number(o.back_minor);
         const s = o.seller_id ? sellers.get(o.seller_id) : null;
         r.items.push({ ...view(o), option: o.option, taxMinor: o.amount_minor ? Math.round((o.tax_minor * chargeOf(o).minor) / o.amount_minor) : 0, seller: s ? { username: s.username, displayName: s.displayName } : null });
       }

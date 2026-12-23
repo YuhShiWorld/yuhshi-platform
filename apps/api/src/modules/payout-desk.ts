@@ -28,10 +28,11 @@ export function payoutDeskModule(ctx: AppContext) {
       for (const r of rows) {
         // What it was earned with: many buyers or one, and since when. A stolen card used to buy from oneself shows here.
         const [s] = await ctx.db.query<{ sales: number | string; buyers: number | string; first: string | Date | null }>('SELECT count(*) AS sales, count(DISTINCT o.user_id) AS buyers, min(o.paid_at) AS first FROM pay_seller_credits c JOIN pay_orders o ON o.id = c.order_id WHERE c.payout_id = $1', [r.id]);
+        const [g] = await ctx.db.query<{ n: number | string; givers: number | string; cash: number | string }>('SELECT count(*) AS n, count(DISTINCT giver_id) AS givers, coalesce(sum(cash_minor), 0) AS cash FROM gifts_given WHERE payout_id = $1', [r.id]);
         items.push({
           id: r.id, person: who.get(r.user_id)?.username ?? null, realName: r.real_name, nameChecked: r.name_checked === true, country: r.country, partner: r.partner, usdMinor: r.usd_minor, pointsMinor: r.usd_minor - r.sales_minor,
           sendMinor: Number(r.send_minor), sendCurrency: r.send_currency, place: r.place, last4: r.last4, at: iso(r.created_at), detailsAt: r.set_at ? iso(r.set_at) : null, why: why(r), partnerRef: r.partner_ref,
-          sales: Number(s!.sales), buyers: Number(s!.buyers), firstSale: s!.first ? iso(s!.first) : null, canAct: mayAct(r),
+          sales: Number(s!.sales), buyers: Number(s!.buyers), gifts: Number(g!.n), givers: Number(g!.givers), giftsMinor: Number(g!.cash), firstSale: s!.first ? iso(s!.first) : null, canAct: mayAct(r),
         });
       }
       const steps = await ctx.db.query<{ payout_id: string; did: string; name: string | null; note: string; at: string | Date }>('SELECT l.payout_id, l.did, u.display_name AS name, l.note, l.at FROM pay_payout_looks l JOIN users u ON u.id = l.by_id ORDER BY l.id DESC LIMIT 50');

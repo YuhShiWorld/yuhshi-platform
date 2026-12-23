@@ -367,4 +367,42 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm5_009_gift_shop',
+    sql: `
+      -- YuhGifts someone bought and hasn't sent yet: one row for each payment. What they paid for each is kept, so a
+      -- later price never changes what reaches the receiver or what comes back.
+      CREATE TABLE gift_lots (
+        order_id      text        PRIMARY KEY REFERENCES pay_orders (id),
+        user_id       text        NOT NULL REFERENCES users (id),
+        gift_id       text        NOT NULL,
+        qty           integer     NOT NULL CHECK (qty > 0),
+        left_qty      integer     NOT NULL CHECK (left_qty >= 0),
+        back_qty      integer     NOT NULL DEFAULT 0 CHECK (back_qty >= 0),
+        each_minor    integer     NOT NULL CHECK (each_minor > 0),
+        at            timestamptz NOT NULL,
+        back_until    timestamptz NOT NULL
+      );
+      CREATE INDEX gift_lots_user ON gift_lots (user_id, gift_id, at);
+      -- For people who asked for a day to think: what they want to buy, and from when they can pay.
+      CREATE TABLE gift_waits (
+        user_id       text        NOT NULL REFERENCES users (id),
+        item_id       text        NOT NULL,
+        ready_at      timestamptz NOT NULL,
+        PRIMARY KEY (user_id, item_id)
+      );
+      -- A gift paid with money (paid_with 'money'): its value in US cents, when it reaches the receiver, and how.
+      ALTER TABLE gifts_given ADD COLUMN lot_id text REFERENCES gift_lots (order_id);
+      ALTER TABLE gifts_given ADD COLUMN value_minor integer NOT NULL DEFAULT 0;
+      ALTER TABLE gifts_given ADD COLUMN arrives text NOT NULL DEFAULT 'points';
+      ALTER TABLE gifts_given ADD COLUMN cash_minor integer NOT NULL DEFAULT 0;
+      ALTER TABLE gifts_given ADD COLUMN ready_at timestamptz;
+      ALTER TABLE gifts_given ADD COLUMN released_at timestamptz;
+      ALTER TABLE gifts_given ADD COLUMN cash_status text;
+      ALTER TABLE gifts_given ADD COLUMN payout_id text REFERENCES pay_payouts (id);
+      CREATE INDEX gifts_given_coming ON gifts_given (ready_at) WHERE paid_with = 'money' AND released_at IS NULL;
+      -- Only part of an order given back: that part in US cents.
+      ALTER TABLE pay_orders ADD COLUMN back_usd_minor integer;
+    `,
+  },
 ];

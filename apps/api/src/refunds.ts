@@ -15,10 +15,10 @@ import type { AppContext } from './server';
 const MINUTE = 60_000;
 type Row = {
   id: string; kind: string; status: string; amount_minor: number; currency: string; charge_minor: number | string | null; charge_currency: string | null; seller_id: string | null; seller_minor: number;
-  ref: string | null; back_since: string | Date | null; back_asked_at: string | Date | null; back_ref: string | null; back_minor: number | string | null; back_currency: string | null;
+  ref: string | null; back_since: string | Date | null; back_asked_at: string | Date | null; back_ref: string | null; back_minor: number | string | null; back_currency: string | null; back_usd_minor: number | null;
 };
 const LOOK = `SELECT o.id, o.kind, o.status, o.amount_minor, o.currency, o.charge_minor, o.charge_currency, o.seller_id, o.seller_minor, coalesce(o.partner_ref, b.partner_ref) AS ref,
-  o.back_since, o.back_asked_at, o.back_ref, o.back_minor, o.back_currency FROM pay_orders o LEFT JOIN pay_bundles b ON b.id = o.bundle_id WHERE o.id = $1`;
+  o.back_since, o.back_asked_at, o.back_ref, o.back_minor, o.back_currency, o.back_usd_minor FROM pay_orders o LEFT JOIN pay_bundles b ON b.id = o.bundle_id WHERE o.id = $1`;
 
 /** What an order was charged, in the currency it was charged in. */
 export const chargeOf = (o: { amount_minor: number; currency: string; charge_minor?: number | string | null; charge_currency?: string | null }): Money =>
@@ -68,7 +68,8 @@ export async function giveBack(ctx: AppContext, orderId: string): Promise<void> 
     if (!done.length || o.amount_minor === 0) return;
     // The account the payment was written to, whoever sold it. A payment that was never written has nothing to undo.
     const at = (await tx.query<{ account: string }>('SELECT account FROM pay_ledger WHERE posting = $1 AND amount_minor > 0', [`${o.id}:paid`]))[0]?.account;
-    if (at) await post(tx, `${o.id}:given-back`, o.id, [{ account: accountName('yuhshi', 'to-give-back'), amount: money(o.amount_minor, o.currency) }, { account: at, amount: money(-o.amount_minor, o.currency) }], ctx.now());
+    const part = o.back_usd_minor ?? o.amount_minor;
+    if (at) await post(tx, `${o.id}:given-back`, o.id, [{ account: accountName('yuhshi', 'to-give-back'), amount: money(part, o.currency) }, { account: at, amount: money(-part, o.currency) }], ctx.now());
   });
 }
 

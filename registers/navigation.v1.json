@@ -1700,6 +1700,25 @@
    "path": "/profile/getting-paid"
   },
   {
+   "id": "profile.gifts",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "YuhGifts"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts"
+  },
+  {
    "id": "profile.plans",
    "kind": "screen",
    "tab": "profile",
