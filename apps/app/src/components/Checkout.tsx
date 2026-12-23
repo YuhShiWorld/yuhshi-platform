@@ -4,7 +4,7 @@
  * payment partner's own page, so YuhShi never sees a card. Closing the sheet or the app never loses a payment: YuhShi's
  * server asks the partner by itself. Honest in every state: closed in this country, offline, waiting, refused, paid.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Linking, Platform as RNPlatform, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { formatMoney } from '@yuhshi/registers';
@@ -27,7 +27,8 @@ export function CheckoutHost({ nav }: { nav: Pick<Navigate, 'open'> }) {
   const [ask, setAsk] = useState<(Ask & { orderId?: string }) | null>(null);
   const askRef = useRef(ask);
   askRef.current = ask;
-  useEffect(() => {
+  // In the same moment as the screen it is on, so nothing on that screen can ask for a price before this is listening.
+  useLayoutEffect(() => {
     const host = {
       api: session.api,
       ask: (a: Ask) => {
