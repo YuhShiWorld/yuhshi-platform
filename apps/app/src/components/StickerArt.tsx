@@ -5,7 +5,7 @@
  * work wobble. Plays once and stops with reduced motion; still on Lite, Data Saver, or where `still` is asked (the
  * picker's grid, so a panel of 134 stickers stays calm).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { loadStickerArt, stickerArtSvg } from '@yuhshi/icons/src/stickers/index';
@@ -26,6 +26,14 @@ export function stickerMove(id: string): Kind {
   return (g && KIND[g]) || 'bounce';
 }
 
+/**
+ * The drawing with its colour names made its own (`tag`). Stickers share colour names (a yellow face, the shadow), and a
+ * browser takes the first one on the page: when that first sticker sits on a hidden screen, every other one drew empty.
+ */
+export function ownColours(svg: string, tag: string): string {
+  return svg.replace(/ id="([^"]+)"/g, ` id="$1-${tag}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${tag})`).replace(/href="#([^"]+)"/g, `href="#$1-${tag}"`);
+}
+
 export function StickerArt({ id, size, color, still = false, label, plain = false }: { id: string; size: number; color: string; still?: boolean; label?: string; plain?: boolean }) {
   const { lite, prefs } = useApp();
   // The glossy, colourful art (owner, 2026-12-17), loaded once; the plain line drawing shows until then and where a
@@ -39,6 +47,8 @@ export function StickerArt({ id, size, color, still = false, label, plain = fals
       live = false;
     };
   }, [id, plain, art]);
+  const tag = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const own = useMemo(() => (art ? ownColours(art, tag) : null), [art, tag]);
   const reduced = useReducedMotion();
   const t = useRef(new Animated.Value(0)).current;
   const quiet = still || lite || prefs.videoQuality === 'data-saver';
@@ -67,9 +77,9 @@ export function StickerArt({ id, size, color, still = false, label, plain = fals
     : { transform: [{ scaleY: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1 - L.swell / 2] }) }] };
   return (
     <Animated.View style={style} {...({ dataSet: { part: 'sticker-art', move: quiet ? 'still' : kind } } as object)}>
-      {art ? (
+      {own ? (
         <View accessible={!!label} accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size }}>
-          <SvgXml xml={art} width={size} height={size} />
+          <SvgXml xml={own} width={size} height={size} />
         </View>
       ) : (
         <Icon name={`sticker-${id}` as IconName} size={size} color={color} label={label} />
