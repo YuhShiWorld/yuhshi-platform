@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { dropSourceFor, keepCut } from './drops';
 import { repliesFromPost } from './yarn-replies';
 import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
@@ -397,6 +398,11 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     // Its own colour goes with it, so cards show the picture's colour before the picture loads (HOME).
     const tint = still ? await pictureTint(still.bytes) : null;
     const copies: Copies = { main: copy(main), ...(small ? { small: copy(small) } : {}), ...(still ? { still: { key: `${main.storage_key}.still`, bytes: still.bytes.length, tint } } : {}) };
+    // A YuhGlint or YuhYarn cut from a YuhDrop (open build list B8): only by someone shown clearly in it, labelled with
+    // where it came from.
+    const fromDrop = typeof payload.fromDrop === 'string' ? await dropSourceFor(tx as unknown as Db, payload.fromDrop, userId) : null;
+    if (fromDrop && !fromDrop.ok) return no('forbidden', fromDrop.message);
+    if (fromDrop && format !== 'glints' && format !== 'yarns') return no('invalid', 'A cut from a YuhDrop is a YuhGlint or a YuhYarn.');
     const thumbnail = await thumbnailFrom(tx, userId, payload.thumbnail, main.seconds);
     if (!thumbnail) return no('invalid', 'Choose the thumbnail again: automatic, a frame of the video or your own photo.');
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
@@ -408,6 +414,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       [subject, userId, format, visibility, comments, payload.holdComments === true, payload.openToRequests === true, title || null, description || null, language, country, main.seconds, main.width, main.height, JSON.stringify(copies), now.toISOString(), main.loudness ? JSON.stringify(main.loudness) : null, payload.music === true, cap.captions ? JSON.stringify(cap.captions) : null, payload.saveable === true, topic, hashtags, await freeCode(tx), visibility === 'only-me' ? [] : except, JSON.stringify(thumbnail), payload.signed === true],
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
+    if (fromDrop?.ok) await keepCut(tx as unknown as Db, subject, fromDrop, now);
     if (format === 'yarns') await yarnExtras(tx, subject, userId, payload, now);
     return { payload: { format, visibility } };
   }
@@ -1096,7 +1103,11 @@ export function postsModule(ctx: AppContext) {
     app.get<{ Querystring: { country?: string } }>('/v1/drops/available', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      return reply.send({ available: false });
+      // Live drops with someone from this country in them (YuhDrop, open build list B8).
+      const country = typeof req.query.country === 'string' && /^[A-Za-z]{2}$/.test(req.query.country) ? req.query.country.toUpperCase() : null;
+      if (!country) return reply.send({ available: false });
+      const found = await ctx.db.query("SELECT 1 FROM drops d JOIN drop_people p ON p.drop_id = d.id WHERE d.status = 'live' AND p.answer <> 'removed' AND p.country = $1 LIMIT 1", [country]);
+      return reply.send({ available: found.length > 0 });
     });
 
     app.get('/v1/topics/rising', async (req, reply) => {

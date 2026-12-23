@@ -23,6 +23,7 @@ import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
 import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
 import { CallCheck, sendWhenBack } from './CallCheck';
+import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
@@ -197,6 +198,10 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
 
   // YuhCheck counts from when the room really started on this phone: the host when the first person joins, a member from joining.
   const [since, setSince] = useState<number | null>(room.youAreHost ? null : Date.now());
+  // Recording for YuhDrop (open build list B8): the host turns it on and off; everyone sees it; each phone records only
+  // its own person.
+  const rec = useDropRecording({ api: session.api, kind: 'g-yuhgo', ref: room.id, stream: local, starter: view.youAreHost, active: true });
+  const recPill = rec.on ? <PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /> : null;
   useEffect(() => {
     if (since === null && !alone) setSince(Date.now());
   }, [alone, since]);
@@ -523,11 +528,15 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                 {/* Ringing: one line; each picture still being rung says so itself. */}
                 {alone && !onBreak ? <PassThroughPill icon="video" label={w.tn('group.calling', ringingPeople.length)} accessibilityLabel={`${w.tn('group.calling', ringingPeople.length)} ${w.t('go.callingLine')}`} testID="group-ringing" /> : null}
                 {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                {recPill}
                 {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                 <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
               </KeyboardScroll>
             ) : (
-              <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
+              <>
+                {recPill ? <View style={{ alignItems: 'center' }}>{recPill}</View> : null}
+                <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
+              </>
             )}
 
             {/* Live captions lie over the foot of the pictures, like a video's captions, so they never squeeze them. */}
@@ -572,6 +581,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                 )}
                 {compact ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('group.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
+                {view.youAreHost && !rec.stopped && !alone ? <PassThroughTile icon="live" label={w.t(rec.on ? 'drops.stop' : 'drops.record')} accessibilityLabel={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => void rec.toggle(!rec.on)} compactIcon testID="call-record" /> : null}
                 {view.youAreHost ? <PassThroughTile icon="close" label={w.t('group.endAll')} accessibilityLabel={w.t('group.endAllLabel')} onPress={() => void endForAll()} compactIcon testID="group-end-all" /> : null}
               </PassThroughTools>
             </View>

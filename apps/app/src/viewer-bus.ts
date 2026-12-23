@@ -87,10 +87,11 @@ export function onCreateRequest(l: ((m: CreateMode) => void) | null): void {
  * camera lets go of it once it is on screen.
  */
 /** `replyTo`: a YuhYarn being answered with a YuhYarn; it shows as a small card in the new one. */
-type CreateStart = { topic: string | null; people: 'go' | null; replyTo?: string | null };
+type CreateStart = { topic: string | null; people: 'go' | null; replyTo?: string | null; post?: boolean };
 let createStart: CreateStart = { topic: null, people: null };
-export function requestCreate(m: CreateMode, topic: string | null = null, people: 'go' | null = null, more: { replyTo?: string } = {}): void {
-  createStart = { topic, people, replyTo: more.replyTo ?? null };
+/** `post`: a video is already prepared (`preparePost`, a cut from a YuhDrop): ＋ goes straight on to YuhStudio's screen. */
+export function requestCreate(m: CreateMode, topic: string | null = null, people: 'go' | null = null, more: { replyTo?: string; post?: boolean } = {}): void {
+  createStart = { topic, people, replyTo: more.replyTo ?? null, ...(more.post ? { post: true } : {}) };
   createListener?.(m);
 }
 export function peekCreateStart(): CreateStart {
@@ -120,6 +121,8 @@ export type PreparedPost = {
   card?: { words: string; card: string };
   /** A YuhYarn made in answer to someone's YuhYarn (only where they allow it). */
   replyTo?: string | null;
+  /** A YuhGlint or YuhYarn cut from this YuhDrop: it is labelled with where it came from (open build list B8). */
+  fromDrop?: string | null;
 };
 let prepared: PreparedPost | null = null;
 export function preparePost(p: PreparedPost): void {
