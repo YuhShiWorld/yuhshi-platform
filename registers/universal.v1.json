@@ -393,6 +393,22 @@
   {
    "id": "all-of-yuhshi",
    "rule": "All of YuhShi (owner, 2026-12-23: \"I agree with you\"): Search shows every place in groups, each with its picture and its name, until someone types (`AllPlaces`, `parts.places`, `registers/all-places.v1.json`). The same screen opens from the first row in Profile and the last item of the side rail; YuhHome gets no new button. A place shows only once its screen exists. On touch screens the keyboard opens only when the box is tapped, so the places show whole. A new service people go to is added to the register in the same pull request."
+  },
+  {
+   "id": "chat",
+   "rule": "YuhChat (owner, 2026-12-23: \"Approved. Go\"; `registers/chat.v1.json`): private messages only between people who keep up with each other, and YuhYarn replies, quick reactions and Ask answers, which go to the creator alone and land there. Messages are written and shown only through `ChatBar` (the one `Composer`), `MessageView` and `chat-store.ts`; nothing shows a count, last seen or a gift button, and there are no voice notes; Read and writing show only through the message signs. `canChat` decides who may write, on the server too; across a block the chat is gone for both. YuhYarns have no public YuhComments: the server refuses them. The creator chooses who can reply and the Ask sticker while posting or later. Messages are not end-to-end encrypted, and no text may say so; YuhShi's safety team reads one only after it is reported, with up to 5 on each side, every look recorded (Console, Reports)."
+  },
+  {
+   "id": "assist",
+   "rule": "YuhAssist (`registers/assist.v1.json`): it answers only from its own register and approved YuhBlog posts, on the device; a question never leaves the phone and is not kept; with no answer it says so and never guesses; safety comes first and leads to Get help now. Nothing it suggests happens without a tap, and tips can be turned off in one. It opens with `openAssist(question)` from anywhere: Search with no result, Settings, Profile and YuhChat."
+  },
+  {
+   "id": "letter",
+   "rule": "YuhLetter (`registers/letter.v1.json`): it is sent only by `sendLetters`, only to addresses their owner confirmed with a button and only for issues a second person approved, on the person's day, hour, topics and language, never in quiet hours. The email is laid out by `letterHtml` with a plain version beside it: pictures from YuhShi's own address with their words, no tracking pixel or tracked link, no script. Every issue has Unsubscribe, also the mail app's own button (`/api/letter/stop`, a POST only); stopping, an address that no longer works, and an account that ends delete the address at once. Staff see totals, never who."
+  },
+  {
+   "id": "signs",
+   "rule": "Message signs, \"the bridge\" (owner approved, 2026-12-23; `registers/chat.v1.json` `signs`, `parts.signs`): message states, writing signs and \"new\" marks are drawn only with the parts in `packages/ui/src/components/Signs.tsx` (`Bridge`, `NewSpark`, `DoingRing`, `DoingNow`, `NewLine`). The left dot is you, the right dot is them, never mirrored; every state has its own shape and is read aloud in words; New is YuhShi's spark, never a number and never a plain dot, on the bell and the bottom bar too. YuhChat and YuhYarn replies show Waiting, Sent, Received, Read and Not sent; YuhSpace chat shows Sent and \"Read by\" one name and \"others\", never how many, only among people who share Read; YuhComments and YuhPub chat show only Waiting, Sent and Not sent. Show when I've read and Show when I'm writing or recording work both ways (Settings › Message signs). Never across a block, never stored beyond received and read."
   }
  ]
 }
