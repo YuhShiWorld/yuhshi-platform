@@ -84,6 +84,8 @@ export const idPrefixes = {
   pub: 'pub',
   /** One line of live chat in a YuhPub. */
   pubChat: 'pch',
+  // M2 (YuhDrop): a whole call kept as a drop.
+  drop: 'drp',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;
