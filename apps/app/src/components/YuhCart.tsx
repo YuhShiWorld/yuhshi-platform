@@ -44,7 +44,7 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
     const t = setTimeout(() => setLast(null), B.cart.undoSeconds * 1000);
     return () => clearTimeout(t);
   }, [last]);
-  const usd = useCallback((minor: number) => isolate(formatMoney(minor, 'USD', w.lang as never)), [w]);
+  const shown = useCallback((minor: number, currency = cart.currency) => isolate(formatMoney(minor, currency, w.lang as never)), [w, cart.currency]);
   const inside = cart.items.filter((i) => i.state === 'in');
   const later = cart.items.filter((i) => i.state === 'later');
   const paying = inside.filter((i) => !i.problem);
@@ -112,7 +112,7 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
     <Button
       fullWidth
       icon="lock"
-      label={cart.totalMinor ? w.t('cart.pay', { price: usd(cart.totalMinor) }) : paying.length && cart.totalMinor === 0 ? w.t('pay.buttonFree') : w.t('pay.title')}
+      label={cart.totalMinor ? w.t('cart.pay', { price: shown(cart.totalMinor) }) : paying.length && cart.totalMinor === 0 ? w.t('pay.buttonFree') : w.t('pay.title')}
       disabled={offline || !paying.length || cart.totalMinor === null || small}
       onPress={() => void pay(null)}
       testID="cart-pay"
@@ -123,16 +123,17 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
       <View style={{ gap: space.md }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.md }} accessibilityLiveRegion="polite" aria-atomic>
           <Text variant="heading.card" accessibilityRole="header">{w.t('cart.total')}</Text>
-          {cart.totalMinor === null ? <Text variant="body.secondary" tone="secondary" testID="cart-total">{w.t('cart.priceLater')}</Text> : <Text variant="heading.section" testID="cart-total">{usd(cart.totalMinor)}</Text>}
+          {cart.totalMinor === null ? <Text variant="body.secondary" tone="secondary" testID="cart-total">{w.t('cart.priceLater')}</Text> : <Text variant="heading.section" testID="cart-total">{shown(cart.totalMinor)}</Text>}
+          {cart.usdMinor && cart.totalMinor ? <Text variant="meta.footnote" tone="secondary" testID="cart-usd">{w.t('pay.rate', { usd: shown(cart.usdMinor, 'USD') })}</Text> : null}
         </View>
         <Text variant="meta.footnote" tone="secondary" testID="cart-counted">{w.tn('cart.things', paying.length)}</Text>
         {out ? <Text variant="body.secondary" testID="cart-left-out">{w.tn('cart.leftOut', out)}</Text> : null}
-        {small ? <Text variant="body.secondary" testID="cart-small">{w.t('cart.small', { minimum: usd(B.orders.smallestChargeCents) })}</Text> : null}
+        {small ? <Text variant="body.secondary" testID="cart-small">{w.t('cart.small', { minimum: cart.smallestMinor === undefined ? shown(B.orders.smallestChargeCents, 'USD') : shown(cart.smallestMinor) })}</Text> : null}
         {footed || !cart.together ? null : payButton}
       </View>
     </Card>
   );
-  const lines = (items: CartItem[]) => items.map((i) => <Line key={`${i.kind}:${i.id}`} item={i} was={changed.current.get(`${i.kind}:${i.id}`)} name={nameOf(i)} usd={usd} act={act(i)} alone={!cart.together && !offline} />);
+  const lines = (items: CartItem[]) => items.map((i) => <Line key={`${i.kind}:${i.id}`} item={i} was={changed.current.get(`${i.kind}:${i.id}`)} name={nameOf(i)} shown={shown} act={act(i)} alone={!cart.together && !offline} />);
   const aside = later.length ? (
     <View style={{ gap: parts.page.stackGap, paddingTop: space.md }} testID="cart-later">
       <Text variant="heading.card" accessibilityRole="header">{w.t('cart.laterTitle')}</Text>
@@ -232,7 +233,7 @@ export function CartPanel({ nav, onClose }: { nav: Pick<Navigate, 'open'>; onClo
 }
 
 /** One thing: its picture, name, seller, kind and price, and what can be done with it. */
-function Line({ item: i, was, name, usd, act, alone }: { item: CartItem; was?: Pick<CartItem, 'wasMinor' | 'wasWhen'>; name: string; usd: (minor: number) => string; act: { buy: () => void; remove: () => void; later: () => void; back: () => void }; /** Bought on its own: paying together is switched off. */ alone: boolean }) {
+function Line({ item: i, was, name, shown, act, alone }: { item: CartItem; was?: Pick<CartItem, 'wasMinor' | 'wasWhen'>; name: string; shown: (minor: number) => string; act: { buy: () => void; remove: () => void; later: () => void; back: () => void }; /** Bought on its own: paying together is switched off. */ alone: boolean }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const by = i.seller?.displayName ?? (i.seller?.username ? `@${i.seller.username}` : null);
@@ -263,10 +264,10 @@ function Line({ item: i, was, name, usd, act, alone }: { item: CartItem; was?: P
             {i.problem ? null : i.amountMinor === undefined ? (
               <Text variant="body.secondary" tone="secondary" testID={`${testID}-price`}>{w.t('cart.priceLater')}</Text>
             ) : (
-              <Text variant="body.primary" style={{ fontWeight: '700' }} testID={`${testID}-price`}>{usd(i.amountMinor)}</Text>
+              <Text variant="body.primary" style={{ fontWeight: '700' }} testID={`${testID}-price`}>{shown(i.amountMinor)}</Text>
             )}
-            {!i.problem && was?.wasMinor !== undefined && i.unitMinor !== undefined ? <Text variant="body.secondary" testID={`${testID}-changed`}>{w.t('cart.changed', { was: usd(was.wasMinor), now: usd(i.unitMinor) })}</Text> : null}
-            {!i.problem && i.qty > 1 && i.unitMinor !== undefined ? <Text variant="meta.footnote" tone="secondary">{w.t('cart.each', { price: usd(i.unitMinor) })}</Text> : null}
+            {!i.problem && was?.wasMinor !== undefined && i.unitMinor !== undefined ? <Text variant="body.secondary" testID={`${testID}-changed`}>{w.t('cart.changed', { was: shown(was.wasMinor), now: shown(i.unitMinor) })}</Text> : null}
+            {!i.problem && i.qty > 1 && i.unitMinor !== undefined ? <Text variant="meta.footnote" tone="secondary">{w.t('cart.each', { price: shown(i.unitMinor) })}</Text> : null}
             {i.problem ? (
               <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID={`${testID}-problem`}>
                 <Icon name="pending" size={iconSize.sm} color={colors.text.secondary} />

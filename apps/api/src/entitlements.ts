@@ -81,7 +81,7 @@ export class CantGive extends Error {
   /** `why`, where one fits, lets the app say it in the person's own language. */
   constructor(
     message: string,
-    readonly why: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven' | null = null,
+    readonly why: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven' | 'undone' | null = null,
   ) {
     super(message);
   }

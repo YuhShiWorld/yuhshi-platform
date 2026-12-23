@@ -130,7 +130,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
     return () => clearInterval(t);
   }, [waiting, loadOrder]);
 
-  const usd = (minor: number, currency = 'USD') => isolate(formatMoney(minor, currency, w.lang as never));
+  const shown = (minor: number, currency = price?.currency ?? 'USD') => isolate(formatMoney(minor, currency, w.lang as never));
   const openPage = (url: string) => {
     if (RNPlatform.OS === 'web') platform.location.open(url);
     else void Linking.openURL(url).catch(() => setProblem(w.t('pay.pageFailed')));
@@ -139,7 +139,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
     if (price?.amountMinor === undefined) return;
     setBusy(true);
     setProblem(null);
-    const r = await session.api.post<PayOrder>('/v1/pay/orders', { ...(price.items ? { items: price.items.filter((i) => !i.problem).map(({ kind, id, qty }) => ({ kind, id, qty })) } : ask.what), key: key.current, seenMinor: price.amountMinor });
+    const r = await session.api.post<PayOrder>('/v1/pay/orders', { ...(price.items ? { items: price.items.filter((i) => !i.problem).map(({ kind, id, qty }) => ({ kind, id, qty })) } : ask.what), key: key.current, seenMinor: price.amountMinor, seenCurrency: price.currency });
     setBusy(false);
     if (r.ok) {
       setOrder(r.data);
@@ -180,7 +180,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
   if (order) {
     const said = {
       waiting: { tone: 'info', icon: 'pending', message: w.t(order.asked === false ? 'pay.partnerQuiet' : testPage(order) ? 'pay.testWaiting' : 'pay.waiting') },
-      paid: { tone: 'success', icon: 'check', message: order.items ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: usd(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: usd(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
+      paid: { tone: 'success', icon: 'check', message: order.items ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
       failed: { tone: 'warning', icon: 'failed', message: w.t('pay.failed') },
       expired: { tone: 'warning', icon: 'failed', message: w.t('pay.expired') },
       'needs-attention': { tone: 'info', icon: 'pending', message: w.t('pay.attention') },
@@ -193,7 +193,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
       i.status === 'released'
         ? `${noteWords(w, i)} ${w.t('cart.notCharged')}`.trim()
         : i.status === 'refunded' || i.status === 'refunding'
-        ? `${i.note ? `${noteWords(w, i)} ` : ''}${i.amountMinor ? w.t(i.status === 'refunded' ? 'pay.itemBack' : 'pay.itemGoingBack', { price: usd(i.amountMinor, i.currency) }) : ''}`.trim()
+        ? `${i.note ? `${noteWords(w, i)} ` : ''}${i.amountMinor ? w.t(i.status === 'refunded' ? 'pay.itemBack' : 'pay.itemGoingBack', { price: shown(i.amountMinor, i.currency) }) : ''}`.trim()
         : i.status === 'needs-attention'
           ? w.t('pay.itemAttention')
           : w.t(i.status === 'paid' ? 'pay.itemYours' : 'pay.itemWaiting');
@@ -203,7 +203,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
         {order.items && (order.paidAt || order.status === 'paid' || order.status === 'released') ? (
           <View style={{ gap: space.md }} testID="pay-items">
             {order.items.map((i) => (
-              <PayLine key={i.orderId} title={i.title ?? ''} qty={i.qty} note={went(i)} price={i.status === 'released' ? undefined : usd(i.amountMinor, i.currency)} testID={`pay-item-${i.kind}-${i.id}`} />
+              <PayLine key={i.orderId} title={i.title ?? ''} qty={i.qty} note={went(i)} price={i.status === 'released' ? undefined : shown(i.amountMinor, i.currency)} testID={`pay-item-${i.kind}-${i.id}`} />
             ))}
           </View>
         ) : null}
@@ -230,8 +230,9 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
       <View style={{ gap: space.md }}>
         <View style={{ gap: space.xs }}>
           <Text variant="heading.section" testID="pay-price">
-            {usd(price.amountMinor)}
+            {shown(price.amountMinor)}
           </Text>
+          {price.usdMinor ? <Text variant="meta.footnote" tone="secondary" testID="pay-usd">{w.t('pay.rate', { usd: shown(price.usdMinor, 'USD') })}</Text> : null}
           <Text variant="body.secondary" tone="secondary" testID="pay-for">
             {price.items ? w.tn('cart.things', price.items.filter((i) => !i.problem).length) : price.period === 'monthly' ? w.t('pay.month') : price.period === 'yearly' ? w.t('pay.year') : w.t('pay.once')}
           </Text>
@@ -241,7 +242,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
           ) : null}
           {price.creditMinor ? (
             <Text variant="body.secondary" tone="secondary" testID="pay-credit">
-              {w.t('pay.credit', { full: usd(price.fullMinor ?? 0), credit: usd(price.creditMinor) })}
+              {w.t('pay.credit', { full: shown(price.fullMinor ?? 0), credit: shown(price.creditMinor) })}
             </Text>
           ) : null}
           {price.extraDays ? <Text variant="body.secondary" tone="secondary" testID="pay-extra">{w.tn('pay.extraDays', price.extraDays)}</Text> : null}
@@ -254,7 +255,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
                 title={i.title ?? w.t('cart.unnamed')}
                 qty={i.qty}
                 note={i.problem ? `${problemWords(w, i.problem)} ${w.t('cart.notCharged')}` : (i.option ?? undefined)}
-                price={i.amountMinor === undefined ? undefined : usd(i.amountMinor)}
+                price={i.amountMinor === undefined ? undefined : shown(i.amountMinor)}
                 testID={`pay-item-${i.kind}-${i.id}`}
               />
             ))}
@@ -279,7 +280,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
         ) : null}
         {price.small ? (
           <View style={{ gap: space.sm, alignItems: 'flex-start' }} testID="pay-small">
-            <Text variant="body.secondary">{w.t(price.items ? 'cart.small' : 'pay.small', { minimum: usd(B.orders.smallestChargeCents) })}</Text>
+            <Text variant="body.secondary">{w.t(price.items ? 'cart.small' : 'pay.small', { minimum: price.smallestMinor === undefined ? shown(B.orders.smallestChargeCents, 'USD') : shown(price.smallestMinor) })}</Text>
             {!('items' in ask.what) && isCartKind(ask.what.kind) ? <AddToCart kind={ask.what.kind} id={ask.what.id} title={price.title} size="sm" /> : null}
           </View>
         ) : null}
@@ -292,7 +293,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
       price.open === false || missing.length || price.small ? (
         <Button fullWidth variant="secondary" label={w.t('pay.close')} onPress={close} testID="pay-close" />
       ) : (
-        <Button fullWidth icon="lock" label={price.amountMinor ? w.t('pay.button', { price: usd(price.amountMinor) }) : w.t('pay.buttonFree')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="pay-go" />
+        <Button fullWidth icon="lock" label={price.amountMinor ? w.t('pay.button', { price: shown(price.amountMinor) }) : w.t('pay.buttonFree')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="pay-go" />
       );
   }
   return (

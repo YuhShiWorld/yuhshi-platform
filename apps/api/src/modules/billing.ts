@@ -9,6 +9,8 @@ import { endPlans, NeedsAPerson } from '../billing-plans';
 import { CantGive, entitlements, paidHandlers, post, priceSource, type PaidOrder, type Priced } from '../entitlements';
 import { contactsMissing, requireBothContacts, requireNotRestricted } from '../sign-in';
 import { fail, type AppContext } from '../server';
+import { DOLLARS, inLocal, localMoney, type LocalMoney } from '../rates';
+import { chargeOf, giveBack } from '../refunds';
 import { featureOn } from '../switches';
 import { people } from './posts';
 import { activeLimit, blockedEitherWay } from './safety';
@@ -26,10 +28,11 @@ type OrderRow = {
   id: string; user_id: string; kind: PayKind; item_id: string; title: string; amount_minor: number; currency: string; country: string | null;
   seller_id: string | null; seller_minor: number; details: Record<string, unknown> | string; status: string; environment: string;
   partner: string | null; partner_ref: string | null; next_url: string | null; created_at: string | Date; paid_at: string | Date | null; qty: number; bundle_id: string | null; note: string | null; note_why: string | null; option: string | null; tax_minor: number;
+  charge_minor: number | string | null; charge_currency: string | null;
 };
-type BundleRow = Pick<OrderRow, 'id' | 'user_id' | 'amount_minor' | 'currency' | 'status' | 'environment' | 'partner' | 'partner_ref' | 'next_url' | 'created_at' | 'paid_at'> & { charged_minor: number | null };
-const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor';
-const BUNDLE = 'id, user_id, amount_minor, charged_minor, currency, status, environment, partner, partner_ref, next_url, created_at, paid_at';
+type BundleRow = Pick<OrderRow, 'id' | 'user_id' | 'amount_minor' | 'currency' | 'status' | 'environment' | 'partner' | 'partner_ref' | 'next_url' | 'created_at' | 'paid_at' | 'charge_minor' | 'charge_currency'> & { charged_minor: number | null; took_minor: number | string | null };
+const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency';
+const BUNDLE = 'id, user_id, amount_minor, charged_minor, currency, status, environment, partner, partner_ref, next_url, created_at, paid_at, charge_minor, charge_currency, took_minor';
 /** Things people sell each other: bought once each, after the age check. */
 const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app'];
 
@@ -47,8 +50,9 @@ const view = (o: OrderRow) => ({
   id: o.item_id,
   qty: o.qty,
   title: o.title,
-  amountMinor: o.amount_minor,
-  currency: o.currency,
+  // What was really charged, in the currency it was charged in.
+  amountMinor: chargeOf(o).minor,
+  currency: chargeOf(o).currency,
   status: o.status,
   next: o.status === 'waiting' ? o.next_url : null,
   // Why it was given back, when it was.
@@ -91,6 +95,9 @@ export async function missingFor(db: Db, userId: string, kinds: readonly PayKind
   const age = kinds.some((k) => FROM_MEMBERS.includes(k)) && !(await db.query<{ at: unknown }>('SELECT age_checked_at AS at FROM users WHERE id = $1', [userId]))[0]?.at;
   return [...(age ? (['age'] as const) : []), ...(await contactsMissing(db, userId))];
 }
+
+/** The price in US dollars beside a price in another currency, so nobody wonders where it comes from. */
+export const inDollars = (m: LocalMoney, cents: number) => (m.currency === DOLLARS.currency || cents === 0 ? {} : { usdMinor: cents });
 
 const moneyAt = (currency: string) => (account: string, minor: number) => ({ account, amount: money(minor, currency) });
 
@@ -150,29 +157,12 @@ async function letGo(ctx: AppContext, orderId: string, c: CantGive): Promise<voi
   await ctx.db.query("UPDATE pay_orders SET status = 'released', note = $2, note_why = $3 WHERE id = $1 AND status IN ('waiting', 'expired', 'failed')", [orderId, c.message, c.why]);
 }
 
-/** Gives an order's money back at the partner. Asked again by the clock until the partner has done it; never twice. */
-async function giveBack(ctx: AppContext, orderId: string): Promise<void> {
-  const o = (await ctx.db.query<OrderRow & { bundle_ref: string | null }>(`SELECT ${COLUMNS.split(', ').map((c) => `o.${c}`).join(', ')}, b.partner_ref AS bundle_ref FROM pay_orders o LEFT JOIN pay_bundles b ON b.id = o.bundle_id WHERE o.id = $1`, [orderId]))[0];
-  if (o?.status !== 'refunding') return;
-  if (o.amount_minor > 0) {
-    const ref = o.partner_ref ?? o.bundle_ref;
-    if (!ref) throw new Error(`${o.id}: paid without a payment`);
-    const r = await ctx.providers.payments.refund({ idempotencyKey: `${o.id}:back`, ref, amount: money(o.amount_minor, o.currency) });
-    if (r.status !== 'succeeded') return;
-  }
-  await ctx.db.transaction(async (tx) => {
-    const done = await tx.query("UPDATE pay_orders SET status = 'refunded' WHERE id = $1 AND status = 'refunding' RETURNING id", [o.id]);
-    const at = moneyAt(o.currency);
-    if (done.length && o.amount_minor > 0) await post(tx, `${o.id}:given-back`, o.id, [at(accountName('yuhshi', 'to-give-back'), o.amount_minor), at(accountName('provider', 'holding'), -o.amount_minor)], ctx.now());
-  });
-}
-
-type Asked = Pick<OrderRow, 'id' | 'status' | 'partner_ref' | 'amount_minor' | 'currency' | 'created_at'>;
+type Asked = Pick<OrderRow, 'id' | 'status' | 'partner_ref' | 'amount_minor' | 'currency' | 'charge_minor' | 'charge_currency' | 'created_at'>;
 /** Asks the partner how a payment stands. Only the partner's answer ever makes anything paid. */
 async function standing(ctx: AppContext, o: Asked): Promise<'paid' | 'held' | 'attention' | 'failed' | 'expired' | null> {
   if (!o.partner_ref || !UNPAID.includes(o.status)) return null;
   const p: PaymentIntent = await ctx.providers.payments.getIntent(o.partner_ref);
-  if (p.status === 'succeeded' || p.status === 'authorised') return p.amount.minor !== o.amount_minor || p.amount.currency !== o.currency ? 'attention' : p.status === 'succeeded' ? 'paid' : 'held';
+  if (p.status === 'succeeded' || p.status === 'authorised') return p.amount.minor !== chargeOf(o).minor || p.amount.currency !== chargeOf(o).currency ? 'attention' : p.status === 'succeeded' ? 'paid' : 'held';
   if (o.status !== 'waiting') return null;
   if (p.status === 'failed') return 'failed';
   return p.status === 'requires-action' && ctx.now().getTime() - new Date(o.created_at).getTime() > B.orders.waitsHours * HOUR ? 'expired' : null;
@@ -193,7 +183,7 @@ export async function checkBundle(ctx: AppContext, b: Asked): Promise<void> {
   const s = b.status === 'paid' ? 'paid' : b.status === 'held' ? 'held' : await standing(ctx, b);
   if (s === 'held') return takeWhatIsGiven(ctx, b);
   if (s === 'paid') {
-    await ctx.db.query("UPDATE pay_bundles SET status = 'paid', paid_at = coalesce(paid_at, $2), charged_minor = coalesce(charged_minor, amount_minor) WHERE id = $1", [b.id, ctx.now().toISOString()]);
+    await ctx.db.query("UPDATE pay_bundles SET status = 'paid', paid_at = coalesce(paid_at, $2), charged_minor = coalesce(charged_minor, amount_minor), took_minor = coalesce(took_minor, charge_minor, amount_minor) WHERE id = $1", [b.id, ctx.now().toISOString()]);
     const orders = await ctx.db.query<{ id: string; status: string }>("SELECT id, status FROM pay_orders WHERE bundle_id = $1 AND status IN ('waiting', 'expired', 'failed', 'refunding') ORDER BY id", [b.id]);
     let problem: unknown = null;
     for (const o of orders)
@@ -231,11 +221,12 @@ async function takeWhatIsGiven(ctx: AppContext, b: Asked): Promise<void> {
       else problem = err;
     }
   if (problem) throw problem;
-  const given = Number((await ctx.db.query<{ n: string | number }>("SELECT coalesce(sum(amount_minor), 0) AS n FROM pay_orders WHERE bundle_id = $1 AND status IN ('paid', 'needs-attention')", [b.id]))[0]!.n);
-  const r = await ctx.providers.payments.take({ idempotencyKey: `${b.id}:take`, ref: b.partner_ref!, amount: money(given, b.currency) });
+  const sum = (await ctx.db.query<{ n: string | number; c: string | number }>("SELECT coalesce(sum(amount_minor), 0) AS n, coalesce(sum(coalesce(charge_minor, amount_minor)), 0) AS c FROM pay_orders WHERE bundle_id = $1 AND status IN ('paid', 'needs-attention')", [b.id]))[0]!;
+  const [given, takes] = [Number(sum.n), Number(sum.c)];
+  const r = await ctx.providers.payments.take({ idempotencyKey: `${b.id}:take`, ref: b.partner_ref!, amount: money(takes, chargeOf(b).currency) });
   if (r.status === 'pending') throw new Error(`${b.id}: the partner has not taken the money yet`);
   // Given, but the partner couldn't take the money after all: a person looks, and the buyer isn't bothered twice.
-  await ctx.db.query("UPDATE pay_bundles SET status = $2, charged_minor = $3 WHERE id = $1 AND status = 'held'", [b.id, r.status === 'failed' ? 'needs-attention' : given ? 'paid' : 'released', r.status === 'failed' ? null : given]);
+  await ctx.db.query("UPDATE pay_bundles SET status = $2, charged_minor = $3, took_minor = $4 WHERE id = $1 AND status = 'held'", [b.id, r.status === 'failed' ? 'needs-attention' : given ? 'paid' : 'released', ...(r.status === 'failed' ? [null, null] : [given, takes])]);
 }
 
 /** Payments still under way, asked about by the clock, so closing the app never loses one. */
@@ -279,7 +270,7 @@ export function billingModule(ctx: AppContext) {
     const orders = await ctx.db.query<OrderRow>(`SELECT ${COLUMNS} FROM pay_orders WHERE bundle_id = $1 ORDER BY id`, [b.id]);
     // The partner has confirmed it, but not every order is given yet: still on its way for the person.
     const status = b.status === 'held' ? 'waiting' : b.status === 'paid' && orders.some((o) => UNPAID.includes(o.status)) ? 'waiting' : b.status;
-    return { orderId: b.id, title: null, amountMinor: b.charged_minor ?? b.amount_minor, currency: b.currency, status, next: b.status === 'waiting' ? b.next_url : null, taking: b.status === 'held', test: b.environment === 'test', at: iso(b.created_at), paidAt: iso(b.paid_at), items: orders.map(view) };
+    return { orderId: b.id, title: null, amountMinor: b.took_minor != null ? Number(b.took_minor) : b.charged_minor ?? chargeOf(b).minor, currency: chargeOf(b).currency, status, next: b.status === 'waiting' ? b.next_url : null, taking: b.status === 'held', test: b.environment === 'test', at: iso(b.created_at), paidAt: iso(b.paid_at), items: orders.map(view) };
   };
   /** Everything a payment needs before it starts: the country, the person, the age check and both contacts. */
   const mayPay = async (userId: string, country: string | null, kinds: readonly PayKind[], reply: FastifyReply): Promise<boolean> => {
@@ -304,9 +295,22 @@ export function billingModule(ctx: AppContext) {
   const SMALL = 'This is too small to pay for on its own. Put it in YuhCart and pay for it together with something else.';
   const tooSmall = (kinds: readonly PayKind[], minor: number) => kinds.some((k) => FROM_MEMBERS.includes(k)) && minor > 0 && minor < B.orders.smallestChargeCents;
   const RETURN = (id: string) => `${appOrigin(ctx.siteOrigin)}/profile/wallet?order=${id}`;
+  const PRICE = 'The price has changed. Look at the new price, then decide.';
+  /** What the button said, exactly: the amount and the currency. Apps from before local prices always said dollars. */
+  const seenIs = (body: { seenMinor?: unknown; seenCurrency?: unknown }, minor: number, m: LocalMoney) => body.seenMinor === minor && (minor === 0 || (body.seenCurrency ?? 'USD') === m.currency);
+  const buyerOf = async (userId: string) => {
+    const u = (await ctx.db.query<{ email: string | null; name: string | null }>('SELECT email, display_name AS name FROM users WHERE id = $1', [userId]))[0];
+    return u?.email ? { buyer: { email: u.email, name: u.name ?? '' } } : {};
+  };
   const countryOf = async (userId: string) => (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
 
   return async (app: FastifyInstance) => {
+    // The money this person sees and pays in, for prices shown anywhere: `useLocalPrice` in the app.
+    app.get('/v1/pay/rate', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      return userId ? reply.send({ ok: true, ...(await localMoney(ctx.db, ctx.now(), await countryOf(userId)))}) : reply;
+    });
+
     // What something costs this person now, whether they have it, and what is missing before they can pay.
     app.get<{ Querystring: { kind?: string; id?: string } }>('/v1/pay/price', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
@@ -319,20 +323,25 @@ export function billingModule(ctx: AppContext) {
       const p = await quote(ctx, kind, id, userId);
       if (!p.ok) return owned ? reply.send({ ok: true, owned: true, kind, id, note: p.message }) : fail(reply, p.code, p.message);
       const d = p.priced.details ?? {};
+      const country = await countryOf(userId);
+      const m = await localMoney(ctx.db, ctx.now(), country);
+      const amountMinor = inLocal(p.priced.amountMinor, m);
+      const [full, credit] = [Number(d.price), Number(d.credit)];
       return reply.send({
         ok: true,
         owned,
         kind,
         id,
         title: p.priced.title,
-        amountMinor: p.priced.amountMinor,
-        currency: 'USD',
+        amountMinor,
+        currency: m.currency,
+        ...inDollars(m, p.priced.amountMinor),
         // What came off for the plan they are on, so the smaller price explains itself.
-        ...(kind === 'plan' ? { period: d.period, fullMinor: d.price, creditMinor: d.credit, extraDays: d.extraDays, founders: d.founders === true, startsAt: d.startsAt ?? null } : {}),
-        open: moneyOpen(ctx, await countryOf(userId)),
+        ...(kind === 'plan' ? { period: d.period, fullMinor: inLocal(full, m), creditMinor: full - credit === p.priced.amountMinor ? inLocal(full, m) - amountMinor : inLocal(credit, m), extraDays: d.extraDays, founders: d.founders === true, startsAt: d.startsAt ?? null } : {}),
+        open: moneyOpen(ctx, country),
         test: ctx.environment === 'test',
         missing: await missingFor(ctx.db, userId, [kind]),
-        ...(tooSmall([kind], p.amountMinor) ? { small: true } : {}),
+        ...(tooSmall([kind], p.amountMinor) ? { small: true, smallestMinor: inLocal(B.orders.smallestChargeCents, m) } : {}),
       });
     });
 
@@ -340,12 +349,12 @@ export function billingModule(ctx: AppContext) {
      * Start paying. Body: kind, id, key (made on the device, the same for every try of one purchase) and seenMinor, the
      * price that was on the button: if it has changed since, nothing starts and the new price is shown instead.
      */
-    app.post<{ Body: { kind?: unknown; id?: unknown; items?: unknown; key?: unknown; seenMinor?: unknown } }>('/v1/pay/orders', async (req, reply) => {
+    app.post<{ Body: { kind?: unknown; id?: unknown; items?: unknown; key?: unknown; seenMinor?: unknown; seenCurrency?: unknown } }>('/v1/pay/orders', async (req, reply) => {
       const session = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!session) return reply;
       const userId = session.userId;
       const now = ctx.now();
-      const { kind, id, key, seenMinor } = req.body ?? {};
+      const { kind, id, key } = req.body ?? {};
       if (req.body?.items !== undefined) return startSeveral(userId, req.body, reply);
       if (!isPayKind(kind) || typeof id !== 'string' || !id || id.length > 200) return fail(reply, 'invalid', 'Say what you would like to buy.');
       if (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key)) return fail(reply, 'invalid', 'Something in the request is not right. Try again.', { field: 'key' });
@@ -357,20 +366,22 @@ export function billingModule(ctx: AppContext) {
       if (!(await mayPay(userId, country, [kind], reply))) return reply;
       const p = await quote(ctx, kind, id, userId);
       if (!p.ok) return fail(reply, p.code, p.message);
-      if (seenMinor !== p.priced.amountMinor) return fail(reply, 'conflict', 'The price has changed. Look at the new price, then decide.', { field: 'price' });
+      const m = await localMoney(ctx.db, now, country);
+      const charge = inLocal(p.priced.amountMinor, m);
+      if (!seenIs(req.body ?? {}, charge, m)) return fail(reply, 'conflict', PRICE, { field: 'price' });
       if (tooSmall([kind], p.amountMinor)) return fail(reply, 'conflict', SMALL, { field: 'small' });
       if (!before && (await paused(userId))) return fail(reply, 'rateLimited', PAUSED, { field: 'paused', retryAfter: 3600 });
       if (!before && (await tooMany(userId))) return fail(reply, 'rateLimited', 'That’s a lot of payments in one hour. Try again later.', { retryAfter: 3600 });
 
       // A payment that never reached the partner keeps its price: at another price it is another purchase.
-      if (before && before.amount_minor !== p.priced.amountMinor) return fail(reply, 'conflict', 'The price has changed. Look at the new price, then decide.', { field: 'price' });
+      if (before && (before.amount_minor !== p.priced.amountMinor || chargeOf(before).minor !== charge || chargeOf(before).currency !== m.currency)) return fail(reply, 'conflict', PRICE, { field: 'price' });
       // A second tap with the same key finds the first one's order instead of making another.
       const made = before
         ? before
         : (await ctx.db.query<OrderRow>(
-            `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, option, tax_minor)
-             VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${COLUMNS}`,
-            [newId('order', now.getTime()), userId, kind, id, p.priced.title, p.priced.amountMinor, country, p.priced.sellerId ?? null, p.sellerMinor, JSON.stringify(p.priced.details ?? {}), ctx.environment, p.priced.amountMinor > 0 ? ctx.providers.payments.name : null, key, now.toISOString(), p.priced.option ?? null, p.priced.taxMinor ?? 0],
+            `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, option, tax_minor, charge_minor, charge_currency)
+             VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16, $17, $18) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${COLUMNS}`,
+            [newId('order', now.getTime()), userId, kind, id, p.priced.title, p.priced.amountMinor, country, p.priced.sellerId ?? null, p.sellerMinor, JSON.stringify(p.priced.details ?? {}), ctx.environment, p.priced.amountMinor > 0 ? ctx.providers.payments.name : null, key, now.toISOString(), p.priced.option ?? null, p.priced.taxMinor ?? 0, charge, m.currency],
           ))[0];
       if (!made) return fail(reply, 'conflict', 'This payment is already starting. Wait a moment.');
       if (made.amount_minor === 0) {
@@ -379,7 +390,7 @@ export function billingModule(ctx: AppContext) {
       }
       let intent: PaymentIntent;
       try {
-        intent = await ctx.providers.payments.createIntent({ idempotencyKey: made.id, amount: money(made.amount_minor, made.currency), description: made.title, country: country ?? '', returnUrl: RETURN(made.id) });
+        intent = await ctx.providers.payments.createIntent({ idempotencyKey: made.id, amount: chargeOf(made), description: made.title, country: country ?? '', returnUrl: RETURN(made.id), ...(await buyerOf(userId)) });
       } catch (err) {
         // Nothing was charged; the order stays, so trying again with the same key carries on with it.
         app.log.warn({ cause: String(err) }, 'payment not started');
@@ -400,7 +411,7 @@ export function billingModule(ctx: AppContext) {
       return null;
     }
     /** Several things, one payment: one order each. The body's `items` in place of `kind` and `id`; the same rules. */
-    async function startSeveral(userId: string, body: { items?: unknown; key?: unknown; seenMinor?: unknown }, reply: FastifyReply) {
+    async function startSeveral(userId: string, body: { items?: unknown; key?: unknown; seenMinor?: unknown; seenCurrency?: unknown }, reply: FastifyReply) {
       const now = ctx.now();
       const items = cartItems(body.items);
       if (!items) return fail(reply, 'invalid', 'Say what you would like to buy.');
@@ -422,7 +433,11 @@ export function billingModule(ctx: AppContext) {
         quotes.push({ item, q });
       }
       const total = quotes.reduce((n, x) => n + x.q.amountMinor, 0);
-      if (body.seenMinor !== total || (before && before.amount_minor !== total)) return fail(reply, 'conflict', 'The price has changed. Look at the new price, then decide.', { field: 'price' });
+      const m = await localMoney(ctx.db, now, country);
+      // Each thing in whole units of the buyer's money first, then the sum: the lines always add up to the total.
+      const chargeEach = (x: (typeof quotes)[number]) => inLocal(x.q.unitMinor, m) * x.item.qty;
+      const charge = quotes.reduce((n, x) => n + chargeEach(x), 0);
+      if (!seenIs(body, charge, m) || (before && (before.amount_minor !== total || chargeOf(before).minor !== charge || chargeOf(before).currency !== m.currency))) return fail(reply, 'conflict', PRICE, { field: 'price' });
       if (tooSmall(items.map((i) => i.kind), total)) return fail(reply, 'conflict', SMALL, { field: 'small' });
       if (!before && (await paused(userId))) return fail(reply, 'rateLimited', PAUSED, { field: 'paused', retryAfter: 3600 });
       // The same things being paid for from another device: that payment goes on here, so nobody pays twice.
@@ -433,16 +448,18 @@ export function billingModule(ctx: AppContext) {
         before ??
         (await ctx.db.transaction(async (tx) => {
           const b = (await tx.query<BundleRow>(
-            `INSERT INTO pay_bundles (id, user_id, amount_minor, currency, status, environment, partner, client_key, created_at) VALUES ($1, $2, $3, 'USD', 'waiting', $4, $5, $6, $7) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${BUNDLE}`,
-            [newId('payment', now.getTime()), userId, total, ctx.environment, total > 0 ? ctx.providers.payments.name : null, body.key, now.toISOString()],
+            `INSERT INTO pay_bundles (id, user_id, amount_minor, currency, status, environment, partner, client_key, created_at, charge_minor, charge_currency) VALUES ($1, $2, $3, 'USD', 'waiting', $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, client_key) DO NOTHING RETURNING ${BUNDLE}`,
+            [newId('payment', now.getTime()), userId, total, ctx.environment, total > 0 ? ctx.providers.payments.name : null, body.key, now.toISOString(), charge, m.currency],
           ))[0];
           if (!b) return null;
-          for (const [n, { item, q }] of quotes.entries())
+          for (const [n, x] of quotes.entries()) {
+            const { item, q } = x;
             await tx.query(
-              `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, qty, bundle_id, option, tax_minor)
-               VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16, $17, $18)`,
-              [newId('order', now.getTime() + n), userId, item.kind, item.id, q.priced.title, q.amountMinor, country, q.priced.sellerId ?? null, q.sellerMinor, JSON.stringify(q.priced.details ?? {}), ctx.environment, b.partner, `${b.id}:${n}`, now.toISOString(), item.qty, b.id, q.priced.option ?? null, (q.priced.taxMinor ?? 0) * item.qty],
+              `INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, client_key, created_at, qty, bundle_id, option, tax_minor, charge_minor, charge_currency)
+               VALUES ($1, $2, $3, $4, $5, $6, 'USD', $7, $8, $9, $10::jsonb, 'waiting', $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+              [newId('order', now.getTime() + n), userId, item.kind, item.id, q.priced.title, q.amountMinor, country, q.priced.sellerId ?? null, q.sellerMinor, JSON.stringify(q.priced.details ?? {}), ctx.environment, b.partner, `${b.id}:${n}`, now.toISOString(), item.qty, b.id, q.priced.option ?? null, (q.priced.taxMinor ?? 0) * item.qty, chargeEach(x), m.currency],
             );
+          }
           return b;
         }));
       if (!made) return fail(reply, 'conflict', 'This payment is already starting. Wait a moment.');
@@ -453,7 +470,7 @@ export function billingModule(ctx: AppContext) {
       }
       let intent: PaymentIntent;
       try {
-        intent = await ctx.providers.payments.createIntent({ idempotencyKey: made.id, amount: money(total, made.currency), description: items.length === 1 ? quotes[0]!.q.priced.title : `YuhCart (${items.length})`, country: country ?? '', returnUrl: RETURN(made.id), hold: true });
+        intent = await ctx.providers.payments.createIntent({ idempotencyKey: made.id, amount: chargeOf(made), description: items.length === 1 ? quotes[0]!.q.priced.title : `YuhCart (${items.length})`, country: country ?? '', returnUrl: RETURN(made.id), hold: true, ...(await buyerOf(userId)) });
       } catch (err) {
         app.log.warn({ cause: String(err) }, 'payment not started');
         return fail(reply, 'unavailable', 'The payment partner isn’t answering right now. Nothing was charged. Try again in a moment.');
@@ -496,12 +513,12 @@ export function billingModule(ctx: AppContext) {
       const receipts = new Map<string, { id: string; at: string | null; currency: string; test: boolean; amountMinor: number; backMinor: number; items: object[] }>();
       for (const o of rows) {
         const id = o.bundle_id ?? o.id;
-        const r = receipts.get(id) ?? { id, at: iso(o.paid_at ?? o.created_at), currency: o.currency, test: o.environment === 'test', amountMinor: 0, backMinor: 0, items: [] };
+        const r = receipts.get(id) ?? { id, at: iso(o.paid_at ?? o.created_at), currency: chargeOf(o).currency, test: o.environment === 'test', amountMinor: 0, backMinor: 0, items: [] };
         receipts.set(id, r);
-        if (o.status !== 'released') r.amountMinor += o.amount_minor;
-        if (o.status === 'refunded' || o.status === 'refunding') r.backMinor += o.amount_minor;
+        if (o.status !== 'released') r.amountMinor += chargeOf(o).minor;
+        if (o.status === 'refunded' || o.status === 'refunding') r.backMinor += chargeOf(o).minor;
         const s = o.seller_id ? sellers.get(o.seller_id) : null;
-        r.items.push({ ...view(o), option: o.option, taxMinor: o.tax_minor, seller: s ? { username: s.username, displayName: s.displayName } : null });
+        r.items.push({ ...view(o), option: o.option, taxMinor: o.amount_minor ? Math.round((o.tax_minor * chargeOf(o).minor) / o.amount_minor) : 0, seller: s ? { username: s.username, displayName: s.displayName } : null });
       }
       // A payment where nothing could be given was never charged: it has no receipt.
       return reply.send({ ok: true, receipts: [...receipts.values()].filter((r) => r.items.some((i) => (i as { status: string }).status !== 'released')).slice(0, 100) });

@@ -73,3 +73,20 @@ export function sellerPart(amount: number, share: number): number {
   // Worked out in ten-thousandths so 0.9 of a price is never a cent short through floating point.
   return Math.floor((amount * Math.round(share * 10_000)) / 10_000);
 }
+
+/** The money someone pays in and what one US dollar buys in it (billing.rates). Without a fresh rate: US dollars. */
+export type LocalMoney = { currency: string; rate: number };
+export const DOLLARS: LocalMoney = { currency: 'USD', rate: 1 };
+/** Digits after the point in a currency (2 for NGN, 0 for JPY and RWF, 3 for KWD). */
+const digitsOf = (currency: string): number => new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+/**
+ * US cents in that money's smallest unit: the one way a price is ever turned into another currency, on the server and in
+ * the app alike. Where a dollar is `wholeFrom` or more of it, small change means nothing there, so the price is a whole
+ * number. Free stays free; anything else is never rounded to free.
+ */
+export function inLocal(cents: number, m: LocalMoney): number {
+  if (m.currency === 'USD' || cents <= 0) return Math.max(0, cents);
+  const unit = 10 ** digitsOf(m.currency);
+  const major = (cents / 100) * m.rate;
+  return m.rate >= billingRegister.rates.wholeFrom ? Math.max(1, Math.round(major)) * unit : Math.max(1, Math.round(major * unit));
+}

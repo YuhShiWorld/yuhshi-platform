@@ -28,6 +28,22 @@
   "paidLate": "An order that ran out but was paid at the partner after all is still honoured.",
   "amountDiffers": "If the partner's amount or currency is not the order's, nothing is given: the order goes to a person."
  },
+ "rates": {
+  "decided": "Geo currency (owner, 2026-12-10, LOCKED; registers/currencies.v1.json): prices are shown and charged in the currency of the country on the account. US dollars stay the base for every price, share and ledger entry.",
+  "source": "The payment partner of the country, so what is shown is what is charged. One shared table for all of YuhShi: apps/api/src/rates.ts.",
+  "askEveryHours": 12,
+  "goodForHours": 24,
+  "doubtShare": 0.2,
+  "wholeFrom": 20,
+  "none": "Without a rate younger than goodForHours, prices are shown and charged in US dollars; never at a guessed or old rate.",
+  "doubt": "A rate that moved more than doubtShare while the last one is still good isn't believed until the last one is too old."
+ },
+ "refunds": {
+  "how": "Given back at the partner that took the payment, in the same currency and the same amount that was charged. The partner is asked once, and then how it is going, until it says it is done.",
+  "answerMinutes": 10,
+  "tryHours": 24,
+  "unsure": "Where a partner doesn't promise that a repeated request pays only once (dLocal, Flutterwave) and no answer came, YuhShi never asks again by itself: a person looks. The same after tryHours of a partner refusing, or when it says the refund failed."
+ },
  "cart": {
   "decided": "YuhCart (owner, 2026-12-23): a list of things about to be bought, paid together in the one checkout. claude/patches/build-brief-2026-12-23-yuhcart.md",
   "kinds": ["listing", "course", "ticket", "app"],

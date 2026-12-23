@@ -155,7 +155,7 @@ export function Plans({ nav }: { nav: Navigate }) {
               testID="plans-period"
             />
             {shown.map((i) => (
-              <PlanCard key={i.id} item={i} hours={data.pubHours[i.tier]} seats={data.family?.seats ?? planPrices.pass.fam.seats} onGet={() => void get(i.id)} />
+              <PlanCard currency={data.currency} key={i.id} item={i} hours={data.pubHours[i.tier]} seats={data.family?.seats ?? planPrices.pass.fam.seats} onGet={() => void get(i.id)} />
             ))}
             <Text variant="meta.footnote" tone="secondary">{w.t('plans.openNote')}</Text>
           </View>
@@ -214,11 +214,11 @@ export function planPoints(w: ReturnType<typeof useApp>['w'], tier: Paid, hours:
   }
 }
 
-function PlanCard({ item, hours, seats, onGet }: { item: Item; hours: number; seats: number; onGet: () => void }) {
+function PlanCard({ item, currency, hours, seats, onGet }: { item: Item; currency: string; hours: number; seats: number; onGet: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const name = planNames.pass[item.tier];
-  const price = item.fullMinor === undefined ? null : isolate(formatMoney(item.fullMinor, 'USD', w.lang as never));
+  const price = item.fullMinor === undefined ? null : isolate(formatMoney(item.fullMinor, currency, w.lang as never));
   const per: Record<Item['period'], WordKey> = { monthly: 'plans.aMonth', yearly: 'plans.aYear', once: 'plans.once' };
   return (
     <Card testID={`plan-${item.id}`}>
