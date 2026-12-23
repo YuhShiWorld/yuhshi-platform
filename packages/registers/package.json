@@ -56,6 +56,8 @@
     "./pub": "./src/pub.ts",
     "./link-previews": "./src/link-previews.ts",
     "./all-places": "./src/all-places.ts",
-    "./billing": "./src/billing.ts"
+    "./billing": "./src/billing.ts",
+    "./learn": "./src/learn.ts",
+    "./explore": "./src/explore.ts"
   }
 }

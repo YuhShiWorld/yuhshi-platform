@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "source": "Video Framework, YuhLessons inside YuhLearn (Master Blueprint L28); create brief decision 4 (owner, 2026-12-09); content layouts review (owner, 2026-12-08: learning is the one place with public ratings); creator shares (owner, 2026-12-17). Lengths come from registers/video.v1.json formats.lessons, never from here.",
+  "rule": "Any age-checked adult can make YuhLessons. A YuhLesson is one video under 10 minutes; a longer one is one video in YuhSteps of at least 5 minutes, each with its own title and questions, linked in order. 3 or more YuhLessons of 5 minutes or more can become a YuhCourse. Only people who finished can rate; the average shows once 5 people have rated. No streaks, no counts of learners in public, no leaderboards: only the teacher sees how many, from 5.",
+  "subjects": ["art", "business", "computers", "cooking", "crafts", "culture", "history", "languages", "maths", "music", "science", "sport", "writing"],
+  "defaultSubject": "culture",
+  "levels": ["any", "beginner", "intermediate", "advanced"],
+  "outcomes": { "what": "What you will learn", "max": 5, "maxChars": 80 },
+  "chapters": { "max": 20, "titleMaxChars": 60, "minSeconds": 10 },
+  "stepTitleMaxChars": 80,
+  "progress": {
+    "rule": "Where a person stopped and which YuhSteps they finished. Only that person sees it; the teacher sees private totals from 5, never who.",
+    "saveEverySeconds": 10,
+    "finishedShare": 0.9,
+    "countsOnlyWatched": "a YuhStep is finished once 90% of it has really been watched; skipping to the end finishes nothing"
+  },
+  "ratings": { "min": 1, "max": 5, "averageFrom": 5, "wordsMaxChars": 500, "who": "only people who finished", "public": true, "editable": "any time" },
+  "questions": {
+    "rule": "Learners ask on a YuhLesson, about the YuhStep they are on; the teacher answers. Editable until answered, within the comment window (registers/edits.v1.json). Never contact or payment details.",
+    "maxChars": 500,
+    "answerMaxChars": 1000,
+    "page": 50
+  },
+  "course": {
+    "titleMaxChars": 100,
+    "aboutMaxChars": 1000,
+    "lessonsMax": 50,
+    "coursesPerTeacher": 100,
+    "audiences": ["everyone", "connected"],
+    "statuses": ["draft", "review", "open", "refused", "closed"],
+    "free": "opens at once: its YuhLessons have each passed the video checks",
+    "paid": {
+      "rule": "The teacher sets the price in US dollars; YuhShi's price bands and the payment door show it in the learner's money. Two different staff members approve a paid YuhCourse before it is shown. Its YuhLessons are kept for the course (seen only by the teacher and people who have it), with one free preview the teacher chooses. Selling opens with the payment accounts and the seller's identity check.",
+      "minCents": 100,
+      "maxCents": 50000,
+      "approvals": 2,
+      "share": "creatorShares.market.learnThroughYuhshi (85%), learnOwnLink (90%) through the teacher's own link"
+    }
+  },
+  "teacherTotalsFrom": 5,
+  "listMax": 60,
+  "waitsFor": {
+    "selling": "the pay and entitlements doors of build session M5, then the owner's payment accounts and the identity partner",
+    "posting": "YuhLessons in registers/video.v1.json posting.formatsOpen (M2's file, asked for in the M4 notes)"
+  },
+  "never": ["streaks", "leaderboards", "certificates sold as qualifications", "public learner counts", "ads"]
+}

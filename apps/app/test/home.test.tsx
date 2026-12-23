@@ -200,7 +200,7 @@ describe('YuhHome', () => {
     expect(device.pathNow).toBe('/home/live');
     expect((await screen.findByTestId('family-live', {}, { timeout: 5000 })).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByTestId('family-lessons'));
-    expect(await screen.findByText('YuhLearn opens soon')).toBeTruthy();
+    expect((await screen.findByTestId('learn-none')).textContent).toContain('No YuhLessons here yet');
     expect(device.pathNow).toBe('/home/lessons');
   });
 });

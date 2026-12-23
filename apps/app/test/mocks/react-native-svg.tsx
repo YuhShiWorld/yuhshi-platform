@@ -39,7 +39,6 @@ export function LinearGradient({ children, id }: { children?: React.ReactNode; i
 export function Stop(props: { offset?: string; stopColor?: string }) {
   return <stop offset={props.offset} stopColor={props.stopColor} />;
 }
-// The message signs and the spark.
-export function Path(props: { d?: string; fill?: string; stroke?: string; strokeWidth?: number }) {
-  return <path d={props.d} fill={props.fill} stroke={props.stroke} strokeWidth={props.strokeWidth} />;
+export function Path(props: { d?: string; fill?: string; stroke?: string; strokeWidth?: number; strokeLinejoin?: 'round' }) {
+  return <path {...props} />;
 }

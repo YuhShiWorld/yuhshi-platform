@@ -1,0 +1,107 @@
+/**
+ * What YuhLearn's screens tell each other: which YuhLesson or YuhCourse is open (one at a time, like an event), and
+ * where someone is in a lesson, kept on the phone until YuhShi has it, so learning goes on with no connection.
+ */
+import { isId } from '@yuhshi/contracts';
+import { addWatched, type Chapter, type Step, type Watched } from '@yuhshi/registers/learn';
+import type { Navigate } from './screens/Shell';
+import type { AppSession as Session } from './session';
+import type { Level } from './even-volume';
+import type { Captions } from '@yuhshi/registers/video';
+import type { Copies } from './video-data';
+
+export type Teacher = { userId: string; username: string | null; displayName: string | null; country: string | null };
+export type LessonCardView = {
+  id: string; title: string | null; language: string | null; seconds: number; steps: number; subject: string; level: string; aspect: number; still: boolean; tint: string | null;
+  captions: string[]; signed: boolean; teacher: Teacher | null; rating: number | null; youTeach: boolean; status: 'checking' | 'removed' | null;
+  progress: { at: number; finishedSteps: number[]; finished: boolean } | null;
+};
+export type Ratings = { average: number | null; yours: { stars: number; words: string | null } | null };
+export type LessonView = LessonCardView & {
+  about: string | null; outcomes: string[]; chapters: Chapter[]; stepList: Step[]; access: 'teacher' | 'free' | 'course' | 'preview'; copies: Copies; captionTracks: Captions | null; loudness: Level | null;
+  visibility: string | null; link: string; keepingUp: boolean; listed: boolean; ratings: Ratings; courses: Array<{ id: string; title: string; next: string | null }>; finishedBy: number | null;
+};
+export type CourseView = {
+  id: string; title: string; about: string | null; subject: string; level: string; language: string | null; outcomes: string[]; audience: 'everyone' | 'connected'; priceCents: number | null; link: string; teacher: Teacher | null;
+  youTeach: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; reason: string | null; previewId: string | null; lessonCount: number; seconds: number; still: string | null; joined: boolean; finished: boolean; share: number; rating: number | null; learners: number | null;
+  lessons?: Array<LessonCardView & { open: boolean; preview: boolean }>; ratings?: Ratings; next?: string | null;
+};
+
+const fromAddress = (kind: 'video' | 'course'): string | null => {
+  if (typeof window === 'undefined' || !window.location) return null;
+  const id = new URLSearchParams(window.location.search).get('id');
+  return id && isId(id, kind) ? id : null;
+};
+let lesson: string | null = null;
+let course: string | null = null;
+export const chosenLesson = () => lesson ?? fromAddress('video');
+export const chosenCourse = () => course ?? fromAddress('course');
+const subs = new Set<() => void>();
+/** The lesson's own screen can be asked for another lesson (the next in a course) while it is open. */
+export function onLessonChange(f: () => void): () => void {
+  subs.add(f);
+  return () => void subs.delete(f);
+}
+export function openLesson(nav: Navigate, id: string): void {
+  lesson = id;
+  subs.forEach((f) => f());
+  nav.open('learn.lesson');
+}
+export function openCourse(nav: Navigate, id: string): void {
+  course = id;
+  nav.open('learn.course');
+}
+export function editLesson(nav: Navigate, id: string): void {
+  lesson = id;
+  nav.open('learn.lesson-edit');
+}
+/** A new course (null), or changing one. */
+export let editingCourse: CourseView | null = null;
+export function editCourse(nav: Navigate, c: CourseView | null): void {
+  editingCourse = c;
+  nav.open('learn.course-edit');
+}
+
+type Waiting = Record<string, { at: number; watched: Watched }>;
+const KEY = 'learn-progress';
+type Kept = Pick<Session, 'api' | 'keep' | 'kept'>;
+let chain: Promise<unknown> = Promise.resolve();
+/** One at a time, so two saves never overwrite each other's waiting list. */
+const inTurn = <T,>(f: () => Promise<T>): Promise<T> => {
+  const next = chain.then(f, f);
+  chain = next.catch(() => undefined);
+  return next;
+};
+export type Saved = { finishedSteps: number[]; finished: boolean; finishedNow: boolean; coursesFinished: string[] };
+
+/** Saves where someone is; with no connection it waits on the phone, joined with what already waits. Null: still waiting. */
+export function saveProgress(session: Kept, id: string, at: number, watched: Watched): Promise<Saved | null> {
+  return inTurn(async () => {
+    const all = (await session.kept<Waiting>(KEY)) ?? {};
+    const mine = watched.reduce((list, [a, b]) => addWatched(list, a, b), all[id]?.watched ?? []);
+    const r = await session.api.post<Saved>(`/v1/learn/lessons/${id}/progress`, { at, watched: mine });
+    if (r.ok || r.kind !== 'offline') {
+      if (all[id]) {
+        delete all[id];
+        await session.keep(KEY, all);
+      }
+      return r.ok ? r.data : null;
+    }
+    await session.keep(KEY, { ...all, [id]: { at, watched: mine } });
+    return null;
+  });
+}
+/** Sends what waited, once there is a connection again. */
+export function sendWaiting(session: Kept): Promise<void> {
+  return inTurn(async () => {
+    const all = (await session.kept<Waiting>(KEY)) ?? {};
+    let changed = false;
+    for (const [id, p] of Object.entries(all)) {
+      const r = await session.api.post(`/v1/learn/lessons/${id}/progress`, p);
+      if (!r.ok && r.kind === 'offline') break;
+      delete all[id];
+      changed = true;
+    }
+    if (changed) await session.keep(KEY, all);
+  });
+}
