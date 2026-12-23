@@ -48,6 +48,21 @@
    "what": "The host changed the time of, or cancelled, an event you're going to"
   },
   {
+   "id": "explore-reminder",
+   "default": true,
+   "what": "An experience you booked in YuhExplore is coming up (a day before and 10 minutes before)"
+  },
+  {
+   "id": "explore-live",
+   "default": true,
+   "what": "The host opened the room of an experience you booked"
+  },
+  {
+   "id": "explore-changed",
+   "default": true,
+   "what": "The host moved or cancelled an experience you booked"
+  },
+  {
    "id": "space-invite",
    "default": true,
    "what": "A moderator invited you to a YuhSpace"

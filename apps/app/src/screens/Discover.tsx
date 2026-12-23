@@ -93,7 +93,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   });
 }
 
-type Format = 'glints' | 'yarns' | 'sagas';
+type Format = 'glints' | 'yarns' | 'sagas' | 'lessons';
 type Creator = { userId: string; username: string | null; displayName: string | null; country: string | null; nameScript?: string | null; changedName?: boolean; previousUsername?: string | null; pronunciation?: boolean };
 export type Item = {
   id: string;
@@ -143,7 +143,7 @@ export type Item = {
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight' | 'one';
-const FORMATS: Format[] = ['glints', 'yarns', 'sagas'];
+const FORMATS: Format[] = ['glints', 'yarns', 'sagas', 'lessons'];
 /** The longest a chosen video can be in any open category (YuhSagas: 60 minutes). */
 const LONGEST_SECONDS = Math.max(...FORMATS.map((f) => videoFormat(f).maxSeconds));
 const REACTIONS = video.reactions.kinds as readonly string[];

@@ -29,6 +29,7 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="idea" title={w.t('assist.name')} detail={w.t('assist.rowHint')} onPress={() => nav.open('profile.assist')} testID="open-assist" />
         <Row icon="send" title={w.t('letter.title')} detail={w.t('settings.letterDetail')} onPress={() => nav.open('profile.letter')} testID="open-letter" />
         <Row icon="delivered" title={w.t('sign.title')} detail={w.t('settings.signsDetail')} onPress={() => setSigns(true)} testID="open-signs" />
+        <Row icon="wallet" title={w.t('plans.title')} detail={w.t('settings.plansDetail')} onPress={() => nav.open('profile.plans')} testID="open-plans" />
         <Row icon="mutual-yes" title={w.t('yuhFeedback.title')} detail={w.t('yuhFeedback.settingsDetail')} onPress={() => nav.open('settings.feedback')} testID="open-feedback" />
         <Row icon="leave" leaving title={w.t('settings.signOut')} onPress={() => nav.open('settings.sign-out')} testID="open-sign-out" />
         </MenuGroup>

@@ -122,7 +122,8 @@ describe('YuhHome', () => {
     expect(g1.textContent).toContain('Maker G1');
     expect(await screen.findByTestId('home-card-L1')).toBeTruthy();
     expect(screen.queryByTestId('home-learn-soon')).toBeNull();
-    expect(screen.getByTestId('home-learn-soon-chip') ?? null).toBeTruthy();
+    // YuhLearn is open: no Opening soon beside its name.
+    expect(screen.queryByTestId('home-learn-soon-chip')).toBeNull();
   });
 
   it('keeps the host\'s initials while there is no live picture, and Opening soon while there are no YuhLessons', async () => {

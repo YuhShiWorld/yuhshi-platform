@@ -27,7 +27,6 @@ import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
-import { SelfCameraOff, VideoTile } from '../screens/Now';
 import { sendBlock, sendReport as sendCallReport } from './keep-safety';
 import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
 import { CallCheck } from './CallCheck';

@@ -4,6 +4,7 @@
  */
 import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
+import { CheckoutHost } from '../components/Checkout';
 import { YarnHost } from './YarnPlayer';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
@@ -58,7 +59,6 @@ const PubReplays = lazy(() => import('./PubReplays').then((m) => ({ default: m.P
 // YuhHop carries the call, so it loads only when opened.
 const Now = lazy(() => import('./Now').then((m) => ({ default: m.Now })));
 const Countries = lazy(() => import('./Countries').then((m) => ({ default: m.Countries })));
-const Market = lazy(() => import('./Market').then((m) => ({ default: m.Market })));
 const PostVideo = lazy(() => import('./Discover').then((m) => ({ default: m.PostVideo })));
 const MyVideos = lazy(() => import('./Discover').then((m) => ({ default: m.MyVideos })));
 const VideoSettings = lazy(() => import('./Discover').then((m) => ({ default: m.VideoSettings })));
@@ -231,8 +231,6 @@ function body(id: string, nav: Navigate): ReactNode {
       return <EventPage nav={nav} />;
     case 'world.event-new':
       return <HostEvent nav={nav} />;
-    case 'discover.market':
-      return <Market />;
     case 'home.live':
       return <LiveFamily nav={nav} />;
     case 'home.save':
@@ -661,6 +659,8 @@ export function Shell() {
         <PubHost />
         {/* Every YuhYarn plays in its own story player, over the app (rule "yarn-player"). */}
         <YarnHost nav={nav} />
+        {/* The one checkout and YuhCart's door, for every screen (rule "one-checkout"). */}
+        <CheckoutHost nav={nav} />
         {jumping ? (
           <JumpTo
             titles={TITLE_KEYS}

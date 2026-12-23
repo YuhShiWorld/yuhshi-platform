@@ -154,9 +154,6 @@
    ]
   }
  ],
- "soon": {
-  "explore.home": "M4",
-  "profile.plans": "M5"
- },
+ "soon": {},
  "soonRule": "Screens a build session is still adding: they may be missing from the navigation register until it is merged. Any other missing screen fails the test."
 }

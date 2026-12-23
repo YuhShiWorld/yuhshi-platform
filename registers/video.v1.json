@@ -1560,11 +1560,10 @@
   "formatsOpen": [
    "glints",
    "yarns",
-   "sagas"
+   "sagas",
+   "lessons"
   ],
-  "formatsLater": {
-   "lessons": "with YuhLearn (W8)"
-  },
+  "formatsLater": {},
   "titleMaxChars": 100,
   "descriptionMaxChars": 500,
   "commentMaxChars": 500,

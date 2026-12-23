@@ -16,13 +16,15 @@ import { setUnread } from '../dots';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
 import { openChat } from '../chat';
+import { openExperience } from '../explore-bus';
+import { openOrder } from '../market';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
 import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string }; person: Person | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string }; person: Person | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
 const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
@@ -69,6 +71,13 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'stamp') nav.open('world.passport');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
+    else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
+    // YuhMarket: your item was checked, something you have was updated, or an order moved on.
+    else if (n.kind === 'market-answered') nav.open('discover.market-selling');
+    else if (n.kind === 'market-update') nav.open('discover.market-library');
+    else if (n.kind === 'order-moved') openOrder(nav, n.subject);
+    // An invitation into a YuhPass Fam is answered in Plans.
+    else if (n.kind === 'family-invite') nav.open('profile.plans');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
     // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
     else if (n.kind === 'missed-call') requestCreate('live', null, 'go');

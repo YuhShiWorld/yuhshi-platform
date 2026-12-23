@@ -324,7 +324,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!isId(subject, 'video')) return no('invalid', 'This video has no valid ID.');
     if (await postFor(tx, subject)) return no('conflict', 'This video is already posted.');
     const format = String(payload.format ?? '');
-    if (!OPEN.includes(format)) return no('invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints, YuhYarns or YuhSagas.');
+    if (!OPEN.includes(format)) return no('invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.');
     const visibility = payload.visibility as Visibility;
     // No default: the person chooses who sees it before posting (Video Framework, visibility).
     if (!VISIBILITY.includes(visibility)) return no('invalid', 'Choose who can see this video.');
@@ -776,7 +776,7 @@ export function postsModule(ctx: AppContext) {
       // A clip of a camera recording (＋ Create, owner 2026-12-09): checked like any upload but may be short; it is
       // joined with the others before posting (/v1/videos/uploads/join).
       const copy = req.query.copy === 'small' ? 'small' : req.query.copy === 'part' ? 'part' : 'main';
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', format === 'lessons' ? 'YuhLessons come with YuhLearn.' : 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
       if (!me?.real_name || !me.display_name) return fail(reply, 'forbidden', 'Add your real name and the name people will see before posting videos.');
       if (!me.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before posting videos. It takes a minute.');
@@ -836,7 +836,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.query.format ?? '');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const refused = await mayUpload(userId);
       if (refused) return fail(reply, 'forbidden', refused);
       const f = videoFormat(format);
@@ -871,7 +871,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.body?.format ?? '');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const refused = await mayUpload(userId);
       if (refused) return fail(reply, 'forbidden', refused);
       const f = videoFormat(format);
@@ -932,7 +932,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.body?.format ?? '');
-      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const ids = Array.isArray(req.body?.uploads) ? (req.body!.uploads as unknown[]).map(String) : [];
       if (ids.length < 1 || ids.length > 50 || new Set(ids).size !== ids.length) return fail(reply, 'invalid', 'Send the clips to join, in order.', { field: 'uploads' });
       const rows = await ctx.db.query<{ id: string; storage_key: string; content_type: string }>(
@@ -1128,9 +1128,7 @@ export function postsModule(ctx: AppContext) {
         if (!one || one.status !== 'posted' || one.owner_id === userId || yarnGone || !(await maySee(ctx.db, userId, one))) return fail(reply, 'notFound', 'This video isn’t available.');
       }
       const format = one ? one.format : String(req.query.format ?? 'glints');
-      // YuhLessons can be read before YuhLearn opens (YuhHome's YuhLearn row, owner 2026-12-19): none can be posted
-      // until then, so the set is empty and the row says Opening soon; the first ones show the moment it opens.
-      if (!OPEN.includes(format) && format !== 'lessons') return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns or YuhSagas.', { field: 'format' });
+      if (!OPEN.includes(format)) return fail(reply, 'invalid', 'Choose YuhGlints, YuhYarns, YuhSagas or YuhLessons.', { field: 'format' });
       const kind = ['fresh', 'country', 'different', 'keep-up', 'from', 'topic', 'spotlight', 'one'].includes(String(req.query.kind)) ? String(req.query.kind) : 'fresh';
       // YuhInterests and YuhMissions (MVP2): videos on any of the YuhTopics asked for, compared in any case and spacing.
       // One person's videos can be narrowed to a YuhTopic too (the creator's search chips, owner 2026-12-17).

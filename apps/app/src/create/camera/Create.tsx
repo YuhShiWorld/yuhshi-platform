@@ -132,7 +132,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [groupRoom, setGroupRoom] = useState<RoomView | null>(null);
   const camera = useCamera(!hopCall && !groupRoom);
   const record = records(mode) ? mode : null;
-  const lessonsOpen = false;
+  const lessonsOpen = true;
   const locked = mode === 'lessons' && !lessonsOpen;
   const length = record ? lengthFor(record, lengths) : 0;
   const used = clips.reduce((n, c) => n + c.seconds, 0) + (recordingSince ? (now - recordingSince) / 1000 : 0);

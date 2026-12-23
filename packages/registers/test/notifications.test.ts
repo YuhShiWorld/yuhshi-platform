@@ -14,12 +14,13 @@ describe('notifications', () => {
     // missed-call is one YuhGo call to you that you didn't answer (2026-12-17), from someone you keep up with both ways.
     // pub-live is one person you keep up with going live (or inviting you to a private YuhPub); pub-guest is that host
     // asking you on screen. Neither ever says how many are watching.
+    // The explore kinds are about an experience you booked, never who else did or how many.
     // translation-improved is a text you rated low, fixed and retested (RATING), never a count.
     // chat is one person writing to you in YuhChat, once for each person, never how many messages; yarn-reaction is one
     // person's private reaction to your YuhYarn (owner approved, 2026-12-23), several of theirs as one notice.
     // family-invite is one person asking you into their YuhPass Fam (2026-12-23), never who else is in it.
     // market-answered, market-update and order-moved (M3) are your own item, something you have, and your own order.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'chat', 'yarn-reaction', 'market-answered', 'market-update', 'order-moved', 'feedback-moved', 'family-invite']);
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'explore-reminder', 'explore-live', 'explore-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'chat', 'yarn-reaction', 'market-answered', 'market-update', 'order-moved', 'feedback-moved', 'family-invite']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

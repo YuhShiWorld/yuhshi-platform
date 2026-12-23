@@ -1181,6 +1181,7 @@ export const en = {
   "safety.chooseReason": "Choose a reason",
   "settings.blogDetail": "News, safety and culture from YuhShi",
   "settings.letterDetail": "News from YuhShi by email, on the day you choose",
+  "settings.plansDetail": "Your YuhPass, and what each plan includes",
   "settings.signsDetail": "What they mean, and who sees yours",
   "spaces.chat.readBy": "Read by {name}",
   "spaces.chat.readByOthers": "Read by {name} and others",
