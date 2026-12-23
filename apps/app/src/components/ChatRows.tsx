@@ -18,8 +18,8 @@ import type { Navigate } from '../screens/Shell';
 const P = parts.chat;
 const S = parts.signs;
 type W = ReturnType<typeof useApp>['w'];
-export const chatName = (w: W, p: ChatPerson | null | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('chat.deleted'));
-export const shortName = (w: W, p: ChatPerson | null | undefined) => (p?.displayName || p?.username ? chatName(w, p).split(' ')[0]! : chatName(w, p));
+export const chatName = (w: W, p: ChatPerson | null | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
+export const shortName = (w: W, p: ChatPerson | null | undefined) => chatName(w, p).split(' ')[0]!;
 
 type ChatRow = { person: ChatPerson | null; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string; sign?: SignState } };
 

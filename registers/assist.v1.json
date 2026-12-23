@@ -139,14 +139,6 @@
    "screen": "profile.letter"
   },
   {
-   "id": "leave",
-   "screen": "settings.leave"
-  },
-  {
-   "id": "data",
-   "screen": "settings.my-data"
-  },
-  {
    "id": "drafts",
    "screen": null
   },
